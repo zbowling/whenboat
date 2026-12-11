@@ -203,6 +203,13 @@ its recommended options):
   15 min walk`, and fading dots after TO; no column headers on the rows.
   Built in the engines and on the screens (build 4)
   ([commute-model.md](domain/commute-model.md#the-journey-line)).
+- **2026-12-11, a boat still in port**: "No more boats isn't correct.
+  It's just that I couldn't walk to the boat in time. I could get there if
+  I biked or drove." While the last boat today is still at the dock, the
+  answer talks about that boat: `Leave now` when it is tight, `Too late to
+  walk` with the faster way that would make it, or `Past your leave time`.
+  `No more boats today` is only for after it has gone
+  ([leave-time.md](domain/leave-time.md#a-boat-still-in-port)).
 
 - **Location is still the rider's choice**, and every moment in §3 must
   work with it off, denied or approximate. It is off by default. Since

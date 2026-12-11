@@ -68,6 +68,55 @@ fix still counts, and the typed answer's boat departs today within the
 ([travel-time.md "Too far from here"](travel-time.md#too-far-from-here)).
 It never replaces the at-the-terminal answer.
 
+### A boat still in port
+
+`noMoreToday` means no usable sailing today can be made on the plan's
+minutes. It doesn't mean every boat has left. When one hasn't, the answer
+talks about that boat and never says `No more boats today`. The rule is the
+same on every surface: say the most helpful thing that is true.
+
+The **boat still in port** is rule 2's sailing (Notes, below): the most
+recent usable sailing whose deadline has passed and which is still in port
+(`now < retainUntil`), when it departs today or is on today's service. Its
+reach class comes from travel-time.md "Per sailing". **Other ways** are the
+rider's other estimated ways from the same fix (`here.ways`: walk, bike or
+drive, each with the minutes a tap on it would start from and its band's fix
+time). A way **would make it** when its band is usable (its own `maxAge`)
+and `effectiveDep − (minutes + margin) ≥ now`, inclusive. Other ways are
+named only beside a reach class (never at the route's other end or at the
+gate), in the order walk, bike, drive.
+
+| The boat still in port | headline | detail | next | notes |
+|---|---|---|---|---|
+| none (every usable boat today has left) | `No more boats today` | `Next: …` (as below) | `Last boat today was 8:10` (the last **usable** boat on today's service) | — |
+| tight | `Leave now` | `Might make the 7:30 ferry · last boat today` (`Might make the 7:30 ferry` when a later usable boat shares its service date) | `Next: …` | `Biking or driving could make the 7:30 ferry` when another way would make it |
+| cannot, another way would make it | `Too late to walk` (`… to bike`, `… to drive`) | `Biking or driving could make the 7:30 ferry` | `Next: …` | — |
+| cannot, no other way | `Too late to walk` | `Next: …` | `Last boat today leaves at 7:30` | — |
+| no reach class (no location, an expired band, the other end) | `Past your leave time` | `Next: …` | `Last boat today leaves at 7:30` | — |
+
+- `Next: …` is the `noMoreToday` detail: tomorrow's boat with its leave-by,
+  or the no-boats line.
+- A fresh estimate that moved the boat adds ` · est. 7:38` to the line that
+  names it (`Last boat today leaves at 5:20 · est. 5:30`).
+- When a later usable boat shares its service date (rare: every such boat
+  would be catchable), `next` is rule 2's note instead of `Last boat today
+  leaves at`.
+- `missed` is the boat still in port, so the track notes it.
+- The text changes when it leaves (`retainUntil` is a text change), when a
+  named way's band expires (`observedAt + maxAge + 1 ms`) and when a named
+  way's own leave-by passes (`+ 1 ms`).
+- With the commute model the footnote names the minutes that boat was
+  judged on (the band, when its leave-by came from the band), so the
+  journey line's leg agrees with the headline.
+- In `leave` and `leaveNow`, another way that would make rule 2's sailing
+  adds a note right after rule 2's: `Driving could make the 5:20 ferry`.
+- Spoken: the headline, the detail, the next line and the notes, each with
+  ` · ` heard as `, `.
+- Pinned by the `still-in-port-*`, `here-tight-other-way`,
+  `last-boat-you-can-take`, `here-last-boat-slack`,
+  `here-no-more-today-note` and `expiring-early-estimate-on-the-last-boat`
+  scenarios, and by the track and continuum cases that show a boat in port.
+
 "Today" means the terminal-local date of `now`. Date statuses are the
 board's, which are **per pair** (see [Boards](#boards-offline)): a day the
 region runs boats but this pair has none is `noService`, so the water
@@ -103,7 +152,7 @@ they are `17:20`. Notifications and confirmations add the day period:
 |---|---|---|---|
 | leave | `Leave in N min` (< 60 min), `Leave in H hr M min` / `Leave in H hr` (< 3 h), `Leave at 6:50` (≥ 3 h) | `Leave {place} by {leaveBy} · {scheduled} ferry` (`Leave by …` with no place) | `Next option: leave {next.leaveBy}` if next has the same service date, else `Last boat of the day` |
 | leaveNow | `Leave now` | as above | as above |
-| noMoreToday | `No more boats today` | `Next: {day} {time} ferry · leave by {time}` (see "Another day" below), or `No verified timetable for tomorrow yet`, `No boats tomorrow`, `No boats in the next N days`, or `No verified timetable after Tue Dec 8` | `Last boat today was {time}` |
+| noMoreToday | `No more boats today`, or a boat still in port's headline ([above](#a-boat-still-in-port)) | `Next: {day} {time} ferry · leave by {time}` (see "Another day" below), or `No verified timetable for tomorrow yet`, `No boats tomorrow`, `No boats in the next N days`, or `No verified timetable after Tue Dec 8` | `Last boat today was {time}` |
 | noServiceToday | `No boats today` | as noMoreToday | — |
 | expired | `Timetable expired` | `Verified timetable ended Sun Dec 6` | `Check the operator for current times` |
 | unverified | `Timetable unverified` | `Next: …` if known, else `Coverage unknown · check the operator` | — |
@@ -128,8 +177,8 @@ order. Only `service` and `noService` count as verified:
 
 Verified no-service days are never stretched over unverified ones.
 
-Notes appear for `leave` and `leaveNow` (and rule 2, when it has a reach
-class, also for `noMoreToday`), in this order:
+Notes appear for `leave` and `leaveNow`, in this order (a boat still in
+port has its own lines, [above](#a-boat-still-in-port)):
 
 1. `5:20 ferry cancelled` or `5:20 ferry skips this stop`, for each such
    sailing departing between now and the answer.
@@ -148,8 +197,8 @@ class, also for `noMoreToday`), in this order:
    - no reach class, but the deadline came from location: `Past your leave
      time for the 5:20 ferry`.
 
-   Each takes ` · est. 5:28` as above. With a reach class, rule 2 also shows
-   under `No more boats today`.
+   Each takes ` · est. 5:28` as above. With a reach class, another way that
+   would make it follows: `Biking could make the 5:20 ferry`.
 3. For the answer's own estimate:
    - Later: `Estimated 5:28 departure · still leave by 5:00`.
    - Earlier: `Estimated 5:17 departure · leave by 4:57`.

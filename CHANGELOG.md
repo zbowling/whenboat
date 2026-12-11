@@ -60,6 +60,12 @@ shipped alongside.
 
 ### Fixed
 
+- While the last boat of the day is still at the dock, the main screen no
+  longer says `No more boats today`. If you might still make it, it says
+  `Leave now` and `Might make the 7:30 ferry`. If your way is too slow, it
+  says `Too late to walk` and names a faster way that would make it
+  (`Biking or driving could make the 7:30 ferry`). Without a travel
+  estimate it says `Past your leave time`.
 - Far from the terminal, WhenBoat no longer gives a leave time you can't
   make from where you are. Near departure it says `Too far to walk from
   here` (or bike), lists the boats with their arrivals, and drops the
