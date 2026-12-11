@@ -550,9 +550,9 @@ public enum Engine {
             }
         }
 
-        /// No later usable boat shares `e`'s service date.
+        /// The last boat of its day to leave: no usable boat on its service date leaves after it.
         func lastOfDay(_ e: Evaluated) -> Bool {
-            !all.contains { $0.usable && $0.sailing.serviceDate == e.sailing.serviceDate && $0.scheduled > e.scheduled }
+            !all.contains { $0.usable && $0.sailing.serviceDate == e.sailing.serviceDate && $0.retainUntil > e.retainUntil }
         }
     }
 

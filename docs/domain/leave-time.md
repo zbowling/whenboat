@@ -89,7 +89,7 @@ gate), in the order walk, bike, drive.
 | The boat still in port | headline | detail | next | notes |
 |---|---|---|---|---|
 | none (every usable boat today has left) | `No more boats today` | `Next: …` (as below) | `Last boat today was 8:10` (the last **usable** boat on today's service) | — |
-| tight | `Leave now` | `Might make the 7:30 ferry · last boat today` (`Might make the 7:30 ferry` when a later usable boat shares its service date) | `Next: …` | `Biking or driving could make the 7:30 ferry` when another way would make it |
+| tight | `Leave now` | `Might make the 7:30 ferry · last boat today` (`Might make the 7:30 ferry` when another usable boat on its service date leaves after it) | `Next: …` | `Biking or driving could make the 7:30 ferry` when another way would make it |
 | cannot, another way would make it | `Too late to walk` (`… to bike`, `… to drive`) | `Biking or driving could make the 7:30 ferry` | `Next: …` | — |
 | cannot, no other way | `Too late to walk` | `Next: …` | `Last boat today leaves at 7:30` | — |
 | no reach class (no location, an expired band, the other end) | `Past your leave time` | `Next: …` | `Last boat today leaves at 7:30` | — |
@@ -98,9 +98,11 @@ gate), in the order walk, bike, drive.
   or the no-boats line.
 - A fresh estimate that moved the boat adds ` · est. 7:38` to the line that
   names it (`Last boat today leaves at 5:20 · est. 5:30`).
-- When a later usable boat shares its service date (rare: every such boat
-  would be catchable), `next` is rule 2's note instead of `Last boat today
-  leaves at`.
+- It is the last boat today when no usable boat on its service date leaves
+  after it (`retainUntil`). A later boat that has already left doesn't count,
+  so a late 5:20 still in port after the 6:05 has gone is the last boat. When
+  another boat does leave after it (rare: that boat would be catchable),
+  `next` is rule 2's note instead of `Last boat today leaves at`.
 - `missed` is the boat still in port, so the track notes it.
 - The text changes when it leaves (`retainUntil` is a text change), when a
   named way's band expires (`observedAt + maxAge + 1 ms`) and when a named

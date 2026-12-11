@@ -45,6 +45,7 @@
     "weekday-pair-on-a-weekday-unchanged",
     "expiring-early-estimate-on-the-last-boat",
     "still-in-port-delayed-last-boat",
+    "still-in-port-after-a-later-boat-left",
     "last-boat-you-can-take",
     "expired-early-estimate-last-boat-catchable-again",
     "expiring-early-estimate-on-the-next-boat",
