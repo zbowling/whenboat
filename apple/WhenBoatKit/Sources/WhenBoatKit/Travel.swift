@@ -332,8 +332,9 @@ public struct HereHold: Hashable, Sendable {
 }
 
 /// One of `Here.ways`: a way, the minutes a tap on it would start from, and
-/// its band's fix time. In memory only.
-public struct OtherWay: Hashable, Sendable {
+/// its band's fix time. In memory only, redacted when printed.
+public struct OtherWay: Hashable, Sendable, LocationRedacted {
+    public static let redactedName = "OtherWay"
     public var mode: TravelMode
     public var minutes: Int
     public var observedAt: Date

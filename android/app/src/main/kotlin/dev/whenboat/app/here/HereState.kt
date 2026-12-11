@@ -23,6 +23,7 @@ import dev.whenboat.core.engine.NearOff
 import dev.whenboat.core.engine.NearTuning
 import dev.whenboat.core.engine.Nearest
 import dev.whenboat.core.engine.OffReason
+import dev.whenboat.core.engine.OtherWay
 import dev.whenboat.core.engine.PaceBand
 import dev.whenboat.core.engine.PaceEstimate
 import dev.whenboat.core.engine.PaceHeld
@@ -57,6 +58,7 @@ import dev.whenboat.core.engine.onLand
 import dev.whenboat.core.engine.paceBand
 import dev.whenboat.core.engine.paceBasis
 import dev.whenboat.core.engine.paceHold
+import dev.whenboat.core.engine.pacedMinutes
 import dev.whenboat.core.engine.places
 import dev.whenboat.core.engine.refixAt
 import dev.whenboat.core.engine.straightFromHere
@@ -571,8 +573,13 @@ class HereState private constructor(
         val here =
             c.mode?.let { m ->
                 val other = (lookups[LayerKey(route.to, m, null)] as? TravelLookup.Found)?.band
-                c.raw?.let { Here(m, HereStatus.Band, band = it, other = other, demo = demo) }
-                    ?: Here(m, HereStatus.Pending, demo = demo)
+                // The other ways from the same fix, as a tap on each would start from (leave-time.md "A boat still in port").
+                val ways =
+                    listOf(TravelMode.Walk to c.walk, TravelMode.Bike to c.bike, TravelMode.Drive to c.drive).mapNotNull { (w, b) ->
+                        b?.takeIf { w != m }?.let { OtherWay(w, pacedMinutes(it.estimate, side.pace), it.observedAt) }
+                    }
+                c.raw?.let { Here(m, HereStatus.Band, band = it, other = other, demo = demo, ways = ways) }
+                    ?: Here(m, HereStatus.Pending, demo = demo, ways = ways)
             }
         return HereTravel(
             paced.copy(suppressReach = gate.suppressReach, atFrom = gate.atFrom, atUntil = gateUntil().takeIf { standing != null }),

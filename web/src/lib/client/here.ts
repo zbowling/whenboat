@@ -28,6 +28,7 @@ import {
   chooseMode,
   knownGettingThere,
   type PaceBand,
+  pacedMinutes,
   type PaceHeld,
   paceHold,
   refixAt,
@@ -40,6 +41,7 @@ import {
   type Here,
   type Lookup,
   type OffReason,
+  type OtherWay,
   type Straight,
   straightFromHere,
   TRAVEL_LIMITS,
@@ -485,7 +487,7 @@ export class HereState {
       straight: null,
     };
     if (access === "denied") return none;
-    const { mode, walkBand, driveBand } = this.#choose(route, now);
+    const { mode, walkBand, driveBand, bikeBand } = this.#choose(route, now);
     const at = this.fresh(now) ? this.#at : null;
     const atTerminalUntil = at !== null && this.#latest ? this.#latest.fix.observedAt + FIX_FRESH_MS + 1 : null;
     if (mode === "none")
@@ -507,6 +509,12 @@ export class HereState {
             band: { ...held.band, confident: held.band.precise || held.band.agrees },
           }
         : null;
+    // The other ways from the same fix, as a tap on each would start from (leave-time.md "A boat still in port").
+    const bands = { walk: walkBand, bike: bikeBand, drive: driveBand };
+    const ways: OtherWay[] = (["walk", "bike", "drive"] as const).flatMap((m) => {
+      const b = bands[m];
+      return m !== mode && b ? [{ mode: m, minutes: pacedMinutes(b, route.pace), observedAt: b.observedAt }] : [];
+    });
     const off = (offReason: OffReason): Here => ({
       mode,
       status: "off",
@@ -515,6 +523,7 @@ export class HereState {
       other: null,
       held: legacyHeld,
       demo,
+      ways,
     });
     const found = this.#lookups.get(layer(route.from, mode))?.lookup;
     const other = this.#lookups.get(layer(route.to, mode))?.lookup.band ?? null;
@@ -526,6 +535,7 @@ export class HereState {
       other,
       held: legacyHeld,
       demo: band.demo,
+      ways,
     });
     let here: Here;
     if (found?.band && bandUsable(found.band, mode, now)) here = banded(found.band);
@@ -533,7 +543,7 @@ export class HereState {
     else if (found?.off) here = off(found.off);
     // Expired, and a new fix may be on its way: the engine ignores the band and keeps the hold.
     else if (found?.band) here = banded(found.band);
-    else here = { mode, status: "pending", offReason: null, band: null, other: null, held: legacyHeld, demo };
+    else here = { mode, status: "pending", offReason: null, band: null, other: null, held: legacyHeld, demo, ways };
     return {
       here,
       mode,
