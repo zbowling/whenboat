@@ -208,7 +208,12 @@ extension Engine {
     /// commute model's travel basis (nil for a plan of the older kind), which
     /// the journey line's leg reads (`Journey.legLabel`).
     /// `lineNote`: the answer's sailing is in a boarding-line window (labels `lineNote`).
-    static func footnoteSegments(_ ctx: Context, fromHere: Bool, lineNote: Bool = false) -> ([FootnoteSegment], Bool, FootnoteBasis?) {
+    /// `chanceFromHere`: a boat still in port is the answer's subject and its
+    /// leave-by came from the band, so the commute model's footnote names the
+    /// band. `waysShown`: the text names another way from the travel table.
+    static func footnoteSegments(
+        _ ctx: Context, fromHere: Bool, lineNote: Bool = false, chanceFromHere: Bool = false, waysShown: Bool = false
+    ) -> ([FootnoteSegment], Bool, FootnoteBasis?) {
         let lang = ctx.lang
         let tz = ctx.board.timeZone
         let margin = ctx.plan.marginMinutes
@@ -227,7 +232,7 @@ extension Engine {
             var about = FootnoteBasis.usual(trip.usual)
             if trip.atFrom {
                 about = .atTerminal
-            } else if fromHere, let held = trip.held {
+            } else if fromHere || chanceFromHere, let held = trip.held {
                 let current = trip.hereBand == held.band
                 about = .band(mode: held.key.mode, band: held.band.minutes, pace: trip.pace, from: current ? nil : held.band.observedAt)
                 bandLabel = true
@@ -280,6 +285,11 @@ extension Engine {
                         kind: .here, text: L10n.tr(lang, "footnote.noEstimate"), spoken: L10n.tr(lang, "footnote.spoken.noEstimate")))
                 location = true
             }
+        }
+        // Another way named from the travel table carries its attribution.
+        if waysShown {
+            bandLabel = true
+            location = true
         }
         if lineNote { segments.append(lineNoteSegment(lang)) }
         segments.append(.operatorPlaceholder)

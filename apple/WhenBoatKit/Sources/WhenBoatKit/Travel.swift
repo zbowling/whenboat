@@ -331,6 +331,26 @@ public struct HereHold: Hashable, Sendable {
     }
 }
 
+/// One of `Here.ways`: a way, the minutes a tap on it would start from, and
+/// its band's fix time. In memory only.
+public struct OtherWay: Hashable, Sendable {
+    public var mode: TravelMode
+    public var minutes: Int
+    public var observedAt: Date
+
+    public init(mode: TravelMode, minutes: Int, observedAt: Date) {
+        self.mode = mode; self.minutes = minutes; self.observedAt = observedAt
+    }
+
+    /// Usable while `now − observedAt ≤ maxAge(mode)`, as a band.
+    public func usable(now: Date) -> Bool {
+        WBTime.millis(now) - WBTime.millis(observedAt) <= Int64(TravelConstants.layer(mode).maxAgeSeconds) * 1000
+    }
+
+    /// The first instant it isn't usable: `observedAt + maxAge + 1 ms`.
+    public var expiry: Date { observedAt.addingTimeInterval(Double(TravelConstants.layer(mode).maxAgeSeconds) + 0.001) }
+}
+
 /// The in-memory location state the answer takes (`here`; nil means every
 /// rule is today's). Redacted when printed.
 public struct Here: Hashable, Sendable {
@@ -345,13 +365,18 @@ public struct Here: Hashable, Sendable {
     public var other: TravelBand?
     public var held: HereHold?
     public var demo: TravelDemo
+    /// The rider's other estimated ways from the same fix to the from-terminal
+    /// (leave-time.md "A boat still in port"): for each way other than `mode`
+    /// with a usable band, the minutes a tap on it would start from (the paced
+    /// upper bound, parking included for a drive). Empty: no other way is named.
+    public var ways: [OtherWay]
 
     public init(
         mode: TravelMode, status: Status, offReason: TravelOffReason? = nil, band: TravelBand? = nil, other: TravelBand? = nil,
-        held: HereHold? = nil, demo: TravelDemo = .none
+        held: HereHold? = nil, demo: TravelDemo = .none, ways: [OtherWay] = []
     ) {
         self.mode = mode; self.status = status; self.offReason = offReason; self.band = band; self.other = other
-        self.held = held; self.demo = demo
+        self.held = held; self.demo = demo; self.ways = ways
     }
 
     /// The current band while it is usable at `now`.

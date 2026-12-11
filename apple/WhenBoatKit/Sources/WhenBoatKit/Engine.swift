@@ -271,14 +271,18 @@ public enum Engine {
         let fromHere = primary.map(ctx.usesHere) ?? false
 
         // Rule 2's sailing: the most recent usable one whose deadline has
-        // passed and which is still in port. In leave states always; under
-        // `No more boats today` only with a reach class.
+        // passed and which is still in port. In leave states always; with no
+        // boat today on the plan's minutes, it is a boat still in port
+        // (leave-time.md) when it departs today or is on today's service.
         var missed = ctx.all.filter { $0.usable && $0.leaveBy < now && $0.retainUntil > now }.max { $0.leaveBy < $1.leaveBy }
+        var chance: Evaluated?
         switch state {
         case .leave, .leaveNow: break
-        case .noMoreToday: if let m = missed, ctx.reach(m) == nil { missed = nil }
+        case .noMoreToday:
+            if let m = missed, ctx.departsToday(m) || m.sailing.serviceDate == ctx.today { chance = m } else { missed = nil }
         default: missed = nil
         }
+        let catching = missed.map(ctx.catchingWays) ?? []
 
         // At the terminal: `Departs in 8 min`, from `Pace.atTerminalText`.
         let atGate = state == .atTerminal ? primary.map { atTerminalText(ctx, $0, then: second) } : nil
@@ -288,7 +292,8 @@ public enum Engine {
             case .leave, .leaveNow:
                 return leaveText(ctx, t, primary: primary!, second: second, missed: missed, fromHere: fromHere)
             case .noMoreToday, .noServiceToday:
-                return noBoatsText(ctx, t, state: state, primary: primary, missed: missed)
+                if let chance { return stillInPortText(ctx, t, chance: chance, primary: primary) }
+                return noBoatsText(ctx, t, state: state, primary: primary)
             case .expired:
                 // A last date that was carried forward from a weekly pattern was never in
                 // the operator's feed: it isn't called "Verified" (leave-time.md, "Several operators").
@@ -346,10 +351,20 @@ public enum Engine {
         let spoken = L10n.sentences(lang, parts)
 
         let (footnote, bandInText, travelBasis) = footnoteSegments(
-            ctx, fromHere: fromHere, lineNote: primary.map { inLineWindow(plan.line, scheduledDeparture: $0.scheduled) } ?? false)
+            ctx, fromHere: fromHere, lineNote: primary.map { inLineWindow(plan.line, scheduledDeparture: $0.scheduled) } ?? false,
+            chanceFromHere: chance.map(ctx.usesHere) ?? false, waysShown: !catching.isEmpty)
         var changes = ctx.all.compactMap(\.estimateExpiry)
         if bandInText, let here, let band = ctx.band { changes.append(band.expiry(here.mode)) }
         changes += tripChanges(plan.trip) + [atGate?.nextChange].compactMap { $0 }
+        // A boat still in port: the answer changes when it leaves. Another way named: when its band
+        // expires or its own leave-by passes.
+        if let chance { changes.append(chance.retainUntil) }
+        if let m = missed {
+            for w in catching {
+                changes.append(w.expiry)
+                changes.append(m.effectiveDeparture.addingTimeInterval(-Double((w.minutes + plan.marginMinutes) * 60) + 0.001))
+            }
+        }
         // Too far: the fix stops counting; or, not near yet, the typed boat comes near while it still counts.
         if let far = ctx.tooFar {
             changes.append(far.until)
@@ -520,6 +535,25 @@ public enum Engine {
             let cannot = band.confident && WBTime.millis(arrives) > WBTime.millis(e.retainUntil.addingTimeInterval(Double(slack)))
             return cannot ? .cannot : .tight
         }
+
+        /// The rider's other ways that would catch `e` with the buffer, beside
+        /// a reach class only (leave-time.md "A boat still in port"): each
+        /// usable way whose minutes plus the margin still leave from now, in
+        /// the order walk, bike, drive.
+        func catchingWays(_ e: Evaluated) -> [OtherWay] {
+            guard let here, reach(e) != nil else { return [] }
+            return [TravelMode.walk, .bike, .drive].compactMap { mode in
+                here.ways.first { w in
+                    w.mode == mode && w.mode != here.mode && w.usable(now: now)
+                        && WBTime.millis(e.effectiveDeparture) - Int64((w.minutes + plan.marginMinutes) * 60_000) >= WBTime.millis(now)
+                }
+            }
+        }
+
+        /// No later usable boat shares `e`'s service date.
+        func lastOfDay(_ e: Evaluated) -> Bool {
+            !all.contains { $0.usable && $0.sailing.serviceDate == e.sailing.serviceDate && $0.scheduled > e.scheduled }
+        }
     }
 
     /// The state table in docs/domain/leave-time.md, evaluated in order.
@@ -577,7 +611,10 @@ public enum Engine {
                     ? L10n.tr(lang, "ferry.cancelled", ["time": t(e.scheduled)])
                     : L10n.tr(lang, "note.skips", ["ferry": L10n.vehicle(lang, .ferry, .timeSubject, time: t(e.scheduled))]))
         }
-        if let m = missed { notes.append(missedNote(ctx, t, m)) }
+        if let m = missed {
+            notes.append(missedNote(ctx, t, m))
+            if let other = otherWayNote(ctx, t, m) { notes.append(other) }
+        }
         if p.estimate == .fresh, let pred = p.predicted, pred != p.scheduled {
             notes.append(
                 L10n.tr(

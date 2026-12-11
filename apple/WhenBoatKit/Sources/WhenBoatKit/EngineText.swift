@@ -20,9 +20,7 @@ extension Engine {
         return L10n.tr(lang, "note.estimated", ["note": note, "time": t(predicted)])
     }
 
-    static func noBoatsText(
-        _ ctx: Context, _ t: (Date) -> String, state: AnswerState, primary: Evaluated?, missed: Evaluated?
-    )
+    static func noBoatsText(_ ctx: Context, _ t: (Date) -> String, state: AnswerState, primary: Evaluated?)
         -> (headline: String, detail: String, next: String?, notes: [String])
     {
         let lang = ctx.lang
@@ -30,12 +28,52 @@ extension Engine {
         let detail = primary.map { nextDetail(ctx, $0) } ?? noBoatsAhead(ctx.board, today: ctx.today, lang: lang)
         var next: String?
         if state == .noMoreToday {
-            let last = ctx.all.filter { $0.sailing.serviceDate == ctx.today && $0.sailing.status == .scheduled }.max {
-                $0.scheduled < $1.scheduled
-            }
+            // Every usable boat today has left.
+            let last = ctx.all.filter { $0.sailing.serviceDate == ctx.today && $0.usable }.max { $0.scheduled < $1.scheduled }
             next = last.map { L10n.tr(lang, "answer.lastBoatWas", ["time": t($0.scheduled)]) }
         }
-        return (headline, detail, next, missed.map { [missedNote(ctx, t, $0)] } ?? [])
+        return (headline, detail, next, [])
+    }
+
+    /// `Biking or driving could make the 7:30 ferry`, or nil when no other way would.
+    static func otherWayNote(_ ctx: Context, _ t: (Date) -> String, _ m: Evaluated) -> String? {
+        let modes = ctx.catchingWays(m).map(\.mode.rawValue)
+        guard let first = modes.first else { return nil }
+        let key = first + modes.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
+        return L10n.tr(ctx.lang, "note.otherWay.\(key)", ["ferry": L10n.vehicle(ctx.lang, .ferry, .theTime, time: t(m.scheduled))])
+    }
+
+    /// `text · est. 7:38` when a fresh estimate moved `e`.
+    static func withEstimate(_ ctx: Context, _ t: (Date) -> String, _ e: Evaluated, _ text: String) -> String {
+        guard e.estimate == .fresh, let predicted = e.predicted, predicted != e.scheduled else { return text }
+        return L10n.tr(ctx.lang, "note.estimated", ["note": text, "time": t(predicted)])
+    }
+
+    /// A boat still in port (leave-time.md): no boat today on the plan's
+    /// minutes, but `chance` hasn't left. `Leave now` when the rider might make
+    /// it, `Too late to walk` when a confident band says they can't, else
+    /// `Past your leave time`; then another way that would, or tomorrow and
+    /// the last boat. Never `No more boats today`.
+    static func stillInPortText(_ ctx: Context, _ t: (Date) -> String, chance c: Evaluated, primary: Evaluated?)
+        -> (headline: String, detail: String, next: String?, notes: [String])
+    {
+        let lang = ctx.lang
+        let ahead = primary.map { nextDetail(ctx, $0) } ?? noBoatsAhead(ctx.board, today: ctx.today, lang: lang)
+        let reach = ctx.reach(c)
+        let other = otherWayNote(ctx, t, c)
+        let last = ctx.lastOfDay(c)
+        if reach == .tight {
+            let ferry = L10n.vehicle(lang, .ferry, .theTime, time: t(c.scheduled))
+            let detail = withEstimate(ctx, t, c, L10n.tr(lang, last ? "answer.mightMakeLast" : "answer.mightMake", ["ferry": ferry]))
+            return (L10n.tr(lang, "answer.leaveNow"), detail, ahead, other.map { [$0] } ?? [])
+        }
+        let headline =
+            reach == .cannot ? L10n.tr(lang, "answer.tooLate.\(ctx.here!.mode.rawValue)") : L10n.tr(lang, "answer.pastLeave")
+        if let other { return (headline, other, ahead, []) }
+        if last {
+            return (headline, ahead, withEstimate(ctx, t, c, L10n.tr(lang, "answer.lastBoatLeaves", ["time": t(c.scheduled)])), [])
+        }
+        return (headline, ahead, missedNote(ctx, t, c), [])
     }
 
     /// `Next: Mon 7:00 AM ferry · leave by 6:40 AM`: a sailing on another day.
