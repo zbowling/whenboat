@@ -675,12 +675,18 @@ internal class AnswerContext(
             else -> {
                 val headline = if (reach == Reach.Cannot) tr(lang, "answer.tooLate.${loc.modeWord}") else tr(lang, "answer.pastLeave")
                 when {
-                    other != null -> Lines(headline, other, ahead, emptyList(), c)
+                    other != null -> {
+                        Lines(headline, other, ahead, emptyList(), c)
+                    }
+
                     last -> {
                         val leaves = withEstimate(c, tr(lang, "answer.lastBoatLeaves", "time" to t(c.scheduled)))
                         Lines(headline, ahead, leaves, emptyList(), c)
                     }
-                    else -> Lines(headline, ahead, missedNote(c), emptyList(), c)
+
+                    else -> {
+                        Lines(headline, ahead, missedNote(c), emptyList(), c)
+                    }
                 }
             }
         }
