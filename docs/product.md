@@ -203,7 +203,7 @@ its recommended options):
   15 min walk`, and fading dots after TO; no column headers on the rows.
   Built in the engines and on the screens (build 4)
   ([commute-model.md](domain/commute-model.md#the-journey-line)).
-- **2026-12-11, a boat still in port**: "No more boats isn't correct.
+- **A boat still in port**: "No more boats isn't correct.
   It's just that I couldn't walk to the boat in time. I could get there if
   I biked or drove." While the last boat today is still at the dock, the
   answer talks about that boat: `Leave now` when it is tight, `Too late to

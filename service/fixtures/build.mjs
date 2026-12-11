@@ -887,6 +887,7 @@ const NEXT_CHANGE = {
   "still-in-port-other-end": "2026-12-07T22:35:00.000-08:00", // the 10:35 leaves
   "still-in-port-another-way-could-late-boat": "2026-12-07T22:20:00.001-08:00", // the drive's own deadline passes
   "still-in-port-before-tomorrows-boat": "2026-12-08T00:00:00.000-08:00", // midnight
+  "still-in-port-after-midnight-on-todays-service": "2026-12-07T23:51:00.001-08:00", // the drive's own deadline passes
   "here-tight-other-way": "2026-12-07T16:58:00.001-08:00",
   "still-in-port-delayed-last-boat": "2026-12-07T17:25:01.000-08:00", // the 5:30 estimate goes stale
   "still-in-port-after-a-later-boat-left": "2026-12-07T18:10:01.000-08:00", // the 6:15 estimate goes stale
@@ -3424,6 +3425,34 @@ scenarios.push(
         "Past your leave time. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today leaves at 12:01 AM.",
         "Past your leave time. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today leaves at 00:01.",
       ),
+    },
+  },
+  {
+    id: "still-in-port-after-midnight-on-todays-service",
+    title: "At 11:50 PM Monday's last boat leaves at 12:01 AM (leave by 11:46 on T 10 + 5, since it departs tomorrow). It still gets a reach class like a boat of today: a confident walk band, reach 30, arrives 12:20, after 12:01 plus the last boat's 5 min, so Too late to walk; driving (5 + 5) leaves by 11:51: Driving could make the 12:01 ferry. The drive's own deadline passes at 11:51:00.001",
+    now: at(MON, "23:50"),
+    board: board({ dates: baseDates, sailings: byDeparture([...baseSailings(), sailing(SF, SEA, MON, "T2401", at(TUE, "00:01"))]) }),
+    plan: BROWSE,
+    here: hereState({
+      band: hband(25, 35, 30, at(MON, "23:50")),
+      held: holdOf(SF.id, "walk", 10, 35, hband(25, 35, 30, at(MON, "23:50"))),
+      ways: [way("drive", 5, at(MON, "23:50"))],
+    }),
+    expect: {
+      state: "noMoreToday",
+      primary: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:55"), secondsRemaining: 25500 },
+      next: { sailingId: id(TUE, "T0840"), leaveBy: at(TUE, "08:25") },
+      missed: { sailingId: id(MON, "T2401") },
+      estimate: "none",
+      text: textBoth(
+        { headline: "Too late to walk", detail: "Driving could make the 12:01 ferry", next: "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM" },
+        { headline: "Too late to walk", detail: "Driving could make the 00:01 ferry", next: "Next: tomorrow 07:10 ferry · leave by 06:55" },
+      ),
+      spoken: sp(
+        "Too late to walk. Driving could make the 12:01 AM ferry. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM.",
+        "Too late to walk. Driving could make the 00:01 ferry. Next: tomorrow 07:10 ferry, leave by 06:55.",
+      ),
+      ...footnote(PLAN_TERMINAL_10, HERE_SEG("25–35 min walk from here", "25 to 35 minutes' walk from here"), OPERATOR_SEG, OSM_SEG),
     },
   },
   {
@@ -7361,6 +7390,13 @@ const TRACK_SCENARIOS = {
     boats: [
       tkBoat(id(MON, "T2401"), "pastLeave", "approaching", 1, { dockAt: at(MON, "23:51"), boardingEnd: at(TUE, "00:01"), departsAt: at(TUE, "00:01") }, { noted: true }),
       tkBoat(id(TUE, "T0003"), "pastLeave", "approaching", 3, { dockAt: at(MON, "23:53"), boardingEnd: at(TUE, "00:03"), departsAt: at(TUE, "00:03") }),
+    ],
+    nextChange: at(MON, "23:50:00.001"),
+  }),
+  // 11:50 PM: Monday's 12:01 AM is past its leave time (11:46) and coming in, out of walking reach.
+  "still-in-port-after-midnight-on-todays-service": tkTrack({
+    boats: [
+      tkBoat(id(MON, "T2401"), "pastLeave", "approaching", 1, { dockAt: at(MON, "23:51"), boardingEnd: at(TUE, "00:01"), departsAt: at(TUE, "00:01") }, { noted: true, reach: "cannot" }),
     ],
     nextChange: at(MON, "23:50:00.001"),
   }),

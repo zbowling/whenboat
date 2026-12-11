@@ -212,7 +212,8 @@ extension Engine {
     /// leave-by came from the band, so the commute model's footnote names the
     /// band. `waysShown`: the text names another way from the travel table.
     static func footnoteSegments(
-        _ ctx: Context, fromHere: Bool, lineNote: Bool = false, chanceFromHere: Bool = false, waysShown: Bool = false
+        _ ctx: Context, fromHere: Bool, lineNote: Bool = false, chanceFromHere: Bool = false, chanceUsesBasis: Bool = false,
+        waysShown: Bool = false
     ) -> ([FootnoteSegment], Bool, FootnoteBasis?) {
         let lang = ctx.lang
         let tz = ctx.board.timeZone
@@ -238,7 +239,7 @@ extension Engine {
                 bandLabel = true
                 location = true
                 bandInText = current
-            } else if basis.driveFloor, ctx.typedPrimary.map(ctx.departsToday) == true {
+            } else if basis.driveFloor, ctx.typedPrimary.map(ctx.departsToday) == true || chanceUsesBasis {
                 about = .driveFloor(minutes: basis.minutes)
                 bandLabel = true
                 location = true

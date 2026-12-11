@@ -85,8 +85,9 @@ drive, each with the minutes a tap on it would start from and its band's fix
 time). A way **would make it** when its band is usable (its own `maxAge`)
 and `effectiveDep − (minutes + margin) ≥ now`, inclusive. `effectiveDep` is
 never later than the timetable, so a delay never makes a way count. Other ways are
-named only beside a reach class (never at the route's other end or at the
-gate), in the order walk, bike, drive.
+named only beside a reach class (never at the route's other end or at
+FROM), in the order walk, bike, drive. At FROM the boat still in port is
+never out of reach: its class is `tight`.
 
 | The boat still in port | headline | detail | next | notes |
 |---|---|---|---|---|

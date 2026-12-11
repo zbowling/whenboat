@@ -549,11 +549,15 @@ export function computeAnswer(args: {
   // already gone doesn't count.
   const isLastOfDay = (e: Evaluated) =>
     !all.some((x) => x.usable && x.sailing.serviceDate === e.sailing.serviceDate && x.retainUntil > e.retainUntil);
+  // A boat of today: it departs today or runs on today's service (a boat after midnight on today's timetable).
+  const ofToday = (e: Evaluated) => departsToday(e) || e.sailing.serviceDate === today;
   // Reach classes: today's usable sailings in port whose leave time has passed, with a usable band.
   const reachOf = (e: Evaluated): "tight" | "cannot" | null => {
     const band = hb.band;
-    if (!band || hb.otherEnd || hb.atGate || !e.usable || e.retainUntil <= now || e.leaveBy >= now || !departsToday(e))
+    if (!band || hb.otherEnd || hb.atGate || !e.usable || e.retainUntil <= now || e.leaveBy >= now || !ofToday(e))
       return null;
+    // At the from-terminal the boat is right there: never out of reach by the table.
+    if (commute?.atFrom) return "tight";
     const slack = isLastOfDay(e) ? LAST_BOAT_SLACK_MINUTES * 60_000 : 0;
     return band.confident && band.observedAt + band.reachMinutes * 60_000 > e.retainUntil + slack ? "cannot" : "tight";
   };
@@ -566,12 +570,12 @@ export function computeAnswer(args: {
   // A boat still in port (leave-time.md "A boat still in port"): no boat today can be made on the plan's
   // minutes, but this one hasn't left. The answer talks about it, never `No more boats today`. The most recent
   // one that departs today or is on today's service, even when a boat of tomorrow's has a later leave time.
-  const chance =
-    state === "noMoreToday" ? (inPort.find((e) => departsToday(e) || e.sailing.serviceDate === today) ?? null) : null;
+  const chance = state === "noMoreToday" ? (inPort.find(ofToday) ?? null) : null;
   const missed = leaving ? lastMissed : chance;
   const missedReach = missed ? reachOf(missed) : null;
-  // The rider's other ways that would catch it: named only beside a reach class, never at the other end or the gate.
-  const usableWays = here && !hb.otherEnd && !hb.atGate ? (here.ways ?? []).filter((w) => w.mode !== here.mode) : [];
+  // The rider's other ways that would catch it: named only beside a reach class, never at a terminal.
+  const usableWays =
+    here && !hb.otherEnd && !hb.atGate && !commute?.atFrom ? (here.ways ?? []).filter((w) => w.mode !== here.mode) : [];
   const catchingWays = missed && missedReach !== null ? waysThatCatch(missed, usableWays, plan.marginMinutes, now) : [];
   const catchingModes = catchingWays.map((w) => w.mode);
   /** The chance's deadline came from location (rule 2's `Past your leave time` wording). */
@@ -913,10 +917,11 @@ export function computeAnswer(args: {
     refreshAt.push(hb.typedPrimary.effectiveDeparture - HERE_HORIZON_MINUTES * 60_000);
   // A boat still in port: the answer changes when it leaves.
   if (chance) refreshAt.push(chance.retainUntil);
-  // Another way named: it stops counting when its band expires or its leave-by passes.
+  // Another way named: it stops counting when its band expires, its leave-by passes or the boat leaves.
   for (const w of catchingWays) {
     refreshAt.push(w.observedAt + TRAVEL_LIMITS[w.mode].maxAgeSeconds * 1000 + 1);
     refreshAt.push(missed!.effectiveDeparture - (w.minutes + plan.marginMinutes) * 60_000 + 1);
+    refreshAt.push(missed!.retainUntil);
   }
   // Too far: the fix stops counting; or, not near yet, the typed boat comes near while it still counts.
   if (tooFar) refreshAt.push(tooFar.until);

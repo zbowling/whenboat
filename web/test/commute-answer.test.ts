@@ -33,7 +33,7 @@ const usual = (minutes: number, source: Usual["source"] = "typed", pastDate = so
   mode: source === "learned" ? "walk" : null,
   pastDate,
 });
-function answer(now: number, over: Partial<CommuteNow> & Pick<CommuteNow, "usual">) {
+function answer(now: number, over: Partial<CommuteNow> & Pick<CommuteNow, "usual">, here?: Here, board = B0) {
   const plan = commutePlan({
     from: SF,
     pace: "usual",
@@ -48,7 +48,7 @@ function answer(now: number, over: Partial<CommuteNow> & Pick<CommuteNow, "usual
     atTerminal: null,
     ...over,
   });
-  const a = computeAnswer({ board: B0, now, plan, deviceTimeZone: B0.timeZone, clock: "h12" });
+  const a = computeAnswer({ board, now, plan, deviceTimeZone: B0.timeZone, clock: "h12", here });
   return { plan, a, text: a.text, footnote: a.footnote[0]?.text };
 }
 /** A walk estimate held for `pace` from a firm band observed now. */
@@ -181,6 +181,12 @@ describe("the answer's travel basis: the footnote's one number, for the journey 
     const r = answer(now, { usual: usual(10, "default"), beyondWalkDrive: { hiMinutes: 18, floorMinutes: 9 } });
     expect(r.a.travelBasis).toEqual({ kind: "driveFloor", minutes: 18 });
     expect(leg(r)).toBe("at least 18 min to the terminal");
+  });
+  it("beyond the walk table at 8:00, the 8:10 still in port: the floor its row used", () => {
+    const r = answer(at("20:00"), { usual: usual(10, "default"), beyondWalkDrive: { hiMinutes: 18, floorMinutes: 9 } });
+    expect(r.text.headline).toBe("Past your leave time");
+    expect(r.a.travelBasis).toEqual({ kind: "driveFloor", minutes: 18 });
+    expect(r.footnote).toBe("at least 18 min to the terminal");
   });
   it("the usual time: no leg unless it is the rider's own way or the fix gave a band", () => {
     const r = answer(now, { usual: usual(15), bufferMinutes: 5 });
@@ -421,6 +427,44 @@ describe("a boat still in port, on a trip (19:42, T 5, buffer 4, a firm walk ban
       headline: "Too late to walk",
       detail: "Next: tomorrow 7:10 AM ferry · leave by 7:01 AM",
       next: "Last boat today leaves at 8:10",
+      notes: [],
+    });
+  });
+});
+
+describe("at the from-terminal, the 8:10 delayed to 8:20 and still in port at 8:12", () => {
+  const now = at("20:12");
+  const board: DepartureBoard = {
+    ...B0,
+    sailings: B0.sailings.map((s) =>
+      s.tripId === "T2010"
+        ? { ...s, predictedDeparture: "2026-12-07T20:20:00-08:00", predictionObservedAt: "2026-12-07T20:08:00-08:00" }
+        : s,
+    ),
+  };
+  // A confident walk band whose reach (20) arrives after 8:20 plus the last boat's 5 minutes.
+  const here: Here = {
+    mode: "walk",
+    status: "band",
+    offReason: null,
+    band: { loMinutes: 15, hiMinutes: 20, reachMinutes: 20, observedAt: now, confident: true },
+    other: null,
+    held: null,
+    demo: { table: false, location: false },
+    ways: [{ mode: "drive", minutes: 5, observedAt: now }],
+  };
+  const over = { usual: usual(10), mode: "walk" as const, hereBand: band(15, 20, 18, now) };
+  it("away from it: too late to walk (no way leaves by 8:10, the time it may still go)", () => {
+    const r = answer(now, { ...over, atTerminal: null }, here, board);
+    expect(r.text.headline).toBe("Too late to walk");
+    expect(r.text.notes).toEqual([]);
+  });
+  it("at it: never out of reach by the table", () => {
+    const r = answer(now, { ...over, atTerminal: SF }, here, board);
+    expect(r.plan.commute?.atFrom).toBe(true);
+    expect(r.text).toMatchObject({
+      headline: "Leave now",
+      detail: "Might make the 8:10 ferry · last boat today · est. 8:20",
       notes: [],
     });
   });
