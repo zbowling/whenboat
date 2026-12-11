@@ -35,9 +35,13 @@ extension Fixtures {
             offReason: (h["offReason"] as? String).map { TravelOffReason(rawValue: $0)! }, band: band(h["band"]),
             other: band(h["other"]), held: hold(h["held"]),
             demo: TravelDemo(table: demo["table"] as! Bool, location: demo["location"] as! Bool),
-            ways: (h["ways"] as? [[String: Any]] ?? []).map {
-                OtherWay(mode: TravelMode(rawValue: $0["mode"] as! String)!, minutes: $0["minutes"] as! Int, observedAt: date($0["observedAt"])!)
-            })
+            ways: (h["ways"] as? [[String: Any]] ?? []).map(way))
+    }
+
+    /// One of `here.ways`: another way's paced minutes and when it was estimated.
+    static func way(_ w: [String: Any]) -> OtherWay {
+        let mode = TravelMode(rawValue: w["mode"] as! String)!
+        return OtherWay(mode: mode, minutes: w["minutes"] as! Int, observedAt: date(w["observedAt"])!)
     }
 
     static func table(_ name: Any?) -> TravelTable? {
