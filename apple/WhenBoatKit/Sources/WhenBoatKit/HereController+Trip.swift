@@ -255,11 +255,15 @@ extension HereController {
     }
 
     /// The other ways from the same fix, as a tap on each would start from
-    /// (leave-time.md "A boat still in port"): every found way but `mode`.
-    static func otherWays(_ mode: TravelMode, _ found: [(TravelMode, (band: TravelBand, pace: PaceBand)?)], pace: String) -> [OtherWay] {
+    /// (leave-time.md "A boat still in port"): every found way but `mode`, at
+    /// its hold candidate, so an unfirm band never counts for less than `usual`.
+    static func otherWays(
+        _ mode: TravelMode, _ found: [(TravelMode, (band: TravelBand, pace: PaceBand)?)], usual: Int, pace: String
+    ) -> [OtherWay] {
         found.compactMap { w, f in
             guard w != mode, let f else { return nil }
-            return OtherWay(mode: w, minutes: Pace.pacedMinutes(f.pace.minutes, pace: pace), observedAt: f.band.observedAt)
+            let minutes = PaceHold.candidate(band: f.pace, usual: usual, pace: pace).minutes
+            return OtherWay(mode: w, minutes: minutes, observedAt: f.band.observedAt)
         }
     }
 
@@ -336,7 +340,7 @@ extension HereController {
         var here: Here
         if let mode = choice.mode, let used {
             let other = lookup(table, terminal: to, mode: mode, parking: nil, fix: fix, now: now).band
-            let ways = Self.otherWays(mode, [(.walk, walk), (.bike, bike), (.drive, drive)], pace: settings.pace)
+            let ways = Self.otherWays(mode, [(.walk, walk), (.bike, bike), (.drive, drive)], usual: t, pace: settings.pace)
             here = Here(mode: mode, status: .band, band: used.band, other: other, demo: demo, ways: ways)
         } else {
             let reason = lookup(table, terminal: from, mode: choice.mode ?? .walk, parking: nil, fix: fix, now: now).offReason

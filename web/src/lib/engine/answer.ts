@@ -291,9 +291,14 @@ export function waysThatCatch(e: Evaluated, ways: readonly OtherWay[], marginMin
   );
 }
 
-/** `Biking or driving could make the 7:30 ferry`. */
+/** `Biking or driving could make the 7:30 ferry`, with ` · est. 7:38` when a fresh estimate moved it. */
 export const otherWayNote = (e: Evaluated, modes: readonly TravelMode[], t: (ms: number) => string, lang: Lang) =>
-  tr(lang, `note.otherWay.${wayKey(modes)}`, { ferry: vehicle(lang, "ferry", "theTime", t(e.scheduled)) });
+  withEstimate(
+    e,
+    tr(lang, `note.otherWay.${wayKey(modes)}`, { ferry: vehicle(lang, "ferry", "theTime", t(e.scheduled)) }),
+    t,
+    lang,
+  );
 
 // ─── Location: the basis near departure ───
 
@@ -554,19 +559,17 @@ export function computeAnswer(args: {
   };
 
   // Rule 2's sailing: the most recent usable one whose leave time has passed but which hasn't left.
-  const lastMissed =
-    all.filter((e) => e.usable && e.leaveBy < now && e.retainUntil > now).sort((a, b) => b.leaveBy - a.leaveBy)[0] ??
-    null;
-  const missedReach = lastMissed ? reachOf(lastMissed) : null;
+  const inPort = all
+    .filter((e) => e.usable && e.leaveBy < now && e.retainUntil > now)
+    .sort((a, b) => b.leaveBy - a.leaveBy);
+  const lastMissed = inPort[0] ?? null;
   // A boat still in port (leave-time.md "A boat still in port"): no boat today can be made on the plan's
-  // minutes, but this one hasn't left. The answer talks about it, never `No more boats today`.
+  // minutes, but this one hasn't left. The answer talks about it, never `No more boats today`. The most recent
+  // one that departs today or is on today's service, even when a boat of tomorrow's has a later leave time.
   const chance =
-    state === "noMoreToday" &&
-    lastMissed !== null &&
-    (departsToday(lastMissed) || lastMissed.sailing.serviceDate === today)
-      ? lastMissed
-      : null;
+    state === "noMoreToday" ? (inPort.find((e) => departsToday(e) || e.sailing.serviceDate === today) ?? null) : null;
   const missed = leaving ? lastMissed : chance;
+  const missedReach = missed ? reachOf(missed) : null;
   // The rider's other ways that would catch it: named only beside a reach class, never at the other end or the gate.
   const usableWays = here && !hb.otherEnd && !hb.atGate ? (here.ways ?? []).filter((w) => w.mode !== here.mode) : [];
   const catchingWays = missed && missedReach !== null ? waysThatCatch(missed, usableWays, plan.marginMinutes, now) : [];

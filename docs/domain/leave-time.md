@@ -75,14 +75,16 @@ minutes. It doesn't mean every boat has left. When one hasn't, the answer
 talks about that boat and never says `No more boats today`. The rule is the
 same on every surface: say the most helpful thing that is true.
 
-The **boat still in port** is rule 2's sailing (Notes, below): the most
-recent usable sailing whose deadline has passed and which is still in port
-(`now < retainUntil`), when it departs today or is on today's service. Its
+The **boat still in port** is the most recent usable sailing whose
+deadline has passed and which is still in port (`now < retainUntil`), among
+those that depart today or are on today's service. A boat of tomorrow's
+service with a later deadline doesn't hide it. Its
 reach class comes from travel-time.md "Per sailing". **Other ways** are the
 rider's other estimated ways from the same fix (`here.ways`: walk, bike or
 drive, each with the minutes a tap on it would start from and its band's fix
 time). A way **would make it** when its band is usable (its own `maxAge`)
-and `effectiveDep − (minutes + margin) ≥ now`, inclusive. Other ways are
+and `effectiveDep − (minutes + margin) ≥ now`, inclusive. `effectiveDep` is
+never later than the timetable, so a delay never makes a way count. Other ways are
 named only beside a reach class (never at the route's other end or at the
 gate), in the order walk, bike, drive.
 
@@ -96,8 +98,9 @@ gate), in the order walk, bike, drive.
 
 - `Next: …` is the `noMoreToday` detail: tomorrow's boat with its leave-by,
   or the no-boats line.
-- A fresh estimate that moved the boat adds ` · est. 7:38` to the line that
-  names it (`Last boat today leaves at 5:20 · est. 5:30`).
+- A fresh estimate that moved the boat adds ` · est. 7:38` to every line
+  that names it (`Last boat today leaves at 5:20 · est. 5:30`, `Driving
+  could make the 10:35 ferry · est. 10:45`).
 - It is the last boat today when no usable boat on its service date leaves
   after it (`retainUntil`). A later boat that has already left doesn't count,
   so a late 5:20 still in port after the 6:05 has gone is the last boat, with
