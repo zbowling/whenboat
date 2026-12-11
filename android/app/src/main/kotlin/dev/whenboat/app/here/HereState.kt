@@ -469,7 +469,16 @@ class HereState private constructor(
         val walk: PaceBand?,
         val bike: PaceBand?,
         val key: PaceHoldKey,
-    )
+    ) {
+        /** The other ways from the same fix, as a tap on each would start from (leave-time.md "A boat still in port"). */
+        fun ways(
+            mode: TravelMode,
+            pace: String?,
+        ): List<OtherWay> =
+            listOf(TravelMode.Walk to walk, TravelMode.Bike to bike, TravelMode.Drive to drive).mapNotNull { (w, b) ->
+                b?.takeIf { w != mode }?.let { OtherWay(w, pacedMinutes(it.estimate, pace), it.observedAt) }
+            }
+    }
 
     /** `chooseMode` over the usable bands to FROM, and the hold key it gives. */
     private fun chosen(
@@ -573,13 +582,8 @@ class HereState private constructor(
         val here =
             c.mode?.let { m ->
                 val other = (lookups[LayerKey(route.to, m, null)] as? TravelLookup.Found)?.band
-                // The other ways from the same fix, as a tap on each would start from (leave-time.md "A boat still in port").
-                val ways =
-                    listOf(TravelMode.Walk to c.walk, TravelMode.Bike to c.bike, TravelMode.Drive to c.drive).mapNotNull { (w, b) ->
-                        b?.takeIf { w != m }?.let { OtherWay(w, pacedMinutes(it.estimate, side.pace), it.observedAt) }
-                    }
-                c.raw?.let { Here(m, HereStatus.Band, band = it, other = other, demo = demo, ways = ways) }
-                    ?: Here(m, HereStatus.Pending, demo = demo, ways = ways)
+                c.raw?.let { Here(m, HereStatus.Band, band = it, other = other, demo = demo, ways = c.ways(m, side.pace)) }
+                    ?: Here(m, HereStatus.Pending, demo = demo, ways = c.ways(m, side.pace))
             }
         return HereTravel(
             paced.copy(suppressReach = gate.suppressReach, atFrom = gate.atFrom, atUntil = gateUntil().takeIf { standing != null }),
