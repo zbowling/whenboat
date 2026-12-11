@@ -327,7 +327,15 @@ extension HereController {
         var here: Here
         if let mode = choice.mode, let used {
             let other = lookup(table, terminal: to, mode: mode, parking: nil, fix: fix, now: now).band
-            here = Here(mode: mode, status: .band, band: used.band, other: other, demo: demo)
+            // The other ways from the same fix, as a tap on each would start from (leave-time.md "A boat still in port").
+            let ways = [(TravelMode.walk, walk), (.bike, bike), (.drive, drive)].compactMap { w, found in
+                found.flatMap { f in
+                    w == mode
+                        ? nil
+                        : OtherWay(mode: w, minutes: Pace.pacedMinutes(f.pace.minutes, pace: settings.pace), observedAt: f.band.observedAt)
+                }
+            }
+            here = Here(mode: mode, status: .band, band: used.band, other: other, demo: demo, ways: ways)
         } else {
             let reason = lookup(table, terminal: from, mode: choice.mode ?? .walk, parking: nil, fix: fix, now: now).offReason
             here = Here(mode: choice.mode ?? .walk, status: .off, offReason: reason ?? .notEstimated, demo: demo)
