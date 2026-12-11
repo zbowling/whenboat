@@ -280,7 +280,7 @@ public enum Engine {
         switch state {
         case .leave, .leaveNow: break
         case .noMoreToday:
-            chance = inPort.filter { ctx.departsToday($0) || $0.sailing.serviceDate == ctx.today }.max { $0.leaveBy < $1.leaveBy }
+            chance = inPort.filter(ctx.ofToday).max { $0.leaveBy < $1.leaveBy }
             missed = chance
         default: missed = nil
         }
@@ -354,17 +354,19 @@ public enum Engine {
 
         let (footnote, bandInText, travelBasis) = footnoteSegments(
             ctx, fromHere: fromHere, lineNote: primary.map { inLineWindow(plan.line, scheduledDeparture: $0.scheduled) } ?? false,
-            chanceFromHere: chance.map(ctx.usesHere) ?? false, waysShown: !catching.isEmpty)
+            chanceFromHere: chance.map(ctx.usesHere) ?? false, chanceUsesBasis: chance.map(ctx.usesBasis) ?? false,
+            waysShown: !catching.isEmpty)
         var changes = ctx.all.compactMap(\.estimateExpiry)
         if bandInText, let here, let band = ctx.band { changes.append(band.expiry(here.mode)) }
         changes += tripChanges(plan.trip) + [atGate?.nextChange].compactMap { $0 }
         // A boat still in port: the answer changes when it leaves. Another way named: when its band
-        // expires or its own leave-by passes.
+        // expires, its own leave-by passes or the boat leaves.
         if let chance { changes.append(chance.retainUntil) }
         if let m = missed {
             for w in catching {
                 changes.append(w.expiry)
                 changes.append(m.effectiveDeparture.addingTimeInterval(-Double((w.minutes + plan.marginMinutes) * 60) + 0.001))
+                changes.append(m.retainUntil)
             }
         }
         // Too far: the fix stops counting; or, not near yet, the typed boat comes near while it still counts.
@@ -513,10 +515,14 @@ public enum Engine {
         /// The sailing's effective departure is on today's terminal-local date
         /// (a fresh earlier estimate can bring a just-after-midnight boat into today).
         func departsToday(_ e: Evaluated) -> Bool { WBTime.localDate(e.effectiveDeparture, board.timeZone) == today }
+        /// A boat of today: it departs today or runs on today's service (after midnight on today's timetable).
+        func ofToday(_ e: Evaluated) -> Bool { departsToday(e) || e.sailing.serviceDate == today }
 
+        /// Today's row of the sailing used the trip's basis, the footnote's number.
+        func usesBasis(_ e: Evaluated) -> Bool { tripBasis.map { departsToday(e) && e.accessMinutes == $0.minutes } ?? false }
         /// The sailing's leave-by comes from a from-here basis.
         func usesHere(_ e: Evaluated) -> Bool {
-            if let basis = tripBasis { return basis.fromBand && departsToday(e) && e.accessMinutes == basis.minutes }
+            if let basis = tripBasis { return basis.fromBand && usesBasis(e) }
             return e.accessMinutes > plan.accessMinutes
         }
 
@@ -526,9 +532,10 @@ public enum Engine {
         /// after the boat leaves (plus 5 min on the day's last boat; strict),
         /// else `tight`. Never for a catchable boat, and never without a band.
         func reach(_ e: Evaluated) -> Reach? {
-            guard let band, !otherEnd, departsToday(e), e.usable, now < e.retainUntil, e.leaveBy < now else { return nil }
-            // At a terminal (FROM or another tabled one) nothing is out of reach by the table.
-            if let trip = plan.trip, trip.atFrom || trip.suppressReach { return nil }
+            guard let band, !otherEnd, ofToday(e), e.usable, now < e.retainUntil, e.leaveBy < now else { return nil }
+            // At another tabled terminal no reach class; at FROM the boat is right there, never out of reach.
+            if plan.trip?.suppressReach == true { return nil }
+            if atFrom { return .tight }
             let slack = lastOfDay(e) ? TravelConstants.lastBoatSlackMinutes * 60 : 0
             let arrives = band.observedAt.addingTimeInterval(Double(band.reachMinutes * 60))
             let cannot = band.confident && WBTime.millis(arrives) > WBTime.millis(e.retainUntil.addingTimeInterval(Double(slack)))
@@ -540,7 +547,7 @@ public enum Engine {
         /// usable way whose minutes plus the margin still leave from now, in
         /// the order walk, bike, drive.
         func catchingWays(_ e: Evaluated) -> [OtherWay] {
-            guard let here, reach(e) != nil else { return [] }
+            guard let here, !atFrom, reach(e) != nil else { return [] }
             return [TravelMode.walk, .bike, .drive].compactMap { mode in
                 here.ways.first { w in
                     w.mode == mode && w.mode != here.mode && w.usable(now: now)

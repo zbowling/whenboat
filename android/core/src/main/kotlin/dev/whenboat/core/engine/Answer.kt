@@ -357,6 +357,9 @@ internal class HereContext(
     /** Departs on the terminal-local date of now: the sailings a from-here basis may apply to. */
     fun departsToday(e: Evaluated) = localDate(e.effectiveDeparture, tz) == today
 
+    /** A boat of today: it departs today or runs on today's service (a boat after midnight on today's timetable). */
+    fun ofToday(e: Evaluated) = departsToday(e) || e.sailing.serviceDate == today
+
     private val horizon = now.plus(Duration.ofMinutes(TravelTuning.HERE_HORIZON_MINUTES))
 
     /** The typed primary departs today within the 90-minute horizon, with or without location. */
@@ -436,7 +439,7 @@ internal class HereContext(
     }
 
     /**
-     * Today's usable sailing in port whose deadline has passed, with a usable
+     * A usable sailing of today ([ofToday]) in port whose deadline has passed, with a usable
      * band and not at the other end: `cannot` when a confident band's running
      * bound, counted from the fix, arrives after it leaves (plus 5 min on the
      * day's last boat), else `tight`.
@@ -444,21 +447,23 @@ internal class HereContext(
     fun reach(e: Evaluated): Reach? {
         val b = band?.takeIf { !otherEnd }
         val passedInPort = e.usable && e.leaveBy < now && e.retainUntil > now
-        if (b == null || !passedInPort || !departsToday(e)) return null
+        if (b == null || !passedInPort || !ofToday(e)) return null
         // The last boat of its day to leave (none leaves after it, even one scheduled later) gets the slack.
         val later = all.any { it.usable && it.sailing.serviceDate == e.sailing.serviceDate && it.retainUntil > e.retainUntil }
         val slack = Duration.ofMinutes(if (later) 0 else TravelTuning.LAST_BOAT_SLACK_MINUTES)
         val arrives = b.observedAt.plus(Duration.ofMinutes(b.reachMinutes.toLong()))
-        return if (b.confident && arrives > e.retainUntil.plus(slack)) Reach.Cannot else Reach.Tight
+        // At the from-terminal the boat is right there: never out of reach by the table.
+        val atFrom = paced?.atFrom == true
+        return if (!atFrom && b.confident && arrives > e.retainUntil.plus(slack)) Reach.Cannot else Reach.Tight
     }
 
     /**
      * The rider's other ways that would catch [e] with the buffer (leave-time.md
      * "A boat still in port"): each usable way whose minutes plus the margin
-     * still leave from now, walk, bike, drive. None at the other end.
+     * still leave from now, walk, bike, drive. None at a terminal.
      */
     fun catchingWays(e: Evaluated): List<OtherWay> {
-        val h = here?.takeIf { !otherEnd } ?: return emptyList()
+        val h = here?.takeIf { !otherEnd && paced?.atFrom != true } ?: return emptyList()
         return WAY_ORDER.mapNotNull { mode ->
             h.ways.firstOrNull { w ->
                 w.mode == mode &&
@@ -597,7 +602,7 @@ internal class AnswerContext(
         } else {
             all
                 .filter { it.usable && it.leaveBy < now && it.retainUntil > now }
-                .filter { loc.departsToday(it) || it.sailing.serviceDate == today }
+                .filter(loc::ofToday)
                 .maxByOrNull { it.leaveBy }
         }
 

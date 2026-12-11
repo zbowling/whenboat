@@ -1221,10 +1221,10 @@ leaveBy   = effectiveDep − (basis + marginMinutes) minutes          ← as tod
                                                                     (a line window adds nothing: Driver defaults)
 catchable = usable AND leaveBy ≥ now                                ← unchanged
 reach class, only when:
-    today's usable sailing, now < retainUntil, not catchable,
-    here.band usable, and NOT otherEnd:
-  slack   = lastBoatSlack (5 min) if no later usable sailing on today's service date, else 0
-  cannot  = band.confident AND band.observedAt + band.reachMinutes > retainUntil + slack
+    a usable sailing that departs today or is on today's service,
+    now < retainUntil, not catchable, here.band usable, and NOT otherEnd:
+  slack   = lastBoatSlack (5 min) if no later usable sailing on its service date, else 0
+  cannot  = NOT atFrom AND band.confident AND band.observedAt + band.reachMinutes > retainUntil + slack
   tight   = otherwise                                               ← might make it if you leave now
 otherEnd  = here.other usable AND here.other.hiMinutes < here.band.reachMinutes
 ```

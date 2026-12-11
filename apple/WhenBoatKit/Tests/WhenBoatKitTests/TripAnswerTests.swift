@@ -147,6 +147,43 @@ struct TripAnswerTests {
                 == typed.answer.text.headline)
     }
 
+    /// Beyond the walk table at 8:00 PM, tomorrow's 7:10 is the next boat and
+    /// the 8:10 is still in port: the footnote keeps the drive floor (18) its
+    /// row used, as on Android and the web.
+    @Test func theBoatStillInPortKeepsTheDriveFloor() throws {
+        let board = Fixtures.decode(DepartureBoard.self, Fixtures.json("scenarios/here-browse-farther.json")["board"]!)
+        let trip = TripPlan(
+            usual: UsualTime(minutes: 10, source: .standard, mode: nil), pace: "usual",
+            driveFloor: PaceMinutes(hiMinutes: 18, floorMinutes: 9))
+        let plan = Plan(accessMinutes: 10, marginMinutes: 0, placeLabel: nil, trip: trip)
+        let now = try #require(WBTime.parse("2026-12-07T20:00:00-08:00"))
+        let a = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: board.timeZone, style: .h12)
+        #expect(a.text.headline == "Past your leave time")
+        #expect(a.footnote.first?.text == "at least 18 min to the terminal")
+    }
+
+    /// At FROM the boat still in port is right there: never out of reach by
+    /// the table (the 8:10 delayed to 8:20 at 8:12, a confident walk band
+    /// whose reach, 20, arrives after 8:20 plus the last boat's 5 minutes).
+    @Test func atFromTheBoatStillInPortIsNeverOutOfReach() throws {
+        var board = Fixtures.decode(DepartureBoard.self, Fixtures.json("scenarios/here-browse-farther.json")["board"]!)
+        let i = try #require(board.sailings.firstIndex { $0.tripId == "T2010" })
+        board.sailings[i].predictedDeparture = "2026-12-07T20:20:00-08:00"
+        board.sailings[i].predictionObservedAt = "2026-12-07T20:08:00-08:00"
+        let now = try #require(WBTime.parse("2026-12-07T20:12:00-08:00"))
+        let here = Here(
+            mode: .walk, status: .band, band: TravelBand(loMinutes: 15, hiMinutes: 20, reachMinutes: 20, observedAt: now, confident: true))
+        func answer(atFrom: Bool) -> Answer {
+            let trip = TripPlan(usual: UsualTime(minutes: 10, source: .typed, mode: nil), pace: "usual", atFrom: atFrom)
+            let plan = Plan(accessMinutes: 10, marginMinutes: 0, placeLabel: nil, trip: trip)
+            return Engine.answer(board: board, now: now, plan: plan, here: here, deviceTimeZone: board.timeZone, style: .h12)
+        }
+        #expect(answer(atFrom: false).text.headline == "Too late to walk")
+        let at = answer(atFrom: true).text
+        #expect(at.headline == "Leave now")
+        #expect(at.detail == "Might make the 8:10 ferry · last boat today · est. 8:20")
+    }
+
     /// A slower pace is never a later leave-by, and no pace changes a time the rider typed.
     @Test func paceNeverTouchesATypedTime() throws {
         var s = DemoData.tripSettings(UserSettings())

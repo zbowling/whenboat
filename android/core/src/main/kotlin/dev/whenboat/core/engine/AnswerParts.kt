@@ -200,7 +200,7 @@ internal fun AnswerContext.waysShown(): Boolean = catchingWays(noted()).isNotEmp
 
 /**
  * A boat still in port: the answer changes when it leaves. Another way named:
- * when its band expires or its own leave-by passes.
+ * when its band expires, its own leave-by passes or the boat leaves.
  */
 private fun AnswerContext.stillInPortChanges(): List<Instant> {
     val m = noted()
@@ -210,6 +210,7 @@ private fun AnswerContext.stillInPortChanges(): List<Instant> {
             listOf(
                 w.observedAt.plus(TravelTuning.maxAge(w.mode)).plusMillis(1),
                 m!!.effectiveDeparture.minus(Duration.ofMinutes((w.minutes + plan.marginMinutes).toLong())).plusMillis(1),
+                m.retainUntil,
             )
         }
     return listOfNotNull(leaves) + ways
