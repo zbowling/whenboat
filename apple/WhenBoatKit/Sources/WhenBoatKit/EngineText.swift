@@ -20,7 +20,9 @@ extension Engine {
         return L10n.tr(lang, "note.estimated", ["note": note, "time": t(predicted)])
     }
 
-    static func noBoatsText(_ ctx: Context, _ t: (Date) -> String, state: AnswerState, primary: Evaluated?)
+    static func noBoatsText(
+        _ ctx: Context, _ t: (Date) -> String, state: AnswerState, primary: Evaluated?
+    )
         -> (headline: String, detail: String, next: String?, notes: [String])
     {
         let lang = ctx.lang
@@ -54,7 +56,9 @@ extension Engine {
     /// it, `Too late to walk` when a confident band says they can't, else
     /// `Past your leave time`; then another way that would, or tomorrow and
     /// the last boat. Never `No more boats today`.
-    static func stillInPortText(_ ctx: Context, _ t: (Date) -> String, chance c: Evaluated, primary: Evaluated?)
+    static func stillInPortText(
+        _ ctx: Context, _ t: (Date) -> String, chance c: Evaluated, primary: Evaluated?
+    )
         -> (headline: String, detail: String, next: String?, notes: [String])
     {
         let lang = ctx.lang
