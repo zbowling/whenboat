@@ -34,7 +34,10 @@ extension Fixtures {
             mode: TravelMode(rawValue: h["mode"] as! String)!, status: Here.Status(rawValue: h["status"] as! String)!,
             offReason: (h["offReason"] as? String).map { TravelOffReason(rawValue: $0)! }, band: band(h["band"]),
             other: band(h["other"]), held: hold(h["held"]),
-            demo: TravelDemo(table: demo["table"] as! Bool, location: demo["location"] as! Bool))
+            demo: TravelDemo(table: demo["table"] as! Bool, location: demo["location"] as! Bool),
+            ways: (h["ways"] as? [[String: Any]] ?? []).map {
+                OtherWay(mode: TravelMode(rawValue: $0["mode"] as! String)!, minutes: $0["minutes"] as! Int, observedAt: date($0["observedAt"])!)
+            })
     }
 
     static func table(_ name: Any?) -> TravelTable? {
