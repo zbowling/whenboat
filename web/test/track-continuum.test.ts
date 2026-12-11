@@ -199,8 +199,9 @@ describe("mode invariance", () => {
     minutesSinceDeparture,
   });
   const size = (look: string) => (look === "bead" || look === "ring" ? "small" : "hull");
+  // A sweep computes an answer for every instant and plan: a few seconds locally, longer on a busy CI runner.
   for (const sw of doc.invariance.sweeps) {
-    it(`sweep ${sw.id}`, () => {
+    it(`sweep ${sw.id}`, { timeout: 30_000 }, () => {
       let instants = 0;
       let swaps = 0;
       const from = parseInstant(sw.from);
