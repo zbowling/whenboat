@@ -585,46 +585,4 @@ public enum Engine {
         if let place = ctx.plan.placeLabel { params["place"] = place }
         return params
     }
-
-    static func leaveText(
-        _ ctx: Context, _ t: (Date) -> String, primary p: Evaluated, second: Evaluated?, missed: Evaluated?, fromHere: Bool
-    )
-        -> (headline: String, detail: String, next: String?, notes: [String])
-    {
-        let lang = ctx.lang
-        let headline = Self.headline(
-            seconds: secondsUntil(p.leaveBy, now: ctx.now), leaveBy: p.leaveBy, zone: ctx.board.timeZone, style: ctx.style, lang: lang)
-        let detail = L10n.tr(
-            lang, "answer.detail.\(who(ctx, fromHere: fromHere))",
-            whoParams(ctx, leave: t(p.leaveBy), ferry: L10n.vehicle(lang, .ferry, .time, time: t(p.scheduled))))
-        let next: String
-        if let n = second, n.sailing.serviceDate == p.sailing.serviceDate {
-            next = L10n.tr(lang, "answer.nextOption", ["time": t(n.leaveBy)])
-        } else {
-            next = L10n.tr(lang, "answer.lastBoat")
-        }
-
-        var notes: [String] = []
-        for e in ctx.all where e.sailing.status != .scheduled && e.scheduled > ctx.now && e.scheduled < p.scheduled {
-            notes.append(
-                e.sailing.status == .cancelled
-                    ? L10n.tr(lang, "ferry.cancelled", ["time": t(e.scheduled)])
-                    : L10n.tr(lang, "note.skips", ["ferry": L10n.vehicle(lang, .ferry, .timeSubject, time: t(e.scheduled))]))
-        }
-        if let m = missed {
-            notes.append(missedNote(ctx, t, m))
-            if let other = otherWayNote(ctx, t, m) { notes.append(other) }
-        }
-        if p.estimate == .fresh, let pred = p.predicted, pred != p.scheduled {
-            notes.append(
-                L10n.tr(
-                    lang, pred > p.scheduled ? "note.estimateLater" : "note.estimateEarlier",
-                    ["estimate": t(pred), "leave": t(p.leaveBy)]))
-        } else if p.estimate == .stale, let pred = p.predicted, let obs = p.sailing.predictionObservedAt.flatMap(WBTime.parse) {
-            let age = Int((ctx.now.timeIntervalSince1970 - obs.timeIntervalSince1970) / 60)
-            notes.append(L10n.tr(lang, "note.estimateStale", ["estimate": t(pred), "n": "\(age)"]))
-        }
-        if ctx.coverage == nil { notes.append(L10n.tr(lang, "note.coverageUnknown")) }
-        return (headline, detail, next, notes)
-    }
 }

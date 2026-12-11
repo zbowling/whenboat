@@ -254,6 +254,15 @@ extension HereController {
         return most
     }
 
+    /// The other ways from the same fix, as a tap on each would start from
+    /// (leave-time.md "A boat still in port"): every found way but `mode`.
+    static func otherWays(_ mode: TravelMode, _ found: [(TravelMode, (band: TravelBand, pace: PaceBand)?)], pace: String) -> [OtherWay] {
+        found.compactMap { w, f in
+            guard w != mode, let f else { return nil }
+            return OtherWay(mode: w, minutes: Pace.pacedMinutes(f.pace.minutes, pace: pace), observedAt: f.band.observedAt)
+        }
+    }
+
     /// The estimate for the trip on screen: `travelBand` to FROM in the way
     /// of getting there `chooseMode` picks, the pace hold, and whether the
     /// rider is at the terminal. Nil when location isn't in use. Idempotent
@@ -327,14 +336,7 @@ extension HereController {
         var here: Here
         if let mode = choice.mode, let used {
             let other = lookup(table, terminal: to, mode: mode, parking: nil, fix: fix, now: now).band
-            // The other ways from the same fix, as a tap on each would start from (leave-time.md "A boat still in port").
-            let ways = [(TravelMode.walk, walk), (.bike, bike), (.drive, drive)].compactMap { w, found in
-                found.flatMap { f in
-                    w == mode
-                        ? nil
-                        : OtherWay(mode: w, minutes: Pace.pacedMinutes(f.pace.minutes, pace: settings.pace), observedAt: f.band.observedAt)
-                }
-            }
+            let ways = Self.otherWays(mode, [(.walk, walk), (.bike, bike), (.drive, drive)], pace: settings.pace)
             here = Here(mode: mode, status: .band, band: used.band, other: other, demo: demo, ways: ways)
         } else {
             let reason = lookup(table, terminal: from, mode: choice.mode ?? .walk, parking: nil, fix: fix, now: now).offReason
