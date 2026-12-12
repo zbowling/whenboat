@@ -31,3 +31,7 @@
 # name, so it is cached for a day rather than forever.
 /data/*
   Cache-Control: public, max-age=86400
+
+# The App Store and Google Play badges (lib/stores.ts).
+/badges/*
+  Cache-Control: public, max-age=86400

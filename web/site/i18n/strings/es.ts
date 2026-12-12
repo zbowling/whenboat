@@ -18,6 +18,8 @@ const es: Strings = {
     independent:
       "WhenBoat es independiente. No está afiliado a San Francisco Bay Ferry, WETA, Golden Gate Ferry, el Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC ni 511, ni cuenta con su respaldo.",
     checkNotices: "Revisa los avisos del operador antes de viajar.",
+    storeMarks:
+      "Apple, the Apple logo, iPhone, iPad, Mac and Apple Watch are trademarks of Apple Inc. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.",
     legalNote:
       "Las páginas de privacidad, términos, licencias y soporte están en inglés, y el texto en inglés es el que rige.",
   },
@@ -80,6 +82,9 @@ const es: Strings = {
         "Programar una alerta en iPhone: de San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal, el ferry de las 5:20 p. m. del lunes 7 de diciembre. Trayecto a la terminal 15 min, margen para abordar 5 min, sonido bocina de barco. Alerta a las 5:00 p. m. Bocina de barco programada para las 5:00 p. m. Horario de demostración.",
       woodstock:
         "Woodstock by WhenBoat en iPhone, azul marino con un barco amarillo. Hacia Oakland, de Alameda Landing a Jack London Square. Sal en 12 min. Sal a más tardar a las 5:16 · inicio de viaje a las 5:26. Otra opción: sal a las 5:38. Luego las salidas de las 5:26, 5:48 y 6:10.",
+      web: "La versión web de WhenBoat en un navegador: de San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal, con la opción de usar tu ubicación. Sal en 12 min. Sal a más tardar a las 5:00 · inicio de viaje a las 5:20. Otra opción: sal a las 5:45. Al lado, el horario del lunes 7 de diciembre, cada barco con su llegada. Horario de demostración.",
+      woodstockAndroid:
+        "Woodstock by WhenBoat en Android, en modo oscuro. Hacia Oakland, de Alameda Landing a Jack London Square. Sal en 12 min. Sal a más tardar a las 5:16 · inicio de viaje a las 5:26. Otra opción: sal a las 5:38. Luego las salidas de las 5:26, 5:48 y 6:10. 8 min al muelle + 2 min de margen · Horario de demostración.",
     },
     captions: {
       widgetsHtml: "<b>iPhone</b> Widgets, claros u oscuros, y una cuenta regresiva cuando pones una alerta.",
@@ -90,6 +95,8 @@ const es: Strings = {
       mac: "En el Mac, en la barra de menús.",
       reminder: "Programando la alerta en iPhone, con el horario de demostración: la bocina de barco, a las 5:00 p. m.",
       woodstock: "Woodstock by WhenBoat en iPhone.",
+      web: "El tablero completo en cualquier navegador, con el horario de demostración.",
+      woodstockAndroid: "Woodstock by WhenBoat en Android, con el horario de demostración.",
     },
     macClock: "dom 12:35 p. m.",
     mac: "Mac",
@@ -130,6 +137,12 @@ const es: Strings = {
 
     woodH: "Conoce Woodstock by WhenBoat.",
     wood: "El Oakland–Alameda Water Shuttle es un pequeño barco amarillo: el Woodstock. Por eso tiene su propia app amarilla. Un toque para elegir el sentido, una respuesta para cuándo salir.",
+    /** The Woodstock card in the hero, above the fold; `more` goes to the Woodstock section. */
+    woodCard: {
+      h: "¿Viajas en el Water Shuttle?",
+      body: "Woodstock by WhenBoat es la pequeña app amarilla del Oakland–Alameda Water Shuttle.",
+      more: "Conoce Woodstock",
+    },
 
     ossH: "Código abierto, para que revises nuestro trabajo.",
     ossHtml: [
@@ -163,9 +176,7 @@ const es: Strings = {
       },
       {
         q: "¿Hay app para Android? ¿Puedo usarlo en la web?",
-        html: 'Android llegará pronto a Google Play. Para saber cuándo esté lista la app de Android, <a href="#beta" class="link">únete a la lista de la beta</a> y marca Android y “Envíame novedades de vez en cuando”. WhenBoat para iPhone, iPad y Apple Watch ya está en el <a href="{appStore}" class="link">App Store</a>. Las apps necesitan iOS 18, macOS 15, watchOS 11 o Android 10, o posterior. La versión web ya funciona en cualquier navegador actual en <a href="{board}" class="link">whenboat.app</a>.',
-        playHtml:
-          'Las dos cosas. WhenBoat está en <a href="{googlePlay}" class="link">Google Play</a> para Android y en el <a href="{appStore}" class="link">App Store</a> para iPhone, iPad y Apple Watch. Las apps necesitan iOS 18, macOS 15, watchOS 11 o Android 10, o posterior. La versión web ya funciona en cualquier navegador actual en <a href="{board}" class="link">whenboat.app</a>.',
+        html: 'Las dos cosas. WhenBoat está en <a href="{googlePlay}" class="link">Google Play</a> para Android y en el <a href="{appStore}" class="link">App Store</a> para iPhone, iPad, Mac y Apple Watch. Woodstock by WhenBoat también está en las dos tiendas, para iPhone, iPad y Android. Las apps necesitan iOS 18, macOS 15, watchOS 11 o Android 10, o posterior. La versión web ya funciona en cualquier navegador actual en <a href="{board}" class="link">whenboat.app</a>.',
       },
       {
         q: "¿Y si un barco va retrasado o se cancela?",
@@ -189,10 +200,11 @@ const es: Strings = {
     saidReal: "Mostrando la hora real. ",
   },
   stores: {
-    whenboatApple: "iPhone, iPad y Apple Watch: {link}",
-    woodstockApple: "iPhone y iPad: {link}",
-    androidPlay: "Android: {link}",
-    androidSoon: "Android: pronto en Google Play",
+    /** Where WhenBoat runs, under its badges. */
+    whenboatOn: "Para iPhone, iPad, Mac, Apple Watch y Android.",
+    /** Where Woodstock runs, under its badges (no Mac or watch app). */
+    woodstockOn: "Para iPhone, iPad y Android.",
+    /** Each badge's alt text, which names its link; {app} is the product's name. */
     heardAppStore: "{app} en el App Store",
     heardGooglePlay: "{app} en Google Play",
   },

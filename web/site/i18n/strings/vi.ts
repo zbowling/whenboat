@@ -18,6 +18,8 @@ const vi: Strings = {
     independent:
       "WhenBoat là dự án độc lập. WhenBoat không liên kết với và không được bảo trợ bởi San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC hay 511.",
     checkNotices: "Hãy xem thông báo của nhà vận hành trước khi đi.",
+    storeMarks:
+      "Apple, the Apple logo, iPhone, iPad, Mac and Apple Watch are trademarks of Apple Inc. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.",
     legalNote:
       "Các trang Quyền riêng tư, Điều khoản, Giấy phép và Hỗ trợ chỉ có bằng tiếng Anh, và bản tiếng Anh là bản có hiệu lực.",
   },
@@ -77,6 +79,9 @@ const vi: Strings = {
         "Đặt lời nhắc trên iPhone: từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal, chuyến phà 5:20 CH vào T2, 7/12. Đến bến phà 15 phút, dự phòng lên phà 5 phút, âm thanh còi tàu. Nhắc lúc 5:00 CH. Đã đặt còi tàu lúc 5:00 CH. Lịch phà demo.",
       woodstock:
         "Woodstock by WhenBoat trên iPhone, màu xanh navy với chiếc tàu vàng. Hướng Oakland, từ Alameda Landing đến Jack London Square. Đi sau 12 phút. Đi trước 5:16 · chuyến phà 5:26. Lựa chọn tiếp theo: đi trước 5:38. Sau đó là các chuyến 5:26, 5:48 và 6:10.",
+      web: "Bản web của WhenBoat trong trình duyệt: từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal, kèm lời mời dùng vị trí của bạn. Đi sau 12 phút. Đi trước 5:00 · chuyến phà 5:20. Lựa chọn tiếp theo: đi trước 5:45. Bên cạnh là lịch phà Thứ Hai, 7 tháng 12, mỗi chuyến kèm giờ đến. Lịch phà demo.",
+      woodstockAndroid:
+        "Woodstock by WhenBoat trên Android, chế độ tối. Hướng Oakland, từ Alameda Landing đến Jack London Square. Đi sau 12 phút. Đi trước 5:16 · chuyến phà 5:26. Lựa chọn tiếp theo: đi trước 5:38. Sau đó là các chuyến 5:26, 5:48 và 6:10. 8 phút đến bến + 2 phút dự phòng · Lịch phà demo.",
     },
     captions: {
       widgetsHtml: "<b>iPhone</b> Tiện ích, nền sáng hoặc tối, và đếm ngược khi bạn đặt lời nhắc.",
@@ -86,6 +91,8 @@ const vi: Strings = {
       mac: "Trên Mac, ở thanh menu.",
       reminder: "Đặt lời nhắc trên iPhone, với lịch phà demo: còi tàu, lúc 5:00 CH.",
       woodstock: "Woodstock by WhenBoat trên iPhone.",
+      web: "Bản đầy đủ trên mọi trình duyệt, với lịch phà demo.",
+      woodstockAndroid: "Woodstock by WhenBoat trên Android, với lịch phà demo.",
     },
     macClock: "CN 12:35 CH",
     mac: "Mac",
@@ -125,6 +132,12 @@ const vi: Strings = {
 
     woodH: "Làm quen với Woodstock by WhenBoat.",
     wood: "Oakland–Alameda Water Shuttle là một chiếc tàu nhỏ màu vàng: Woodstock. Vì vậy nó có một ứng dụng nhỏ màu vàng riêng. Chạm một lần để chọn hướng, một câu trả lời cho biết khi nào cần đi.",
+    /** The Woodstock card in the hero, above the fold; `more` goes to the Woodstock section. */
+    woodCard: {
+      h: "Đi Water Shuttle?",
+      body: "Woodstock by WhenBoat là ứng dụng nhỏ màu vàng riêng cho Oakland–Alameda Water Shuttle.",
+      more: "Làm quen với Woodstock",
+    },
 
     ossH: "Mã nguồn mở, để bạn kiểm tra.",
     ossHtml: [
@@ -158,9 +171,7 @@ const vi: Strings = {
       },
       {
         q: "Có ứng dụng Android không? Dùng trên web được không?",
-        html: 'Android sắp có trên Google Play. Để biết khi nào ứng dụng Android sẵn sàng, hãy <a href="#beta" class="link">tham gia danh sách thử nghiệm</a> và chọn Android và “Thỉnh thoảng gửi tin cập nhật cho tôi”. WhenBoat cho iPhone, iPad và Apple Watch đã có trên <a href="{appStore}" class="link">App Store</a>. Ứng dụng cần iOS 18, macOS 15, watchOS 11 hoặc Android 10 trở lên. Bản web dùng được ngay hôm nay trên mọi trình duyệt hiện hành tại <a href="{board}" class="link">whenboat.app</a>.',
-        playHtml:
-          'Cả hai. WhenBoat có trên <a href="{googlePlay}" class="link">Google Play</a> cho Android, và trên <a href="{appStore}" class="link">App Store</a> cho iPhone, iPad và Apple Watch. Ứng dụng cần iOS 18, macOS 15, watchOS 11 hoặc Android 10 trở lên. Bản web dùng được ngay hôm nay trên mọi trình duyệt hiện hành tại <a href="{board}" class="link">whenboat.app</a>.',
+        html: 'Cả hai. WhenBoat có trên <a href="{googlePlay}" class="link">Google Play</a> cho Android, và trên <a href="{appStore}" class="link">App Store</a> cho iPhone, iPad, Mac và Apple Watch. Woodstock by WhenBoat cũng có trên cả hai cửa hàng, cho iPhone, iPad và Android. Ứng dụng cần iOS 18, macOS 15, watchOS 11 hoặc Android 10 trở lên. Bản web dùng được ngay hôm nay trên mọi trình duyệt hiện hành tại <a href="{board}" class="link">whenboat.app</a>.',
       },
       {
         q: "Nếu phà trễ hoặc bị hủy thì sao?",
@@ -183,10 +194,11 @@ const vi: Strings = {
     saidReal: "Đang hiện giờ thực. ",
   },
   stores: {
-    whenboatApple: "iPhone, iPad và Apple Watch: {link}",
-    woodstockApple: "iPhone và iPad: {link}",
-    androidPlay: "Android: {link}",
-    androidSoon: "Android: sắp có trên Google Play",
+    /** Where WhenBoat runs, under its badges. */
+    whenboatOn: "Cho iPhone, iPad, Mac, Apple Watch và Android.",
+    /** Where Woodstock runs, under its badges (no Mac or watch app). */
+    woodstockOn: "Cho iPhone, iPad và Android.",
+    /** Each badge's alt text, which names its link; {app} is the product's name. */
     heardAppStore: "{app} trên App Store",
     heardGooglePlay: "{app} trên Google Play",
   },

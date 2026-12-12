@@ -1,18 +1,21 @@
-// Where to get the apps: the store listings whenboat.com links to, and the
-// store lines under each app (components/StoreLinks.astro, in the hero and
-// the Woodstock aside of views/Home.astro). The words are each language's
-// `stores` section (site/i18n/strings/<lang>.ts); the store names stay as
-// written in every language.
+// Where to get the apps: the store listings whenboat.com links to and the
+// store badges that link to them (components/StoreBadges.astro, in the hero,
+// the Woodstock card under it and the Woodstock section of views/Home.astro).
+// The words are each language's `stores` section
+// (site/i18n/strings/<lang>.ts); the store names stay as written in every
+// language.
 //
-// Pure and flag-free: the pages pass SHOW_PLAY (lib/flags.ts) in, so the unit
-// tests (site/test/stores.test.ts) cover both states without a build.
-//
-// The Google Play listings answer 404 until Google approves them, so they are
-// linked only with SHOW_PLAY=true (docs/marketing/site.md, "Flags and hosting").
+// The badges are Apple's and Google's own artwork, in the page's language,
+// served from this origin (site/public/badges/; where each file comes from:
+// docs/marketing/site.md, "Store badges"). Never redrawn, recolored or
+// cropped into: the Google Play files only lose the transparent margin
+// around the badge, so the page sets the clear space itself.
+
+import type { Lang } from "../i18n/locales";
 
 export type App = "whenboat" | "woodstock";
 
-/** App Store app ids. WhenBoat's also drives the Smart App Banner (layouts/Site.astro). */
+/** App Store app ids: the store links and each page's Smart App Banner. */
 export const APP_STORE_ID = { whenboat: "6843750387", woodstock: "6843750368" } as const;
 
 /** Country-neutral App Store links: Apple sends each visitor to their own storefront. */
@@ -29,10 +32,15 @@ export const GOOGLE_PLAY = {
   woodstock: `https://play.google.com/store/apps/details?id=${PLAY_PACKAGE.woodstock}`,
 } as const;
 
-/** The Smart App Banner's content (`<meta name="apple-itunes-app">`): WhenBoat only. */
-export const SMART_BANNER = `app-id=${APP_STORE_ID.whenboat}`;
+/**
+ * The Smart App Banner's content (`<meta name="apple-itunes-app">`, in
+ * layouts/Site.astro): Safari on iPhone and iPad offers this app. Every page
+ * offers WhenBoat; a page about Woodstock alone would pass `woodstock`.
+ */
+export const smartBanner = (app: App = "whenboat") => `app-id=${APP_STORE_ID[app]}`;
+export const SMART_BANNER = smartBanner("whenboat");
 
-/** The store names: each link's visible words, never translated (docs/localization.md). */
+/** The store names, never translated (docs/localization.md). */
 export const STORE_NAME = { appStore: "App Store", googlePlay: "Google Play" } as const;
 
 /** The product names, never translated. */
@@ -40,25 +48,13 @@ export const APP_NAME: Record<App, string> = { whenboat: "WhenBoat", woodstock: 
 
 /** A language's store words: `stores` in site/i18n/strings/<lang>.ts. */
 export interface StoreWords {
-  /** WhenBoat's App Store line; `{link}` is the store's name as a link. */
-  whenboatApple: string;
-  /** Woodstock's App Store line (no watch app). */
-  woodstockApple: string;
-  /** Android with SHOW_PLAY on. */
-  androidPlay: string;
-  /** Android with SHOW_PLAY off: plain words, no link. */
-  androidSoon: string;
-  /** What each link is called for a screen reader; `{app}` is the product's name. */
+  /** Where WhenBoat runs, under its badges. */
+  whenboatOn: string;
+  /** Where Woodstock runs (no Mac or watch app), under its badges. */
+  woodstockOn: string;
+  /** Each badge's alt text, which names the link; `{app}` is the product's name. */
   heardAppStore: string;
   heardGooglePlay: string;
-}
-
-/** One store line: words, then (for a live listing) the store's name as a link, then words. */
-export interface StoreLine {
-  store: "app-store" | "google-play";
-  before: string;
-  link: { text: string; heard: string; href: string } | null;
-  after: string;
 }
 
 /** Fills `{name}` slots; an unknown slot stays as it is. */
@@ -66,21 +62,62 @@ export function fill(template: string, vars: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (slot, name: string) => vars[name] ?? slot);
 }
 
-function line(store: StoreLine["store"], template: string, app: App, href: string | null, w: StoreWords): StoreLine {
-  const [name, heardAs] =
-    store === "app-store" ? [STORE_NAME.appStore, w.heardAppStore] : [STORE_NAME.googlePlay, w.heardGooglePlay];
-  if (!href || !template.includes("{link}")) return { store, before: template, link: null, after: "" };
-  const [before = "", after = ""] = template.split("{link}");
-  return { store, before, link: { text: name, heard: fill(heardAs, { app: APP_NAME[app] }), href }, after };
+/**
+ * The badge artwork for each language: which of Apple's and Google's
+ * localized badges the page uses (the store's own locale code), and each
+ * file's size. Apple's badges are SVG, black on the light page and white on
+ * the dark one; Google's are PNG, one badge for both.
+ */
+export const BADGE_LOCALE: Record<Lang, { apple: string; google: string }> = {
+  en: { apple: "en-us", google: "en" },
+  es: { apple: "es-es", google: "es" },
+  "zh-hant": { apple: "zh-tw", google: "zh-tw" },
+  "zh-hans": { apple: "zh-cn", google: "zh-cn" },
+  tl: { apple: "tl-ph", google: "fil" },
+  vi: { apple: "vi-vn", google: "vi" },
+};
+
+/** The App Store badge's viewBox: Chinese badges are narrower. */
+const APPLE_SIZE = (lang: Lang) => (lang === "zh-hant" || lang === "zh-hans" ? [108.85157, 40] : [119.66407, 40]);
+/** The Google Play badge's pixels, after its transparent margin is cut off. */
+const GOOGLE_SIZE = (lang: Lang) => (lang === "en" ? [564, 168] : [646, 192]);
+
+export interface Badge {
+  store: "app-store" | "google-play";
+  href: string;
+  /** The image in light mode, and in dark mode where the store has a dark-page version. */
+  src: string;
+  srcDark: string | null;
+  alt: string;
+  /** Drawn size in CSS px: every badge on a line is the same height (Google asks for at least the App Store's). */
+  width: number;
+  height: number;
 }
 
-/** The lines under an app: the App Store, then Google Play (a link only with SHOW_PLAY on). */
-export function storeLines(app: App, showPlay: boolean, w: StoreWords): StoreLine[] {
+/** An app's two badges, App Store first, `height` px tall. */
+export function badges(app: App, lang: Lang, height: number, w: StoreWords): Badge[] {
+  const [aw, ah] = APPLE_SIZE(lang) as [number, number];
+  const [gw, gh] = GOOGLE_SIZE(lang) as [number, number];
+  const name = { app: APP_NAME[app] };
   return [
-    line("app-store", app === "whenboat" ? w.whenboatApple : w.woodstockApple, app, APP_STORE[app], w),
-    showPlay
-      ? line("google-play", w.androidPlay, app, GOOGLE_PLAY[app], w)
-      : line("google-play", w.androidSoon, app, null, w),
+    {
+      store: "app-store",
+      href: APP_STORE[app],
+      src: `/badges/app-store-${lang}-black.svg`,
+      srcDark: `/badges/app-store-${lang}-white.svg`,
+      alt: fill(w.heardAppStore, name),
+      width: Math.round((aw / ah) * height),
+      height,
+    },
+    {
+      store: "google-play",
+      href: GOOGLE_PLAY[app],
+      src: `/badges/google-play-${lang}.png`,
+      srcDark: null,
+      alt: fill(w.heardGooglePlay, name),
+      width: Math.round((gw / gh) * height),
+      height,
+    },
   ];
 }
 

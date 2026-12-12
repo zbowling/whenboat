@@ -484,6 +484,127 @@
     background: none;
   }
 
+  /* Browser: a plain window in the `device` color, a bar on top holding
+     only the page's address in a rounded field, and the page under it. No
+     real browser's tabs, buttons or marks. */
+  .browser .frame {
+    padding: 0 0.8cqi 0.8cqi;
+    border-radius: 1.6cqi;
+  }
+
+  .browser .bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: max(28px, 5.2cqi);
+  }
+
+  .browser .address {
+    width: 46%;
+    padding: 0.5cqi 0;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--bg) 16%, transparent);
+    color: var(--bar-ink);
+    font-size: max(11px, 1.8cqi);
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  .browser .screen {
+    border-radius: 0 0 1cqi 1cqi;
+  }
+
+  .g-web {
+    width: 100%;
+    max-width: 640px;
+    margin: 0;
+  }
+
+  .g-web figcaption {
+    align-self: start;
+    margin-top: 16px;
+    text-wrap: pretty;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink2);
+  }
+
+  .g-web figcaption b {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 17px;
+    color: var(--ink);
+  }
+
+  /* The store badges: Apple's and Google's own artwork, never restyled.
+     Badges on one line share a height; between them, a quarter of it of
+     clear space (Google's minimum). */
+  .store-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .store-badges a {
+    display: block;
+    border-radius: 8px;
+  }
+
+  .store-badges a:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+  }
+
+  .store-badges img {
+    display: block;
+    max-width: none;
+  }
+
+  /* Woodstock's card in the hero: its icon, a line, and its own badges. */
+  .wood-card {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 12px 16px;
+    align-items: start;
+    max-width: 33rem;
+    padding: 16px;
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+    background: var(--panel);
+  }
+
+  .wood-card .badges {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 640px) {
+    .wood-card .badges {
+      grid-column: 2;
+    }
+  }
+
+  .wood-card .icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 13px;
+  }
+
+  /* Woodstock's section: the iPhone and the Android app side by side. */
+  .wood-shots {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    width: 100%;
+    max-width: 540px;
+  }
+
+  .wood-shots .shot-fig {
+    width: 100%;
+  }
+
   /* The widgets and the Live Activity: the app's own renders, as
      themselves (no device: they're the parts of the app that live outside
      it). Two small widgets side by side, the Live Activity under them. The
@@ -618,7 +739,9 @@
      1206 × 2622, as the iPhone captures are, and scrolls inside like the
      app when the engine's words need more room) and is sized by the
      window's height as well as its width: the label (up to two lines) and
-     the whole phone fit on a laptop's first screen from 768 px tall. Its
+     the whole phone fit on a laptop's first screen from 768 px tall. The
+     headline's column starts high enough that the store badges and the
+     Woodstock card under them are on that first screen too, from 720 px. Its
      frame is 2.113 × its width tall (0.473 the other way); 164 px is the
      header, the section's top, the label and a margin under the phone. The
      headline sits at the top, level with the phone's route, never centred
@@ -635,7 +758,7 @@
     }
 
     .hero-text {
-      padding-top: clamp(64px, 18svh, 160px);
+      padding-top: clamp(16px, 4svh, 96px);
     }
 
     /* The bottom 34 points are the phone's own (a home-indicator inset):

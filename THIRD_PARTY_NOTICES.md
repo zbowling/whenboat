@@ -22,6 +22,7 @@ only to identify the source of schedule data.
 - **Logo/mark:** `web/brand/whenboat-wake.svg`, WhenBoat's own mark (see TRADEMARKS.md).
 - **Boat horn:** an edit of the Pixabay sound effect "boat horn" (ID 103003, uploaded by freesound_community), under the Pixabay Content License (`https://pixabay.com/service/license-summary/`). Only our edit ships; the original download is not in the repo. See `web/brand/horn/PROVENANCE.md`.
 - **App icons:** generated from that mark by `web/brand/sync-assets.mjs`.
+- **Store badges:** `web/site/public/badges/`, Apple's "Download on the App Store" badges (SVG, from Apple's App Store Marketing Tools, `https://toolbox.marketingtools.apple.com/`) and Google's "Get it on Google Play" badges (PNG, from `https://play.google.com/intl/en_us/badges/`), in each page language, fetched 2026-12-12; details in `docs/marketing/site.md#store-badges`. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.
 
 ## Fonts
 

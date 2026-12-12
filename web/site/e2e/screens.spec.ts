@@ -14,6 +14,8 @@ import sharp from "sharp";
 import { openSite } from "./support";
 
 const SHOTS = new URL("../../../docs/screenshots/", import.meta.url);
+/** The screenshots on the page: every picture in a figure (the store badges and Woodstock's icon aren't). */
+const SHOT = "main figure img";
 
 /**
  * The screenshots the page is built from, pinned. Each alt text and caption
@@ -34,6 +36,10 @@ const SOURCES: Record<string, string> = {
   "woodstock/ios/main-dark.png": "1937f1aeaa384b138837ab663d51cf51bda949a25d8c1dfe3c2eff0613d8e7dc",
   // The capture (2026-12-06), cropped to the window: its alt text states the time and the rows.
   "mac/menu-bar-popover.png": "dc8852b67054f96074f34a2b955558ef9ab342b5430b6b9601ddb25da6a87e5f",
+  "woodstock/android/main-dark.png": "04190fe3620a5b24f2bf0a419ef5e25fb88ab00b937d50180bcaf7316410bc5b",
+  // The board's own screenshots project writes these two (web/e2e): a board change can move them.
+  "web/desktop-light.png": "58b48a7f6465005f6c358143f1fc7ace8d5ae434af407a0bb5ba54057c5edf35",
+  "web/desktop-dark.png": "9648fd70aecc0de9667fe49a1caf55d39b242396c49841562c55f189c0cdd798",
 };
 
 test("the screenshots under the page are the ones its words describe", () => {
@@ -54,9 +60,10 @@ test("every picture loads, from this origin, sized and lazy, in a drawn device o
   baseURL,
 }) => {
   await openSite(page);
-  const imgs = await page.locator("main img").all();
-  // Two widgets and the Live Activity; Android, iPad and the watch; the Mac; the alert; Woodstock.
-  expect(imgs.length).toBe(9);
+  const imgs = await page.locator(SHOT).all();
+  // Two widgets and the Live Activity; Android, iPad and the watch; the Mac; the web board;
+  // Woodstock on iPhone and Android; the alert.
+  expect(imgs.length).toBe(11);
   for (const img of imgs) {
     const alt = (await img.getAttribute("alt")) ?? "";
     await img.scrollIntoViewIfNeeded();
@@ -80,7 +87,7 @@ test("every picture loads, from this origin, sized and lazy, in a drawn device o
 
 test("each picture's alt text says what the screen shows", async ({ page }) => {
   await openSite(page);
-  const alts = await page.locator("main img").evaluateAll((els) => els.map((e) => e.getAttribute("alt") ?? ""));
+  const alts = await page.locator(SHOT).evaluateAll((els) => els.map((e) => e.getAttribute("alt") ?? ""));
   for (const alt of alts) {
     // A sentence about the screen, not a file name or a placeholder.
     expect(alt.length, alt).toBeGreaterThan(40);
@@ -90,8 +97,8 @@ test("each picture's alt text says what the screen shows", async ({ page }) => {
   }
   expect(new Set(alts).size).toBe(alts.length);
   // Synthetic data is labelled, and the alt text says so too. Woodstock's
-  // and the Mac's shots are on the real bundled timetable, and say nothing of a demo.
-  const real = (a: string) => a.startsWith("Woodstock") || a.includes("Mac menu bar");
+  // iPhone shot and the Mac's are on the real bundled timetable, and say nothing of a demo.
+  const real = (a: string) => a.startsWith("Woodstock by WhenBoat on iPhone") || a.includes("Mac menu bar");
   expect(alts.filter(real)).toHaveLength(2);
   for (const alt of alts)
     if (real(alt)) expect(alt, alt).not.toMatch(/demo/i);
@@ -99,6 +106,9 @@ test("each picture's alt text says what the screen shows", async ({ page }) => {
   // The alert sheet shows no marker of its own, so its caption says it.
   const horn = page.locator("section[aria-labelledby=horn-h] figcaption");
   await expect(horn).toHaveText(/demo timetable/);
+  // Nor do the web board's and Woodstock's Android captures, whose marker is below what's shown.
+  await expect(page.getByTestId("web").locator("figcaption")).toHaveText(/demo timetable/);
+  await expect(page.locator("#woodstock figcaption").last()).toHaveText(/demo timetable/);
 });
 
 test("a dark-mode visitor gets the iPad's dark capture; light gets light", async ({ page }) => {
@@ -150,9 +160,13 @@ test("the screenshots are the chosen design, with no design history", async ({ p
     expect(res.status(), path).toBe(404);
   }
   // Woodstock is shown as built, in its own phone.
-  const wood = page.locator("aside[aria-labelledby=wood-h] figure");
-  await expect(wood.locator(".device.phone img")).toHaveAttribute("alt", /^Woodstock by WhenBoat on iPhone/);
-  await expect(wood.locator("figcaption")).toHaveText("Woodstock by WhenBoat on iPhone.");
+  const wood = page.locator("#woodstock figure");
+  await expect(wood.locator(".device.phone img").first()).toHaveAttribute("alt", /^Woodstock by WhenBoat on iPhone/);
+  await expect(wood.locator(".device.phone img").last()).toHaveAttribute("alt", /^Woodstock by WhenBoat on Android/);
+  await expect(wood.locator("figcaption")).toHaveText([
+    "Woodstock by WhenBoat on iPhone.",
+    "Woodstock by WhenBoat on Android, on the demo timetable.",
+  ]);
 });
 
 test("the drawn devices carry no product imagery: every device is CSS, every picture a WhenBoat screen", async ({
@@ -160,9 +174,11 @@ test("the drawn devices carry no product imagery: every device is CSS, every pic
 }) => {
   await openSite(page);
   const devices = page.locator(".device");
-  // The live clock's phone; Android, iPad, the watch and the Mac in "Wherever you glance"; the alert; Woodstock.
-  await expect(devices).toHaveCount(7);
-  await expect(page.locator(".device.phone")).toHaveCount(4);
+  // The live clock's phone; Android, iPad, the watch, the Mac and the web in "Wherever you glance";
+  // Woodstock on iPhone and Android; the alert.
+  await expect(devices).toHaveCount(9);
+  await expect(page.locator(".device.phone")).toHaveCount(5);
+  await expect(page.locator(".device.browser")).toHaveCount(1);
   await expect(page.locator(".device.tablet")).toHaveCount(1);
   await expect(page.locator(".device.watch")).toHaveCount(1);
   await expect(page.locator(".device.menubar")).toHaveCount(1);

@@ -1,9 +1,9 @@
-// whenboat.com's store links (site/lib/stores.ts): the listings, both states
-// of SHOW_PLAY in every language, the FAQ's apps answer in each, and the old
-// "private beta" words gone. The built pages are checked in
+// whenboat.com's store links and badges (site/lib/stores.ts): the listings,
+// each language's badge artwork and words, the FAQ's apps answer in each,
+// and the old "private beta" words gone. The built pages are checked in
 // site/e2e/pages.spec.ts (English) and site/e2e/languages.spec.ts (every
-// language), in the build's SHOW_PLAY state.
-import { readFileSync } from "node:fs";
+// language).
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { STRINGS, rich } from "../i18n";
 import { LANGS } from "../i18n/locales";
@@ -14,8 +14,9 @@ import {
   PLAY_PACKAGE,
   SMART_BANNER,
   STORE_NAME,
+  badges,
   fill,
-  storeLines,
+  smartBanner,
   type App,
 } from "../lib/stores";
 
@@ -23,11 +24,9 @@ const ROOT = new URL("../../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, ROOT), "utf8");
 const APPS: App[] = ["whenboat", "woodstock"];
 const BOARD = "https://whenboat.app";
-const text = (l: ReturnType<typeof storeLines>[number]) => `${l.before}${l.link?.text ?? ""}${l.after}`;
-const en = STRINGS.en.stores;
-/** The FAQ's apps answer: the one item with a second form for SHOW_PLAY. */
+/** The FAQ's apps answer: the one item that links Google Play. */
 const faqApps = (lang: (typeof LANGS)[number]) => {
-  const items = STRINGS[lang].home.faq.filter((f) => f.playHtml !== undefined);
+  const items = STRINGS[lang].home.faq.filter((f) => f.html.includes("{googlePlay}"));
   expect(items, lang).toHaveLength(1);
   return items[0]!;
 };
@@ -50,114 +49,77 @@ describe("the listings", () => {
       expect(GOOGLE_PLAY[app]).toBe(`https://play.google.com/store/apps/details?id=${PLAY_PACKAGE[app]}`);
   });
 
-  it("the Smart App Banner offers WhenBoat", () => {
+  it("the Smart App Banner offers WhenBoat, or Woodstock where a page asks for it", () => {
     expect(SMART_BANNER).toBe("app-id=6843750387");
+    expect(smartBanner("woodstock")).toBe("app-id=6843750368");
   });
 
   it("agree with the board's /apps page (web/src/data/store-links.json)", () => {
-    const board = JSON.parse(read("web/src/data/store-links.json")) as Record<string, { url: string | null }>;
+    const board = JSON.parse(read("web/src/data/store-links.json")) as Record<
+      string,
+      { url: string | null; platforms: string }
+    >;
     expect(board.appStore?.url).toBe(APP_STORE.whenboat);
-    // The board has no SHOW_PLAY: its Play link stays null until the listing is live.
-    expect([null, GOOGLE_PLAY.whenboat]).toContain(board.googlePlay?.url);
+    expect(board.appStore?.platforms).toContain("Mac");
+    expect(board.googlePlay?.url).toBe(GOOGLE_PLAY.whenboat);
   });
 });
 
-describe("storeLines in English", () => {
-  it("SHOW_PLAY off: the App Store linked, Android a plain line with no link", () => {
-    for (const app of APPS) {
-      const [apple, play] = storeLines(app, false, en);
-      expect(apple?.store).toBe("app-store");
-      expect(apple?.link?.href).toBe(APP_STORE[app]);
-      expect(apple?.link?.text).toBe("App Store");
-      expect(play?.store).toBe("google-play");
-      expect(play?.link).toBeNull();
-      expect(text(play!)).toBe("Android: coming soon to Google Play");
-    }
-  });
-
-  it("WhenBoat names its watch; Woodstock has no watch app; Mac stays out until it's confirmed in the store", () => {
-    expect(text(storeLines("whenboat", false, en)[0]!)).toBe("iPhone, iPad and Apple Watch: App Store");
-    expect(text(storeLines("woodstock", false, en)[0]!)).toBe("iPhone and iPad: App Store");
-  });
-
-  it("SHOW_PLAY on: Google Play linked too", () => {
-    for (const app of APPS) {
-      const [apple, play] = storeLines(app, true, en);
-      expect(apple?.link?.href).toBe(APP_STORE[app]);
-      expect(play?.link?.href).toBe(GOOGLE_PLAY[app]);
-      expect(text(play!)).toBe("Android: Google Play");
-    }
-  });
-
-  it("each link says which app it is for a screen reader, starting from what's shown", () => {
-    const heard = APPS.flatMap((app) => storeLines(app, true, en).map((l) => l.link?.heard));
-    expect(heard).toEqual([
-      "WhenBoat on the App Store",
-      "WhenBoat on Google Play",
-      "Woodstock by WhenBoat on the App Store",
-      "Woodstock by WhenBoat on Google Play",
-    ]);
-  });
-});
-
-describe.each(LANGS)("store lines in %s", (lang) => {
+describe.each(LANGS)("badges in %s", (lang) => {
   const w = STRINGS[lang].stores;
 
-  it("one {link} in each linked line and none in the coming-soon line; {app} in each spoken name", () => {
-    for (const key of ["whenboatApple", "woodstockApple", "androidPlay"] as const)
-      expect(w[key].match(/\{link\}/g), key).toHaveLength(1);
-    expect(w.androidSoon).not.toMatch(/\{\w+\}/);
-    expect(w.androidSoon).toContain(STORE_NAME.googlePlay);
+  it("both apps: the App Store, then Google Play, each linked to its listing, one height, the store's name in the alt text", () => {
+    for (const app of APPS) {
+      const [apple, play] = badges(app, lang, 44, w);
+      expect(apple).toMatchObject({ store: "app-store", href: APP_STORE[app], height: 44 });
+      expect(play).toMatchObject({ store: "google-play", href: GOOGLE_PLAY[app], height: 44, srcDark: null });
+      expect(apple?.alt).toContain(STORE_NAME.appStore);
+      expect(play?.alt).toContain(STORE_NAME.googlePlay);
+      for (const b of [apple!, play!]) {
+        expect(b.alt).toContain(app === "whenboat" ? "WhenBoat" : "Woodstock by WhenBoat");
+        expect(b.alt).not.toMatch(/\{\w+\}/);
+      }
+      // Google asks for its badge to be at least as big as the others beside it.
+      expect(play!.width).toBeGreaterThanOrEqual(apple!.width);
+    }
+  });
+
+  it("are files the site serves, in this language, black and white for the App Store", () => {
+    for (const b of badges("whenboat", lang, 44, w))
+      for (const src of [b.src, b.srcDark].filter((x) => x !== null)) {
+        expect(src).toContain(`-${lang}`);
+        expect(existsSync(new URL(`web/site/public${src}`, ROOT)), src).toBe(true);
+      }
+  });
+
+  it("the App Store files are Apple's own SVG, untouched: no script, no link, its own title", () => {
+    for (const color of ["black", "white"]) {
+      const svg = read(`web/site/public/badges/app-store-${lang}-${color}.svg`);
+      expect(svg).toMatch(/^<svg /);
+      expect(svg).toMatch(/<title>Download_on_the_App_Store_Badge_/);
+      expect(svg).not.toMatch(/<script|href=|on\w+=/i);
+    }
+  });
+
+  it("the words: where each app runs, and {app} once in each alt text", () => {
+    expect(w.whenboatOn).toMatch(/Mac/);
+    expect(w.whenboatOn).toMatch(/Apple Watch/);
+    expect(w.whenboatOn).toMatch(/Android/);
+    expect(w.woodstockOn).not.toMatch(/Mac|Apple Watch/);
+    expect(w.woodstockOn).toMatch(/Android/);
     for (const key of ["heardAppStore", "heardGooglePlay"] as const)
       expect(w[key].match(/\{app\}/g), key).toHaveLength(1);
   });
 
-  it("both flag states: the store names as written, the right links, a spoken name with the store's name in it", () => {
-    for (const showPlay of [false, true])
-      for (const app of APPS) {
-        const [apple, play] = storeLines(app, showPlay, w);
-        expect(apple?.link).toMatchObject({ text: STORE_NAME.appStore, href: APP_STORE[app] });
-        expect(apple?.link?.heard).toContain(STORE_NAME.appStore);
-        if (showPlay) {
-          expect(play?.link).toMatchObject({ text: STORE_NAME.googlePlay, href: GOOGLE_PLAY[app] });
-          expect(play?.link?.heard).toContain(STORE_NAME.googlePlay);
-        } else {
-          expect(play?.link).toBeNull();
-          expect(text(play!)).toBe(w.androidSoon);
-        }
-        for (const l of [apple!, play!]) expect(text(l)).not.toMatch(/\{\w+\}/);
-      }
-  });
-
-  it("WhenBoat's line names Apple Watch, Woodstock's doesn't, and neither names Mac", () => {
-    expect(w.whenboatApple).toContain("Apple Watch");
-    expect(w.woodstockApple).not.toContain("Apple Watch");
-    for (const v of [w.whenboatApple, w.woodstockApple]) expect(v).not.toMatch(/\bMac\b/);
-  });
-
-  it("the FAQ's apps answer, filled in: SHOW_PLAY off has the beta list and no Play link; on has both stores", () => {
-    const f = faqApps(lang);
-    const off = rich(f.html);
-    expect(off).toContain(`<a href="${APP_STORE.whenboat}" class="link">App Store</a>`);
-    expect(off).toContain(`<a href="${BOARD}" class="link">whenboat.app</a>`);
-    expect(off.match(/<a href="#beta" class="link">/g)).toHaveLength(1);
-    expect(off).not.toContain("play.google.com");
-    expect(off).toContain(STORE_NAME.googlePlay);
-    expect(off).not.toMatch(/\{\w+\}/);
-    const on = rich(f.playHtml);
-    expect(on).toContain(`<a href="${GOOGLE_PLAY.whenboat}" class="link">Google Play</a>`);
-    expect(on).toContain(`<a href="${APP_STORE.whenboat}" class="link">App Store</a>`);
-    expect(on).not.toContain('href="#beta"');
-    expect(on).not.toMatch(/\{\w+\}/);
-  });
-});
-
-describe("the FAQ's apps answer in English", () => {
-  it("tells readers the beta list is how to hear when the Android app is ready, as the privacy policy says", () => {
-    const off = faqApps("en").html;
-    expect(off).toContain("Android is coming soon to Google Play.");
-    expect(off).toContain('To hear when the Android app is ready, <a href="#beta" class="link">join the beta list</a>');
-    expect(read("web/src/pages/privacy.md")).toContain("such as when the Android app is ready");
+  it("the FAQ's apps answer, filled in: both stores linked, Mac named, no beta list", () => {
+    const html = rich(faqApps(lang).html);
+    expect(html).toContain(`<a href="${GOOGLE_PLAY.whenboat}" class="link">Google Play</a>`);
+    expect(html).toContain(`<a href="${APP_STORE.whenboat}" class="link">App Store</a>`);
+    expect(html).toContain(`<a href="${BOARD}" class="link">whenboat.app</a>`);
+    expect(html).toContain("Mac");
+    expect(html).toContain("Woodstock by WhenBoat");
+    expect(html).not.toContain('href="#beta"');
+    expect(html).not.toMatch(/\{\w+\}/);
   });
 });
 
@@ -169,10 +131,11 @@ describe("fill", () => {
 
 describe("the words", () => {
   it("no longer call the apps a private beta or promise early access, and the old keys are gone", () => {
-    expect(JSON.stringify(STRINGS.en)).not.toMatch(/private beta|early access/i);
+    expect(JSON.stringify(STRINGS.en)).not.toMatch(/private beta|early access|coming soon/i);
     for (const lang of LANGS) {
       expect(STRINGS[lang].home).not.toHaveProperty("betaTeaser");
       expect(STRINGS[lang].home).not.toHaveProperty("getEarlyAccess");
+      expect(STRINGS[lang].stores).not.toHaveProperty("androidSoon");
     }
   });
 });

@@ -15,7 +15,7 @@ Screenshots are in [`docs/screenshots/site/`](../screenshots/site/).
 
 | Path | Source | Notes |
 |---|---|---|
-| `/` (and `/es`, `/zh-hant`, `/zh-hans`, `/tl`, `/vi`, [localization.md](../localization.md)) | `web/site/views/Home.astro` (words in `web/site/i18n/strings/`) | Static HTML apart from the hero clock (one React island, drawn as the app inside a phone), the horn button (a few lines of bundled JS) and the beta form's enhancement (`site/lib/beta-form.ts`; the form works without it). Nine pictures from real screenshots of the built apps: the apps' screens in drawn devices (the Mac's window under a drawn menu bar), the widgets and the Live Activity as themselves (see "Screenshots on the home page"). There is no design page and no design history on the site. |
+| `/` (and `/es`, `/zh-hant`, `/zh-hans`, `/tl`, `/vi`, [localization.md](../localization.md)) | `web/site/views/Home.astro` (words in `web/site/i18n/strings/`) | Static HTML apart from the hero clock (one React island, drawn as the app inside a phone), the horn button (a few lines of bundled JS) and the beta form's enhancement (`site/lib/beta-form.ts`; the form works without it). Eleven pictures from real screenshots of the built apps: the apps' screens in drawn devices (the Mac's window under a drawn menu bar, the web board in a drawn browser window), the widgets and the Live Activity as themselves (see "Screenshots on the home page"). There is no design page and no design history on the site. |
 | `/privacy`, `/terms`, `/licenses`, `/support` | `web/src/pages/*.md` via the `legal` content collection (`web/site/content.config.ts`) and `web/site/pages/[legal].astro` | The same Markdown files the board serves, rendered by the same Markdown pipeline. Typography comes from the board's `prose.css`. The content collection doesn't import the board's `Legal` layout or its CSS. |
 | `/apps` | `web/site/public/_redirects` | 302 to `https://whenboat.app/apps`. The shared support page links there. |
 | `/third-party-notices.txt` | Written by the build (`web/site/scripts/third-party.mjs`) | The copyright notice and license text of every library the page ships. See "Third-party notices" below. |
@@ -30,56 +30,76 @@ to the operator as the board's footer links it.
 
 ## Store links
 
-WhenBoat (one record, `id6843750387`) and Woodstock by WhenBoat
-(`id6843750368`) are on the App Store. The Google Play listings
-(`com.whenboat.app`, `com.whenboat.woodstock`) answer 404 until Google
-approves them.
+WhenBoat (one record, `id6843750387`: iPhone, iPad, Mac and Apple Watch)
+and Woodstock by WhenBoat (`id6843750368`: iPhone and iPad) are on the App
+Store, and both are on Google Play (`com.whenboat.app`,
+`com.whenboat.woodstock`). All four listings were checked on 2026-12-12;
+WhenBoat's App Store listing names iPhone, iPad, Mac and Apple Watch.
 
 - `web/site/lib/stores.ts` holds the listings (country-neutral App Store
   links, `https://apps.apple.com/app/…/id…`, so Apple sends each visitor to
-  their own storefront), the Smart App Banner's app id, the store names
-  (`App Store`, `Google Play`: never translated) and `storeLines`, which
-  builds one app's lines from a language's words.
+  their own storefront; Google Play's `details?id=` links), the Smart App
+  Banner (`smartBanner(app)`), the store names (`App Store`, `Google Play`:
+  never translated), the badge artwork for each language (`BADGE_LOCALE`)
+  and `badges`, which builds one app's two badges.
+- `web/site/components/StoreBadges.astro` (props `app`, `lang`, `height`
+  40 or 44) draws one app's badges, App Store first, each a link to its
+  listing, the same height, 12 px apart (Google asks for a quarter of the
+  height of clear space and for its badge to be no smaller than the
+  others). The alt text names the link: `WhenBoat on the App Store`,
+  `Woodstock by WhenBoat on Google Play`.
+- Where, on the home page in every language (`views/Home.astro`): WhenBoat's
+  badges in the hero beside `Open the web board`, with `For iPhone, iPad,
+  Mac, Apple Watch and Android.` under them; Woodstock's in the card under
+  them (`Ride the Water Shuttle?`, on the first screen from 1280 × 720,
+  linking to `#woodstock`) and in Woodstock's section; and both stores in
+  the FAQ's "Is there an Android app?" answer.
 - The words are each language's `site/i18n/strings/<lang>.ts`
-  ([localization.md](../localization.md)): `stores.*` (the store lines and
-  each link's spoken name), `home.wood` (the Woodstock aside), the FAQ's
-  apps answer (`html` with
-  `SHOW_PLAY` off, `playHtml` with it on; `{appStore}` and `{googlePlay}`
-  are filled in by `rich`), and `beta.h` and `beta.intro`.
-- `web/site/components/StoreLinks.astro` (props `app`, `lang`) draws one
-  app's lines in the page's text style: for WhenBoat `iPhone, iPad and
-  Apple Watch: App Store`, for Woodstock (no watch app) `iPhone and iPad:
-  App Store` (the store's name a plain `.link`), then `Android: Google
-  Play` with `SHOW_PLAY` on, or the plain, unlinked `Android: coming soon
-  to Google Play` with it off. A screen reader hears each link with its app
-  (`WhenBoat on the App Store`, `Woodstock by WhenBoat on the App Store`).
-  The list's `data-play` (`on`/`off`) says which state the build is in. No
-  badge artwork: whether to use Apple's and Google's official badges is an
-  open owner decision.
-- Where, on the home page in every language (`/`, `/es`, `/zh-hant`,
-  `/zh-hans`, `/tl`, `/vi`; `views/Home.astro`): beside the hero's button,
-  under the Woodstock aside's words, and in the FAQ's "Is there an Android app?" answer (App
-  Store linked; with `SHOW_PLAY` off, `Android is coming soon to Google
-  Play. To hear when the Android app is ready, join the beta list and tick
-  Android and occasional updates.`, the same promise as the privacy
-  policy's update emails).
+  ([localization.md](../localization.md)): `stores.*` (where each app runs,
+  each badge's alt text), `home.woodCard`, `home.wood`, the FAQ's apps
+  answer (`{appStore}` and `{googlePlay}` are filled in by `rich`), and
+  `beta.h` and `beta.intro`.
 - Every page in every language carries the Smart App Banner for WhenBoat
   (`<meta name="apple-itunes-app" content="app-id=6843750387">`, in
-  `layouts/Site.astro`); Safari draws it, and nothing is requested.
-- The lines leave out Mac: the App Store listing (checked 2026-12-08) read
-  "Designed for iPad. Not verified for macOS.", so the native Mac app isn't
-  confirmed there. Once it is, change `stores.whenboatApple` in
-  every language to name Mac (`iPhone, iPad, Mac and Apple Watch: {link}`
-  in English) and the FAQ's answers with it.
+  `layouts/Site.astro`); Safari on iPhone and iPad draws it, and nothing is
+  requested. A page about Woodstock alone would carry
+  `smartBanner("woodstock")` (`app-id=6843750368`); the site has none yet.
 - The board's `/apps` page (whenboat.app) reads
-  `web/src/data/store-links.json`, which has the App Store link and a null
-  Google Play link; `site/test/stores.test.ts` keeps the two in step.
+  `web/src/data/store-links.json`; `site/test/stores.test.ts` keeps the two
+  in step.
 - The beta section stays (its Worker, privacy section and
   [beta-signup.md](beta-signup.md) depend on it), as the beta for
-  upcoming versions: "Get new versions first." TestFlight's public beta
-  stays open; Android's beta (Play closed testing) isn't open to the list,
-  so the page says to tick Android and updates to hear when it is, as the
-  welcome email says.
+  upcoming versions: "Get new versions first."
+
+### Store badges
+
+Apple's and Google's own artwork, served from this origin
+(`web/site/public/badges/`, `Cache-Control: public, max-age=86400`), never
+redrawn or recolored. Fetched on 2026-12-12:
+
+| Page language | App Store (SVG, black and white) | Google Play (PNG) |
+|---|---|---|
+| `en` | `en-us` | `en` |
+| `es` | `es-es` | `es` |
+| `zh-hant` | `zh-tw` | `zh-tw` |
+| `zh-hans` | `zh-cn` | `zh-cn` |
+| `tl` | `tl-ph` | `fil` |
+| `vi` | `vi-vn` | `vi` |
+
+- App Store: `https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/{black|white}/{locale}`
+  (Apple's App Store Marketing Tools), saved as
+  `app-store-{lang}-{black|white}.svg` byte for byte. The black badge is
+  shown on the light page and the white one on the dark page
+  (`<picture>` with `prefers-color-scheme: dark`).
+- Google Play: `https://play.google.com/intl/en_us/badges/static/images/badges/{locale}_badge_web_generic.png`,
+  saved as `google-play-{lang}.png` with only the transparent margin around
+  the badge cut off (English 564 × 168 from (41, 41); the others 646 × 192
+  from (0, 29)), so the page sets the clear space. Google publishes no SVG
+  at that address; its Partner Marketing Hub, which needs a sign-in, has
+  the vector files.
+- To refresh one, download it again from the same address, cut the Google
+  file the same way, and check the sizes in `lib/stores.ts`
+  (`APPLE_SIZE`, `GOOGLE_SIZE`).
 
 ## The hero clock
 
@@ -119,11 +139,13 @@ more room. From 1024 px the hero is laid out for a laptop's first screen:
   `min(372px, (100svh − 164px) × 0.473)`: the label (up to two lines) and
   the whole phone fit from 768 px tall (286 px wide at 1366 × 768, 348 at
   1440 × 900, 372 from about 950).
-- The headline sits at the top of its column, level with the phone's
-  route (`padding-top: clamp(64px, 18svh, 160px)`), never centred against
-  the phone and its controls. Centred, it pushed the button below the fold
-  on 1366 × 768 and moved when the answer grew. The button's bottom is at
-  about 551 px at 1366 × 768.
+- The headline sits at the top of its column (`padding-top: clamp(16px,
+  4svh, 96px)`), never centred against the phone and its controls.
+  Centred, it pushed the button below the fold on 1366 × 768 and moved
+  when the answer grew. Under it, the store badges, the web board button,
+  the platform line and the Woodstock card all fit on the first screen
+  from 1280 × 720 (`clock.spec.ts` checks the badges and the card at five
+  laptop sizes).
 
 The steppers and the switch stay under the phone, below the first screen
 on a laptop. See "Drawn devices" below for the frame.
@@ -229,10 +251,11 @@ what the screen shows. The apps' screens sit inside generic devices drawn
 in CSS; the Mac's window hangs from a drawn strip of menu bar. The
 widgets and the Live Activity sit on the page as themselves, since they
 live outside the app. Every picture is on the demo timetable except
-Woodstock's and the Mac's (both on the real bundled timetable, with no
+Woodstock's iPhone shot and the Mac's (both on the real bundled timetable, with no
 demo marker and no "demo" in their alt text), and says so: in the picture
-(`Demo timetable`), and in its alt text; the alert sheet shows no marker
-of its own, so its caption says "on the demo timetable" too. None of them is listed as stale in
+(`Demo timetable`), and in its alt text; the alert sheet, the web board
+and Woodstock on Android show no marker in the part that is drawn, so
+their captions say "on the demo timetable" too. None of them is listed as stale in
 [docs/testing.md](../testing.md#screenshots), and none comes from
 `docs/design/studies/`.
 
@@ -244,7 +267,9 @@ of its own, so its caption says "on the demo timetable" too. None of them is lis
 | Wherever you glance | watch | `watch/app.png` (cropped) | The answer on the wrist |
 | Wherever you glance, under the row of devices | the Mac's menu bar window, hanging from a drawn menu bar | `mac/menu-bar-popover.png` | A capture of the Mac, cropped to the window with its corners transparent: no other apps' menu bar icons and no wallpaper are in the file. Dark mode, on the real bundled timetable, Sun 12:35 PM: San Francisco Ferry Building → Alameda Seaplane Lagoon Ferry Terminal, `No more boats today`, `Next: tomorrow 6:55 AM ferry · leave by 6:40 AM`, rows 6:55 / 7:50 / 8:45, then `Open WhenBoat` and `Quit`. The drawn bar holds only what the app's label holds in that state (the mark alone: there's no time to leave for; `apple/WhenBoat/Mac/MenuBar.swift`) and the capture's time. Caption: "On the Mac, in the menu bar." There is no light capture, so it is dark on both of the page's modes (see "Drawn devices"). |
 | Toot-toot | phone | `ios/reminder-3-armed.png` | The alert sheet: sound `Boat horn`, `Boat horn set for 5:00 PM`, on the demo timetable. Light only: there is no dark capture of the sheet, so on the dark page it is the one light screen (a dark capture is wanted). |
-| Woodstock aside | phone | `woodstock/ios/main-dark.png` | Woodstock by WhenBoat as built (study D, "Harbor night"), on the real bundled timetable. It replaces the earlier crop of the study render. |
+| Wherever you glance, under the Mac | a browser window (a bar holding only `whenboat.app`) | `web/desktop-light.png`, and `web/desktop-dark.png` for dark mode | The web board at 1280 × 800: the route, `Use my location` offered, `Leave in 12 min`, and the timetable beside it, on the demo timetable (its marker is below the capture, so the caption says so). The board's screenshots project writes these two, so a board change can move them. |
+| Woodstock | phone | `woodstock/ios/main-dark.png` | Woodstock by WhenBoat as built (study D, "Harbor night"), on the real bundled timetable. It replaces the earlier crop of the study render. |
+| Woodstock | phone | `woodstock/android/main-dark.png` | Woodstock on Android, dark, on the demo timetable (the caption says so). |
 
 The hero shows the main answer itself, live, in the visitor's light or
 dark mode, so there is no separate main-screen picture. Some captures'
@@ -272,7 +297,7 @@ with a WebP fallback (quality 75), at the drawn width and twice it, with
 dark capture. Every picture is below the fold. The images are served from
 this origin (`img-src 'self'`).
 
-**Changing a picture.** The ten source files are pinned by SHA-256 in
+**Changing a picture.** The thirteen source files are pinned by SHA-256 in
 `web/site/e2e/screens.spec.ts`, because the alt text and captions state
 exact values (`Leave in 11:39`, `Boat horn set for 5:00 PM`, `Leave by
 5:16 · 5:26 ferry`, the Mac's `No more boats today` and its rows) and
@@ -280,7 +305,7 @@ the crops are fixed rectangles. A recapture makes
 that test fail until someone has looked at the new picture, re-checked
 its alt text and caption in `site/i18n/strings/*.ts` (every language) and its rectangle in
 `crops.mjs`, and updated the hash. CI's web workflow and `verify.sh` run
-the site's checks when any of the ten changes.
+the site's checks when any of the thirteen changes.
 `docs/screenshots/woodstock/` and `docs/screenshots/mac/` must be committed
 with the site, since the build imports `woodstock/ios/main-dark.png` and
 `mac/menu-bar-popover.png`. A new Mac capture keeps the bar's clock
@@ -441,19 +466,6 @@ owner wording change, listed below).
 
 ## Flags and hosting
 
-- `SHOW_PLAY=true` links both apps' Google Play listings (hero, Woodstock
-  aside, FAQ). Off by default, because the listings answer 404 until Google
-  approves them; Android then reads `coming soon to Google Play`, unlinked.
-  Once both listings load, flip it and redeploy (the build reads the flag,
-  so it must be on the same command line as `build:site`):
-
-  ```bash
-  SHOW_PLAY=true npm run build:site && npx wrangler deploy -c wrangler.site.jsonc --env production
-  ```
-
-  Set `googlePlay.url` in `web/src/data/store-links.json` (the board's
-  `/apps`) at the same time, and redeploy the board.
-
 - `SHOW_OSS=true SOURCE_URL=https://…` renders the "Open source" block and a
   footer "Source code" link. The flag is off by default, and the build
   refuses `SHOW_OSS` without a URL. LICENSE is Apache-2.0 and the
@@ -467,9 +479,7 @@ owner wording change, listed below).
   `whenboat-beta` D1 database, the `send_email` binding and a rate limiter;
   the default (local) environment has a local D1 and a simulated email
   binding. It is config only. Deploying is an owner step (the first time,
-  after the beta steps in [beta-signup.md](beta-signup.md)), from `web/`,
-  with `SHOW_PLAY` unset so Google Play stays unlinked until its listings
-  load:
+  after the beta steps in [beta-signup.md](beta-signup.md)), from `web/`:
 
   ```bash
   npm run build:site && npx wrangler deploy -c wrangler.site.jsonc --env production
@@ -490,7 +500,7 @@ owner wording change, listed below).
   captions track.
 - The study's pictures were renders. The page shows real screenshots of
   the built apps, each in a drawn device, and the clock is drawn inside a
-  phone ("Screenshots on the home page"). The Woodstock aside shows the
+  phone ("Screenshots on the home page"). The Woodstock section shows the
   built Woodstock app.
 - The study's clock started on the pinned weekday. The built clock runs on
   the visitor's real time once the timetable is in; the weekday is the
@@ -533,7 +543,7 @@ owner wording change, listed below).
     (stays on the labelled weekday), and the fade with reduced motion. The route `<select>`s must have
     opacity 0 without JS, while the timetable loads, after a failed load
     and once ready, with the buttons and switch undimmed.
-  - **Screenshots** (`screens.spec.ts`): the ten source files match their
+  - **Screenshots** (`screens.spec.ts`): the thirteen source files match their
     pinned hashes; every picture loads from this origin as AVIF or WebP,
     with width, height and `loading="lazy"`, inside a drawn device (or, for
     the widgets and the Live Activity, the widgets figure) and a captioned
@@ -558,32 +568,20 @@ owner wording change, listed below).
     and full license text served, `/licenses` naming exactly what ships,
     and no script on the server that no page loads.
   - **Store links** (`pages.spec.ts` in English, `languages.spec.ts` in
-    every language, and `site/test/stores.test.ts` for both flag states in
-    every language without a build): the hero's and the Woodstock aside's
-    lines, each link's address and spoken name, Apple Watch on WhenBoat's
-    line only and Mac on neither, Google Play linked only with `SHOW_PLAY`,
-    no Play link at all while it's off, the FAQ's answer (the beta list
-    "to hear when the Android app is ready" while it's off), the beta
-    section's new words, none of the old "private beta" or "early access"
-    words in any language, and the Smart App Banner on every page of every
-    language. The unit tests also pin the listings to
-    `android/gradle.properties` and to the board's `store-links.json`, and
-    `i18n.test.ts` keeps each language's `{link}`, `{app}`, `{appStore}`,
-    `{googlePlay}` and the store names.
-    The specs read `SHOW_PLAY` from the same environment as the test
-    server's build, and first check the page's `data-play`, so a reused
-    server built in the other state fails instead of passing quietly. Each
-    state has its own default port (8792 off, 8793 on); both builds write
-    `dist-site/`, so run them one after the other:
-
-    ```bash
-    npm run test:site                                  # SHOW_PLAY off (ships today)
-    SHOW_PLAY=true npm run test:site                   # Google Play linked, fresh build on 8793
-    SHOW_PLAY=true SITE_PORT=8894 npm run test:site    # the same on any free port
-    ```
-
-    A server already listening on the chosen port is reused without a
-    rebuild (outside CI): stop it first when the code changed.
+    every language, and `site/test/stores.test.ts` without a build): the
+    hero's, the Woodstock card's and Woodstock's section's badges, each
+    link's address and alt text, the language's own artwork (white App
+    Store badge in dark mode), both badges drawn the same height and Google
+    Play no narrower, the files byte for byte Apple's SVG (no script, no
+    link), the platform lines (Mac and Apple Watch on WhenBoat's only), the
+    FAQ's answer with both stores, the Woodstock card's link to its
+    section, none of the old "private beta", "early access" or "coming
+    soon" words, and the Smart App Banner on every page of every language.
+    The unit tests also pin the listings to `android/gradle.properties`
+    and to the board's `store-links.json`, and `i18n.test.ts` keeps each
+    language's `{app}`, `{appStore}`, `{googlePlay}` and the store names.
+    A server already listening on the port is reused without a rebuild
+    (outside CI): stop it first when the code changed.
   - **The beta** (`beta.spec.ts`): the section's words, the form without JavaScript
     (urlencoded, lands on `/beta/thanks`) and with it (JSON, a short thanks
     in the live region, the links below it with focus moved there, a
@@ -593,7 +591,7 @@ owner wording change, listed below).
     nothing), the origin check, the unsubscribe confirm page and one-click
     POST, and axe on the beta pages. `npm test` runs the Worker's and the
     owner scripts' unit tests (`site/test/beta*.test.ts`).
-  - **Shared legal pages,** the licenses list, no store badge images, the
+  - **Shared legal pages,** the licenses list, the
     open-source block off, the footer's operator credit, canonical links,
     the horn, `/apps` and 404 (no canonical, `noindex`).
   - **axe** (WCAG 2.2 AA + best practice) in light and dark at 390 and 1440,
@@ -609,7 +607,7 @@ owner wording change, listed below).
 
 These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
 
-- Woodstock: the name and the fare claim. The aside shows the built app (`woodstock/ios/main-dark.png`).
+- Woodstock: the name and the fare claim. Its section shows the built apps (`woodstock/ios/main-dark.png`, `woodstock/android/main-dark.png`).
 - The hero's default route. San Francisco Ferry Building → Alameda
   Seaplane has no weekend service, so on the real time the hero reads `No
   boats today` (with the next boat) on Saturdays and Sundays and `No more
@@ -657,15 +655,11 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
   Its "Last updated" is December 8, 2026, the day of its last change (the
   journey line's distance, shown on screen and never saved or sent).
 - Deploying both Workers.
-- **Store links**: the words in every
-  language (`stores.*`, `home.wood`, the FAQ's apps answer, `beta.h`,
-  `beta.intro` in `site/i18n/strings/<lang>.ts`; the translations are
-  machine translations, unreviewed), `iPhone, iPad and Apple Watch` for
-  WhenBoat and `iPhone and iPad` for Woodstock, Mac left out until the Mac
-  app is confirmed on the App Store, the plain store
-  names instead of Apple's and Google's badges, and when to flip
-  `SHOW_PLAY`. The privacy policy's "Beta sign-up" section changes with
-  them; deploy the two together.
+- **Store links**: the words in every language (`stores.*`, `home.woodCard`,
+  `home.wood`, the FAQ's apps answer, `beta.h`, `beta.intro` in
+  `site/i18n/strings/<lang>.ts`; the translations are machine translations,
+  unreviewed), and Spain's Spanish badges (`es-es`, `es`) on `/es`: Apple
+  also has `es-mx` and Google `es-419`.
 - **The beta** ("Get new versions first."): the section's copy, the email's words
   (`web/site/worker/message.ts`), and showing the two public TestFlight
   links on the thanks page as well as in the email (they are public and

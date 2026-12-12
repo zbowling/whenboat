@@ -18,6 +18,8 @@ const zhHans: Strings = {
     independent:
       "WhenBoat 是独立项目，与 San Francisco Bay Ferry、WETA、Golden Gate Ferry、Golden Gate Bridge, Highway and Transportation District、Angel Island Tiburon Ferry、Treasure Island Ferry、MTC 或 511 均无关联，也未获其认可。",
     checkNotices: "出发前请查看运营商的公告。",
+    storeMarks:
+      "Apple, the Apple logo, iPhone, iPad, Mac and Apple Watch are trademarks of Apple Inc. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.",
     legalNote: "隐私、条款、许可和支持页面仅提供英文版，并以英文内容为准。",
   },
   home: {
@@ -75,6 +77,9 @@ const zhHans: Strings = {
         "在 iPhone 上设置提醒：从 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal，12月7日周一下午5:20 的渡轮。到码头 15 分钟，登船缓冲 5 分钟，声音为船笛。下午5:00 提醒。已设置下午5:00 响起船笛。演示时刻表。",
       woodstock:
         "iPhone 上的 Woodstock by WhenBoat，海军蓝配一艘黄色小船。往 Oakland，从 Alameda Landing 到 Jack London Square。12 分钟后出发。5:16 前出发 · 5:26 的渡轮。下一个选择：5:38 前出发。接着是 5:26、5:48 和 6:10 的班次。",
+      web: "浏览器中的 WhenBoat 网页版：从 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal，并提供使用你的位置。12 分钟后出发。5:00 前出发 · 5:20 的渡轮。下一个选择：5:45 前出发。旁边是 12 月 7 日星期一的时刻表，每班船都附到达时间。演示时刻表。",
+      woodstockAndroid:
+        "Android 上的 Woodstock by WhenBoat，深色模式。往 Oakland，从 Alameda Landing 到 Jack London Square。12 分钟后出发。5:16 前出发 · 5:26 的渡轮。下一个选择：5:38 前出发。接着是 5:26、5:48 和 6:10 的班次。到码头 8 分钟 + 2 分钟缓冲 · 演示时刻表。",
     },
     captions: {
       widgetsHtml: "<b>iPhone</b> 浅色或深色的小组件，设置提醒后还有倒计时。",
@@ -84,6 +89,8 @@ const zhHans: Strings = {
       mac: "在 Mac 的菜单栏中。",
       reminder: "在 iPhone 上用演示时刻表设置提醒：船笛，下午5:00。",
       woodstock: "iPhone 上的 Woodstock by WhenBoat。",
+      web: "任何浏览器都能用的完整版，使用演示时刻表。",
+      woodstockAndroid: "Android 上的 Woodstock by WhenBoat，使用演示时刻表。",
     },
     macClock: "周日 下午12:35",
     mac: "Mac",
@@ -123,6 +130,12 @@ const zhHans: Strings = {
 
     woodH: "认识 Woodstock by WhenBoat。",
     wood: "Oakland–Alameda Water Shuttle 是一艘黄色小船：Woodstock。所以它有自己专属的黄色小 App。轻点一下选方向，一个答案告诉你何时出发。",
+    /** The Woodstock card in the hero, above the fold; `more` goes to the Woodstock section. */
+    woodCard: {
+      h: "坐 Water Shuttle 吗？",
+      body: "Woodstock by WhenBoat 是 Oakland–Alameda Water Shuttle 专属的黄色小 App。",
+      more: "认识 Woodstock",
+    },
 
     ossH: "开源，欢迎亲自检验。",
     ossHtml: [
@@ -156,9 +169,7 @@ const zhHans: Strings = {
       },
       {
         q: "有 Android App 吗？可以在网页上用吗？",
-        html: 'Android 版即将上架 Google Play。想知道 Android App 何时推出，请<a href="#beta" class="link">加入测试版名单</a>，并勾选 Android 和“偶尔给我发最新消息”。iPhone、iPad 和 Apple Watch 版的 WhenBoat 现已在 <a href="{appStore}" class="link">App Store</a> 上架。App 需要 iOS 18、macOS 15、watchOS 11 或 Android 10 及以上版本。网页版现在就能在任何新版浏览器使用：<a href="{board}" class="link">whenboat.app</a>。',
-        playHtml:
-          '两者都有。Android 版 WhenBoat 已在 <a href="{googlePlay}" class="link">Google Play</a> 上架，iPhone、iPad 和 Apple Watch 版则在 <a href="{appStore}" class="link">App Store</a>。App 需要 iOS 18、macOS 15、watchOS 11 或 Android 10 及以上版本。网页版现在就能在任何新版浏览器使用：<a href="{board}" class="link">whenboat.app</a>。',
+        html: '两者都有。Android 版 WhenBoat 已在 <a href="{googlePlay}" class="link">Google Play</a> 上架，iPhone、iPad、Mac 和 Apple Watch 版则在 <a href="{appStore}" class="link">App Store</a>。Woodstock by WhenBoat 也在两家商店上架，支持 iPhone、iPad 和 Android。App 需要 iOS 18、macOS 15、watchOS 11 或 Android 10 及以上版本。网页版现在就能在任何新版浏览器使用：<a href="{board}" class="link">whenboat.app</a>。',
       },
       {
         q: "如果船晚点或取消怎么办？",
@@ -181,10 +192,11 @@ const zhHans: Strings = {
     saidReal: "正在显示实际时间。",
   },
   stores: {
-    whenboatApple: "iPhone、iPad 和 Apple Watch：{link}",
-    woodstockApple: "iPhone 和 iPad：{link}",
-    androidPlay: "Android：{link}",
-    androidSoon: "Android：即将上架 Google Play",
+    /** Where WhenBoat runs, under its badges. */
+    whenboatOn: "支持 iPhone、iPad、Mac、Apple Watch 和 Android。",
+    /** Where Woodstock runs, under its badges (no Mac or watch app). */
+    woodstockOn: "支持 iPhone、iPad 和 Android。",
+    /** Each badge's alt text, which names its link; {app} is the product's name. */
     heardAppStore: "App Store 上的 {app}",
     heardGooglePlay: "Google Play 上的 {app}",
   },

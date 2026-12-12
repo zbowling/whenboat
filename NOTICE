@@ -50,6 +50,15 @@ WhenBoat builds)
   android/app/src/main/res/raw/whenboat_horn.wav,
   apple/WhenBoat/Resources/horn.caf
 
+Store badges (Apple's and Google's artwork, as published)
+  web/site/public/badges/app-store-*.svg: the "Download on the App Store"
+    badge, from Apple's App Store Marketing Tools
+    (https://toolbox.marketingtools.apple.com/)
+  web/site/public/badges/google-play-*.png: the "Get it on Google Play"
+    badge, from https://play.google.com/intl/en_us/badges/
+  App Store is a service mark of Apple Inc. Google Play and the Google
+  Play logo are trademarks of Google LLC.
+
 Third-party source (MIT)
   web/site/components/ui/*, web/site/lib/utils.ts
   Adapted from shadcn/ui, Copyright (c) shadcn
