@@ -52,8 +52,10 @@ git worktree remove <scratch>/wt-<name>   # when merged
 - A new worktree has no `node_modules`, no Gradle or Xcode build output and
   no gitignored files (`android/keystore.properties`, `.private/`). The
   first verify there is a cold build; `verify.sh` runs `npm ci` itself.
-- Each branch ends **verified and committed**, never half-done. Don't push
-  a branch unless told to; the owner's flow is one push of `main`.
+- Each branch ends **verified and committed**, never half-done. Changes
+  reach `main` through a pull request, opened ready for review and merged
+  by rebase ([integrate-branches.md](integrate-branches.md)); `main` is
+  never pushed to directly.
 - Keep scratch files (logs, notes, test output) in the scratch directory.
   An untracked file inside the repo is picked up by `verify.sh`'s change
   detection and by `git add -A`.
@@ -181,8 +183,10 @@ Decisions live in the docs, not in chat. When the owner decides:
   decided.
 - Mark a recommendation that isn't decided: `(recommended)`.
 - Present options for an open question; don't pick one and build it.
-- Keep in-flight state (what's running, what's next) in a private
-  handoff note under `.private/` (gitignored), never in a committed doc.
+- Keep in-flight state (what's running, what's next) in the private
+  handoff note, `.private/HANDOFF.md`, never in a committed doc.
+  `.private/` is the owner's private repo checked out inside this one
+  (gitignored here); commit and push it there as the work moves.
 - Every store upload or submission, public deploy and outward message
   needs the owner's approval each time
   ([release/checklist.md](../release/checklist.md)).
