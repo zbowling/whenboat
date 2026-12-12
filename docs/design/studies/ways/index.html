@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Compare ways · WhenBoat study</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --panel: #f3f8fe;
+      --ink: #0b2545;
+      --ink2: #5b6b82;
+      --blue: #1b6cd8;
+      --rule: #e4ecf6;
+
+      --accent: var(--blue);
+
+      --scrim: color-mix(in srgb, var(--ink) 38%, transparent);
+
+      --control: color-mix(in srgb, var(--ink2) 75%, var(--bg));
+
+      --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+      --gutter: 24px;
+      --panel-inset: 16px;
+      --measure: 1040px;
+
+      --t-number: min(6rem, 132px, 40cqi);
+      --t-unit: calc(var(--t-number) * 0.4583);
+      --t-headline: min(2.5rem, 64px, 20cqi);
+      --t-lead: 1.375rem;
+      --t-detail: 1.25rem;
+      --t-next: 1rem;
+      --t-remind: 0.9375rem;
+      --t-stop: 1.0625rem;
+      --t-label: min(0.6875rem, 20px);
+      --t-row: 1.0625rem;
+      --t-link: 1rem;
+      --t-foot: 0.75rem;
+      --t-wordmark: 17px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #08172a;
+        --panel: #0d2038;
+        --ink: #eaf2ff;
+        --ink2: #93a6c0;
+        --blue: #6eaeff;
+        --rule: #17304d;
+        --scrim: color-mix(in srgb, var(--bg) 72%, transparent);
+
+        --control: color-mix(in srgb, var(--ink2) 60%, var(--bg));
+      }
+    }
+
+    @media (prefers-contrast: more) {
+      :root {
+        --bg: #ffffff;
+        --panel: #eef5fe;
+        --ink: #04152b;
+        --ink2: #33445c;
+        --blue: #0b4fa8;
+        --rule: #9db3cc;
+      }
+    }
+
+    @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --panel: #0a1a30;
+        --ink: #ffffff;
+        --ink2: #c9d6e8;
+        --blue: #9cc8ff;
+        --rule: #4c6a90;
+      }
+    }
+
+    @media (max-width: 360px) {
+      :root {
+        --gutter: 16px;
+        --t-number: min(5.25rem, 132px, 40cqi);
+      }
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: var(--t-row)/1.35 var(--font);
+      overflow-wrap: anywhere;
+    }
+    main {
+      max-width: 420px;
+      margin: auto;
+      padding: 24px var(--gutter);
+    }
+    header,
+    .line,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    header {
+      font-weight: bold;
+      margin-bottom: 30px;
+    }
+    header svg {
+      width: 34px;
+    }
+    header small {
+      margin-left: auto;
+    }
+    small,
+    p,
+    footer {
+      color: var(--ink2);
+      font-size: var(--t-next);
+    }
+    small {
+      display: block;
+    }
+    label,
+    summary,
+    button,
+    select,
+    input {
+      font: inherit;
+      cursor: pointer;
+    }
+    button,
+    select {
+      background: transparent;
+      color: var(--blue);
+      border: none;
+      padding: 8px 0;
+      min-height: 48px;
+      text-align: left;
+    }
+    select {
+      max-width: 100%;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    #send {
+      margin-right: 16px;
+    }
+    @container (max-width: 16rem) {
+      .big {
+        font-size: 34cqi;
+      }
+    }
+    button:hover,
+    summary:hover {
+      text-decoration: underline;
+    }
+    button[aria-pressed="true"] {
+      font-weight: bold;
+      text-decoration: underline;
+      text-underline-offset: 5px;
+    }
+    .line,
+    summary,
+    label {
+      min-height: 48px;
+      border-bottom: 1px solid var(--rule);
+      justify-content: space-between;
+    }
+    summary {
+      color: var(--blue);
+      align-content: center;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    input {
+      accent-color: var(--blue);
+      height: 20px;
+      width: 20px;
+    }
+    article {
+      background: var(--panel);
+      padding: 24px 22px 0;
+      margin: 16px calc(16px - var(--gutter));
+      border-radius: 26px;
+      overflow: hidden;
+      container-type: inline-size;
+    }
+    h1,
+    h2,
+    p {
+      margin: 8px 0;
+    }
+    h1 {
+      font-size: var(--t-headline);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+    }
+    h2 {
+      font-size: var(--t-detail);
+    }
+    strong {
+      color: var(--blue);
+      font-size: var(--t-lead);
+    }
+    .big {
+      font-size: var(--t-number);
+      line-height: 1;
+      letter-spacing: -0.065em;
+    }
+    .big span {
+      font-size: var(--t-unit);
+      letter-spacing: -0.04em;
+    }
+    .track {
+      margin: 24px -22px 0;
+      display: block;
+      width: calc(100% + 44px);
+    }
+    .route {
+      margin: 0 5px 24px;
+      border-left: 2px dashed var(--blue);
+      padding-left: 16px;
+      font-weight: bold;
+    }
+    .route div {
+      position: relative;
+    }
+    .route div + div {
+      margin-top: 12px;
+    }
+    .route div:before {
+      content: "";
+      position: absolute;
+      left: -23px;
+      top: 3px;
+      width: 8px;
+      height: 8px;
+      background: var(--bg);
+      border: 2px solid var(--blue);
+      border-radius: 50%;
+    }
+    .route div + div:before {
+      background: var(--blue);
+    }
+    .route small {
+      font-size: var(--t-label);
+      letter-spacing: 0.08em;
+    }
+    footer {
+      margin-top: 32px;
+      font-size: var(--t-foot);
+      justify-content: space-between;
+    }
+    [hidden] {
+      display: none;
+    }
+  </style>
+  <main>
+    <header>
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 30 100 50"
+        aria-hidden="true"
+      >
+        <path
+          fill="currentColor"
+          fill-rule="evenodd"
+          d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"
+        />
+        <path fill="currentColor" d="M42 32h11l5 8H47z" />
+        <path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z" />
+      </svg>
+      WhenBoat <small>Demo · 4:48 PM</small>
+    </header>
+    <div class="route">
+      <div><small>FROM</small>San Francisco Ferry Building</div>
+      <div><small>TO</small>Alameda Seaplane Lagoon Ferry Terminal</div>
+    </div>
+    <article>
+      <div aria-live="polite">
+        <strong id="mode">Walk</strong>
+        <h1 id="lead">Leave in 41 min</h1>
+        <h2 id="detail">Biking or driving could make the 5:20 ferry</h2>
+        <p id="arrival">6:05 ferry · Arrive 6:30</p>
+      </div>
+      <svg class="track" aria-hidden="true" viewBox="0 -10 390 44">
+        <path
+          d="M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 390 22"
+          fill="none"
+          stroke="var(--blue)"
+          opacity=".7"
+          stroke-width="2"
+        />
+        <svg
+          x="280"
+          y="-5"
+          width="40"
+          height="20"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 30 100 50"
+          aria-hidden="true"
+        >
+          <path
+            fill="currentColor"
+            fill-rule="evenodd"
+            d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"
+          />
+          <path fill="currentColor" d="M42 32h11l5 8H47z" />
+          <path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z" />
+        </svg>
+      </svg>
+    </article>
+    <details open>
+      <summary>Compare ways to the 5:20</summary>
+      <p>
+        Includes 5 min to arrive early. Driving includes 4 min to park and walk.
+      </p>
+      <div id="options"></div>
+    </details>
+    <small>Choose a way for this trip. Your usual way stays the same.</small>
+    <footer>
+      <label><input type="checkbox" id="full" />24-hour clock</label
+      ><label><input type="checkbox" id="stale" />Estimates expired</label>
+    </footer>
+    <script>
+      const el = (id) => document.getElementById(id);
+      const modes = ["Walk", "Bike", "Drive"];
+      const options = el("options");
+      let selected = 0;
+      const time = (s) =>
+        el("full").checked
+          ? s.replace(/\b([456]):/g, (_, h) => Number(h) + 12 + ":")
+          : s;
+      function render() {
+        document.querySelector("header small").textContent = el("full").checked
+          ? "Demo · 16:48"
+          : "Demo · 4:48 PM";
+        const stale = el("stale").checked;
+        el("mode").textContent = modes[selected];
+        el("lead").textContent = stale
+          ? "Check travel time"
+          : ["Leave in 41 min", "Leave in 8 min", "Leave in 12 min"][selected];
+        el("detail").textContent = time(
+          stale
+            ? "5:20 ferry"
+            : [
+                "Biking or driving could make the 5:20 ferry",
+                "Leave by 4:56 · 5:20 ferry",
+                "Leave by 5:00 · 5:20 ferry",
+              ][selected],
+        );
+        el("arrival").textContent = time(
+          stale
+            ? "Travel estimates expired"
+            : selected
+              ? "Arrive 5:45 · 45 min earlier than walking"
+              : "6:05 ferry · Arrive 6:30",
+        );
+        document.querySelector("details").hidden = stale;
+        document.querySelector("summary").textContent = time(
+          "Compare ways to the 5:20",
+        );
+        options.querySelectorAll("button").forEach((button, i) => {
+          button.setAttribute("aria-pressed", i === selected);
+          button.textContent = time(
+            [
+              "Walk · Leave by 4:44",
+              "Bike · Leave by 4:56",
+              "Drive · Leave by 5:00",
+            ][i],
+          );
+          button.nextElementSibling.textContent = [
+            "4 min short",
+            "8 min left",
+            "12 min left",
+          ][i];
+        });
+      }
+      modes.forEach((mode, i) => {
+        const row = document.createElement("div");
+        row.className = "line";
+        const b = document.createElement("button");
+        b.onclick = () => {
+          selected = i;
+          render();
+        };
+        row.append(b, document.createElement("small"));
+        options.append(row);
+      });
+      document.onchange = render;
+      render();
+    </script>
+    <footer>
+      Design study · Monday
+      <button onclick="location.reload()">Reset demo</button>
+    </footer>
+  </main>
+</html>
