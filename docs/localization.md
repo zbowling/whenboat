@@ -200,20 +200,18 @@ catalog (`web/test/l10n.test.ts`).
   (button labels). Tests: `site/test/clock.test.ts`, `site/e2e/languages.spec.ts`
   (each language's first paint and running clock against the engine).
   **Store links** (built, [marketing/site.md](marketing/site.md#store-links)):
-  each language's `stores` section holds the store lines
-  (`whenboatApple` `iPhone, iPad and Apple Watch: {link}`,
-  `woodstockApple` `iPhone and iPad: {link}`, `androidPlay`
-  `Android: {link}`, `androidSoon` `Android: coming soon to Google Play`)
-  and each link's spoken name (`heardAppStore` `{app} on the App Store`,
-  `heardGooglePlay`); `{link}` is the store's name as written, `{app}` the
-  product's. The FAQ's apps answer has `html` (Google Play not linked yet)
-  and `playHtml` (with `SHOW_PLAY`), with `{appStore}` and `{googlePlay}`
-  for the listings. `home.wood`, `beta.h` and `beta.intro` were reworded
-  for the App Store release, and `home.betaTeaser` and
-  `home.getEarlyAccess` were removed from every language. Tests:
-  `site/test/stores.test.ts` (both flag states in every language) and
-  `site/e2e/languages.spec.ts` (each home page's store lines, FAQ and beta
-  section in the build's `SHOW_PLAY` state).
+  the badges are Apple's and Google's own artwork in the page's language
+  (`BADGE_LOCALE` in `web/site/lib/stores.ts`). Each language's `stores`
+  section holds where each app runs (`whenboatOn` `For iPhone, iPad, Mac,
+  Apple Watch and Android.`, `woodstockOn` `For iPhone, iPad and
+  Android.`) and each badge's alt text (`heardAppStore` `{app} on the App
+  Store`, `heardGooglePlay`); `{app}` is the product's name, and the store
+  names stay as written. `home.woodCard` is the Woodstock card in the
+  hero, and the FAQ's apps answer links both stores with `{appStore}` and
+  `{googlePlay}`. `site.storeMarks` (the badges' owners) is English in
+  every language. Tests: `site/test/stores.test.ts` (every language's
+  badges and words) and `site/e2e/languages.spec.ts` (each home page's
+  badges, FAQ and beta section).
 - **A time's article in the apps' and pages' own words:** no translation hard-codes the article before a time
   (Spanish `la 1:00` but `las 5:20`, `las 13:00`). A string that needs one
   says `{time|art}` before its time (`Recordatorio para {time|art} %@`,

@@ -46,11 +46,10 @@ or production also need the owner's Cloudflare login.
   - `/licenses`, the horn, the logo and the travel-time method: the
     Pixabay and logo lines state the source without a bracket. **Open:** the
     logo and travel-table items below.
-  - `/apps`: the App Store link is set; Google Play reads "not yet
-    available". **Open:** set `googlePlay.url` in
-    `web/src/data/store-links.json`, and build whenboat.com with
-    `SHOW_PLAY=true` ([site.md](../marketing/site.md#store-links)), once the
-    Play listings are live.
+  - `/apps`: the App Store and Google Play links are set
+    (`web/src/data/store-links.json`); whenboat.com links both apps on both
+    stores ([site.md](../marketing/site.md#store-links)). Deploy the board
+    and the site together so both show the same stores.
   - A page shows "Last updated" only when its front matter sets one
     (`/apps` sets none).
 - [ ] **The legal pages name Woodstock.** `/privacy`, `/terms` and

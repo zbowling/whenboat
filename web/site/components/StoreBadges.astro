@@ -8,22 +8,21 @@
 // The badge's alt text names the link: "WhenBoat on the App Store".
 import type { Lang } from "../i18n/locales";
 import { STRINGS } from "../i18n";
-import { badges, type App } from "../lib/stores";
+import { badges, type App, type BadgeHeight } from "../lib/stores";
 
 interface Props {
   app: App;
   lang: Lang;
-  /** Each badge's height in CSS px: 40 or 44 (40 is Apple's smallest on screen). */
-  height?: number;
+  /** Each badge's height in CSS px. */
+  height?: BadgeHeight;
   class?: string;
 }
 
 const { app, lang, height = 44, class: className } = Astro.props;
 const list = badges(app, lang, height, STRINGS[lang].stores);
 // The drawn height, set in CSS too (the page's preflight makes an image's height follow its width).
-const HEIGHT: Record<number, string> = { 40: "h-[40px]", 44: "h-[44px]" };
+const HEIGHT: Record<BadgeHeight, string> = { 40: "h-[40px]", 44: "h-[44px]" };
 const heightClass = HEIGHT[height];
-if (!heightClass) throw new Error(`No height class for ${height} px badges`);
 ---
 
 <ul class:list={["store-badges", className]} data-testid={`stores-${app}`}>
