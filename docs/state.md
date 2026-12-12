@@ -1,6 +1,6 @@
 # Current state of WhenBoat
 
-> **As of 2026-12-09: `main` is 1.1.0, build 6 (not shipped);
+> **As of 2026-12-11: `main` is 1.1.0, build 7 (not shipped);
 > the latest shipped build is build 4** (built at `24c8cfa`: bike timing, the boarding glyph, the watch's own choice, Siri phase 1,
 > the timetable's own scroll, the journey line, Near you on Android, `Your
 > usual` with a past day, fixes newer than the ask, the App Store copy).
@@ -16,7 +16,7 @@
 
 | Product | Platforms | How riders get it | Status |
 |---|---|---|---|
-| **WhenBoat** | iPhone, iPad, Mac (window + menu bar), Apple Watch | The App Store since 2026-12-08 (<https://apps.apple.com/app/whenboat/id6843750387>; on that day the listing showed the iPad app on Mac, "Not verified for macOS", so the native Mac app's App Store status is UNVERIFIED), and the TestFlight public beta ([release/testflight.md](release/testflight.md)) | Builds 1 to 4 sent to TestFlight; `main` is version 1.1.0, build 6 (not shipped) |
+| **WhenBoat** | iPhone, iPad, Mac (window + menu bar), Apple Watch | The App Store since 2026-12-08 (<https://apps.apple.com/app/whenboat/id6843750387>; on that day the listing showed the iPad app on Mac, "Not verified for macOS", so the native Mac app's App Store status is UNVERIFIED), and the TestFlight public beta ([release/testflight.md](release/testflight.md)) | Builds 1 to 6 sent to TestFlight; `main` is version 1.1.0, build 7 (not shipped) |
 | **Woodstock by WhenBoat** | iPhone, iPad | The App Store since 2026-12-08 (<https://apps.apple.com/app/woodstock-by-whenboat/id6843750368>), and the TestFlight public beta | Same builds as WhenBoat |
 | **WhenBoat** and **Woodstock** for Android | Android 10+ phones | Google Play closed testing | Build 4 (`versionCode` 4): closed testing approved 2026-12-08, in production review (above). `main` is 1.1.0, `versionCode` 5 (not shipped). Bundles with `versionCode` 3 were built on 2026-12-07 from a release branch whose bump never reached `main` |
 | Store releases (App Store, Play) | — | — | WhenBoat and Woodstock went live on the App Store on 2026-12-08 (both listings load; the build each one carries isn't recorded here). How: [release/ship-a-build.md](release/ship-a-build.md). Google Play: in production review, listings 404 until approved. Store links: whenboat.com's `web/site/lib/stores.ts` (words in `web/site/i18n/strings/<lang>.ts`, `stores`) links the App Store, and Google Play only when built with `SHOW_PLAY=true` (off; flip it when both Play listings load, [marketing/site.md](marketing/site.md#store-links)); the board's `web/src/data/store-links.json` has the App Store link, Google Play `null`. Both sites were deployed with them on 2026-12-08 (above) |
