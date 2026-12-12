@@ -1,47 +1,89 @@
-# How well did the estimate fit?
+# Did you make the ferry?
 
-Open [the offline demo](index.html). Turn on the example, try a missed
-boat and enter 19 minutes. Compare with Changed plans, Skip and switching
-off. All inputs stay in page memory. Use invented times.
+Open [the offline demo](index.html). Choose a sample trip, tap
+`I’m on my way` and advance to 5:25. Try missing the boat. Repeat
+without location or with feedback off. The controls below the alert
+simulate conditions outside the app.
 
-![An example response before contributing](example.png)
-
-## Research question
-
-How often does the trip to the boarding line take longer than estimated?
-Does a longer trip coincide with missing the boat? Keep these measures
-separate. A rider can leave late or miss boarding even after a quick walk.
+![The three actions on a leave reminder](example.png)
 
 This is a research proposal for WhenBoat phones. [Version 1](../../../privacy/telemetry.md)
-sends nothing. The existing route counter cannot carry trip outcomes.
-This study adds no endpoint, permission, telemetry flag or storage.
-A pilot would require a separate product decision and privacy design.
+sends nothing. The demo uses fixed examples, page memory and simulated
+notifications. It adds no permission, endpoint, tracker or persistent store.
 
-## Ask once, after the trip
+## Start from a leave reminder
 
-1. Default off. Explain the measurement, recipients, retention, limits
-   and withdrawal before opt-in. Never reuse route-count consent.
-2. For an opted-in rider, sample at most one eligible `On my way` trip
-   per fixed four-week round on the device. Freeze the starting mode
-   and estimated minutes to the line. Include parking and walking for
-   Drive. Exclude the early margin and time waiting in line.
-3. On the first foreground visit after the planned crossing, ask
-   `Did you make the ferry?` below the answer. No push. Expire after
-   24 hours. Skip trips with a mode change, cancellation, uncertain
-   schedule, stale estimate or missing arrival. Never infer boarding
-   from a position or silence.
-4. Ask Made it or Missed it, then whole minutes from leaving to joining
-   the line. Skip if the rider never reached it or cannot recall.
-   Changed plans, Skip and dismissal discard the sample. A missed trip
-   without a duration stays out of both denominators. Measure this
-   source of bias in a separate voluntary usability study.
-5. Show the group before submission. Require a tap for each contribution.
-   Turning off clears pending inputs and queued shares. Reset does the
-   same. Retain only a local round marker to limit repeats until round
-   end while enrolled. Reinstall or reset can defeat this limit.
+| Action | Result | Eligible for a question? |
+| --- | --- | --- |
+| I’m on my way | Open the app and start the existing trip if still valid | Only after a successful start |
+| Remind me for the next one | Recheck the next reachable sailing on this route and show the proposed alert time | No |
+| Clear alert | Dismiss this alert only | No |
+| Ignore or open the notification body | Keep normal behavior | No |
+
+Use an iOS notification category with a foreground trip action and
+Android notification actions opening the trip directly. The same
+actions must be reachable after opening the alert. Use native dismissal
+when space is tight. Never request location from an action. Recheck
+the dated sailing and terminal after unlock. Ignore duplicate taps.
+If no next alert is possible, show the timetable. Confirm only after
+the OS accepts the request.
+
+## One sampled local notification
+
+1. Default off. Offer a separate Trip feedback switch in Settings →
+   Privacy with sample questions, frequency, withdrawal and data use.
+   Neither a reminder nor a trip start grants research consent.
+2. For a consenting rider with notifications enabled, draw once per
+   eligible trip on-device. Try one in ten with a rolling 28-day pause
+   after scheduling, including ignored prompts. Never sample again on
+   resume. Store only the local cooldown and pending trip reference.
+3. Schedule one local question five minutes after scheduled departure.
+   Use an injected clock and the dated instant. This is a timer.
+   Never infer departure or boarding. Cancel on known delay, cancellation,
+   retargeting, early trip end, denied notifications, opt-out or reset.
+   Distinguish ordinary trip completion from abandonment. No repeat,
+   catch-up question or background location request. Drop responses
+   opened more than 20 minutes after departure. Check again on open.
+4. Offer Made it, Missed it and Skip. A miss opens the next reachable
+   boat and its arrival first, with a reminder action. If there is no
+   next boat, show the engine's actual answer. Leaving for the timetable
+   or reminder discards the response. Never let a survey block recovery.
+5. Show a preview and require a separate tap to contribute. Silence,
+   dismissal, Changed plans via Skip and abandoning the preview contribute
+   nothing. Turning off cancels pending questions and clears unsent data.
    Explain that a contribution already summed cannot be singled out.
 
+## Ask at most one extra question
+
+Use a fresh, unambiguous match to the boarding terminal only if the
+foreground app already has it. Evaluate locally and discard the match.
+Never ask for a fix to run a survey. A rider on board may be far from
+the dock by 5:25. Keep the outcome question independent of proximity.
+
+Offer a terminal detail only on request. Ask about the lot for Drive,
+rack space for Bike and the boarding line for Walk. Let riders skip
+without losing the outcome. Taking a bike aboard says nothing about
+rack space. A report about parking is an impression, never a live count.
+A nearby-only sample overrepresents riders still waiting. Do not use it
+to estimate availability for all riders.
+
+The demo explores these prompts. A pilot should start with outcome only.
+A terminal study needs separate aggregation and enough responses to
+support a useful grouping. Never append a terminal ID to an outcome.
+The network-wide counts below cannot answer how full a particular lot is.
+
 ## What to count
+
+Use a two-cell histogram for Made it and Missed it. Count submitted
+reports only. Misses may be underrepresented because the next ferry
+takes priority. Do not change travel estimates from this ratio.
+
+In a separate timing round, replace the terminal question with an
+optional duration from leaving to joining the line. Never time from the
+notification tap. Freeze the starting estimate including parking and
+walking, excluding the early margin and the queue. Exclude changed modes,
+stale estimates and trips without a known duration from timing analysis.
+A miss alone cannot tell us how many minutes to add.
 
 Compute actual minus estimated minutes locally. Accept whole minutes
 from 1 through 180. Destroy the raw response after binning. Round

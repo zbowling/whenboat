@@ -3,7 +3,7 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width, initial-scale=1"
-  /><title>Trip timing · WhenBoat study</title>
+  /><title>After departure · WhenBoat study</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -124,10 +124,8 @@
       display: block;
     }
     label,
-    summary,
     button,
-    select,
-    input {
+    select {
       font: inherit;
       cursor: pointer;
     }
@@ -145,45 +143,29 @@
       color: var(--ink);
       background: var(--bg);
     }
-    #send {
-      margin-right: 16px;
-    }
     @container (max-width: 16rem) {
       .big {
         font-size: 34cqi;
       }
     }
-    button:hover,
-    summary:hover {
+    button:hover {
       text-decoration: underline;
     }
-    button[aria-pressed="true"] {
-      font-weight: bold;
-      text-decoration: underline;
-      text-underline-offset: 5px;
-    }
+
     .line,
-    summary,
     label {
       min-height: 48px;
       border-bottom: 1px solid var(--rule);
       justify-content: space-between;
     }
-    summary {
-      color: var(--blue);
-      align-content: center;
-    }
+
     label {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
-    input {
-      accent-color: var(--blue);
-      height: 20px;
-      width: 20px;
-    }
+
     article {
       background: var(--panel);
       padding: 24px 22px 0;
@@ -261,6 +243,65 @@
     [hidden] {
       display: none;
     }
+
+    .action {
+      display: block;
+      width: 100%;
+      border-bottom: 1px solid var(--rule);
+    }
+    .primary {
+      background: var(--blue);
+      color: var(--bg);
+      border-radius: 14px;
+      padding: 12px 16px;
+      text-align: center;
+      width: 100%;
+      font-weight: bold;
+      margin: 8px 0;
+    }
+    .line b {
+      font-variant-numeric: tabular-nums;
+    }
+    .line span {
+      color: var(--ink2);
+    }
+    footer {
+      border-top: 1px solid var(--rule);
+      padding-top: 8px;
+      gap: 12px;
+    }
+    footer label {
+      font-size: var(--t-next);
+      border: none;
+    }
+    footer select {
+      color: var(--blue);
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+    h1:focus {
+      outline: none;
+    }
+    button.line {
+      width: 100%;
+      color: var(--ink);
+      text-align: left;
+    }
+    button.line b {
+      min-width: 3em;
+    }
+    article button {
+      font-size: var(--t-remind);
+    }
+    .line {
+      font-size: var(--t-next);
+    }
+    .route {
+      margin-bottom: 16px;
+    }
   </style>
   <main>
     <header>
@@ -277,134 +318,196 @@
         <path fill="currentColor" d="M42 32h11l5 8H47z" />
         <path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z" />
       </svg>
-      WhenBoat <small>Demo · 4:48 PM</small>
+      WhenBoat <small id="stamp">Demo</small>
     </header>
-    <h2>Improve travel estimates</h2>
-    <p>Try a sample trip. Nothing leaves this page.</p>
-    <label
-      ><input id="consent" type="checkbox" />Try contributing trip timing</label
-    >
-    <section hidden id="survey">
-      <article>
-        <strong>After your trip</strong>
-        <h1>Did you make the ferry?</h1>
-        <p>5:20 from San Francisco · Demo</p>
-        <svg class="track" aria-hidden="true" viewBox="0 -10 390 44">
-          <path
-            d="M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 390 22"
-            fill="none"
-            stroke="var(--blue)"
-            opacity=".7"
-            stroke-width="2"
-          />
-          <svg
-            x="280"
-            y="-5"
-            width="40"
-            height="20"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 30 100 50"
-            aria-hidden="true"
-          >
-            <path
-              fill="currentColor"
-              fill-rule="evenodd"
-              d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"
-            />
-            <path fill="currentColor" d="M42 32h11l5 8H47z" />
-            <path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z" />
-          </svg>
-        </svg>
-      </article>
-      <div id="answers">
-        <button>Made it</button> · <button>Missed it</button> ·
-        <button>Changed plans</button>
-      </div>
-      <div id="timing" hidden>
-        <h2>From leaving to joining the line</h2>
-        <p>We estimated 15 min on foot. How long did it take?</p>
-        <label
-          >Minutes<input
-            type="number"
-            style="width: 5em; height: 44px"
-            min="1"
-            max="180"
-            value="19"
-            autocomplete="off"
-            id="minutes"
-        /></label>
-      </div>
-      <div aria-live="polite" id="preview"></div>
-      <button hidden id="send">Simulate contribution</button>
-      <button id="skip">Skip this trip</button>
-    </section>
-    <p role="status" id="result">Off. No trip questions.</p>
+
+    <section id="stage"></section>
+    <footer id="cases">
+      <b style="flex-basis: 100%">Demo controls</b>
+      <label
+        >Demo trip<select id="mode">
+          <option>Drive</option>
+          <option>Bike</option>
+          <option>Walk</option>
+        </select></label
+      >
+      <label
+        >Feedback<select id="sample">
+          <option>Opted in · sampled</option>
+          <option>Opted in · skipped</option>
+          <option>Off</option>
+        </select></label
+      >
+      <label
+        >App reopened<select id="place">
+          <option>Near terminal</option>
+          <option>No location</option>
+          <option>Away</option>
+        </select></label
+      >
+    </footer>
     <script>
       const el = (id) => document.getElementById(id);
-      let outcome = "";
-      function finish(text) {
-        outcome = "";
-        el("minutes").value = 19;
-        el("survey").hidden = true;
-        el("timing").hidden = true;
-        el("send").hidden = true;
-        el("preview").textContent = "";
-        el("result").textContent = text;
-        el("answers")
-          .querySelectorAll("button")
-          .forEach((b) => b.setAttribute("aria-pressed", "false"));
+      const stage = el("stage");
+      const way = () => el("mode").value;
+      function screen(time, title, body, actions) {
+        el("stamp").textContent = "Demo · " + time;
+        el("cases").hidden = title !== "Leave now";
+        stage.innerHTML =
+          '<h1 tabindex="-1">' + title + "</h1><p>" + body + "</p>";
+        actions.forEach(([label, fn]) => {
+          const b = document.createElement("button");
+          b.textContent = label;
+          b.className = "action";
+          b.onclick = fn;
+          stage.append(b);
+        });
       }
-      el("consent").onchange = (e) => {
-        finish(
-          e.target.checked
-            ? "Optional · Turn off to clear the example."
-            : "Off. No trip questions.",
+      function start() {
+        screen(
+          "5:00 PM",
+          "Leave now",
+          way() + " · 5:20 ferry from San Francisco",
+          [
+            ["I’m on my way", trip],
+            [
+              "Remind me for the next one",
+              () =>
+                screen(
+                  "5:00 PM",
+                  "6:05 ferry",
+                  "Demo reminder for 5:45 PM. No feedback request.",
+                  [],
+                ),
+            ],
+            [
+              "Clear alert",
+              () => screen("5:00 PM", "Alert cleared", "No trip started.", []),
+            ],
+          ],
         );
-        el("survey").hidden = !e.target.checked;
-      };
-      function preview() {
-        const n = el("minutes").valueAsNumber;
-        const valid = Number.isInteger(n) && n >= 1 && n <= 180;
-        el("send").hidden = !valid;
-        const band =
-          n < 11
-            ? "5+ min faster"
-            : n < 16
-              ? "Within estimate"
-              : n < 21
-                ? "1–5 min slower"
-                : "6+ min slower";
-        el("preview").textContent = valid
-          ? "Sample group · Walk · " +
-            outcome +
-            " · " +
-            band +
-            ". Only group totals would be studied."
-          : "Enter whole minutes from 1 to 180.";
       }
-      el("answers")
-        .querySelectorAll("button")
-        .forEach(
-          (b) =>
-            (b.onclick = () => {
-              if (b.textContent === "Changed plans")
-                return finish("Trip excluded.");
-              outcome = b.textContent;
-              el("timing").hidden = false;
-              el("answers")
-                .querySelectorAll("button")
-                .forEach((x) => x.setAttribute("aria-pressed", b === x));
-              preview();
-            }),
+      function trip() {
+        screen(
+          "5:00 PM",
+          "On my way",
+          "5:20 ferry · San Francisco to Alameda",
+          [
+            [
+              "Demo · Skip to 5:25 PM",
+              () =>
+                el("sample").selectedIndex === 0
+                  ? ask()
+                  : screen(
+                      "5:25 PM",
+                      "Trip complete",
+                      "No feedback request on this trip.",
+                      [],
+                    ),
+            ],
+            [
+              "End trip",
+              () => screen("5:00 PM", "Trip ended", "No feedback request.", []),
+            ],
+          ],
         );
-      el("minutes").oninput = preview;
-      el("skip").onclick = () => finish("Skipped. Nothing kept.");
-      el("send").onclick = () =>
-        finish("Demo complete. Nothing sent or stored.");
+      }
+      function dismiss() {
+        screen("5:25 PM", "All done", "Nothing kept or sent.", []);
+      }
+      function ask() {
+        screen(
+          "5:25 PM",
+          "Did you make the ferry?",
+          "5:20 from San Francisco",
+          [
+            ["Made it", () => review("Made it")],
+            ["Missed it", missed],
+            ["Skip", dismiss],
+          ],
+        );
+      }
+      function missed() {
+        screen(
+          "5:25 PM",
+          "Next ferry · 6:05",
+          "Arrives 6:30 · San Francisco to Alameda",
+          [
+            [
+              "Remind me for 6:05",
+              () =>
+                screen(
+                  "5:25 PM",
+                  "6:05 ferry",
+                  "Demo reminder selected. Response discarded.",
+                  [],
+                ),
+            ],
+            ["Finish feedback", () => review("Missed it")],
+            ["Done", dismiss],
+          ],
+        );
+      }
+      function follow(outcome) {
+        const questions = {
+          Drive: [
+            "How full was the parking lot?",
+            "Plenty of spaces",
+            "A few spaces",
+            "Full",
+          ],
+          Bike: [
+            "Was there bike parking at the terminal?",
+            "Space available",
+            "Racks full",
+            "Took my bike aboard",
+          ],
+          Walk: [
+            "How long was the boarding line?",
+            "Under 10 people",
+            "10–30 people",
+            "Over 30 people",
+          ],
+        };
+        const [question, ...answers] = questions[way()];
+        if (el("place").selectedIndex !== 0) return review(outcome);
+        screen("5:25 PM", question, "Optional · " + outcome, [
+          ...answers.map((a) => [a, () => review(outcome, a)]),
+          ["Skip question", () => review(outcome)],
+          ["Discard", dismiss],
+        ]);
+      }
+      function review(outcome, answer) {
+        screen(
+          "5:25 PM",
+          "Share feedback?",
+          outcome +
+            (answer ? " · " + answer : "") +
+            "<br><br>Demo only. No location or trip details are sent.",
+          [
+            ...(!answer && el("place").selectedIndex === 0
+              ? [["Add a terminal detail", () => follow(outcome)]]
+              : []),
+            [
+              "Simulate sharing",
+              () =>
+                screen(
+                  "5:25 PM",
+                  "Thank you",
+                  "Demo complete. Nothing sent.",
+                  [],
+                ),
+            ],
+            ["Discard", dismiss],
+          ],
+        );
+      }
+      stage.addEventListener("click", () => stage.querySelector("h1").focus());
+      el("mode").onchange = start;
+      start();
     </script>
     <footer>
-      Design study · Monday
-      <button onclick="location.reload()">Reset demo</button>
+      Design study <button onclick="location.reload()">Reset demo</button>
     </footer>
   </main>
 </html>
