@@ -8,7 +8,8 @@ history. This page lists the license structure, the GitHub settings, the
 open items and the rules every commit follows.
 
 It never repeats a personal value. Owner-only notes on account items are
-in `.private/`, which never goes into git.
+in `.private/`, the owner's separate private repo, which never goes into
+this repo's git.
 
 **Public by design:** the publisher name and PO box on the legal pages,
 `hello@whenboat.com`, the App Store app ids and the TestFlight public

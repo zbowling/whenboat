@@ -45,8 +45,10 @@ gtfs*.zip
 *.xcresult/
 /*.log
 
-# Private notes: account, tax and personal items (see .private/README.md)
-/.private/
+# Owner-private notes: account, tax and personal items. A separate private
+# repo is checked out (or symlinked) here; no trailing slash, so a symlink is
+# ignored too.
+/.private
 
 # Node
 node_modules/

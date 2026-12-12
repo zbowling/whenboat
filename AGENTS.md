@@ -62,7 +62,10 @@ Before any user-visible change, read [docs/product.md](docs/product.md)
 
 **Open-source hygiene.** Never commit personal data, account or financial
 identifiers, secrets, or absolute local paths. Owner-private notes go in
-`.private/` (gitignored). Scan the staged diff before every commit:
+`.private/`, which is gitignored here and is the owner's separate private
+repo (hand-off notes, project memory, account notes; never secrets). Its
+own AGENTS.md covers setting it up and keeping the two in step. Scan the
+staged diff before every commit:
 [docs/release/open-source.md](docs/release/open-source.md#keep-it-clean).
 
 **No legal analysis in public files.** The repository is public. In any
