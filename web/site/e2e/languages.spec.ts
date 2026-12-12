@@ -11,7 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { STRINGS } from "../i18n";
 import { LANGS, LOCALES, engineLang, pathIn } from "../i18n/locales";
 import { BOARD_URL, DEFAULT_STATE, pinLabel } from "../lib/clock";
-import { APP_STORE, GOOGLE_PLAY, SMART_BANNER, STORE_NAME, badges, type App } from "../lib/stores";
+import { APP_STORE, GOOGLE_PLAY, SMART_BANNER, STORE_NAME, badges, type App, type BadgeHeight } from "../lib/stores";
 import { tr } from "../../src/lib/engine/i18n";
 import { uiIn } from "../../src/lib/client/i18n";
 import { LOCALIZED } from "../worker/beta";
@@ -82,7 +82,7 @@ const OLD_BETA_WORDS: Record<(typeof LANGS)[number], RegExp> = {
   vi: /thử nghiệm riêng|dùng thử sớm/i,
 };
 
-const STORE_PLACES: [App, string, number][] = [
+const STORE_PLACES: [App, string, BadgeHeight][] = [
   ["whenboat", "#hero .hero-text > div", 44],
   ["woodstock", "[data-testid=wood-card]", 40],
   ["woodstock", "#woodstock", 44],
