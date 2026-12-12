@@ -124,10 +124,8 @@
       display: block;
     }
     label,
-    summary,
     button,
-    select,
-    input {
+    select {
       font: inherit;
       cursor: pointer;
     }
@@ -145,45 +143,29 @@
       color: var(--ink);
       background: var(--bg);
     }
-    #send {
-      margin-right: 16px;
-    }
     @container (max-width: 16rem) {
       .big {
         font-size: 34cqi;
       }
     }
-    button:hover,
-    summary:hover {
+    button:hover {
       text-decoration: underline;
     }
-    button[aria-pressed="true"] {
-      font-weight: bold;
-      text-decoration: underline;
-      text-underline-offset: 5px;
-    }
+
     .line,
-    summary,
     label {
       min-height: 48px;
       border-bottom: 1px solid var(--rule);
       justify-content: space-between;
     }
-    summary {
-      color: var(--blue);
-      align-content: center;
-    }
+
     label {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
-    input {
-      accent-color: var(--blue);
-      height: 20px;
-      width: 20px;
-    }
+
     article {
       background: var(--panel);
       padding: 24px 22px 0;
@@ -261,6 +243,65 @@
     [hidden] {
       display: none;
     }
+
+    .action {
+      display: block;
+      width: 100%;
+      border-bottom: 1px solid var(--rule);
+    }
+    .primary {
+      background: var(--blue);
+      color: var(--bg);
+      border-radius: 14px;
+      padding: 12px 16px;
+      text-align: center;
+      width: 100%;
+      font-weight: bold;
+      margin: 8px 0;
+    }
+    .line b {
+      font-variant-numeric: tabular-nums;
+    }
+    .line span {
+      color: var(--ink2);
+    }
+    footer {
+      border-top: 1px solid var(--rule);
+      padding-top: 8px;
+      gap: 12px;
+    }
+    footer label {
+      font-size: var(--t-next);
+      border: none;
+    }
+    footer select {
+      color: var(--blue);
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+    h1:focus {
+      outline: none;
+    }
+    button.line {
+      width: 100%;
+      color: var(--ink);
+      text-align: left;
+    }
+    button.line b {
+      min-width: 3em;
+    }
+    article button {
+      font-size: var(--t-remind);
+    }
+    .line {
+      font-size: var(--t-next);
+    }
+    .route {
+      margin-bottom: 16px;
+    }
   </style>
   <main>
     <header>
@@ -277,203 +318,153 @@
         <path fill="currentColor" d="M42 32h11l5 8H47z" />
         <path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z" />
       </svg>
-      WhenBoat <small>Demo · 4:48 PM</small>
+      WhenBoat <small id="stamp">Demo</small>
     </header>
 
-    <div id="route">
+    <section id="clock">
       <div class="route">
         <div><small>FROM</small>San Francisco Ferry Building</div>
         <div><small>TO</small>Alameda Seaplane Lagoon Ferry Terminal</div>
       </div>
-    </div>
-    <article>
-      <div aria-live="polite">
-        <strong id="title">Last boat home</strong>
-        <h1 class="big" id="clock">5:00</h1>
-        <h2 id="trip">Leave by 5:00 · 5:20 ferry</h2>
-        <p id="info">Walk 15 min · 5 min to arrive early</p>
-      </div>
-      <svg class="track" aria-hidden="true" viewBox="0 -10 390 44">
-        <path
-          d="M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 390 22"
-          fill="none"
-          stroke="var(--blue)"
-          opacity=".7"
-          stroke-width="2"
-        />
-        <svg
-          x="280"
-          y="-5"
-          width="40"
-          height="20"
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 30 100 50"
-          aria-hidden="true"
-        >
+      <article>
+        <strong>Leave in</strong>
+        <h1 class="big">12 <span>min</span></h1>
+        <h2>Leave by 5:00 · 5:20 ferry</h2>
+        <p>Arrives 5:45</p>
+        <svg class="track" aria-hidden="true" viewBox="0 -10 390 44">
           <path
-            fill="currentColor"
-            fill-rule="evenodd"
-            d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"
+            d="M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 390 22"
+            fill="none"
+            stroke="var(--blue)"
+            opacity=".7"
+            stroke-width="2"
           />
-          <path fill="currentColor" d="M42 32h11l5 8H47z" />
-          <path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z" />
+          <svg
+            x="280"
+            y="-5"
+            width="40"
+            height="20"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 30 100 50"
+            aria-hidden="true"
+          >
+            <path
+              fill="currentColor"
+              fill-rule="evenodd"
+              d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"
+            />
+            <path fill="currentColor" d="M42 32h11l5 8H47z" />
+            <path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z" />
+          </svg>
         </svg>
-      </svg>
-    </article>
-    <div id="offer">
-      <button id="alert" aria-pressed="false">Remind me at 4:55 PM</button>
-      <small id="status" role="status"
-        >One alert, 5 min before you need to leave.</small
-      >
-    </div>
-    <details>
-      <summary>Commute defaults</summary>
-      <p>Choose the terminals on each side. No addresses needed.</p>
-      <label
-        >Home side<select id="home">
-          <option>Seaplane</option>
-          <option>Harbor Bay</option>
-        </select></label
-      >
-      <label
-        >Work side<select id="work">
-          <option>Ferry Building</option>
-          <option>Oakland</option>
-        </select></label
-      >
-      <label
-        >From work<select id="way">
-          <option>Walk</option>
-          <option>Bike</option>
-        </select></label
-      >
-      <label
-        >From home<select id="out">
-          <option>Drive</option>
-          <option>Bike</option>
-          <option>Walk</option>
-        </select></label
-      >
-      <label
-        ><input type="checkbox" checked id="days" />Suggest on weekdays</label
-      >
-      <button id="clear">Forget commute</button>
-    </details>
-    <footer>
-      <label
-        >Demo case<select id="test">
-          <option>At work</option>
-          <option>At home</option>
-          <option>Away</option>
-          <option>Last boat cancelled</option>
-          <option>Timetable expired</option>
-          <option>Alert declined</option>
-        </select></label
-      ><label><input type="checkbox" id="full" />24-hour clock</label>
-    </footer>
+      </article>
+      <button class="line" id="last">
+        <b>6:05</b><span>Leave 5:45</span><span>Arrive 6:30</span
+        ><small
+          id="caption"
+          style="flex-basis: 100%; color: var(--ink); font-weight: bold"
+        ></small>
+      </button>
+    </section>
+    <section id="detail" hidden>
+      <button id="back">‹ Back</button>
+      <h1 tabindex="-1" id="name"></h1>
+      <h2>6:05 ferry · Arrives 6:30</h2>
+      <p>Leave by 5:45 PM · 15 min walk</p>
+      <button class="primary" id="alert"></button
+      ><small role="status" id="status"></small>
+    </section>
+    <section id="settings" hidden>
+      <button id="done">Done</button>
+      <h1 tabindex="-1">Settings</h1>
+      <h2>Your timing</h2>
+      <button class="line" id="edit">
+        Home terminal <span id="summary"></span>
+      </button>
+      <p>Show “Last boat home” beside the final ferry to this terminal.</p>
+    </section>
+    <section id="picker" hidden>
+      <button id="cancel">‹ Settings</button>
+      <h1 tabindex="-1">Home terminal</h1>
+      <p>
+        This only labels the last boat. It won’t change your route or set an
+        alert.
+      </p>
+      <div id="choices"></div>
+    </section>
     <script>
       const el = (id) => document.getElementById(id);
-      const pick = (id) => el(id).selectedIndex;
-      let armed = false;
-      function render() {
-        document.querySelector("header small").textContent = el("full").checked
-          ? "Demo · 16:48"
-          : "Demo · 4:48 PM";
-        const scenario = pick("test"),
-          outbound = scenario === 1,
-          bike = pick("way") === 1;
-        const active = el("days").checked && scenario !== 2;
-        const eligible = active && !outbound && !pick("work") && scenario !== 4;
-        const available = eligible && scenario !== 3;
-        const home = pick("home")
-          ? "Harbor Bay Ferry Terminal"
-          : "Alameda Seaplane Lagoon Ferry Terminal";
-        const work = pick("work")
-          ? "Oakland Ferry Terminal"
-          : "San Francisco Ferry Building";
-        const time = (s) =>
-          el("full").checked
-            ? s.replace(
-                /\b([45]):(\d\d)( PM)?/g,
-                (_, h, m) => Number(h) + 12 + ":" + m,
-              )
-            : s;
-        el("route").hidden = !active;
-        el("route")
-          .querySelectorAll(".route div")
-          .forEach(
-            (node, i) =>
-              (node.lastChild.textContent =
-                outbound === Boolean(i) ? work : home),
-          );
-        el("title").textContent = available
-          ? "Leave by"
-          : outbound && active
-            ? "From home"
-            : "Commute";
-        el("clock").className = available ? "big" : "";
-        el("clock").textContent = time(
-          !active
-            ? "Choose a route"
-            : outbound
-              ? el("out").value
-              : scenario === 4
-                ? "Timetable expired"
-                : pick("work")
-                  ? "Check route"
-                  : scenario === 3
-                    ? "No more boats today"
-                    : bike
-                      ? "4:56"
-                      : "5:00",
-        );
-        el("trip").textContent = time(
-          available
-            ? "Last boat home · 5:20 ferry"
-            : outbound && active
-              ? "Your way to work"
-              : "Check the timetable",
-        );
-        el("info").textContent = available
-          ? (bike ? "Bike 19 min" : "Walk 15 min") + " · 5 min to arrive early"
-          : active && outbound
-            ? "Your home-side default"
-            : "No last boat reminder";
-        el("offer").hidden = !available;
-        el("alert").textContent = armed
-          ? "Cancel demo reminder"
-          : time(bike ? "Remind me at 4:51 PM" : "Remind me at 4:55 PM");
-        el("alert").setAttribute("aria-pressed", armed);
-        el("status").textContent = armed
-          ? "Demo only · No notification scheduled."
-          : "One alert, 5 min before you need to leave.";
+      const gear = document.createElement("button");
+      gear.textContent = "⚙︎";
+      gear.style.fontSize = "1.5rem";
+      gear.style.minWidth = "44px";
+      gear.style.textAlign = "center";
+      gear.setAttribute("aria-label", "Settings");
+      document.querySelector("header").append(gear);
+      el("stamp").textContent = "Demo · 4:48 PM";
+      const choices = [
+        "None",
+        "Alameda Seaplane Lagoon Ferry Terminal",
+        "Harbor Bay Ferry Terminal",
+      ];
+      let selected = 1,
+        armed = false;
+      function show(id) {
+        document
+          .querySelectorAll("main section")
+          .forEach((s) => (s.hidden = s.id !== id));
+        gear.hidden = id !== "clock";
+        if (gear.hidden) el(id).querySelector("h1").focus();
       }
+      function render() {
+        const title = selected === 1 ? "Last boat home" : "Last boat today";
+        el("summary").textContent =
+          ["None", "Seaplane", "Harbor Bay"][selected] + " ›";
+        el("caption").textContent =
+          title + (armed ? " · Reminder set for 5:45 PM" : "");
+        el("name").textContent = title;
+        el("alert").textContent = armed
+          ? "Remove reminder"
+          : "Remind me at 5:45 PM";
+        el("status").textContent = "Demo only · No notification scheduled.";
+      }
+      gear.onclick = () => show("settings");
+      el("edit").onclick = () => {
+        el("choices").replaceChildren();
+        choices.forEach((choice, i) => {
+          const b = document.createElement("button");
+          b.className = "action";
+          b.textContent = choice + (selected === i ? " ✓" : "");
+          b.setAttribute("aria-pressed", selected === i);
+          b.onclick = () => {
+            selected = i;
+            render();
+            show("settings");
+          };
+          el("choices").append(b);
+        });
+        show("picker");
+      };
+      el("done").onclick = () => {
+        show("clock");
+        gear.focus();
+      };
+      el("cancel").onclick = () => show("settings");
+      el("last").onclick = () => show("detail");
+      el("back").onclick = () => {
+        show("clock");
+        el("last").focus();
+      };
       el("alert").onclick = () => {
-        if (pick("test") === 5) {
-          el("status").textContent = "Notifications off · No reminder set";
-          return;
-        }
         armed = !armed;
         render();
-      };
-      document.onchange = (e) => {
-        if (e.target.id !== "full") armed = false;
-        render();
-      };
-      el("clear").onclick = () => {
-        armed = false;
-        document
-          .querySelectorAll("details select")
-          .forEach((s) => (s.selectedIndex = 0));
-        el("days").checked = false;
-        document.querySelector("details").open = false;
-        render();
+        show("clock");
+        el("last").focus();
       };
       render();
     </script>
     <footer>
-      Design study · Monday
-      <button onclick="location.reload()">Reset demo</button>
+      Design study <button onclick="location.reload()">Reset demo</button>
     </footer>
   </main>
 </html>

@@ -1,66 +1,47 @@
 # Last boat home
 
-Open [the demo](index.html) offline. Try the reminder, expand Commute
-defaults and change the way from work. Switch the demo case to At home,
-Away, Last boat cancelled or Alert declined. Times are invented.
-The demo simulates a reminder in memory. It never asks for permission.
+Open [the demo](index.html). Tap the 6:05 while the 5:20 is still the
+answer. Set a reminder. In Settings, choose Home terminal, then None.
+The label changes and the reminder stays. The demo uses invented times
+and keeps the selection in memory.
 
-![The work side uses Bike and the home side uses Drive](example.png)
+![The last sailing has a label under its times](example.png)
 
-## Two ends of one commute
+## See the limit before it matters
 
-Try Home and Work as labels for public terminals. Pick a pair with service
-in both directions and the usual way from each side. Store the two terminal
-IDs, two modes and selected days on this device only. Exclude them from
-backup. Forget commute removes the pair and its reminder. No address,
-geofence, background lookup or inference about where someone sleeps.
+At 4:48 there is time to finish a call. The rider needs to know whether
+there is another boat after the 6:05. Mark the final sailing in its own
+row, even while an earlier boat leads. Keep the earlier countdown intact.
+Use the existing reminder sheet for one dated sailing. No recurring alert.
 
-Use the [trip picker](../../../domain/commute-model.md) to recognize a
-side. A deliberate selection or a trip in progress wins. For a fresh,
-unambiguous match on a selected day, suggest the opposite terminal.
-Else keep the existing picker and offer the saved route manually.
-A one-trip change leaves the default intact. Weekends can use the
-ordinary terminal setting. Compare weekday defaults with a day picker
-for hybrid schedules. Keep setup optional in Settings.
+## One optional setting
 
-## One evening, one reminder
+Start with `Last boat today`. Test whether `Last boat home` is useful enough
+to justify one setting. In Settings → Your timing → Home terminal, pick
+a public terminal or None. The demo starts with Seaplane selected to show
+the effect. A first install starts with None.
 
-Start with a quiet line under the return timetable. Tapping opens the
-detail shown in the demo. Compare this with showing the line only when
-the final sailing becomes the main answer. Ask riders which version
-gives them enough time to wrap up.
+Use a navigation row and single-selection list on iOS, a Material list
+and radio dialog on Android, and a labelled select in the web dialog.
+Read the selected terminal on the row. Restore focus on return. Let
+the full name wrap. No weekday rule, workplace, street address or
+location permission. Clear the optional terminal ID on reset or removal
+from the catalog. Keep it on this device, outside backup.
 
-Use the [last sailing rule](../../../domain/leave-time.md) for this
-direction and service day. Use the terminal's time zone, including
-departures past midnight. Only claim a last boat with complete, verified
-coverage. Never substitute tomorrow's first boat. Distinguish a boat
-still in port from one the rider can reach. Show the existing alternative
-ways if the selected way misses it.
+The [trip picker](../../../domain/commute-model.md) already handles the
+return journey. Keep each terminal's travel choice, fresh estimates and
+manual overrides. The setting changes only a label. A manual trip to
+another destination still says `Last boat today`. Keep personal labels
+off notifications, watches and widgets. Woodstock keeps its dock names.
 
-| Fixed Monday at 4:48 PM | Leave by | Offer once |
-| --- | --- | --- |
-| 5:20 ferry, 15 min walk, 5 min early | 5:00 | 4:55 |
-| Same ferry, 19 min bike, 5 min early | 4:56 | 4:51 |
-| Alert time reached or passed | Keep the answer | No |
-| Final sailing cancelled, all others gone | No more boats today | No |
-| Expired or partial schedule | Keep the data warning | No |
+## Cases to pin
 
-Use the existing reminder keyed by dated sailing and boarding terminal.
-Check again on tap. Confirm only after OS acceptance. A refusal leaves
-the time visible. A refresh that removes the boat cancels its alert.
-Offer an earlier boat only if reachable. Never move an alert to a
-different boat without a tap. Delays cannot extend the deadline.
-An offline device can miss a cancellation. Show the schedule age.
-
-## Scope to test
-
-WhenBoat on Apple and Android gets the setting and one-shot reminder.
-The web board can show the same detail with its foreground alert limit.
-Keep Home and Work labels off shared and locked screens. Woodstock by
-WhenBoat keeps its two-dock flow. Widgets, watch, tile and Siri use
-the chosen trip without a separate picker.
-
-Pin the table, reversal, ambiguous location, override, DST, reset and
-notification refusal in fixtures or platform tests before rollout.
-Check all six languages, 24-hour time and spoken deadlines. Decide
-whether to allow a reminder lead other than five minutes.
+- Verify the [last sailing](../../../domain/leave-time.md) in this
+  direction for the service day, including after midnight. Require full
+  coverage. Never call tomorrow's first boat the final boat of this trip.
+- A cancellation can make an earlier ferry the last. Reconcile the
+  reminder, never silently retarget it. A delay adds no time.
+- A final ferry past its leave deadline can still be at the dock.
+  Preserve the engine's reach assessment. Never schedule a past alert.
+- Include the last-boat phrase in the spoken row. Test both clock formats,
+  all six languages, large text, notification refusal and an offline start.
