@@ -82,6 +82,9 @@ const APPLE_SIZE = (lang: Lang) => (lang === "zh-hant" || lang === "zh-hans" ? [
 /** The Google Play badge's pixels, after its transparent margin is cut off. */
 const GOOGLE_SIZE = (lang: Lang) => (lang === "en" ? [564, 168] : [646, 192]);
 
+/** The badge heights the page draws (StoreBadges.astro has a CSS class for each). 40 is Apple's smallest on screen. */
+export type BadgeHeight = 40 | 44;
+
 export interface Badge {
   store: "app-store" | "google-play";
   href: string;
@@ -91,11 +94,11 @@ export interface Badge {
   alt: string;
   /** Drawn size in CSS px: every badge on a line is the same height (Google asks for at least the App Store's). */
   width: number;
-  height: number;
+  height: BadgeHeight;
 }
 
 /** An app's two badges, App Store first, `height` px tall. */
-export function badges(app: App, lang: Lang, height: number, w: StoreWords): Badge[] {
+export function badges(app: App, lang: Lang, height: BadgeHeight, w: StoreWords): Badge[] {
   const [aw, ah] = APPLE_SIZE(lang) as [number, number];
   const [gw, gh] = GOOGLE_SIZE(lang) as [number, number];
   const name = { app: APP_NAME[app] };

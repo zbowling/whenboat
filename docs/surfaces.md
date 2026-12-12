@@ -647,11 +647,11 @@ merged manifest.
   `web/site/test/beta*.test.ts`, `web/site/e2e/beta.spec.ts`.
 - **Beta links:** `web/site/components/BetaLinks.astro` (TestFlight for
   WhenBoat and Woodstock). Store links on whenboat.com:
-  `web/site/lib/stores.ts` and `web/site/components/StoreLinks.astro`,
-  words in each language's `site/i18n/strings/<lang>.ts` (`stores`), on
-  every language's home page (the App Store for both apps; Google Play
-  only with the `SHOW_PLAY` build flag); on `whenboat.app/apps`: `web/src/data/store-links.json`
-  (App Store set, Google Play `null`, "not yet available").
+  `web/site/lib/stores.ts` and `web/site/components/StoreBadges.astro`
+  (Apple's and Google's badges in the page's language), words in each
+  language's `site/i18n/strings/<lang>.ts` (`stores`), on every language's
+  home page (both apps on both stores); on `whenboat.app/apps`:
+  `web/src/data/store-links.json` (both stores set).
 
 ## Service (not a rider surface)
 
