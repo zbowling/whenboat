@@ -89,8 +89,8 @@ test("the clock is the app's screen inside a drawn phone; the demo's controls si
   await expect(screen.locator(".masthead")).toHaveAttribute("aria-hidden", "true");
 });
 
-// The critique's laptops: the headline, the button and the whole phone are on
-// the first screen, and the headline doesn't move when the timetable comes in
+// The critique's laptops: the headline, the store badges, the button, the
+// Woodstock card and the whole phone are on the first screen, and the headline doesn't move when the timetable comes in
 // and the answer grows (the phone keeps a phone's shape and scrolls inside).
 for (const [width, height] of [
   [1280, 720],
@@ -99,7 +99,7 @@ for (const [width, height] of [
   [1440, 900],
   [1536, 864],
 ] as const)
-  test(`at ${width}×${height} the hero's first screen holds the headline, the button and the whole phone`, async ({
+  test(`at ${width}×${height} the hero's first screen holds the headline, the badges, Woodstock and the whole phone`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -133,6 +133,10 @@ for (const [width, height] of [
     expect(h1.y, "the headline doesn't move").toBe(before.y);
     expect(phone.height, "the phone doesn't grow").toBe(phoneBefore.height);
     expect(button.y + button.height).toBeLessThanOrEqual(height);
+    const badges = await box("#hero [data-testid=stores-whenboat]");
+    expect(badges.y + badges.height).toBeLessThanOrEqual(height);
+    const wood = await box("[data-testid=wood-card]");
+    expect(wood.y + wood.height, "the Woodstock card").toBeLessThanOrEqual(height);
     expect(phone.y).toBeGreaterThan(0);
     expect(phone.y + phone.height).toBeLessThanOrEqual(height);
     // A phone's shape: the screen is 1206 × 2622 like the iPhone captures.

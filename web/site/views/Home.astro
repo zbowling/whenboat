@@ -20,10 +20,11 @@ import { buttonVariants } from "../components/ui/button";
 import { Separator } from "../components/ui/separator";
 import Site from "../layouts/Site.astro";
 import { BOARD_URL } from "../lib/clock";
-import { SHOW_OSS, SHOW_PLAY, SOURCE_URL } from "../lib/flags";
+import { SHOW_OSS, SOURCE_URL } from "../lib/flags";
 import Chevron from "../components/Chevron.astro";
 import BetaLinks from "../components/BetaLinks.astro";
-import StoreLinks from "../components/StoreLinks.astro";
+import StoreBadges from "../components/StoreBadges.astro";
+import { getImage } from "astro:assets";
 import { STRINGS, rich } from "../i18n";
 import type { Lang } from "../i18n/locales";
 import widgetLight from "../../../docs/screenshots/ios/widget-small-render.png";
@@ -31,6 +32,10 @@ import widgetDark from "../../../docs/screenshots/ios/widget-small-dark-render.p
 import android from "../../../docs/screenshots/android/main-dark.png";
 import reminder from "../../../docs/screenshots/ios/reminder-3-armed.png";
 import woodstock from "../../../docs/screenshots/woodstock/ios/main-dark.png";
+import woodstockAndroid from "../../../docs/screenshots/woodstock/android/main-dark.png";
+import webLight from "../../../docs/screenshots/web/desktop-light.png";
+import webDark from "../../../docs/screenshots/web/desktop-dark.png";
+import woodstockIcon from "../../brand/icons/woodstock-icon-1024.png";
 import mac from "../../../docs/screenshots/mac/menu-bar-popover.png";
 // Cut from docs/screenshots/ at build time (site/scripts/crops.mjs).
 import liveActivity from "../assets/crops/live-activity.png";
@@ -47,6 +52,8 @@ const SIZES = {
   watch: "(min-width: 1024px) 140px, (min-width: 640px) 14vw, calc(31vw - 16px)",
   /** The Mac's window: 64 % of its menu bar, which is at most 440 px (site.css, .g-mac and .menubar). */
   mac: "(min-width: 640px) 282px, calc(64vw - 21px)",
+  /** The web board's window: the browser's width less its thin frame (site.css, .g-web). */
+  web: "(min-width: 1024px) 620px, calc(100vw - 40px)",
 };
 
 interface Props {
@@ -61,6 +68,9 @@ const legal = lang === "en" ? undefined : "en";
 // The beta form's language goes in its action's query, never in the stored
 // row: the Worker only uses it to pick the thanks or try-again page.
 const betaAction = lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`;
+const s = STRINGS[lang].stores;
+// Woodstock's app icon on its card in the hero: above the fold, so loaded at once.
+const woodIcon = await getImage({ src: woodstockIcon, width: 112, format: "webp", quality: 80 });
 ---
 
 <Site title={t.title} description={t.description} lang={lang} page="/">
@@ -74,11 +84,30 @@ const betaAction = lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`;
           ))}
         </h1>
         <p class="mt-6 max-w-[33rem] text-[19px] leading-[1.45] text-ink2 lg:text-[21px]">{t.lede}</p>
-        <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 lg:mt-10">
-          <a href={BOARD_URL} class={buttonVariants({ size: "lg" })}>
+        <!-- The apps, from Apple's and Google's own badges; the web board needs no store. -->
+        <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 lg:mt-9">
+          <StoreBadges app="whenboat" lang={lang} />
+          <a href={BOARD_URL} class={buttonVariants({ variant: "soft", size: "default" })}>
             {STRINGS[lang].site.openBoard}
           </a>
-          <StoreLinks app="whenboat" lang={lang} />
+        </div>
+        <p class="mt-3 text-[15px] leading-[1.45] text-ink2" data-testid="platforms-whenboat">
+          {s.whenboatOn}
+        </p>
+
+        <!-- Woodstock, the Water Shuttle's own app, on the first screen. -->
+        <div class="wood-card mt-6" data-testid="wood-card">
+          <img class="icon" src={woodIcon.src} alt="" width="56" height="56" decoding="async" />
+          <div class="min-w-0">
+            <p class="text-[17px] font-bold text-ink">{t.woodCard.h}</p>
+            <p class="mt-0.5 text-[15px] leading-[1.45] text-ink2">
+              {t.woodCard.body}{" "}
+              <a href="#woodstock" class="link whitespace-nowrap">
+                {t.woodCard.more}
+              </a>
+            </p>
+          </div>
+          <StoreBadges app="woodstock" lang={lang} height={40} class="badges" />
         </div>
       </div>
 
@@ -186,18 +215,72 @@ const betaAction = lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`;
         <Device kind="menubar" clock={t.macClock} src={mac} width={282} sizes={SIZES.mac} alt={t.alt.mac} />
         <figcaption>{t.captions.mac}</figcaption>
       </figure>
-      <dl class="m-0 grid max-w-[52rem] gap-x-10 gap-y-6 sm:grid-cols-2 lg:col-span-5 lg:row-start-1 lg:grid-cols-1">
-        <div>
-          <dt class="text-[17px] font-bold">{t.mac}</dt>
-          <dd class="m-0 mt-1 text-[16px] leading-[1.55] text-ink2" set:html={t.macHtml} />
-        </div>
-        <div>
-          <dt class="text-[17px] font-bold">{t.web}</dt>
-          <dd class="m-0 mt-1 text-[16px] leading-[1.55] text-ink2" set:html={rich(t.webHtml)} />
-        </div>
+      <dl class="m-0 max-w-[30rem] lg:col-span-5 lg:row-start-1">
+        <dt class="text-[17px] font-bold">{t.mac}</dt>
+        <dd class="m-0 mt-1 text-[16px] leading-[1.55] text-ink2" set:html={t.macHtml} />
+      </dl>
+    </div>
+
+    <!-- The web board in a drawn browser window (light or dark to match the page), its words beside it. -->
+    <div class="mt-16 grid gap-x-8 gap-y-10 lg:mt-24 lg:grid-cols-12 lg:items-center">
+      <figure class="g-web lg:col-span-7" data-testid="web">
+        <Device
+          kind="browser"
+          address="whenboat.app"
+          src={webLight}
+          srcDark={webDark}
+          width={620}
+          sizes={SIZES.web}
+          alt={t.alt.web}
+        />
+        <figcaption>{t.captions.web}</figcaption>
+      </figure>
+      <dl class="m-0 max-w-[30rem] lg:col-span-4 lg:col-start-9">
+        <dt class="text-[17px] font-bold">{t.web}</dt>
+        <dd class="m-0 mt-1 text-[16px] leading-[1.55] text-ink2" set:html={rich(t.webHtml)} />
       </dl>
     </div>
   </section>
+
+  <!-- ───────── Woodstock ───────── -->
+  <aside
+    id="woodstock"
+    class="mx-auto grid max-w-[1200px] scroll-mt-6 items-center gap-x-8 gap-y-10 px-4 py-16 sm:px-8 lg:grid-cols-12 lg:py-20"
+    aria-labelledby="wood-h"
+  >
+    <div class="lg:col-span-5">
+      <h2 id="wood-h" class="section-h">
+        {t.woodH}
+      </h2>
+      <p class="mt-5 max-w-[30rem] text-[17px] leading-[1.55] text-ink2">{t.wood}</p>
+      <StoreBadges app="woodstock" lang={lang} class="mt-6" />
+      <p class="mt-3 text-[15px] leading-[1.45] text-ink2" data-testid="platforms-woodstock">
+        {s.woodstockOn}
+      </p>
+    </div>
+    <div class="wood-shots lg:col-span-6 lg:col-start-7 lg:justify-self-end">
+      <figure class="shot-fig">
+        <Device
+          kind="phone"
+          src={woodstock}
+          width={250}
+          sizes="(min-width: 1024px) 250px, calc(50vw - 28px)"
+          alt={t.alt.woodstock}
+        />
+        <figcaption>{t.captions.woodstock}</figcaption>
+      </figure>
+      <figure class="shot-fig">
+        <Device
+          kind="phone"
+          src={woodstockAndroid}
+          width={250}
+          sizes="(min-width: 1024px) 250px, calc(50vw - 28px)"
+          alt={t.alt.woodstockAndroid}
+        />
+        <figcaption>{t.captions.woodstockAndroid}</figcaption>
+      </figure>
+    </div>
+  </aside>
 
   <!-- ───────── Leave alerts ───────── -->
   <section
@@ -275,24 +358,6 @@ const betaAction = lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`;
     </h2>
     <p class="max-w-[34rem] text-[19px] leading-[1.5] text-ink2 lg:col-span-6 lg:col-start-7 lg:pt-2">{t.free}</p>
   </section>
-
-  <!-- ───────── Woodstock aside ───────── -->
-  <aside
-    class="mx-auto grid max-w-[1200px] items-center gap-x-8 gap-y-10 px-4 py-16 sm:px-8 lg:grid-cols-12 lg:py-20"
-    aria-labelledby="wood-h"
-  >
-    <div class="lg:col-span-5">
-      <h2 id="wood-h" class="section-h">
-        {t.woodH}
-      </h2>
-      <p class="mt-5 max-w-[30rem] text-[17px] leading-[1.55] text-ink2">{t.wood}</p>
-      <StoreLinks app="woodstock" lang={lang} class="mt-5" />
-    </div>
-    <figure class="shot-fig lg:col-span-5 lg:col-start-8 lg:justify-self-end">
-      <Device kind="phone" src={woodstock} width={284} sizes="(min-width: 1024px) 284px, 246px" alt={t.alt.woodstock} />
-      <figcaption>{t.captions.woodstock}</figcaption>
-    </figure>
-  </aside>
 
   {SHOW_OSS && (
     <section
@@ -419,11 +484,8 @@ const betaAction = lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`;
             <Chevron />
           </summary>
           <div class="a">
-            {/* The apps answer has a second form for when Google Play is linked (SHOW_PLAY). */}
-            <p
-              data-testid={item.playHtml === undefined ? undefined : "faq-apps"}
-              set:html={rich(SHOW_PLAY && item.playHtml !== undefined ? item.playHtml : item.html)}
-            />
+            {/* The apps answer is the one that links Google Play. */}
+            <p data-testid={item.html.includes("{googlePlay}") ? "faq-apps" : undefined} set:html={rich(item.html)} />
           </div>
         </details>
       ))}

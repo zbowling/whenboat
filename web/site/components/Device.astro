@@ -1,7 +1,8 @@
 ---
 // A real screenshot of the built app inside a generic device drawn in CSS
 // (site.css, "Drawn devices"): a phone, a tablet or a watch, with no real
-// product's outline, buttons or marks; or, for the Mac, a strip of menu bar
+// product's outline, buttons or marks; a plain browser window, its bar
+// holding only the page's address; or, for the Mac, a strip of menu bar
 // with WhenBoat's own mark in it (the site's mark.svg, in one color, as a
 // menu bar draws a template image) and a plain clock, and WhenBoat's window
 // hanging under it. The screenshot is imported from where it lives
@@ -13,7 +14,7 @@ import Mark from "../../src/components/Mark.astro";
 import Shot from "./Shot.astro";
 
 interface Props {
-  kind: "phone" | "tablet" | "watch" | "menubar";
+  kind: "phone" | "tablet" | "watch" | "browser" | "menubar";
   /** The screenshot, imported (astro:assets). */
   src: ImageMetadata;
   /** The same screen in dark mode, shown to visitors in dark mode. */
@@ -26,10 +27,13 @@ interface Props {
   sizes: string;
   /** menubar: the menu bar's clock, the time the capture was taken ("Sun 12:35 PM"). */
   clock?: string;
+  /** browser: the address shown in its bar ("whenboat.app"). */
+  address?: string;
 }
 
-const { kind, src, srcDark, alt, width, sizes, clock } = Astro.props;
+const { kind, src, srcDark, alt, width, sizes, clock, address } = Astro.props;
 if (kind === "menubar" && !clock) throw new Error("Device kind=menubar needs the clock of the capture");
+if (kind === "browser" && !address) throw new Error("Device kind=browser needs the page's address");
 ---
 
 <div class:list={["device", kind]}>
@@ -44,6 +48,11 @@ if (kind === "menubar" && !clock) throw new Error("Device kind=menubar needs the
     </div>
   )}
   <div class="frame">
+    {kind === "browser" && (
+      <div class="bar" aria-hidden="true">
+        <span class="address">{address}</span>
+      </div>
+    )}
     <div class="screen shot">
       <Shot src={src} srcDark={srcDark} alt={alt} width={width} sizes={sizes} />
     </div>

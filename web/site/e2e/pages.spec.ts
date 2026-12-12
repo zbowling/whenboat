@@ -1,12 +1,13 @@
 // whenboat.com's pages: the shared legal/support Markdown (one source with the
-// board), the page's promises (store links in text, no store badges, the web
-// board link, the open-source block off by default), and the hosting rules.
+// board), the page's promises (Apple's and Google's badges linking both apps'
+// listings, Woodstock on the first screen, the web board link, the
+// open-source block off by default), and the hosting rules.
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { readSnapshot } from "../lib/snapshot-node";
 import { APP_STORE, GOOGLE_PLAY } from "../lib/stores";
-import { SHOW_PLAY, openSite } from "./support";
+import { openSite } from "./support";
 
 const md = (name: string) =>
   readFileSync(fileURLToPath(new URL(`../../src/pages/${name}.md`, import.meta.url)), "utf8");
@@ -94,13 +95,11 @@ test("/licenses lists what whenboat.com ships, and the board's promise stays", a
   await expect(prose).toContainText("contains no third-party code");
 });
 
-test("the marketing page: one h1, store links in text, the web board link, no open-source block", async ({ page }) => {
+test("the marketing page: one h1, the store badges, the web board link, no open-source block", async ({ page }) => {
   await openSite(page);
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page.locator("h1")).toHaveText("Not when the boat leaves.When you do.");
-  // The store links are words in the page's own style: no badge artwork.
-  await expect(page.locator("img[alt*='App Store' i], img[alt*='Google Play' i]")).toHaveCount(0);
-  await expect(page.getByText(/private beta|early access/i)).toHaveCount(0);
+  await expect(page.getByText(/private beta|early access|coming soon/i)).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open the web board" }).first()).toHaveAttribute(
     "href",
     "https://whenboat.app",
@@ -110,53 +109,72 @@ test("the marketing page: one h1, store links in text, the web board link, no op
     "https://whenboat.app",
   );
   await expect(page.getByRole("heading", { name: "Meet Woodstock by WhenBoat." })).toBeVisible();
+  await expect(page.getByTestId("platforms-whenboat")).toHaveText("For iPhone, iPad, Mac, Apple Watch and Android.");
+  await expect(page.getByTestId("platforms-woodstock")).toHaveText("For iPhone, iPad and Android.");
   await expect(page.getByTestId("oss")).toHaveCount(0);
   await expect(page.getByText(/open source/i)).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Source code" })).toHaveCount(0);
 });
 
 for (const [app, where, name] of [
-  ["whenboat", "#hero", "WhenBoat"],
-  ["woodstock", "aside[aria-labelledby=wood-h]", "Woodstock by WhenBoat"],
+  ["whenboat", "#hero .hero-text > div", "WhenBoat"],
+  ["woodstock", "[data-testid=wood-card]", "Woodstock by WhenBoat"],
+  ["woodstock", "#woodstock", "Woodstock by WhenBoat"],
 ] as const)
-  test(`${name}'s store links: the App Store, and Google Play ${SHOW_PLAY ? "linked" : "coming soon"}`, async ({
+  test(`${name}'s badges in ${where}: the App Store and Google Play, Apple's and Google's own artwork`, async ({
     page,
   }) => {
     await openSite(page);
     const list = page.locator(where).getByTestId(`stores-${app}`);
     await expect(list).toBeVisible();
-    // The server's build is in the state this run expects (support.ts, SHOW_PLAY).
-    await expect(list).toHaveAttribute("data-play", SHOW_PLAY ? "on" : "off");
-    await expect(list.locator("li")).toHaveText([
-      // Woodstock has no watch app; Mac stays out until the Mac app is confirmed on the App Store.
-      app === "whenboat" ? "iPhone, iPad and Apple Watch: App Store" : "iPhone and iPad: App Store",
-      SHOW_PLAY ? "Android: Google Play" : "Android: coming soon to Google Play",
-    ]);
+    await expect(list.locator("li")).toHaveCount(2);
     const apple = list.getByRole("link", { name: `${name} on the App Store`, exact: true });
     await expect(apple).toHaveAttribute("href", APP_STORE[app]);
-    await expect(apple).toHaveText("App Store");
+    await expect(apple.locator("img")).toHaveAttribute("src", "/badges/app-store-en-black.svg");
+    await expect(apple.locator("source")).toHaveAttribute("srcset", "/badges/app-store-en-white.svg");
     const play = list.getByRole("link", { name: `${name} on Google Play`, exact: true });
-    if (SHOW_PLAY) await expect(play).toHaveAttribute("href", GOOGLE_PLAY[app]);
-    else await expect(play).toHaveCount(0);
+    await expect(play).toHaveAttribute("href", GOOGLE_PLAY[app]);
+    await expect(play.locator("img")).toHaveAttribute("src", "/badges/google-play-en.png");
+    // Both drawn, the same height, at least 40 px; Google's no smaller than Apple's.
+    const [a, g] = await Promise.all([apple.locator("img").boundingBox(), play.locator("img").boundingBox()]);
+    if (!a || !g) throw new Error("badges not drawn");
+    expect(a.height).toBeGreaterThanOrEqual(40);
+    expect(Math.abs(g.height - a.height)).toBeLessThan(0.5);
+    expect(g.width).toBeGreaterThanOrEqual(a.width);
+    for (const img of [apple.locator("img"), play.locator("img")])
+      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
   });
 
-test(`the FAQ says where to get the apps (Google Play ${SHOW_PLAY ? "live" : "coming soon"})`, async ({ page }) => {
+test("a dark-mode visitor gets Apple's white badge; light gets black", async ({ page }) => {
+  for (const scheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openSite(page);
+    const img = page.locator("#hero [data-store=app-store] img").first();
+    await expect
+      .poll(() => img.evaluate((el: HTMLImageElement) => el.currentSrc))
+      .toMatch(scheme === "dark" ? /app-store-en-white\.svg$/ : /app-store-en-black\.svg$/);
+  }
+});
+
+test("the FAQ says where to get the apps", async ({ page }) => {
   await openSite(page);
   await page.getByText("Is there an Android app? Can I use it on the web?").click();
   const answer = page.getByTestId("faq-apps");
   await expect(answer).toBeVisible();
   await expect(answer.getByRole("link", { name: "App Store" })).toHaveAttribute("href", APP_STORE.whenboat);
+  await expect(answer.getByRole("link", { name: "Google Play" })).toHaveAttribute("href", GOOGLE_PLAY.whenboat);
   await expect(answer.getByRole("link", { name: "whenboat.app" })).toHaveAttribute("href", "https://whenboat.app");
-  if (SHOW_PLAY) {
-    await expect(answer.getByRole("link", { name: "Google Play" })).toHaveAttribute("href", GOOGLE_PLAY.whenboat);
-  } else {
-    await expect(answer).toContainText("Android is coming soon to Google Play.");
-    // The same promise as the privacy policy's "occasional updates": a note when the Android app is ready.
-    await expect(answer).toContainText("To hear when the Android app is ready, join the beta list");
-    await expect(answer.getByRole("link", { name: "join the beta list" })).toHaveAttribute("href", "#beta");
-  }
-  // No Play link anywhere while the listings aren't live.
-  if (!SHOW_PLAY) await expect(page.locator("a[href*='play.google.com']")).toHaveCount(0);
+  await expect(answer).toContainText("iPhone, iPad, Mac and Apple Watch");
+  await expect(answer.locator("a[href='#beta']")).toHaveCount(0);
+});
+
+test("the Woodstock card links to Woodstock's section", async ({ page }) => {
+  await openSite(page);
+  const card = page.getByTestId("wood-card");
+  await expect(card).toContainText("Ride the Water Shuttle?");
+  await card.getByRole("link", { name: "Meet Woodstock" }).click();
+  await expect(page).toHaveURL(/#woodstock$/);
+  await expect(page.locator("#wood-h")).toBeInViewport();
 });
 
 test("every page offers WhenBoat in Safari's Smart App Banner", async ({ page }) => {

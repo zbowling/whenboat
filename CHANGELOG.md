@@ -35,6 +35,10 @@ shipped alongside.
 
 ### Changed
 
+- whenboat.com: App Store and Google Play badges in the page's language for
+  WhenBoat and Woodstock, Google Play linked, Mac named among WhenBoat's
+  platforms, and Woodstock on the first screen. The page also shows the web
+  board and Woodstock on Android.
 - Drive times from where you are are closer to the real trip: a short
   drive in town no longer counts nearly double, and Alameda Seaplane's
   parking is 3 min. Other terminals' parking is set from their lots.

@@ -20,6 +20,9 @@ on:
       - "docs/screenshots/watch/app.png"
       - "docs/screenshots/woodstock/ios/main-dark.png"
       - "docs/screenshots/mac/menu-bar-popover.png"
+      - "docs/screenshots/woodstock/android/main-dark.png"
+      - "docs/screenshots/web/desktop-light.png"
+      - "docs/screenshots/web/desktop-dark.png"
       - ".github/workflows/web.yml"
   pull_request:
     # e2e/privacy.spec.ts reads docs/privacy/inventory.md; whenboat.com's
@@ -39,6 +42,9 @@ on:
       - "docs/screenshots/watch/app.png"
       - "docs/screenshots/woodstock/ios/main-dark.png"
       - "docs/screenshots/mac/menu-bar-popover.png"
+      - "docs/screenshots/woodstock/android/main-dark.png"
+      - "docs/screenshots/web/desktop-light.png"
+      - "docs/screenshots/web/desktop-dark.png"
       - ".github/workflows/web.yml"
   workflow_dispatch:
 

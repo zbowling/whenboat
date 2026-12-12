@@ -1,0 +1,47 @@
+---
+// One app's store badges: Apple's App Store badge and Google's Google Play
+// badge, in the page's language, each a link to the app's listing
+// (lib/stores.ts). Both are drawn the same height (Google asks for its badge
+// to be at least as big as the others) with a quarter of that height of
+// clear space between them. The App Store badge is white on the dark page,
+// black on the light one; Google's one badge has its own edge for both.
+// The badge's alt text names the link: "WhenBoat on the App Store".
+import type { Lang } from "../i18n/locales";
+import { STRINGS } from "../i18n";
+import { badges, type App } from "../lib/stores";
+
+interface Props {
+  app: App;
+  lang: Lang;
+  /** Each badge's height in CSS px: 40 or 44 (40 is Apple's smallest on screen). */
+  height?: number;
+  class?: string;
+}
+
+const { app, lang, height = 44, class: className } = Astro.props;
+const list = badges(app, lang, height, STRINGS[lang].stores);
+// The drawn height, set in CSS too (the page's preflight makes an image's height follow its width).
+const HEIGHT: Record<number, string> = { 40: "h-[40px]", 44: "h-[44px]" };
+const heightClass = HEIGHT[height];
+if (!heightClass) throw new Error(`No height class for ${height} px badges`);
+---
+
+<ul class:list={["store-badges", className]} data-testid={`stores-${app}`}>
+  {list.map((b) => (
+    <li data-store={b.store}>
+      <a href={b.href} rel="noreferrer">
+        <picture>
+          {b.srcDark && <source media="(prefers-color-scheme: dark)" srcset={b.srcDark} />}
+          <img
+            class:list={[heightClass, "w-auto"]}
+            src={b.src}
+            alt={b.alt}
+            width={b.width}
+            height={b.height}
+            decoding="async"
+          />
+        </picture>
+      </a>
+    </li>
+  ))}
+</ul>

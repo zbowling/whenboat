@@ -44,7 +44,9 @@ products_for() {
     docs/screenshots/ios/live-activity-lock-screen.png|docs/screenshots/ios/reminder-3-armed.png|\
     docs/screenshots/android/main-dark.png|docs/screenshots/ipad/main-light.png|\
     docs/screenshots/ipad/main-dark.png|docs/screenshots/watch/app.png|\
-    docs/screenshots/woodstock/ios/main-dark.png|docs/screenshots/mac/menu-bar-popover.png) echo web ;;
+    docs/screenshots/woodstock/ios/main-dark.png|docs/screenshots/mac/menu-bar-popover.png|\
+    docs/screenshots/woodstock/android/main-dark.png|docs/screenshots/web/desktop-light.png|\
+    docs/screenshots/web/desktop-dark.png) echo web ;;
     apple/*|.github/workflows/apple.yml) echo apple ;;
     android/*|.github/workflows/android.yml) echo android ;;
   esac

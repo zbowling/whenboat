@@ -27,6 +27,9 @@ const en = {
     independent:
       "WhenBoat is independent. It isn't affiliated with or endorsed by San Francisco Bay Ferry, WETA, Golden Gate Ferry, the Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC or 511.",
     checkNotices: "Check operator notices before you travel.",
+    /** The store badges' owners, in their own words (English in every language). */
+    storeMarks:
+      "Apple, the Apple logo, iPhone, iPad, Mac and Apple Watch are trademarks of Apple Inc. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.",
     /** Said on a translated page only: the legal and support pages are English. */
     legalNote: "",
   },
@@ -87,6 +90,9 @@ const en = {
         "Setting an alert on iPhone: from San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal, the 5:20 PM ferry on Mon Dec 7. Travel to the terminal 15 min, boarding margin 5 min, sound Boat horn. Alert at 5:00 PM. Boat horn set for 5:00 PM. Demo timetable.",
       woodstock:
         "Woodstock by WhenBoat on iPhone, navy with a yellow boat. Towards Oakland, from Alameda Landing to Jack London Square. Leave in 12 min. Leave by 5:16 · 5:26 ferry. Next option: leave 5:38. Then the 5:26, 5:48 and 6:10 sailings.",
+      web: "WhenBoat's web board in a browser: from San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal, with Use my location offered. Leave in 12 min. Leave by 5:00 · 5:20 ferry. Next option: leave 5:45. Beside it, the timetable for Mon Dec 7, each boat with its arrival. Demo timetable.",
+      woodstockAndroid:
+        "Woodstock by WhenBoat on Android, in dark mode. Towards Oakland, from Alameda Landing to Jack London Square. Leave in 12 min. Leave by 5:16 · 5:26 ferry. Next option: leave 5:38. Then the 5:26, 5:48 and 6:10 sailings. 8 min to the dock + 2 min margin · Demo timetable.",
     },
     captions: {
       widgetsHtml: "<b>iPhone</b> Widgets, light or dark, and a countdown once you set an alert.",
@@ -96,6 +102,8 @@ const en = {
       mac: "On the Mac, in the menu bar.",
       reminder: "Setting the alert on iPhone, on the demo timetable: the boat horn, at 5:00 PM.",
       woodstock: "Woodstock by WhenBoat on iPhone.",
+      web: "The full board in any browser, on the demo timetable.",
+      woodstockAndroid: "Woodstock by WhenBoat on Android, on the demo timetable.",
     },
     macClock: "Sun 12:35 PM",
     mac: "Mac",
@@ -135,6 +143,12 @@ const en = {
 
     woodH: "Meet Woodstock by WhenBoat.",
     wood: "The Oakland–Alameda Water Shuttle is one little yellow boat: the Woodstock. So it gets its own little yellow app. One tap for your direction, one answer for when to leave.",
+    /** The Woodstock card in the hero, above the fold; `more` goes to the Woodstock section. */
+    woodCard: {
+      h: "Ride the Water Shuttle?",
+      body: "Woodstock by WhenBoat is its own little yellow app for the Oakland–Alameda Water Shuttle.",
+      more: "Meet Woodstock",
+    },
 
     ossH: "Open source, so you can check our work.",
     ossHtml: [
@@ -168,11 +182,7 @@ const en = {
       },
       {
         q: "Is there an Android app? Can I use it on the web?",
-        /** While Google Play isn't linked (SHOW_PLAY off). */
-        html: 'Android is coming soon to Google Play. To hear when the Android app is ready, <a href="#beta" class="link">join the beta list</a> and tick Android and occasional updates. WhenBoat for iPhone, iPad and Apple Watch is on the <a href="{appStore}" class="link">App Store</a> now. The apps need iOS 18, macOS 15, watchOS 11 or Android 10, or later. The web board works today in any current browser at <a href="{board}" class="link">whenboat.app</a>.',
-        /** Once Google Play is linked (SHOW_PLAY on). */
-        playHtml:
-          'Both. WhenBoat is on <a href="{googlePlay}" class="link">Google Play</a> for Android, and on the <a href="{appStore}" class="link">App Store</a> for iPhone, iPad and Apple Watch. The apps need iOS 18, macOS 15, watchOS 11 or Android 10, or later. The web board works today in any current browser at <a href="{board}" class="link">whenboat.app</a>.',
+        html: 'Both. WhenBoat is on <a href="{googlePlay}" class="link">Google Play</a> for Android, and on the <a href="{appStore}" class="link">App Store</a> for iPhone, iPad, Mac and Apple Watch. Woodstock by WhenBoat is on both stores too, for iPhone, iPad and Android. The apps need iOS 18, macOS 15, watchOS 11 or Android 10, or later. The web board works today in any current browser at <a href="{board}" class="link">whenboat.app</a>.',
       },
       {
         q: "What if a boat is late or cancelled?",
@@ -202,19 +212,16 @@ const en = {
     saidReal: "Showing the real time. ",
   },
   /**
-   * The apps' stores (components/StoreLinks.astro): one line per store under
-   * WhenBoat (the hero) and Woodstock (its aside). `{link}` is the store's
-   * name, App Store or Google Play, as a link; `{app}` the product's name.
-   * Mac stays out of the lines until the native Mac app is confirmed on the
-   * App Store (docs/marketing/site.md, Store links).
+   * The apps' stores (components/StoreBadges.astro): the words around
+   * WhenBoat's badges (the hero) and Woodstock's (the hero's card and its
+   * section). `{app}` is the product's name.
    */
   stores: {
-    whenboatApple: "iPhone, iPad and Apple Watch: {link}",
-    woodstockApple: "iPhone and iPad: {link}",
-    androidPlay: "Android: {link}",
-    /** With SHOW_PLAY off: plain words, no link. */
-    androidSoon: "Android: coming soon to Google Play",
-    /** What a screen reader calls each link, so two "App Store" links say which app. */
+    /** Where WhenBoat runs, under its badges. */
+    whenboatOn: "For iPhone, iPad, Mac, Apple Watch and Android.",
+    /** Where Woodstock runs, under its badges (no Mac or watch app). */
+    woodstockOn: "For iPhone, iPad and Android.",
+    /** Each badge's alt text, which names its link; {app} is the product's name. */
     heardAppStore: "{app} on the App Store",
     heardGooglePlay: "{app} on Google Play",
   },

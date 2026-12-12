@@ -143,6 +143,9 @@ const operators = bundledOperators();
             {t.checkNotices}
           </p>
           {t.legalNote && <p class="mt-4 max-w-[40rem] text-[14px] leading-[1.55] text-ink2">{t.legalNote}</p>}
+          <p class="mt-4 max-w-[40rem] text-[14px] leading-[1.55] text-ink2" lang={legal}>
+            {t.storeMarks}
+          </p>
           <nav aria-label={t.footer} class="mt-5">
             <ul class="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-[14px]">
               {footer.map((n) => (

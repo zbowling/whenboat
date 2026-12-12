@@ -18,6 +18,8 @@ const tl: Strings = {
     independent:
       "Independiyente ang WhenBoat. Hindi ito kaanib o inendorso ng San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC o 511.",
     checkNotices: "Tingnan ang mga abiso ng operator bago bumiyahe.",
+    storeMarks:
+      "Apple, the Apple logo, iPhone, iPad, Mac and Apple Watch are trademarks of Apple Inc. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.",
     legalNote:
       "Nasa Ingles ang mga pahina ng Privacy, Mga Tuntunin, Mga Lisensya at Suporta, at ang tekstong Ingles ang masusunod.",
   },
@@ -79,6 +81,9 @@ const tl: Strings = {
         "Pag-set ng alerto sa iPhone: mula San Francisco Ferry Building papuntang Alameda Seaplane Lagoon Ferry Terminal, ang 5:20 PM na ferry sa Lun, Dis 7. Biyahe papunta sa terminal 15 min, palugit sa pagsakay 5 min, tunog busina ng barko. Alerto nang 5:00 PM. Naka-set ang busina ng barko sa 5:00 PM. Demo na iskedyul.",
       woodstock:
         "Woodstock by WhenBoat sa iPhone, navy na may dilaw na barko. Papuntang Oakland, mula Alameda Landing papuntang Jack London Square. Umalis sa loob ng 12 min. Umalis bago mag-5:16 · 5:26 na ferry. Susunod na opsyon: umalis bago mag-5:38. Pagkatapos, ang mga biyahe ng 5:26, 5:48 at 6:10.",
+      web: "Ang web board ng WhenBoat sa isang browser: mula San Francisco Ferry Building papuntang Alameda Seaplane Lagoon Ferry Terminal, may alok na gamitin ang lokasyon mo. Umalis sa loob ng 12 min. Umalis bago mag-5:00 · 5:20 na ferry. Susunod na opsyon: umalis bago mag-5:45. Katabi nito, ang iskedyul ng Lunes, Dis 7, bawat barko may oras ng pagdating. Demo na iskedyul.",
+      woodstockAndroid:
+        "Woodstock by WhenBoat sa Android, naka-dark mode. Papuntang Oakland, mula Alameda Landing papuntang Jack London Square. Umalis sa loob ng 12 min. Umalis bago mag-5:16 · 5:26 na ferry. Susunod na opsyon: umalis bago mag-5:38. Pagkatapos, ang mga biyahe ng 5:26, 5:48 at 6:10. 8 min papunta sa daungan + 2 min na palugit · Demo na iskedyul.",
     },
     captions: {
       widgetsHtml: "<b>iPhone</b> Mga widget, light o dark, at countdown kapag nag-set ka ng alerto.",
@@ -88,6 +93,8 @@ const tl: Strings = {
       mac: "Sa Mac, nasa menu bar.",
       reminder: "Pag-set ng alerto sa iPhone, gamit ang demo na iskedyul: ang busina ng barko, nang 5:00 PM.",
       woodstock: "Woodstock by WhenBoat sa iPhone.",
+      web: "Ang buong board sa kahit anong browser, gamit ang demo na iskedyul.",
+      woodstockAndroid: "Woodstock by WhenBoat sa Android, gamit ang demo na iskedyul.",
     },
     macClock: "Lin 12:35 PM",
     mac: "Mac",
@@ -128,6 +135,12 @@ const tl: Strings = {
 
     woodH: "Kilalanin ang Woodstock by WhenBoat.",
     wood: "Ang Oakland–Alameda Water Shuttle ay isang maliit na dilaw na barko: ang Woodstock. Kaya may sarili rin itong maliit na dilaw na app. Isang tap para sa direksyon mo, isang sagot kung kailan aalis.",
+    /** The Woodstock card in the hero, above the fold; `more` goes to the Woodstock section. */
+    woodCard: {
+      h: "Sumasakay sa Water Shuttle?",
+      body: "Ang Woodstock by WhenBoat ay sariling maliit na dilaw na app ng Oakland–Alameda Water Shuttle.",
+      more: "Kilalanin ang Woodstock",
+    },
 
     ossH: "Open source, para masuri mo ang gawa namin.",
     ossHtml: [
@@ -161,9 +174,7 @@ const tl: Strings = {
       },
       {
         q: "May Android app ba? Magagamit ko ba ito sa web?",
-        html: 'Malapit na sa Google Play ang Android. Para malaman kung kailan handa na ang Android app, <a href="#beta" class="link">sumali sa beta list</a> at i-check ang Android at ang paminsan-minsang balita. Nasa <a href="{appStore}" class="link">App Store</a> na ngayon ang WhenBoat para sa iPhone, iPad at Apple Watch. Kailangan ng mga app ang iOS 18, macOS 15, watchOS 11 o Android 10, o mas bago. Gumagana na ngayon ang web board sa kahit anong kasalukuyang browser sa <a href="{board}" class="link">whenboat.app</a>.',
-        playHtml:
-          'Pareho. Nasa <a href="{googlePlay}" class="link">Google Play</a> ang WhenBoat para sa Android, at nasa <a href="{appStore}" class="link">App Store</a> para sa iPhone, iPad at Apple Watch. Kailangan ng mga app ang iOS 18, macOS 15, watchOS 11 o Android 10, o mas bago. Gumagana na ngayon ang web board sa kahit anong kasalukuyang browser sa <a href="{board}" class="link">whenboat.app</a>.',
+        html: 'Pareho. Nasa <a href="{googlePlay}" class="link">Google Play</a> ang WhenBoat para sa Android, at nasa <a href="{appStore}" class="link">App Store</a> para sa iPhone, iPad, Mac at Apple Watch. Nasa dalawang store rin ang Woodstock by WhenBoat, para sa iPhone, iPad at Android. Kailangan ng mga app ang iOS 18, macOS 15, watchOS 11 o Android 10, o mas bago. Gumagana na ngayon ang web board sa kahit anong kasalukuyang browser sa <a href="{board}" class="link">whenboat.app</a>.',
       },
       {
         q: "Paano kung naantala o kanselado ang isang barko?",
@@ -187,10 +198,11 @@ const tl: Strings = {
     saidReal: "Ipinapakita ang totoong oras. ",
   },
   stores: {
-    whenboatApple: "iPhone, iPad at Apple Watch: {link}",
-    woodstockApple: "iPhone at iPad: {link}",
-    androidPlay: "Android: {link}",
-    androidSoon: "Android: malapit na sa Google Play",
+    /** Where WhenBoat runs, under its badges. */
+    whenboatOn: "Para sa iPhone, iPad, Mac, Apple Watch at Android.",
+    /** Where Woodstock runs, under its badges (no Mac or watch app). */
+    woodstockOn: "Para sa iPhone, iPad at Android.",
+    /** Each badge's alt text, which names its link; {app} is the product's name. */
     heardAppStore: "{app} sa App Store",
     heardGooglePlay: "{app} sa Google Play",
   },
