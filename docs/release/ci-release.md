@@ -30,7 +30,9 @@ first is promoted without building again; one with both is left alone.
 
 If a build stage stops partway (one upload failed, say), use **Re-run
 failed jobs** on that run. A new run for the same tag refuses to build
-again, because the stores have already seen that build number.
+again, because the stores have already seen that build number. A product
+that an earlier run built in full (a run by hand limited by `only`, say)
+is skipped, and the rest are built.
 
 Deleting a release undoes nothing in the stores. A bad build is replaced
 by the next build number.
@@ -93,14 +95,15 @@ build at or above it.
 | `testflight` | Linux | `release` | Waits for processing; What to Test, Public beta, Beta App Review |
 | `mac-direct` | `xcode-27` | `release` | `mac-direct.sh` with `RELEASE_TAG`: Developer ID archive, notarized DMG, Sparkle signature; attaches both to the release |
 | `android` | Linux | `release` | Signed bundles; `play-upload.mjs` to `alpha` |
-| `record` | Linux | — | Attaches `release-build.json` once every product built (a run limited by `only` records nothing) |
+| `record` | Linux | — | Attaches `release-build.json` once every product is built, in this run or an earlier one (a run limited by `only` records nothing) |
 | `app-review`, `play-production`, `mac-publish` | Linux | `release-production` | The promote stage. They wait on the environment together, so one approval starts all three |
 | `promoted` | Linux | — | Attaches `release-promoted.json` once every product was promoted |
 
 A failed job can be re-run from the run page (**Re-run failed jobs**);
 `record` and the promote jobs follow it. Each promote job is safe to run
 again: App Review, Play and the appcast leave a build that's already there
-as it is. `mac-publish` runs one release at a time; GitHub keeps only one
+as it is, and `mac-publish` checks the files are served before it
+reports success. `mac-publish` runs one release at a time; GitHub keeps only one
 waiting, so if a third release's publish arrives, the waiting one is
 cancelled and its `promoted` job fails. Re-run that run's failed jobs.
 

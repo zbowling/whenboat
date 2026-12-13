@@ -77,6 +77,9 @@ jobs:
       apple: ${{ steps.s.outputs.apple }}
       mac: ${{ steps.s.outputs.mac }}
       android: ${{ steps.s.outputs.android }}
+      build_apple: ${{ steps.s.outputs.build_apple }}
+      build_mac: ${{ steps.s.outputs.build_mac }}
+      build_android: ${{ steps.s.outputs.build_android }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -134,21 +137,6 @@ jobs:
             has() { jq -e --arg n "$1" '[.assets[].name] | index($n) != null' <<< "$rel" >/dev/null; }
             if has release-build.json; then b=false; else b=true; fi
             if [ "$(jq -r .isPrerelease <<< "$rel")" = true ] || has release-promoted.json; then p=false; else p=true; fi
-            # A build stage that ran for this tag and didn't finish already
-            # uploaded some builds, and the stores refuse a number twice: finish
-            # that run instead (Re-run failed jobs).
-            if [ "$b" = true ]; then
-              # Earlier runs for this tag, by hand or not, except dry runs (they upload nothing).
-              for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?branch=$TAG&per_page=100" \
-                --jq ".workflow_runs[] | select(.id < $GITHUB_RUN_ID and (.display_title | endswith(\"(dry run)\") | not)) | .id"); do
-                started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
-                  --jq '[.jobs[] | select((.name | test("^(apple-store|mac-direct|android)")) and .conclusion != "skipped")] | length')
-                if [ "$started" -gt 0 ]; then
-                  echo "::error::Run $run already started building $TAG and didn't finish. Re-run its failed jobs; this run doesn't build the same number again"
-                  exit 1
-                fi
-              done
-            fi
           fi
           # A new build must be higher than any other v* tag's, so the stores
           # never see a number twice. Promoting an existing build needs no check.
@@ -159,28 +147,52 @@ jobs:
               echo "::error::Build $build is not higher than $top, the highest build in another tag"; exit 1
             fi
           fi
+          declare -A sel mk
           for x in apple mac android; do
-            if [ "$only" = all ] || [ "$only" = "$x" ]; then echo "$x=true"; else echo "$x=false"; fi
-          done >> "$GITHUB_OUTPUT"
+            if [ "$only" = all ] || [ "$only" = "$x" ]; then sel[$x]=true; else sel[$x]=false; fi
+            mk[$x]=${sel[$x]}
+          done
+          # The stores refuse a build number twice. A product an earlier run
+          # (by hand or not; dry runs upload nothing) already built for this
+          # tag isn't built again, and a run that started a product's build
+          # and didn't finish it gets its failed jobs re-run instead.
+          if [ "$b" = true ] && [ "$dry" != true ]; then
+            for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?branch=$TAG&per_page=100" \
+              --jq ".workflow_runs[] | select(.id < $GITHUB_RUN_ID and (.display_title | endswith(\"(dry run)\") | not)) | .id"); do
+              jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion != "skipped") | {name, conclusion}]')
+              for x in apple mac android; do
+                case $x in apple) re='^(apple-store|testflight)' ;; mac) re='^mac-direct' ;; android) re='^android' ;; esac
+                n=$(jq --arg re "$re" '[.[] | select(.name | test($re))] | length' <<< "$jobs")
+                ok=$(jq --arg re "$re" '[.[] | select((.name | test($re)) and .conclusion == "success")] | length' <<< "$jobs")
+                [ "$n" -gt 0 ] || continue
+                if [ "$ok" != "$n" ]; then
+                  echo "::error::Run $run started the $x build of $TAG and didn't finish it. Re-run its failed jobs; this run doesn't build the same number again"
+                  exit 1
+                fi
+                if [ "${mk[$x]}" = true ]; then mk[$x]=false; echo "- $x: already built by run $run" >> "$GITHUB_STEP_SUMMARY"; fi
+              done
+            done
+          fi
+          for x in apple mac android; do echo "$x=${sel[$x]}"; echo "build_$x=${mk[$x]}"; done >> "$GITHUB_OUTPUT"
           { echo "do_build=$b"; echo "do_promote=$p"; echo "dry_run=$dry"; } >> "$GITHUB_OUTPUT"
           echo "- build: $b, promote: $p, products: $only, dry run: $dry" >> "$GITHUB_STEP_SUMMARY"
 
   # The same CI as a push to main, on exactly the tagged commit.
   ci-apple:
     needs: prepare
-    if: needs.prepare.outputs.do_build == 'true' && (needs.prepare.outputs.apple == 'true' || needs.prepare.outputs.mac == 'true')
+    if: needs.prepare.outputs.do_build == 'true' && (needs.prepare.outputs.build_apple == 'true' || needs.prepare.outputs.build_mac == 'true')
     uses: ./.github/workflows/apple.yml
 
   ci-android:
     needs: prepare
-    if: needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.android == 'true'
+    if: needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.build_android == 'true'
     uses: ./.github/workflows/android.yml
 
   # ── Build: signed binaries to testers ─────────────────────────────────
 
   apple-store:
     needs: [prepare, ci-apple]
-    if: needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.apple == 'true'
+    if: needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.build_apple == 'true'
     # Same image and Xcode as apple.yml; keep them in step.
     runs-on: xcode-27
     timeout-minutes: 60
@@ -368,7 +380,7 @@ jobs:
 
   mac-direct:
     needs: [prepare, ci-apple]
-    if: needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.mac == 'true'
+    if: needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.build_mac == 'true'
     runs-on: xcode-27
     timeout-minutes: 75
     environment: release
@@ -484,7 +496,7 @@ jobs:
 
   android:
     needs: [prepare, ci-android]
-    if: needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.android == 'true'
+    if: needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.build_android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: release
@@ -614,7 +626,7 @@ jobs:
           bad=$(jq -r 'to_entries[] | select(.key != "prepare" and .value.result != "success" and .value.result != "skipped") | "\(.key): \(.value.result)"' <<< "$RESULTS")
           [ -z "$bad" ] || { echo "::error::Not every build succeeded: $bad"; exit 1; }
           for k in apple-store mac-direct android; do
-            want=$(jq -r --arg k "$k" '.prepare.outputs[{"apple-store":"apple","mac-direct":"mac","android":"android"}[$k]]' <<< "$RESULTS")
+            want=$(jq -r --arg k "$k" '.prepare.outputs[{"apple-store":"build_apple","mac-direct":"build_mac","android":"build_android"}[$k]]' <<< "$RESULTS")
             got=$(jq -r --arg k "$k" '.[$k].result' <<< "$RESULTS")
             if [ "$want" = true ] && [ "$got" != success ]; then echo "::error::$k: $got"; exit 1; fi
           done
@@ -659,8 +671,11 @@ jobs:
           umask 077
           export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8" RELEASE_ENV=/dev/null
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
-          # A dry run on a tag with no release yet has no notes.
-          gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt" || : > "$RUNNER_TEMP/notes.txt"
+          # Only a dry run may go on without the notes (a tag with no release yet).
+          if ! gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt"; then
+            [ "$ASC_DRY_RUN" = 1 ] || { echo "::error::Could not read the release notes of $TAG"; exit 1; }
+            : > "$RUNNER_TEMP/notes.txt"
+          fi
           notes=(); if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then notes=("$RUNNER_TEMP/notes.txt"); fi
           fail=0
           for target in com.whenboat.app:IOS com.whenboat.app:MAC_OS com.whenboat.woodstock:IOS; do
@@ -723,7 +738,7 @@ jobs:
       TAG: ${{ needs.prepare.outputs.tag }}
       BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
       DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
-      DO_BUILD: ${{ needs.prepare.outputs.do_build }}
+      DO_BUILD: ${{ needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.build_mac == 'true' }}
     steps:
       - uses: actions/checkout@v4
       - name: The DMG from this run (dry run)
@@ -746,7 +761,10 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           dmg=$(ls "$RUNNER_TEMP"/mac/WhenBoat-*-"$BUILD_NUMBER".dmg)
-          gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt"
+          if ! gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt"; then
+            [ "$DRY_RUN" = true ] || { echo "::error::Could not read the release notes of $TAG"; exit 1; }
+            : > "$RUNNER_TEMP/notes.txt"
+          fi
           if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then export MAC_NOTES="$RUNNER_TEMP/notes.txt"; fi
           dry=(); [ "$DRY_RUN" = true ] && dry=(--dry)
           if [ "$DRY_RUN" != true ] && { [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; }; then

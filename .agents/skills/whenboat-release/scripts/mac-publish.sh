@@ -39,6 +39,14 @@ SIG=$(field edSignature); LEN=$(field length); SUM=$(field sha256)
   || die "$NAME's SHA-256 is not the one recorded at build time"
 [ -n "$SIG" ] || die "$DMG.json has no Sparkle signature"
 
+# The DMG, the stable link and the feed all answer.
+served() {
+  local u
+  for u in "$FEED_BASE/$NAME" "$FEED_BASE/WhenBoat.dmg" "$FEED_BASE/appcast.xml"; do
+    [ "$(curl -sS -o /dev/null -w '%{http_code}' -I "$u")" = 200 ] || die "$u is not served yet"
+  done
+}
+
 say "appcast"
 CURRENT="$OUT/appcast-live.xml"
 code=$(curl -sS -o "$CURRENT" -w '%{http_code}' "$FEED_BASE/appcast.xml?build=$BUILD") || die "could not read the live appcast"
@@ -49,7 +57,8 @@ case $code in
     # version. This same DMG already at the top (a publish run again) is done.
     top=$(python3 -c 'import re, sys; v = [int(x) for x in re.findall(r"<sparkle:version>(\d+)</sparkle:version>", open(sys.argv[1]).read())]; print(max(v) if v else 0)' "$CURRENT")
     if [ "$top" = "$BUILD" ] && grep -qF "sparkle:edSignature=\"$SIG\"" "$CURRENT"; then
-      say "build $BUILD is already the latest in the appcast; nothing to publish"
+      served
+      say "build $BUILD is already the latest in the appcast and served; nothing to publish"
       exit 0
     fi
     [ "$top" -lt "$BUILD" ] || die "the live appcast already has build $top, not older than $BUILD"
@@ -78,7 +87,5 @@ put "$NAME" "$DMG" application/x-apple-diskimage "public, max-age=31536000, immu
 put WhenBoat.dmg "$DMG" application/x-apple-diskimage "public, max-age=300"
 put appcast.xml "$OUT/appcast.xml" application/xml "public, max-age=300"
 
-for u in "$FEED_BASE/$NAME" "$FEED_BASE/appcast.xml"; do
-  [ "$(curl -sS -o /dev/null -w '%{http_code}' -I "$u")" = 200 ] || die "$u is not served yet"
-done
+served
 say "published: $FEED_BASE/$NAME, $FEED_BASE/WhenBoat.dmg and the appcast"
