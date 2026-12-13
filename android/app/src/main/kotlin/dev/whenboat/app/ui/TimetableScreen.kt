@@ -187,7 +187,7 @@ private fun FollowAnswer(
     val trip = state.fromName to state.toName
     var riderScrolled by remember(trip) { mutableStateOf(false) }
     var shown by remember(trip) { mutableStateOf(false) }
-    LaunchedEffect(list) {
+    LaunchedEffect(list, trip) {
         // A drag, a fling, a wheel or a controller's thumbstick: the rider took over.
         list.interactionSource.interactions.collect { if (it is DragInteraction.Start) riderScrolled = true }
     }

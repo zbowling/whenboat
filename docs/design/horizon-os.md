@@ -37,7 +37,8 @@ cd android
 The APK is `android/app/build/outputs/apk/quest/debug/app-quest-debug.apk`.
 
 To run it without a headset, use Meta Spatial Simulator through Meta's
-[metavr CLI](https://developers.meta.com/vr/documentation/android-apps/ts-ai-tooling-mcp/):
+[metavr CLI](https://developers.meta.com/vr/documentation/android-apps/ts-ai-tooling-mcp/),
+from the repository root:
 
 ```bash
 npx -y metavr ssim download

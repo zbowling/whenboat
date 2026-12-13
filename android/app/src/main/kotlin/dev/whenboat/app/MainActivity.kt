@@ -413,11 +413,11 @@ private fun Root(vm: AppViewModel) {
                         }
                     }
                 // Where Horizon OS places spatial windows, the timetable is its own window on the panel's
-                // end side; elsewhere, a wide panel shows it as a second column.
+                // end side; until it is placed (or with no slot), a wide panel shows it as a second column.
                 val side = sideWindows()
                 val placed = side && beside != null && TimetableWindow(beside)
                 CompositionLocalProvider(LocalTimetableBeside provides placed) {
-                    TwoColumns(beside.takeUnless { side }) {
+                    TwoColumns(beside.takeUnless { placed }) {
                         // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
                         VariantMainScreen(
                             state = main,
