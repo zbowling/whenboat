@@ -271,7 +271,7 @@ const commands = {
       }
     }
     await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, ref('builds', b.id));
-    const { json: open } = await api('GET', `/v1/reviewSubmissions?filter[app]=${app}&filter[platform]=${platform}&filter[state]=READY_FOR_REVIEW&include=items`);
+    const { json: open } = await api('GET', `/v1/reviewSubmissions?filter[app]=${app}&filter[platform]=${platform}&filter[state]=READY_FOR_REVIEW`);
     let sub = open.data[0];
     if (!sub) {
       sub = (
@@ -279,7 +279,13 @@ const commands = {
       ).json.data;
     }
     if (DRY) return console.log('[dry run] not submitted');
-    if (!(sub.relationships?.items?.data || []).length) {
+    // An open submission is reused only if it holds this version alone (or nothing yet).
+    const { json: items } = await api('GET', `/v1/reviewSubmissions/${sub.id}/items?include=appStoreVersion&limit=50`);
+    const versions = items.data.map((i) => i.relationships?.appStoreVersion?.data?.id || null);
+    if (versions.some((id) => id !== v.id)) {
+      throw new Error(`an unsent review submission for ${platform} holds other items: send or clear it in App Store Connect first`);
+    }
+    if (!versions.length) {
       await api('POST', '/v1/reviewSubmissionItems', {
         data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: ref('reviewSubmissions', sub.id), appStoreVersion: ref('appStoreVersions', v.id) } },
       });

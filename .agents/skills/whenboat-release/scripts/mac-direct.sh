@@ -209,7 +209,9 @@ fi
 TAG="v$SHORT-$BUILD"
 # Once the release workflow ships this build number, publishing a release is
 # its job: a release made here would start it (docs/release/ci-release.md).
-FROM=$(cd "$WT" && gh variable get CI_RELEASE_FROM_BUILD 2>/dev/null || true)
+if ! FROM=$(cd "$WT" && gh variable get CI_RELEASE_FROM_BUILD 2>&1); then
+  case $FROM in *"not found"*) FROM="" ;; *) die "could not read CI_RELEASE_FROM_BUILD: $FROM" ;; esac
+fi
 if [ -n "$FROM" ] && [ "$BUILD" -ge "$FROM" ]; then
   die "build $BUILD is at or above CI_RELEASE_FROM_BUILD ($FROM): publish a GitHub Release and let the release workflow ship it"
 fi

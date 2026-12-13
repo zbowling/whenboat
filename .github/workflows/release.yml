@@ -26,6 +26,8 @@
 # for a dry run (build and sign, upload nothing; the default) or to redo a
 # stage. `gh workflow run release.yml --ref v1.2.0-9 -f dry_run=true`.
 name: release
+# A dry run says so in the run's title, which the rebuild check below reads.
+run-name: release ${{ github.ref_name }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
 on:
   release:
@@ -136,8 +138,9 @@ jobs:
             # uploaded some builds, and the stores refuse a number twice: finish
             # that run instead (Re-run failed jobs).
             if [ "$b" = true ]; then
-              for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?event=release&branch=$TAG&per_page=50" \
-                --jq ".workflow_runs[] | select(.id < $GITHUB_RUN_ID) | .id"); do
+              # Earlier runs for this tag, by hand or not, except dry runs (they upload nothing).
+              for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?branch=$TAG&per_page=100" \
+                --jq ".workflow_runs[] | select(.id < $GITHUB_RUN_ID and (.display_title | endswith(\"(dry run)\") | not)) | .id"); do
                 started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
                   --jq '[.jobs[] | select((.name | test("^(apple-store|mac-direct|android)")) and .conclusion != "skipped")] | length')
                 if [ "$started" -gt 0 ]; then
@@ -656,7 +659,8 @@ jobs:
           umask 077
           export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8" RELEASE_ENV=/dev/null
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
-          gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt"
+          # A dry run on a tag with no release yet has no notes.
+          gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt" || : > "$RUNNER_TEMP/notes.txt"
           notes=(); if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then notes=("$RUNNER_TEMP/notes.txt"); fi
           fail=0
           for target in com.whenboat.app:IOS com.whenboat.app:MAC_OS com.whenboat.woodstock:IOS; do
