@@ -137,7 +137,7 @@ if [ "${SKIP_BUILD:-0}" != 1 ]; then
   say "making $NAME"
   LAYOUT="$WT/apple/WhenBoatDirect/dmg"
   tiffutil -cathidpicheck "$LAYOUT/background.png" "$LAYOUT/background@2x.png" -out "$OUT/background.tiff" >/dev/null
-  [ -x "$OUT/venv/bin/dmgbuild" ] || { python3 -m venv "$OUT/venv" && "$OUT/venv/bin/pip" install -q "dmgbuild==$DMGBUILD_VERSION"; } \
+  [ -x "$OUT/venv/bin/dmgbuild" ] || { python3 -m venv "$OUT/venv" && "$OUT/venv/bin/pip" install -q --disable-pip-version-check "dmgbuild==$DMGBUILD_VERSION"; } \
     || die "installing dmgbuild failed"
   "$OUT/venv/bin/dmgbuild" -s "$LAYOUT/settings.py" -D app="$APP" -D background="$OUT/background.tiff" WhenBoat "$DMG" \
     > "$OUT/dmgbuild.log" 2>&1 || { tail -20 "$OUT/dmgbuild.log"; die "dmgbuild failed (log: $OUT/dmgbuild.log)"; }
