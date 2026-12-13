@@ -45,9 +45,9 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      # A web run deploys its commit when no later commit on main changes the
-      # web inputs; otherwise the later commit's run deploys. A manual run
-      # deploys main when a passing web run tested the same web inputs.
+      # A web run deploys its commit if main's web inputs still match it; if
+      # they don't, the run for the newer web change deploys. A manual run
+      # deploys main if a passing web run tested the same web inputs.
       - name: Pick the commit to deploy
         id: pick
         working-directory: .
