@@ -60,6 +60,8 @@ for flavor in whenboat woodstock; do
   [ -f "$src" ] || die "missing $src"
   dst="$OUT/$flavor-$VC.aab"
   cp "$src" "$dst"
+  map="$WT/android/app/build/outputs/mapping/${flavor}Release/mapping.txt"
+  [ -f "$map" ] && cp "$map" "$OUT/$flavor-$VC-mapping.txt"
   # Signed with the upload key? Prints the certificate's SHA-256 so it can be
   # compared with Play Console > App integrity > Upload key certificate.
   # (jarsigner exits 0 on an unsigned file too, so read what it says.)
