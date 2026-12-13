@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Build the Developer ID Mac app (WhenBoatDirect) as a notarized DMG with a
 # Sparkle appcast entry, from a clean worktree at a pushed, CI-green commit.
-# With --publish, upload both to the downloads bucket.
+# With --publish, attach the DMG to the GitHub Release v<version>-<build> and
+# upload it and the appcast to the downloads bucket.
 # Runbook: docs/release/mac-direct.md.
 #
 #   mac-direct.sh [--publish] <worktree> <build-number> [out-dir]
@@ -198,6 +199,25 @@ put() {
   "${WRANGLER[@]}" r2 object put "$BUCKET/mac/$1" --remote --file "$2" --content-type "$3" --cache-control "$4" >/dev/null \
     || die "upload of mac/$1 failed"
 }
+# The GitHub Release v<version>-<build> on the commit, with the DMG attached
+# (a release that already has that tag gets the DMG added, never replaced).
+# It comes first: if it fails, nothing is in the bucket or the feed yet.
+TAG="v$SHORT-$BUILD"
+SUM=$(shasum -a 256 "$DMG" | awk '{ print $1 }')
+say "GitHub Release $TAG"
+if (cd "$WT" && gh release view "$TAG" >/dev/null 2>&1); then
+  (cd "$WT" && gh release upload "$TAG" "$DMG") || die "attaching $NAME to the release $TAG failed"
+else
+  {
+    if [ -n "${MAC_NOTES:-}" ]; then cat "$MAC_NOTES"; echo; fi
+    echo "WhenBoat for Mac $SHORT ($BUILD), outside the App Store: open the DMG and drag WhenBoat to Applications. It updates itself from then on."
+    echo
+    echo "\`$NAME\` SHA-256: \`$SUM\`"
+  } > "$OUT/release-notes.md"
+  (cd "$WT" && gh release create "$TAG" "$DMG" --target "$SHA" --title "WhenBoat $SHORT ($BUILD)" --notes-file "$OUT/release-notes.md") \
+    || die "creating the GitHub Release $TAG failed"
+fi
+
 say "publishing build $BUILD to $BUCKET"
 put "$NAME" "$DMG" application/x-apple-diskimage "public, max-age=31536000, immutable"
 put WhenBoat.dmg "$DMG" application/x-apple-diskimage "public, max-age=300"
@@ -206,4 +226,4 @@ put appcast.xml "$OUT/appcast.xml" application/xml "public, max-age=300"
 for u in "$FEED_BASE/$NAME" "$FEED_BASE/appcast.xml"; do
   [ "$(curl -sS -o /dev/null -w '%{http_code}' -I "$u")" = 200 ] || die "$u is not served yet"
 done
-say "published: $FEED_BASE/$NAME, $FEED_BASE/WhenBoat.dmg and the appcast"
+say "published: $FEED_BASE/$NAME, $FEED_BASE/WhenBoat.dmg, the appcast and the GitHub Release $TAG"

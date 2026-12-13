@@ -46,9 +46,10 @@ profile.
 | Appcast (`SUFeedURL`, baked into every build: never move it) | `https://downloads.whenboat.com/mac/appcast.xml` |
 | Each release | `https://downloads.whenboat.com/mac/WhenBoat-<version>-<build>.dmg`, never overwritten |
 | The latest release, for download links | `https://downloads.whenboat.com/mac/WhenBoat.dmg` |
+| The same DMG on GitHub | The release `v<version>-<build>` of this repository (`https://github.com/zbowling/whenboat/releases`), on the commit it was built from, with the DMG's SHA-256 in its notes |
 
-Riders and the app only ever see these addresses. Later the DMGs can move
-to GitHub Releases, with `downloads.whenboat.com/mac/*.dmg` answering with
+The app only ever uses the `downloads.whenboat.com` addresses. Later the
+bucket can stop holding DMGs, with `downloads.whenboat.com/mac/*.dmg` answering with
 a redirect to the release asset (Sparkle follows redirects). The appcast
 and the URLs already written in it stay the same, so installed copies
 need no change.
@@ -144,8 +145,11 @@ SKIP_BUILD=1 $S/mac-direct.sh --publish <scratch>/release-N N <scratch>/mac-N  #
    [`appcast.py`](../../.agents/skills/whenboat-release/scripts/appcast.py),
    which refuses a build number the feed already has. `MAC_NOTES=<file>`
    adds plain-text release notes.
-6. With `--publish`: uploads the numbered DMG, then `WhenBoat.dmg`, then
-   the appcast, and checks they are served.
+6. With `--publish`: creates the GitHub Release `v<version>-<build>` on
+   the commit with the DMG attached (or adds the DMG to that release if it
+   exists), then uploads the numbered DMG, then `WhenBoat.dmg`, then the
+   appcast, and checks they are served. `MAC_NOTES` also opens the
+   release's notes.
 
 Every Mac that has the DMG build installed sees the update within a day of
 publishing, so publish only with the owner's OK.
