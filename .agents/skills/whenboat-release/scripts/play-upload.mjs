@@ -157,6 +157,14 @@ async function call(tok, method, url, { json, file, type, ms } = {}) {
   return j;
 }
 
+// A track with no release yet answers 404; any other failure is thrown.
+function readTrack(tok, editUrl, track) {
+  return call(tok, 'GET', `${editUrl}/tracks/${track}`).catch((err) => {
+    if (err.status === 404) return { releases: [] };
+    throw err;
+  });
+}
+
 async function main() {
   loadReleaseEnv();
   const o = parseArgs(process.argv.slice(2));
@@ -189,11 +197,7 @@ async function main() {
   const vc = ver.code;
   let committing = false;
   try {
-    // A track with no release yet answers 404; any other failure stops the upload.
-    const current = await call(tok, 'GET', `${e}/tracks/${o.track}`).catch((err) => {
-      if (err.status === 404) return { releases: [] };
-      throw err;
-    });
+    const current = await readTrack(tok, e, o.track);
     const staged = (current.releases || []).filter((r) => r.status === 'inProgress' || r.status === 'halted');
     if (staged.length) throw new Error(`${o.track} has a staged rollout (${staged.map((r) => r.name).join(', ')}); finish or halt it in Play Console first`);
     const bundle = await call(tok, 'POST', `${BASE}/upload/androidpublisher/v3/applications/${pkg}/edits/${edit.id}/bundles?uploadType=media`, { file: aab, ms: 600_000 });
@@ -223,7 +227,7 @@ async function main() {
         for (let i = 0; i < 4; i++) {
           if (i) await new Promise((res) => setTimeout(res, 30_000));
           const check = await call(tok, 'POST', `${app_}/edits`, { json: {} });
-          const t = await call(tok, 'GET', `${app_}/edits/${check.id}/tracks/${o.track}`);
+          const t = await readTrack(tok, `${app_}/edits/${check.id}`, o.track);
           await call(tok, 'DELETE', `${app_}/edits/${check.id}`).catch(() => {});
           if ((t.releases || []).some((r) => (r.versionCodes || []).includes(vc))) {
             console.error(`but ${o.track} now lists versionCode ${vc}: the commit went through; don't upload it again`);
