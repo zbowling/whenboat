@@ -637,10 +637,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           jq '{commit: env.GITHUB_SHA, run: env.GITHUB_RUN_ID} + (.prepare.outputs | {tag, version, build, apple, mac, android})' <<< "$RESULTS" > "$RUNNER_TEMP/release-build.json"
-          # A run by hand may come before the release exists (404), or after a
-          # run that already recorded the build. Any other lookup failure fails.
-          if ! rel=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" 2>"$RUNNER_TEMP/err"); then
-            grep -q 'HTTP 404' "$RUNNER_TEMP/err" || { cat "$RUNNER_TEMP/err" >&2; exit 1; }
+          # A run by hand may come before the release exists, or after a run
+          # that already recorded the build. Any other lookup failure fails.
+          # (gh release view finds drafts too; the releases/tags API doesn't.)
+          if ! rel=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets 2>"$RUNNER_TEMP/err"); then
+            grep -q 'release not found' "$RUNNER_TEMP/err" || { cat "$RUNNER_TEMP/err" >&2; exit 1; }
             echo "- $TAG has no release yet; the build is not recorded on it" >> "$GITHUB_STEP_SUMMARY"; exit 0
           fi
           if jq -e '[.assets[].name] | index("release-build.json") != null' <<< "$rel" >/dev/null; then
