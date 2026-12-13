@@ -6,7 +6,7 @@ import WhenBoatUI
 /// and outside commute windows. Shows exactly what will happen before arming.
 struct ReminderSheet: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    private var dismiss = CloseSheet()
     @Environment(\.terminalLabels) private var labels
     let sailingId: String
     @State private var access = 15

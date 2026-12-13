@@ -194,8 +194,8 @@ export function clockView(
   const { headline, detail, next, notes, zoneNote } = answer.text;
   const layout = headlineLayout(headline, lang);
   return {
-    // The board shows a caption only for a trip it picked for a reason it can name (`NEAR YOU`, `YOUR CHOICE`,
-    // `YOUR WAY BACK`); a pair picked from the pickers here, with no location and no memory, has none.
+    // The board shows a caption only for a trip it chose for a reason it can name (`NEAR YOU`,
+    // `YOUR WAY BACK`); a pair picked from the pickers here, like any pick, has none.
     caption: "",
     headline:
       layout.lead && layout.figure

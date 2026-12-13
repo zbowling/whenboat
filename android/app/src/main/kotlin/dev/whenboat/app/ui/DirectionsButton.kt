@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -132,10 +131,11 @@ fun NameWithDirections(
     spot: DirectionsSpot?,
     modifier: Modifier = Modifier,
     textModifier: Modifier = Modifier,
+    arrow: Boolean = false,
     onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     if (spot == null) {
-        Text(name, modifier.then(textModifier), style = style, color = WB.colors.ink, onTextLayout = onTextLayout)
+        StopName(name, modifier.then(textModifier), style, arrow, onTextLayout)
         return
     }
     val density = LocalDensity.current
@@ -143,16 +143,10 @@ fun NameWithDirections(
     val line = with(density) { style.lineHeight.toDp() }
     val widest = remember { WidestLine() }
     Row(modifier) {
-        Text(
-            name,
-            textModifier.weight(1f, fill = false).then(widest.modifier),
-            style = style,
-            color = WB.colors.ink,
-            onTextLayout = {
-                widest.measured(it)
-                onTextLayout(it)
-            },
-        )
+        StopName(name, textModifier.weight(1f, fill = false).then(widest.modifier), style, arrow) {
+            widest.measured(it)
+            onTextLayout(it)
+        }
         DirectionsGlyph(spot, Modifier.padding(start = NAME_GAP, top = ((line - size) / 2).coerceAtLeast(0.dp)).size(size))
     }
 }

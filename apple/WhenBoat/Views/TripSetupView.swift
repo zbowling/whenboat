@@ -204,7 +204,7 @@ struct TripPickerSheet: View {
     enum Stop { case from, to }
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    private var dismiss = CloseSheet()
     let stop: Stop
 
     var body: some View {

@@ -104,7 +104,7 @@ test("a shared link says 'Leave by' with the default time to the terminal", asyn
   // A new visitor: the default 10 minutes and the default 5 early. A link is a pick.
   await expect(headline(page)).toHaveText("Leave in 17 min");
   await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await expect(page.locator("#caption-text")).toHaveText("YOUR CHOICE");
+  await expect(page.locator("#caption-text")).toBeEmpty();
   await expect(page.locator("#assume")).toHaveText("10 min to the terminal + 5 min early · Demo timetable");
 });
 
@@ -201,17 +201,17 @@ test("reduced motion: no fade animation", async ({ page }) => {
   expect(await page.locator("#answer .answer-text").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
 });
 
-test("direction flip: a pick, `YOUR CHOICE`, and one more tap flips back", async ({ page }) => {
+test("direction flip: a pick, no caption, and one more tap flips back", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   await page.locator("#flip").click();
   await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-  await expect(page.locator("#caption-text")).toHaveText("YOUR CHOICE");
+  await expect(page.locator("#caption-text")).toBeEmpty();
   await expect(headline(page)).toHaveText("No more boats today");
   // The migrated morning leg: 12 minutes typed for Alameda Seaplane, and the 5-minute buffer.
   await expect(detail(page)).toHaveText("Next: Wed 7:00 AM ferry · leave by 6:43 AM");
   await expect(next(page)).toHaveText("Last boat today was 7:00");
   await page.locator("#flip").click();
-  await expect(page.locator("#caption-text")).toHaveText("YOUR CHOICE");
+  await expect(page.locator("#caption-text")).toBeEmpty();
   await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
   await expect(headline(page)).toHaveText("Leave in 12 min");
 });

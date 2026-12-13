@@ -705,8 +705,8 @@ terminal changes, a new fix turns the trip on screen round
 (`neverTowardsHere`) or the data changes, never on a timer tick. A pick is renewed once a visit,
 when the visit first shows it. A new timetable version chooses again but is
 never announced. The caption above the route is
-the engine's (`NEAR YOU`, `YOUR WAY BACK`, `YOUR USUAL`, `YOUR CHOICE`,
-`DEMO LOCATION` for a synthetic table), heard as a prefix of the From
+the engine's (`NEAR YOU`, `YOUR WAY BACK`, `YOUR USUAL`,
+`DEMO LOCATION` for a synthetic table; none for a pick), heard as a prefix of the From
 picker's name (`Near you. From`); a change the rider didn't make is said
 once in `#live` with the engine's `tripAnnouncement`, in the same write as
 the answer's own words when the answer moves too (`Now showing … to …. Leave

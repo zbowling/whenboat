@@ -1,8 +1,8 @@
 import XCTest
 
 /// The watch's own trip choice (docs/platforms/apple.md "The watch's own
-/// choice"): the swap button (the top-leading corner) reverses the trip and
-/// shows `YOUR CHOICE`, and swapping back follows the phone again; the route
+/// choice"): the swap button (the top-leading corner) reverses the trip, with
+/// no caption, and swapping back follows the phone again; the route
 /// opens the picker (`Use iPhone's trip`, `Your trips`, `Leaving from`), with
 /// one checkmark at most, a FROM opens `Going to` with only the terminals it
 /// serves (short names), one tap picks and closes, and `Use iPhone's trip`
@@ -54,13 +54,13 @@ final class WatchTripPickerTests: XCTestCase {
         // The toolbar slot reports the button twice (its item and the button): either taps it.
         let swap = app.buttons["watch-swap"].firstMatch
         swap.tap()
-        XCTAssertTrue(waitForRoute(app, "Your choice. From Alameda Seaplane to San Francisco"))
+        XCTAssertTrue(waitForRoute(app, "From Alameda Seaplane to San Francisco"))
         shoot(app, "2-swapped")
-        // Swapped back: the phone's own trip, so no choice and no caption.
+        // Swapped back: the phone's own trip, so no choice.
         swap.tap()
         XCTAssertTrue(waitForRoute(app, "From San Francisco to Alameda Seaplane"))
         swap.tap()
-        XCTAssertTrue(waitForRoute(app, "Your choice. From Alameda Seaplane to San Francisco"))
+        XCTAssertTrue(waitForRoute(app, "From Alameda Seaplane to San Francisco"))
 
         // The picker: the phone's trip first, then the usual trips, then every FROM.
         app.buttons["watch-route"].tap()
@@ -90,10 +90,10 @@ final class WatchTripPickerTests: XCTestCase {
         XCTAssertFalse(app.buttons["watch-to-alameda-seaplane"].exists)
         shoot(app, "5-to-list")
         mainStreet.tap()
-        XCTAssertTrue(waitForRoute(app, "Your choice. From Oakland to Main Street Alameda"))
+        XCTAssertTrue(waitForRoute(app, "From Oakland to Main Street Alameda"))
         shoot(app, "6-chosen")
 
-        // Use iPhone's trip: back to the phone's, without the caption.
+        // Use iPhone's trip: back to the phone's.
         app.buttons["watch-route"].tap()
         XCTAssertTrue(usePhone.waitForExistence(timeout: 5))
         usePhone.tap()

@@ -45,9 +45,12 @@ strict concurrency complete).
     `Leave 5:00` further out, or `Leave now`. Its VoiceOver label is the
     spoken summary, and hovering shows the zone note when the Mac is in
     another zone. The popover is the compact screen at 340 pt (the narrow
-    layout), then `Open WhenBoat` and `Quit`; its controls bring the main
-    window forward (reopening it if it was closed) and open their sheet
-    there, and the gear opens Settings. WhenBoat is menu-bar only by default
+    layout), then `Open WhenBoat` and `Quit`. Everything it opens stays in
+    it: a stop's picker, a reminder, the timetable or the notices show in
+    place of the clock under a `Back` (Escape works too) and close back to
+    it, and the gear opens the Settings window on its own
+    (`MenuBarPopover.openSettingsAlone`). Only `Open WhenBoat` brings the
+    main window forward. WhenBoat is menu-bar only by default
     (`LSUIElement`); Settings → Menu bar has Show in Dock and Show in menu
     bar.
 - `WhenBoatWidgets` is one widget extension for **iPhone, iPad and the Mac**
@@ -1109,7 +1112,7 @@ a simulator.
   rule that turns with the clock (the way back and noon apply at the next
   show; `theTripNeverTurnsWithTheClockWhileItShows`). Widgets and the
   decision keep their own timeline. The caption over the route (`NEAR YOU`,
-  `YOUR CHOICE`, `YOUR WAY BACK`, `DEMO LOCATION`) is the engine's
+  `YOUR WAY BACK`, `DEMO LOCATION`, none for a pick) is the engine's
   (`TripChoice.caption`). When location changes the trip within a visit,
   one polite VoiceOver announcement (`TripChooser.announcement`), at most
   once per visit; a rider's own pick, a new visit and a clock rule post
@@ -1455,7 +1458,7 @@ picker on the watch.
   `WatchTrip.phoneTrip`). A swap or a pick that lands on the trip the
   phone gives now clears the choice instead of storing it: swapping there
   and back, or picking the phone's trip under `Your trips`, follows the
-  phone again (no `YOUR CHOICE`, and the phone's later legs take over), so
+  phone again (the phone's later legs take over), so
   one stray swap can't pin a trip to the wrist and the complications.
 - **Where it lives.** `WatchChoice` (from, to, when) in
   `watch-choice.json` beside the decision in the watch's App Group
@@ -1465,7 +1468,7 @@ picker on the watch.
 - **What it shows.** `WatchTrip.state`: `TripSurface.state` on a one-leg
   decision for the choice (`WatchTrip.decision`; the usual time is the
   phone decision's for that FROM, else typed, and never shorter than the
-  typed time), with the engine's `YOUR CHOICE` caption over the route, as
+  typed time), with no caption over the route (never the phone's), as
   the iPhone shows a pick. It holds: no later leg of the phone's decision
   takes over. A choice whose pair is no longer served is ignored.
 - **When the phone wins** (`WatchTrip.afterPhone`). The phone re-sends the
@@ -1497,7 +1500,7 @@ picker on the watch.
   must leave room for the answer); `apple/scripts/watch-picker-screenshots.sh`
   runs it on new 46 mm and 42 mm simulators and deletes them.
 - **Decisions:** the choice is
-  local to the watch and never sent; it shows `YOUR CHOICE`; it lasts until
+  local to the watch and never sent; it shows no caption; it lasts until
   the phone sends a new trip, which then wins; `Use iPhone's trip` clears
   it; complications follow it.
 - **Owner questions (open).**
@@ -1526,8 +1529,7 @@ picker on the watch.
     the whole picker. Keep it, use another word (`Trips`), or none?
   - W7. **Decided: yes.** The choice ends when the
     phone's own timeline comes round to it (a morning swap to the way home
-    ends at the phone's evening leg, which is that trip): `YOUR CHOICE`
-    goes, the app clears the stored choice (`WatchTrip.ended`), and the
+    ends at the phone's evening leg, which is that trip): the app clears the stored choice (`WatchTrip.ended`), and the
     complications' later entries follow the phone's legs from that leg on
     (`WatchTrip.caughtUp`). Test: `theChoiceEndsWhenThePhonesOwnTripComesRoundToIt`.
 

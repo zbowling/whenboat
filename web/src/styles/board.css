@@ -328,13 +328,16 @@
   white-space: nowrap;
 }
 
+/* The chevron says the stop is a control (components.md "Route"): `blue`,
+   like the flip button, and heavier than the text it follows. */
 .stop .name .chev {
   display: inline-block;
-  width: 0.55em;
-  height: 0.55em;
+  width: 0.65em;
+  height: 0.65em;
   margin-inline-start: 0.3em;
-  vertical-align: 0.08em;
-  color: var(--ink2);
+  vertical-align: 0.04em;
+  color: var(--blue);
+  stroke-width: 2.2;
 }
 
 .stop .name.placeholder {
@@ -358,6 +361,46 @@
   outline: 2px solid var(--blue);
   outline-offset: 1px;
   border-radius: 4px;
+}
+
+/* Hover and press: a `panel` wash behind the stop, a little wider than its
+   text, and never a resting surface (the answer panel is the one surface). */
+.stop:has(select) {
+  isolation: isolate;
+}
+
+.stop:has(select)::before {
+  content: "";
+  position: absolute;
+  inset: -4px -8px;
+  z-index: -1;
+  border-radius: 10px;
+  background: var(--panel);
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+@media (hover: hover) {
+  .stop:has(select:hover)::before {
+    opacity: 1;
+  }
+}
+
+.stop:has(select:active)::before {
+  opacity: 1;
+  background: color-mix(in srgb, var(--blue) 14%, var(--panel));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stop:has(select)::before {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .stop .name .chev {
+    color: LinkText;
+  }
 }
 
 .swap {

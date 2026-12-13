@@ -191,7 +191,7 @@ test("a shared link: no card, one quiet action, and the link is a pick", async (
   await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
   await expect(ask(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Use my location" })).toBeVisible();
-  await expect(caption(page)).toHaveText("YOUR CHOICE");
+  await expect(caption(page)).toBeEmpty();
   expect(await geoCalls(page)).toEqual([]);
 });
 
@@ -239,7 +239,7 @@ test("a manual pick always wins, and Closest to me goes back to automatic", asyn
   await expect(page.locator("#from option").nth(1)).toHaveText(/^Closest to me \(/);
   await expect(page.locator("#from optgroup").first()).toHaveAttribute("label", "Near you");
   await page.locator("#flip").click();
-  await expect(caption(page)).toHaveText("YOUR CHOICE");
+  await expect(caption(page)).toBeEmpty();
   await expect(page.locator("#to")).toHaveValue("sf-ferry-building");
   const pick = (await stored(page, "wb:pick")) as { from: string; to: string; at: string[] };
   expect(pick.to).toBe("sf-ferry-building");
@@ -574,7 +574,7 @@ test("the hint goes for good after the rider's first pick", async ({ page }) => 
   await openBoard(page);
   await expect(page.locator("#trip-hint")).toBeVisible();
   await page.locator("#flip").click();
-  await expect(caption(page)).toHaveText("YOUR CHOICE");
+  await expect(caption(page)).toBeEmpty();
   await expect(page.locator("#trip-hint")).toBeHidden();
   expect(await stored(page, "wb:hint")).toEqual({ visits: 1, done: true });
   await page.reload();

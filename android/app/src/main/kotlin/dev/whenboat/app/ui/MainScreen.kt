@@ -383,18 +383,20 @@ private fun Route(
                     Modifier.onGloballyPositioned(marks.from.placed),
                     onTextLayout = marks.from.firstLine,
                 )
+                // Each name ends in the drop-down arrow: the route opens the trip picker.
                 NameWithDirections(
                     state.fromName,
                     WB.type.stopName,
                     spot.takeIf { directions != null && line == null },
                     Modifier.padding(top = 2.dp),
+                    arrow = true,
                 )
                 Label(stringResource(R.string.to), Modifier.padding(top = 4.dp))
-                Text(
+                StopName(
                     state.toName,
                     Modifier.padding(top = 2.dp).onGloballyPositioned(marks.to.placed),
-                    style = WB.type.stopName,
-                    color = WB.colors.ink,
+                    WB.type.stopName,
+                    arrow = true,
                     onTextLayout = marks.to.lastLine,
                 )
                 if (state.hint) {

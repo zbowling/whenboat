@@ -4,7 +4,7 @@ import Testing
 @testable import WhenBoatKit
 
 // The watch's own trip choice (docs/platforms/apple.md "The watch's own
-// choice"): applied on the wrist with `YOUR CHOICE`, the swap, kept or
+// choice"): applied on the wrist with no caption, the swap, kept or
 // cleared by what the phone sends next, `Use iPhone's trip`, the picker's
 // lists (only served destinations), and the complications reading the same
 // state. Watch-only decisions, no shared fixture: the choice never leaves the watch.
@@ -43,13 +43,13 @@ struct WatchTripTests {
             s.route == phoneState.route && Self.same(s.answer, phoneState.answer) && s.plan.accessMinutes == phoneState.plan.accessMinutes)
     }
 
-    @Test func aChoiceOnTheWatchIsShownAsYourChoice() throws {
+    @Test func aChoiceOnTheWatchHasNoCaption() throws {
         let (settings, store, phone) = try Self.scene()
         let now = TripWiring.morning
         let choice = WatchChoice(from: Self.oakland, to: Self.mainStreet, setAt: now)
         let s = try #require(WatchTrip.state(settings: settings, store: store, phone: phone, choice: choice, now: now))
         #expect(s.route.from == Self.oakland && s.route.to == Self.mainStreet)
-        #expect(s.caption == "YOUR CHOICE" && s.spokenCaption == "Your choice")
+        #expect(s.caption == nil && s.spokenCaption == nil)
         // It holds: no later leg takes over (the phone's evening leg doesn't).
         #expect(s.tripNextChange == nil)
         let evening = now.addingTimeInterval(10 * 3600)
@@ -81,7 +81,7 @@ struct WatchTripTests {
         let swapped = try #require(WatchTrip.swapped(pair, catalog: store.terminals, now: now))
         #expect(swapped.pair == pair.reversed && swapped.setAt == now)
         let s = try #require(WatchTrip.state(settings: settings, store: store, phone: phone, choice: swapped, now: now))
-        #expect(s.route.from == pair.to && s.route.to == pair.from && s.caption == "YOUR CHOICE")
+        #expect(s.route.from == pair.to && s.route.to == pair.from && s.caption == nil)
         // Swapping again is the reverse once more: the swap itself doesn't know the phone's trip.
         let back = try #require(WatchTrip.swapped(swapped.pair, catalog: store.terminals, now: now))
         #expect(back.pair == pair)
@@ -113,12 +113,12 @@ struct WatchTripTests {
         let morning = try #require(phone.leg(at: now))
         let evening = try #require(phone.timeline.first { $0.at > now && $0.pair != morning.pair })
         let choice = try #require(WatchTrip.choosing(evening.pair, phoneTrip: morning.pair, now: now))
-        // Before the evening leg: the watch's own choice, with its caption.
+        // Before the evening leg: the watch's own choice.
         let before = evening.at.addingTimeInterval(-60)
         #expect(!WatchTrip.ended(choice, phone: phone, now: before))
         let held = try #require(WatchTrip.state(settings: settings, store: store, phone: phone, choice: choice, now: before))
-        #expect(held.route.from == evening.from && held.caption == "YOUR CHOICE")
-        // From the evening leg: the phone has caught up, so no caption, and the app clears it.
+        #expect(held.route.from == evening.from && held.caption == nil)
+        // From the evening leg: the phone has caught up, and the app clears it.
         let after = evening.at.addingTimeInterval(60)
         #expect(WatchTrip.ended(choice, phone: phone, now: after))
         let caught = try #require(WatchTrip.state(settings: settings, store: store, phone: phone, choice: choice, now: after))

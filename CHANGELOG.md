@@ -43,6 +43,13 @@ shipped alongside.
 
 ### Changed
 
+- The route's From and To look like what they are: buttons that change
+  the terminal. Each name ends in a blue chevron (a drop-down arrow on
+  Android), and the stop lights up while pressed or under the pointer.
+  A trip you picked no longer says `YOUR CHOICE` over the route.
+- Mac menu bar: a terminal picker, a reminder, the timetable and notices
+  open inside the menu-bar window, with `Back` to return, and Settings
+  opens on its own. The main window no longer comes forward for them.
 - whenboat.com: App Store and Google Play badges in the page's language for
   WhenBoat and Woodstock, Google Play linked, Mac named among WhenBoat's
   platforms, and Woodstock on the first screen. The page also shows the web

@@ -220,7 +220,7 @@ One list, in the app's design:
   under the route: `Not your trip? Tap to change.` (UI label, `ink2`). It
   goes after the rider's first pick or the third visit, whichever comes
   first, and never returns (recommended; owner question 3).
-- A pick wins at once, shows `YOUR CHOICE`, and is remembered
+- A pick wins at once, shows no caption, and is remembered
   ([A manual pick](#a-manual-pick)).
 
 #### Near you: the picker's closest terminals
@@ -1023,7 +1023,7 @@ live   ⇔ now < lastShownAt + 2 h                         (KEEP_HOURS; a visit 
   fills it in with the first confirmed terminal.
 - `pick` is stored with the trip memory, so widgets and a relaunch honour
   it until it stops being live.
-- Caption: `YOUR CHOICE`.
+- Caption: none.
 
 `pickTrip(input, { from, to } | null) → { pick | null, look | null }` is
 pure and pinned: it returns the pick to store with its `at`, and the look
@@ -1046,7 +1046,7 @@ that is null.
 | Far from every terminal, inside the table | usually a terminal (a long drive) | That terminal with the drive estimate. |
 | Outside the table, or more than 20 km from all | `outOfArea`, `far` | Rule 4, with the usual time. No message on the main screen. |
 | A jumped fix across the water | a close terminal, once | Nothing: `nearHold` waits for a second agreeing fix. |
-| Standing at a terminal while a pick shows another | `at` ≠ FROM | The pick stays (`YOUR CHOICE`); reach classes are suppressed ([Other terminals](#other-terminals)). |
+| Standing at a terminal while a pick shows another | `at` ≠ FROM | The pick stays (no caption); reach classes are suppressed ([Other terminals](#other-terminals)). |
 
 ### Trip memory
 
@@ -1168,7 +1168,7 @@ Above the route, joined with `FROM` by the existing layout
 | `near`, confirmed this visit | `NEAR YOU` | `Near you` |
 | `near`, carried from an earlier visit (not yet confirmed) | none (`FROM` alone) | none |
 | `near`, from an injected fix or a synthetic table | `DEMO LOCATION` | `Demo location` |
-| `pick` | `YOUR CHOICE` | `Your choice` |
+| `pick` | none (`FROM` alone: the rider chose it, and FROM and TO are the controls that change it) | none |
 | `trip` | `ON YOUR WAY` | `On your way` |
 | `return` (no location) | `YOUR WAY BACK` | `Your way back` |
 | `recent`, `usual`, `timeOfDay` | none | none |
@@ -2872,9 +2872,9 @@ S is B0 (last departure Mon 20:10). Memory times are already rounded.
 | `located-demo` | located S, demo location | `DEMO LOCATION` |
 | `ambiguous-habit` | located null, candidates [S, M]; memory near M: M → F twice | M → F · near · `NEAR YOU` |
 | `ambiguous-no-history` | candidates [S, M], memory empty | S → F · near |
-| `pick-beats-located` | Mon 17:00, located F; pick F → M set 16:58, at [F] | F → M · pick · `YOUR CHOICE` |
+| `pick-beats-located` | Mon 17:00, located F; pick F → M set 16:58, at [F] | F → M · pick · no caption |
 | `pick-ends-at-another-terminal` | pick M → F set 07:40 at [S] (and its entry); 08:30 located F confirmed | F → M · near (the return of the picked trip) |
-| `pick-before-first-fix-stays` | pick M → F set 07:40:05 at [] (no fix yet); 07:40:20 located S confirmed | M → F · pick · `YOUR CHOICE`; the pick's `at` is now [S] |
+| `pick-before-first-fix-stays` | pick M → F set 07:40:05 at [] (no fix yet); 07:40:20 located S confirmed | M → F · pick · no caption; the pick's `at` is now [S] |
 | `pick-before-fix-then-elsewhere` | the same, then 08:30 located F confirmed | F → M · near (it ended at a different terminal from S) |
 | `pick-while-ambiguous-stays` | pick M → F set 07:40 at [S, M] (candidates); 07:41 located S confirmed | M → F · pick; `at` is now [S] |
 | `pick-ambiguous-other-candidate` | the same pick at [S, M]; 07:50 located M confirmed | M → F · pick; `at` is now [M] |
@@ -2910,7 +2910,7 @@ S is B0 (last departure Mon 20:10). Memory times are already rounded.
 | `woodstock-located` | catalog of the two docks; located jls confirmed | jls → bohol · near · `NEAR YOU` |
 | `woodstock-return` | today bohol → jls 13:00; 15:00, located null | jls → bohol · return |
 | `woodstock-tap` | pick bohol → jls set 17:00 at [jls]; located jls confirmed | bohol → jls · pick |
-| `woodstock-tap-before-second-fix` | 17:00:00 show, the first jls fix waits in `nearHold` (terminal null, no candidates); pick bohol → jls set 17:00:08 at []; 17:00:20 located jls confirmed | bohol → jls · pick · `YOUR CHOICE`; `at` is now [jls] |
+| `woodstock-tap-before-second-fix` | 17:00:00 show, the first jls fix waits in `nearHold` (terminal null, no candidates); pick bohol → jls set 17:00:08 at []; 17:00:20 located jls confirmed | bohol → jls · pick · no caption; `at` is now [jls] |
 | `woodstock-tap-then-other-dock` | the same; 17:30 located bohol confirmed | bohol → jls · pick (bohol is the pick's own FROM) |
 | `woodstock-first-launch` | nothing | bohol → jls · timeOfDay (the seed) |
 | `turn-seed-towards-here` | Mon 17:30, nothing located, seed F → S; fix 65 m indoors at the West End library in Alameda, F 10.6 km, S 2.3 km | S → F · near · none (rule 5) |
@@ -3694,7 +3694,7 @@ and 16.
    ferry`, with no buffer at the gate (recommended)?
 8. **Words.** `Leave by` and `Leave here by` only, with `home` and `work`
    retired (recommended, since there's no home setting to hang them on).
-   Captions `NEAR YOU`, `YOUR CHOICE`, `YOUR WAY BACK`, `ON YOUR WAY`. The
+   Captions `NEAR YOU`, `YOUR WAY BACK`, `ON YOUR WAY` (a pick has none). The
    footnote as one number (`17 min walk from here at your pace`, `at least
    14 min walk from here`, `Your usual 21 min walk`).
 9. **Location off.** `Time to the terminal` as one row with a short list

@@ -21,7 +21,7 @@ import WhenBoatUI
 /// move is a jump. docs/platforms/apple.md "The timetable's own scroll area".
 struct TimetableView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    private var dismiss = CloseSheet()
     @Environment(\.terminalLabels) private var labels
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize

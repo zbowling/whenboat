@@ -256,7 +256,7 @@ test("tapping the notification shows that sailing without persisting the route",
   await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
   expect(await page.evaluate(() => localStorage.getItem("wb:route"))).toBe(savedRoute);
   // Opening an alert's sailing is a pick: it wins until it lapses, and the stored last trip is untouched.
-  await expect(page.locator("#caption-text")).toHaveText("YOUR CHOICE");
+  await expect(page.locator("#caption-text")).toBeEmpty();
 });
 
 test("beside the answer, tapping the notification puts its day at the top of the list, and the list stays there", async ({

@@ -8,7 +8,7 @@ import WhenBoatUI
 /// its `+N more`.
 struct NoticesView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    private var dismiss = CloseSheet()
     @Environment(\.terminalLabels) private var labels
 
     var body: some View {

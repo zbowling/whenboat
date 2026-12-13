@@ -113,7 +113,7 @@ is cancelled. It runs on local updates only; there's no push server.
   header is `Choose terminals`. A swap or pick that lands on the phone's
   own trip is no choice: the watch follows the phone again.
   - **Rules:** the choice is local to the watch (a file in its
-    App Group, never sent anywhere) and shows `YOUR CHOICE` over the route,
+    App Group, never sent anywhere) and shows no caption over the route,
     as a pick does on the iPhone. It lasts until the phone sends a new trip
     (a new automatic choice or a change on the phone), which then wins, or
     until the phone's own timeline comes round to the chosen trip (a
@@ -147,7 +147,9 @@ is cancelled. It runs on local updates only; there's no push server.
   sentence; the details are in the popover. The VoiceOver label is the
   spoken summary.
 - **Popover:** the main screen at 340 pt wide, then `Open WhenBoat` and
-  `Quit`.
+  `Quit`. What it opens stays in it: a picker or sheet shows in place of
+  the clock under `Back`, and the gear opens the Settings window alone.
+  Only `Open WhenBoat` brings the main window forward.
 - **Default:** menu-bar only, with a Show in Dock setting.
 
 ## Android extras

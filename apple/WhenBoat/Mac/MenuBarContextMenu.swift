@@ -81,10 +81,7 @@ final class MenuBarContextMenu: NSObject {
     }
 
     @objc private func openMainAction() { showMain() }
-    @objc private func openSettingsAction() {
-        openSettings()
-        NSApp.activate()
-    }
+    @objc private func openSettingsAction() { openSettings() }
     @objc private func quitAction() { NSApp.terminate(nil) }
 }
 #endif
