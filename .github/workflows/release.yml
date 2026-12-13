@@ -29,10 +29,11 @@ name: release
 
 on:
   release:
-    # `published` also fires for both, so it isn't used: a release published
-    # outright fires `released`, a pre-release `prereleased`, and a
-    # pre-release later marked as a release `released`.
-    types: [prereleased, released]
+    # `published` fires when any release or pre-release is published, drafts
+    # included; `released` when a pre-release becomes a release. A release
+    # published outright fires both: the second run waits for the first
+    # (concurrency) and then finds nothing left to do (the markers below).
+    types: [published, released]
   workflow_dispatch:
     inputs:
       stage:
@@ -115,7 +116,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          ACTION: ${{ github.event.action }}
           TAG: ${{ steps.t.outputs.tag }}
           STAGE: ${{ inputs.stage }}
           ONLY: ${{ inputs.only }}
@@ -125,14 +125,29 @@ jobs:
             dry=$DRY; only=$ONLY
             case $STAGE in build) b=true; p=false ;; promote) b=false; p=true ;; both) b=true; p=true ;; esac
           else
+            # The release's state now, not the event's: a second run for the
+            # same release (both events fire) sees what the first one did.
+            # release-build.json marks a finished build stage,
+            # release-promoted.json a finished promote stage.
             dry=false; only=all
-            gh release view "$TAG" --json isDraft --jq .isDraft | grep -qx false || { echo "::error::$TAG is a draft"; exit 1; }
-            if [ "$ACTION" = prereleased ]; then b=true; p=false
-            else
-              # A release that was a pre-release already has its build: promote it.
-              built=$(gh release view "$TAG" --json assets --jq '[.assets[].name] | index("release-build.json") != null')
-              if [ "$built" = true ]; then b=false; else b=true; fi
-              p=true
+            rel=$(gh release view "$TAG" --json isDraft,isPrerelease,assets)
+            [ "$(jq -r .isDraft <<< "$rel")" = false ] || { echo "::error::$TAG is a draft"; exit 1; }
+            has() { jq -e --arg n "$1" '[.assets[].name] | index($n) != null' <<< "$rel" >/dev/null; }
+            if has release-build.json; then b=false; else b=true; fi
+            if [ "$(jq -r .isPrerelease <<< "$rel")" = true ] || has release-promoted.json; then p=false; else p=true; fi
+            # A build stage that ran for this tag and didn't finish already
+            # uploaded some builds, and the stores refuse a number twice: finish
+            # that run instead (Re-run failed jobs).
+            if [ "$b" = true ]; then
+              for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?event=release&branch=$TAG&per_page=50" \
+                --jq ".workflow_runs[] | select(.id < $GITHUB_RUN_ID) | .id"); do
+                started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
+                  --jq '[.jobs[] | select((.name | test("^(apple-store|mac-direct|android)")) and .conclusion != "skipped")] | length')
+                if [ "$started" -gt 0 ]; then
+                  echo "::error::Run $run already started building $TAG and didn't finish. Re-run its failed jobs; this run doesn't build the same number again"
+                  exit 1
+                fi
+              done
             fi
           fi
           for x in apple mac android; do
@@ -294,7 +309,7 @@ jobs:
     needs: [prepare, apple-store]
     if: needs.prepare.outputs.dry_run != 'true' && needs.apple-store.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 190
     environment: release
     env:
       BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
@@ -315,20 +330,29 @@ jobs:
           umask 077
           export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8" RELEASE_ENV=/dev/null
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
-          notes=$(gh release view "$TAG" --json body --jq .body)
+          notes=$(gh release view "$TAG" --json body --jq '.body // ""')
           asc() { node "$SCRIPTS/asc.mjs" "$@"; }
+          fail=0
           for target in com.whenboat.app:IOS com.whenboat.app:MAC_OS com.whenboat.woodstock:IOS; do
             bundle=${target%%:*}; platform=${target##*:}
             build=$(asc wait-build "$bundle" "$BUILD_NUMBER" "$platform" 60)
             [ -z "$notes" ] || asc what-to-test "$build" "$notes" || echo "::warning::$bundle $platform: What to Test not set"
             group=$(asc groups "$bundle" | awk -F'\t' -v g="$GROUP" '$2 == g && $3 == "external" { print $1; exit }')
-            if [ -z "$group" ]; then echo "::warning::$bundle has no external group named $GROUP"; continue; fi
+            if [ -z "$group" ]; then echo "::error::$bundle has no external TestFlight group named $GROUP (variable TESTFLIGHT_GROUP)"; fail=1; continue; fi
             asc add-to-group "$group" "$build"
-            # Apple reviews one build per version at a time; a build already
-            # in review makes this fail without harm.
-            asc submit-beta "$build" || echo "::warning::$bundle $platform build $BUILD_NUMBER: Beta App Review not submitted (one may be waiting already)"
-            echo "- $bundle $platform build $BUILD_NUMBER: TestFlight $GROUP" >> "$GITHUB_STEP_SUMMARY"
+            # Apple reviews one build per version at a time. A build of this
+            # version already waiting is the one refusal that isn't a failure:
+            # it shows on the summary to replace by hand (testflight.md).
+            if out=$(asc submit-beta "$build" 2>&1); then
+              echo "- $bundle $platform build $BUILD_NUMBER: TestFlight $GROUP, Beta App Review" >> "$GITHUB_STEP_SUMMARY"
+            elif grep -qiE 'another build|already (been )?submitted|in review' <<< "$out"; then
+              echo "::warning::$bundle $platform build $BUILD_NUMBER: another build of this version is in Beta App Review"
+              echo "- $bundle $platform build $BUILD_NUMBER: TestFlight $GROUP; Beta App Review waits on an earlier build" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "$out"; echo "::error::$bundle $platform: Beta App Review not submitted"; fail=1
+            fi
           done
+          exit $fail
       - name: Remove signing material
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
@@ -550,7 +574,7 @@ jobs:
         run: |
           export RELEASE_ENV=/dev/null PLAY_SERVICE_ACCOUNT_JSON="$RUNNER_TEMP/play.json"
           notes=()
-          if gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/notes.txt" && [ -s "$RUNNER_TEMP/notes.txt" ] && grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then
+          if gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt" && [ -s "$RUNNER_TEMP/notes.txt" ] && grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then
             notes=(--notes-file "$RUNNER_TEMP/notes.txt")
           fi
           validate=(); [ "$DRY_RUN" = true ] && validate=(--validate)
@@ -603,6 +627,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: release-production
     env:
+      TAG: ${{ needs.prepare.outputs.tag }}
       BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
       VERSION: ${{ needs.prepare.outputs.version }}
       ASC_DRY_RUN: ${{ needs.prepare.outputs.dry_run == 'true' && '1' || '0' }}
@@ -615,6 +640,7 @@ jobs:
       # it after approval stays a button in App Store Connect (manual release).
       - name: Submit for App Review
         env:
+          GH_TOKEN: ${{ github.token }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
@@ -622,10 +648,12 @@ jobs:
           umask 077
           export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8" RELEASE_ENV=/dev/null
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
+          gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt"
+          notes=(); if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then notes=("$RUNNER_TEMP/notes.txt"); fi
           fail=0
           for target in com.whenboat.app:IOS com.whenboat.app:MAC_OS com.whenboat.woodstock:IOS; do
             bundle=${target%%:*}; platform=${target##*:}
-            if node "$SCRIPTS/asc.mjs" submit-review "$bundle" "$platform" "$VERSION" "$BUILD_NUMBER"; then
+            if node "$SCRIPTS/asc.mjs" submit-review "$bundle" "$platform" "$VERSION" "$BUILD_NUMBER" ${notes[@]+"${notes[@]}"}; then
               echo "- $bundle $platform $VERSION ($BUILD_NUMBER): App Review" >> "$GITHUB_STEP_SUMMARY"
             else
               echo "::error::$bundle $platform: not submitted"; fail=1
@@ -700,7 +728,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           dmg=$(ls "$RUNNER_TEMP"/mac/WhenBoat-*-"$BUILD_NUMBER".dmg)
-          gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/notes.txt"
+          gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt"
           if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then export MAC_NOTES="$RUNNER_TEMP/notes.txt"; fi
           dry=(); [ "$DRY_RUN" = true ] && dry=(--dry)
           if [ "$DRY_RUN" != true ] && { [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; }; then
@@ -708,3 +736,30 @@ jobs:
           fi
           "$SCRIPTS/mac-publish.sh" ${dry[@]+"${dry[@]}"} "$dmg" "$RUNNER_TEMP/mac"
           echo "- Mac $(basename "$dmg"): appcast${dry:+ (dry run, not uploaded)}" >> "$GITHUB_STEP_SUMMARY"
+
+  # Marks the release as promoted, so a second run for the same release
+  # (published and released both fire) does nothing.
+  promoted:
+    needs: [prepare, app-review, play-production, mac-publish]
+    if: ${{ !cancelled() && needs.prepare.outputs.do_promote == 'true' && needs.prepare.outputs.dry_run != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+      RESULTS: ${{ toJSON(needs) }}
+    steps:
+      - name: Every chosen promotion succeeded
+        run: |
+          for k in app-review:apple play-production:android mac-publish:mac; do
+            job=${k%%:*}; product=${k##*:}
+            want=$(jq -r --arg p "$product" '.prepare.outputs[$p]' <<< "$RESULTS")
+            got=$(jq -r --arg j "$job" '.[$j].result' <<< "$RESULTS")
+            if [ "$want" = true ] && [ "$got" != success ]; then echo "::error::$job: $got"; exit 1; fi
+          done
+      - name: Record the promotion on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq '{commit: env.GITHUB_SHA, run: env.GITHUB_RUN_ID} + (.prepare.outputs | {tag, version, build, apple, mac, android})' <<< "$RESULTS" > "$RUNNER_TEMP/release-promoted.json"
+          gh release upload "$TAG" "$RUNNER_TEMP/release-promoted.json" --repo "$GITHUB_REPOSITORY"

@@ -15,13 +15,22 @@ check.
 
 | Product | Pre-release | Release |
 |---|---|---|
-| WhenBoat iOS (watch app inside), WhenBoat macOS, Woodstock iOS | App Store Connect. TestFlight's **Team** group gets it when it processes; the workflow adds it to **Public beta** with the release notes as "What to Test" and submits it for Beta App Review | The same build goes into the App Store version and to App Review (`asc.mjs submit-review`). Releasing it after approval stays a button in App Store Connect |
+| WhenBoat iOS (watch app inside), WhenBoat macOS, Woodstock iOS | App Store Connect. TestFlight's **Team** group gets it when it processes; the workflow adds it to **Public beta** with the release notes as "What to Test" and submits it for Beta App Review | The same build goes into the App Store version, with the release notes as What's New where a localization has none, and to App Review (`asc.mjs submit-review`). The version is set to manual release, so releasing it after approval stays a button in App Store Connect |
 | WhenBoat and Woodstock for Android | Signed `.aab` to Play's `alpha` track, with the release notes | The same versionCode promoted from `alpha` to `production` (`play-upload.mjs --promote`) |
 | WhenBoat for Mac, direct download | Notarized DMG and its `.json` attached to the release. Not in the appcast | The DMG goes to `downloads.whenboat.com/mac/`, `WhenBoat.dmg` and the appcast (`mac-publish.sh`), so installed copies update ([mac-direct.md](mac-direct.md)) |
 
-When the build stage finishes for every product, the workflow attaches
-`release-build.json` (commit, version, build) to the release. That file is
-how a later "mark as release" knows to promote instead of building again.
+The workflow listens for `published` (any release or pre-release,
+drafts included) and `released` (a pre-release marked as a release). A
+release published outright fires both; runs for one tag wait for each
+other, and each reads the release as it stands, so the second finds
+nothing left to do. Two files attached to the release record progress:
+`release-build.json` once the build stage finished for every product, and
+`release-promoted.json` once the promote stage did. A release with the
+first is promoted without building again; one with both is left alone.
+
+If a build stage stops partway (one upload failed, say), use **Re-run
+failed jobs** on that run. A new run for the same tag refuses to build
+again, because the stores have already seen that build number.
 
 Deleting a release undoes nothing in the stores. A bad build is replaced
 by the next build number.
@@ -70,7 +79,8 @@ Releases act only for builds at or above the repository variable
 `CI_RELEASE_FROM_BUILD` (Settings → Secrets and variables → Actions →
 Variables). Unset, every release event stops at `prepare`. This keeps
 releases made by the hand-run scripts (`mac-direct.sh --publish` creates
-one) from starting the workflow.
+one) from starting the workflow, and `mac-direct.sh --publish` refuses a
+build at or above it.
 
 ## The jobs
 
@@ -84,6 +94,7 @@ one) from starting the workflow.
 | `android` | Linux | `release` | Signed bundles; `play-upload.mjs` to `alpha` |
 | `record` | Linux | — | Attaches `release-build.json` once every chosen build succeeded |
 | `app-review`, `play-production`, `mac-publish` | Linux | `release-production` | The promote stage. They wait on the environment together, so one approval starts all three |
+| `promoted` | Linux | — | Attaches `release-promoted.json` once every chosen promotion succeeded |
 
 A failed job can be re-run from the run page (**Re-run failed jobs**);
 `record` and the promote jobs follow it.
@@ -111,7 +122,7 @@ Run it once as a dry run on a new tag before the first real release.
 | `TESTFLIGHT_GROUP` | `Public beta` | The external TestFlight group |
 | `PLAY_TESTING_TRACK` | `alpha` | The testers' Play track, and the one promoted from |
 | `PLAY_TESTING_STATUS` | `completed` | `draft` until an app's first testing release has been reviewed: Play takes only drafts until then |
-| `PLAY_ROLLOUT` | unset (everyone) | A fraction such as `0.2` makes production a staged rollout |
+| `PLAY_ROLLOUT` | unset (everyone) | A fraction such as `0.2` makes production a staged rollout; the current production release stays for everyone else |
 
 ## Signing
 
