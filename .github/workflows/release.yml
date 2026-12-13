@@ -489,17 +489,17 @@ jobs:
         run: |
           name=$(basename "$DMG")
           have=$(gh release view "$TAG" --json assets --jq '.assets[].name')
-          # Both there: an earlier attempt attached them together. Keep that pair.
+          # An attached pair that matches (an earlier attempt finished) stays;
+          # anything else is replaced by this run's pair, which matches.
           if grep -qxF "$name" <<< "$have" && grep -qxF "$name.json" <<< "$have"; then
-            echo "::notice::$TAG already has $name and $name.json; keeping them"; exit 0
-          fi
-          if grep -qxF "$name" <<< "$have"; then
-            gh release download "$TAG" --pattern "$name" --dir "$RUNNER_TEMP/attached"
-            if cmp -s "$DMG" "$RUNNER_TEMP/attached/$name"; then
-              gh release upload "$TAG" "$DMG.json" --clobber
-              exit 0
+            gh release download "$TAG" --pattern "$name" --pattern "$name.json" --dir "$RUNNER_TEMP/attached" --clobber
+            a="$RUNNER_TEMP/attached/$name"
+            if [ "$(jq -r .sha256 "$a.json")" = "$(shasum -a 256 "$a" | cut -d' ' -f1)" ] && [ "$(jq -r .length "$a.json")" = "$(wc -c < "$a" | tr -d ' ')" ]; then
+              echo "::notice::$TAG already has a matching $name and $name.json; keeping them"; exit 0
             fi
-            echo "::warning::Replacing $name from an earlier attempt, which has no $name.json"
+          fi
+          if grep -qxF "$name" <<< "$have" || grep -qxF "$name.json" <<< "$have"; then
+            echo "::warning::Replacing $name and $name.json from an earlier attempt"
           fi
           gh release upload "$TAG" "$DMG" "$DMG.json" --clobber
 
