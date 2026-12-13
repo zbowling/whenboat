@@ -5,6 +5,7 @@ import Mark from "../components/Mark.astro";
 import { LEGAL_PAGES, type LegalPage, legalUrl } from "../lib/config";
 import domains from "../data/domains.json";
 import { enText, type UiKey } from "../lib/client/ui-strings";
+import links from "../data/store-links.json";
 
 interface Props {
   title: string;
@@ -36,6 +37,11 @@ const nav = [
   { path: "/support", href: legalUrl("/support"), key: "site.support" },
   { path: "/apps", href: "/apps", key: "site.apps" },
 ] as const;
+// Safari on iPhone and iPad offers the App Store app (the Smart App Banner):
+// its id is the end of the store link. Nothing is loaded for it.
+const appId = links.appStore.url?.match(/\/id(\d+)/)?.[1];
+// The link preview card (brand/sync-assets.mjs), from this site's own origin.
+const card = new URL("/og-card.png", Astro.site);
 ---
 
 <!doctype html>
@@ -50,6 +56,20 @@ const nav = [
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08172A" />
     <meta name="referrer" content="no-referrer" />
     <link rel="canonical" href={canonical} />
+    <meta name="author" content="Zac Bowling" />
+    <link rel="author" href="https://zacbowling.com" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="WhenBoat" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={card} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="WhenBoat" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {appId && <meta name="apple-itunes-app" content={`app-id=${appId}`} />}
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />

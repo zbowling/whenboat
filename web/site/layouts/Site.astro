@@ -11,6 +11,7 @@ import { STRINGS } from "../i18n";
 import { LANGS, LOCALES, pathIn, type Lang } from "../i18n/locales";
 import { TOKEN_SLOT } from "../worker/beta";
 import { SMART_BANNER } from "../lib/stores";
+import { AUTHOR, homeStructuredData, jsonLd } from "../lib/seo";
 
 interface Props {
   title: string;
@@ -28,9 +29,11 @@ interface Props {
    * (legal, support) and the 404s, whose menu goes to each language's home.
    */
   page?: string;
+  /** The home page: its structured data (lib/seo.ts) goes in the head. */
+  home?: boolean;
 }
 
-const { title, description, notFound = false, noindex = false, lang = "en", page } = Astro.props;
+const { title, description, notFound = false, noindex = false, lang = "en", page, home: isHome = false } = Astro.props;
 const t = STRINGS[lang].site;
 const locale = LOCALES[lang];
 const path = page ? pathIn(lang, page) : Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
@@ -60,6 +63,19 @@ const footer = [
 // operator of the timetable built into this site, each linked to its operator
 // as the board's footer links it.
 const operators = bundledOperators();
+// The link preview card (brand/sync-assets.mjs), shared with the board.
+const card = new URL("/og-card.png", Astro.site);
+// Open Graph names a locale as language_TERRITORY.
+const OG_LOCALE: Record<Lang, string> = {
+  en: "en_US",
+  es: "es_US",
+  "zh-hant": "zh_TW",
+  "zh-hans": "zh_CN",
+  tl: "tl_PH",
+  vi: "vi_VN",
+};
+const structured =
+  isHome && canonical ? jsonLd(homeStructuredData({ url: canonical.href, inLanguage: locale.tag, description })) : null;
 ---
 
 <!doctype html>
@@ -76,17 +92,35 @@ const operators = bundledOperators();
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta property="og:site_name" content="WhenBoat" />
+    <meta property="og:locale" content={OG_LOCALE[lang]} />
+    {alternates
+      .filter((a) => a.lang !== lang)
+      .map((a) => (
+        <meta property="og:locale:alternate" content={OG_LOCALE[a.lang]} />
+      ))}
     {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={card} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="WhenBoat" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="author" content={AUTHOR.name} />
+    <link rel="author" href={AUTHOR.url} />
     {canonical && <link rel="canonical" href={canonical} />}
     {alternates.map((a) => (
       <link rel="alternate" hreflang={LOCALES[a.lang].tag} href={new URL(a.href, Astro.site)} />
     ))}
     {alternates.length > 0 && <link rel="alternate" hreflang="x-default" href={new URL(page ?? "/", Astro.site)} />}
     {(notFound || noindex) && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <!-- Safari on iPhone and iPad offers WhenBoat from the App Store (lib/stores.ts); nothing is loaded for it. -->
     <meta name="apple-itunes-app" content={SMART_BANNER} />
+    {structured && <script type="application/ld+json" is:inline set:html={structured} />}
   </head>
   <body class="font-sans">
     <a class="skip" href="#main">
@@ -125,7 +159,12 @@ const operators = bundledOperators();
               WhenBoat
             </span>
           </a>
-          <p class="mt-4 text-[14px] text-ink2">© 2026 Zac Bowling</p>
+          <p class="mt-4 text-[14px] text-ink2">
+            © 2026{" "}
+            <a class="link" href={AUTHOR.url} rel="author">
+              {AUTHOR.name}
+            </a>
+          </p>
         </div>
         <div class="lg:col-span-6 lg:col-start-7">
           <p class="max-w-[40rem] text-[14px] leading-[1.55] text-ink2">

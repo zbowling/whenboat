@@ -127,6 +127,12 @@ const zhHant: Strings = {
     freeH: "免費，就這樣。",
     free: "沒有付費項目、沒有訂閱、沒有廣告。WhenBoat 是為搭船的人而做的小型獨立專案。",
 
+    whyH: "我為什麼做 WhenBoat。",
+    whyHtml: [
+      "其他 app 告訴我渡輪幾點開。我想要的是告訴我幾點該出門才趕得上的 app。",
+      'WhenBoat 免費，我也不打算靠它賺錢，而且<a class="link" href="{source}">程式碼是開源的</a>。這是我出於熱愛做的，是寫給渡輪的一封情書。它還很新，我仍在繼續做，所以如果它叫你太早出門，或讓你趕得太緊，請告訴我。',
+    ],
+
     woodH: "認識 Woodstock by WhenBoat。",
     wood: "Oakland–Alameda Water Shuttle 是一艘黃色小船：Woodstock。所以它有自己專屬的黃色小 App。點一下選方向，一個答案告訴你何時出發。",
     /** The Woodstock card in the hero, above the fold; `more` goes to the Woodstock section. */

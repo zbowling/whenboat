@@ -16,6 +16,9 @@ shipped alongside.
   store listing files and the R8 mapping.
 - whenboat.app and whenboat.com deploy themselves after the web workflow
   passes on a push to main (`.github/workflows/web-deploy.yml`).
+- whenboat.com says why WhenBoat exists, in the author's words, and links
+  the open-source code. Both sites have link preview cards, a sitemap and a
+  full set of icons, and the web board offers the App Store app in Safari.
 - WhenBoat in Spanish, Chinese (Traditional and Simplified), Tagalog and
   Vietnamese, with a language setting, in every app and on the web board
   and whenboat.com. A number keeps its unit on one line, and the product
@@ -62,7 +65,7 @@ shipped alongside.
   leave, switching how you get there moves only the buoy, and a tap on a
   boat or the buoy says why it looks that way.
 - Woodstock's leave alerts name the docks as the screen does: `Alameda
-  Landing → Jack London Square`.
+Landing → Jack London Square`.
 - Service: the 511 realtime poller follows each feed's own schedule, stops
   when 511 refuses the key, and places alerts only on published routes.
   Realtime stays off in production.
@@ -77,7 +80,7 @@ shipped alongside.
   estimate it says `Past your leave time`.
 - Far from the terminal, WhenBoat no longer gives a leave time you can't
   make from where you are. Near departure it says `Too far to walk from
-  here` (or bike), lists the boats with their arrivals, and drops the
+here` (or bike), lists the boats with their arrivals, and drops the
   directions button; no leave time is ever earlier than the distance
   allows.
 - A fresh launch no longer picks a trip heading toward where you already
@@ -88,7 +91,7 @@ shipped alongside.
 - Android: the minute steppers write the unit in the app's language
   (`15 分鐘`, `15 phút`), and the reminder sheet's travel stepper reads
   `Travel to the terminal` as on iPhone (Woodstock: `Time to Alameda
-  Landing`).
+Landing`).
 - Android widget: a Chinese headline wraps only between words, and the
   small widget's leave time shrinks to fit a five-character time such as
   `09:35`.

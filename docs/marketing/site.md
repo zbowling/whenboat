@@ -13,20 +13,49 @@ Screenshots are in [`docs/screenshots/site/`](../screenshots/site/).
 
 ## Pages
 
-| Path | Source | Notes |
-|---|---|---|
-| `/` (and `/es`, `/zh-hant`, `/zh-hans`, `/tl`, `/vi`, [localization.md](../localization.md)) | `web/site/views/Home.astro` (words in `web/site/i18n/strings/`) | Static HTML apart from the hero clock (one React island, drawn as the app inside a phone), the horn button (a few lines of bundled JS) and the beta form's enhancement (`site/lib/beta-form.ts`; the form works without it). Eleven pictures from real screenshots of the built apps: the apps' screens in drawn devices (the Mac's window under a drawn menu bar, the web board in a drawn browser window), the widgets and the Live Activity as themselves (see "Screenshots on the home page"). There is no design page and no design history on the site. |
-| `/privacy`, `/terms`, `/licenses`, `/support` | `web/src/pages/*.md` via the `legal` content collection (`web/site/content.config.ts`) and `web/site/pages/[legal].astro` | The same Markdown files the board serves, rendered by the same Markdown pipeline. Typography comes from the board's `prose.css`. The content collection doesn't import the board's `Legal` layout or its CSS. |
-| `/apps` | `web/site/public/_redirects` | 302 to `https://whenboat.app/apps`. The shared support page links there. |
-| `/third-party-notices.txt` | Written by the build (`web/site/scripts/third-party.mjs`) | The copyright notice and license text of every library the page ships. See "Third-party notices" below. |
-| 404 | `web/site/pages/404.astro` | Served via `not_found_handling: "404-page"`. It has no canonical link and asks not to be indexed (`noindex`). |
-| `/beta/thanks`, `/beta/try-again`, `/beta/unsubscribed` (and under each language's prefix) | `web/site/views/beta/*.astro` | Where the private-beta form and the unsubscribe button land without JavaScript. `noindex`, no canonical, `Cache-Control: no-store`. The thanks page shows the two public TestFlight links too. |
-| `/api/beta`, `/api/beta/unsubscribe` | `web/site/worker/` | The site's one Worker script, for `/api/*` only (`assets.run_worker_first`): the beta sign-up into D1, the welcome through Cloudflare Email Service, and unsubscribing (its confirm page is `web/site/views/beta/Unsubscribe.astro` with the token filled in). See [beta-signup.md](beta-signup.md). |
+| Path                                                                                         | Source                                                                                                                    | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/` (and `/es`, `/zh-hant`, `/zh-hans`, `/tl`, `/vi`, [localization.md](../localization.md)) | `web/site/views/Home.astro` (words in `web/site/i18n/strings/`)                                                           | Static HTML apart from the hero clock (one React island, drawn as the app inside a phone), the horn button (a few lines of bundled JS) and the beta form's enhancement (`site/lib/beta-form.ts`; the form works without it). Eleven pictures from real screenshots of the built apps: the apps' screens in drawn devices (the Mac's window under a drawn menu bar, the web board in a drawn browser window), the widgets and the Live Activity as themselves (see "Screenshots on the home page"). There is no design page and no design history on the site. |
+| `/privacy`, `/terms`, `/licenses`, `/support`                                                | `web/src/pages/*.md` via the `legal` content collection (`web/site/content.config.ts`) and `web/site/pages/[legal].astro` | The same Markdown files the board serves, rendered by the same Markdown pipeline. Typography comes from the board's `prose.css`. The content collection doesn't import the board's `Legal` layout or its CSS.                                                                                                                                                                                                                                                                                                                                                 |
+| `/apps`                                                                                      | `web/site/public/_redirects`                                                                                              | 302 to `https://whenboat.app/apps`. The shared support page links there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/third-party-notices.txt`                                                                   | Written by the build (`web/site/scripts/third-party.mjs`)                                                                 | The copyright notice and license text of every library the page ships. See "Third-party notices" below.                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 404                                                                                          | `web/site/pages/404.astro`                                                                                                | Served via `not_found_handling: "404-page"`. It has no canonical link and asks not to be indexed (`noindex`).                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/beta/thanks`, `/beta/try-again`, `/beta/unsubscribed` (and under each language's prefix)   | `web/site/views/beta/*.astro`                                                                                             | Where the private-beta form and the unsubscribe button land without JavaScript. `noindex`, no canonical, `Cache-Control: no-store`. The thanks page shows the two public TestFlight links too.                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/beta`, `/api/beta/unsubscribe`                                                         | `web/site/worker/`                                                                                                        | The site's one Worker script, for `/api/*` only (`assets.run_worker_first`): the beta sign-up into D1, the welcome through Cloudflare Email Service, and unsubscribing (its confirm page is `web/site/views/beta/Unsubscribe.astro` with the token filled in). See [beta-signup.md](beta-signup.md).                                                                                                                                                                                                                                                          |
 
 Every page's footer credits the operator in the board's own words,
 `OPERATOR_ATTRIBUTION` from `web/src/lib/config.ts` ("Timetable data from
 San Francisco Bay Ferry", the wording the service manifest publishes), linked
 to the operator as the board's footer links it.
+
+### Why I built WhenBoat
+
+After "Free", the author's note (`home.whyH`, `home.whyHtml`): why WhenBoat
+exists, in the first person, signed with the author's name linked to
+https://zacbowling.com. `{source}` in it is `SOURCE_URL`. The footer's
+`© 2026 Zac Bowling` links there too.
+
+### Search and link previews
+
+- Every page: `og:site_name`, `og:locale` (with the other languages as
+  `og:locale:alternate` on pages that have copies), `og:image`
+  (`/og-card.png`, 1200×630, the boat on paper; `twitter:card` is
+  `summary_large_image`), `meta name="author"` and `link rel="author"` to
+  https://zacbowling.com.
+- The home page in each language carries schema.org JSON-LD
+  (`site/lib/seo.ts`): the site, its author, WhenBoat and Woodstock with
+  their store listings, and the web board. Names and URLs only: no prices
+  or ratings. It is a `<script type="application/ld+json">` data block,
+  which the CSP never runs; `site/e2e/csp.spec.ts` allows only that one
+  kind of inline `<script>`.
+- `/sitemap.xml` (`site/pages/sitemap.xml.ts`) lists each language's home
+  page with its hreflang copies and the four legal and support pages;
+  `robots.txt` names it. The beta pages and the 404s stay out (noindex).
+- Icons: `favicon.ico` (16, 32 and 48 px), `favicon.svg`,
+  `apple-touch-icon.png`, and `manifest.webmanifest` with 192, 512 and
+  maskable 512 px icons. All but the manifest are the board's generated
+  files (`brand/sync-assets.mjs`), copied at build (`SHARED` in
+  `astro.site.config.mjs`). The CSP has `manifest-src 'self'` for it.
 
 ## Store links
 
@@ -50,7 +79,7 @@ WhenBoat's App Store listing names iPhone, iPad, Mac and Apple Watch.
   `Woodstock by WhenBoat on Google Play`.
 - Where, on the home page in every language (`views/Home.astro`): WhenBoat's
   badges in the hero beside `Open the web board`, with `For iPhone, iPad,
-  Mac, Apple Watch and Android.` under them; Woodstock's in the card under
+Mac, Apple Watch and Android.` under them; Woodstock's in the card under
   them (`Ride the Water Shuttle?`, on the first screen from 1280 × 720,
   linking to `#woodstock`) and in Woodstock's section; and both stores in
   the FAQ's "Is there an Android app?" answer.
@@ -78,13 +107,13 @@ Apple's and Google's own artwork, served from this origin
 redrawn or recolored. Fetched on 2026-12-12:
 
 | Page language | App Store (SVG, black and white) | Google Play (PNG) |
-|---|---|---|
-| `en` | `en-us` | `en` |
-| `es` | `es-es` | `es` |
-| `zh-hant` | `zh-tw` | `zh-tw` |
-| `zh-hans` | `zh-cn` | `zh-cn` |
-| `tl` | `tl-ph` | `fil` |
-| `vi` | `vi-vn` | `vi` |
+| ------------- | -------------------------------- | ----------------- |
+| `en`          | `en-us`                          | `en`              |
+| `es`          | `es-es`                          | `es`              |
+| `zh-hant`     | `zh-tw`                          | `zh-tw`           |
+| `zh-hans`     | `zh-cn`                          | `zh-cn`           |
+| `tl`          | `tl-ph`                          | `fil`             |
+| `vi`          | `vi-vn`                          | `vi`              |
 
 - App Store: `https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/{black|white}/{locale}`
   (Apple's App Store Marketing Tools), saved as
@@ -111,7 +140,7 @@ with its flip, the answer panel with the wave and the boat, the rows,
 "Full timetable" and the footnote. The status bar, masthead and gear are
 decoration (`aria-hidden`); the gear does nothing here. The flip glyph is
 up-then-down, as on the iOS screen it copies (the board's own is
-mirrored). The engine's ` · ` lines (the detail and the footnote) break
+mirrored). The engine's `·` lines (the detail and the footnote) break
 at a middle dot, never inside a part that fits, as the apps'
 `DotSeparatedText` does. Rows for another day put `tomorrow` or `Mon`
 under the time and keep the leave label on the time's line, every row's
@@ -140,7 +169,7 @@ more room. From 1024 px the hero is laid out for a laptop's first screen:
   the whole phone fit from 768 px tall (286 px wide at 1366 × 768, 348 at
   1440 × 900, 372 from about 950).
 - The headline sits at the top of its column (`padding-top: clamp(16px,
-  4svh, 96px)`), never centred against the phone and its controls.
+4svh, 96px)`), never centred against the phone and its controls.
   Centred, it pushed the button below the fold on 1366 × 768 and moved
   when the answer grew. Under it, the store badges, the web board button,
   the platform line and the Woodstock card all fit on the first screen
@@ -188,7 +217,7 @@ the board's own `loadSnapshot` (`DecompressionStream("deflate-raw")`).
    `data-props`.
 2. **First paint and no-JS visitors** get that answer, labelled as the
    weekday example, because static HTML can't know the time: `Example: Mon
-   5:53 PM` above the phone, and the switch, on, reads "Show a weekday at
+5:53 PM` above the phone, and the switch, on, reads "Show a weekday at
    5:53 PM / Off uses the real time." A `<noscript>` line says: "This is the
    answer for a weekday evening. Turn on JavaScript to try the clock, or
    open the web board." Until the timetable is in (and without JavaScript,
@@ -220,7 +249,7 @@ the board's own `loadSnapshot` (`DecompressionStream("deflate-raw")`).
    unlabelled. The default route, San Francisco Ferry Building → Alameda
    Seaplane, has no weekend service, so on Saturdays and Sundays (and after
    the last weekday boat) the hero reads `No boats today` or `No more boats
-   today` with the next boat under it, not a `Leave in` figure; the switch
+today` with the next boat under it, not a `Leave in` figure; the switch
    shows the weekday's figure. Whether to default to a route with daily
    service instead is an open owner decision (below). A visitor outside
    Pacific time gets the engine's zone note (`Times in Pacific Time`) and
@@ -231,7 +260,7 @@ the board's own `loadSnapshot` (`DecompressionStream("deflate-raw")`).
    snapshot built into this site covers service days up to **2027-02-28**
    (`coverageEnd` in `site/lib/clock.ts`). After that day every visitor
    reads `Timetable expired · Verified timetable ended Sun Feb 28 · Check
-   the operator for current times`, with no rows: honest, but no longer a
+the operator for current times`, with no rows: honest, but no longer a
    demo. To refresh it, run `make bundle-timetable`, then rebuild and
    deploy the site (`npm run build:site`, then the deploy below). The site
    build warns in its log six weeks before the end (`LeaveClock.astro`),
@@ -259,17 +288,17 @@ their captions say "on the demo timetable" too. None of them is listed as stale 
 [docs/testing.md](../testing.md#screenshots), and none comes from
 `docs/design/studies/`.
 
-| Where | Shown as | Source (`docs/screenshots/…`) | Why |
-|---|---|---|---|
-| Wherever you glance | themselves, beside the section's words | `ios/widget-small-render.png`, `ios/widget-small-dark-render.png`, `ios/live-activity-lock-screen.png` (cropped) | The small widget in light and dark (the app's own renders, transparent corners), and the Live Activity, cut out of its Lock Screen capture with its corners made transparent, so no wallpaper is in the files at all. Caption: "Widgets, light or dark, and a countdown once you set an alert." The home-screen captures aren't used: they show other companies' app icons. |
-| Wherever you glance | phone | `android/main-dark.png` | Android, in dark mode, with a reminder set |
-| Wherever you glance | tablet | `ipad/main-light.png`, and `ipad/main-dark.png` for dark mode (both cropped) | The clock next to the full timetable. Dark-mode visitors get the dark capture, so the brightest thing on the dark page is never a white screenshot. |
-| Wherever you glance | watch | `watch/app.png` (cropped) | The answer on the wrist |
-| Wherever you glance, under the row of devices | the Mac's menu bar window, hanging from a drawn menu bar | `mac/menu-bar-popover.png` | A capture of the Mac, cropped to the window with its corners transparent: no other apps' menu bar icons and no wallpaper are in the file. Dark mode, on the real bundled timetable, Sun 12:35 PM: San Francisco Ferry Building → Alameda Seaplane Lagoon Ferry Terminal, `No more boats today`, `Next: tomorrow 6:55 AM ferry · leave by 6:40 AM`, rows 6:55 / 7:50 / 8:45, then `Open WhenBoat` and `Quit`. The drawn bar holds only what the app's label holds in that state (the mark alone: there's no time to leave for; `apple/WhenBoat/Mac/MenuBar.swift`) and the capture's time. Caption: "On the Mac, in the menu bar." There is no light capture, so it is dark on both of the page's modes (see "Drawn devices"). |
-| Toot-toot | phone | `ios/reminder-3-armed.png` | The alert sheet: sound `Boat horn`, `Boat horn set for 5:00 PM`, on the demo timetable. Light only: there is no dark capture of the sheet, so on the dark page it is the one light screen (a dark capture is wanted). |
-| Wherever you glance, under the Mac | a browser window (a bar holding only `whenboat.app`) | `web/desktop-light.png`, and `web/desktop-dark.png` for dark mode | The web board at 1280 × 800: the route, `Use my location` offered, `Leave in 12 min`, and the timetable beside it, on the demo timetable (its marker is below the capture, so the caption says so). The board's screenshots project writes these two, so a board change can move them. |
-| Woodstock | phone | `woodstock/ios/main-dark.png` | Woodstock by WhenBoat as built (study D, "Harbor night"), on the real bundled timetable. It replaces the earlier crop of the study render. |
-| Woodstock | phone | `woodstock/android/main-dark.png` | Woodstock on Android, dark, on the demo timetable (the caption says so). |
+| Where                                         | Shown as                                                 | Source (`docs/screenshots/…`)                                                                                    | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wherever you glance                           | themselves, beside the section's words                   | `ios/widget-small-render.png`, `ios/widget-small-dark-render.png`, `ios/live-activity-lock-screen.png` (cropped) | The small widget in light and dark (the app's own renders, transparent corners), and the Live Activity, cut out of its Lock Screen capture with its corners made transparent, so no wallpaper is in the files at all. Caption: "Widgets, light or dark, and a countdown once you set an alert." The home-screen captures aren't used: they show other companies' app icons.                                                                                                                                                                                                                                                                                                                                                   |
+| Wherever you glance                           | phone                                                    | `android/main-dark.png`                                                                                          | Android, in dark mode, with a reminder set                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Wherever you glance                           | tablet                                                   | `ipad/main-light.png`, and `ipad/main-dark.png` for dark mode (both cropped)                                     | The clock next to the full timetable. Dark-mode visitors get the dark capture, so the brightest thing on the dark page is never a white screenshot.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Wherever you glance                           | watch                                                    | `watch/app.png` (cropped)                                                                                        | The answer on the wrist                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Wherever you glance, under the row of devices | the Mac's menu bar window, hanging from a drawn menu bar | `mac/menu-bar-popover.png`                                                                                       | A capture of the Mac, cropped to the window with its corners transparent: no other apps' menu bar icons and no wallpaper are in the file. Dark mode, on the real bundled timetable, Sun 12:35 PM: San Francisco Ferry Building → Alameda Seaplane Lagoon Ferry Terminal, `No more boats today`, `Next: tomorrow 6:55 AM ferry · leave by 6:40 AM`, rows 6:55 / 7:50 / 8:45, then `Open WhenBoat` and `Quit`. The drawn bar holds only what the app's label holds in that state (the mark alone: there's no time to leave for; `apple/WhenBoat/Mac/MenuBar.swift`) and the capture's time. Caption: "On the Mac, in the menu bar." There is no light capture, so it is dark on both of the page's modes (see "Drawn devices"). |
+| Toot-toot                                     | phone                                                    | `ios/reminder-3-armed.png`                                                                                       | The alert sheet: sound `Boat horn`, `Boat horn set for 5:00 PM`, on the demo timetable. Light only: there is no dark capture of the sheet, so on the dark page it is the one light screen (a dark capture is wanted).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Wherever you glance, under the Mac            | a browser window (a bar holding only `whenboat.app`)     | `web/desktop-light.png`, and `web/desktop-dark.png` for dark mode                                                | The web board at 1280 × 800: the route, `Use my location` offered, `Leave in 12 min`, and the timetable beside it, on the demo timetable (its marker is below the capture, so the caption says so). The board's screenshots project writes these two, so a board change can move them.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Woodstock                                     | phone                                                    | `woodstock/ios/main-dark.png`                                                                                    | Woodstock by WhenBoat as built (study D, "Harbor night"), on the real bundled timetable. It replaces the earlier crop of the study render.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Woodstock                                     | phone                                                    | `woodstock/android/main-dark.png`                                                                                | Woodstock on Android, dark, on the demo timetable (the caption says so).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 The hero shows the main answer itself, live, in the visitor's light or
 dark mode, so there is no separate main-screen picture. Some captures'
@@ -284,11 +313,11 @@ git; `astro.site.config.mjs` lets the dev server read
 reads any page (build, `dev:site` and `check:site`), writing lossless PNGs
 into `web/site/assets/crops/` (gitignored):
 
-| Crop | From | Keeps |
-|---|---|---|
-| `live-activity.png` | `ios/live-activity-lock-screen.png` (1206 × 568) | the activity, 1118 × 480 from (44, 44), corners (radius 66) transparent: no wallpaper |
+| Crop                              | From                                                 | Keeps                                                                                 |
+| --------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `live-activity.png`               | `ios/live-activity-lock-screen.png` (1206 × 568)     | the activity, 1118 × 480 from (44, 44), corners (radius 66) transparent: no wallpaper |
 | `ipad-light.png`, `ipad-dark.png` | `ipad/main-light.png`, `main-dark.png` (2064 × 2672) | the top 2608 rows: under the last timetable rule, above iPadOS's window-resize handle |
-| `watch.png` | `watch/app.png` (416 × 496) | the top 478 rows: under "Next option", above the wave the watch cuts off |
+| `watch.png`                       | `watch/app.png` (416 × 496)                          | the top 478 rows: under "Next option", above the wave the watch cuts off              |
 
 `web/site/components/Shot.astro` turns each picture into AVIF (quality 50)
 with a WebP fallback (quality 75), at the drawn width and twice it, with
@@ -435,15 +464,15 @@ copyright notice and license text travel with it.
 
 ## Size (measured 2026-12-06, `npm run build:site`; CSS, HTML and pictures again after the Mac picture)
 
-| Asset | Raw | gzip | brotli |
-|---|---|---|---|
-| React + react-dom client chunk (with its license banners) | 219.9 KB | 67.7 KB | 58.4 KB |
-| Clock island (engine, model, cache, snapshot loader, component, phone) | 33.7 KB | 12.2 KB | 11.1 KB |
-| Horn button script | 0.2 KB | 0.2 KB | 0.1 KB |
-| Page CSS (tokens, preflight, utilities, clock, devices) | 30.2 KB | 7.6 KB | 6.7 KB |
-| `index.html` | 41.9 KB | 9.8 KB | 8.4 KB |
-| `third-party-notices.txt` (not loaded by the page) | 21.8 KB | 5.0 KB | 3.8 KB |
-| Pictures, all 9 (AVIF, one color scheme; at 1x / at 2x; lazy, below the fold) | 56.4 / 126.2 KB | | |
+| Asset                                                                         | Raw             | gzip    | brotli  |
+| ----------------------------------------------------------------------------- | --------------- | ------- | ------- |
+| React + react-dom client chunk (with its license banners)                     | 219.9 KB        | 67.7 KB | 58.4 KB |
+| Clock island (engine, model, cache, snapshot loader, component, phone)        | 33.7 KB         | 12.2 KB | 11.1 KB |
+| Horn button script                                                            | 0.2 KB          | 0.2 KB  | 0.1 KB  |
+| Page CSS (tokens, preflight, utilities, clock, devices)                       | 30.2 KB         | 7.6 KB  | 6.7 KB  |
+| `index.html`                                                                  | 41.9 KB         | 9.8 KB  | 8.4 KB  |
+| `third-party-notices.txt` (not loaded by the page)                            | 21.8 KB         | 5.0 KB  | 3.8 KB  |
+| Pictures, all 9 (AVIF, one color scheme; at 1x / at 2x; lazy, below the fold) | 56.4 / 126.2 KB |         |         |
 
 JavaScript totals 80.0 KB gzip (69.6 KB brotli); React DOM 19.3 alone is
 67.7 KB of it.
@@ -466,11 +495,11 @@ owner wording change, listed below).
 
 ## Flags and hosting
 
-- `SHOW_OSS=true SOURCE_URL=https://…` renders the "Open source" block and a
-  footer "Source code" link. The flag is off by default, and the build
-  refuses `SHOW_OSS` without a URL. LICENSE is Apache-2.0 and the
-  repository is public on GitHub; turning the block on is an open
-  owner decision (below).
+- The "Open source" block and the footer's "Source code" link are on by
+  default and link `SOURCE_URL` (default
+  `https://github.com/zbowling/whenboat`, the public repository).
+  `SHOW_OSS=false` hides them; the build refuses a `SOURCE_URL` that isn't
+  `https://`.
 - `wrangler.site.jsonc` defines the `whenboat-site` Worker, serving
   `dist-site/` with Static Assets on custom domains `whenboat.com` and
   `www.whenboat.com`. The apex is canonical. Its script
@@ -489,7 +518,7 @@ owner wording change, listed below).
 ## Where the build differs from the study
 
 - The dashed "Optional block" frame and its caption were study annotations
-  and are gone. The open-source block sits behind `SHOW_OSS`.
+  and are gone. The open-source block is on (`SHOW_OSS=false` hides it).
 - The footer link reads "Open WhenBoat on the web", as in the pitch's footer
   and the brief. The header and hero keep the study's "Open the web board".
 - The Woodstock copy is the pitch's: "one little yellow boat: the Woodstock.
@@ -611,8 +640,8 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
 - Woodstock: the name and the fare claim. Its section shows the built apps (`woodstock/ios/main-dark.png`, `woodstock/android/main-dark.png`).
 - The hero's default route. San Francisco Ferry Building → Alameda
   Seaplane has no weekend service, so on the real time the hero reads `No
-  boats today` (with the next boat) on Saturdays and Sundays and `No more
-  boats today` after the last weekday boat, instead of a `Leave in`
+boats today` (with the next boat) on Saturdays and Sundays and `No more
+boats today` after the last weekday boat, instead of a `Leave in`
   figure. Options: keep it (honest, and the switch shows a weekday), or
   default to a route with daily service so the hero usually shows a
   figure. Not changed without your call.
@@ -629,22 +658,21 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
 - A dark capture of the iPhone alert sheet (`ios/reminder-*`), so the
   horn section's picture follows dark mode like the iPad's. It is light in
   both.
-- The open-source license (`SHOW_OSS`).
 - **Location copy**, deployed in `cc73ca4` with the privacy-policy change
   (your approval isn't recorded, [state.md](../state.md)). The home page's
   words (`site/i18n/strings/en.ts`) say, in "Private by design", `Location stays on your device.` / `Location is
-  optional. Turn it on and WhenBoat finds your closest terminal and works
-  out when you need to leave, while it's open and during a trip you start
-  with On my way. It keeps no coordinates and sends your location
-  nowhere.`, with the third item `Your settings stay on your device.` /
+optional. Turn it on and WhenBoat finds your closest terminal and works
+out when you need to leave, while it's open and during a trip you start
+with On my way. It keeps no coordinates and sends your location
+nowhere.`, with the third item `Your settings stay on your device.` /
   `Your terminals, pace, the trips it remembers and your alerts are never
-  uploaded.` ([pitch.md](pitch.md#c-when-the-commute-model-ships) C5) and
+uploaded.` ([pitch.md](pitch.md#c-when-the-commute-model-ships) C5) and
   the open-source line `your trips never leave your phone`; and in the FAQ
   "What does WhenBoat know about me?", `Almost nothing. There's no
-  account. Location is optional: WhenBoat uses it on your device while
-  it's open and during a trip you start with On my way. Your location
-  stays on your device, and WhenBoat keeps no coordinates. The trips it
-  remembers and your alerts stay on your device too.` Both follow the
+account. Location is optional: WhenBoat uses it on your device while
+it's open and during a trip you start with On my way. Your location
+stays on your device, and WhenBoat keeps no coordinates. The trips it
+remembers and your alerts stay on your device too.` Both follow the
   Settings footer in [travel-time.md](../domain/travel-time.md)
   ([pitch.md](pitch.md#b-when-the-location-estimate-ships) B1 and B2).
   whenboat.com itself never asks for location (`geolocation=()`).

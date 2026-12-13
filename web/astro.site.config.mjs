@@ -14,10 +14,9 @@
 //   npm run test:site     Playwright (site/e2e)
 //
 // Build flags:
-//   SHOW_OSS=true   render the "Open source" block and a footer link to
-//                   SOURCE_URL (required with it). Default: off; the code is
-//                   Apache-2.0, but the repository stays private until it is
-//                   published (docs/release/open-source.md).
+//   SHOW_OSS=false  hide the "Open source" block and the footer link to
+//                   SOURCE_URL. Default: shown, linking the public
+//                   repository (https://github.com/zbowling/whenboat).
 //   SITE_NOW=<ISO>  the build clock the hero's pinned weekday is derived from
 //                   (default: the real time; tests and screenshots pin it).
 import react from "@astrojs/react";
@@ -30,11 +29,11 @@ import { cropScreens } from "./site/scripts/crops.mjs";
 import { thirdPartyNotices } from "./site/scripts/third-party.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const SHOW_OSS = process.env.SHOW_OSS === "true";
-const SOURCE_URL = process.env.SOURCE_URL ?? "";
+const SHOW_OSS = process.env.SHOW_OSS !== "false";
+const SOURCE_URL = process.env.SOURCE_URL ?? "https://github.com/zbowling/whenboat";
 // "See the code" needs somewhere to go: the block never ships without it.
 if (SHOW_OSS && !/^https:\/\//.test(SOURCE_URL))
-  throw new Error("SHOW_OSS=true needs SOURCE_URL=https://… (the public repository)");
+  throw new Error("The open-source block needs SOURCE_URL=https://… (the public repository)");
 
 /**
  * Files the site serves from the board's generated public/ (never copied
@@ -55,7 +54,12 @@ const SHARED = {
   "captions/horn.vtt": "text/vtt",
   "favicon.svg": "image/svg+xml",
   "mark.svg": "image/svg+xml",
+  "favicon.ico": "image/x-icon",
   "apple-touch-icon.png": "image/png",
+  "icon-192.png": "image/png",
+  "icon-512.png": "image/png",
+  "icon-maskable-512.png": "image/png",
+  "og-card.png": "image/png",
 };
 
 /** @returns {import("astro").AstroIntegration} */

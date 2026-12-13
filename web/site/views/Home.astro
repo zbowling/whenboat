@@ -25,6 +25,7 @@ import Chevron from "../components/Chevron.astro";
 import BetaLinks from "../components/BetaLinks.astro";
 import StoreBadges from "../components/StoreBadges.astro";
 import { getImage } from "astro:assets";
+import { AUTHOR } from "../lib/seo";
 import { STRINGS, rich } from "../i18n";
 import type { Lang } from "../i18n/locales";
 import widgetLight from "../../../docs/screenshots/ios/widget-small-render.png";
@@ -73,7 +74,7 @@ const s = STRINGS[lang].stores;
 const woodIcon = await getImage({ src: woodstockIcon, width: 112, format: "webp", quality: 80 });
 ---
 
-<Site title={t.title} description={t.description} lang={lang} page="/">
+<Site title={t.title} description={t.description} lang={lang} page="/" home>
   <!-- ───────── Hero ───────── -->
   <section id="hero" class="hero" aria-labelledby="hero-h">
     <div class="mx-auto grid max-w-[1200px] gap-x-8 px-4 pt-8 pb-6 sm:px-8 lg:grid-cols-12 lg:pt-6 lg:pb-8">
@@ -357,6 +358,27 @@ const woodIcon = await getImage({ src: woodstockIcon, width: 112, format: "webp"
       {t.freeH}
     </h2>
     <p class="max-w-[34rem] text-[19px] leading-[1.5] text-ink2 lg:col-span-6 lg:col-start-7 lg:pt-2">{t.free}</p>
+  </section>
+
+  <!-- ───────── Why: the author's own words, signed ───────── -->
+  <section
+    class="mx-auto grid max-w-[1200px] gap-x-8 gap-y-4 px-4 pt-10 pb-16 sm:px-8 lg:grid-cols-12 lg:pb-24"
+    aria-labelledby="why-h"
+    data-testid="why"
+  >
+    <h2 id="why-h" class="section-h lg:col-span-5">
+      {t.whyH}
+    </h2>
+    <div class="max-w-[34rem] space-y-4 text-[19px] leading-[1.5] text-ink2 lg:col-span-6 lg:col-start-7 lg:pt-2">
+      {t.whyHtml.map((html) => (
+        <p set:html={rich(html).replaceAll("{source}", SOURCE_URL)} />
+      ))}
+      <p class="text-[17px]">
+        <a class="link" href={AUTHOR.url} rel="author">
+          {AUTHOR.name}
+        </a>
+      </p>
+    </div>
   </section>
 
   {SHOW_OSS && (

@@ -133,6 +133,12 @@ const tl: Strings = {
     freeH: "Libre. Iyon lang.",
     free: "Walang bayad, walang subscription, walang ads. Ang WhenBoat ay isang maliit at independiyenteng proyekto para sa mga sumasakay ng barko.",
 
+    whyH: "Bakit ko ginawa ang WhenBoat.",
+    whyHtml: [
+      "Sinasabi ng ibang app kung kailan aalis ang ferry. Gusto ko ng app na nagsasabi kung kailan ako dapat umalis para maabutan ito.",
+      'Libre ang WhenBoat, hindi ko ito pinagkakakitaan, at <a class="link" href="{source}">open source ang code nito</a>. Ginawa ko ito dahil mahal ko ito, isang liham ng pagmamahal sa ferry. Bago pa ito at patuloy ko pa itong binubuo, kaya kung pinaaalis ka nito nang masyadong maaga o masyadong gipit, gusto kong malaman.',
+    ],
+
     woodH: "Kilalanin ang Woodstock by WhenBoat.",
     wood: "Ang Oakland–Alameda Water Shuttle ay isang maliit na dilaw na barko: ang Woodstock. Kaya may sarili rin itong maliit na dilaw na app. Isang tap para sa direksyon mo, isang sagot kung kailan aalis.",
     /** The Woodstock card in the hero, above the fold; `more` goes to the Woodstock section. */

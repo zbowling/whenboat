@@ -130,6 +130,12 @@ const vi: Strings = {
     freeH: "Miễn phí. Vậy thôi.",
     free: "Không tốn tiền, không thuê bao, không quảng cáo. WhenBoat là một dự án nhỏ, độc lập dành cho người đi phà.",
 
+    whyH: "Vì sao tôi làm WhenBoat.",
+    whyHtml: [
+      "Các app khác cho tôi biết khi nào phà chạy. Tôi muốn một app cho tôi biết khi nào tôi cần đi để kịp chuyến phà.",
+      'WhenBoat miễn phí, tôi không tìm cách kiếm tiền từ nó, và <a class="link" href="{source}">mã nguồn của nó là mã nguồn mở</a>. Tôi làm nó vì yêu thích, như một lá thư tình gửi chuyến phà. Nó còn mới và tôi vẫn đang làm tiếp, nên nếu nó bảo bạn đi quá sớm hoặc quá sát giờ, tôi muốn được biết.',
+    ],
+
     woodH: "Làm quen với Woodstock by WhenBoat.",
     wood: "Oakland–Alameda Water Shuttle là một chiếc tàu nhỏ màu vàng: Woodstock. Vì vậy nó có một ứng dụng nhỏ màu vàng riêng. Chạm một lần để chọn hướng, một câu trả lời cho biết khi nào cần đi.",
     /** The Woodstock card in the hero, above the fold; `more` goes to the Woodstock section. */

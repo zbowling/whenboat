@@ -77,8 +77,8 @@ shadcn/ui are used there only. Details: [`../docs/marketing/site.md`](../docs/ma
 | `npm run screenshots:site` | Regenerate `docs/screenshots/site/` (build clock and browser clock at 16:48 PT, Mon 2026-12-07)         |
 | `npm run types:site`       | `wrangler types` for the site's Worker (`site/worker/worker-configuration.d.ts`) after a binding change |
 
-Build flags: `SHOW_OSS=true SOURCE_URL=https://…` renders the open-source
-block (off by default); `SITE_NOW=<ISO>` sets the day the hero's weekday
+Build flags: `SHOW_OSS=false` hides the open-source block, which links
+`SOURCE_URL` (default: the public GitHub repository); `SITE_NOW=<ISO>` sets the day the hero's weekday
 example (its static first paint, and the switch's opt-in) is derived from
 (default: today). Hydrated, the clock runs on the visitor's real time, so
 the site must be rebuilt and redeployed with a fresh snapshot before the

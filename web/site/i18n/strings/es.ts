@@ -135,6 +135,12 @@ const es: Strings = {
     freeH: "Gratis. Así de simple.",
     free: "Sin precio, sin suscripción, sin anuncios. WhenBoat es un proyecto pequeño e independiente para la gente que viaja en barco.",
 
+    whyH: "Por qué hice WhenBoat.",
+    whyHtml: [
+      "Otras apps me dicen cuándo sale el ferry. Yo quería una que me dijera cuándo tengo que salir yo para alcanzarlo.",
+      'WhenBoat es gratis, no busco ganar dinero con ella y <a class="link" href="{source}">el código es abierto</a>. La hice por gusto, como una carta de amor al ferry. Es nueva y la sigo construyendo, así que si te dice que salgas demasiado temprano o te deja muy justo, quiero saberlo.',
+    ],
+
     woodH: "Conoce Woodstock by WhenBoat.",
     wood: "El Oakland–Alameda Water Shuttle es un pequeño barco amarillo: el Woodstock. Por eso tiene su propia app amarilla. Un toque para elegir el sentido, una respuesta para cuándo salir.",
     /** The Woodstock card in the hero, above the fold; `more` goes to the Woodstock section. */
