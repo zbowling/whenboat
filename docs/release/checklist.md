@@ -540,8 +540,8 @@ both sites before deploying either, deploys the board first, and runs one
 deploy at a time. Actions → web-deploy → Run workflow on `main` deploys
 main by hand, once a passing `web` run on main has tested the same web
 files. The
-job doesn't apply D1 migrations; run those yourself before merging a
-change that needs one:
+job doesn't apply D1 migrations; run those yourself, from `web/`, before
+merging a change that needs one:
 
 ```bash
 npx wrangler d1 migrations apply whenboat-beta --remote -c wrangler.site.jsonc --env production
@@ -558,7 +558,8 @@ It reads two secrets from the GitHub environment `production`:
 
 In the environment's settings, limit deployment branches to `main`.
 Without the secrets the job fails at "Deploy whenboat.app" before changing
-anything. If the board deploys and the site doesn't, re-run the job (it
-redeploys both) or roll the board back. Rolling back works as
+anything. If the board deploys and the site doesn't, re-run the job; it
+redeploys both while no newer web change is on main. If one is, that
+change's passing `web` run deploys both, or roll the board back. Rolling back works as
 for the API: `npx wrangler rollback -c wrangler.jsonc --env production` (or
 `-c wrangler.site.jsonc`) from `web/`.

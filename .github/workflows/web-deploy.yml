@@ -24,11 +24,12 @@ jobs:
        github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # One deploy at a time, never cancelled half way. Job level, so a web run
-    # that failed never takes the place of a pending deploy.
+    # One deploy at a time, never cancelled half way, queued in order. Job
+    # level, so a web run that failed never enters the queue.
     concurrency:
       group: web-deploy
       cancel-in-progress: false
+      queue: max
     environment:
       name: production
       url: https://whenboat.com
