@@ -47,10 +47,23 @@ profile.
 | Each release | `https://downloads.whenboat.com/mac/WhenBoat-<version>-<build>.dmg`, never overwritten |
 | The latest release, for download links | `https://downloads.whenboat.com/mac/WhenBoat.dmg` |
 
+Riders and the app only ever see these addresses. Later the DMGs can move
+to GitHub Releases, with `downloads.whenboat.com/mac/*.dmg` answering with
+a redirect to the release asset (Sparkle follows redirects). The appcast
+and the URLs already written in it stay the same, so installed copies
+need no change.
+
 They are objects in the R2 bucket `whenboat-downloads`, served from its
 custom domain `downloads.whenboat.com`. It holds nothing else: the
 timetable data stays in its own buckets. The appcast and the latest DMG
 are cached for 5 minutes, a numbered DMG for a year.
+
+## The DMG window
+
+600 by 400 points: the app on the left, the Applications link on the
+right, an arrow between them on a sky gradient with a wave at the bottom,
+and no words, so it reads in every language. Change it in
+`web/brand/sync-assets.mjs` and run `make assets`.
 
 ## Keys and certificates
 
@@ -106,8 +119,12 @@ SKIP_BUILD=1 $S/mac-direct.sh --publish <scratch>/release-N N <scratch>/mac-N  #
    Sparkle inside, a Developer ID signature with the hardened runtime and
    no `get-task-allow`.
 4. Notarizes the app with `notarytool` and staples it; makes
-   `WhenBoat-<version>-<build>.dmg` (the app and an Applications link),
-   signs it when the keychain has the Developer ID identity, notarizes
+   `WhenBoat-<version>-<build>.dmg` with
+   [dmgbuild](https://github.com/dmgbuild/dmgbuild) (pinned, installed in
+   a virtualenv in out-dir): the app and an Applications link on the
+   background from `web/brand/sync-assets.mjs`
+   (`apple/WhenBoatDirect/dmg/`, `make assets`), laid out by
+   `apple/WhenBoatDirect/dmg/settings.py`. It signs the DMG when the keychain has the Developer ID identity, notarizes
    and staples it, and checks both with Gatekeeper (`spctl`).
 5. Signs the DMG with Sparkle's `sign_update` and adds the release to the
    live appcast with

@@ -28,6 +28,7 @@ OUT=$(out_dir "${3:-$(mktemp -d "${TMPDIR:-/tmp}/whenboat-mac-direct-XXXXXX")}")
 [[ $BUILD =~ ^[0-9]+$ ]] || die "build number must be a whole number"
 
 FEED_BASE=https://downloads.whenboat.com/mac
+DMGBUILD_VERSION=2.0.0
 BUCKET=${DOWNLOADS_BUCKET:-whenboat-downloads}
 read -r -a WRANGLER <<< "${WRANGLER:-npx --yes wrangler@4}"
 
@@ -114,12 +115,16 @@ if [ "${SKIP_BUILD:-0}" != 1 ]; then
   rm -f "$OUT/WhenBoat-notarize.zip"
   xcrun stapler staple -q "$APP" || die "stapling the app failed"
 
+  # The drag-to-install window: the app and an Applications link on the
+  # background from web/brand (apple/WhenBoatDirect/dmg). dmgbuild writes the
+  # window layout itself, without driving Finder, so it also runs headless.
   say "making $NAME"
-  mkdir -p "$OUT/dmg"
-  ditto "$APP" "$OUT/dmg/WhenBoat.app"
-  ln -s /Applications "$OUT/dmg/Applications"
-  hdiutil create -quiet -volname WhenBoat -srcfolder "$OUT/dmg" -fs HFS+ -format UDZO -ov "$DMG"
-  rm -rf "$OUT/dmg"
+  LAYOUT="$WT/apple/WhenBoatDirect/dmg"
+  tiffutil -cathidpicheck "$LAYOUT/background.png" "$LAYOUT/background@2x.png" -out "$OUT/background.tiff" >/dev/null
+  [ -x "$OUT/venv/bin/dmgbuild" ] || { python3 -m venv "$OUT/venv" && "$OUT/venv/bin/pip" install -q "dmgbuild==$DMGBUILD_VERSION"; } \
+    || die "installing dmgbuild failed"
+  "$OUT/venv/bin/dmgbuild" -s "$LAYOUT/settings.py" -D app="$APP" -D background="$OUT/background.tiff" WhenBoat "$DMG" \
+    > "$OUT/dmgbuild.log" 2>&1 || { tail -20 "$OUT/dmgbuild.log"; die "dmgbuild failed (log: $OUT/dmgbuild.log)"; }
   # The DMG is signed with the app's own certificate when the keychain has it
   # (with cloud signing it may not; the DMG is notarized either way).
   IDENTITY=$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application:/ { print $2; exit }')
