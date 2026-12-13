@@ -124,9 +124,10 @@ async function accessToken(keyFile) {
 }
 
 const BASE = 'https://androidpublisher.googleapis.com';
-const TIMEOUT_MS = Number(process.env.TIMEOUT_S || 120) * 1000;
+// Read at call time, so TIMEOUT_S from the release env file counts.
+const defaultTimeoutMs = () => Number(process.env.TIMEOUT_S || 120) * 1000;
 
-async function timedFetch(what, url, init, ms = TIMEOUT_MS) {
+async function timedFetch(what, url, init, ms = defaultTimeoutMs()) {
   try {
     return await fetch(url, { ...init, signal: AbortSignal.timeout(ms) });
   } catch (err) {
@@ -188,7 +189,7 @@ async function main() {
   const vc = ver.code;
   let committing = false;
   try {
-    const current = await call(tok, 'GET', `${e}/tracks/${o.track}`).catch(() => ({ releases: [] }));
+    const current = await call(tok, 'GET', `${e}/tracks/${o.track}`);
     const staged = (current.releases || []).filter((r) => r.status === 'inProgress' || r.status === 'halted');
     if (staged.length) throw new Error(`${o.track} has a staged rollout (${staged.map((r) => r.name).join(', ')}); finish or halt it in Play Console first`);
     const bundle = await call(tok, 'POST', `${BASE}/upload/androidpublisher/v3/applications/${pkg}/edits/${edit.id}/bundles?uploadType=media`, { file: aab, ms: 600_000 });
