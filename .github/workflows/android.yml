@@ -16,6 +16,8 @@ on:
       - "android/**"
       - "service/fixtures/**"
       - ".github/workflows/android.yml"
+  # The release workflow runs this on the tagged commit before it builds.
+  workflow_call:
 
 permissions:
   contents: read

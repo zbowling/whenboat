@@ -4,12 +4,20 @@
 // token, then edits.insert, bundles.upload, tracks.update and edits.commit.
 //
 //   node play-upload.mjs <whenboat|woodstock> <aab> [options]
+//   node play-upload.mjs <whenboat|woodstock> --promote <from-track> --version-code <n> --track <to> [--rollout <f>] [--dry]
 //
 //   --track <name>     internal | alpha | beta | production (default internal)
 //   --status <s>       draft | completed (default completed)
 //   --mapping <file>   R8 mapping.txt to attach to the version
 //   --notes <dir>      release-notes folder (default docs/release/store-listing/play)
 //   --validate         do everything, then validate and discard the edit
+//   --notes-file <f>   plain-text en-US notes instead of --notes (cut to 500 characters)
+//   --version-code <n> the versionCode the bundle must have, instead of build.gradle.kts's
+//                      (a CI release build passes it with -Pwhenboat.versionCode)
+//   --version-name <s> the release's name, instead of build.gradle.kts's versionName
+//   --promote <track>  upload nothing: put the release with --version-code on
+//                      <track> on --track as well, with its notes
+//   --rollout <f>      with --promote: a staged rollout to fraction f (0 < f < 1)
 //   --dry              print the plan; send nothing
 //
 // Run it from the release worktree the bundle was built in: the package
@@ -58,11 +66,16 @@ function die(msg) {
 
 function parseArgs(argv) {
   const o = { track: 'internal', status: 'completed', notes: null, mapping: null, validate: false, dry: false, rest: [] };
+  o['notes-file'] = null;
+  o['version-code'] = null;
+  o['version-name'] = null;
+  o.promote = null;
+  o.rollout = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--validate') o.validate = true;
     else if (a === '--dry') o.dry = true;
-    else if (['--track', '--status', '--notes', '--mapping'].includes(a)) {
+    else if (['--track', '--status', '--notes', '--mapping', '--notes-file', '--version-code', '--version-name', '--promote', '--rollout'].includes(a)) {
       if (i + 1 >= argv.length) die(`${a} needs a value`);
       o[a.slice(2)] = argv[++i];
     } else if (a.startsWith('--')) die(`unknown option ${a}`);
@@ -98,6 +111,19 @@ function releaseNotes(app, dir) {
   }
   if (!notes.length) die(`no releaseNotes in ${folder}`);
   return notes;
+}
+
+// Plain text from a file (a GitHub release's notes), as en-US. Play takes at
+// most 500 characters; longer notes are cut at a line break with an ellipsis.
+function notesFromFile(file) {
+  let t = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim();
+  if (!t) die(`${file} is empty`);
+  if ([...t].length > 500) {
+    const cut = [...t].slice(0, 499).join('');
+    const nl = cut.lastIndexOf('\n');
+    t = `${nl > 200 ? cut.slice(0, nl) : cut}…`;
+  }
+  return [{ language: 'en-US', text: t }];
 }
 
 async function accessToken(keyFile) {
@@ -175,10 +201,8 @@ async function main() {
   loadReleaseEnv();
   const o = parseArgs(process.argv.slice(2));
   const [app, aab] = o.rest;
-  if (!['whenboat', 'woodstock'].includes(app) || !aab || o.rest.length !== 2) {
-    console.error(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 22).join('\n'));
-    process.exit(2);
-  }
+  if (o.promote) return promote(o, app);
+  if (!['whenboat', 'woodstock'].includes(app) || !aab || o.rest.length !== 2) usage();
   if (!['internal', 'alpha', 'beta', 'production'].includes(o.track)) die(`unknown track ${o.track}`);
   if (!['draft', 'completed'].includes(o.status)) die(`unknown status ${o.status}`);
   if (!fs.existsSync(aab)) die(`no bundle at ${aab}`);
@@ -186,8 +210,10 @@ async function main() {
 
   const pkg = packageName(app);
   const ver = gradleVersion();
+  if (o['version-code']) ver.code = versionCode(o['version-code']);
+  if (o['version-name']) ver.name = o['version-name'];
   if (!ver.code) die('no versionCode in android/app/build.gradle.kts');
-  const notes = releaseNotes(app, o.notes || path.join(repoRoot(), 'docs', 'release', 'store-listing', 'play'));
+  const notes = o['notes-file'] ? notesFromFile(o['notes-file']) : releaseNotes(app, o.notes || path.join(repoRoot(), 'docs', 'release', 'store-listing', 'play'));
   const size = (fs.statSync(aab).size / 1e6).toFixed(1);
   console.error(`${pkg} ${ver.name} (${ver.code}): ${path.basename(aab)} (${size} MB) to ${o.track}, status ${o.status}, notes in ${notes.map((n) => n.language).join(' ')}`);
   if (o.dry) return;
@@ -231,6 +257,67 @@ async function main() {
     // commit may still land, and opening another edit to look would cancel it, so leave it be.
     if (committing && !(err.status >= 400 && err.status < 500)) {
       console.error(`the commit's outcome is unknown; check ${o.track} in Play Console before uploading versionCode ${vc} again`);
+      process.exit(1);
+    }
+    await call(tok, 'DELETE', e).catch(() => {});
+    process.exit(1);
+  }
+}
+
+function usage() {
+  console.error(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 32).join('\n'));
+  process.exit(2);
+}
+
+function versionCode(v) {
+  if (!/^[1-9][0-9]*$/.test(String(v))) die(`--version-code must be a positive whole number, not ${v}`);
+  return String(v);
+}
+
+// Promote: the release that carries versionCode on the source track goes on the
+// target track too, with the same name and notes. Nothing is uploaded; Play
+// already has the bundle. A staged rollout (--rollout) is inProgress.
+async function promote(o, app) {
+  if (!['whenboat', 'woodstock'].includes(app) || o.rest.length !== 1) usage();
+  const tracks = ['internal', 'alpha', 'beta', 'production'];
+  if (!tracks.includes(o.promote) || !tracks.includes(o.track)) die(`tracks must be one of ${tracks.join(', ')}`);
+  if (o.promote === o.track) die('--promote and --track name the same track');
+  if (!o['version-code']) die('--promote needs --version-code');
+  const vc = versionCode(o['version-code']);
+  let fraction = null;
+  if (o.rollout !== null) {
+    fraction = Number(o.rollout);
+    if (!(fraction > 0 && fraction < 1)) die('--rollout must be between 0 and 1 (leave it out for everyone)');
+  }
+  const pkg = packageName(app);
+  console.error(`${pkg} versionCode ${vc}: ${o.promote} -> ${o.track}${fraction ? `, staged to ${fraction * 100}%` : ''}`);
+  if (o.dry) return;
+
+  const keyFile = process.env.PLAY_SERVICE_ACCOUNT_JSON;
+  if (!keyFile) die('PLAY_SERVICE_ACCOUNT_JSON is not set (see release.env.example)');
+  if (!fs.existsSync(keyFile)) die('the file named by PLAY_SERVICE_ACCOUNT_JSON does not exist');
+  const tok = await accessToken(keyFile);
+  const app_ = `${BASE}/androidpublisher/v3/applications/${pkg}`;
+  const edit = await call(tok, 'POST', `${app_}/edits`, { json: {} });
+  const e = `${app_}/edits/${edit.id}`;
+  let committing = false;
+  try {
+    const from = await readTrack(tok, e, o.promote);
+    const src = (from.releases || []).find((r) => (r.versionCodes || []).map(String).includes(vc));
+    if (!src) throw new Error(`no release with versionCode ${vc} on ${o.promote}`);
+    const to = await readTrack(tok, e, o.track);
+    const staged = (to.releases || []).filter((r) => r.status === 'inProgress' || r.status === 'halted');
+    if (staged.length) throw new Error(`${o.track} has a staged rollout (${staged.map((r) => r.name).join(', ')}); finish or halt it in Play Console first`);
+    const release = { name: src.name, versionCodes: [vc], releaseNotes: src.releaseNotes, status: fraction ? 'inProgress' : 'completed' };
+    if (fraction) release.userFraction = fraction;
+    await call(tok, 'PUT', `${e}/tracks/${o.track}`, { json: { track: o.track, releases: [release] } });
+    committing = true;
+    await call(tok, 'POST', `${e}:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW`);
+    console.error(`committed: ${pkg} versionCode ${vc} on ${o.track}`);
+  } catch (err) {
+    console.error(String(err.message || err));
+    if (committing && !(err.status >= 400 && err.status < 500)) {
+      console.error(`the commit's outcome is unknown; check ${o.track} in Play Console`);
       process.exit(1);
     }
     await call(tok, 'DELETE', e).catch(() => {});
