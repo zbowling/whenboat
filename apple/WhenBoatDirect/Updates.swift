@@ -6,9 +6,10 @@ import Sparkle
 /// check of the appcast, and `Check for Updates…` in the menus. The App Store
 /// build has none of this; the store updates it.
 ///
-/// WhenBoat is usually a menu-bar app, so a scheduled check that finds an
-/// update shows Sparkle's window without taking focus (gentle reminders).
-/// Demo mode never checks.
+/// WhenBoat is usually a menu-bar app, so it opts into Sparkle's gentle
+/// reminders: an update found right after launch comes forward, as the rider
+/// just opened the app; one found later by the daily check opens its window
+/// without making WhenBoat the active app. Demo mode never checks.
 @MainActor
 final class Updates: NSObject, SPUStandardUserDriverDelegate {
     static let shared = Updates()
