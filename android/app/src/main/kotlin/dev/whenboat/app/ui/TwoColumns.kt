@@ -32,6 +32,19 @@ val TWO_COLUMNS_WIDTH: Dp = 720.dp
  */
 val SHORT_PANEL: Dp = 600.dp
 
+/**
+ * Below this height a Horizon OS panel is a glance: the answer panel alone,
+ * like the phone's widget. A rider shrinks WhenBoat to keep it beside other
+ * apps; Horizon OS has no lock screen or widget to do that job.
+ */
+val GLANCE_HEIGHT: Dp = 360.dp
+
+/** Whether a window this tall shows only the answer: the Horizon OS build only. */
+fun glance(
+    height: Dp,
+    horizonOs: Boolean = BuildConfig.HORIZON_OS,
+): Boolean = horizonOs && height < GLANCE_HEIGHT
+
 /** The answer column's share of a window too narrow for a full 480dp column beside the timetable. */
 private const val MAIN_SHARE = 0.55f
 
