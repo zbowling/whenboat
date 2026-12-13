@@ -318,6 +318,9 @@ async function promote(o, app) {
       await call(tok, 'DELETE', e);
       return;
     }
+    // Never put an older build in front of a newer one already on the track.
+    const top = Math.max(0, ...(to.releases || []).filter((r) => r.status !== 'draft').flatMap((r) => (r.versionCodes || []).map(Number)));
+    if (top > Number(vc)) throw new Error(`${o.track} already has versionCode ${top}, newer than ${vc}`);
     const from = await readTrack(tok, e, o.promote);
     let src = (from.releases || []).find(has);
     if (!src) {
