@@ -18,8 +18,9 @@
 // bundle's versionCode differs), and the release notes from
 // <notes>/<app>/<locale>.json (`releaseNotes`). The service account's JSON
 // key path is PLAY_SERVICE_ACCOUNT_JSON, from the environment or the release
-// env file (release.env.example). The new release replaces the track's
-// release list; a track with a staged rollout in progress stops the upload.
+// env file (release.env.example). A completed release replaces the track's
+// releases; a draft is added beside them. A track with a staged rollout in
+// progress stops the upload.
 // A completed release on a track that needs review goes to Google's review
 // when the edit is committed; if other changes are already in review, the
 // commit fails instead of cancelling them. Every request times out (TIMEOUT_S, default
@@ -149,7 +150,12 @@ async function call(tok, method, url, { json, file, type, ms } = {}) {
   console.error(`${method} ${url.replace(BASE, '')}`);
   const r = await timedFetch(`${method} ${url.replace(BASE, '')}`, url, { method, headers, body }, ms);
   const text = await r.text();
-  const j = text ? JSON.parse(text) : {};
+  let j = {};
+  try {
+    j = text ? JSON.parse(text) : {};
+  } catch {
+    if (r.ok) throw new Error(`${method} ${url.replace(BASE, '')}: answer is not JSON`);
+  }
   if (!r.ok) {
     const e = j.error || {};
     throw Object.assign(new Error(`HTTP ${r.status} ${e.status || ''}: ${e.message || text}`), { status: r.status });
@@ -206,9 +212,10 @@ async function main() {
     if (o.mapping) {
       await call(tok, 'POST', `${BASE}/upload/androidpublisher/v3/applications/${pkg}/edits/${edit.id}/apks/${vc}/deobfuscationFiles/proguard?uploadType=media`, { file: o.mapping, ms: 600_000 });
     }
-    await call(tok, 'PUT', `${e}/tracks/${o.track}`, {
-      json: { track: o.track, releases: [{ name: ver.name ? `${ver.name} (${vc})` : vc, versionCodes: [vc], status: o.status, releaseNotes: notes }] },
-    });
+    // A completed release replaces what the track serves. A draft sits beside it, replacing only older drafts.
+    const release = { name: ver.name ? `${ver.name} (${vc})` : vc, versionCodes: [vc], status: o.status, releaseNotes: notes };
+    const kept = o.status === 'draft' ? (current.releases || []).filter((r) => r.status !== 'draft') : [];
+    await call(tok, 'PUT', `${e}/tracks/${o.track}`, { json: { track: o.track, releases: [...kept, release] } });
     if (o.validate) {
       await call(tok, 'POST', `${e}:validate`);
       console.error('validated; discarding the edit');
@@ -220,25 +227,11 @@ async function main() {
     console.error(`committed: ${pkg} versionCode ${vc} on ${o.track} (${o.status})`);
   } catch (err) {
     console.error(String(err.message || err));
-    // A 4xx answer (such as ERROR_IF_IN_REVIEW) is a definite no; only a timeout or 5xx leaves the commit unknown.
+    // A 4xx answer (such as ERROR_IF_IN_REVIEW) is a definite no. After a timeout or 5xx the
+    // commit may still land, and opening another edit to look would cancel it, so leave it be.
     if (committing && !(err.status >= 400 && err.status < 500)) {
-      // The commit may have landed even though its answer was lost: look.
-      // A timed-out commit can still be running, so look a few times before saying it failed.
-      try {
-        for (let i = 0; i < 4; i++) {
-          if (i) await new Promise((res) => setTimeout(res, 30_000));
-          const check = await call(tok, 'POST', `${app_}/edits`, { json: {} });
-          const t = await readTrack(tok, `${app_}/edits/${check.id}`, o.track);
-          await call(tok, 'DELETE', `${app_}/edits/${check.id}`).catch(() => {});
-          if ((t.releases || []).some((r) => (r.versionCodes || []).includes(vc))) {
-            console.error(`but ${o.track} now lists versionCode ${vc}: the commit went through; don't upload it again`);
-            process.exit(0);
-          }
-        }
-        console.error(`${o.track} still doesn't list versionCode ${vc} after 90 s; look in Play Console before trying again`);
-      } catch (checkErr) {
-        console.error(`couldn't check ${o.track} (${checkErr.message}); look in Play Console before trying again`);
-      }
+      console.error(`the commit's outcome is unknown; check ${o.track} in Play Console before uploading versionCode ${vc} again`);
+      process.exit(1);
     }
     await call(tok, 'DELETE', e).catch(() => {});
     process.exit(1);
