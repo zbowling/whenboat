@@ -637,12 +637,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           jq '{commit: env.GITHUB_SHA, run: env.GITHUB_RUN_ID} + (.prepare.outputs | {tag, version, build, apple, mac, android})' <<< "$RESULTS" > "$RUNNER_TEMP/release-build.json"
-          # A run by hand may come before the release exists, or after a run
-          # that already recorded the build.
-          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null; then
+          # A run by hand may come before the release exists (404), or after a
+          # run that already recorded the build. Any other lookup failure fails.
+          if ! rel=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" 2>"$RUNNER_TEMP/err"); then
+            grep -q 'HTTP 404' "$RUNNER_TEMP/err" || { cat "$RUNNER_TEMP/err" >&2; exit 1; }
             echo "- $TAG has no release yet; the build is not recorded on it" >> "$GITHUB_STEP_SUMMARY"; exit 0
           fi
-          gh release upload "$TAG" "$RUNNER_TEMP/release-build.json" --repo "$GITHUB_REPOSITORY" --clobber
+          if jq -e '[.assets[].name] | index("release-build.json") != null' <<< "$rel" >/dev/null; then
+            echo "- the build is already recorded on $TAG" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          gh release upload "$TAG" "$RUNNER_TEMP/release-build.json" --repo "$GITHUB_REPOSITORY"
 
   # ── Promote: the same binaries to production ──────────────────────────
   # The three jobs wait on the `release-production` environment together, so one
@@ -804,4 +808,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           jq '{commit: env.GITHUB_SHA, run: env.GITHUB_RUN_ID} + (.prepare.outputs | {tag, version, build, apple, mac, android})' <<< "$RESULTS" > "$RUNNER_TEMP/release-promoted.json"
-          gh release upload "$TAG" "$RUNNER_TEMP/release-promoted.json" --repo "$GITHUB_REPOSITORY" --clobber
+          # A run by hand after the promotion was recorded leaves the record as it is.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | index("release-promoted.json") != null' | grep -qx true; then
+            echo "- the promotion is already recorded on $TAG" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          gh release upload "$TAG" "$RUNNER_TEMP/release-promoted.json" --repo "$GITHUB_REPOSITORY"
