@@ -54,7 +54,7 @@ Each product lists its exact dependencies in its lockfile:
 Build-time tools aren't redistributed in user-facing artifacts. They are
 Astro (with its React integration), Vite, esbuild, TypeScript, the Tailwind
 CSS Vite plugin, sharp, wrangler and workerd, Vitest, Playwright,
-@resvg/resvg-js, XcodeGen, Gradle and the Android Gradle Plugin.
+@resvg/resvg-js, XcodeGen, dmgbuild, Gradle and the Android Gradle Plugin.
 
 The public notices page (`/licenses` on whenboat.com) presents this
 information to riders, and each app's Settings links to it (Apple: Licenses

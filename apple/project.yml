@@ -116,6 +116,8 @@ targets:
       - path: WhenBoatDirect
         excludes:
           - Info.plist
+          # The DMG window (mac-direct.sh), not part of the app.
+          - dmg
     dependencies:
       - package: WhenBoatKit
         product: WhenBoatKit

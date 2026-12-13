@@ -371,6 +371,31 @@ write(join(woodstockRes, "mipmap-anydpi-v26", "ic_launcher.xml"), adaptive.repla
 write(join(woodstockRes, "mipmap-anydpi-v26", "ic_launcher_round.xml"), adaptive.replace("sync-assets.mjs.", "sync-assets.mjs (Woodstock flavor)."));
 write(join(root, "android", "store", "woodstock", "play-icon-512.png"), png(woodstock, 512));
 
+// ---- Mac DMG window background (docs/release/mac-direct.md) ----
+// 600×400 points, the window mac-direct.sh opens: the app at (165, 190), the
+// Applications link at (435, 190), 128-point icons. Calm v3 sky colors, no
+// words (the drag arrow reads in every language). @2x for Retina; the
+// release script joins the two into one TIFF.
+const SKY = { bg: "#FFFFFF", panel: "#F3F8FE", tint: "#E4EEFC", blue: "#1B6CD8" };
+const dmgSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${SKY.tint}"/>
+      <stop offset="0.62" stop-color="${SKY.bg}"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#sky)"/>
+  <path d="M0 338 C 90 322 170 350 270 338 S 450 322 600 336 V400 H0Z" fill="${SKY.panel}"/>
+  <path d="M0 360 C 110 348 200 372 310 360 S 480 348 600 358 V400 H0Z" fill="${SKY.tint}" opacity="0.7"/>
+  <g fill="none" stroke="${SKY.blue}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.55">
+    <path d="M252 182 C 285 164 318 164 350 182"/>
+    <path d="M336 170 L 351 183 L 333 189"/>
+  </g>
+</svg>`;
+const dmgDir = join(root, "apple", "WhenBoatDirect", "dmg");
+write(join(dmgDir, "background.png"), png(dmgSVG, 600));
+write(join(dmgDir, "background@2x.png"), png(dmgSVG, 1200));
+
 // ---- Sounds ----
 const horn = join(brand, "horn");
 const copy = (from, to) => {
@@ -386,4 +411,5 @@ copy(join(brand, "splash", "splash.caf"), join(root, "apple", "WhenBoat", "Resou
 copy(join(brand, "splash", "splash.wav"), join(res, "raw", "whenboat_splash.wav"));
 
 console.log("icons, mark and sounds synced to apple/, android/, web/public/ from web/brand/whenboat-wake.svg");
+console.log("Mac DMG background rendered to apple/WhenBoatDirect/dmg/");
 console.log("Woodstock icons synced to apple/Woodstock/, android/app/src/woodstock/, android/store/woodstock/ from web/brand/woodstock-harbor.svg");
