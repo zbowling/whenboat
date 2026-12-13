@@ -271,7 +271,10 @@ may be long at this time`). A window adds no minutes. Never add or word
 - `src/lib/build/terminals.ts` — build-time route pickers.
 - `e2e/support/` — mock API + synthetic data derived from service fixtures.
 - `public/_headers` — CSP and security headers (`__API_ORIGIN__` is
-  substituted at build). `wrangler.jsonc` — deploy config.
+  substituted at build). `wrangler.jsonc` — deploy config. Merging a
+  change under web.yml's paths into main deploys both whenboat.app and
+  whenboat.com once web CI passes (`.github/workflows/web-deploy.yml`,
+  [checklist](../docs/release/checklist.md#automatic-deploys)).
   `src/data/domains.json` — production domains: the board (`board`,
   whenboat.app), the marketing/legal site (`site`, whenboat.com; the board's
   legal links go there via `legalUrl()`), the API.
