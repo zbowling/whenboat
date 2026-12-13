@@ -23,8 +23,13 @@ androidxTestJunit = "1.3.0"
 spotless = "8.12.0"
 ktlint = "1.8.0"
 detekt = "1.23.8"
+# Meta VR SDKs for Android (the quest flavor only): Layout SDK through the MetaVRX BOM.
+metavrxBom = "1.2026.1.0"
 
 [libraries]
+metavrx-bom = { module = "com.meta.metavrx:metavrx-bom", version.ref = "metavrxBom" }
+metavrx-layout-compose = { module = "com.meta.metavrx.layout:layout-compose-compat" }
+metavrx-layout-window-compose = { module = "com.meta.metavrx.layout:layout-window-compose-compat" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }

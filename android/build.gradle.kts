@@ -44,6 +44,8 @@ subprojects {
             "src/whenboat/kotlin",
             "src/woodstock/kotlin",
             "src/testWoodstock/kotlin",
+            "src/phone/kotlin",
+            "src/quest/kotlin",
         )
     }
 }

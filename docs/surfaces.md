@@ -566,6 +566,8 @@ WhenBoat's main screen, timetable, sheet, settings and reminders as a 2D
 panel on Quest headsets and Meta VR Glasses, from the same code.
 `android/app/src/quest/AndroidManifest.xml` removes the tile, the widget,
 On my way and `POST_PROMOTED_NOTIFICATIONS`; `Variant.onMyWay` is false.
+The full timetable opens as its own window beside the main panel (Meta VR
+Layout SDK), or as a second column in a wide panel (`ui/TwoColumns.kt`).
 No tests run on this flavor yet; it is checked by hand on Meta Spatial
 Simulator ([design/horizon-os.md](design/horizon-os.md)).
 

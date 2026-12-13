@@ -102,6 +102,9 @@ android {
         named("quest") {
             kotlin.srcDir("src/whenboat/kotlin")
         }
+        // The phone side of the panel bridge (src/phone/.../panel): a single window.
+        named("whenboat") { kotlin.srcDir("src/phone/kotlin") }
+        named("woodstock") { kotlin.srcDir("src/phone/kotlin") }
     }
 
     buildTypes {
@@ -273,6 +276,11 @@ androidComponents {
 
 dependencies {
     implementation(project(":core"))
+
+    // Meta VR Layout SDK: spatial windows beside the main panel, in the Horizon OS build only.
+    "questImplementation"(platform(libs.metavrx.bom))
+    "questImplementation"(libs.metavrx.layout.compose)
+    "questImplementation"(libs.metavrx.layout.window.compose)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
