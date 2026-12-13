@@ -108,9 +108,9 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    - [Mac direct download](release/mac-direct.md): the Developer ID
      build in a notarized DMG, its Sparkle updates, the appcast and where
      they are hosted.
-   - [Store releases from CI](release/ci-release.md): the manual release
-     workflow for App Store Connect and Google Play, and the signing
-     secrets it needs.
+   - [Releases from GitHub](release/ci-release.md): publishing a GitHub
+     pre-release sends every app to testers, and a release promotes the
+     same binaries to production; the workflow, tags and signing secrets.
    - [Private beta sign-up](marketing/beta-signup.md): whenboat.com's
      early-access form, the D1 list, the welcome and update emails
      (Cloudflare Email Service), and the owner's steps.

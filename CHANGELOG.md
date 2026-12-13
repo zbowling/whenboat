@@ -11,6 +11,11 @@ shipped alongside.
 
 ### Added
 
+- Releases from GitHub: publishing a pre-release tagged
+  `v<version>-<build>` builds, signs and uploads every app to testers
+  (TestFlight, Play alpha, the Mac DMG on the release), and marking it a
+  release promotes the same binaries to production after an approval
+  ([docs/release/ci-release.md](docs/release/ci-release.md)).
 - WhenBoat for Mac as a direct download: a Developer ID build
   (`WhenBoatDirect`) shipped as a notarized DMG that updates itself with
   Sparkle, with `Check for Updates…` in its menus. The App Store build is
