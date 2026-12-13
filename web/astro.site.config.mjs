@@ -15,8 +15,10 @@
 //
 // Build flags:
 //   SHOW_OSS=false  hide the "Open source" block and the footer link to
-//                   SOURCE_URL. Default: shown, linking the public
-//                   repository (https://github.com/zbowling/whenboat).
+//                   SOURCE_URL. Default: shown.
+//   SOURCE_URL=…    the public repository (default
+//                   https://github.com/zbowling/whenboat); the author's note
+//                   links it either way, so it must be https://.
 //   SITE_NOW=<ISO>  the build clock the hero's pinned weekday is derived from
 //                   (default: the real time; tests and screenshots pin it).
 import react from "@astrojs/react";
@@ -32,8 +34,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const SHOW_OSS = process.env.SHOW_OSS !== "false";
 const SOURCE_URL = process.env.SOURCE_URL ?? "https://github.com/zbowling/whenboat";
 // "See the code" needs somewhere to go: the block never ships without it.
-if (SHOW_OSS && !/^https:\/\//.test(SOURCE_URL))
-  throw new Error("The open-source block needs SOURCE_URL=https://… (the public repository)");
+// The author's note links the code whatever SHOW_OSS says, so the URL is always checked.
+if (!/^https:\/\/\S+$/.test(SOURCE_URL)) throw new Error("SOURCE_URL must be https://… (the public repository)");
 
 /**
  * Files the site serves from the board's generated public/ (never copied
