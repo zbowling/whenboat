@@ -187,6 +187,15 @@ version, because it has no Mac app.
    The owner does it, or an agent drives the Console in the owner's
    signed-in browser. Either way the upload and Send for review each need
    the owner's yes for that `versionCode`.
+   **Through the API instead**:
+   `node $S/play-upload.mjs <whenboat|woodstock> <aab> --track <track>`
+   uploads the bundle, sets the release with the notes from
+   `docs/release/store-listing/play/<app>/`, and commits the edit, which
+   sends a completed release to review. `--validate` runs every step and
+   discards the edit; `--dry` sends nothing. It needs a service account
+   with release rights in Play Console and its JSON key at
+   `PLAY_SERVICE_ACCOUNT_JSON` (release env file, key kept outside the
+   repo).
 4. **Managed publishing** can't be turned on before an app's first
    publish. Pass review on closed testing first, then promote to
    production.
