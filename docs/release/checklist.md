@@ -533,7 +533,8 @@ Not owner inputs, but they block a release:
 and whenboat.com (`whenboat-site`) when the `web` workflow passes on a
 push to main. The `web` workflow's path filter decides which commits get
 there, so a change elsewhere in the repository deploys nothing. A run
-whose commit is no longer main's tip skips itself, and runs never overlap.
+skips itself when a newer commit on main changes those same paths (that
+commit's run deploys instead), and runs never overlap.
 Actions → web-deploy → Run workflow deploys main by hand. The job doesn't
 apply D1 migrations; run those yourself before merging a change that
 needs one:

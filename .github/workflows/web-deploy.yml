@@ -14,8 +14,9 @@ on:
 permissions:
   contents: read
 
-# One deploy at a time, never cancelled half way. A newer run waits; a run for
-# a commit that is no longer main's tip skips itself.
+# One deploy at a time, never cancelled half way. A run deploys its commit
+# only when no newer commit on main changes the web workflow's inputs; when
+# one does, that commit's own run deploys instead.
 concurrency:
   group: web-deploy
   cancel-in-progress: false
@@ -46,15 +47,25 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
 
-      - name: Still main's tip?
+      - name: Newest web change on main?
         id: tip
+        working-directory: .
         run: |
           git fetch --quiet origin main
-          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+          # The push path filter of web.yml: the files whose changes run the web workflow.
+          mapfile -t paths < <(awk '/^  push:/{p=1} /^  pull_request:/{p=0} p && /^      - "/{gsub(/^      - "|"$/,""); print}' .github/workflows/web.yml)
+          if [ "${#paths[@]}" -eq 0 ]; then
+            echo "::error::Could not read the push paths of .github/workflows/web.yml."
+            exit 1
+          fi
+          # Pathspec globs: web/** must match files under web/.
+          specs=()
+          for p in "${paths[@]}"; do specs+=(":(glob)$p"); done
+          if git diff --quiet HEAD origin/main -- "${specs[@]}"; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "Skipped: $(git rev-parse --short HEAD) is not main's tip; the run for the newer commit deploys." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Skipped: a newer commit on main changes the web workflow's inputs; its own run deploys." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Credentials present
