@@ -498,8 +498,8 @@ owner wording change, listed below).
 - The "Open source" block and the footer's "Source code" link are on by
   default and link `SOURCE_URL` (default
   `https://github.com/zbowling/whenboat`, the public repository).
-  `SHOW_OSS=false` hides them; the build refuses a `SOURCE_URL` that isn't
-  `https://`.
+  `SHOW_OSS=false` hides them. The author's note links `SOURCE_URL`
+  either way, so the build always refuses one that isn't `https://`.
 - `wrangler.site.jsonc` defines the `whenboat-site` Worker, serving
   `dist-site/` with Static Assets on custom domains `whenboat.com` and
   `www.whenboat.com`. The apex is canonical. Its script
