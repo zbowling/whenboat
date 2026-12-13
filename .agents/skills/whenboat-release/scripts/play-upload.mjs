@@ -214,15 +214,19 @@ async function main() {
     console.error(String(err.message || err));
     if (committing) {
       // The commit may have landed even though its answer was lost: look.
+      // A timed-out commit can still be running, so look a few times before saying it failed.
       try {
-        const check = await call(tok, 'POST', `${app_}/edits`, { json: {} });
-        const t = await call(tok, 'GET', `${app_}/edits/${check.id}/tracks/${o.track}`);
-        await call(tok, 'DELETE', `${app_}/edits/${check.id}`).catch(() => {});
-        if ((t.releases || []).some((r) => (r.versionCodes || []).includes(vc))) {
-          console.error(`but ${o.track} now lists versionCode ${vc}: the commit went through; don't upload it again`);
-          process.exit(0);
+        for (let i = 0; i < 4; i++) {
+          if (i) await new Promise((res) => setTimeout(res, 30_000));
+          const check = await call(tok, 'POST', `${app_}/edits`, { json: {} });
+          const t = await call(tok, 'GET', `${app_}/edits/${check.id}/tracks/${o.track}`);
+          await call(tok, 'DELETE', `${app_}/edits/${check.id}`).catch(() => {});
+          if ((t.releases || []).some((r) => (r.versionCodes || []).includes(vc))) {
+            console.error(`but ${o.track} now lists versionCode ${vc}: the commit went through; don't upload it again`);
+            process.exit(0);
+          }
         }
-        console.error(`${o.track} doesn't list versionCode ${vc}: the commit didn't go through`);
+        console.error(`${o.track} still doesn't list versionCode ${vc} after 90 s; look in Play Console before trying again`);
       } catch (checkErr) {
         console.error(`couldn't check ${o.track} (${checkErr.message}); look in Play Console before trying again`);
       }
