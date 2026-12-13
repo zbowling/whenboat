@@ -59,7 +59,7 @@ None of these go in git.
 | What | Where it lives |
 |---|---|
 | Developer ID Application certificate | The owner's login keychain, or cloud-managed by Apple and used through `xcodebuild -exportArchive` with the App Store Connect key |
-| Sparkle EdDSA private key | The owner's login keychain, account `whenboat` (Sparkle's `generate_keys --account whenboat`); a copy for CI goes in a GitHub secret only |
+| Sparkle EdDSA private key | The owner's login keychain, account `whenboat` (Sparkle's `generate_keys --account whenboat`), with a backup in the owner's private Drive folder for signing keys, next to the Android upload key; a copy for CI goes in a GitHub secret only |
 | Sparkle EdDSA public key | `WB_UPDATES_PUBLIC_KEY` in `apple/Config/Base.xcconfig` (public by design) |
 | Notarization | The App Store Connect API key the release scripts already use (`.private/release.env`) |
 | R2 upload | wrangler's own sign-in (`wrangler login`), or `CLOUDFLARE_API_TOKEN` with R2 write on the bucket |
@@ -77,7 +77,8 @@ Sparkle again, so keep a backup (`generate_keys --account whenboat -x
    then run its `generate_keys --account whenboat` (under
    `SourcePackages/artifacts/sparkle/Sparkle/bin/` in the DerivedData
    folder). Put the public key it prints in `WB_UPDATES_PUBLIC_KEY` and
-   commit.
+   commit. Export a backup (`-x <file>`) to the private signing-keys
+   folder, then delete the exported file.
 3. Bucket: `wrangler r2 bucket create whenboat-downloads`, then connect
    the custom domain `downloads.whenboat.com` to it (R2 → the bucket →
    Settings → Custom Domains).
@@ -122,7 +123,7 @@ publishing, so publish only with the owner's OK.
 ## What is not verified
 
 - No signed, notarized DMG has been built yet: that needs the Developer ID
-  certificate and the EdDSA key.
+  certificate.
 - No update has been installed through the appcast yet (install build N
   from the DMG, publish N+1, then `Check for Updates…`).
 - There is no CI job for the direct build's release; `mac-direct.sh`
