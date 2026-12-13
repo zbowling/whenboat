@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# Build the Developer ID Mac app (WhenBoatDirect) as a notarized DMG with a
+# Sparkle appcast entry, from a clean worktree at a pushed, CI-green commit.
+# With --publish, upload both to the downloads bucket.
+# Runbook: docs/release/mac-direct.md.
+#
+#   mac-direct.sh [--publish] <worktree> <build-number> [out-dir]
+#
+# Without --publish it archives, exports, notarizes, staples, makes the DMG
+# and writes appcast.xml in out-dir, and uploads nothing. Publishing puts the
+# build in front of every rider of the DMG: only with the owner's OK.
+# SKIP_BUILD=1 publishes what is already in out-dir (checked again).
+# Env (from .private/release.env, see release.env.example): ASC_KEY_ID,
+# ASC_ISSUER_ID, optional ASC_KEY_PATH and DEVELOPER_DIR; SPARKLE_ACCOUNT
+# (keychain account of the EdDSA key, default whenboat) or SPARKLE_KEY_FILE
+# (the private key in a file, for CI); MAC_NOTES (plain-text release notes);
+# DOWNLOADS_BUCKET (default whenboat-downloads); WRANGLER (default
+# npx --yes wrangler@4). out-dir must be outside the repo.
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+. "$HERE/lib.sh"
+
+PUBLISH=0
+if [ "${1:-}" = --publish ]; then PUBLISH=1; shift; fi
+[ $# -ge 2 ] || { sed -n '2,19p' "$0"; exit 2; }
+WT=$(cd "$1" && pwd); BUILD=$2
+OUT=$(out_dir "${3:-$(mktemp -d "${TMPDIR:-/tmp}/whenboat-mac-direct-XXXXXX")}")
+[[ $BUILD =~ ^[0-9]+$ ]] || die "build number must be a whole number"
+
+FEED_BASE=https://downloads.whenboat.com/mac
+BUCKET=${DOWNLOADS_BUCKET:-whenboat-downloads}
+read -r -a WRANGLER <<< "${WRANGLER:-npx --yes wrangler@4}"
+
+load_release_env "$WT"
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+: "${ASC_KEY_ID:?set ASC_KEY_ID (release.env.example)}" "${ASC_ISSUER_ID:?set ASC_ISSUER_ID (release.env.example)}"
+KEY=${ASC_KEY_PATH:-$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8}
+KEY=${KEY/#\~/$HOME}
+[ -f "$KEY" ] || die "App Store Connect key not found (ASC_KEY_PATH)"
+AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+NOTARY=(--key "$KEY" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID")
+
+require_clean_pushed "$WT"
+SHA=$(git -C "$WT" rev-parse HEAD)
+say "commit $SHA, build $BUILD, output $OUT"
+
+grep -Eq "^[[:space:]]+CURRENT_PROJECT_VERSION: \"?$BUILD\"?[[:space:]]*$" "$WT/apple/project.yml" \
+  || die "apple/project.yml CURRENT_PROJECT_VERSION is not $BUILD"
+PBX="$WT/apple/WhenBoat.xcodeproj/project.pbxproj"
+if [ "$(grep -Eo 'CURRENT_PROJECT_VERSION = [0-9]+;' "$PBX" | sort -u)" != "CURRENT_PROJECT_VERSION = $BUILD;" ]; then
+  die "WhenBoat.xcodeproj is out of date: run (cd apple && mise exec -- xcodegen -q) and commit the project"
+fi
+
+APP="$OUT/export/WhenBoat.app"
+
+# notarize <file>: submit, wait, and fail with Apple's log unless accepted.
+notarize() {
+  local f=$1 name result id status
+  name=$(basename "$f")
+  say "notarizing $name"
+  result=$(xcrun notarytool submit "$f" "${NOTARY[@]}" --wait --output-format json) \
+    || { echo "$result" >&2; die "notarytool failed for $name"; }
+  id=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])' <<< "$result")
+  status=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["status"])' <<< "$result")
+  if [ "$status" != Accepted ]; then
+    xcrun notarytool log "$id" "${NOTARY[@]}" "$OUT/notary-$name.json" >/dev/null 2>&1 || true
+    die "notarization of $name: $status (log: $OUT/notary-$name.json)"
+  fi
+}
+
+if [ "${SKIP_BUILD:-0}" != 1 ]; then
+  say "CI on $SHA"
+  wait_ci_green "$WT" "$SHA" apple
+
+  rm -rf "$OUT/export" "$OUT/dmg" "$OUT"/*.dmg "$OUT/appcast.xml"
+  say "archiving WhenBoatDirect"
+  (cd "$WT/apple" && xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatDirect -destination generic/platform=macOS \
+    -configuration Release -derivedDataPath "$OUT/DerivedData" -archivePath "$OUT/WhenBoatDirect.xcarchive" \
+    "${AUTH[@]}" archive) > "$OUT/archive.log" 2>&1 \
+    || { tail -20 "$OUT/archive.log"; die "archive failed (log: $OUT/archive.log)"; }
+
+  say "exporting with Developer ID"
+  xcodebuild -exportArchive -archivePath "$OUT/WhenBoatDirect.xcarchive" \
+    -exportOptionsPlist "$HERE/ExportOptions-DeveloperID.plist" -exportPath "$OUT/export" "${AUTH[@]}" \
+    > "$OUT/export.log" 2>&1 || { tail -20 "$OUT/export.log"; die "export failed (log: $OUT/export.log)"; }
+fi
+
+[ -d "$APP" ] || die "no exported app at $APP"
+PLIST="$APP/Contents/Info.plist"
+v=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")
+[ "$v" = "$BUILD" ] || die "exported app has build $v, expected $BUILD"
+SHORT=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")
+MINSYS=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")
+FEED=$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$PLIST")
+[ "$FEED" = "$FEED_BASE/appcast.xml" ] || die "SUFeedURL is $FEED, expected $FEED_BASE/appcast.xml"
+[ -n "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$PLIST" 2>/dev/null)" ] \
+  || die "SUPublicEDKey is empty: set WB_UPDATES_PUBLIC_KEY in apple/Config/Base.xcconfig (mac-direct.md)"
+[ -d "$APP/Contents/Frameworks/Sparkle.framework" ] || die "Sparkle.framework is missing from the app"
+
+# Signed with Developer ID, hardened runtime, no debugging entitlement.
+codesign --verify --deep --strict "$APP" || die "the exported app's signature does not verify"
+SIGINFO=$(codesign -dvv "$APP" 2>&1)
+grep -q "^Authority=Developer ID Application:" <<< "$SIGINFO" || die "the app is not signed with Developer ID"
+grep -q "flags=.*runtime" <<< "$SIGINFO" || die "the app is not signed with the hardened runtime"
+if codesign -d --entitlements - --xml "$APP" 2>/dev/null | grep -q get-task-allow; then
+  die "the app carries get-task-allow"
+fi
+NAME="WhenBoat-$SHORT-$BUILD.dmg"
+DMG="$OUT/$NAME"
+
+if [ "${SKIP_BUILD:-0}" != 1 ]; then
+  (cd "$OUT/export" && ditto -c -k --keepParent WhenBoat.app "$OUT/WhenBoat-notarize.zip")
+  notarize "$OUT/WhenBoat-notarize.zip"
+  rm -f "$OUT/WhenBoat-notarize.zip"
+  xcrun stapler staple -q "$APP" || die "stapling the app failed"
+
+  say "making $NAME"
+  mkdir -p "$OUT/dmg"
+  ditto "$APP" "$OUT/dmg/WhenBoat.app"
+  ln -s /Applications "$OUT/dmg/Applications"
+  hdiutil create -quiet -volname WhenBoat -srcfolder "$OUT/dmg" -fs HFS+ -format UDZO -ov "$DMG"
+  rm -rf "$OUT/dmg"
+  # The DMG is signed with the app's own certificate when the keychain has it
+  # (with cloud signing it may not; the DMG is notarized either way).
+  IDENTITY=$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application:/ { print $2; exit }')
+  if [ -n "$IDENTITY" ]; then
+    codesign --sign "$IDENTITY" --timestamp "$DMG" || die "signing the DMG failed"
+  else
+    echo "note: no Developer ID Application identity in the keychain; the DMG is not signed (it is notarized)" >&2
+  fi
+  notarize "$DMG"
+  xcrun stapler staple -q "$DMG" || die "stapling the DMG failed"
+fi
+
+[ -f "$DMG" ] || die "no DMG at $DMG"
+xcrun stapler validate -q "$DMG" || die "the DMG has no notarization ticket"
+spctl --assess --type open --context context:primary-signature -v "$DMG" 2>&1 | grep -q accepted \
+  || die "Gatekeeper refuses the DMG"
+spctl --assess --type exec -v "$APP" 2>&1 | grep -q accepted || die "Gatekeeper refuses the app"
+
+# Sparkle's EdDSA signature over the DMG, from the keychain or a key file.
+SIGN_UPDATE=$(find "$OUT/DerivedData/SourcePackages/artifacts" -path '*/bin/sign_update' -type f 2>/dev/null | head -1)
+[ -x "$SIGN_UPDATE" ] || die "Sparkle's sign_update not found under $OUT/DerivedData/SourcePackages/artifacts"
+if [ -n "${SPARKLE_KEY_FILE:-}" ]; then
+  ATTRS=$("$SIGN_UPDATE" --ed-key-file - "$DMG" < "${SPARKLE_KEY_FILE/#\~/$HOME}")
+else
+  ATTRS=$("$SIGN_UPDATE" --account "${SPARKLE_ACCOUNT:-whenboat}" "$DMG")
+fi
+SIG=$(sed -nE 's/.*sparkle:edSignature="([^"]+)".*/\1/p' <<< "$ATTRS")
+LEN=$(sed -nE 's/.*length="([0-9]+)".*/\1/p' <<< "$ATTRS")
+[ -n "$SIG" ] && [ "$LEN" = "$(stat -f %z "$DMG")" ] || die "sign_update gave no signature for $NAME"
+
+say "appcast"
+CURRENT="$OUT/appcast-live.xml"
+code=$(curl -sS -o "$CURRENT" -w '%{http_code}' "$FEED_BASE/appcast.xml?build=$BUILD") || die "could not read the live appcast"
+case $code in
+  200) FROM=(--appcast "$CURRENT") ;;
+  404) FROM=(); echo "note: no live appcast yet; starting a new one" >&2 ;;
+  *) die "the live appcast answered HTTP $code" ;;
+esac
+NOTES=()
+if [ -n "${MAC_NOTES:-}" ]; then NOTES=(--notes "$MAC_NOTES"); fi
+python3 "$HERE/appcast.py" ${FROM[@]+"${FROM[@]}"} --out "$OUT/appcast.xml" --url "$FEED_BASE/$NAME" \
+  --version "$BUILD" --short "$SHORT" --min-system "$MINSYS" --signature "$SIG" --length "$LEN" ${NOTES[@]+"${NOTES[@]}"}
+
+if [ "$PUBLISH" != 1 ]; then
+  say "ready in $OUT: $NAME and appcast.xml. Not published: rerun with --publish and SKIP_BUILD=1 after the owner's OK"
+  exit 0
+fi
+
+# The DMG under its own name first, then the stable download link, then the
+# feed, so the feed never names a file that isn't there yet.
+put() {
+  "${WRANGLER[@]}" r2 object put "$BUCKET/mac/$1" --remote --file "$2" --content-type "$3" --cache-control "$4" >/dev/null \
+    || die "upload of mac/$1 failed"
+}
+say "publishing build $BUILD to $BUCKET"
+put "$NAME" "$DMG" application/x-apple-diskimage "public, max-age=31536000, immutable"
+put WhenBoat.dmg "$DMG" application/x-apple-diskimage "public, max-age=300"
+put appcast.xml "$OUT/appcast.xml" application/xml "public, max-age=300"
+
+for u in "$FEED_BASE/$NAME" "$FEED_BASE/appcast.xml"; do
+  [ "$(curl -sS -o /dev/null -w '%{http_code}' -I "$u")" = 200 ] || die "$u is not served yet"
+done
+say "published: $FEED_BASE/$NAME, $FEED_BASE/WhenBoat.dmg and the appcast"

@@ -2,6 +2,7 @@
 # SwiftLint covers idioms and correctness. Run: cd apple && mise exec -- swiftlint
 included:
   - WhenBoat
+  - WhenBoatDirect
   - WhenBoatWatch
   - Shared
   - Woodstock
