@@ -14,7 +14,7 @@ It is the `quest` product flavor of `android/app`, not a separate app:
   - `com.oculus.supportedDevices`:
     `quest2|questpro|quest3|quest3s|vrglasses`.
   - The panel's `<layout>`: 560 x 640dp by default, at least
-    360 x 480dp (see Layout).
+    320 x 240dp (see Layout).
   - Removed: the Quick Settings tile, the home-screen widget, On my way (the
     trip's location foreground service, its permissions, receiver and
     alias) and `POST_PROMOTED_NOTIFICATIONS`. Horizon OS has no Quick
@@ -69,6 +69,13 @@ tablets keep one column:
 - **Answer first on short panels.** With the timetable beside it and the
   panel under 600dp tall (glasses), the answer panel comes before the route,
   so the answer and its track are in view without scrolling.
+- **A glance when shrunk.** A panel under 360dp tall shows the answer panel
+  alone (the answer, the leave-by line, the track, `Remind me to leave`),
+  like the phone's widget, so a rider can keep WhenBoat small beside other
+  apps; Horizon OS has no lock screen or widget for that. The panel can be
+  resized down to 320 x 240dp. A separate always-on "next boat" window was
+  tried and dropped: spatial windows live only while the activity does, so
+  it would duplicate the panel while open and vanish with it.
 - **The timetable beside the answer** has no Back and no banner (the
   answer's banner serves both) and keeps the answer's boat in the middle
   until the rider scrolls (Apple's `TimetableCentering`, the web's

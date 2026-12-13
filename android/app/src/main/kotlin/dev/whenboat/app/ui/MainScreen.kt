@@ -141,6 +141,21 @@ fun MainScreen(
         LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE || height < SHORT_WINDOW ||
             (LocalTimetableBeside.current && height < SHORT_PANEL)
     val pane = stringResource(R.string.app_name)
+    if (glance(height) && state?.answer != null) {
+        // A panel shrunk to a glance (TwoColumns.kt): the answer panel and its track, nothing else.
+        Column(
+            modifier
+                .fillMaxSize()
+                .background(WB.colors.bg)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(vertical = 8.dp)
+                .semantics { paneTitle = pane },
+            verticalArrangement = Arrangement.Center,
+        ) {
+            AnswerPanel(state, narrow = true, gutter = Space.gutterNarrow, reduceMotion = reduceMotion, actions = actions, motion = motion)
+        }
+        return
+    }
     Column(
         modifier
             .fillMaxSize()

@@ -13,7 +13,8 @@
   Glasses open it about a fifth smaller). The full timetable opens as its
   own window beside it (src/quest/.../panel/Panel.kt, Meta VR Layout SDK);
   where Horizon OS can't place one, a panel resized wide shows it as a
-  second column.
+  second column. Shrunk under 360dp tall, the panel is a glance: the answer
+  alone (ui/TwoColumns.kt), so it can stay beside other apps.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -40,8 +41,8 @@
             <layout
                 android:defaultWidth="560dp"
                 android:defaultHeight="640dp"
-                android:minWidth="360dp"
-                android:minHeight="480dp" />
+                android:minWidth="320dp"
+                android:minHeight="240dp" />
         </activity>
 
         <service
