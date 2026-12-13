@@ -1698,7 +1698,7 @@ export function boot() {
     if (here.where()) firstFrame = false;
     syncPickers(route, choice);
     const ck = clock();
-    // The engine's caption verbatim (`NEAR YOU`, `YOUR CHOICE`, `YOUR WAY BACK`), or none; none on the first frame.
+    // The engine's caption verbatim (`NEAR YOU`, `YOUR WAY BACK`, `ON YOUR WAY`), or none; none on the first frame.
     setText($("caption-text"), route && !firstFrame ? (choice?.caption ?? "") : "");
     drawHint(route, choice);
     liveTrip = say(route);

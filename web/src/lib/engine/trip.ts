@@ -79,7 +79,6 @@ export type TripSource = "trip" | "pick" | "near" | "return" | "usual" | "recent
 export const TRIP_CAPTIONS = {
   near: { caption: "NEAR YOU", spokenCaption: "Near you" },
   demo: { caption: "DEMO LOCATION", spokenCaption: "Demo location" },
-  pick: { caption: "YOUR CHOICE", spokenCaption: "Your choice" },
   trip: { caption: "ON YOUR WAY", spokenCaption: "On your way" },
   return: { caption: "YOUR WAY BACK", spokenCaption: "Your way back" },
 } as const;
@@ -218,7 +217,8 @@ export function tripCaption(args: {
     if (located && (located.demo.table || located.demo.location)) return said("demo");
     if (located?.confirmed) return said("near");
   }
-  if (source === "pick" || source === "trip" || source === "return") return said(source);
+  // A pick has none: the rider chose it, and FROM and TO are the controls that change it.
+  if (source === "trip" || source === "return") return said(source);
   return { caption: null, spokenCaption: null };
 }
 

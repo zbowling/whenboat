@@ -169,7 +169,7 @@ as on iPhone, and so does the mode row (in the left column, under the route). Sc
   picker behind the route (`Use iPhone's trip`, `Your trips`, `Leaving
   from`, `Going to`; `apple/WhenBoatWatch/WatchTripPicker.swift`). The
   choice (`Kit/WatchTrip.swift`, `WatchChoice`) stays on the watch, shows
-  the engine's `YOUR CHOICE` caption, and ends when the phone sends a new
+  no caption (the engine's for a pick), and ends when the phone sends a new
   trip or the phone's own timeline comes round to it; the complications
   follow it (`WatchTrip.decision`). The text keeps the system's side
   margins.

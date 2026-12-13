@@ -105,7 +105,7 @@ class TripModelTest {
         val m = main(TripDemo.inputs(at1648, spot = TripDemo.atSf, device = TripDevice(pick = pick)))
         assertEquals(TripDemo.SEAPLANE, m.route?.from?.id)
         assertEquals(TripSource.Pick, m.route?.tripChoice?.source)
-        assertEquals("YOUR CHOICE", m.caption)
+        assertEquals("", m.caption)
     }
 
     @Test

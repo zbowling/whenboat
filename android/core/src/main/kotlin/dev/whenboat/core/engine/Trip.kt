@@ -164,10 +164,6 @@ fun tripCaption(
             }
         }
 
-        TripSource.Pick -> {
-            captionOf(lang, "pick")
-        }
-
         TripSource.Trip -> {
             captionOf(lang, "trip")
         }
@@ -176,7 +172,8 @@ fun tripCaption(
             captionOf(lang, "return")
         }
 
-        TripSource.Usual, TripSource.Recent, TripSource.TimeOfDay, TripSource.None -> {
+        // A pick has none: the rider chose it, and FROM and TO are the controls that change it.
+        TripSource.Pick, TripSource.Usual, TripSource.Recent, TripSource.TimeOfDay, TripSource.None -> {
             NO_CAPTION
         }
     }

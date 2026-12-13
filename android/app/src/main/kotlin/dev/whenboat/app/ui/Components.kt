@@ -133,6 +133,16 @@ object WhenBoatIcons {
             width = 1.6f,
         )
 
+    /**
+     * Material's drop-down arrow (`arrow_drop_down`): after each stop's name,
+     * it says the stop opens a picker (components.md "Route").
+     */
+    val DropDown: ImageVector =
+        ImageVector
+            .Builder("dropDown", ICON_GRID.dp, ICON_GRID.dp, ICON_GRID, ICON_GRID)
+            .apply { addPath(addPathNodes("M7 10l5 5 5-5Z"), fill = SolidColor(Color.Black)) }
+            .build()
+
     /** ↓↑: switch direction. */
     val Swap = lineIcon("swap", "M8 4v15M4.5 15.5 8 19l3.5-3.5M16 20V5M12.5 8.5 16 5l3.5 3.5", width = 1.9f)
     val Back = lineIcon("back", "M15 5l-7 7 7 7", width = 1.8f)

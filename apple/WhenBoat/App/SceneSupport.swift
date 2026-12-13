@@ -24,16 +24,36 @@ struct AnswerVisibility: ViewModifier {
     }
 }
 
-/// How a control asks for a sheet. The main window presents it in place; the
-/// Mac menu-bar popover first brings the main window forward, where sheets attach.
+/// How a control asks for a sheet. The main window presents it as a sheet;
+/// the Mac menu-bar popover shows it in place of the clock, so the main
+/// window never comes forward for it.
 struct PresentSheetAction: Sendable {
     let action: @MainActor @Sendable (AppModel.Sheet) -> Void
     @MainActor func callAsFunction(_ sheet: AppModel.Sheet) { action(sheet) }
 }
 
+/// How a sheet shown in place (the Mac menu-bar popover) closes: back to the clock.
+struct CloseInPlaceAction: Sendable {
+    let action: @MainActor @Sendable () -> Void
+    @MainActor func callAsFunction() { action() }
+}
+
 extension EnvironmentValues {
     @Entry var presentSheet: PresentSheetAction?
-    /// The Mac's menu-bar window shows this answer panel (sheets open on the
-    /// main window, never over it).
+    /// The Mac's menu-bar window shows this answer panel (its sheets show in
+    /// place, never on the main window).
     @Entry var inMenuBarPopover = false
+    /// Set where a sheet's view is shown in place rather than as a sheet.
+    @Entry var closeInPlace: CloseInPlaceAction?
+}
+
+/// A sheet's Close, Done or pick: `dismiss` as a sheet, and back to the clock
+/// where the view is shown in place (the Mac menu-bar popover).
+struct CloseSheet: DynamicProperty {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.closeInPlace) private var inPlace
+
+    @MainActor func callAsFunction() {
+        if let inPlace { inPlace() } else { dismiss() }
+    }
 }

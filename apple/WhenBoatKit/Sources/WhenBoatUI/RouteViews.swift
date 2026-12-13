@@ -97,7 +97,7 @@ public struct RouteView: View {
 
     /// FROM's name, followed on its first line by the directions glyph's hidden copy (8 pt after it) when the button is there.
     @ViewBuilder private var fromName: some View {
-        let name = Text(from).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+        let name = StopChevron.name(from).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
         if directionsAtFrom != nil {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 name
@@ -121,7 +121,7 @@ public struct RouteView: View {
                 .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(StopButtonStyle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
                 (spokenCaption.map { "\($0). " } ?? "") + (spokenFrom ?? String(localized: "From \(from)", bundle: .module))
@@ -133,12 +133,12 @@ public struct RouteView: View {
             Button(action: onTo) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("To", bundle: .module).wbLabelStyle()
-                    Text(to).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+                    StopChevron.name(to).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(StopButtonStyle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(localized: "To \(to)", bundle: .module))
             .accessibilityHint(Text("Changes where you're going.", bundle: .module))
@@ -178,6 +178,59 @@ public struct RouteView: View {
             RouteLine(top: max(0, labelLine / 2 - 6), bottom: max(0, stopLine / 2 - 6)).frame(width: 18)
         }
         .contentShape(Rectangle())
+    }
+}
+
+/// The chevron that says a stop is a control (components.md "Route"): in
+/// `blue`, like the flip button, glued to the name's last word by a
+/// no-break space so it never starts a line alone. A pop-up button's
+/// double chevron on the Mac, a pull-down's chevron elsewhere.
+enum StopChevron {
+    #if os(macOS)
+    static let symbol = "chevron.up.chevron.down"
+    static let font = Font.system(.footnote, weight: .semibold)
+    #else
+    static let symbol = "chevron.down"
+    static let font = Font.system(.footnote, weight: .bold)
+    #endif
+
+    static func name(_ name: String) -> Text {
+        Text("\(Text(verbatim: name))\u{00A0}\(Text(Image(systemName: symbol)).font(font).foregroundStyle(WB.blue))")
+    }
+}
+
+/// A stop's button: a `panel` wash behind it while pressed or under the
+/// pointer, a little wider than its text, never a resting surface (the
+/// answer panel is the one surface).
+struct StopButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { StopButtonBody(configuration: configuration) }
+}
+
+private struct StopButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        #if os(watchOS)
+        washed
+        #else
+        washed.onHover { hovering = $0 }
+        #endif
+    }
+
+    private var washed: some View {
+        configuration.label
+            .background {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(WB.panel)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(WB.blue.opacity(configuration.isPressed ? 0.12 : 0))
+                    }
+                    .padding(.horizontal, -8)
+                    .opacity(configuration.isPressed || hovering ? 1 : 0)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed || hovering)
+            }
     }
 }
 

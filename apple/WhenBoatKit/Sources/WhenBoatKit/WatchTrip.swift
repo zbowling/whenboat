@@ -8,7 +8,7 @@ import Foundation
 // - the choice is local to the watch: a file in the watch's App Group, beside
 //   the decision, outside backups, never sent anywhere (the phone never learns
 //   it, and it never feeds the trip memory);
-// - it shows `YOUR CHOICE` (the engine's caption for a pick) and holds until
+// - it shows no caption (the engine's caption for a pick is none) and holds until
 //   the phone sends a new decision whose trip differs, which then wins;
 //   `Use iPhone's trip` clears it at once, and so does a swap or pick that
 //   lands on the phone's own trip (`choosing`), and so does the phone's own
@@ -82,15 +82,15 @@ public enum WatchTrip {
     }
 
     /// Whether the choice has ended because the phone caught up by `now`:
-    /// the app then clears it, and `YOUR CHOICE` goes.
+    /// the app then clears it.
     public static func ended(_ choice: WatchChoice?, phone: TripDecision?, now: Date) -> Bool {
         guard let choice, let caught = caughtUp(choice, phone: phone) else { return false }
         return caught.at <= now
     }
 
     /// The watch app's state: `TripSurface.state` on `decision(…)`, with
-    /// the engine's `YOUR CHOICE` caption while the watch's own choice is
-    /// on screen.
+    /// the engine's caption for a pick (none) while the watch's own choice
+    /// is on screen, never the phone's (`NEAR YOU` belongs to its trip).
     public static func state(
         settings: UserSettings, store: SnapshotStore, phone: TripDecision?, choice: WatchChoice?, now: Date,
         deviceTimeZone: String = TimeZone.current.identifier, tooFarFlag: TooFarFlag? = nil, lang: String = "en"
@@ -130,7 +130,7 @@ public enum WatchTrip {
 
     /// The choice a swap or a pick of `pair` makes: nil when `pair` is the
     /// phone's trip now, so swapping back, or picking the phone's own trip,
-    /// follows the phone again (no `YOUR CHOICE`, and the phone's later legs
+    /// follows the phone again (the phone's later legs
     /// take over) instead of pinning that trip to the wrist.
     public static func choosing(_ pair: TripPair, phoneTrip: TripPair?, now: Date) -> WatchChoice? {
         pair == phoneTrip ? nil : WatchChoice(from: pair.from, to: pair.to, setAt: now)

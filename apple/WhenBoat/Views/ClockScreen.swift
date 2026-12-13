@@ -42,8 +42,7 @@ struct ClockScreen: View {
         Button {
             #if os(macOS)
             if inPopover {
-                openSettings()
-                NSApp.activate()
+                MenuBarPopover.openSettingsAlone(openSettings)
                 return
             }
             #endif

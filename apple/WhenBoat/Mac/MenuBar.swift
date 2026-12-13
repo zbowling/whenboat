@@ -25,12 +25,11 @@ struct MenuBarLabel: View {
         .onAppear {
             let (openWindow, openSettings) = (openWindow, openSettings)
             MenuBarContextMenu.shared.openMain = { MenuBarPopover.showMainWindow(openWindow) }
-            MenuBarContextMenu.shared.openSettings = { openSettings() }
+            MenuBarContextMenu.shared.openSettings = { MenuBarPopover.openSettingsAlone(openSettings) }
             // `-WBOpen settings` (or `settings/<page>`) opens the Settings window once at launch.
             if let open = model.config.openSheet, open == "settings" || open.hasPrefix("settings/"), !Self.openedSettings {
                 Self.openedSettings = true
-                openSettings()
-                NSApp.activate()
+                MenuBarPopover.openSettingsAlone(openSettings)
             }
             #if DEBUG
             // `-WBStoreShot <folder>`: the store screenshots' in-process capture.
@@ -58,16 +57,27 @@ struct MenuBarLabel: View {
     }()
 }
 
-/// The compact screen in the menu-bar window. Its controls work even with the
-/// main window closed: sheets open on the main window, which is brought forward
-/// (or reopened) first.
+/// The compact screen in the menu-bar window. Everything it opens stays in
+/// it: a sheet (a stop's picker, a reminder, the timetable, notices) shows
+/// in place of the clock and closes back to it, and Settings opens its own
+/// window. Only `Open WhenBoat` brings the main window forward.
 struct MenuBarPopover: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
+    @State private var inPlace = PopoverSheet()
 
     var body: some View {
         VStack(spacing: 0) {
-            ClockScreen(inPopover: true).frame(height: 640).environment(\.inMenuBarPopover, true)
+            Group {
+                if let sheet = inPlace.shown {
+                    PopoverSheetContent(sheet: sheet)
+                        .environment(\.closeInPlace, CloseInPlaceAction { [inPlace] in inPlace.shown = nil })
+                } else {
+                    ClockScreen(inPopover: true).environment(\.inMenuBarPopover, true)
+                }
+            }
+            .frame(height: 640)
             Rectangle().fill(WB.rule).frame(height: 1)
             HStack {
                 Button("Open WhenBoat") { showMainWindow() }
@@ -85,18 +95,22 @@ struct MenuBarPopover: View {
         .tint(WB.blue)
         // The popover shows the answer: fresh data each time it opens, realtime
         // while it is open. Its window, not the view, says when (the view is
-        // kept while the window closes and opens again).
+        // kept while the window closes and opens again). Closing it also
+        // closes whatever it showed in place, so it opens on the clock.
         .background(
             WindowVisibility { visible in
                 model.setVisible("popover", visible)
-                if visible { Task { await model.becameActive() } }
+                if visible { Task { await model.becameActive() } } else { inPlace.shown = nil }
             }
         )
         .environment(
             \.presentSheet,
-            PresentSheetAction { [model, openWindow] sheet in
-                Self.showMainWindow(openWindow)
-                model.presentedSheet = sheet
+            PresentSheetAction { [inPlace, openSettings] sheet in
+                if sheet == .settings {
+                    Self.openSettingsAlone(openSettings)
+                } else {
+                    inPlace.shown = sheet
+                }
             })
     }
 
@@ -111,6 +125,62 @@ struct MenuBarPopover: View {
             openWindow(id: "main")
         }
         NSApp.activate()
+    }
+
+    /// Opens the Settings window on its own. Activating the app brings its
+    /// main and key windows forward, so the Settings window is made key (and
+    /// main) first: it is the one that comes forward, and the main window
+    /// stays where it was.
+    @MainActor
+    static func openSettingsAlone(_ openSettings: OpenSettingsAction) {
+        openSettings()
+        DispatchQueue.main.async {
+            let settings = NSApp.windows.first { $0.identifier?.rawValue.contains("Settings") == true }
+            settings?.makeKeyAndOrderFront(nil)
+            NSRunningApplication.current.activate(options: [])
+            settings?.makeKeyAndOrderFront(nil)
+        }
+    }
+}
+
+/// What the popover shows in place of its clock, if anything.
+@MainActor @Observable
+final class PopoverSheet {
+    var shown: AppModel.Sheet?
+}
+
+/// A sheet's view, shown in the popover in place of the clock, under a
+/// `Back` that returns to it (the popover has no title bar for the sheet's
+/// own toolbar). Escape goes back too.
+private struct PopoverSheetContent: View {
+    let sheet: AppModel.Sheet
+    @Environment(\.closeInPlace) private var close
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                close?()
+            } label: {
+                Label("Back", systemImage: "chevron.left")
+            }
+            .buttonStyle(WBLinkButtonStyle(font: .wbAction))
+            .keyboardShortcut(.cancelAction)
+            .padding(.horizontal, WB.Metric.narrowGutter)
+            .padding(.vertical, 6)
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch sheet {
+        case .timetable: TimetableView(showsClose: true)
+        case .route, .pickFrom: TripPickerSheet(stop: .from)
+        case .pickTo: TripPickerSheet(stop: .to)
+        case .reminder(let id): ReminderSheet(sailingId: id)
+        case .notices: NoticesView()
+        // Settings opens its own window (`openSettingsAlone`), never in the popover.
+        case .settings: EmptyView()
+        }
     }
 }
 #endif

@@ -50,7 +50,7 @@ final class WatchModel: NSObject, WCSessionDelegate {
     /// The watch's own choice, beside the decision (the complications read it), never sent anywhere.
     /// Nil in demo mode, which keeps its choice in memory only.
     let choiceStore: TripFileStore<WatchChoice>?
-    /// A trip swapped or picked on the watch: it shows `YOUR CHOICE` until the phone sends a new trip.
+    /// A trip swapped or picked on the watch: it holds until the phone sends a new trip.
     private(set) var choice: WatchChoice?
     /// Nil in demo mode, which never reaches the network.
     let sync: SyncEngine?
@@ -150,7 +150,7 @@ final class WatchModel: NSObject, WCSessionDelegate {
     /// `Use iPhone's trip`.
     func usePhoneTrip() { setChoice(nil) }
 
-    /// Whether the screen shows the watch's own choice (`YOUR CHOICE`); false
+    /// Whether the screen shows the watch's own choice; false
     /// for a stored choice the timetable no longer serves.
     var showsOwnChoice: Bool { WatchTrip.shows(choice, state: state, catalog: store.terminals) }
 
@@ -329,8 +329,8 @@ struct WatchClockView: View {
         .sheet(isPresented: $picking) { WatchTripPicker().environment(model) }
     }
 
-    /// `YOUR CHOICE` (the engine's caption, only for the watch's own choice)
-    /// over `San Francisco → Alameda Seaplane`; one tap opens the picker.
+    /// The engine's caption, if any, over `San Francisco → Alameda Seaplane`;
+    /// one tap opens the picker.
     private func route(_ s: ClockState) -> some View {
         Button {
             picking = true

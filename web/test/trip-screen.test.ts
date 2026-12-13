@@ -128,13 +128,13 @@ describe("no location (off, refused, approximate, no fix, far away)", () => {
 });
 
 describe("a manual pick always wins", () => {
-  it("a flip is `YOUR CHOICE` at once, stays while the rider keeps coming back, and lapses two hours after the last look", () => {
+  it("a flip is a pick at once, with no caption, stays while the rider keeps coming back, and lapses two hours after the last look", () => {
     const kv = migratedCommute();
     const first = screen(kv, at("16:48"));
     expect(first.trip).toBe(`${F} > ${S}`);
     savePick(kv, pickTrip(first.input, { from: S, to: F }).pick);
     const picked = screen(kv, at("16:48"));
-    expect(picked.choice).toMatchObject({ from: S, to: F, source: "pick", caption: "YOUR CHOICE" });
+    expect(picked.choice).toMatchObject({ from: S, to: F, source: "pick", caption: null });
     // Each visit that shows it renews it: 18:30 is within two hours of 16:48, 20:15 within two of 18:30.
     expect(screen(kv, at("18:30")).choice.source).toBe("pick");
     expect(screen(kv, at("20:15")).choice.source).toBe("pick");
@@ -147,7 +147,7 @@ describe("a manual pick always wins", () => {
     const kv = migratedCommute();
     const here = screen(kv, at("16:48"), AT(F));
     savePick(kv, pickTrip(here.input, { from: F, to: "oakland" }).pick);
-    expect(screen(kv, at("16:50"), AT(F)).choice).toMatchObject({ to: "oakland", caption: "YOUR CHOICE" });
+    expect(screen(kv, at("16:50"), AT(F)).choice).toMatchObject({ to: "oakland", source: "pick", caption: null });
     // Standing at another terminal while a pick shows this one, within the 15 minutes after the tap: the pick stays.
     expect(screen(kv, at("16:55"), AT(S)).choice.source).toBe("pick");
     // After them, seen at a different terminal: location decides again.

@@ -21,10 +21,22 @@ light/dark toggle.
   FROM is a 12 pt hollow dot (2.5 pt `blue` ring); TO is a 12 pt filled
   `blue` dot.
 - **Labels** above each name: the FROM label carries the engine's trip
-  caption (`NEAR YOU · FROM`, `YOUR CHOICE · FROM`, `YOUR WAY BACK · FROM`,
-  `ON YOUR WAY · FROM`, or `FROM` alone; commute-model.md "Captions"), and
-  the TO label just says `TO`.
+  caption (`NEAR YOU · FROM`, `YOUR WAY BACK · FROM`, `ON YOUR WAY · FROM`,
+  or `FROM` alone; commute-model.md "Captions"), and the TO label just says
+  `TO`. A trip the rider picked has no caption: the controls are the
+  explanation.
 - **Names** use the full official names, which wrap and never truncate.
+- **Stops are controls.** Where FROM and TO open a picker, each name ends
+  in a `blue` chevron, glued to its last word so it never starts a line
+  alone, and the stop shows a `panel` wash (10 pt corners, 8 pt wider than
+  the text each side) while pressed or under the pointer. Never a resting
+  surface: the answer panel is the one surface. In each platform's idiom:
+  `chevron.down` (bold, footnote size) on iPhone and iPad,
+  `chevron.up.chevron.down` (the pop-up button's) on the Mac, Material's
+  `arrow_drop_down` on Android (the whole route is one button with a
+  ripple), and the board's own chevron on the web (hover only where the
+  pointer can hover). Woodstock's dock route has no pickers and no
+  chevron.
 - **Flip:** a 44 pt `panel` circle with ↕︎ in `blue`. Labelled "Switch
   direction"; the hint names the new direction. Space bar on Mac and web.
 - **Accessibility:** the whole route reads as one element, "Near you. From

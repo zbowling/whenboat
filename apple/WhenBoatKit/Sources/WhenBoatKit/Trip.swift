@@ -92,7 +92,6 @@ public struct TripCaption: Hashable, Sendable {
 
     public static let near = Self(caption: "NEAR YOU", spokenCaption: "Near you")
     public static let demo = Self(caption: "DEMO LOCATION", spokenCaption: "Demo location")
-    public static let pick = Self(caption: "YOUR CHOICE", spokenCaption: "Your choice")
     public static let trip = Self(caption: "ON YOUR WAY", spokenCaption: "On your way")
     public static let wayBack = Self(caption: "YOUR WAY BACK", spokenCaption: "Your way back")
     public static let none = Self(caption: nil, spokenCaption: nil)
@@ -208,10 +207,10 @@ public enum TripChooser {
         case .near:
             if let located, located.demo.table || located.demo.location { return said("demo") }
             return located?.confirmed == true ? said("near") : .none
-        case .pick: return said("pick")
         case .trip: return said("trip")
         case .wayBack: return said("return")
-        case .usual, .recent, .timeOfDay, .none: return .none
+        // A pick has none: the rider chose it, and FROM and TO are the controls that change it.
+        case .pick, .usual, .recent, .timeOfDay, .none: return .none
         }
     }
 

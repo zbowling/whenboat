@@ -1880,7 +1880,7 @@
     ]
   },
   "captions": {
-    "description": "tripCaption({ source, located }) → { caption, spokenCaption }, both null for none. The caption sits above the route, joined with `FROM` by the layout; the spoken form leads the route element. No times, so h12 and h24 are the same. near: `DEMO LOCATION` when located.demo.table or located.demo.location (invariant 6: it wins even over an unconfirmed terminal), else `NEAR YOU` when located.confirmed, else none (a terminal carried from an earlier visit). chooseTrip returns these same strings.",
+    "description": "tripCaption({ source, located }) → { caption, spokenCaption }, both null for none. The caption sits above the route, joined with `FROM` by the layout; the spoken form leads the route element. No times, so h12 and h24 are the same. near: `DEMO LOCATION` when located.demo.table or located.demo.location (invariant 6: it wins even over an unconfirmed terminal), else `NEAR YOU` when located.confirmed, else none (a terminal carried from an earlier visit). pick: none (the rider chose the trip; the route's FROM and TO are the controls that change it). trip `ON YOUR WAY`, return `YOUR WAY BACK`, everything else none. chooseTrip returns these same strings.",
     "cases": [
       {
         "id": "near-confirmed",
@@ -1962,8 +1962,8 @@
         "source": "pick",
         "located": null,
         "expect": {
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice"
+          "caption": null,
+          "spokenCaption": null
         }
       },
       {
@@ -1977,8 +1977,8 @@
           }
         },
         "expect": {
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice"
+          "caption": null,
+          "spokenCaption": null
         }
       },
       {
@@ -5995,8 +5995,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T09:40:00-08:00"
         }
       },
@@ -6090,8 +6090,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T09:40:00-08:00"
         }
       },
@@ -6146,8 +6146,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T09:40:00-08:00"
         }
       },
@@ -6202,8 +6202,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T09:40:00-08:00"
         }
       },
@@ -6244,8 +6244,8 @@
           "to": "main-street-alameda",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T18:58:00-08:00"
         }
       },
@@ -6356,8 +6356,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T09:40:05-08:00"
         }
       },
@@ -6412,8 +6412,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T09:40:00-08:00"
         }
       },
@@ -6468,8 +6468,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T09:40:00-08:00"
         }
       },
@@ -6581,8 +6581,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T09:40:00-08:00"
         }
       },
@@ -6693,8 +6693,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T09:40:00-08:00"
         }
       },
@@ -6749,8 +6749,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T09:40:00-08:00"
         }
       },
@@ -6805,8 +6805,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T09:40:00-08:00"
         }
       },
@@ -6862,8 +6862,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T09:40:00-08:00"
         }
       },
@@ -6908,8 +6908,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T11:30:00-08:00"
         }
       },
@@ -6954,8 +6954,8 @@
           "to": "sf-ferry-building",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T09:40:00-08:00"
         }
       },
@@ -10705,8 +10705,8 @@
           "to": "jack-london-water-shuttle",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-08T19:00:00-08:00"
         }
       },
@@ -10747,8 +10747,8 @@
           "to": "jack-london-water-shuttle",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-08T19:00:08-08:00"
         }
       },
@@ -10789,8 +10789,8 @@
           "to": "jack-london-water-shuttle",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-08T19:00:08-08:00"
         }
       },
@@ -12127,8 +12127,8 @@
           "to": "alameda-seaplane",
           "source": "pick",
           "guessed": false,
-          "caption": "YOUR CHOICE",
-          "spokenCaption": "Your choice",
+          "caption": null,
+          "spokenCaption": null,
           "nextChange": "2026-12-07T19:25:00-08:00"
         }
       },
@@ -13468,7 +13468,7 @@
     ]
   },
   "pickTrip": {
-    "description": "pickTrip(input, choice) → { pick, look }. input is chooseTrip's; choice is { from, to }, or null for `Closest to me`. A choice ALWAYS returns a pick, also when it is the trip the app already shows (a manual pick always wins: the tap gets `YOUR CHOICE`, the 15 minutes in which location can't end it, and the `moved` rule). Only `Closest to me` clears: choice null → { pick: null, look: null }. pick = { from, to, setAt: now, lastShownAt: now, at }, with at = [located.terminal] when nearHold has a CONFIRMED terminal, else its candidates when it has no terminal, else [] (nothing located, or a terminal only carried from an earlier visit: not known yet, so settlePick fills it from the first confirmed terminal). look = { near, from, to, picked: true, guessed: false } for recordLook (the platform adds boatAt, est and replaces), near being located.terminal (carried or not), else the first candidate, else null. A flip, a pick in the sheet, Woodstock's switch and an explicit open of a pair are all this one call.",
+    "description": "pickTrip(input, choice) → { pick, look }. input is chooseTrip's; choice is { from, to }, or null for `Closest to me`. A choice ALWAYS returns a pick, also when it is the trip the app already shows (a manual pick always wins: the tap gets no caption, the 15 minutes in which location can't end it, and the `moved` rule). Only `Closest to me` clears: choice null → { pick: null, look: null }. pick = { from, to, setAt: now, lastShownAt: now, at }, with at = [located.terminal] when nearHold has a CONFIRMED terminal, else its candidates when it has no terminal, else [] (nothing located, or a terminal only carried from an earlier visit: not known yet, so settlePick fills it from the first confirmed terminal). look = { near, from, to, picked: true, guessed: false } for recordLook (the platform adds boatAt, est and replaces), near being located.terminal (carried or not), else the first candidate, else null. A flip, a pick in the sheet, Woodstock's switch and an explicit open of a pair are all this one call.",
     "cases": [
       {
         "id": "pick-records-entry",

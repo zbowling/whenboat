@@ -1191,7 +1191,7 @@ the same, so a new option reaches it through `TimingSection`.
 | `Your timing`, the location switch, `Trips WhenBoat remembers` | `ui/TripSettings.kt` (both products) |
 
 **The trip.** The main screen shows the engine's trip and its caption
-(`NEAR YOU`, `YOUR CHOICE`, `YOUR WAY BACK`, `DEMO LOCATION`, or none: then
+(`NEAR YOU`, `YOUR WAY BACK`, `DEMO LOCATION`, or none, as for a pick: then
 the label is `FROM` alone). It is chosen again on a show, a newly held
 terminal, a pick, a remembered trip, new settings or a new timetable
 version, never on a clock tick or a realtime poll. A pick is renewed once

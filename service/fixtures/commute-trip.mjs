@@ -94,7 +94,6 @@ const LIBRARY_FIX = (observedAt) => fixOf(observedAt, 65, { [F]: 10_600_000, [S]
 const CAPTIONS = {
   near: ["NEAR YOU", "Near you"],
   demo: ["DEMO LOCATION", "Demo location"],
-  pick: ["YOUR CHOICE", "Your choice"],
   trip: ["ON YOUR WAY", "On your way"],
   back: ["YOUR WAY BACK", "Your way back"],
   none: [null, null],
@@ -170,15 +169,15 @@ export function tripFixtures(h) {
     },
     captions: {
       description:
-        "tripCaption({ source, located }) → { caption, spokenCaption }, both null for none. The caption sits above the route, joined with `FROM` by the layout; the spoken form leads the route element. No times, so h12 and h24 are the same. near: `DEMO LOCATION` when located.demo.table or located.demo.location (invariant 6: it wins even over an unconfirmed terminal), else `NEAR YOU` when located.confirmed, else none (a terminal carried from an earlier visit). chooseTrip returns these same strings.",
+        "tripCaption({ source, located }) → { caption, spokenCaption }, both null for none. The caption sits above the route, joined with `FROM` by the layout; the spoken form leads the route element. No times, so h12 and h24 are the same. near: `DEMO LOCATION` when located.demo.table or located.demo.location (invariant 6: it wins even over an unconfirmed terminal), else `NEAR YOU` when located.confirmed, else none (a terminal carried from an earlier visit). pick: none (the rider chose the trip; the route's FROM and TO are the controls that change it). trip `ON YOUR WAY`, return `YOUR WAY BACK`, everything else none. chooseTrip returns these same strings.",
       cases: [
         { id: "near-confirmed", source: "near", located: { confirmed: true, demo: NO_DEMO }, expect: { caption: "NEAR YOU", spokenCaption: "Near you" } },
         { id: "near-carried", source: "near", located: { confirmed: false, demo: NO_DEMO }, expect: { caption: null, spokenCaption: null } },
         { id: "near-injected-fix", source: "near", located: { confirmed: true, demo: { table: false, location: true } }, expect: { caption: "DEMO LOCATION", spokenCaption: "Demo location" } },
         { id: "near-synthetic-table", source: "near", located: { confirmed: true, demo: { table: true, location: false } }, expect: { caption: "DEMO LOCATION", spokenCaption: "Demo location" } },
         { id: "near-demo-carried", source: "near", located: { confirmed: false, demo: { table: true, location: true } }, expect: { caption: "DEMO LOCATION", spokenCaption: "Demo location" } },
-        { id: "pick", source: "pick", located: null, expect: { caption: "YOUR CHOICE", spokenCaption: "Your choice" } },
-        { id: "pick-while-located", source: "pick", located: { confirmed: true, demo: NO_DEMO }, expect: { caption: "YOUR CHOICE", spokenCaption: "Your choice" } },
+        { id: "pick", source: "pick", located: null, expect: { caption: null, spokenCaption: null } },
+        { id: "pick-while-located", source: "pick", located: { confirmed: true, demo: NO_DEMO }, expect: { caption: null, spokenCaption: null } },
         { id: "trip", source: "trip", located: null, expect: { caption: "ON YOUR WAY", spokenCaption: "On your way" } },
         { id: "return", source: "return", located: null, expect: { caption: "YOUR WAY BACK", spokenCaption: "Your way back" } },
         { id: "recent", source: "recent", located: null, expect: { caption: null, spokenCaption: null } },
@@ -349,18 +348,18 @@ export function tripFixtures(h) {
           "Between S and M the app showed S → F, and the rider tapped that very trip at 7:40 (pickTrip `pick-same-as-auto-is-still-a-pick`). Twenty seconds later Main Street is confirmed; settlePick narrowed `at` to it. Without the pick the screen would move to M → F under an explicit tap: a manual pick always wins.",
           at("07:40:20"),
           { located: loc(M), pick: pickOf(S, F, at("07:40"), [M]), memory: mornings(WEEK1, S) },
-          shows(S, F, "pick", "pick", at("09:40")),
+          shows(S, F, "pick", "none", at("09:40")),
         ),
         ct(
           "pick-of-the-shown-trip-has-its-grace",
           "At home the rider tapped the trip already shown (S → F, at S). Ten minutes later a fix confirms Vallejo: for 15 minutes after a tap, location never ends a pick, even one equal to the automatic trip.",
           at("07:50"),
           { located: loc(V), pick: pickOf(S, F, at("07:40"), [S]), memory: mornings(WEEK1, S) },
-          shows(S, F, "pick", "pick", at("09:40")),
+          shows(S, F, "pick", "none", at("09:40")),
         ),
-        ct("retired-id-in-pick-at", "The pick was made at a terminal whose id the feed has since retired: `at` is followed, so being confirmed at its replacement is not `moved`.", at("08:30"), { catalog: RETIRED, located: loc(S), pick: pickOf(M, F, at("07:40"), [OLD]), memory: [PICKED_TODAY] }, shows(M, F, "pick", "pick", at("09:40"))),
-        ct("retired-id-located-under-a-pick", "And the other way round: picked at S, confirmed under the retired id.", at("08:30"), { catalog: RETIRED, located: loc(OLD), pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "pick", at("09:40"))),
-        ct("pick-beats-located", "Mon 5:00 PM at the Ferry Building, having picked F → M two minutes ago.", at("17:00"), { located: loc(F), pick: pickOf(F, M, at("16:58"), [F]) }, shows(F, M, "pick", "pick", at("18:58"))),
+        ct("retired-id-in-pick-at", "The pick was made at a terminal whose id the feed has since retired: `at` is followed, so being confirmed at its replacement is not `moved`.", at("08:30"), { catalog: RETIRED, located: loc(S), pick: pickOf(M, F, at("07:40"), [OLD]), memory: [PICKED_TODAY] }, shows(M, F, "pick", "none", at("09:40"))),
+        ct("retired-id-located-under-a-pick", "And the other way round: picked at S, confirmed under the retired id.", at("08:30"), { catalog: RETIRED, located: loc(OLD), pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "none", at("09:40"))),
+        ct("pick-beats-located", "Mon 5:00 PM at the Ferry Building, having picked F → M two minutes ago.", at("17:00"), { located: loc(F), pick: pickOf(F, M, at("16:58"), [F]) }, shows(F, M, "pick", "none", at("18:58"))),
         ct(
           "pick-ends-at-another-terminal",
           "A pick of M → F made at home (at S) at 7:40. At 8:30 the rider is confirmed at the Ferry Building: a different terminal from where they picked, so the pick is over, and the return rule takes the picked trip.",
@@ -368,18 +367,18 @@ export function tripFixtures(h) {
           { located: loc(F), pick: PICK_0740, memory: [PICKED_TODAY] },
           shows(F, M, "near", "near"),
         ),
-        ct("pick-before-first-fix-stays", "Picked at 7:40:05 before any fix; settlePick has since filled `at` with S, where the first fix confirmed the rider. At 7:40:20 the pick stays.", at("07:40:20"), { located: loc(S), pick: pickOf(M, F, at("07:40:05"), [S]), memory: [PICKED_TODAY] }, shows(M, F, "pick", "pick", at("09:40:05"))),
-        ct("pick-while-ambiguous-stays", "Picked between S and M; S was then confirmed, and settlePick narrowed `at` to it.", at("07:41"), { located: loc(S), pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "pick", at("09:40"))),
-        ct("pick-ambiguous-other-candidate", "The other candidate was confirmed instead: `at` is M.", at("07:50"), { located: loc(M), pick: pickOf(M, F, at("07:40"), [M]), memory: [PICKED_TODAY] }, shows(M, F, "pick", "pick", at("09:40"))),
+        ct("pick-before-first-fix-stays", "Picked at 7:40:05 before any fix; settlePick has since filled `at` with S, where the first fix confirmed the rider. At 7:40:20 the pick stays.", at("07:40:20"), { located: loc(S), pick: pickOf(M, F, at("07:40:05"), [S]), memory: [PICKED_TODAY] }, shows(M, F, "pick", "none", at("09:40:05"))),
+        ct("pick-while-ambiguous-stays", "Picked between S and M; S was then confirmed, and settlePick narrowed `at` to it.", at("07:41"), { located: loc(S), pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "none", at("09:40"))),
+        ct("pick-ambiguous-other-candidate", "The other candidate was confirmed instead: `at` is M.", at("07:50"), { located: loc(M), pick: pickOf(M, F, at("07:40"), [M]), memory: [PICKED_TODAY] }, shows(M, F, "pick", "none", at("09:40"))),
         ct("pick-ambiguous-then-elsewhere", "Picked between S and M and never confirmed at either (`at` is still both). At 8:30 the rider is confirmed at F, which is neither.", at("08:30"), { located: loc(F), pick: pickOf(M, F, at("07:40"), [S, M]), memory: [PICKED_TODAY] }, shows(F, M, "near", "near")),
-        ct("pick-grace-inside", "For 15 minutes after a tap, location never ends a pick: confirmed at Vallejo 14 min 59.999 s after it.", at("07:54:59.999"), { located: loc(V), pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "pick", at("09:40"))),
+        ct("pick-grace-inside", "For 15 minutes after a tap, location never ends a pick: confirmed at Vallejo 14 min 59.999 s after it.", at("07:54:59.999"), { located: loc(V), pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "none", at("09:40"))),
         ct("pick-grace-over", "At 15 minutes exactly the grace is over: V's default.", at("07:55"), { located: loc(V), pick: PICK_0740, memory: [PICKED_TODAY] }, shows(V, F, "near", "near", null, true)),
-        ct("pick-never-located-filled-later", "Picked at home with no fix that visit; the first confirmed terminal, at the office, filled `at`. The pick stays for this glance (the documented cost).", at("08:30"), { located: loc(F), pick: pickOf(M, F, at("07:40"), [F]), memory: [PICKED_TODAY] }, shows(M, F, "pick", "pick", at("09:40"))),
-        ct("pick-keeps-at-its-own-from", "Confirmed at the pick's own FROM (M), though picked at S: not moved.", at("08:30"), { located: loc(M), pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "pick", at("09:40"))),
-        ct("pick-unconfirmed-terminal-keeps", "A carried, unconfirmed F never ends a pick.", at("08:30"), { located: loc(F, { confirmed: false }), pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "pick", at("09:40"))),
-        ct("pick-candidates-only-keeps", "An ambiguous fix has no terminal: not moved.", at("08:30"), { located: loc(null, { candidates: [F, V] }), pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "pick", at("09:40"))),
-        ct("pick-renewed-by-a-visit", "Last shown at 9:30: live until 11:30, though it was set at 7:40.", at("11:00"), { pick: pickOf(M, F, at("07:40"), [S], at("09:30")), memory: [PICKED_TODAY] }, shows(M, F, "pick", "pick", at("11:30"))),
-        ct("pick-expiry-inside", "No location. Last shown at 7:40: live at 9:39:59.999.", at("09:39:59.999"), { pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "pick", at("09:40"))),
+        ct("pick-never-located-filled-later", "Picked at home with no fix that visit; the first confirmed terminal, at the office, filled `at`. The pick stays for this glance (the documented cost).", at("08:30"), { located: loc(F), pick: pickOf(M, F, at("07:40"), [F]), memory: [PICKED_TODAY] }, shows(M, F, "pick", "none", at("09:40"))),
+        ct("pick-keeps-at-its-own-from", "Confirmed at the pick's own FROM (M), though picked at S: not moved.", at("08:30"), { located: loc(M), pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "none", at("09:40"))),
+        ct("pick-unconfirmed-terminal-keeps", "A carried, unconfirmed F never ends a pick.", at("08:30"), { located: loc(F, { confirmed: false }), pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "none", at("09:40"))),
+        ct("pick-candidates-only-keeps", "An ambiguous fix has no terminal: not moved.", at("08:30"), { located: loc(null, { candidates: [F, V] }), pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "none", at("09:40"))),
+        ct("pick-renewed-by-a-visit", "Last shown at 9:30: live until 11:30, though it was set at 7:40.", at("11:00"), { pick: pickOf(M, F, at("07:40"), [S], at("09:30")), memory: [PICKED_TODAY] }, shows(M, F, "pick", "none", at("11:30"))),
+        ct("pick-expiry-inside", "No location. Last shown at 7:40: live at 9:39:59.999.", at("09:39:59.999"), { pick: PICK_0740, memory: [PICKED_TODAY] }, shows(M, F, "pick", "none", at("09:40"))),
         ct("pick-expiry-over", "At 9:40 it has lapsed. The picked look (7:30, kept until 9:30) is no longer recent, so its way back: F → M, until the later of the last F → M (6:30 PM) and 8 PM.", at("09:40"), { pick: PICK_0740, memory: [PICKED_TODAY] }, shows(F, M, "return", "back", at("20:00"))),
 
         // Rule 1: a trip in progress.
@@ -552,15 +551,15 @@ export function tripFixtures(h) {
         ),
         ct("woodstock-recent", "Came over at 1:00 PM; no location in the store. A millisecond before two hours.", at("14:59:59.999", TUE), { catalog: DOCKS, boards: SHUTTLE, memory: [entry(TUE, BOHOL, BOHOL, JLS, "13:00", "13:00", { boat: "13:15" })] }, shows(BOHOL, JLS, "recent", "none", at("15:00", TUE))),
         ct("woodstock-return", "At 3:00 PM: the way back, which is what makes the switch right indoors.", at("15:00", TUE), { catalog: DOCKS, boards: SHUTTLE, memory: [entry(TUE, BOHOL, BOHOL, JLS, "13:00", "13:00", { boat: "13:15" })] }, shows(JLS, BOHOL, "return", "back", at("20:00", TUE))),
-        ct("woodstock-tap", "A tap on the switch at Jack London Square: bohol → jls stays while the rider is confirmed where they tapped.", at("17:01", TUE), { catalog: DOCKS, boards: SHUTTLE, located: loc(JLS), pick: pickOf(BOHOL, JLS, at("17:00", TUE), [JLS]) }, shows(BOHOL, JLS, "pick", "pick", at("19:00", TUE))),
+        ct("woodstock-tap", "A tap on the switch at Jack London Square: bohol → jls stays while the rider is confirmed where they tapped.", at("17:01", TUE), { catalog: DOCKS, boards: SHUTTLE, located: loc(JLS), pick: pickOf(BOHOL, JLS, at("17:00", TUE), [JLS]) }, shows(BOHOL, JLS, "pick", "none", at("19:00", TUE))),
         ct(
           "woodstock-tap-before-second-fix",
           "Tapped at 5:00:08, inside the 20 s wait for a second fix (`at` unknown); the confirming fix said Jack London Square and settlePick filled it in. The tap stays put.",
           at("17:00:20", TUE),
           { catalog: DOCKS, boards: SHUTTLE, located: loc(JLS), pick: pickOf(BOHOL, JLS, at("17:00:08", TUE), [JLS]) },
-          shows(BOHOL, JLS, "pick", "pick", at("19:00:08", TUE)),
+          shows(BOHOL, JLS, "pick", "none", at("19:00:08", TUE)),
         ),
-        ct("woodstock-tap-then-other-dock", "At 5:30 the rider is confirmed at Bohol Circle, the pick's own FROM: not moved.", at("17:30", TUE), { catalog: DOCKS, boards: SHUTTLE, located: loc(BOHOL), pick: pickOf(BOHOL, JLS, at("17:00:08", TUE), [JLS]) }, shows(BOHOL, JLS, "pick", "pick", at("19:00:08", TUE))),
+        ct("woodstock-tap-then-other-dock", "At 5:30 the rider is confirmed at Bohol Circle, the pick's own FROM: not moved.", at("17:30", TUE), { catalog: DOCKS, boards: SHUTTLE, located: loc(BOHOL), pick: pickOf(BOHOL, JLS, at("17:00:08", TUE), [JLS]) }, shows(BOHOL, JLS, "pick", "none", at("19:00:08", TUE))),
         ct("woodstock-first-launch", "Nothing but the seed, `Towards Oakland`.", at("09:00", TUE), { catalog: DOCKS, boards: SHUTTLE, seed: pair(BOHOL, JLS) }, shows(BOHOL, JLS, "timeOfDay", "none")),
 
         // Rule 5: never towards where the rider is.
@@ -700,7 +699,7 @@ export function tripFixtures(h) {
           "Picked F → S at 5:25 PM in Alameda (planning the way home is the rider's own choice): the pick is live and wins, wherever the fix says the rider is.",
           at("17:30"),
           { pick: pickOf(F, S, at("17:25"), []), seed: pair(S, F), fix: LIBRARY_FIX(at("17:29:58")) },
-          shows(F, S, "pick", "pick", at("19:25")),
+          shows(F, S, "pick", "none", at("19:25")),
         ),
         ct(
           "no-turn-trip-in-progress",
@@ -817,7 +816,7 @@ export function tripFixtures(h) {
 
     pickTrip: {
       description:
-"pickTrip(input, choice) → { pick, look }. input is chooseTrip's; choice is { from, to }, or null for `Closest to me`. A choice ALWAYS returns a pick, also when it is the trip the app already shows (a manual pick always wins: the tap gets `YOUR CHOICE`, the 15 minutes in which location can't end it, and the `moved` rule). Only `Closest to me` clears: choice null → { pick: null, look: null }. pick = { from, to, setAt: now, lastShownAt: now, at }, with at = [located.terminal] when nearHold has a CONFIRMED terminal, else its candidates when it has no terminal, else [] (nothing located, or a terminal only carried from an earlier visit: not known yet, so settlePick fills it from the first confirmed terminal). look = { near, from, to, picked: true, guessed: false } for recordLook (the platform adds boatAt, est and replaces), near being located.terminal (carried or not), else the first candidate, else null. A flip, a pick in the sheet, Woodstock's switch and an explicit open of a pair are all this one call.",
+"pickTrip(input, choice) → { pick, look }. input is chooseTrip's; choice is { from, to }, or null for `Closest to me`. A choice ALWAYS returns a pick, also when it is the trip the app already shows (a manual pick always wins: the tap gets no caption, the 15 minutes in which location can't end it, and the `moved` rule). Only `Closest to me` clears: choice null → { pick: null, look: null }. pick = { from, to, setAt: now, lastShownAt: now, at }, with at = [located.terminal] when nearHold has a CONFIRMED terminal, else its candidates when it has no terminal, else [] (nothing located, or a terminal only carried from an earlier visit: not known yet, so settlePick fills it from the first confirmed terminal). look = { near, from, to, picked: true, guessed: false } for recordLook (the platform adds boatAt, est and replaces), near being located.terminal (carried or not), else the first candidate, else null. A flip, a pick in the sheet, Woodstock's switch and an explicit open of a pair are all this one call.",
       cases: [
         {
           id: "pick-records-entry",
