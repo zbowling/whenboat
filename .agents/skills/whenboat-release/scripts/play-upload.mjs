@@ -21,7 +21,8 @@
 // env file (release.env.example). The new release replaces the track's
 // release list; a track with a staged rollout in progress stops the upload.
 // A completed release on a track that needs review goes to Google's review
-// when the edit is committed. Every request times out (TIMEOUT_S, default
+// when the edit is committed; if other changes are already in review, the
+// commit fails instead of cancelling them. Every request times out (TIMEOUT_S, default
 // 120 s; bundle uploads 10 min).
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -90,7 +91,8 @@ function releaseNotes(app, dir) {
   for (const f of fs.readdirSync(folder).filter((n) => n.endsWith('.json')).sort()) {
     const j = JSON.parse(fs.readFileSync(path.join(folder, f), 'utf8'));
     if (!j.releaseNotes) continue;
-    if (j.releaseNotes.length > 500) die(`${f}: release notes are ${j.releaseNotes.length} characters (Play allows 500)`);
+    const n = [...j.releaseNotes].length;
+    if (n > 500) die(`${f}: release notes are ${n} characters (Play allows 500)`);
     notes.push({ language: j.locale, text: j.releaseNotes });
   }
   if (!notes.length) die(`no releaseNotes in ${folder}`);
@@ -158,7 +160,7 @@ async function main() {
   loadReleaseEnv();
   const o = parseArgs(process.argv.slice(2));
   const [app, aab] = o.rest;
-  if (!['whenboat', 'woodstock'].includes(app) || !aab) {
+  if (!['whenboat', 'woodstock'].includes(app) || !aab || o.rest.length !== 2) {
     console.error(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 22).join('\n'));
     process.exit(2);
   }
@@ -193,7 +195,7 @@ async function main() {
     if (String(bundle.versionCode) !== vc) throw new Error(`the bundle's versionCode is ${bundle.versionCode}, the worktree's is ${vc}: run this from the worktree the bundle was built in`);
     console.error(`uploaded versionCode ${vc}`);
     if (o.mapping) {
-      await call(tok, 'POST', `${BASE}/upload/androidpublisher/v3/applications/${pkg}/edits/${edit.id}/deobfuscationFiles/${vc}/proguard?uploadType=media`, { file: o.mapping, ms: 600_000 });
+      await call(tok, 'POST', `${BASE}/upload/androidpublisher/v3/applications/${pkg}/edits/${edit.id}/apks/${vc}/deobfuscationFiles/proguard?uploadType=media`, { file: o.mapping, ms: 600_000 });
     }
     await call(tok, 'PUT', `${e}/tracks/${o.track}`, {
       json: { track: o.track, releases: [{ name: ver.name ? `${ver.name} (${vc})` : vc, versionCodes: [vc], status: o.status, releaseNotes: notes }] },
@@ -205,7 +207,7 @@ async function main() {
       return;
     }
     committing = true;
-    await call(tok, 'POST', `${e}:commit`);
+    await call(tok, 'POST', `${e}:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW`);
     console.error(`committed: ${pkg} versionCode ${vc} on ${o.track} (${o.status})`);
   } catch (err) {
     console.error(String(err.message || err));
