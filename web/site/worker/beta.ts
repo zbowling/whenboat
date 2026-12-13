@@ -90,7 +90,7 @@ export const pageIn = (path: string, lang: Localized | null) => (lang ? `/${lang
 
 /** The site's CSP (site/public/_headers), for the one HTML page the Worker serves. */
 export const PAGE_CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
 const BASE_HEADERS = {
   "Cache-Control": "no-store",
   "Referrer-Policy": "no-referrer",

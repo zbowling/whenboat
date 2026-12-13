@@ -1,13 +1,16 @@
 // whenboat.com's pages: the shared legal/support Markdown (one source with the
 // board), the page's promises (Apple's and Google's badges linking both apps'
 // listings, Woodstock on the first screen, the web board link, the
-// open-source block off by default), and the hosting rules.
+// open-source block linking the public repository, the author's note), and
+// the hosting rules.
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { readSnapshot } from "../lib/snapshot-node";
 import { APP_STORE, GOOGLE_PLAY } from "../lib/stores";
 import { openSite } from "./support";
+
+const REPO = "https://github.com/zbowling/whenboat";
 
 const md = (name: string) =>
   readFileSync(fileURLToPath(new URL(`../../src/pages/${name}.md`, import.meta.url)), "utf8");
@@ -95,7 +98,7 @@ test("/licenses lists what whenboat.com ships, and the board's promise stays", a
   await expect(prose).toContainText("contains no third-party code");
 });
 
-test("the marketing page: one h1, the store badges, the web board link, no open-source block", async ({ page }) => {
+test("the marketing page: one h1, the store badges, the web board link, the open-source block", async ({ page }) => {
   await openSite(page);
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page.locator("h1")).toHaveText("Not when the boat leaves.When you do.");
@@ -111,9 +114,36 @@ test("the marketing page: one h1, the store badges, the web board link, no open-
   await expect(page.getByRole("heading", { name: "Meet Woodstock by WhenBoat." })).toBeVisible();
   await expect(page.getByTestId("platforms-whenboat")).toHaveText("For iPhone, iPad, Mac, Apple Watch and Android.");
   await expect(page.getByTestId("platforms-woodstock")).toHaveText("For iPhone, iPad and Android.");
-  await expect(page.getByTestId("oss")).toHaveCount(0);
-  await expect(page.getByText(/open source/i)).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Source code" })).toHaveCount(0);
+  await expect(page.getByTestId("oss")).toBeVisible();
+  await expect(page.getByTestId("oss").getByRole("link", { name: "See the code" })).toHaveAttribute("href", REPO);
+  await expect(page.getByRole("link", { name: "Source code" })).toHaveAttribute("href", REPO);
+});
+
+test("the author's note says why, signed and linked to the author's site and the code", async ({ page }) => {
+  await openSite(page);
+  const why = page.getByTestId("why");
+  await expect(why.getByRole("heading", { name: "Why I built WhenBoat." })).toBeVisible();
+  await expect(why.getByRole("link", { name: "the code is open source" })).toHaveAttribute("href", REPO);
+  await expect(why.getByRole("link", { name: "Zac Bowling" })).toHaveAttribute("href", "https://zacbowling.com");
+  await expect(page.locator("footer").getByRole("link", { name: "Zac Bowling" })).toHaveAttribute(
+    "href",
+    "https://zacbowling.com",
+  );
+});
+
+test("the home page describes itself to search engines and link previews", async ({ page }) => {
+  await openSite(page);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/og-card\.png$/);
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
+  const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}") as {
+    "@graph": { "@type": string; name?: string }[];
+  };
+  expect(ld["@graph"].map((n) => n["@type"])).toEqual(
+    expect.arrayContaining(["WebSite", "Person", "MobileApplication", "WebApplication"]),
+  );
+  for (const path of ["/sitemap.xml", "/robots.txt", "/favicon.ico", "/og-card.png", "/manifest.webmanifest"]) {
+    expect((await page.request.get(path)).status(), path).toBe(200);
+  }
 });
 
 for (const [app, where, name] of [

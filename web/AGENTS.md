@@ -318,8 +318,10 @@ A second Astro build in this product (`astro.site.config.mjs`, srcDir
 - `/privacy`, `/terms`, `/licenses`, `/support` render `src/pages/*.md`
   through the `legal` content collection (`site/content.config.ts`): edit
   the Markdown once, both sites change.
-- The open-source block needs `SHOW_OSS=true SOURCE_URL=https://…` at build;
-  it is off by default. Keep the site free of analytics, cookies and
+- The open-source block and the author's note link `SOURCE_URL` (default:
+  the public GitHub repository); `SHOW_OSS=false` hides the block. SEO
+  (Open Graph card, JSON-LD on the home page, `/sitemap.xml`, the icon
+  set): `site/lib/seo.ts`, `../docs/marketing/site.md`. Keep the site free of analytics, cookies and
   third-party requests (`site/e2e/csp.spec.ts` checks).
 - Store links (`site/lib/stores.ts`, `site/components/StoreBadges.astro`,
   words in `site/i18n/strings/<lang>.ts` `stores`): Apple's and Google's

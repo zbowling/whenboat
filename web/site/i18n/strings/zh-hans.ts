@@ -128,6 +128,12 @@ const zhHans: Strings = {
     freeH: "免费，就这样。",
     free: "不收费、无订阅、无广告。WhenBoat 是一个为坐船的人做的小型独立项目。",
 
+    whyH: "我为什么做 WhenBoat。",
+    whyHtml: [
+      "其他 app 告诉我渡轮几点开。我想要的是告诉我几点该出门才赶得上的 app。",
+      'WhenBoat 免费，我也不打算靠它赚钱，而且<a class="link" href="{source}">代码是开源的</a>。这是我出于热爱做的，是写给渡轮的一封情书。它还很新，我仍在继续做，所以如果它让你太早出门，或者让你赶得太紧，请告诉我。',
+    ],
+
     woodH: "认识 Woodstock by WhenBoat。",
     wood: "Oakland–Alameda Water Shuttle 是一艘黄色小船：Woodstock。所以它有自己专属的黄色小 App。轻点一下选方向，一个答案告诉你何时出发。",
     /** The Woodstock card in the hero, above the fold; `more` goes to the Woodstock section. */

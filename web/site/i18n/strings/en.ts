@@ -141,6 +141,13 @@ const en = {
     freeH: "Free. That's it.",
     free: "No price, no subscription, no ads. WhenBoat is a small, independent project for people who ride the boat.",
 
+    whyH: "Why I built WhenBoat.",
+    /** Signed by the author (lib/seo.ts AUTHOR), linked to the author's site. `{source}` is the repository (SOURCE_URL). */
+    whyHtml: [
+      "Other apps tell me when the ferry leaves. I wanted one that tells me when I need to leave to catch it.",
+      "WhenBoat is free, I'm not trying to make money from it, and <a class=\"link\" href=\"{source}\">the code is open source</a>. It's a labor of love, and a love letter to the ferry. It's new and I'm still building it, so if it tells you to leave way too early or cuts it too close, I want to hear about it.",
+    ],
+
     woodH: "Meet Woodstock by WhenBoat.",
     wood: "The Oakland–Alameda Water Shuttle is one little yellow boat: the Woodstock. So it gets its own little yellow app. One tap for your direction, one answer for when to leave.",
     /** The Woodstock card in the hero, above the fold; `more` goes to the Woodstock section. */

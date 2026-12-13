@@ -17,7 +17,9 @@ test("every built page is free of inline scripts, styles and islands", () => {
   for (const f of pages) {
     const html = readFileSync(`${DIST}${f}`, "utf8");
     const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map((m) => m[0]);
-    for (const tag of scripts) expect(tag, `${f}: ${tag}`).toMatch(/\bsrc="\/_astro\/[^"]+\.js"/);
+    // A JSON-LD data block (the home page's structured data) is data, not code: CSP never runs it.
+    for (const tag of scripts.filter((s) => !s.includes('type="application/ld+json"')))
+      expect(tag, `${f}: ${tag}`).toMatch(/\bsrc="\/_astro\/[^"]+\.js"/);
     expect(html, `${f}: <style>`).not.toMatch(/<style\b/i);
     expect(html, `${f}: style attribute`).not.toMatch(/\sstyle=/i);
     expect(html, `${f}: client:* island`).not.toMatch(/<astro-island\b/i);

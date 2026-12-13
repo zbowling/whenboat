@@ -60,6 +60,27 @@ function png(svg, size) {
   return new Resvg(svg, { fitTo: { mode: "width", value: size } }).render().asPng();
 }
 
+/** An ICO file holding these PNG images (each at most 256 px square). */
+function ico(images) {
+  const head = Buffer.alloc(6 + 16 * images.length);
+  head.writeUInt16LE(0, 0);
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(images.length, 4);
+  let offset = head.length;
+  images.forEach((img, i) => {
+    const size = img.readUInt32BE(16); // the PNG's IHDR width
+    const at = 6 + 16 * i;
+    head.writeUInt8(size >= 256 ? 0 : size, at);
+    head.writeUInt8(size >= 256 ? 0 : size, at + 1);
+    head.writeUInt16LE(1, at + 4);
+    head.writeUInt16LE(32, at + 6);
+    head.writeUInt32LE(img.length, at + 8);
+    head.writeUInt32LE(offset, at + 12);
+    offset += img.length;
+  });
+  return Buffer.concat([head, ...images]);
+}
+
 function write(path, data) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, data);
@@ -197,6 +218,21 @@ write(
 write(join(pub, "apple-touch-icon.png"), png(light, 180));
 write(join(pub, "icon-192.png"), png(light, 192));
 write(join(pub, "icon-512.png"), png(light, 512));
+// Maskable: the launcher crops to its own shape, so the boat sits inside the
+// central 80 % safe zone.
+write(join(pub, "icon-maskable-512.png"), png(iconSVG({ bg: PAPER, boat: INK, dash: ACCENT, scale: 0.72 }), 512));
+// favicon.ico for browsers and crawlers that ask for /favicon.ico: the
+// favicon's plate and boat at 16, 32 and 48 px, PNG inside ICO.
+const plate = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="${PAPER}"/>${markGroup({ boat: INK, dash: ACCENT, scale: 1.05 })}</svg>`;
+write(join(pub, "favicon.ico"), ico([16, 32, 48].map((size) => png(plate, size))));
+// The link preview card (og:image) for both sites: the boat on paper, 1200×630.
+write(
+  join(pub, "og-card.png"),
+  png(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="${PAPER}"/><g transform="translate(300 15) scale(6)">${markGroup({ boat: INK, dash: ACCENT, scale: 1 })}</g></svg>`,
+    1200,
+  ),
+);
 // Inline-friendly mark: boat in currentColor, dash in the accent variable.
 const markSVG = (extra) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 30 100 50" ${extra}><path fill="currentColor" fill-rule="evenodd" d="${BOAT}"/><path fill="currentColor" d="${FUNNEL}"/><path fill="var(--accent, ${ACCENT})" d="${DASH}"/></svg>\n`;
