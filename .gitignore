@@ -22,6 +22,7 @@ keystore.properties
 *.certSigningRequest
 ExportOptions*.plist
 !.agents/skills/whenboat-release/scripts/ExportOptions.plist
+!.agents/skills/whenboat-release/scripts/ExportOptions-DeveloperID.plist
 *.xcarchive/
 *.ipa
 *.aab

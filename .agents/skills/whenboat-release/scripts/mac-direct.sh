@@ -30,6 +30,9 @@ if [ "${1:-}" = --publish ]; then PUBLISH=1; shift; fi
 WT=$(cd "$1" && pwd); BUILD=$2
 OUT=$(out_dir "${3:-$(mktemp -d "${TMPDIR:-/tmp}/whenboat-mac-direct-XXXXXX")}")
 [[ $BUILD =~ ^[0-9]+$ ]] || die "build number must be a whole number"
+
+# The env file first, so nothing in it can get around the checks below.
+load_release_env "$WT"
 [ "$PUBLISH" = 1 ] && [ "${ALLOW_UNPUSHED:-0}" = 1 ] && die "a trial build (ALLOW_UNPUSHED=1) is never published"
 
 FEED_BASE=https://downloads.whenboat.com/mac
@@ -37,7 +40,6 @@ DMGBUILD_VERSION=2.0.0
 BUCKET=${DOWNLOADS_BUCKET:-whenboat-downloads}
 read -r -a WRANGLER <<< "${WRANGLER:-npx --yes wrangler@4}"
 
-load_release_env "$WT"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 : "${ASC_KEY_ID:?set ASC_KEY_ID (release.env.example)}" "${ASC_ISSUER_ID:?set ASC_ISSUER_ID (release.env.example)}"
 KEY=${ASC_KEY_PATH:-$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8}
@@ -78,15 +80,21 @@ notarize() {
   fi
 }
 
-if [ "${SKIP_BUILD:-0}" != 1 ]; then
-  if [ "${ALLOW_UNPUSHED:-0}" = 1 ]; then
-    echo "note: trial build: CI is not checked" >&2
-  else
-    say "CI on $SHA"
-    wait_ci_green "$WT" "$SHA" apple
-  fi
+# Every run checks CI, a publish of an earlier build included.
+if [ "${ALLOW_UNPUSHED:-0}" = 1 ]; then
+  echo "note: trial build: CI is not checked" >&2
+else
+  say "CI on $SHA"
+  wait_ci_green "$WT" "$SHA" apple
+fi
 
-  rm -rf "$OUT/export" "$OUT/dmg" "$OUT"/*.dmg "$OUT/appcast.xml"
+# built-from records the commit and whether it was a trial, so SKIP_BUILD=1
+# publishes only what this commit built for real.
+if [ "${SKIP_BUILD:-0}" = 1 ]; then
+  [ "$(cat "$OUT/built-from" 2>/dev/null)" = "$SHA release" ] \
+    || die "$OUT holds no release build of $SHA (built-from: $(cat "$OUT/built-from" 2>/dev/null || echo none))"
+else
+  rm -rf "$OUT/export" "$OUT/dmg" "$OUT"/*.dmg "$OUT/appcast.xml" "$OUT/built-from"
   say "archiving WhenBoatDirect"
   (cd "$WT/apple" && xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatDirect -destination generic/platform=macOS \
     -configuration Release -derivedDataPath "$OUT/DerivedData" -archivePath "$OUT/WhenBoatDirect.xcarchive" \
@@ -145,6 +153,7 @@ if [ "${SKIP_BUILD:-0}" != 1 ]; then
   codesign --sign "$IDENTITY" --timestamp "$DMG" || die "signing the DMG failed"
   notarize "$DMG"
   xcrun stapler staple -q "$DMG" || die "stapling the DMG failed"
+  if [ "${ALLOW_UNPUSHED:-0}" = 1 ]; then echo "$SHA trial" > "$OUT/built-from"; else echo "$SHA release" > "$OUT/built-from"; fi
 fi
 
 [ -f "$DMG" ] || die "no DMG at $DMG"
