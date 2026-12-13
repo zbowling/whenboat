@@ -21,7 +21,8 @@ shipped alongside.
   full set of icons, and the web board offers the App Store app in Safari.
 - WhenBoat for Meta Horizon OS: the Android app as a panel on Quest
   headsets and Meta VR Glasses (the `quest` build,
-  [docs/design/horizon-os.md](docs/design/horizon-os.md)).
+  [docs/design/horizon-os.md](docs/design/horizon-os.md)), with the full
+  timetable in its own window beside the answer.
 - WhenBoat in Spanish, Chinese (Traditional and Simplified), Tagalog and
   Vietnamese, with a language setting, in every app and on the web board
   and whenboat.com. A number keeps its unit on one line, and the product

@@ -137,7 +137,9 @@ fun MainScreen(
     val (width, height) = with(LocalDensity.current) { window.width.toDp() to window.height.toDp() }
     val narrow = width <= NARROW_WIDTH
     val gutter = if (narrow) Space.gutterNarrow else Space.gutter
-    val answerFirst = LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE || height < SHORT_WINDOW
+    val answerFirst =
+        LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE || height < SHORT_WINDOW ||
+            (LocalTimetableBeside.current && height < SHORT_PANEL)
     val pane = stringResource(R.string.app_name)
     Column(
         modifier
@@ -203,10 +205,16 @@ private fun MainContent(
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption)
         }
         state.notices.forEach { n -> Notice(n, gutter, actions) }
-        Spacer(Modifier.height(Space.panelToRows))
-        Rows(state.rows, gutter, actions.onRow, departed = state.departed, washed = caption.washed)
-        Column(Modifier.padding(horizontal = gutter).padding(top = Space.rowsToLink - 12.dp)) {
-            TextLink(stringResource(R.string.full_timetable), actions.onTimetable, Modifier.focusRequester(openers.timetable))
+        // Beside the timetable (TwoColumns.kt) the rows and the link to it are its job, as on iPad.
+        val beside = LocalTimetableBeside.current
+        if (!beside) {
+            Spacer(Modifier.height(Space.panelToRows))
+            Rows(state.rows, gutter, actions.onRow, departed = state.departed, washed = caption.washed)
+        }
+        Column(Modifier.padding(horizontal = gutter).padding(top = if (beside) 12.dp else Space.rowsToLink - 12.dp)) {
+            if (!beside) {
+                TextLink(stringResource(R.string.full_timetable), actions.onTimetable, Modifier.focusRequester(openers.timetable))
+            }
             if (!state.hasCommute && !state.tripModel) {
                 TextLink(stringResource(R.string.setup_commute), actions.onSetup, Modifier.focusRequester(openers.setup))
             }

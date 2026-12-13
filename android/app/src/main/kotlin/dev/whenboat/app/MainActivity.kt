@@ -30,6 +30,7 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +62,9 @@ import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.locale.AppLanguage
 import dev.whenboat.app.locale.AppLocales
+import dev.whenboat.app.panel.PanelScene
+import dev.whenboat.app.panel.TimetableWindow
+import dev.whenboat.app.panel.sideWindows
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderReceiver
 import dev.whenboat.app.shortcuts.Shortcuts
@@ -74,6 +78,7 @@ import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.Label
 import dev.whenboat.app.ui.LiveSheetActions
+import dev.whenboat.app.ui.LocalTimetableBeside
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.ReminderSheet
@@ -85,9 +90,11 @@ import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.SplashPlayer
 import dev.whenboat.app.ui.TerminalChoice
 import dev.whenboat.app.ui.TimetableScreen
+import dev.whenboat.app.ui.TimetableUiState
 import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.TripSettingsUi
 import dev.whenboat.app.ui.TripSetupScreen
+import dev.whenboat.app.ui.TwoColumns
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.openDirections
 import dev.whenboat.app.ui.pickRow
@@ -129,7 +136,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handleIntent(intent, savedInstanceState == null)
         setContent {
-            WhenBoatTheme { Root(vm) }
+            // Horizon OS: the Layout SDK's scene, so the timetable can open as its own window (panel/).
+            PanelScene { WhenBoatTheme { Root(vm) } }
         }
     }
 
@@ -329,6 +337,47 @@ private fun Root(vm: AppViewModel) {
         }
     }
 
+    // The full timetable for a pair: its own screen, and the column beside the answer in a wide panel.
+    val timetableFor: @Composable (from: String, to: String, date: String?) -> TimetableUiState = { from, to, date ->
+        // Rows change state as leave-by times and departures pass: recompute then, on return and on clock changes.
+        var rowTick by remember { mutableIntStateOf(0) }
+        val now = remember(profile, snapshot, clockTick, rowTick) { profile.now() }
+        val day = date ?: snapshot.today(now)
+        val inputs =
+            UiInputs(
+                snapshot,
+                settings,
+                reminders.armed,
+                now,
+                java.time.ZoneId
+                    .systemDefault()
+                    .id,
+                clock,
+                silencedSounds = vm.gate.silencedSounds(),
+                backgroundRestricted = vm.gate.backgroundRestricted(),
+                advisories = advisories,
+                driver = driver,
+                trips = tripsInputs,
+                words = rememberChromeWords(),
+                lang = rememberEngineLanguage(),
+            )
+        // The main screen's plan and location for its own pair, so a row reads as it does there.
+        val state = variantTimetable(timetableUiState(inputs, from, to, day, main), from, to, snapshot)
+        // The rows' next change (a leave-by or a departure passing) recomputes them.
+        LaunchedEffect(state.nextChange, profile) {
+            val next = state.nextChange ?: return@LaunchedEffect
+            if (!profile.appWaits) return@LaunchedEffect
+            delay(
+                java.time.Duration
+                    .between(profile.now(), next)
+                    .toMillis()
+                    .coerceAtLeast(1),
+            )
+            rowTick++
+        }
+        state
+    }
+
     when (val screen = stack.last()) {
         Screen.Main -> {
             shownAdvisory = main?.advisory
@@ -350,88 +399,75 @@ private fun Root(vm: AppViewModel) {
                     setupActions,
                 )
             } else {
-                // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
-                VariantMainScreen(
-                    state = main,
-                    settings = settings,
-                    snapshot = snapshot,
-                    syncing = syncing,
-                    reduceMotion = reduceMotion,
-                    advisoryActions = advisoryActions,
-                    actions =
-                        MainActions(
-                            onSettings = { vm.nav.push(Screen.Settings) },
-                            onFlip = vm::flipDirection,
-                            onRoute = { routePicker = true },
-                            onAnswer = {
-                                val m = main ?: return@MainActions
-                                val p = m.answer?.primary ?: return@MainActions
-                                vm.sheets.open(m.route!!.from.id, m.route.to.id, p.sailing.serviceDate, p.sailingId)
-                                Shortcuts.reportUsed(context, Shortcuts.REMIND_NEXT)
-                            },
-                            onRow = { id ->
-                                val m = main ?: return@MainActions
-                                val date = id.split(":")[1]
-                                vm.sheets.open(m.route!!.from.id, m.route.to.id, date, id)
-                            },
-                            onTimetable = vm::openTimetable,
-                            onSetup = { vm.openEditor(null) },
-                            onBackToCommute = { vm.setBrowse(null) },
-                            onRetry = vm::syncNow,
-                            onNoticeAlternative = vm::openSailing,
-                            onDismissNotice = vm.sheets::dismissNotice,
-                            onDirection = { vm.setBrowse(it) },
-                            // The `Getting there` row: FROM is the route on screen's.
-                            onGettingThere = vm::chooseGettingThere,
-                            onTypedTime = vm::typeTimeToFrom,
-                            onShowOnLockScreen = { withNotifications(vm::showNextOnLockScreen) },
-                            // Google Maps, else any maps app's pin, else the browser; nothing stored, nothing sent to WhenBoat.
-                            onDirections = { openDirections(context, it) },
-                        ),
-                    returnedFrom = returnedFrom,
-                    onFocusReturned = vm.nav::focusReturned,
-                    motion = motion,
-                )
+                // A wide Horizon OS panel puts the full timetable beside the answer (TwoColumns.kt).
+                val route = main?.takeIf { it.hasData }?.route
+                val beside: (@Composable () -> Unit)? =
+                    route?.let { r ->
+                        {
+                            TimetableScreen(
+                                state = timetableFor(r.from.id, r.to.id, null),
+                                onBack = null,
+                                onRow = { day, id -> vm.sheets.open(r.from.id, r.to.id, day, id) },
+                                centerOn = main?.answer?.primary?.sailingId,
+                            )
+                        }
+                    }
+                // Where Horizon OS places spatial windows, the timetable is its own window on the panel's
+                // end side; elsewhere, a wide panel shows it as a second column.
+                val side = sideWindows()
+                val placed = side && beside != null && TimetableWindow(beside)
+                CompositionLocalProvider(LocalTimetableBeside provides placed) {
+                    TwoColumns(beside.takeUnless { side }) {
+                        // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
+                        VariantMainScreen(
+                            state = main,
+                            settings = settings,
+                            snapshot = snapshot,
+                            syncing = syncing,
+                            reduceMotion = reduceMotion,
+                            advisoryActions = advisoryActions,
+                            actions =
+                                MainActions(
+                                    onSettings = { vm.nav.push(Screen.Settings) },
+                                    onFlip = vm::flipDirection,
+                                    onRoute = { routePicker = true },
+                                    onAnswer = {
+                                        val m = main ?: return@MainActions
+                                        val p = m.answer?.primary ?: return@MainActions
+                                        vm.sheets.open(m.route!!.from.id, m.route.to.id, p.sailing.serviceDate, p.sailingId)
+                                        Shortcuts.reportUsed(context, Shortcuts.REMIND_NEXT)
+                                    },
+                                    onRow = { id ->
+                                        val m = main ?: return@MainActions
+                                        val date = id.split(":")[1]
+                                        vm.sheets.open(m.route!!.from.id, m.route.to.id, date, id)
+                                    },
+                                    onTimetable = vm::openTimetable,
+                                    onSetup = { vm.openEditor(null) },
+                                    onBackToCommute = { vm.setBrowse(null) },
+                                    onRetry = vm::syncNow,
+                                    onNoticeAlternative = vm::openSailing,
+                                    onDismissNotice = vm.sheets::dismissNotice,
+                                    onDirection = { vm.setBrowse(it) },
+                                    // The `Getting there` row: FROM is the route on screen's.
+                                    onGettingThere = vm::chooseGettingThere,
+                                    onTypedTime = vm::typeTimeToFrom,
+                                    onShowOnLockScreen = { withNotifications(vm::showNextOnLockScreen) },
+                                    // Google Maps, else any maps app's pin, else the browser; nothing stored, nothing sent to WhenBoat.
+                                    onDirections = { openDirections(context, it) },
+                                ),
+                            returnedFrom = returnedFrom,
+                            onFocusReturned = vm.nav::focusReturned,
+                            motion = motion,
+                        )
+                    }
+                }
             }
         }
 
         is Screen.Timetable -> {
-            // Rows change state as leave-by times and departures pass: recompute then, on return and on clock changes.
-            var rowTick by remember { mutableIntStateOf(0) }
-            val now = remember(profile, snapshot, clockTick, rowTick) { profile.now() }
-            val date = screen.date ?: snapshot.today(now)
-            val inputs =
-                UiInputs(
-                    snapshot,
-                    settings,
-                    reminders.armed,
-                    now,
-                    java.time.ZoneId
-                        .systemDefault()
-                        .id,
-                    clock,
-                    silencedSounds = vm.gate.silencedSounds(),
-                    backgroundRestricted = vm.gate.backgroundRestricted(),
-                    advisories = advisories,
-                    driver = driver,
-                    trips = tripsInputs,
-                    words = rememberChromeWords(),
-                    lang = rememberEngineLanguage(),
-                )
-            // The main screen's plan and location for its own pair, so a row reads as it does there.
-            val state = variantTimetable(timetableUiState(inputs, screen.from, screen.to, date, main), screen.from, screen.to, snapshot)
+            val state = timetableFor(screen.from, screen.to, screen.date)
             shownAdvisory = state.advisory
-            LaunchedEffect(state.nextChange, profile) {
-                val next = state.nextChange ?: return@LaunchedEffect
-                if (!profile.appWaits) return@LaunchedEffect
-                delay(
-                    java.time.Duration
-                        .between(profile.now(), next)
-                        .toMillis()
-                        .coerceAtLeast(1),
-                )
-                rowTick++
-            }
             TimetableScreen(
                 state = state,
                 onBack = { vm.nav.pop() },

@@ -7,13 +7,16 @@ package dev.whenboat.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
@@ -28,7 +32,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -52,10 +59,13 @@ import dev.whenboat.app.ui.theme.WB
 @Composable
 fun TimetableScreen(
     state: TimetableUiState,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onRow: (date: String, sailingId: String) -> Unit,
     advisoryActions: AdvisoryActions = AdvisoryActions(),
+    centerOn: String? = null,
 ) {
+    // Beside the answer (TwoColumns.kt, no Back): the answer's banner serves both columns.
+    val beside = onBack == null
     val width =
         with(LocalDensity.current) {
             LocalWindowInfo.current.containerSize.width
@@ -69,7 +79,8 @@ fun TimetableScreen(
         )
     // Items before the sections: the title block, the advisory banner and the connections note.
     // Each section is a header item, then its rows.
-    val lead = 1 + (if (state.advisory != null) 1 else 0) + (if (state.connectionsNote != null) 1 else 0)
+    val advisory = state.advisory.takeIf { !beside }
+    val lead = 1 + (if (advisory != null) 1 else 0) + (if (state.connectionsNote != null) 1 else 0)
     val focusIndex =
         remember(state) {
             var i = lead
@@ -80,7 +91,8 @@ fun TimetableScreen(
             i
         }
     val list = rememberLazyListState()
-    LaunchedEffect(state.focusDate) { if (focusIndex > lead) list.scrollToItem(focusIndex) }
+    LaunchedEffect(state.focusDate) { if (!beside && focusIndex > lead) list.scrollToItem(focusIndex) }
+    if (beside) FollowAnswer(list, state, centerOn, lead)
     val pane = stringResource(R.string.timetable)
     Column(
         Modifier
@@ -90,10 +102,14 @@ fun TimetableScreen(
             // TalkBack says the screen it opened, not just "Back".
             .semantics { paneTitle = pane },
     ) {
-        Row(Modifier.fillMaxWidth().padding(start = gutter - 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, modifier = Modifier.size(Space.target)) {
-                Icon(WhenBoatIcons.Back, contentDescription = stringResource(R.string.back), tint = WB.colors.blue)
+        if (onBack != null) {
+            Row(Modifier.fillMaxWidth().padding(start = gutter - 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack, modifier = Modifier.size(Space.target)) {
+                    Icon(WhenBoatIcons.Back, contentDescription = stringResource(R.string.back), tint = WB.colors.blue)
+                }
             }
+        } else {
+            Spacer(Modifier.height(Space.target))
         }
         LazyColumn(Modifier.fillMaxSize(), state = list) {
             item {
@@ -117,7 +133,7 @@ fun TimetableScreen(
                 }
             }
             // One advisory banner, above the list (never part of the rows).
-            state.advisory?.let { banner -> item(key = "advisory") { AdvisoryBanner(banner, gutter, advisoryActions) } }
+            advisory?.let { banner -> item(key = "advisory") { AdvisoryBanner(banner, gutter, advisoryActions) } }
             // Once, before the first section and so before any label (connections.md, The note): whose reading it is.
             state.connectionsNote?.let { note ->
                 item(key = "connections-note") {
@@ -150,6 +166,48 @@ fun TimetableScreen(
             }
             item { Box(Modifier.heightIn(min = 32.dp)) }
         }
+    }
+}
+
+/**
+ * Beside the answer, the list keeps the answer's boat ([centerOn]) in the
+ * middle (the web's `CenterPolicy`, Apple's `TimetableCentering`): a jump on
+ * first show, a glide when the boat changes (it sailed) or the trip does.
+ * Once the rider scrolls, it stays put until the trip changes. The list holds
+ * no departed rows, so the answer's boat is near the top and this mostly
+ * clamps there.
+ */
+@Composable
+private fun FollowAnswer(
+    list: LazyListState,
+    state: TimetableUiState,
+    centerOn: String?,
+    lead: Int,
+) {
+    val trip = state.fromName to state.toName
+    var riderScrolled by remember(trip) { mutableStateOf(false) }
+    var shown by remember(trip) { mutableStateOf(false) }
+    LaunchedEffect(list) {
+        // A drag, a fling, a wheel or a controller's thumbstick: the rider took over.
+        list.interactionSource.interactions.collect { if (it is DragInteraction.Start) riderScrolled = true }
+    }
+    val index =
+        remember(state, centerOn) {
+            var i = lead
+            for (s in state.sections) {
+                i += 1 + (if (s.message != null) 1 else 0)
+                val at = s.rows.indexOfFirst { it.sailingId == centerOn }
+                if (at >= 0) return@remember i + at
+                i += s.rows.size
+            }
+            null
+        }
+    LaunchedEffect(trip, index) {
+        if (index == null || riderScrolled) return@LaunchedEffect
+        val viewport = list.layoutInfo.viewportSize.height
+        val offset = -viewport / 2
+        if (shown) list.animateScrollToItem(index, offset) else list.scrollToItem(index, offset)
+        shown = true
     }
 }
 
