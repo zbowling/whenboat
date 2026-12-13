@@ -45,8 +45,13 @@ code=$(curl -sS -o "$CURRENT" -w '%{http_code}' "$FEED_BASE/appcast.xml?build=$B
 case $code in
   200)
     FROM=(--appcast "$CURRENT")
-    # Never put an older build in front of a newer one, or WhenBoat.dmg back a version.
+    # Never put an older build in front of a newer one, or WhenBoat.dmg back a
+    # version. This same DMG already at the top (a publish run again) is done.
     top=$(python3 -c 'import re, sys; v = [int(x) for x in re.findall(r"<sparkle:version>(\d+)</sparkle:version>", open(sys.argv[1]).read())]; print(max(v) if v else 0)' "$CURRENT")
+    if [ "$top" = "$BUILD" ] && grep -qF "sparkle:edSignature=\"$SIG\"" "$CURRENT"; then
+      say "build $BUILD is already the latest in the appcast; nothing to publish"
+      exit 0
+    fi
     [ "$top" -lt "$BUILD" ] || die "the live appcast already has build $top, not older than $BUILD"
     ;;
   404) FROM=(); echo "note: no live appcast yet; starting a new one" >&2 ;;

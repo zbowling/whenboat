@@ -98,7 +98,11 @@ build at or above it.
 | `promoted` | Linux | — | Attaches `release-promoted.json` once every product was promoted |
 
 A failed job can be re-run from the run page (**Re-run failed jobs**);
-`record` and the promote jobs follow it.
+`record` and the promote jobs follow it. Each promote job is safe to run
+again: App Review, Play and the appcast leave a build that's already there
+as it is. `mac-publish` runs one release at a time; GitHub keeps only one
+waiting, so if a third release's publish arrives, the waiting one is
+cancelled and its `promoted` job fails. Re-run that run's failed jobs.
 
 ### By hand
 
