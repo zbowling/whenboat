@@ -43,6 +43,8 @@ node $S/asc.mjs attach-build <versionId> <buildId>
 node $S/asc.mjs screenshots <locId> APP_IPHONE_67 <dir> --dry
 # 5. Play: signed bundles for both flavors; upload and Send for review only after the owner's yes
 $S/android-bundles.sh <scratch>/release-N N <scratch>/android-N
+node $S/play-upload.mjs whenboat <scratch>/android-N/whenboat-N.aab --track production --validate   # then without --validate
+node $S/play-upload.mjs woodstock <scratch>/android-N/woodstock-N.aab --track production --validate
 # 6. afterwards: testflight.md status, state.md, CHANGELOG.md, then a parity pass (runbook section 8)
 ```
 
@@ -96,8 +98,9 @@ The store screenshot scripts have shot every set but the iPad and the
 iPhone Lock Screen; [testing.md](../../../docs/testing.md#screenshots)
 lists the runs. Of the upload scripts, only `asc.mjs what-to-test` has
 made a real write. The rest have run offline (usage, missing env, dry-run
-writes, the CI check against a real commit), so watch the first real run
-of each. [references/asc-api.md](references/asc-api.md) lists each App
+writes, the CI check against a real commit; for `play-upload.mjs`, dry
+runs and a token request with a throwaway key), so watch the first real
+run of each. [references/asc-api.md](references/asc-api.md) lists each App
 Store Connect call and whether it has been made against the real API.
 
 ## Listing text in every language
