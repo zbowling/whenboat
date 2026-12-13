@@ -232,7 +232,8 @@ class LiveTrips(
                 // A trip with location is never restored after its process ended, and no trip is where On my way
                 // is off (a phone build's trip left in storage under the Horizon OS build): the countdown comes back.
                 cancelNotification()
-                p.live.set(session.copy(onTrip = false))
+                // Without its start the countdown that comes back follows no trip (liveFollow).
+                p.live.set(session.copy(onTrip = false, tripStartedAt = null))
                 return@withLock false
             }
             running =

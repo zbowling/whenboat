@@ -174,6 +174,13 @@ roborazzi {
 // shared helpers. WhenBoat's tasks never see src/testWoodstock.
 tasks.withType<Test>().configureEach {
     if (name.contains("Woodstock")) filter { includeTestsMatching("dev.whenboat.app.woodstock.*") }
+    // The quest flavor (Horizon OS) runs its own surface tests (src/testQuest) and the panel size rules.
+    if (name.contains("Quest")) {
+        filter {
+            includeTestsMatching("dev.whenboat.app.quest.*")
+            includeTestsMatching("dev.whenboat.app.PanelLayoutTest")
+        }
+    }
 }
 
 // The unflavored debug task names the repo's commands used before the flavors

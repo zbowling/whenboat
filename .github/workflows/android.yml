@@ -52,6 +52,7 @@ jobs:
           ./gradlew :core:test
           :app:testWhenboatDebugUnitTest :app:verifyRoborazziWhenboatDebug
           :app:testWoodstockDebugUnitTest :app:verifyRoborazziWoodstockDebug
+          :app:testQuestDebugUnitTest
 
       - name: Build debug APKs
         run: ./gradlew :app:assembleWhenboatDebug :app:assembleWoodstockDebug :app:assembleQuestDebug

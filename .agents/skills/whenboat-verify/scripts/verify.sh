@@ -155,9 +155,10 @@ for product in "$@"; do
       # by WhenBoat (its own tests in src/testWoodstock, goldens in src/testWoodstock/screenshots).
       step android "WhenBoat: unit + screenshots" bash -c "cd android && ./gradlew -q :app:testWhenboatDebugUnitTest :app:verifyRoborazziWhenboatDebug"
       step android "Woodstock: unit + screenshots" bash -c "cd android && ./gradlew -q :app:testWoodstockDebugUnitTest :app:verifyRoborazziWoodstockDebug"
+      step android "Horizon OS: unit" bash -c "cd android && ./gradlew -q :app:testQuestDebugUnitTest"
       if [ "$FAST" != 1 ]; then
-        step android "Android Lint (both flavors)" bash -c "cd android && ./gradlew -q :app:lintWhenboatDebug :app:lintWoodstockDebug"
-        step android "assemble debug APKs (both)" bash -c "cd android && ./gradlew -q :app:assembleWhenboatDebug :app:assembleWoodstockDebug"
+        step android "Android Lint (every flavor)" bash -c "cd android && ./gradlew -q :app:lintWhenboatDebug :app:lintWoodstockDebug :app:lintQuestDebug"
+        step android "assemble debug APKs (every flavor)" bash -c "cd android && ./gradlew -q :app:assembleWhenboatDebug :app:assembleWoodstockDebug :app:assembleQuestDebug"
       fi
       ;;
     *) echo "unknown product: $product (use fixtures web service apple android all)"; exit 2 ;;
