@@ -152,7 +152,7 @@ async function call(tok, method, url, { json, file, type, ms } = {}) {
   const j = text ? JSON.parse(text) : {};
   if (!r.ok) {
     const e = j.error || {};
-    throw new Error(`HTTP ${r.status} ${e.status || ''}: ${e.message || text}`);
+    throw Object.assign(new Error(`HTTP ${r.status} ${e.status || ''}: ${e.message || text}`), { status: r.status });
   }
   return j;
 }
@@ -189,7 +189,11 @@ async function main() {
   const vc = ver.code;
   let committing = false;
   try {
-    const current = await call(tok, 'GET', `${e}/tracks/${o.track}`);
+    // A track with no release yet answers 404; any other failure stops the upload.
+    const current = await call(tok, 'GET', `${e}/tracks/${o.track}`).catch((err) => {
+      if (err.status === 404) return { releases: [] };
+      throw err;
+    });
     const staged = (current.releases || []).filter((r) => r.status === 'inProgress' || r.status === 'halted');
     if (staged.length) throw new Error(`${o.track} has a staged rollout (${staged.map((r) => r.name).join(', ')}); finish or halt it in Play Console first`);
     const bundle = await call(tok, 'POST', `${BASE}/upload/androidpublisher/v3/applications/${pkg}/edits/${edit.id}/bundles?uploadType=media`, { file: aab, ms: 600_000 });
