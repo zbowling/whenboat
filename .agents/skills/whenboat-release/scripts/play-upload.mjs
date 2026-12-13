@@ -220,7 +220,8 @@ async function main() {
     console.error(`committed: ${pkg} versionCode ${vc} on ${o.track} (${o.status})`);
   } catch (err) {
     console.error(String(err.message || err));
-    if (committing) {
+    // A 4xx answer (such as ERROR_IF_IN_REVIEW) is a definite no; only a timeout or 5xx leaves the commit unknown.
+    if (committing && !(err.status >= 400 && err.status < 500)) {
       // The commit may have landed even though its answer was lost: look.
       // A timed-out commit can still be running, so look a few times before saying it failed.
       try {
