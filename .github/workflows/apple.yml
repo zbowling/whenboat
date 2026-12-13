@@ -46,7 +46,7 @@ jobs:
       - name: Lint (swift-format + SwiftLint)
         working-directory: apple
         run: |
-          xcrun swift-format lint --strict --recursive --configuration .swift-format WhenBoat WhenBoatWatch Shared Woodstock WoodstockWidgets WhenBoatKit/Sources WhenBoatKit/Tests WhenBoatKit/Package.swift
+          xcrun swift-format lint --strict --recursive --configuration .swift-format WhenBoat WhenBoatDirect WhenBoatWatch Shared Woodstock WoodstockWidgets WhenBoatKit/Sources WhenBoatKit/Tests WhenBoatKit/Package.swift
           mise exec -- swiftlint lint --strict --quiet --reporter github-actions-logging
 
       - name: Project is in sync with project.yml
@@ -61,9 +61,24 @@ jobs:
         working-directory: apple
         run: xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet
 
-      - name: Build macOS (unsigned)
+      # The App Store Mac build never contains Sparkle: only WhenBoatDirect
+      # links it. Checked before WhenBoatDirect writes its own WhenBoat.app
+      # to the same products folder.
+      - name: Build macOS (unsigned), without Sparkle
         working-directory: apple
-        run: xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build -quiet
+        run: |
+          xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build -quiet
+          dir=$(xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'platform=macOS' -showBuildSettings 2>/dev/null | awk '$1 == "BUILT_PRODUCTS_DIR" { print $3; exit }')
+          test -x "$dir/WhenBoat.app/Contents/MacOS/WhenBoat"
+          if find "$dir/WhenBoat.app" -iname '*sparkle*' | grep -q . || otool -L "$dir/WhenBoat.app/Contents/MacOS/WhenBoat" | grep -q Sparkle; then
+            echo "::error::the App Store Mac build contains Sparkle"; exit 1
+          fi
+
+      # The Developer ID build (docs/release/mac-direct.md): WhenBoat for the
+      # Mac from the DMG, with Sparkle.
+      - name: Build macOS Developer ID variant (unsigned)
+        working-directory: apple
+        run: xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatDirect -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build -quiet
 
       - name: Build watchOS (simulator, unsigned)
         working-directory: apple

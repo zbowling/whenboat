@@ -63,7 +63,7 @@ test-web: ## Web engine tests + Playwright e2e
 test-apple: ## WhenBoatKit against the shared fixtures (needs Xcode)
 	cd apple/WhenBoatKit && $(APPLE_ENV) swift test
 
-SWIFT_SOURCES := WhenBoat WhenBoatWatch Shared Woodstock WoodstockWidgets WhenBoatKit/Sources WhenBoatKit/Tests WhenBoatKit/Package.swift
+SWIFT_SOURCES := WhenBoat WhenBoatDirect WhenBoatWatch Shared Woodstock WoodstockWidgets WhenBoatKit/Sources WhenBoatKit/Tests WhenBoatKit/Package.swift
 
 .PHONY: lint-apple
 lint-apple: ## swift-format (bundled with Xcode) + SwiftLint (mise)

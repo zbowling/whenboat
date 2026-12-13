@@ -10,6 +10,7 @@ It contains:
 | Target | Platform | Sources |
 |---|---|---|
 | `WhenBoat` | iOS 18+ / iPadOS 18+ / macOS 15+ (one multiplatform target, incl. Mac menu-bar extra, App Intents) | `WhenBoat/` + `Shared/App/` |
+| `WhenBoatDirect` | macOS 15+: the same Mac app signed with Developer ID for the DMG, with Sparkle updates and `DIRECT_DISTRIBUTION` ([docs/release/mac-direct.md](../docs/release/mac-direct.md)); the App Store targets never link Sparkle | `WhenBoat/` + `Shared/App/` + `WhenBoatDirect/` |
 | `WhenBoatWidgets` | widget extension for iOS **and** macOS: Home Screen, Lock Screen, iPad/Mac large, Mac desktop + Notification Center, Live Activity + Dynamic Island, the Control Center control | `Shared/Widgets/` + `Shared/App/` + `WhenBoatWidgets/` |
 | `WhenBoatWatch` | watchOS 11+ app | `WhenBoatWatch/` |
 | `WhenBoatWatchWidgets` | watch complications (WidgetKit) | `Shared/Widgets/` + `WhenBoatWatchWidgets/` |

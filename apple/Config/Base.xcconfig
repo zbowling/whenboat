@@ -7,6 +7,9 @@
 //                       Debug builds use the local Worker on http://localhost:8787
 //   WB_SITE_BASE        public site for legal and support pages: https://whenboat.com
 //                       (whenboat.app redirects to .com at Cloudflare)
+//   WB_UPDATES_FEED     Sparkle appcast of the Developer ID Mac build (WhenBoatDirect)
+//   WB_UPDATES_PUBLIC_KEY  its EdDSA public key; the private key never enters the repo
+//                       (docs/release/mac-direct.md)
 // Override locally without editing this file by creating Config/Local.xcconfig (gitignored).
 
 WB_TEAM_ID = TR92W3L8CQ
@@ -16,6 +19,9 @@ WB_WATCH_APP_GROUP = group.$(WB_BUNDLE_PREFIX).watch
 WB_API_BASE = https:/$()/api.whenboat.com
 WB_API_BASE[config=Debug] = http:/$()/localhost:8787
 WB_SITE_BASE = https:/$()/whenboat.com
+WB_UPDATES_FEED = https:/$()/downloads.whenboat.com/mac/appcast.xml
+// Empty until the signing key exists: Sparkle then refuses every update.
+WB_UPDATES_PUBLIC_KEY =
 // No App Transport Security exception in any Info.plist: Release talks https
 // only, and a Debug build reaches http://localhost without one.
 

@@ -11,6 +11,10 @@ shipped alongside.
 
 ### Added
 
+- WhenBoat for Mac as a direct download: a Developer ID build
+  (`WhenBoatDirect`) shipped as a notarized DMG that updates itself with
+  Sparkle, with `Check for Updates…` in its menus. The App Store build is
+  unchanged ([docs/release/mac-direct.md](docs/release/mac-direct.md)).
 - The release skill uploads Android bundles to Google Play through the
   Play Developer API (`play-upload.mjs`), with the release notes from the
   store listing files and the R8 mapping.
