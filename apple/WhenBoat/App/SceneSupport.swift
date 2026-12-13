@@ -47,6 +47,18 @@ extension EnvironmentValues {
     @Entry var closeInPlace: CloseInPlaceAction?
 }
 
+/// Opens a sheet from a view that may itself be shown in place: through the
+/// environment's action where there is one (the Mac menu-bar popover, which
+/// swaps its content), else on the main window.
+struct ShowSheet: DynamicProperty {
+    @Environment(AppModel.self) private var model
+    @Environment(\.presentSheet) private var present
+
+    @MainActor func callAsFunction(_ sheet: AppModel.Sheet) {
+        if let present { present(sheet) } else { model.presentedSheet = sheet }
+    }
+}
+
 /// A sheet's Close, Done or pick: `dismiss` as a sheet, and back to the clock
 /// where the view is shown in place (the Mac menu-bar popover).
 struct CloseSheet: DynamicProperty {

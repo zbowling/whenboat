@@ -7,6 +7,7 @@ import WhenBoatUI
 struct ReminderSheet: View {
     @Environment(AppModel.self) private var model
     private var dismiss = CloseSheet()
+    private var show = ShowSheet()
     @Environment(\.terminalLabels) private var labels
     let sailingId: String
     @State private var access = 15
@@ -232,7 +233,7 @@ struct AlertBlock: View {
                                 Labels.alternative(
                                     departure: dep, now: model.now, timeZone: state.board.timeZone, style: state.style, lang: state.lang)
                             ) {
-                                model.presentedSheet = .reminder(sailingId: alt)
+                                show(.reminder(sailingId: alt))
                             }
                             .buttonStyle(WBLinkButtonStyle(font: .wbAction))
                         }
