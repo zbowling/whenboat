@@ -170,6 +170,11 @@ to tags matching `v*`. Give `release-production` **Required reviewers** =
 you. It is not the `production` environment that `web-deploy.yml` uses,
 which deploys from `main` without a review.
 
+The environment filter checks the tag's name, not who made it. Add a tag
+ruleset too (Settings → Rules → Rulesets → New tag ruleset), targeting
+`v*`, that restricts creation, updates and deletion, with only you on the
+bypass list. Then only you can make or move a release tag.
+
 | Secret | `release` | `release-production` | What it is | How to get it |
 |---|---|---|---|---|
 | `ASC_KEY_ID` | yes | yes | App Store Connect API key ID | App Store Connect → Users and Access → Integrations → Team Keys. The Admin key you upload with, or one made for CI with the **Admin** role |

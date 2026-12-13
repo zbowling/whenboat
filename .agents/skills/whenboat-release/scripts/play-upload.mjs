@@ -16,7 +16,11 @@
 //                      (a CI release build passes it with -Pwhenboat.versionCode)
 //   --version-name <s> the release's name, instead of build.gradle.kts's versionName
 //   --promote <track>  upload nothing: put the release with --version-code on
-//                      <track> on --track as well, with its notes
+//                      <track> on --track as well, with its notes. If a newer
+//                      upload replaced it on <track>, its bundle is released,
+//                      named from --version-name, with --notes-file's notes.
+//                      Already on --track (completed, or at this --rollout):
+//                      nothing changes
 //   --rollout <f>      with --promote: a staged rollout to fraction f (0 < f < 1)
 //   --dry              print the plan; send nothing
 //
@@ -265,7 +269,8 @@ async function main() {
 }
 
 function usage() {
-  console.error(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 32).join('\n'));
+  const lines = fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1);
+  console.error(lines.slice(0, lines.findIndex((l) => !l.startsWith('//'))).join('\n'));
   process.exit(2);
 }
 
@@ -302,10 +307,28 @@ async function promote(o, app) {
   const e = `${app_}/edits/${edit.id}`;
   let committing = false;
   try {
-    const from = await readTrack(tok, e, o.promote);
-    const src = (from.releases || []).find((r) => (r.versionCodes || []).map(String).includes(vc));
-    if (!src) throw new Error(`no release with versionCode ${vc} on ${o.promote}`);
+    const has = (r) => (r.versionCodes || []).map(String).includes(vc);
     const to = await readTrack(tok, e, o.track);
+    // Run again after it went through: the same release is already there.
+    const done = (to.releases || []).find(
+      (r) => has(r) && (r.status === 'completed' || (r.status === 'inProgress' && fraction !== null && Number(r.userFraction) === fraction)),
+    );
+    if (done) {
+      console.error(`${pkg} versionCode ${vc} is already on ${o.track} (${done.status}); nothing to do`);
+      await call(tok, 'DELETE', e);
+      return;
+    }
+    const from = await readTrack(tok, e, o.promote);
+    let src = (from.releases || []).find(has);
+    if (!src) {
+      // A newer upload to the same track replaced it there; the bundle itself
+      // stays in the app and can still be released.
+      const { bundles = [] } = await call(tok, 'GET', `${e}/bundles`);
+      if (!bundles.some((b) => String(b.versionCode) === vc)) throw new Error(`no bundle with versionCode ${vc} in ${pkg}`);
+      const notes = o['notes-file'] ? notesFromFile(o['notes-file']) : undefined;
+      src = { name: o['version-name'] ? `${o['version-name']} (${vc})` : vc, releaseNotes: notes };
+      console.error(`versionCode ${vc} is no longer on ${o.promote}; releasing its bundle as ${src.name}`);
+    }
     const staged = (to.releases || []).filter((r) => r.status === 'inProgress' || r.status === 'halted');
     if (staged.length) throw new Error(`${o.track} has a staged rollout (${staged.map((r) => r.name).join(', ')}); finish or halt it in Play Console first`);
     const release = { name: src.name, versionCodes: [vc], releaseNotes: src.releaseNotes, status: fraction ? 'inProgress' : 'completed' };

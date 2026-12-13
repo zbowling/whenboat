@@ -97,6 +97,9 @@ jobs:
           [[ $TAG =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-([1-9][0-9]*)$ ]] || { echo "::error::Tag $TAG is not v<version>-<build>, such as v1.2.0-9"; exit 1; }
           version=${BASH_REMATCH[1]}; build=${BASH_REMATCH[2]}
           # Release events act only from CI_RELEASE_FROM_BUILD up; a run by hand always does.
+          if [ -n "$FROM" ] && ! [[ $FROM =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::CI_RELEASE_FROM_BUILD is '$FROM', not a build number"; exit 1
+          fi
           if [ "$EVENT" != workflow_dispatch ] && { [ -z "$FROM" ] || [ "$build" -lt "$FROM" ]; }; then
             echo "go=false" >> "$GITHUB_OUTPUT"
             echo "### $TAG: not built by CI (CI_RELEASE_FROM_BUILD is '${FROM:-unset}')" >> "$GITHUB_STEP_SUMMARY"
@@ -157,10 +160,15 @@ jobs:
           # tag isn't built again, and a run that started a product's build
           # and didn't finish it gets its failed jobs re-run instead.
           if [ "$b" = true ] && [ "$dry" != true ]; then
-            for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?branch=$TAG&per_page=100" \
-              --jq ".workflow_runs[] | select(.id < $GITHUB_RUN_ID and (.display_title | endswith(\"(dry run)\") | not)) | .id"); do
-              jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion != "skipped") | {name, conclusion}]')
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?branch=$TAG&per_page=100" \
+              --jq ".workflow_runs[] | select(.id < $GITHUB_RUN_ID and (.display_title | endswith(\"(dry run)\") | not)) | .id") \
+              || { echo "::error::Could not list earlier runs for $TAG"; exit 1; }
+            for run in $runs; do
+              jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion != "skipped") | {name, conclusion}]') \
+                || { echo "::error::Could not read the jobs of run $run"; exit 1; }
               for x in apple mac android; do
+                # Only the products this run would build.
+                [ "${mk[$x]}" = true ] || continue
                 case $x in apple) re='^(apple-store|testflight)' ;; mac) re='^mac-direct' ;; android) re='^android' ;; esac
                 n=$(jq --arg re "$re" '[.[] | select(.name | test($re))] | length' <<< "$jobs")
                 ok=$(jq --arg re "$re" '[.[] | select((.name | test($re)) and .conclusion == "success")] | length' <<< "$jobs")
@@ -169,7 +177,7 @@ jobs:
                   echo "::error::Run $run started the $x build of $TAG and didn't finish it. Re-run its failed jobs; this run doesn't build the same number again"
                   exit 1
                 fi
-                if [ "${mk[$x]}" = true ]; then mk[$x]=false; echo "- $x: already built by run $run" >> "$GITHUB_STEP_SUMMARY"; fi
+                mk[$x]=false; echo "- $x: already built by run $run" >> "$GITHUB_STEP_SUMMARY"
               done
             done
           fi
@@ -266,8 +274,7 @@ jobs:
             rm -f "$RUNNER_TEMP/dist.p12"
             security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_pass" "$KEYCHAIN_PATH" >/dev/null
             # shellcheck disable=SC2046 # one keychain path per word
-            # shellcheck disable=SC2046 # one keychain path per word
-          security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
+            security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
           fi
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
 
@@ -349,6 +356,9 @@ jobs:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
         run: |
           umask 077
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
+            [ -n "${!v}" ] || { echo "::error::Secret $v is not set in the release environment (docs/release/ci-release.md)"; exit 1; }
+          done
           export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8" RELEASE_ENV=/dev/null
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
           notes=$(gh release view "$TAG" --json body --jq '.body // ""')
@@ -475,7 +485,22 @@ jobs:
         if: env.DRY_RUN != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "$DMG" "$DMG.json"
+        # Re-run after a partial upload: the DMG and its .json must stay a pair.
+        run: |
+          name=$(basename "$DMG")
+          have=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          if grep -qxF "$name" <<< "$have"; then
+            gh release download "$TAG" --pattern "$name" --dir "$RUNNER_TEMP/attached"
+            if cmp -s "$DMG" "$RUNNER_TEMP/attached/$name"; then
+              gh release upload "$TAG" "$DMG.json" --clobber
+              exit 0
+            fi
+            if grep -qxF "$name.json" <<< "$have"; then
+              echo "::error::$TAG already has a different $name and $name.json. Delete both from the release, then re-run this job"; exit 1
+            fi
+            echo "::warning::Replacing $name from an earlier attempt, which has no $name.json"
+          fi
+          gh release upload "$TAG" "$DMG" "$DMG.json" --clobber
 
       - name: Keep the DMG (dry run)
         if: env.DRY_RUN == 'true'
@@ -595,9 +620,12 @@ jobs:
         run: |
           export RELEASE_ENV=/dev/null PLAY_SERVICE_ACCOUNT_JSON="$RUNNER_TEMP/play.json"
           notes=()
-          if gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt" && [ -s "$RUNNER_TEMP/notes.txt" ] && grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then
-            notes=(--notes-file "$RUNNER_TEMP/notes.txt")
+          # Only a dry run may go on without the notes (a tag with no release yet).
+          if ! gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt"; then
+            [ "$DRY_RUN" = true ] || { echo "::error::Could not read the release notes of $TAG"; exit 1; }
+            : > "$RUNNER_TEMP/notes.txt"
           fi
+          if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then notes=(--notes-file "$RUNNER_TEMP/notes.txt"); fi
           validate=(); [ "$DRY_RUN" = true ] && validate=(--validate)
           node "$SCRIPTS/play-upload.mjs" "$FLAVOR" "$AAB" --mapping "$MAPPING" \
             --version-code "$BUILD_NUMBER" --version-name "$VERSION" \
@@ -680,7 +708,13 @@ jobs:
         run: |
           umask 077
           export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8" RELEASE_ENV=/dev/null
-          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
+          # A dry build looks nothing up, so it needs no key.
+          if [ "$DRY_BUILD" != true ]; then
+            for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
+              [ -n "${!v}" ] || { echo "::error::Secret $v is not set in the release-production environment (docs/release/ci-release.md)"; exit 1; }
+            done
+            echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
+          fi
           # Only a dry run may go on without the notes (a tag with no release yet).
           if ! gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt"; then
             [ "$ASC_DRY_RUN" = 1 ] || { echo "::error::Could not read the release notes of $TAG"; exit 1; }
@@ -709,6 +743,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: release-production
     env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+      VERSION: ${{ needs.prepare.outputs.version }}
       BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
       DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
       PLAY_TESTING_TRACK: ${{ vars.PLAY_TESTING_TRACK || 'alpha' }}
@@ -721,12 +757,22 @@ jobs:
           node-version: "24"
       - name: Promote to production
         env:
+          GH_TOKEN: ${{ github.token }}
           PLAY_SERVICE_ACCOUNT_JSON_TEXT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           umask 077
+          if [ "$DRY_RUN" != true ] && [ -z "$PLAY_SERVICE_ACCOUNT_JSON_TEXT" ]; then
+            echo "::error::Secret PLAY_SERVICE_ACCOUNT_JSON is not set in the release-production environment (docs/release/ci-release.md)"; exit 1
+          fi
           printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON_TEXT" > "$RUNNER_TEMP/play.json"
           export RELEASE_ENV=/dev/null PLAY_SERVICE_ACCOUNT_JSON="$RUNNER_TEMP/play.json"
-          opts=(); [ -z "$PLAY_ROLLOUT" ] || opts+=(--rollout "$PLAY_ROLLOUT"); [ "$DRY_RUN" = true ] && opts+=(--dry)
+          opts=(--version-name "$VERSION"); [ -z "$PLAY_ROLLOUT" ] || opts+=(--rollout "$PLAY_ROLLOUT"); [ "$DRY_RUN" = true ] && opts+=(--dry)
+          # The notes, for a build a newer upload replaced on the testing track.
+          if ! gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt"; then
+            [ "$DRY_RUN" = true ] || { echo "::error::Could not read the release notes of $TAG"; exit 1; }
+            : > "$RUNNER_TEMP/notes.txt"
+          fi
+          if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then opts+=(--notes-file "$RUNNER_TEMP/notes.txt"); fi
           for flavor in whenboat woodstock; do
             node "$SCRIPTS/play-upload.mjs" "$flavor" --promote "$PLAY_TESTING_TRACK" --version-code "$BUILD_NUMBER" --track production ${opts[@]+"${opts[@]}"}
             echo "- $flavor versionCode $BUILD_NUMBER: Play production${PLAY_ROLLOUT:+ at $PLAY_ROLLOUT}" >> "$GITHUB_STEP_SUMMARY"
