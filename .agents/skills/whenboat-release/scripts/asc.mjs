@@ -210,6 +210,58 @@ const commands = {
     const { json } = await api('GET', `/v1/appStoreVersions/${versionId}/build?fields[builds]=version`);
     console.log(`attached build ${json.data.attributes.version}`);
   },
+  // Install the provisioning profile with this exact name (a Developer ID
+  // profile for the direct Mac build, say) into dir as <uuid>.provisionprofile,
+  // for a machine that has none, such as a CI runner. Prints the file.
+  async profile(name, dir) {
+    const { json } = await api('GET', `/v1/profiles?filter[name]=${encodeURIComponent(name)}&fields[profiles]=name,uuid,profileState,profileContent&limit=20`);
+    const live = json.data.filter((p) => p.attributes.name === name && p.attributes.profileState === 'ACTIVE');
+    if (live.length !== 1) throw new Error(`${live.length} active profiles named "${name}" (want exactly one)`);
+    const { uuid, profileContent } = live[0].attributes;
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, `${uuid}.provisionprofile`);
+    fs.writeFileSync(file, Buffer.from(profileContent, 'base64'), { mode: 0o600 });
+    console.log(file);
+  },
+  // Put build <number> into the App Store version <version> on <platform>
+  // (IOS or MAC_OS), making the version if it doesn't exist (manual release),
+  // and submit it for App Review. The version's own metadata (What's New,
+  // screenshots) must already be complete, or Apple refuses the submission.
+  // Releasing after approval stays a step in App Store Connect.
+  async 'submit-review'(bundleId, platform, version, number) {
+    if (!['IOS', 'MAC_OS'].includes(platform)) throw new Error(`platform must be IOS or MAC_OS, not ${platform}`);
+    const app = await appId(bundleId);
+    const b = (await builds(bundleId, 50)).find((x) => x.build === String(number) && x.platform === platform && x.marketing === version);
+    if (!b) throw new Error(`no build ${number} of ${version} for ${platform}`);
+    if (b.processing !== 'VALID') throw new Error(`build ${number} ${platform} is ${b.processing}, not VALID`);
+    const { json: vs } = await api(
+      'GET',
+      `/v1/apps/${app}/appStoreVersions?filter[platform]=${platform}&filter[versionString]=${encodeURIComponent(version)}&fields[appStoreVersions]=versionString,appStoreState`,
+    );
+    let v = vs.data[0];
+    if (!v) {
+      v = (
+        await api('POST', '/v1/appStoreVersions', {
+          data: { type: 'appStoreVersions', attributes: { platform, versionString: version, releaseType: 'MANUAL' }, relationships: { app: ref('apps', app) } },
+        })
+      ).json.data;
+      if (DRY) return console.log('[dry run] version not made; stopping');
+    }
+    const state = v.attributes?.appStoreState;
+    if (state && !['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED'].includes(state)) {
+      throw new Error(`${platform} ${version} is ${state}: it can't take a new build`);
+    }
+    await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, ref('builds', b.id));
+    const sub = (
+      await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform }, relationships: { app: ref('apps', app) } } })
+    ).json.data;
+    if (DRY) return console.log('[dry run] not submitted');
+    await api('POST', '/v1/reviewSubmissionItems', {
+      data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: ref('reviewSubmissions', sub.id), appStoreVersion: ref('appStoreVersions', v.id) } },
+    });
+    await api('PATCH', `/v1/reviewSubmissions/${sub.id}`, { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } });
+    console.log(`submitted ${platform} ${version} (${number}) for review`);
+  },
   // Replace one screenshot set with the PNGs in dir, in name order.
   // Display types used: APP_IPHONE_67, APP_IPHONE_61,
   // APP_IPAD_PRO_3GEN_129, APP_DESKTOP. --dry lists without changing.
@@ -262,6 +314,8 @@ const usage = `usage: node asc.mjs <command> [args]
   versions <bundleId>                       App Store versions and states
   localizations <versionId>
   attach-build <versionId> <buildId>
+  profile <name> <dir>                      install an active provisioning profile by name
+  submit-review <bundleId> <IOS|MAC_OS> <version> <build>   App Review (UNVERIFIED)
   screenshots <versionLocalizationId> <DISPLAY_TYPE> <dir> [--dry]
 env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH (optional), ASC_DRY_RUN=1 (optional),
   read from RELEASE_ENV or .private/release.env in the main checkout when not set`;

@@ -1,177 +1,226 @@
-# Store releases from CI
+# Releases from GitHub
 
-This workflow has not uploaded a build. Its first run of each half is the
-test, and [What is not verified](#what-is-not-verified) lists what that run
-checks.
+A GitHub Release is how a build ships. Publishing one starts
+[`.github/workflows/release.yml`](../../.github/workflows/release.yml),
+which builds, signs and uploads every app from the tagged commit. Nothing
+in this workflow has uploaded a build yet:
+[What is not verified](#what-is-not-verified) lists what the first runs
+check.
 
-[`.github/workflows/release.yml`](../../.github/workflows/release.yml)
-builds, signs and uploads the apps:
+| You publish | The workflow |
+|---|---|
+| A **pre-release** | Builds once and sends the build to testers (below) |
+| A **release**, or marks a pre-release as a release | Waits for your approval in the `release-production` environment, then promotes the pre-release's own binaries to production. A release with no pre-release before it is built first |
+| A draft | Nothing |
 
-| Job | Builds | Uploads to |
+| Product | Pre-release | Release |
 |---|---|---|
-| `apple` | `WhenBoat` for iOS (watch app inside), `WhenBoat` for macOS, `Woodstock` for iOS | App Store Connect, so TestFlight's **Team** group gets it as soon as it processes |
-| `android` | `bundleWhenboatRelease`, `bundleWoodstockRelease` (signed `.aab`, with the R8 mapping) | Google Play, the track you pick (default `internal`) |
+| WhenBoat iOS (watch app inside), WhenBoat macOS, Woodstock iOS | App Store Connect. TestFlight's **Team** group gets it when it processes; the workflow adds it to **Public beta** with the release notes as "What to Test" and submits it for Beta App Review | The same build goes into the App Store version and to App Review (`asc.mjs submit-review`). Releasing it after approval stays a button in App Store Connect |
+| WhenBoat and Woodstock for Android | Signed `.aab` to Play's `alpha` track, with the release notes | The same versionCode promoted from `alpha` to `production` (`play-upload.mjs --promote`) |
+| WhenBoat for Mac, direct download | Notarized DMG and its `.json` attached to the release. Not in the appcast | The DMG goes to `downloads.whenboat.com/mac/`, `WhenBoat.dmg` and the appcast (`mac-publish.sh`), so installed copies update ([mac-direct.md](mac-direct.md)) |
 
-It runs only by hand: **Actions → release → Run workflow**, choosing the
-stores, the apps, the Play track and status, and optionally the build
-number. It never runs on a push, a tag or a pull request.
+When the build stage finishes for every product, the workflow attaches
+`release-build.json` (commit, version, build) to the release. That file is
+how a later "mark as release" knows to promote instead of building again.
 
-It cannot release to Play's production track: `production` is not one of
-the choices. A `completed` release to `alpha` or `beta` goes to Google's
-review as Play does for any testing release; `internal` needs none, and a
-`draft` waits for you in Play Console. Everything after the upload stays
-outside the workflow, each step with your OK: TestFlight's Public beta,
-Beta App Review and App Store review are done with the `asc.mjs` commands
-as in [ship-a-build.md](ship-a-build.md#4-app-store-connect-testflight)
-sections 4 and 5, and a Play production rollout is a step in Play Console
-([ship-a-build.md](ship-a-build.md#6-google-play)).
+Deleting a release undoes nothing in the stores. A bad build is replaced
+by the next build number.
 
-## Build numbers
+## Cutting a build
 
-Each run uses one number for every upload: Apple's `CFBundleVersion`
-(`CURRENT_PROJECT_VERSION`, set on the `xcodebuild` command line, so every
-target in the archive agrees) and Android's `versionCode`
-(`-Pwhenboat.versionCode`, read by `android/app/build.gradle.kts`; local
-builds keep the checked-in value). The default is **the checked-in
-number**: `CURRENT_PROJECT_VERSION` in `apple/project.yml`, which must
-equal `versionCode` in `android/app/build.gradle.kts` (the run stops if
-they differ). So CI and hand-made uploads share one sequence: bump both in
-a commit and push it as the last commit of its push
-([ship-a-build.md](ship-a-build.md#2-bump-the-build-numbers)).
+1. Make sure `main` has what ships, and that `MARKETING_VERSION` in
+   `apple/project.yml` and `versionName` in `android/app/build.gradle.kts`
+   are the version you mean. A new version number is a commit on `main`;
+   a new build number isn't.
+2. **Releases → Draft a new release.** Tag `v<version>-<build>`, such as
+   `v1.2.0-9`, created on `main`. Title as you like. The body is the
+   release notes: TestFlight "What to Test", Play's notes (en-US, cut to
+   500 characters) and the Sparkle update window all use it.
+3. Tick **Set as a pre-release** and publish. Testers get it.
+4. When it's good, edit the release, untick pre-release (or tick **Set as
+   the latest release**) and save. Approve the run in **Actions** when it
+   asks. Production gets the same binaries.
 
-`workflow_dispatch` takes a branch, not a commit: a run builds whatever
-`main`'s head is when you start it. So start it while the bump commit is
-still the head of `main`. If anything landed after it, the later commit
-would be built under the bump's number; bump again instead.
+From the command line:
 
-Before building, the `prepare` job checks the commit as the hand-run
-scripts do ([ship-a-build.md](ship-a-build.md#1-preconditions),
-precondition 2), and the run stops if a check fails:
+```bash
+gh release create v1.2.0-9 --target main --prerelease --title "WhenBoat 1.2.0 (9)" --notes-file notes.md
+gh release edit v1.2.0-9 --prerelease=false --latest
+```
 
-- every product workflow that ran on that exact commit from a push to
-  `main` (or a manual run there) finished with success or was skipped:
-  `apple`, `Android`, `web`, `service`, as the hand-run scripts check
-  (the data jobs `ingest`, `feed-smoke` and `bundle-timetable`, and
-  `release` itself, are ignored; the latest run of each workflow decides).
-  Pull-request runs don't count: they test a merge commit, not this one.
-- an `apple` run (for an Apple release) and an `Android` run (for a Play
-  release) exist on that commit. Both are path-filtered and run only on
-  the head of a push, so a commit that wasn't the head of its push has no
-  run and is refused. Wait for CI to finish before you start the release;
-  a cancelled run needs `gh run rerun <id>`.
-- for an Apple release, `CURRENT_PROJECT_VERSION` in
-  `apple/WhenBoat.xcodeproj/project.pbxproj` matches `apple/project.yml`
-  (else run `(cd apple && mise exec -- xcodegen -q)` and commit).
+## Tags and numbers
 
-Both stores refuse a number they have already seen, so a re-run of an
-uploaded number fails at upload: bump again, or pass a higher
-`build_number`.
+The tag is the only input. `prepare` refuses a run unless:
 
-The version the riders see (`MARKETING_VERSION` in `apple/project.yml`,
-`versionName` in `android/app/build.gradle.kts`) still comes from the repo.
-Bump both together before a new version.
+- the tag is `v<major>.<minor>.<patch>-<build>`;
+- `<version>` equals `MARKETING_VERSION` and `versionName` at the tagged
+  commit;
+- the tagged commit is on `main`;
+- `<build>` is higher than the build of every other `v*` tag.
 
-## Signing, and why this way
+`<build>` becomes Apple's `CFBundleVersion` (`CURRENT_PROJECT_VERSION`
+on the `xcodebuild` command line, so every target in an archive agrees)
+and Android's `versionCode` (`-Pwhenboat.versionCode`). The checked-in
+`CURRENT_PROJECT_VERSION` and `versionCode` are only used by local builds.
+Pick a build number higher than anything either store has seen, including
+hand-made uploads ([../state.md](../state.md#at-a-glance) records Play's
+highest).
 
-**Apple.** Signing works as in the hand-run `apple-upload.sh`: the project's automatic signing at archive, with
-`-allowProvisioningUpdates` and the App Store Connect API key, then App
-Store signing at export by cloud signing, which needs the key's **Admin**
-role (as in [testflight.md](testflight.md#shipping-a-build)). No signing
-identity is forced on the command line: with automatic signing that is a
-"conflicting provisioning settings" error. The Apple Distribution `.p12`
-is optional; when its secrets are set it goes into the run's temporary
-keychain. No profiles are stored. fastlane and `match` are not used.
+Releases act only for builds at or above the repository variable
+`CI_RELEASE_FROM_BUILD` (Settings → Secrets and variables → Actions →
+Variables). Unset, every release event stops at `prepare`. This keeps
+releases made by the hand-run scripts (`mac-direct.sh --publish` creates
+one) from starting the workflow.
 
-**Android.** The job decodes the upload keystore into the runner's
-temp folder and deletes it at the end. `build.gradle.kts` takes its path
-and the passwords from the environment (`ANDROID_UPLOAD_KEYSTORE_PATH` and
-friends) instead of `keystore.properties`, so a password with a backslash
-isn't mangled by properties-file escaping; locally, the gitignored
-`keystore.properties` still works as before. Play
-App Signing re-signs for riders, so CI only ever holds the **upload** key.
-Both flavors use the one upload key, because `build.gradle.kts` has one
-release signing config. If Woodstock's Play listing gets its own upload
-key, that config has to grow a second one first.
+## The jobs
 
-Both jobs check every secret before building and fail with its name if
-one is missing.
+| Job | Runs on | Environment | Does |
+|---|---|---|---|
+| `prepare` | Linux | — | Checks the tag; decides build, promote or both |
+| `ci-apple`, `ci-android` | as `apple.yml`, `android.yml` | — | The full CI of a push to `main`, called as reusable workflows on exactly the tagged commit |
+| `apple-store` | `xcode-27` | `release` | Archive and upload WhenBoat iOS, WhenBoat macOS, Woodstock iOS |
+| `testflight` | Linux | `release` | Waits for processing; What to Test, Public beta, Beta App Review |
+| `mac-direct` | `xcode-27` | `release` | `mac-direct.sh` with `RELEASE_TAG`: Developer ID archive, notarized DMG, Sparkle signature; attaches both to the release |
+| `android` | Linux | `release` | Signed bundles; `play-upload.mjs` to `alpha` |
+| `record` | Linux | — | Attaches `release-build.json` once every chosen build succeeded |
+| `app-review`, `play-production`, `mac-publish` | Linux | `release-production` | The promote stage. They wait on the environment together, so one approval starts all three |
+
+A failed job can be re-run from the run page (**Re-run failed jobs**);
+`record` and the promote jobs follow it.
+
+### By hand
+
+**Actions → release → Run workflow**, with **Use workflow from** set to
+the tag (or `gh workflow run release.yml --ref v1.2.0-9 -f dry_run=true`):
+
+- `stage`: `build`, `promote` or `both`.
+- `only`: `all`, `apple`, `mac` or `android`.
+- `dry_run` (on by default): Apple exports signed builds without
+  uploading; Play uploads into an edit, validates it and discards it; the
+  DMG is built, notarized and kept as a run artifact; the promote stage
+  prints what it would send. Nothing reaches a store, the appcast or the
+  release.
+
+Run it once as a dry run on a new tag before the first real release.
+
+### Repository variables
+
+| Variable | Default | Use |
+|---|---|---|
+| `CI_RELEASE_FROM_BUILD` | unset (off) | Lowest build the workflow acts on |
+| `TESTFLIGHT_GROUP` | `Public beta` | The external TestFlight group |
+| `PLAY_TESTING_TRACK` | `alpha` | The testers' Play track, and the one promoted from |
+| `PLAY_TESTING_STATUS` | `completed` | `draft` until an app's first testing release has been reviewed: Play takes only drafts until then |
+| `PLAY_ROLLOUT` | unset (everyone) | A fraction such as `0.2` makes production a staged rollout |
+
+## Signing
+
+**App Store.** As in the hand-run `apple-upload.sh`: the project's
+automatic signing at archive, with `-allowProvisioningUpdates` and the App
+Store Connect API key, then App Store signing at export by cloud signing,
+which needs the key's **Admin** role
+([testflight.md](testflight.md#shipping-a-build)). The Apple Distribution
+`.p12` is optional; when its secrets are set it goes into the run's
+temporary keychain.
+
+**Mac direct.** The Developer ID Application identity is imported from
+`MAC_DEVELOPER_ID_P12_BASE64` into a temporary keychain and passed to
+`mac-direct.sh` by its SHA-1 (`DEVELOPER_ID`). The two Developer ID
+profiles named in `ExportOptions-DeveloperID.plist` are downloaded by name
+with the API key (`asc.mjs profile`), so they aren't secrets. The same key
+notarizes. Sparkle's EdDSA private key is written to a file for
+`sign_update` (`SPARKLE_KEY_FILE`). The signature and length go in
+`<dmg>.json` next to the DMG; they are public, since the appcast carries
+them. So publishing needs only the Cloudflare token, not the Sparkle key.
+
+**Android.** The upload keystore is decoded into the runner's temp folder.
+`build.gradle.kts` takes its path and the passwords from the environment
+(`ANDROID_UPLOAD_KEYSTORE_PATH` and friends), so a password with a
+backslash isn't mangled by properties-file escaping. Play App Signing
+re-signs for riders, so CI only holds the **upload** key, the one key both
+flavors use.
+
+Every job removes its keys and keychain at the end, and checks each secret
+it needs before it starts.
 
 ## The secrets
 
-Put them in a GitHub **environment** named `release` (Settings →
-Environments → New environment), not as repository secrets. Then set the
-environment's protection: **Required reviewers** = you, and **Deployment
-branches and tags** = `main` only. A run then waits for your click and
-can't be started from a branch.
+All of them go in GitHub **environments** (Settings → Environments), not
+repository secrets. Set both environments' **Deployment branches and tags**
+to tags matching `v*`. Give `release-production` **Required reviewers** =
+you. It is not the `production` environment that `web-deploy.yml` uses,
+which deploys from `main` without a review.
 
-| Secret | What it is | How to get it |
-|---|---|---|
-| `ASC_KEY_ID` | App Store Connect API key ID (10 characters) | App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys. Reuse the Admin key you upload with, or make one for CI with the **Admin** role. |
-| `ASC_ISSUER_ID` | The issuer ID (a UUID) | The same page, above the key list |
-| `ASC_KEY_P8_BASE64` | The key file, `AuthKey_<ID>.p8`, base64 | `base64 -i AuthKey_XXXX.p8 \| pbcopy`. Apple lets you download it only once. |
-| `APPLE_DIST_CERT_P12_BASE64` | Optional. The Apple Distribution certificate **with its private key**, as a `.p12`, base64 | Keychain Access → My Certificates → "Apple Distribution: …" → Export → `.p12` with a password; `base64 -i dist.p12 \| pbcopy`. If the only distribution certificate is cloud-managed (its key never leaves Apple, so it can't be exported), make one in Xcode → Settings → Accounts → Manage Certificates → + → Apple Distribution. A team may hold several; adding one revokes nothing. |
-| `APPLE_DIST_CERT_PASSWORD` | Optional, with the `.p12`. Its export password | You choose it at export |
-| `ANDROID_UPLOAD_KEYSTORE_BASE64` | The upload keystore (`.jks`), base64 | `base64 -i upload.jks \| pbcopy`; the keystore named by your local `android/keystore.properties` |
-| `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | `storePassword` | Your `keystore.properties` |
-| `ANDROID_UPLOAD_KEY_ALIAS` | `keyAlias` | Your `keystore.properties` |
-| `ANDROID_UPLOAD_KEY_PASSWORD` | `keyPassword` | Your `keystore.properties` |
-| `PLAY_SERVICE_ACCOUNT_JSON` | A Google Cloud service account's JSON key, pasted as is | Below |
+| Secret | `release` | `release-production` | What it is | How to get it |
+|---|---|---|---|---|
+| `ASC_KEY_ID` | yes | yes | App Store Connect API key ID | App Store Connect → Users and Access → Integrations → Team Keys. The Admin key you upload with, or one made for CI with the **Admin** role |
+| `ASC_ISSUER_ID` | yes | yes | Issuer ID (a UUID) | The same page |
+| `ASC_KEY_P8_BASE64` | yes | yes | `AuthKey_<ID>.p8`, base64 | `base64 -i AuthKey_XXXX.p8` |
+| `APPLE_DIST_CERT_P12_BASE64`, `APPLE_DIST_CERT_PASSWORD` | optional | — | Apple Distribution certificate with its key, `.p12`, and its password | Keychain Access → My Certificates → Export. Only if cloud signing fails on the runner |
+| `MAC_DEVELOPER_ID_P12_BASE64`, `MAC_DEVELOPER_ID_P12_PASSWORD` | yes | — | "Developer ID Application" certificate with its key, `.p12`, and its password | Keychain Access → My Certificates → Export; `base64 -i devid.p12` |
+| `SPARKLE_ED_PRIVATE_KEY` | yes | — | Sparkle's EdDSA private key, as `generate_keys -x` exports it | The exported backup ([mac-direct.md](mac-direct.md#keys-and-certificates)) |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64` | yes | — | The upload keystore (`.jks`), base64 | `base64 -i upload.jks` |
+| `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD` | yes | — | `storePassword`, `keyAlias`, `keyPassword` | Your `android/keystore.properties` |
+| `PLAY_SERVICE_ACCOUNT_JSON` | yes | yes | A Google Cloud service account's JSON key, as is | [Below](#the-play-service-account) |
+| `CLOUDFLARE_API_TOKEN` | — | yes | A token with **Workers R2 Storage: Edit** on the account (scope it to the `whenboat-downloads` bucket where offered) | Cloudflare → My Profile → API Tokens |
+| `CLOUDFLARE_ACCOUNT_ID` | — | yes | The account ID | Cloudflare dashboard, the account's overview |
 
-The Team ID is not a secret: the job reads it from
-`apple/Config/Base.xcconfig`.
+The Team ID and bundle ids are not secrets: the workflow reads them from
+the repo.
 
 With the GitHub CLI, from a folder outside the repo:
 
 ```bash
 gh secret set ASC_KEY_ID --env release --repo zbowling/whenboat
 gh secret set ASC_KEY_P8_BASE64 --env release --repo zbowling/whenboat < <(base64 -i AuthKey_XXXX.p8)
-gh secret set PLAY_SERVICE_ACCOUNT_JSON --env release --repo zbowling/whenboat < play-service-account.json
-# …one line per secret in the table
+gh secret set SPARKLE_ED_PRIVATE_KEY --env release --repo zbowling/whenboat < sparkle-private-key.txt
+gh secret set CLOUDFLARE_API_TOKEN --env release-production --repo zbowling/whenboat
+gh variable set CI_RELEASE_FROM_BUILD --body 9 --repo zbowling/whenboat
+# …one line per secret and environment in the table
 ```
 
-Keep the originals (keystore, `.p8`, `.p12`) somewhere safe outside the
-repo as well, such as your password manager: GitHub secrets can't be read
-back. Losing the Android upload key is recoverable (Play Console → App
-signing → request an upload key reset), but it takes days.
+GitHub secrets can't be read back, so keep the originals (keystore,
+`.p8`, `.p12`, Sparkle key) in your password manager or private storage
+too.
 
 ### The Play service account
 
 1. In Google Cloud (any project you own), enable the **Google Play Android
    Developer API**, then create a service account and a JSON key for it.
-2. In Play Console → **Users and permissions** → Invite new users, invite
-   the service account's email. Grant it, for **WhenBoat** and **Woodstock
-   by WhenBoat** only (app permissions, not account-wide): View app
-   information, Release to testing tracks and, if CI should ever reach
-   production, Release to production.
-3. Paste the JSON key into `PLAY_SERVICE_ACCOUNT_JSON`.
+2. In Play Console → **Users and permissions**, invite the service
+   account's email. Grant it, for **WhenBoat** and **Woodstock by
+   WhenBoat** only: View app information, Release to testing tracks and
+   Release to production.
+3. Paste the JSON key into `PLAY_SERVICE_ACCOUNT_JSON` in both
+   environments.
 
-## Before the first run
+## Moving from the hand-run scripts
 
-- **Play:** until an app's first review on a testing track is approved,
-  Play accepts only **draft** releases, so leave `play_status` at `draft`
-  and roll the draft out in Play Console; switch to `completed` after
-  ([../state.md](../state.md) has where each app stands). The
-  hand runbook releases to the Alpha track
-  ([ship-a-build.md](ship-a-build.md#6-google-play)); the workflow
-  defaults to `internal`, so pick `alpha` to follow it.
-- **Apple:** the App IDs and capabilities in
-  [checklist.md](checklist.md#apple-signing-app-ids-and-capabilities) must
-  exist.
-- Run it once with `platforms: android, apps: whenboat` and once with
-  `platforms: apple, apps: woodstock` (the smallest Apple archive) before
-  a full run.
+The scripts in the
+[`whenboat-release`](../../.agents/skills/whenboat-release/SKILL.md) skill
+stay as the fallback, and the workflow calls the same ones (`asc.mjs`,
+`play-upload.mjs`, `mac-direct.sh`, `mac-publish.sh`).
+
+1. Set the secrets, the environments and their protection rules.
+2. Push a tag for the next build without a release
+   (`git tag v1.2.0-9 origin/main && git push origin v1.2.0-9`) and run
+   the workflow by hand on it as a dry run, `only` one product at a time:
+   `android`, then `mac`, then `apple`.
+3. Set `CI_RELEASE_FROM_BUILD` to that build number.
+4. Publish a pre-release on that tag. Testers get the build.
+5. When testers are happy, mark it a release and approve.
 
 ## What is not verified
 
 - Automatic signing at archive on a fresh hosted runner, for all eight
-  signed targets (two of them watchOS). On a Mac that has a development
-  certificate, Xcode uses it; on a runner, Xcode has to get
-  one through the API key, and a macOS development profile may register
-  the runner as a device. If that fails, the fallbacks are importing the
-  optional `.p12` and archiving with manual App Store profiles per target,
-  or a self-hosted Mac runner.
+  App Store targets (two of them watchOS), and for `WhenBoatDirect`. On a
+  runner, Xcode has to get a development certificate through the API key,
+  and a macOS development profile may register the runner as a device.
+  Fallbacks: the optional Apple Distribution `.p12` with manual profiles,
+  or a self-hosted runner on a Mac.
 - The Mac installer package signed by cloud signing at export.
-- `r0adkll/upload-google-play` (v1, pinned to commit `e738b9d`) against
-  this account.
-- The `versionCode` override in a CI release build (the Android workflow
-  compiles `build.gradle.kts` on the PR, but it builds debug only).
+- `dmgbuild` and notarization on the `xcode-27` hosted image.
+- `asc.mjs submit-review` and `what-to-test`, and `play-upload.mjs
+  --promote`, against these accounts.
+- `prereleased` and `released` firing as described for releases made in
+  the GitHub UI and with `gh`.
