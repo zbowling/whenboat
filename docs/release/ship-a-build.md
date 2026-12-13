@@ -188,7 +188,7 @@ version, because it has no Mac app.
    signed-in browser. Either way the upload and Send for review each need
    the owner's yes for that `versionCode`.
    **Through the API instead**, from the release worktree:
-   `node $S/play-upload.mjs <app> <aab> --mapping <app>-N-mapping.txt --track <track>`
+   `node $S/play-upload.mjs <app> <aab> --mapping <scratch>/android-N/<app>-N-mapping.txt --track <track>`
    uploads the bundle and its R8 mapping (`android-bundles.sh` copies it
    next to the bundle), sets the release with the notes from
    `docs/release/store-listing/play/<app>/`, and commits the edit, which
