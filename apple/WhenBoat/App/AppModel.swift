@@ -448,7 +448,7 @@ final class AppModel {
 
     // MARK: Intent
 
-    /// One-handed flip: a pick (`YOUR CHOICE`), which always wins.
+    /// One-handed flip: a pick, which always wins.
     func flipDirection() {
         if let r = transientRoute {
             transientRoute = r.flipped

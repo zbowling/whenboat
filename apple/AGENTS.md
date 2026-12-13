@@ -177,6 +177,13 @@ its flows).
   sheet's list only: never on widgets, the Lock Screen, Live Activities,
   the watch, complications or the Mac menu bar (label or popover). Debug
   `-WBDemoAdvisory YES|noService` caches synthetic ones for screenshots.
+- The Mac menu-bar popover keeps what it opens: a sheet shows in place of
+  its clock (`PopoverSheetContent`), and views that open or close a sheet
+  go through `ShowSheet` and `CloseSheet` (`SceneSupport.swift`), never
+  `model.presentedSheet` or `dismiss` directly. Settings opens alone
+  (`MenuBarPopover.openSettingsAlone`). The route's stops are buttons with
+  a `blue` chevron and a press/hover wash (`StopChevron`,
+  `StopButtonStyle`; docs/design/components.md "Route").
 - Reminder reconcile is the engine's `ReminderPlanner.reconcile`; the
   scheduler only carries out its action (end, keep, remove, fire now, move
   earlier) and shows its words. A `rekey` (a renamed trip) moves the OS

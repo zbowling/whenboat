@@ -360,7 +360,7 @@ extension AppModel {
     // MARK: Picks
 
     /// A flip, a pick in the sheet or Woodstock's switch: it wins at once,
-    /// shows `YOUR CHOICE` and is remembered. `nil` is `Closest to me`: back
+    /// shows no caption and is remembered. `nil` is `Closest to me`: back
     /// to automatic.
     func pickTrip(_ pair: TripPair?) {
         transientRoute = nil

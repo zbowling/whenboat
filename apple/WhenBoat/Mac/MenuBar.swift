@@ -103,6 +103,10 @@ struct MenuBarPopover: View {
                 if visible { Task { await model.becameActive() } } else { inPlace.shown = nil }
             }
         )
+        // Dismissing the last advisory leaves no notices to show: back to the clock.
+        .onChange(of: model.advisories.list.isEmpty) { _, empty in
+            if empty, inPlace.shown == .notices { inPlace.shown = nil }
+        }
         .environment(
             \.presentSheet,
             PresentSheetAction { [inPlace, openSettings] sheet in

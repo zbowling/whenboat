@@ -23,7 +23,7 @@ public struct ClockState: Sendable {
     /// section 2), or nil for a state of the older kind and on surfaces that
     /// follow the decision.
     public var choice: TripChoice?
-    /// What a screen reader hears before the route: `Near you`, `Your choice`.
+    /// What a screen reader hears before the route: `Near you`, `Your way back`; nil for a pick.
     public var spokenCaption: String?
     /// When the trip itself can next change with no new data (the choice's
     /// `nextChange`, or the decision's next leg).
