@@ -116,6 +116,7 @@ export JAVA_HOME=$(mise where java) ANDROID_HOME=~/Library/Android/sdk
 ./gradlew :core:test                                    # golden fixtures
 ./gradlew :app:testWhenboatDebugUnitTest :app:verifyRoborazziWhenboatDebug     # WhenBoat
 ./gradlew :app:testWoodstockDebugUnitTest :app:verifyRoborazziWoodstockDebug   # Woodstock
+./gradlew :app:testQuestDebugUnitTest                   # Horizon OS: src/testQuest + PanelLayoutTest
 ./gradlew :app:recordRoborazziWhenboatDebug             # re-record goldens (review the PNGs); …WoodstockDebug
 ./gradlew :app:assembleDebug                            # every flavor's debug APK (WhenBoat, Woodstock, Horizon OS)
 ./gradlew :app:testWhenboatDebugUnitTest --tests '*AccessibilityAuditTest'  # a11y audit (ATF); baseline src/test/a11y, WHENBOAT_A11Y_RECORD=1 re-records

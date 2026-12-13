@@ -125,14 +125,12 @@ fun MainScreen(
     val openers = remember { Openers() }
     val window = LocalWindowInfo.current.containerSize
     val (width, height) = with(LocalDensity.current) { window.width.toDp() to window.height.toDp() }
-    // A glance (TwoColumns.kt) composes none of the openers; beside the timetable there is no link to it.
-    val glancing = glance(height) && state?.answer != null
+    // Beside the timetable (TwoColumns.kt) there is no link to it.
     val beside = LocalTimetableBeside.current
     ReturnFocus(returnedFrom, onFocusReturned) { screen ->
         // The links are there only once there's data; "Set up my commute" only without a commute.
         val links = state != null && state.hasData
         when {
-            glancing -> null
             screen == Screen.Settings -> openers.settings
             screen is Screen.Timetable -> openers.timetable.takeIf { links && !beside }
             screen is Screen.EditCommute -> openers.setup.takeIf { state != null && state.hasData && !state.hasCommute }
@@ -145,21 +143,6 @@ fun MainScreen(
         LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE || height < SHORT_WINDOW ||
             (beside && height < SHORT_PANEL)
     val pane = stringResource(R.string.app_name)
-    if (glancing && state != null) {
-        // A panel shrunk to a glance (TwoColumns.kt): the answer panel and its track, nothing else.
-        Column(
-            modifier
-                .fillMaxSize()
-                .background(WB.colors.bg)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(vertical = 8.dp)
-                .semantics { paneTitle = pane },
-            verticalArrangement = Arrangement.Center,
-        ) {
-            AnswerPanel(state, narrow = true, gutter = Space.gutterNarrow, reduceMotion = reduceMotion, actions = actions, motion = motion)
-        }
-        return
-    }
     Column(
         modifier
             .fillMaxSize()

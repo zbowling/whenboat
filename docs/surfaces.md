@@ -568,10 +568,10 @@ panel on Quest headsets and Meta VR Glasses, from the same code.
 On my way and `POST_PROMOTED_NOTIFICATIONS`; `Variant.onMyWay` is false.
 The full timetable opens as its own window beside the main panel (Meta VR
 Layout SDK), or as a second column in a wide panel (`ui/TwoColumns.kt`).
-Shrunk under 360dp tall, the panel shows only the answer panel.
-`PanelLayoutTest` covers the size rules.
-No tests run on this flavor yet; it is checked by hand on Meta Spatial
-Simulator ([design/horizon-os.md](design/horizon-os.md)).
+`PanelLayoutTest` covers the two-column size rule.
+`testQuest/.../QuestSurfacesTest` checks the merged manifest, that On my
+way is off and that leave alerts stay; the layout is checked by hand on Meta
+Spatial Simulator ([design/horizon-os.md](design/horizon-os.md)).
 
 ## Web
 

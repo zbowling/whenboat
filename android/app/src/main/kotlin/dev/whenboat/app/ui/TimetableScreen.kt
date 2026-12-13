@@ -7,7 +7,6 @@ package dev.whenboat.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -187,9 +187,11 @@ private fun FollowAnswer(
     val trip = state.fromName to state.toName
     var riderScrolled by remember(trip) { mutableStateOf(false) }
     var shown by remember(trip) { mutableStateOf(false) }
+    var centering by remember { mutableStateOf(false) }
     LaunchedEffect(list, trip) {
-        // A drag, a fling, a wheel or a controller's thumbstick: the rider took over.
-        list.interactionSource.interactions.collect { if (it is DragInteraction.Start) riderScrolled = true }
+        // Any scroll that isn't this centring (a drag, a fling, a wheel, a key, a controller's thumbstick): the rider
+        // took over.
+        snapshotFlow { list.isScrollInProgress }.collect { if (it && !centering) riderScrolled = true }
     }
     val index =
         remember(state, centerOn) {
@@ -206,7 +208,12 @@ private fun FollowAnswer(
         if (index == null || riderScrolled) return@LaunchedEffect
         val viewport = list.layoutInfo.viewportSize.height
         val offset = -viewport / 2
-        if (shown) list.animateScrollToItem(index, offset) else list.scrollToItem(index, offset)
+        centering = true
+        try {
+            if (shown) list.animateScrollToItem(index, offset) else list.scrollToItem(index, offset)
+        } finally {
+            centering = false
+        }
         shown = true
     }
 }
