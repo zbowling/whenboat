@@ -224,19 +224,25 @@ const commands = {
     console.log(file);
   },
   // Put build <number> into the App Store version <version> on <platform>
-  // (IOS or MAC_OS), making the version if it doesn't exist (manual release),
-  // and submit it for App Review. The version's own metadata (What's New,
-  // screenshots) must already be complete, or Apple refuses the submission.
-  // Releasing after approval stays a step in App Store Connect.
-  async 'submit-review'(bundleId, platform, version, number) {
+  // (IOS or MAC_OS), making the version if it doesn't exist, and submit it for
+  // App Review. The version is set to manual release, so releasing after
+  // approval stays a step in App Store Connect. notes-file (plain text) fills
+  // What's New in every localization that has none. Safe to run again: a
+  // version already waiting for or in review with this build is left as is,
+  // and an open, unsent review submission is reused.
+  async 'submit-review'(bundleId, platform, version, number, notesFile) {
     if (!['IOS', 'MAC_OS'].includes(platform)) throw new Error(`platform must be IOS or MAC_OS, not ${platform}`);
+    const notes = notesFile ? fs.readFileSync(notesFile, 'utf8').trim().slice(0, 4000) : '';
     const app = await appId(bundleId);
     const b = (await builds(bundleId, 50)).find((x) => x.build === String(number) && x.platform === platform && x.marketing === version);
-    if (!b) throw new Error(`no build ${number} of ${version} for ${platform}`);
+    if (!b) {
+      if (DRY) return console.log(`[dry run] no build ${number} of ${version} for ${platform} yet; would put it in review`);
+      throw new Error(`no build ${number} of ${version} for ${platform}`);
+    }
     if (b.processing !== 'VALID') throw new Error(`build ${number} ${platform} is ${b.processing}, not VALID`);
     const { json: vs } = await api(
       'GET',
-      `/v1/apps/${app}/appStoreVersions?filter[platform]=${platform}&filter[versionString]=${encodeURIComponent(version)}&fields[appStoreVersions]=versionString,appStoreState`,
+      `/v1/apps/${app}/appStoreVersions?filter[platform]=${platform}&filter[versionString]=${encodeURIComponent(version)}&fields[appStoreVersions]=versionString,appStoreState,releaseType&include=build`,
     );
     let v = vs.data[0];
     if (!v) {
@@ -248,17 +254,36 @@ const commands = {
       if (DRY) return console.log('[dry run] version not made; stopping');
     }
     const state = v.attributes?.appStoreState;
+    const attached = v.relationships?.build?.data?.id;
+    if (['WAITING_FOR_REVIEW', 'IN_REVIEW', 'PENDING_DEVELOPER_RELEASE'].includes(state) && attached === b.id) {
+      return console.log(`${platform} ${version} (${number}) is already ${state}`);
+    }
     if (state && !['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED'].includes(state)) {
       throw new Error(`${platform} ${version} is ${state}: it can't take a new build`);
     }
+    if (v.attributes?.releaseType && v.attributes.releaseType !== 'MANUAL') {
+      await api('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, attributes: { releaseType: 'MANUAL' } } });
+    }
+    if (notes) {
+      const { json: locs } = await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations?fields[appStoreVersionLocalizations]=locale,whatsNew`);
+      for (const l of locs.data.filter((x) => !x.attributes.whatsNew)) {
+        await api('PATCH', `/v1/appStoreVersionLocalizations/${l.id}`, { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: { whatsNew: notes } } });
+      }
+    }
     await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, ref('builds', b.id));
-    const sub = (
-      await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform }, relationships: { app: ref('apps', app) } } })
-    ).json.data;
+    const { json: open } = await api('GET', `/v1/reviewSubmissions?filter[app]=${app}&filter[platform]=${platform}&filter[state]=READY_FOR_REVIEW&include=items`);
+    let sub = open.data[0];
+    if (!sub) {
+      sub = (
+        await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform }, relationships: { app: ref('apps', app) } } })
+      ).json.data;
+    }
     if (DRY) return console.log('[dry run] not submitted');
-    await api('POST', '/v1/reviewSubmissionItems', {
-      data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: ref('reviewSubmissions', sub.id), appStoreVersion: ref('appStoreVersions', v.id) } },
-    });
+    if (!(sub.relationships?.items?.data || []).length) {
+      await api('POST', '/v1/reviewSubmissionItems', {
+        data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: ref('reviewSubmissions', sub.id), appStoreVersion: ref('appStoreVersions', v.id) } },
+      });
+    }
     await api('PATCH', `/v1/reviewSubmissions/${sub.id}`, { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } });
     console.log(`submitted ${platform} ${version} (${number}) for review`);
   },
@@ -315,7 +340,7 @@ const usage = `usage: node asc.mjs <command> [args]
   localizations <versionId>
   attach-build <versionId> <buildId>
   profile <name> <dir>                      install an active provisioning profile by name
-  submit-review <bundleId> <IOS|MAC_OS> <version> <build>   App Review (UNVERIFIED)
+  submit-review <bundleId> <IOS|MAC_OS> <version> <build> [notes-file]   App Review (UNVERIFIED)
   screenshots <versionLocalizationId> <DISPLAY_TYPE> <dir> [--dry]
 env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH (optional), ASC_DRY_RUN=1 (optional),
   read from RELEASE_ENV or .private/release.env in the main checkout when not set`;

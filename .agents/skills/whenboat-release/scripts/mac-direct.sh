@@ -207,6 +207,12 @@ fi
 # (a release that already has that tag gets the DMG added, never replaced).
 # It comes first: if it fails, nothing is in the bucket or the feed yet.
 TAG="v$SHORT-$BUILD"
+# Once the release workflow ships this build number, publishing a release is
+# its job: a release made here would start it (docs/release/ci-release.md).
+FROM=$(cd "$WT" && gh variable get CI_RELEASE_FROM_BUILD 2>/dev/null || true)
+if [ -n "$FROM" ] && [ "$BUILD" -ge "$FROM" ]; then
+  die "build $BUILD is at or above CI_RELEASE_FROM_BUILD ($FROM): publish a GitHub Release and let the release workflow ship it"
+fi
 say "GitHub Release $TAG"
 if (cd "$WT" && gh release view "$TAG" >/dev/null 2>&1); then
   (cd "$WT" && gh release upload "$TAG" "$DMG") || die "attaching $NAME to the release $TAG failed"

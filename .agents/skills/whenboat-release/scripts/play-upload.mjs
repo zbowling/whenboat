@@ -310,7 +310,9 @@ async function promote(o, app) {
     if (staged.length) throw new Error(`${o.track} has a staged rollout (${staged.map((r) => r.name).join(', ')}); finish or halt it in Play Console first`);
     const release = { name: src.name, versionCodes: [vc], releaseNotes: src.releaseNotes, status: fraction ? 'inProgress' : 'completed' };
     if (fraction) release.userFraction = fraction;
-    await call(tok, 'PUT', `${e}/tracks/${o.track}`, { json: { track: o.track, releases: [release] } });
+    // A staged rollout keeps the track's completed release for everyone outside the fraction.
+    const kept = fraction ? (to.releases || []).filter((r) => r.status === 'completed' && !(r.versionCodes || []).map(String).includes(vc)) : [];
+    await call(tok, 'PUT', `${e}/tracks/${o.track}`, { json: { track: o.track, releases: [...kept, release] } });
     committing = true;
     await call(tok, 'POST', `${e}:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW`);
     console.error(`committed: ${pkg} versionCode ${vc} on ${o.track}`);
