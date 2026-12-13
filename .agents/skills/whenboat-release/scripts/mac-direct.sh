@@ -15,7 +15,11 @@
 # (keychain account of the EdDSA key, default whenboat) or SPARKLE_KEY_FILE
 # (the private key in a file, for CI); MAC_NOTES (plain-text release notes);
 # DOWNLOADS_BUCKET (default whenboat-downloads); WRANGLER (default
-# npx --yes wrangler@4). out-dir must be outside the repo.
+# npx --yes wrangler@4); DEVELOPER_ID (the SHA-1 of the identity that signs
+# the DMG; default: the first Developer ID Application identity in the login
+# keychain). ALLOW_UNPUSHED=1 builds a branch commit without waiting for CI,
+# for a trial; such a build can't be published. out-dir must be outside the
+# repo.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
@@ -26,6 +30,7 @@ if [ "${1:-}" = --publish ]; then PUBLISH=1; shift; fi
 WT=$(cd "$1" && pwd); BUILD=$2
 OUT=$(out_dir "${3:-$(mktemp -d "${TMPDIR:-/tmp}/whenboat-mac-direct-XXXXXX")}")
 [[ $BUILD =~ ^[0-9]+$ ]] || die "build number must be a whole number"
+[ "$PUBLISH" = 1 ] && [ "${ALLOW_UNPUSHED:-0}" = 1 ] && die "a trial build (ALLOW_UNPUSHED=1) is never published"
 
 FEED_BASE=https://downloads.whenboat.com/mac
 DMGBUILD_VERSION=2.0.0
@@ -70,8 +75,12 @@ notarize() {
 }
 
 if [ "${SKIP_BUILD:-0}" != 1 ]; then
-  say "CI on $SHA"
-  wait_ci_green "$WT" "$SHA" apple
+  if [ "${ALLOW_UNPUSHED:-0}" = 1 ]; then
+    echo "note: trial build: CI is not checked" >&2
+  else
+    say "CI on $SHA"
+    wait_ci_green "$WT" "$SHA" apple
+  fi
 
   rm -rf "$OUT/export" "$OUT/dmg" "$OUT"/*.dmg "$OUT/appcast.xml"
   say "archiving WhenBoatDirect"
@@ -127,7 +136,9 @@ if [ "${SKIP_BUILD:-0}" != 1 ]; then
     > "$OUT/dmgbuild.log" 2>&1 || { tail -20 "$OUT/dmgbuild.log"; die "dmgbuild failed (log: $OUT/dmgbuild.log)"; }
   # The DMG is signed with the app's own certificate when the keychain has it
   # (with cloud signing it may not; the DMG is notarized either way).
-  IDENTITY=$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application:/ { print $2; exit }')
+  # By SHA-1: two certificates can share one name.
+  IDENTITY=${DEVELOPER_ID:-$(security find-identity -v -p codesigning "$HOME/Library/Keychains/login.keychain-db" \
+    | awk '/"Developer ID Application:/ { print $2; exit }')}
   if [ -n "$IDENTITY" ]; then
     codesign --sign "$IDENTITY" --timestamp "$DMG" || die "signing the DMG failed"
   else
