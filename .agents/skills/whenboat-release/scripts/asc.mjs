@@ -262,6 +262,9 @@ const commands = {
     // READY_FOR_REVIEW with this build: added to a submission that wasn't
     // sent (an earlier run stopped there). Send it without editing again.
     const resume = state === 'READY_FOR_REVIEW' && attached === b.id;
+    if (resume && v.attributes?.releaseType && v.attributes.releaseType !== 'MANUAL') {
+      throw new Error(`${platform} ${version} waits to be sent with releaseType ${v.attributes.releaseType}; set it to manual release in App Store Connect, then run again`);
+    }
     if (!resume && state && !['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED'].includes(state)) {
       throw new Error(`${platform} ${version} is ${state}: it can't take a new build`);
     }
@@ -277,8 +280,10 @@ const commands = {
       }
       await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, ref('builds', b.id));
     }
-    const { json: open } = await api('GET', `/v1/reviewSubmissions?filter[app]=${app}&filter[platform]=${platform}&filter[state]=READY_FOR_REVIEW`);
-    let sub = open.data[0];
+    // An unsent submission, or the one App Review sent back (UNRESOLVED_ISSUES)
+    // after rejecting this version: sending it again resubmits.
+    const { json: open } = await api('GET', `/v1/reviewSubmissions?filter[app]=${app}&filter[platform]=${platform}&filter[state]=READY_FOR_REVIEW,UNRESOLVED_ISSUES`);
+    let sub = open.data.find((x) => x.attributes?.state === 'UNRESOLVED_ISSUES') || open.data[0];
     if (!sub) {
       sub = (
         await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform }, relationships: { app: ref('apps', app) } } })
