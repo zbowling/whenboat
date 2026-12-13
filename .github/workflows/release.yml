@@ -84,13 +84,15 @@ jobs:
         name: Tag, version and build number
         env:
           FROM: ${{ vars.CI_RELEASE_FROM_BUILD }}
+          EVENT: ${{ github.event_name }}
           REF_TYPE: ${{ github.ref_type }}
           TAG: ${{ github.ref_name }}
         run: |
           [ "$REF_TYPE" = tag ] || { echo "::error::Run this from a v* tag (Use workflow from), not $REF_TYPE $TAG"; exit 1; }
           [[ $TAG =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-([1-9][0-9]*)$ ]] || { echo "::error::Tag $TAG is not v<version>-<build>, such as v1.2.0-9"; exit 1; }
           version=${BASH_REMATCH[1]}; build=${BASH_REMATCH[2]}
-          if [ -z "$FROM" ] || [ "$build" -lt "$FROM" ]; then
+          # Release events act only from CI_RELEASE_FROM_BUILD up; a run by hand always does.
+          if [ "$EVENT" != workflow_dispatch ] && { [ -z "$FROM" ] || [ "$build" -lt "$FROM" ]; }; then
             echo "go=false" >> "$GITHUB_OUTPUT"
             echo "### $TAG: not built by CI (CI_RELEASE_FROM_BUILD is '${FROM:-unset}')" >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -100,11 +102,6 @@ jobs:
           [ "$marketing" = "$version" ] || { echo "::error::$TAG is version $version, but apple/project.yml has MARKETING_VERSION $marketing"; exit 1; }
           [ "$name" = "$version" ] || { echo "::error::$TAG is version $version, but android/app/build.gradle.kts has versionName $name"; exit 1; }
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG's commit is not on main"; exit 1; }
-          # Higher than any other v* tag's build, so the stores never see a number twice.
-          top=$(git tag -l 'v*' | grep -v -x -F "$TAG" | sed -nE 's/^v[0-9]+\.[0-9]+\.[0-9]+-([0-9]+)$/\1/p' | sort -n | tail -1)
-          if [ -n "$top" ] && [ "$build" -le "$top" ]; then
-            echo "::error::Build $build is not higher than $top, the highest build in another tag"; exit 1
-          fi
           {
             echo "go=true"; echo "tag=$TAG"; echo "version=$version"; echo "build=$build"
           } >> "$GITHUB_OUTPUT"
@@ -148,6 +145,15 @@ jobs:
                   exit 1
                 fi
               done
+            fi
+          fi
+          # A new build must be higher than any other v* tag's, so the stores
+          # never see a number twice. Promoting an existing build needs no check.
+          if [ "$b" = true ]; then
+            build=${TAG##*-}
+            top=$(git tag -l 'v*' | grep -v -x -F "$TAG" | sed -nE 's/^v[0-9]+\.[0-9]+\.[0-9]+-([0-9]+)$/\1/p' | sort -n | tail -1)
+            if [ -n "$top" ] && [ "$build" -le "$top" ]; then
+              echo "::error::Build $build is not higher than $top, the highest build in another tag"; exit 1
             fi
           fi
           for x in apple mac android; do
@@ -609,8 +615,9 @@ jobs:
             got=$(jq -r --arg k "$k" '.[$k].result' <<< "$RESULTS")
             if [ "$want" = true ] && [ "$got" != success ]; then echo "::error::$k: $got"; exit 1; fi
           done
+      # Only a build of every product counts: a release promotes all three.
       - name: Record the build on the release
-        if: env.DRY_RUN != 'true'
+        if: env.DRY_RUN != 'true' && needs.prepare.outputs.apple == 'true' && needs.prepare.outputs.mac == 'true' && needs.prepare.outputs.android == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -631,6 +638,7 @@ jobs:
       BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
       VERSION: ${{ needs.prepare.outputs.version }}
       ASC_DRY_RUN: ${{ needs.prepare.outputs.dry_run == 'true' && '1' || '0' }}
+      DRY_BUILD: ${{ needs.prepare.outputs.dry_run == 'true' && needs.prepare.outputs.do_build == 'true' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -653,6 +661,8 @@ jobs:
           fail=0
           for target in com.whenboat.app:IOS com.whenboat.app:MAC_OS com.whenboat.woodstock:IOS; do
             bundle=${target%%:*}; platform=${target##*:}
+            # A dry build uploaded nothing, so there is no store build to look up.
+            if [ "$DRY_BUILD" = true ]; then echo "- $bundle $platform $VERSION ($BUILD_NUMBER): would go to App Review (dry run)" >> "$GITHUB_STEP_SUMMARY"; continue; fi
             if node "$SCRIPTS/asc.mjs" submit-review "$bundle" "$platform" "$VERSION" "$BUILD_NUMBER" ${notes[@]+"${notes[@]}"}; then
               echo "- $bundle $platform $VERSION ($BUILD_NUMBER): App Review" >> "$GITHUB_STEP_SUMMARY"
             else
@@ -698,6 +708,10 @@ jobs:
 
   mac-publish:
     needs: [prepare, record]
+    # One appcast and one WhenBoat.dmg for every release: publish one at a time.
+    concurrency:
+      group: release-mac-publish
+      cancel-in-progress: false
     if: ${{ !cancelled() && needs.prepare.outputs.do_promote == 'true' && needs.prepare.outputs.mac == 'true' && (needs.prepare.outputs.do_build != 'true' || needs.record.result == 'success') }}
     runs-on: ubuntu-latest
     environment: release-production
@@ -758,6 +772,7 @@ jobs:
             if [ "$want" = true ] && [ "$got" != success ]; then echo "::error::$job: $got"; exit 1; fi
           done
       - name: Record the promotion on the release
+        if: needs.prepare.outputs.apple == 'true' && needs.prepare.outputs.mac == 'true' && needs.prepare.outputs.android == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

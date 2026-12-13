@@ -77,7 +77,8 @@ highest).
 
 Releases act only for builds at or above the repository variable
 `CI_RELEASE_FROM_BUILD` (Settings → Secrets and variables → Actions →
-Variables). Unset, every release event stops at `prepare`. This keeps
+Variables). Unset, every release event stops at `prepare`; a run by hand
+isn't held back by it. This keeps
 releases made by the hand-run scripts (`mac-direct.sh --publish` creates
 one) from starting the workflow, and `mac-direct.sh --publish` refuses a
 build at or above it.
@@ -92,9 +93,9 @@ build at or above it.
 | `testflight` | Linux | `release` | Waits for processing; What to Test, Public beta, Beta App Review |
 | `mac-direct` | `xcode-27` | `release` | `mac-direct.sh` with `RELEASE_TAG`: Developer ID archive, notarized DMG, Sparkle signature; attaches both to the release |
 | `android` | Linux | `release` | Signed bundles; `play-upload.mjs` to `alpha` |
-| `record` | Linux | — | Attaches `release-build.json` once every chosen build succeeded |
+| `record` | Linux | — | Attaches `release-build.json` once every product built (a run limited by `only` records nothing) |
 | `app-review`, `play-production`, `mac-publish` | Linux | `release-production` | The promote stage. They wait on the environment together, so one approval starts all three |
-| `promoted` | Linux | — | Attaches `release-promoted.json` once every chosen promotion succeeded |
+| `promoted` | Linux | — | Attaches `release-promoted.json` once every product was promoted |
 
 A failed job can be re-run from the run page (**Re-run failed jobs**);
 `record` and the promote jobs follow it.

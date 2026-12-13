@@ -313,6 +313,12 @@ async function promote(o, app) {
     // A staged rollout keeps the track's completed release for everyone outside the fraction.
     const kept = fraction ? (to.releases || []).filter((r) => r.status === 'completed' && !(r.versionCodes || []).map(String).includes(vc)) : [];
     await call(tok, 'PUT', `${e}/tracks/${o.track}`, { json: { track: o.track, releases: [...kept, release] } });
+    if (o.validate) {
+      await call(tok, 'POST', `${e}:validate`);
+      console.error('validated; discarding the edit');
+      await call(tok, 'DELETE', e);
+      return;
+    }
     committing = true;
     await call(tok, 'POST', `${e}:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW`);
     console.error(`committed: ${pkg} versionCode ${vc} on ${o.track}`);
