@@ -43,7 +43,12 @@ say "appcast"
 CURRENT="$OUT/appcast-live.xml"
 code=$(curl -sS -o "$CURRENT" -w '%{http_code}' "$FEED_BASE/appcast.xml?build=$BUILD") || die "could not read the live appcast"
 case $code in
-  200) FROM=(--appcast "$CURRENT") ;;
+  200)
+    FROM=(--appcast "$CURRENT")
+    # Never put an older build in front of a newer one, or WhenBoat.dmg back a version.
+    top=$(python3 -c 'import re, sys; v = [int(x) for x in re.findall(r"<sparkle:version>(\d+)</sparkle:version>", open(sys.argv[1]).read())]; print(max(v) if v else 0)' "$CURRENT")
+    [ "$top" -lt "$BUILD" ] || die "the live appcast already has build $top, not older than $BUILD"
+    ;;
   404) FROM=(); echo "note: no live appcast yet; starting a new one" >&2 ;;
   *) die "the live appcast answered HTTP $code" ;;
 esac

@@ -163,7 +163,9 @@ scripts. A pre-release runs `mac-direct.sh` with
 is set on the archive, CI has already run on the commit, and the DMG and
 its `.json` are attached to the release instead of published. Marking the
 release as a release runs `mac-publish.sh` on Linux with those two files
-and a Cloudflare API token. The Sparkle key never leaves the build job.
+and a Cloudflare API token, one release at a time. `mac-publish.sh`
+refuses a build that isn't newer than every build in the live appcast. The
+Sparkle key never leaves the build job.
 
 Every Mac that has the DMG build installed sees the update within a day of
 publishing, so publish only with the owner's OK.
