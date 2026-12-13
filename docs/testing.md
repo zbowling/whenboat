@@ -575,8 +575,8 @@ were not re-rendered.
 
 - **Play uploads through the API.** `play-upload.mjs` has run only
   offline: dry runs for both apps and a token request with a throwaway
-  key. The bundle upload, mapping, track update (completed and draft) and commit
-  check haven't run against the real Play Developer API.
+  key. The bundle upload, mapping, track update (completed and draft) and
+  commit haven't run against the real Play Developer API.
 
 - **Too far from here.** Pinned by the `too-far-*` scenarios, travel
   `straight`, pace `refixAt` and directions `hidden` in all three engines,
