@@ -181,7 +181,8 @@ private struct PopoverSheetContent: View {
         case .timetable: TimetableView(showsClose: true, showsAdvisory: false)
         case .route, .pickFrom: TripPickerSheet(stop: .from)
         case .pickTo: TripPickerSheet(stop: .to)
-        case .reminder(let id): ReminderSheet(sailingId: id)
+        // A new sailing is a new sheet: its own state, not the last one's.
+        case .reminder(let id): ReminderSheet(sailingId: id).id(id)
         case .notices: NoticesView()
         // Settings opens its own window (`openSettingsAlone`), never in the popover.
         case .settings: EmptyView()
