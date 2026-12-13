@@ -637,7 +637,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           jq '{commit: env.GITHUB_SHA, run: env.GITHUB_RUN_ID} + (.prepare.outputs | {tag, version, build, apple, mac, android})' <<< "$RESULTS" > "$RUNNER_TEMP/release-build.json"
-          gh release upload "$TAG" "$RUNNER_TEMP/release-build.json" --repo "$GITHUB_REPOSITORY"
+          # A run by hand may come before the release exists, or after a run
+          # that already recorded the build.
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null; then
+            echo "- $TAG has no release yet; the build is not recorded on it" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          gh release upload "$TAG" "$RUNNER_TEMP/release-build.json" --repo "$GITHUB_REPOSITORY" --clobber
 
   # ── Promote: the same binaries to production ──────────────────────────
   # The three jobs wait on the `release-production` environment together, so one
@@ -799,4 +804,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           jq '{commit: env.GITHUB_SHA, run: env.GITHUB_RUN_ID} + (.prepare.outputs | {tag, version, build, apple, mac, android})' <<< "$RESULTS" > "$RUNNER_TEMP/release-promoted.json"
-          gh release upload "$TAG" "$RUNNER_TEMP/release-promoted.json" --repo "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" "$RUNNER_TEMP/release-promoted.json" --repo "$GITHUB_REPOSITORY" --clobber
