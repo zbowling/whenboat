@@ -573,6 +573,11 @@ were not re-rendered.
 
 ## Needs a runner or a human (not verified yet)
 
+- **Play uploads through the API.** `play-upload.mjs` has run only
+  offline: dry runs for both apps and a token request with a throwaway
+  key. The bundle upload, mapping, track update, commit and the lost-commit
+  check haven't run against the real Play Developer API.
+
 - **Too far from here.** Pinned by the `too-far-*` scenarios, travel
   `straight`, pace `refixAt` and directions `hidden` in all three engines,
   and by `web/test/too-far.test.ts`, Swift `TripHereTests` and Android

@@ -12,13 +12,17 @@
 //   --validate         do everything, then validate and discard the edit
 //   --dry              print the plan; send nothing
 //
-// The package comes from android/gradle.properties, the versionCode from
-// the uploaded bundle, and the release notes from <notes>/<app>/<locale>.json
-// (`releaseNotes`). The service account's JSON key path is
-// PLAY_SERVICE_ACCOUNT_JSON, from the environment or the release env file
-// (release.env.example). A completed release on a track that needs review
-// goes to Google's review when the edit is committed. Uploads are store
-// actions: only with the owner's go-ahead (docs/release/ship-a-build.md).
+// Run it from the release worktree the bundle was built in: the package
+// comes from its android/gradle.properties, the versionName and expected
+// versionCode from its android/app/build.gradle.kts (the upload stops if the
+// bundle's versionCode differs), and the release notes from
+// <notes>/<app>/<locale>.json (`releaseNotes`). The service account's JSON
+// key path is PLAY_SERVICE_ACCOUNT_JSON, from the environment or the release
+// env file (release.env.example). The new release replaces the track's
+// release list; a track with a staged rollout in progress stops the upload.
+// A completed release on a track that needs review goes to Google's review
+// when the edit is committed. Every request times out (TIMEOUT_S, default
+// 120 s; bundle uploads 10 min).
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -74,6 +78,11 @@ function packageName(app) {
   return m[1].trim();
 }
 
+function gradleVersion() {
+  const g = fs.readFileSync(path.join(repoRoot(), 'android', 'app', 'build.gradle.kts'), 'utf8');
+  return { code: g.match(/^\s+versionCode = (\d+)\s*$/m)?.[1], name: g.match(/^\s+versionName = "(.+)"/m)?.[1] };
+}
+
 function releaseNotes(app, dir) {
   const folder = path.join(dir, app);
   if (!fs.existsSync(folder)) die(`no release notes folder ${folder}`);
@@ -102,7 +111,7 @@ async function accessToken(keyFile) {
     exp: now + 3000,
   })}`;
   const sig = crypto.sign('sha256', Buffer.from(unsigned), sa.private_key).toString('base64url');
-  const r = await fetch(aud, {
+  const r = await timedFetch('token request', aud, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${sig}` }),
@@ -113,8 +122,18 @@ async function accessToken(keyFile) {
 }
 
 const BASE = 'https://androidpublisher.googleapis.com';
+const TIMEOUT_MS = Number(process.env.TIMEOUT_S || 120) * 1000;
 
-async function call(tok, method, url, { json, file, type } = {}) {
+async function timedFetch(what, url, init, ms = TIMEOUT_MS) {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(ms) });
+  } catch (err) {
+    if (err.name === 'TimeoutError') throw new Error(`${what} timed out after ${ms / 1000} s`);
+    throw err;
+  }
+}
+
+async function call(tok, method, url, { json, file, type, ms } = {}) {
   const headers = { Authorization: `Bearer ${tok}` };
   let body;
   if (json !== undefined) {
@@ -125,7 +144,7 @@ async function call(tok, method, url, { json, file, type } = {}) {
     body = fs.readFileSync(file);
   }
   console.error(`${method} ${url.replace(BASE, '')}`);
-  const r = await fetch(url, { method, headers, body });
+  const r = await timedFetch(`${method} ${url.replace(BASE, '')}`, url, { method, headers, body }, ms);
   const text = await r.text();
   const j = text ? JSON.parse(text) : {};
   if (!r.ok) {
@@ -149,9 +168,11 @@ async function main() {
   if (o.mapping && !fs.existsSync(o.mapping)) die(`no mapping file at ${o.mapping}`);
 
   const pkg = packageName(app);
+  const ver = gradleVersion();
+  if (!ver.code) die('no versionCode in android/app/build.gradle.kts');
   const notes = releaseNotes(app, o.notes || path.join(repoRoot(), 'docs', 'release', 'store-listing', 'play'));
   const size = (fs.statSync(aab).size / 1e6).toFixed(1);
-  console.error(`${pkg}: ${path.basename(aab)} (${size} MB) to ${o.track}, status ${o.status}, notes in ${notes.map((n) => n.language).join(' ')}`);
+  console.error(`${pkg} ${ver.name} (${ver.code}): ${path.basename(aab)} (${size} MB) to ${o.track}, status ${o.status}, notes in ${notes.map((n) => n.language).join(' ')}`);
   if (o.dry) return;
 
   const keyFile = process.env.PLAY_SERVICE_ACCOUNT_JSON;
@@ -162,16 +183,20 @@ async function main() {
   const app_ = `${BASE}/androidpublisher/v3/applications/${pkg}`;
   const edit = await call(tok, 'POST', `${app_}/edits`, { json: {} });
   const e = `${app_}/edits/${edit.id}`;
+  const vc = ver.code;
+  let committing = false;
   try {
-    const bundle = await call(tok, 'POST', `${BASE}/upload/androidpublisher/v3/applications/${pkg}/edits/${edit.id}/bundles?uploadType=media`, { file: aab });
-    const vc = String(bundle.versionCode);
+    const current = await call(tok, 'GET', `${e}/tracks/${o.track}`).catch(() => ({ releases: [] }));
+    const staged = (current.releases || []).filter((r) => r.status === 'inProgress' || r.status === 'halted');
+    if (staged.length) throw new Error(`${o.track} has a staged rollout (${staged.map((r) => r.name).join(', ')}); finish or halt it in Play Console first`);
+    const bundle = await call(tok, 'POST', `${BASE}/upload/androidpublisher/v3/applications/${pkg}/edits/${edit.id}/bundles?uploadType=media`, { file: aab, ms: 600_000 });
+    if (String(bundle.versionCode) !== vc) throw new Error(`the bundle's versionCode is ${bundle.versionCode}, the worktree's is ${vc}: run this from the worktree the bundle was built in`);
     console.error(`uploaded versionCode ${vc}`);
     if (o.mapping) {
-      await call(tok, 'POST', `${BASE}/upload/androidpublisher/v3/applications/${pkg}/edits/${edit.id}/deobfuscationFiles/${vc}/proguard?uploadType=media`, { file: o.mapping });
+      await call(tok, 'POST', `${BASE}/upload/androidpublisher/v3/applications/${pkg}/edits/${edit.id}/deobfuscationFiles/${vc}/proguard?uploadType=media`, { file: o.mapping, ms: 600_000 });
     }
-    const vn = execFileSync('grep', ['-m1', '-E', 'versionName = ', path.join(repoRoot(), 'android', 'app', 'build.gradle.kts')], { encoding: 'utf8' }).match(/"(.+)"/)?.[1];
     await call(tok, 'PUT', `${e}/tracks/${o.track}`, {
-      json: { track: o.track, releases: [{ name: vn ? `${vn} (${vc})` : vc, versionCodes: [vc], status: o.status, releaseNotes: notes }] },
+      json: { track: o.track, releases: [{ name: ver.name ? `${ver.name} (${vc})` : vc, versionCodes: [vc], status: o.status, releaseNotes: notes }] },
     });
     if (o.validate) {
       await call(tok, 'POST', `${e}:validate`);
@@ -179,10 +204,26 @@ async function main() {
       await call(tok, 'DELETE', e);
       return;
     }
+    committing = true;
     await call(tok, 'POST', `${e}:commit`);
     console.error(`committed: ${pkg} versionCode ${vc} on ${o.track} (${o.status})`);
   } catch (err) {
     console.error(String(err.message || err));
+    if (committing) {
+      // The commit may have landed even though its answer was lost: look.
+      try {
+        const check = await call(tok, 'POST', `${app_}/edits`, { json: {} });
+        const t = await call(tok, 'GET', `${app_}/edits/${check.id}/tracks/${o.track}`);
+        await call(tok, 'DELETE', `${app_}/edits/${check.id}`).catch(() => {});
+        if ((t.releases || []).some((r) => (r.versionCodes || []).includes(vc))) {
+          console.error(`but ${o.track} now lists versionCode ${vc}: the commit went through; don't upload it again`);
+          process.exit(0);
+        }
+        console.error(`${o.track} doesn't list versionCode ${vc}: the commit didn't go through`);
+      } catch (checkErr) {
+        console.error(`couldn't check ${o.track} (${checkErr.message}); look in Play Console before trying again`);
+      }
+    }
     await call(tok, 'DELETE', e).catch(() => {});
     process.exit(1);
   }

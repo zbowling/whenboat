@@ -11,6 +11,10 @@ shipped alongside.
 
 ### Added
 
+- The release skill uploads Android bundles to Google Play through the
+  Play Developer API (`play-upload.mjs`), with the release notes from the
+  store listing files and the R8 mapping.
+
 - WhenBoat in Spanish, Chinese (Traditional and Simplified), Tagalog and
   Vietnamese, with a language setting, in every app and on the web board
   and whenboat.com. A number keeps its unit on one line, and the product
