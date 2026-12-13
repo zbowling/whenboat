@@ -68,14 +68,14 @@ jobs:
           if [ -n "$RUN_SHA" ]; then
             if ! same "$RUN_SHA"; then
               echo "deploy=false" >> "$GITHUB_OUTPUT"
-              echo "Skipped: a later commit on main changes the web inputs after ${RUN_SHA:0:7}; its run deploys." | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "Skipped: main's web inputs no longer match ${RUN_SHA:0:7}. A passing web run on main deploys them; Run workflow deploys main once one has." | tee -a "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             target=$RUN_SHA
           else
             target=$(git rev-parse origin/main)
             tested=""
-            for sha in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/web.yml/runs?branch=main&event=push&status=success&per_page=30" --jq '.workflow_runs[].head_sha'); do
+            for sha in $(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/web.yml/runs?branch=main&event=push&status=success&per_page=100" --jq '.workflow_runs[].head_sha'); do
               if git cat-file -e "$sha^{commit}" 2>/dev/null && same "$sha"; then tested=$sha; break; fi
             done
             if [ -z "$tested" ]; then
