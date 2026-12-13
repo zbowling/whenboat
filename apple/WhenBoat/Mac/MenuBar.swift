@@ -173,7 +173,8 @@ private struct PopoverSheetContent: View {
 
     @ViewBuilder private var content: some View {
         switch sheet {
-        case .timetable: TimetableView(showsClose: true)
+        // No advisories in the popover (advisories.md): the timetable leaves its banner out too.
+        case .timetable: TimetableView(showsClose: true, showsAdvisory: false)
         case .route, .pickFrom: TripPickerSheet(stop: .from)
         case .pickTo: TripPickerSheet(stop: .to)
         case .reminder(let id): ReminderSheet(sailingId: id)

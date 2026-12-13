@@ -22,6 +22,7 @@ import WhenBoatUI
 struct TimetableView: View {
     @Environment(AppModel.self) private var model
     private var dismiss = CloseSheet()
+    private var show = ShowSheet()
     @Environment(\.terminalLabels) private var labels
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -114,7 +115,7 @@ struct TimetableView: View {
             if showsAdvisory, let item = model.advisories.banner {
                 AdvisoryNotice(
                     banner: item, moreLabel: model.advisories.moreLabel,
-                    onOpenList: { model.presentedSheet = .notices },
+                    onOpenList: { show(.notices) },
                     onDismiss: { model.dismissAdvisory(item) }
                 )
                 .padding(.horizontal, WB.Metric.gutter)
@@ -177,7 +178,7 @@ struct TimetableView: View {
                         }
                         ForEach(rows.filter { $0.serviceDate == date }) { r in
                             Button {
-                                model.presentedSheet = .reminder(sailingId: r.sailing.id)
+                                show(.reminder(sailingId: r.sailing.id))
                             } label: {
                                 // The section is the service date: a boat leaving on
                                 // another day (a GTFS 24:30 trip) says which.
