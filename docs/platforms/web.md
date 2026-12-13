@@ -1458,6 +1458,9 @@ holds all of them:
   site's Worker, `whenboat-site` (on whenboat.com and www.whenboat.com;
   `wrangler.site.jsonc`). Staging runs on workers.dev; build it with
   `PUBLIC_API_BASE=<staging API> npm run deploy:staging`.
+- **Deploys:** `.github/workflows/web-deploy.yml` deploys both production
+  Workers after the web workflow passes on main
+  ([checklist](../release/checklist.md#automatic-deploys)).
 - **Owner, in Cloudflare:** both zones on the owner's account; `www.` of
   each redirected to its apex if wanted (a Redirect Rule, status 301,
   preserving path and query). Don't create a whenboat.app → whenboat.com
