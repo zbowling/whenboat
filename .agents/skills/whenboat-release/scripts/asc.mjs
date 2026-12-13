@@ -280,19 +280,33 @@ const commands = {
       }
       await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, ref('builds', b.id));
     }
-    // An unsent submission, or the one App Review sent back (UNRESOLVED_ISSUES)
-    // after rejecting this version: sending it again resubmits.
+    // The submission that holds this version (unsent, or sent back by App
+    // Review as UNRESOLVED_ISSUES: sending it again resubmits), else an empty
+    // unsent one, else a new one.
     const { json: open } = await api('GET', `/v1/reviewSubmissions?filter[app]=${app}&filter[platform]=${platform}&filter[state]=READY_FOR_REVIEW,UNRESOLVED_ISSUES`);
-    let sub = open.data.find((x) => x.attributes?.state === 'UNRESOLVED_ISSUES') || open.data[0];
+    const itemsOf = async (id) => (await api('GET', `/v1/reviewSubmissions/${id}/items?include=appStoreVersion&limit=50`)).json;
+    const holds = (list) => list.data.map((i) => i.relationships?.appStoreVersion?.data?.id || null);
+    let sub = null;
+    let items = { data: [] };
+    let empty = null;
+    for (const cand of open.data) {
+      const list = await itemsOf(cand.id);
+      if (holds(list).includes(v.id)) {
+        sub = cand;
+        items = list;
+        break;
+      }
+      if (!list.data.length && cand.attributes?.state === 'READY_FOR_REVIEW' && !empty) empty = cand;
+    }
+    if (!sub) sub = empty;
     if (!sub) {
       sub = (
         await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform }, relationships: { app: ref('apps', app) } } })
       ).json.data;
     }
     if (DRY) return console.log('[dry run] not submitted');
-    // An open submission is reused only if it holds this version alone (or nothing yet).
-    const { json: items } = await api('GET', `/v1/reviewSubmissions/${sub.id}/items?include=appStoreVersion&limit=50`);
-    const versions = items.data.map((i) => i.relationships?.appStoreVersion?.data?.id || null);
+    // A reused submission must hold this version alone (or nothing yet).
+    const versions = holds(items);
     if (versions.some((id) => id !== v.id)) {
       throw new Error(`an unsent review submission for ${platform} holds other items: send or clear it in App Store Connect first`);
     }
