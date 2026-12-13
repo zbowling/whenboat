@@ -1,9 +1,9 @@
 name: web-deploy
 
 # Deploys whenboat.app (Worker whenboat-web) and whenboat.com (Worker
-# whenboat-site) after the web workflow passes on a push to main. The web
-# workflow's path filter decides which commits reach this point, so changes
-# outside the board and the site never deploy them.
+# whenboat-site) from main. It deploys the newest commit on main that
+# changes the web workflow's push paths, and only once the web workflow has
+# passed on that commit. Commits outside those paths never start a deploy.
 on:
   workflow_run:
     workflows: [web]
@@ -13,10 +13,9 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
-# One deploy at a time, never cancelled half way. A run deploys its commit
-# only when no newer commit on main changes the web workflow's inputs; when
-# one does, that commit's own run deploys instead.
+# One deploy at a time, never cancelled half way.
 concurrency:
   group: web-deploy
   cancel-in-progress: false
@@ -24,8 +23,9 @@ concurrency:
 jobs:
   deploy:
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -39,66 +39,94 @@ jobs:
       CI: "true"
       WRANGLER_SEND_METRICS: "false"
       ASTRO_TELEMETRY_DISABLED: "1"
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: main
           fetch-depth: 0
 
-      - name: Newest web change on main?
-        id: tip
+      # The newest commit on main that changes web.yml's push paths. A run for
+      # an older commit skips itself, since that commit's own run deploys. A
+      # manual run deploys it only if the web workflow passed on it.
+      - name: Pick the commit to deploy
+        id: pick
         working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          git fetch --quiet origin main
-          # The push path filter of web.yml: the files whose changes run the web workflow.
+          git fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
           mapfile -t paths < <(awk '/^  push:/{p=1} /^  pull_request:/{p=0} p && /^      - "/{gsub(/^      - "|"$/,""); print}' .github/workflows/web.yml)
           if [ "${#paths[@]}" -eq 0 ]; then
             echo "::error::Could not read the push paths of .github/workflows/web.yml."
             exit 1
           fi
-          # Pathspec globs: web/** must match files under web/.
           specs=()
           for p in "${paths[@]}"; do specs+=(":(glob)$p"); done
-          if git diff --quiet HEAD origin/main -- "${specs[@]}"; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
+          target=$(git log -1 --format=%H origin/main -- "${specs[@]}")
+          if [ -n "$RUN_SHA" ] && [ "$RUN_SHA" != "$target" ]; then
             echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "Skipped: a newer commit on main changes the web workflow's inputs; its own run deploys." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Skipped: ${RUN_SHA:0:7} is not the newest web change on main (${target:0:7}); that commit's run deploys." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
-
-      - name: Credentials present
-        if: steps.tip.outputs.deploy == 'true'
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the production environment (docs/release/checklist.md)."
-            exit 1
+          if [ -z "$RUN_SHA" ]; then
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/web.yml/runs?head_sha=$target&status=success&event=push" --jq '.total_count')
+            if [ "$passed" = "0" ]; then
+              echo "::error::The web workflow has not passed on ${target:0:7}, the newest web change on main."
+              exit 1
+            fi
           fi
+          git checkout --quiet "$target"
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$target" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v5
-        if: steps.tip.outputs.deploy == 'true'
+        if: steps.pick.outputs.deploy == 'true'
         with:
           node-version: 24.22.3
           cache: npm
           cache-dependency-path: web/package-lock.json
 
       - name: Install
-        if: steps.tip.outputs.deploy == 'true'
+        if: steps.pick.outputs.deploy == 'true'
         run: npm ci
 
+      # Both builds finish before either Worker changes, so a build failure
+      # leaves both sites as they were.
+      - name: Build whenboat.app
+        if: steps.pick.outputs.deploy == 'true'
+        run: npx astro build
+
+      - name: Build whenboat.com
+        if: steps.pick.outputs.deploy == 'true'
+        run: npm run build:site
+
       - name: Deploy whenboat.app
-        if: steps.tip.outputs.deploy == 'true'
-        run: npm run deploy:production
+        if: steps.pick.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the production environment (docs/release/checklist.md, Automatic deploys)."
+            exit 1
+          fi
+          npx wrangler deploy --env production
 
       - name: Deploy whenboat.com
-        if: steps.tip.outputs.deploy == 'true'
-        run: npm run build:site && npx wrangler deploy -c wrangler.site.jsonc --env production
+        if: steps.pick.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy -c wrangler.site.jsonc --env production
 
       - name: Summary
-        if: steps.tip.outputs.deploy == 'true'
+        if: always() && steps.pick.outputs.deploy == 'true'
+        env:
+          SHA: ${{ steps.pick.outputs.sha }}
+          STATUS: ${{ job.status }}
         run: |
           {
-            echo "Deployed $(git rev-parse --short HEAD) to whenboat.app and whenboat.com."
-            echo "D1 migrations are not applied here: \`npx wrangler d1 migrations apply whenboat-beta --remote -c wrangler.site.jsonc --env production\` stays a manual step."
+            echo "Commit ${SHA:0:7}: ${STATUS}."
+            echo "D1 migrations are not applied here (docs/release/checklist.md, Automatic deploys)."
           } >> "$GITHUB_STEP_SUMMARY"

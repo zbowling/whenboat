@@ -530,14 +530,15 @@ Not owner inputs, but they block a release:
 ## Automatic deploys
 
 `.github/workflows/web-deploy.yml` deploys whenboat.app (`whenboat-web`)
-and whenboat.com (`whenboat-site`) when the `web` workflow passes on a
-push to main. The `web` workflow's path filter decides which commits get
-there, so a change elsewhere in the repository deploys nothing. A run
-skips itself when a newer commit on main changes those same paths (that
-commit's run deploys instead), and runs never overlap.
-Actions → web-deploy → Run workflow deploys main by hand. The job doesn't
-apply D1 migrations; run those yourself before merging a change that
-needs one:
+and whenboat.com (`whenboat-site`) after the `web` workflow passes on a
+push to main. It always deploys the newest commit on main that changes the
+`web` workflow's push paths, so a change elsewhere in the repository
+deploys nothing and never holds back an earlier web change. It builds both
+sites before deploying either, deploys the board first, and runs one
+deploy at a time. Actions → web-deploy → Run workflow on `main` deploys
+the same commit by hand, once the `web` workflow has passed on it. The
+job doesn't apply D1 migrations; run those yourself before merging a
+change that needs one:
 
 ```bash
 npx wrangler d1 migrations apply whenboat-beta --remote -c wrangler.site.jsonc --env production
@@ -552,6 +553,9 @@ It reads two secrets from the GitHub environment `production`:
   dashboard offers Worker-level scope, limit it to `whenboat-web` and
   `whenboat-site` with the Editor role.
 
-Without them the job fails at "Credentials present". Rolling back works as
+In the environment's settings, limit deployment branches to `main`.
+Without the secrets the job fails at "Deploy whenboat.app" before changing
+anything. If the board deploys and the site doesn't, re-run the job (it
+redeploys both) or roll the board back. Rolling back works as
 for the API: `npx wrangler rollback -c wrangler.jsonc --env production` (or
 `-c wrangler.site.jsonc`) from `web/`.
