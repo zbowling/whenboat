@@ -531,12 +531,15 @@ Not owner inputs, but they block a release:
 
 `.github/workflows/web-deploy.yml` deploys whenboat.app (`whenboat-web`)
 and whenboat.com (`whenboat-site`) after the `web` workflow passes on a
-push to main. It always deploys the newest commit on main that changes the
-`web` workflow's push paths, so a change elsewhere in the repository
-deploys nothing and never holds back an earlier web change. It builds both
-sites before deploying either, deploys the board first, and runs one
+push to main. A run deploys the commit `web` tested unless a later commit
+on main changes the `web` workflow's push paths, in which case that
+commit's run deploys. A change elsewhere in the repository deploys nothing
+and never holds back an earlier web change. If the later web change fails
+its checks, nothing deploys until main's web checks pass again. It builds
+both sites before deploying either, deploys the board first, and runs one
 deploy at a time. Actions → web-deploy → Run workflow on `main` deploys
-the same commit by hand, once the `web` workflow has passed on it. The
+main by hand, once a passing `web` run on main has tested the same web
+files. The
 job doesn't apply D1 migrations; run those yourself before merging a
 change that needs one:
 

@@ -1,9 +1,9 @@
 name: web-deploy
 
 # Deploys whenboat.app (Worker whenboat-web) and whenboat.com (Worker
-# whenboat-site) from main. It deploys the newest commit on main that
-# changes the web workflow's push paths, and only once the web workflow has
-# passed on that commit. Commits outside those paths never start a deploy.
+# whenboat-site) from main once the web workflow has passed on a commit whose
+# web inputs (web.yml's push paths) match main's. Commits outside those paths
+# never start a deploy.
 on:
   workflow_run:
     workflows: [web]
@@ -15,11 +15,6 @@ permissions:
   contents: read
   actions: read
 
-# One deploy at a time, never cancelled half way.
-concurrency:
-  group: web-deploy
-  cancel-in-progress: false
-
 jobs:
   deploy:
     if: >-
@@ -29,6 +24,11 @@ jobs:
        github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # One deploy at a time, never cancelled half way. Job level, so a web run
+    # that failed never takes the place of a pending deploy.
+    concurrency:
+      group: web-deploy
+      cancel-in-progress: false
     environment:
       name: production
       url: https://whenboat.com
@@ -45,9 +45,9 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      # The newest commit on main that changes web.yml's push paths. A run for
-      # an older commit skips itself, since that commit's own run deploys. A
-      # manual run deploys it only if the web workflow passed on it.
+      # A web run deploys its commit when no later commit on main changes the
+      # web inputs; otherwise the later commit's run deploys. A manual run
+      # deploys main when a passing web run tested the same web inputs.
       - name: Pick the commit to deploy
         id: pick
         working-directory: .
@@ -63,16 +63,22 @@ jobs:
           fi
           specs=()
           for p in "${paths[@]}"; do specs+=(":(glob)$p"); done
-          target=$(git log -1 --format=%H origin/main -- "${specs[@]}")
-          if [ -n "$RUN_SHA" ] && [ "$RUN_SHA" != "$target" ]; then
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "Skipped: ${RUN_SHA:0:7} is not the newest web change on main (${target:0:7}); that commit's run deploys." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          if [ -z "$RUN_SHA" ]; then
-            passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/web.yml/runs?head_sha=$target&status=success&event=push" --jq '.total_count')
-            if [ "$passed" = "0" ]; then
-              echo "::error::The web workflow has not passed on ${target:0:7}, the newest web change on main."
+          same() { git merge-base --is-ancestor "$1" origin/main && git diff --quiet "$1" origin/main -- "${specs[@]}"; }
+          if [ -n "$RUN_SHA" ]; then
+            if ! same "$RUN_SHA"; then
+              echo "deploy=false" >> "$GITHUB_OUTPUT"
+              echo "Skipped: a later commit on main changes the web inputs after ${RUN_SHA:0:7}; its run deploys." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            target=$RUN_SHA
+          else
+            target=$(git rev-parse origin/main)
+            tested=""
+            for sha in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/web.yml/runs?branch=main&event=push&status=success&per_page=30" --jq '.workflow_runs[].head_sha'); do
+              if git cat-file -e "$sha^{commit}" 2>/dev/null && same "$sha"; then tested=$sha; break; fi
+            done
+            if [ -z "$tested" ]; then
+              echo "::error::No passing web run on main tested the web inputs of ${target:0:7}."
               exit 1
             fi
           fi
