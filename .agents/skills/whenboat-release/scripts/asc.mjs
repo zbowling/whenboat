@@ -301,6 +301,11 @@ const commands = {
         data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: ref('reviewSubmissions', sub.id), appStoreVersion: ref('appStoreVersions', v.id) } },
       });
     }
+    // App Review sends a rejected item back unresolved; mark it resolved
+    // (the new build and notes are the fix) before sending again.
+    for (const i of items.data.filter((x) => x.attributes?.state === 'REJECTED' && !x.attributes?.resolved)) {
+      await api('PATCH', `/v1/reviewSubmissionItems/${i.id}`, { data: { type: 'reviewSubmissionItems', id: i.id, attributes: { resolved: true } } });
+    }
     await api('PATCH', `/v1/reviewSubmissions/${sub.id}`, { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } });
     console.log(`submitted ${platform} ${version} (${number}) for review`);
   },
