@@ -97,11 +97,12 @@ async function appId(bundleId) {
   return a.id;
 }
 
-async function builds(bundleId, limit = 10) {
+async function builds(bundleId, limit = 10, number = null) {
   const app = await appId(bundleId);
+  const only = number === null ? '' : `&filter[version]=${encodeURIComponent(number)}`;
   const { json } = await api(
     'GET',
-    `/v1/builds?filter[app]=${app}&sort=-uploadedDate&limit=${limit}&include=preReleaseVersion,buildBetaDetail` +
+    `/v1/builds?filter[app]=${app}${only}&sort=-uploadedDate&limit=${limit}&include=preReleaseVersion,buildBetaDetail` +
       '&fields[builds]=version,processingState,uploadedDate,usesNonExemptEncryption,expired,preReleaseVersion,buildBetaDetail',
   );
   const inc = new Map((json.included || []).map((i) => [`${i.type}/${i.id}`, i.attributes]));
@@ -145,7 +146,7 @@ const commands = {
   async 'wait-build'(bundleId, number, platform, minutes = '60') {
     const until = Date.now() + Number(minutes) * 60_000;
     for (;;) {
-      const b = (await builds(bundleId, 20)).find((x) => x.build === String(number) && x.platform === platform);
+      const b = (await builds(bundleId, 20, number)).find((x) => x.build === String(number) && x.platform === platform);
       if (b && b.processing === 'VALID') return console.log(b.id);
       if (b && ['FAILED', 'INVALID'].includes(b.processing)) throw new Error(`build ${number} ${platform}: ${b.processing}`);
       if (Date.now() > until) throw new Error(`build ${number} ${platform} not processed in ${minutes} min (${b ? b.processing : 'not seen yet'})`);
@@ -234,7 +235,7 @@ const commands = {
     if (!['IOS', 'MAC_OS'].includes(platform)) throw new Error(`platform must be IOS or MAC_OS, not ${platform}`);
     const notes = notesFile ? fs.readFileSync(notesFile, 'utf8').trim().slice(0, 4000) : '';
     const app = await appId(bundleId);
-    const b = (await builds(bundleId, 50)).find((x) => x.build === String(number) && x.platform === platform && x.marketing === version);
+    const b = (await builds(bundleId, 50, number)).find((x) => x.build === String(number) && x.platform === platform && x.marketing === version);
     if (!b) {
       if (DRY) return console.log(`[dry run] no build ${number} of ${version} for ${platform} yet; would put it in review`);
       throw new Error(`no build ${number} of ${version} for ${platform}`);
@@ -242,7 +243,7 @@ const commands = {
     if (b.processing !== 'VALID') throw new Error(`build ${number} ${platform} is ${b.processing}, not VALID`);
     const { json: vs } = await api(
       'GET',
-      `/v1/apps/${app}/appStoreVersions?filter[platform]=${platform}&filter[versionString]=${encodeURIComponent(version)}&fields[appStoreVersions]=versionString,appStoreState,releaseType&include=build`,
+      `/v1/apps/${app}/appStoreVersions?filter[platform]=${platform}&filter[versionString]=${encodeURIComponent(version)}&fields[appStoreVersions]=versionString,appStoreState,releaseType,build&include=build`,
     );
     let v = vs.data[0];
     if (!v) {
@@ -258,19 +259,24 @@ const commands = {
     if (['WAITING_FOR_REVIEW', 'IN_REVIEW', 'PENDING_DEVELOPER_RELEASE'].includes(state) && attached === b.id) {
       return console.log(`${platform} ${version} (${number}) is already ${state}`);
     }
-    if (state && !['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED'].includes(state)) {
+    // READY_FOR_REVIEW with this build: added to a submission that wasn't
+    // sent (an earlier run stopped there). Send it without editing again.
+    const resume = state === 'READY_FOR_REVIEW' && attached === b.id;
+    if (!resume && state && !['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED'].includes(state)) {
       throw new Error(`${platform} ${version} is ${state}: it can't take a new build`);
     }
-    if (v.attributes?.releaseType && v.attributes.releaseType !== 'MANUAL') {
-      await api('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, attributes: { releaseType: 'MANUAL' } } });
-    }
-    if (notes) {
-      const { json: locs } = await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations?fields[appStoreVersionLocalizations]=locale,whatsNew`);
-      for (const l of locs.data.filter((x) => !x.attributes.whatsNew)) {
-        await api('PATCH', `/v1/appStoreVersionLocalizations/${l.id}`, { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: { whatsNew: notes } } });
+    if (!resume) {
+      if (v.attributes?.releaseType && v.attributes.releaseType !== 'MANUAL') {
+        await api('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, attributes: { releaseType: 'MANUAL' } } });
       }
+      if (notes) {
+        const { json: locs } = await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations?fields[appStoreVersionLocalizations]=locale,whatsNew`);
+        for (const l of locs.data.filter((x) => !x.attributes.whatsNew)) {
+          await api('PATCH', `/v1/appStoreVersionLocalizations/${l.id}`, { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: { whatsNew: notes } } });
+        }
+      }
+      await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, ref('builds', b.id));
     }
-    await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, ref('builds', b.id));
     const { json: open } = await api('GET', `/v1/reviewSubmissions?filter[app]=${app}&filter[platform]=${platform}&filter[state]=READY_FOR_REVIEW`);
     let sub = open.data[0];
     if (!sub) {
