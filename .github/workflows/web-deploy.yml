@@ -1,0 +1,93 @@
+name: web-deploy
+
+# Deploys whenboat.app (Worker whenboat-web) and whenboat.com (Worker
+# whenboat-site) after the web workflow passes on a push to main. The web
+# workflow's path filter decides which commits reach this point, so changes
+# outside the board and the site never deploy them.
+on:
+  workflow_run:
+    workflows: [web]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, never cancelled half way. A newer run waits; a run for
+# a commit that is no longer main's tip skips itself.
+concurrency:
+  group: web-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://whenboat.com
+    defaults:
+      run:
+        working-directory: web
+    env:
+      CI: "true"
+      WRANGLER_SEND_METRICS: "false"
+      ASTRO_TELEMETRY_DISABLED: "1"
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Still main's tip?
+        id: tip
+        run: |
+          git fetch --quiet origin main
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Skipped: $(git rev-parse --short HEAD) is not main's tip; the run for the newer commit deploys." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Credentials present
+        if: steps.tip.outputs.deploy == 'true'
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the production environment (docs/release/checklist.md)."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v5
+        if: steps.tip.outputs.deploy == 'true'
+        with:
+          node-version: 24.22.3
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        if: steps.tip.outputs.deploy == 'true'
+        run: npm ci
+
+      - name: Deploy whenboat.app
+        if: steps.tip.outputs.deploy == 'true'
+        run: npm run deploy:production
+
+      - name: Deploy whenboat.com
+        if: steps.tip.outputs.deploy == 'true'
+        run: npm run build:site && npx wrangler deploy -c wrangler.site.jsonc --env production
+
+      - name: Summary
+        if: steps.tip.outputs.deploy == 'true'
+        run: |
+          {
+            echo "Deployed $(git rev-parse --short HEAD) to whenboat.app and whenboat.com."
+            echo "D1 migrations are not applied here: \`npx wrangler d1 migrations apply whenboat-beta --remote -c wrangler.site.jsonc --env production\` stays a manual step."
+          } >> "$GITHUB_STEP_SUMMARY"

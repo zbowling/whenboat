@@ -478,8 +478,9 @@ owner wording change, listed below).
   served straight from assets. The production environment binds the
   `whenboat-beta` D1 database, the `send_email` binding and a rate limiter;
   the default (local) environment has a local D1 and a simulated email
-  binding. It is config only. Deploying is an owner step (the first time,
-  after the beta steps in [beta-signup.md](beta-signup.md)), from `web/`:
+  binding. A push to main that passes the web workflow deploys it with the
+  board (`.github/workflows/web-deploy.yml`,
+  [checklist](../release/checklist.md#automatic-deploys)). By hand, from `web/`:
 
   ```bash
   npm run build:site && npx wrangler deploy -c wrangler.site.jsonc --env production
@@ -654,7 +655,7 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
   [travel-time.md](../domain/travel-time.md#privacy-doc-changes-same-change-as-the-platform-code).
   Its "Last updated" is December 8, 2026, the day of its last change (the
   journey line's distance, shown on screen and never saved or sent).
-- Deploying both Workers.
+- Merging to main: it deploys both Workers.
 - **Store links**: the words in every language (`stores.*`, `home.woodCard`,
   `home.wood`, the FAQ's apps answer, `beta.h`, `beta.intro` in
   `site/i18n/strings/<lang>.ts`; the translations are machine translations,

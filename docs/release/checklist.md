@@ -10,7 +10,9 @@ variant built from the same code, has its own section:
 (identity, data sources, legal pages, Cloudflare, policy) applies to it too.
 
 **Owner only, never an agent:** every production deploy (API, ingest,
-board, site), enabling live 511, and store submission. Staging deploys and the advisory CLI against staging
+board, site), enabling live 511, and store submission. Merging a change
+to `web/` into main deploys the board and the site
+([Automatic deploys](#automatic-deploys)). Staging deploys and the advisory CLI against staging
 or production also need the owner's Cloudflare login.
 
 ## Identity, contact and legal pages
@@ -518,9 +520,37 @@ Not owner inputs, but they block a release:
 | `API_KEY_511` | `whenboat-ingest` production Worker (only once you turn 511 on) |
 | `API_KEY_511_NONPROD` | `whenboat-ingest` staging and other environments (511's quota is per token) |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`, `R2_BUCKET` | GitHub Actions, for the import job if the fallback is used. Use a bucket-scoped token. |
-| `CLOUDFLARE_API_TOKEN` | GitHub Actions deploy job (not created; deploys need your approval) |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub environment `production`, for `web-deploy.yml` ([Automatic deploys](#automatic-deploys)) |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` | Your own shell only, for the beta scripts (`web/site/scripts/beta-*.mjs`): an API token with **Email Sending Write**. Never in git or CI ([../marketing/beta-signup.md](../marketing/beta-signup.md)). The Worker's welcome needs no key (the `send_email` binding). |
 | App Store Connect API key (key id, issuer id, `.p8`) | The owner's Mac: `.private/release.env` and `~/.appstoreconnect/private_keys/` ([ship-a-build.md](ship-a-build.md)). CI uploads use their own copies in the `release` environment (below). |
 | Android upload keystore + passwords | The owner's Mac: the gitignored `android/keystore.properties` and the Keychain. CI uploads use their own copies in the `release` environment (below). |
 | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`, `APPLE_DIST_CERT_P12_BASE64`, `APPLE_DIST_CERT_PASSWORD` | GitHub environment `release`, for the store release workflow (not set; [ci-release.md](ci-release.md#the-secrets)) |
 | `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON` | GitHub environment `release`, for the store release workflow (not set; [ci-release.md](ci-release.md#the-secrets)) |
+
+## Automatic deploys
+
+`.github/workflows/web-deploy.yml` deploys whenboat.app (`whenboat-web`)
+and whenboat.com (`whenboat-site`) when the `web` workflow passes on a
+push to main. The `web` workflow's path filter decides which commits get
+there, so a change elsewhere in the repository deploys nothing. A run
+whose commit is no longer main's tip skips itself, and runs never overlap.
+Actions → web-deploy → Run workflow deploys main by hand. The job doesn't
+apply D1 migrations; run those yourself before merging a change that
+needs one:
+
+```bash
+npx wrangler d1 migrations apply whenboat-beta --remote -c wrangler.site.jsonc --env production
+```
+
+It reads two secrets from the GitHub environment `production`:
+
+- `CLOUDFLARE_ACCOUNT_ID`: the account id from the Workers overview page.
+- `CLOUDFLARE_API_TOKEN`: an account API token with **Workers Scripts:
+  Edit**, limited to this account, plus **Workers Routes: Edit** on the
+  `whenboat.app` and `whenboat.com` zones (the custom domains). Where the
+  dashboard offers Worker-level scope, limit it to `whenboat-web` and
+  `whenboat-site` with the Editor role.
+
+Without them the job fails at "Credentials present". Rolling back works as
+for the API: `npx wrangler rollback -c wrangler.jsonc --env production` (or
+`-c wrangler.site.jsonc`) from `web/`.
