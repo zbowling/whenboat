@@ -43,9 +43,9 @@ node $S/asc.mjs attach-build <versionId> <buildId>
 node $S/asc.mjs screenshots <locId> APP_IPHONE_67 <dir> --dry
 # 5. Play: signed bundles for both flavors; upload and Send for review only after the owner's yes
 $S/android-bundles.sh <scratch>/release-N N <scratch>/android-N
-#    then, from the release worktree, each app: --validate first, then the same command without it
+#    then, in the release worktree, each app: --validate first, then the same command without it
 for app in whenboat woodstock; do
-  node $S/play-upload.mjs $app <scratch>/android-N/$app-N.aab --mapping <scratch>/android-N/$app-N-mapping.txt --track production --validate
+  (cd <scratch>/release-N && node $S/play-upload.mjs $app <scratch>/android-N/$app-N.aab --mapping <scratch>/android-N/$app-N-mapping.txt --track production --validate)
 done
 # 6. afterwards: testflight.md status, state.md, CHANGELOG.md, then a parity pass (runbook section 8)
 ```
