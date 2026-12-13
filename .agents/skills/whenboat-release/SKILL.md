@@ -44,6 +44,7 @@ node $S/asc.mjs screenshots <locId> APP_IPHONE_67 <dir> --dry
 # 5. Play: signed bundles for both flavors; upload and Send for review only after the owner's yes
 $S/android-bundles.sh <scratch>/release-N N <scratch>/android-N
 #    then, in the release worktree, each app: --validate first, then the same command without it
+#    (an app whose first release hasn't passed review takes only --status draft: add it for that app)
 (for app in whenboat woodstock; do
   m=<scratch>/android-N/$app-N-mapping.txt; map=(); [ -f "$m" ] && map=(--mapping "$m")
   (cd <scratch>/release-N && node $S/play-upload.mjs $app <scratch>/android-N/$app-N.aab "${map[@]}" --track production --validate) || { echo "$app failed; stop here"; exit 1; }
