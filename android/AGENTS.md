@@ -10,7 +10,11 @@ Two product flavors (dimension `variant`) build two apps from this code:
 WhenBoat", `com.whenboat.woodstock`, home-screen name `Woodstock`, the
 Oakland–Alameda Water Shuttle companion, `../docs/design/woodstock.md`).
 Woodstock is a variant, not a fork: the same engine, fixtures, bundled
-snapshot, API and shared code paths.
+snapshot, API and shared code paths. A third flavor, `quest`, is WhenBoat
+itself as a panel app for Meta Horizon OS (Quest headsets, Meta VR
+Glasses): WhenBoat's sources plus `src/quest/AndroidManifest.xml`, with
+`BuildConfig.HORIZON_OS` true
+([docs/design/horizon-os.md](../docs/design/horizon-os.md)).
 
 Every Android surface (main screen, timetable, sheet, widget, tile,
 shortcuts, live countdown, On my way, reminders), with its engine inputs,
@@ -87,6 +91,9 @@ cross-platform recipe is
   `widget_*` colours, and the generated icons (`make assets`, never edit).
   `src/woodstock/AndroidManifest.xml` removes the whenboat:// link
   filter (no flavor claims an https link), the shortcuts, the QS tile, On my way (the trip's service, its permissions, receiver and alias) and `POST_PROMOTED_NOTIFICATIONS` (while its countdown is off).
+  `src/quest/AndroidManifest.xml` adds the Horizon OS device list and panel
+  size and removes the QS tile, the widget, On my way and
+  `POST_PROMOTED_NOTIFICATIONS`; `Variant.onMyWay` is false there.
 - Fixtures: `../service/fixtures` (read by relative path; never edit them).
 - The answer panel's foot is the stable rail (docs/design/track-continuum.md,
   both flavors): `ui/TrackModel.kt` (pure: `TrackUi`
@@ -105,12 +112,12 @@ cross-platform recipe is
 ## Commands (from `android/`)
 ```bash
 export JAVA_HOME=$(mise where java) ANDROID_HOME=~/Library/Android/sdk
-./gradlew spotlessCheck detekt :app:lintWhenboatDebug :app:lintWoodstockDebug  # lint (spotlessApply fixes format)
+./gradlew spotlessCheck detekt :app:lintWhenboatDebug :app:lintWoodstockDebug :app:lintQuestDebug  # lint (spotlessApply fixes format)
 ./gradlew :core:test                                    # golden fixtures
 ./gradlew :app:testWhenboatDebugUnitTest :app:verifyRoborazziWhenboatDebug     # WhenBoat
 ./gradlew :app:testWoodstockDebugUnitTest :app:verifyRoborazziWoodstockDebug   # Woodstock
 ./gradlew :app:recordRoborazziWhenboatDebug             # re-record goldens (review the PNGs); …WoodstockDebug
-./gradlew :app:assembleDebug                            # both debug APKs
+./gradlew :app:assembleDebug                            # every flavor's debug APK (WhenBoat, Woodstock, Horizon OS)
 ./gradlew :app:testWhenboatDebugUnitTest --tests '*AccessibilityAuditTest'  # a11y audit (ATF); baseline src/test/a11y, WHENBOAT_A11Y_RECORD=1 re-records
 ./gradlew :app:installWhenboatDebug :app:installWoodstockDebug
 # testDebugUnitTest, installDebug, record/verify/compareRoborazziDebug: aliases that run both flavors

@@ -44,8 +44,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Lint (ktlint via Spotless, detekt, Android Lint for both flavors)
-        run: ./gradlew spotlessCheck detekt :app:lintWhenboatDebug :app:lintWoodstockDebug
+      - name: Lint (ktlint via Spotless, detekt, Android Lint for every flavor)
+        run: ./gradlew spotlessCheck detekt :app:lintWhenboatDebug :app:lintWoodstockDebug :app:lintQuestDebug
 
       - name: Tests (golden fixtures, app JVM tests, screenshot verification, both flavors)
         run: >-
@@ -54,7 +54,7 @@ jobs:
           :app:testWoodstockDebugUnitTest :app:verifyRoborazziWoodstockDebug
 
       - name: Build debug APKs
-        run: ./gradlew :app:assembleWhenboatDebug :app:assembleWoodstockDebug
+        run: ./gradlew :app:assembleWhenboatDebug :app:assembleWoodstockDebug :app:assembleQuestDebug
 
       - name: Upload WhenBoat APK
         if: success()
@@ -70,6 +70,14 @@ jobs:
         with:
           name: woodstock-debug-apk
           path: android/app/build/outputs/apk/woodstock/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Horizon OS APK
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quest-debug-apk
+          path: android/app/build/outputs/apk/quest/debug/*.apk
           if-no-files-found: error
 
       - name: Upload reports

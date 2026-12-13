@@ -67,6 +67,14 @@ enum class Variant(
     ;
 
     companion object {
+        // The quest flavor (Meta Horizon OS) is the WhenBoat product.
         val current: Variant = entries.firstOrNull { it.flavor == BuildConfig.FLAVOR } ?: WhenBoat
+
+        /**
+         * On my way: the trip's location foreground service and its Live
+         * Update (docs/domain/live-activity.md "Layer 2"). WhenBoat on phones
+         * only; the Horizon OS build has no foreground location service.
+         */
+        val onMyWay: Boolean = current == WhenBoat && !BuildConfig.HORIZON_OS
     }
 }

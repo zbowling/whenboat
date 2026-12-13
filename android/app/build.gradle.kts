@@ -57,6 +57,8 @@ android {
         // The anonymous route counter (telemetry/), off in v1: no request, no
         // stored counts, no switch, no copy. See gradle.properties.
         buildConfigField("boolean", "TELEMETRY_AVAILABLE", prop("whenboat.telemetryAvailable").toBooleanStrict().toString())
+        // Meta Horizon OS (Quest headsets, Meta VR Glasses): true only in the quest flavor.
+        buildConfigField("boolean", "HORIZON_OS", "false")
     }
 
     signingConfigs {
@@ -85,6 +87,20 @@ android {
         create("woodstock") {
             dimension = "variant"
             applicationId = prop("woodstock.applicationId")
+        }
+        // WhenBoat for Meta Horizon OS (docs/design/horizon-os.md): the WhenBoat
+        // product as a 2D panel app on Quest headsets and Meta VR Glasses. It
+        // builds WhenBoat's sources (src/whenboat) plus its own manifest
+        // (src/quest), which leaves out the surfaces Horizon OS has no place for.
+        create("quest") {
+            dimension = "variant"
+            buildConfigField("boolean", "HORIZON_OS", "true")
+        }
+    }
+
+    sourceSets {
+        named("quest") {
+            kotlin.srcDir("src/whenboat/kotlin")
         }
     }
 

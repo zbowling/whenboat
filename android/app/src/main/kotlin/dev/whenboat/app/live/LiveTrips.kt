@@ -137,7 +137,7 @@ class LiveTrips(
         start: LiveStart? = null,
         reminderKey: String? = null,
     ): Boolean {
-        if (Variant.current != Variant.WhenBoat) return false
+        if (!Variant.onMyWay) return false
         // Notifications not allowed (after the ask): the trip could never be shown, so nothing changes. The
         // countdown stays, as on iOS, where On my way isn't offered without Live Activities.
         if (!AndroidNotificationGate(app).notificationsAllowed()) return false
