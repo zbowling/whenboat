@@ -71,7 +71,8 @@ None of these go in git.
 
 | What | Where it lives |
 |---|---|
-| Developer ID Application certificate | The owner's login keychain, or cloud-managed by Apple and used through `xcodebuild -exportArchive` with the App Store Connect key |
+| Developer ID Application certificate | The owner's login keychain (mac-direct.sh signs with it by SHA-1, `DEVELOPER_ID` to choose another) |
+| Developer ID provisioning profiles | Installed on the Mac that builds; recreated in the developer portal when the certificate changes |
 | Sparkle EdDSA private key | The owner's login keychain, account `whenboat` (Sparkle's `generate_keys --account whenboat`), with a backup in the owner's private Drive folder for signing keys, next to the Android upload key; a copy for CI goes in a GitHub secret only |
 | Sparkle EdDSA public key | `WB_UPDATES_PUBLIC_KEY` in `apple/Config/Base.xcconfig` (public by design) |
 | Notarization | The App Store Connect API key the release scripts already use (`.private/release.env`) |
@@ -83,16 +84,27 @@ Sparkle again, so keep a backup (`generate_keys --account whenboat -x
 
 ### One-time setup
 
-1. Developer ID Application certificate: Xcode → Settings → Accounts →
-   Manage Certificates → + → Developer ID Application (Account Holder).
-   Check: `security find-identity -v -p codesigning`.
-2. Sparkle key: build `WhenBoatDirect` once so Xcode fetches Sparkle,
+1. Developer ID Application certificate (Account Holder only; the App
+   Store Connect API refuses an API key): Certificates → + → Developer ID
+   Application in the developer portal, with a certificate signing request
+   from Keychain Access, then open the downloaded `.cer`. Check:
+   `security find-identity -v -p codesigning`. Xcode's Accounts screen
+   doesn't list a certificate made this way; `codesign` and `xcodebuild`
+   still use it.
+2. Developer ID provisioning profiles, needed for the App Group: Profiles
+   → + → Developer ID, one for `com.whenboat.app` named
+   `WhenBoat Developer ID` and one for `com.whenboat.app.widgets` named
+   `WhenBoat Widgets Developer ID`, with the Developer ID certificate.
+   Install both (open them, or copy them to
+   `~/Library/Developer/Xcode/UserData/Provisioning Profiles/`).
+   `ExportOptions-DeveloperID.plist` names them.
+3. Sparkle key: build `WhenBoatDirect` once so Xcode fetches Sparkle,
    then run its `generate_keys --account whenboat` (under
    `SourcePackages/artifacts/sparkle/Sparkle/bin/` in the DerivedData
    folder). Put the public key it prints in `WB_UPDATES_PUBLIC_KEY` and
    commit. Export a backup (`-x <file>`) to the private signing-keys
    folder, then delete the exported file.
-3. Bucket: `wrangler r2 bucket create whenboat-downloads`, then connect
+4. Bucket: `wrangler r2 bucket create whenboat-downloads`, then connect
    the custom domain `downloads.whenboat.com` to it (R2 → the bucket →
    Settings → Custom Domains).
 
@@ -114,7 +126,8 @@ SKIP_BUILD=1 $S/mac-direct.sh --publish <scratch>/release-N N <scratch>/mac-N  #
    and waits for green CI on the commit.
 2. Archives `WhenBoatDirect` and exports it with
    [`ExportOptions-DeveloperID.plist`](../../.agents/skills/whenboat-release/scripts/ExportOptions-DeveloperID.plist)
-   (`developer-id`, automatic signing).
+   (`developer-id`, manual signing with the certificate and the two
+   profiles).
 3. Checks the app: the build number, the feed URL, a non-empty public key,
    Sparkle inside, a Developer ID signature with the hardened runtime and
    no `get-task-allow`.

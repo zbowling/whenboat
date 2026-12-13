@@ -16,7 +16,7 @@
 # (the private key in a file, for CI); MAC_NOTES (plain-text release notes);
 # DOWNLOADS_BUCKET (default whenboat-downloads); WRANGLER (default
 # npx --yes wrangler@4); DEVELOPER_ID (the SHA-1 of the identity that signs
-# the DMG; default: the first Developer ID Application identity in the login
+# the app and the DMG; default: the first Developer ID Application identity in the login
 # keychain). ALLOW_UNPUSHED=1 builds a branch commit without waiting for CI,
 # for a trial; such a build can't be published. out-dir must be outside the
 # repo.
@@ -58,6 +58,10 @@ if [ "$(grep -Eo 'CURRENT_PROJECT_VERSION = [0-9]+;' "$PBX" | sort -u)" != "CURR
 fi
 
 APP="$OUT/export/WhenBoat.app"
+# The Developer ID identity that signs the export and the DMG, by SHA-1: two
+# certificates can share one name.
+IDENTITY=${DEVELOPER_ID:-$(security find-identity -v -p codesigning "$HOME/Library/Keychains/login.keychain-db" \
+  | awk '/"Developer ID Application:/ { print $2; exit }')}
 
 # notarize <file>: submit, wait, and fail with Apple's log unless accepted.
 notarize() {
@@ -90,8 +94,11 @@ if [ "${SKIP_BUILD:-0}" != 1 ]; then
     || { tail -20 "$OUT/archive.log"; die "archive failed (log: $OUT/archive.log)"; }
 
   say "exporting with Developer ID"
+  [ -n "$IDENTITY" ] || die "no Developer ID Application identity in the login keychain (mac-direct.md, one-time setup)"
+  cp "$HERE/ExportOptions-DeveloperID.plist" "$OUT/ExportOptions.plist"
+  /usr/libexec/PlistBuddy -c "Set :signingCertificate $IDENTITY" "$OUT/ExportOptions.plist"
   xcodebuild -exportArchive -archivePath "$OUT/WhenBoatDirect.xcarchive" \
-    -exportOptionsPlist "$HERE/ExportOptions-DeveloperID.plist" -exportPath "$OUT/export" "${AUTH[@]}" \
+    -exportOptionsPlist "$OUT/ExportOptions.plist" -exportPath "$OUT/export" \
     > "$OUT/export.log" 2>&1 || { tail -20 "$OUT/export.log"; die "export failed (log: $OUT/export.log)"; }
 fi
 
@@ -134,16 +141,8 @@ if [ "${SKIP_BUILD:-0}" != 1 ]; then
     || die "installing dmgbuild failed"
   "$OUT/venv/bin/dmgbuild" -s "$LAYOUT/settings.py" -D app="$APP" -D background="$OUT/background.tiff" WhenBoat "$DMG" \
     > "$OUT/dmgbuild.log" 2>&1 || { tail -20 "$OUT/dmgbuild.log"; die "dmgbuild failed (log: $OUT/dmgbuild.log)"; }
-  # The DMG is signed with the app's own certificate when the keychain has it
-  # (with cloud signing it may not; the DMG is notarized either way).
-  # By SHA-1: two certificates can share one name.
-  IDENTITY=${DEVELOPER_ID:-$(security find-identity -v -p codesigning "$HOME/Library/Keychains/login.keychain-db" \
-    | awk '/"Developer ID Application:/ { print $2; exit }')}
-  if [ -n "$IDENTITY" ]; then
-    codesign --sign "$IDENTITY" --timestamp "$DMG" || die "signing the DMG failed"
-  else
-    echo "note: no Developer ID Application identity in the keychain; the DMG is not signed (it is notarized)" >&2
-  fi
+  # The DMG is signed with the app's own certificate.
+  codesign --sign "$IDENTITY" --timestamp "$DMG" || die "signing the DMG failed"
   notarize "$DMG"
   xcrun stapler staple -q "$DMG" || die "stapling the DMG failed"
 fi
