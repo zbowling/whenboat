@@ -209,7 +209,7 @@ class AndroidReminderPoster(
                 .setDeleteIntent(lookAgain(reminder))
                 .apply {
                     // `On my way` (WhenBoat): an explicit, immutable intent to the app's own non-exported alias.
-                    if (Variant.current == Variant.WhenBoat) {
+                    if (Variant.onMyWay) {
                         addAction(
                             R.drawable.ic_stat_whenboat,
                             context.getString(R.string.on_my_way),

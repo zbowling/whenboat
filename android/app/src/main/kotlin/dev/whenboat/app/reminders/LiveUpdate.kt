@@ -520,7 +520,7 @@ object LiveUpdate {
         val parts = LiveNotification.parts(post.face, now, final)
         val actions =
             listOfNotNull(
-                onMyWay(context, profile, session).takeIf { Variant.current == Variant.WhenBoat && post.face.onMyWay && !final },
+                onMyWay(context, profile, session).takeIf { Variant.onMyWay && post.face.onMyWay && !final },
             )
         Channels.ensure(context)
         val n =

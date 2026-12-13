@@ -329,7 +329,7 @@ class ReminderSheetController(
         return LiveOffer(
             showing = onLockScreen.value == st.sailingId,
             onMyWay =
-                Variant.current == Variant.WhenBoat && face?.onMyWay == true,
+                Variant.onMyWay && face?.onMyWay == true,
         )
     }
 

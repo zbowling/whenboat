@@ -560,6 +560,15 @@ filter, the shortcuts, the tile, On my way (`TripService`, `TripReceiver`,
 `POST_PROMOTED_NOTIFICATIONS`. `wsTest/WoodstockSurfacesTest` checks the
 merged manifest.
 
+### Meta Horizon OS panel (the quest flavor)
+
+WhenBoat's main screen, timetable, sheet, settings and reminders as a 2D
+panel on Quest headsets and Meta VR Glasses, from the same code.
+`android/app/src/quest/AndroidManifest.xml` removes the tile, the widget,
+On my way and `POST_PROMOTED_NOTIFICATIONS`; `Variant.onMyWay` is false.
+No tests run on this flavor yet; it is checked by hand on Meta Spatial
+Simulator ([design/horizon-os.md](design/horizon-os.md)).
+
 ## Web
 
 ### Departure board (whenboat.app)
