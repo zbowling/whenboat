@@ -489,14 +489,15 @@ jobs:
         run: |
           name=$(basename "$DMG")
           have=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          # Both there: an earlier attempt attached them together. Keep that pair.
+          if grep -qxF "$name" <<< "$have" && grep -qxF "$name.json" <<< "$have"; then
+            echo "::notice::$TAG already has $name and $name.json; keeping them"; exit 0
+          fi
           if grep -qxF "$name" <<< "$have"; then
             gh release download "$TAG" --pattern "$name" --dir "$RUNNER_TEMP/attached"
             if cmp -s "$DMG" "$RUNNER_TEMP/attached/$name"; then
               gh release upload "$TAG" "$DMG.json" --clobber
               exit 0
-            fi
-            if grep -qxF "$name.json" <<< "$have"; then
-              echo "::error::$TAG already has a different $name and $name.json. Delete both from the release, then re-run this job"; exit 1
             fi
             echo "::warning::Replacing $name from an earlier attempt, which has no $name.json"
           fi
