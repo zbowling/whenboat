@@ -134,15 +134,26 @@ struct MenuBarPopover: View {
     /// Opens the Settings window on its own. Activating the app brings its
     /// main and key windows forward, so the Settings window is made key (and
     /// main) first: it is the one that comes forward, and the main window
-    /// stays where it was.
+    /// stays where it was. The app activates only once that window is there
+    /// (it can take a few run-loop turns to appear); without it, nothing
+    /// activates.
     @MainActor
     static func openSettingsAlone(_ openSettings: OpenSettingsAction) {
         openSettings()
-        DispatchQueue.main.async {
-            let settings = NSApp.windows.first { $0.identifier?.rawValue.contains("Settings") == true }
-            settings?.makeKeyAndOrderFront(nil)
+        bringSettingsForward(tries: 20)
+    }
+
+    @MainActor
+    private static func bringSettingsForward(tries: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.025) {
+            guard let settings = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("Settings") == true && $0.isVisible })
+            else {
+                if tries > 1 { bringSettingsForward(tries: tries - 1) }
+                return
+            }
+            settings.makeKeyAndOrderFront(nil)
             NSRunningApplication.current.activate(options: [])
-            settings?.makeKeyAndOrderFront(nil)
+            settings.makeKeyAndOrderFront(nil)
         }
     }
 }
