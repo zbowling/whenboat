@@ -228,8 +228,9 @@ class LiveTrips(
             if (r != null) return@withLock r.profile == p.kind.key && look(p, p.now()).let { true }
             val session = p.live.current()?.takeIf { it.onTrip } ?: return@withLock false
             val startedAt = session.tripStartedAt
-            if (startedAt == null) {
-                // A trip with location is never restored after its process ended: the countdown comes back.
+            if (startedAt == null || !Variant.onMyWay) {
+                // A trip with location is never restored after its process ended, and no trip is where On my way
+                // is off (a phone build's trip left in storage under the Horizon OS build): the countdown comes back.
                 cancelNotification()
                 p.live.set(session.copy(onTrip = false))
                 return@withLock false

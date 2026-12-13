@@ -123,25 +123,29 @@ fun MainScreen(
     motion: TrackMotion = TrackMotion.Still,
 ) {
     val openers = remember { Openers() }
+    val window = LocalWindowInfo.current.containerSize
+    val (width, height) = with(LocalDensity.current) { window.width.toDp() to window.height.toDp() }
+    // A glance (TwoColumns.kt) composes none of the openers; beside the timetable there is no link to it.
+    val glancing = glance(height) && state?.answer != null
+    val beside = LocalTimetableBeside.current
     ReturnFocus(returnedFrom, onFocusReturned) { screen ->
         // The links are there only once there's data; "Set up my commute" only without a commute.
         val links = state != null && state.hasData
-        when (screen) {
-            Screen.Settings -> openers.settings
-            is Screen.Timetable -> openers.timetable.takeIf { links }
-            is Screen.EditCommute -> openers.setup.takeIf { state != null && state.hasData && !state.hasCommute }
-            Screen.Main -> null
+        when {
+            glancing -> null
+            screen == Screen.Settings -> openers.settings
+            screen is Screen.Timetable -> openers.timetable.takeIf { links && !beside }
+            screen is Screen.EditCommute -> openers.setup.takeIf { state != null && state.hasData && !state.hasCommute }
+            else -> null
         }
     }
-    val window = LocalWindowInfo.current.containerSize
-    val (width, height) = with(LocalDensity.current) { window.width.toDp() to window.height.toDp() }
     val narrow = width <= NARROW_WIDTH
     val gutter = if (narrow) Space.gutterNarrow else Space.gutter
     val answerFirst =
         LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE || height < SHORT_WINDOW ||
-            (LocalTimetableBeside.current && height < SHORT_PANEL)
+            (beside && height < SHORT_PANEL)
     val pane = stringResource(R.string.app_name)
-    if (glance(height) && state?.answer != null) {
+    if (glancing && state != null) {
         // A panel shrunk to a glance (TwoColumns.kt): the answer panel and its track, nothing else.
         Column(
             modifier
