@@ -7,7 +7,6 @@ import WhenBoatUI
 struct ReminderSheet: View {
     @Environment(AppModel.self) private var model
     private var dismiss = CloseSheet()
-    private var show = ShowSheet()
     @Environment(\.terminalLabels) private var labels
     let sailingId: String
     @State private var access = 15
@@ -198,6 +197,7 @@ struct ReminderSheet: View {
 /// the sailing can't be armed it says why and offers the next sailings.
 struct AlertBlock: View {
     @Environment(AppModel.self) private var model
+    private var show = ShowSheet()
     let plan: ReminderPlan
     let state: ClockState
     let outcome: ReminderScheduler.Outcome?

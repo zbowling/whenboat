@@ -44,7 +44,8 @@ shipped alongside.
 ### Changed
 
 - The route's From and To look like what they are: buttons that change
-  the terminal. Each name ends in a blue chevron (a drop-down arrow on
+  the terminal. Where they open a picker (WhenBoat, not Woodstock's dock
+  route), each name ends in a blue chevron (a drop-down arrow on
   Android), and the stop lights up while pressed or under the pointer.
   A trip you picked no longer says `YOUR CHOICE` over the route.
 - Mac menu bar: a terminal picker, a reminder, the timetable and notices
