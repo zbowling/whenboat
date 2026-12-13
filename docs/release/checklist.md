@@ -534,8 +534,9 @@ and whenboat.com (`whenboat-site`) after the `web` workflow passes on a
 push to main. A run deploys the commit `web` tested unless a later commit
 on main changes the `web` workflow's push paths, in which case that
 commit's run deploys. A change elsewhere in the repository deploys nothing
-and never holds back an earlier web change. If the later web change fails
-its checks, nothing deploys until main's web checks pass again. It builds
+and never holds back an earlier web change. The comparison happens when
+the run starts. If the later web change fails its checks, nothing new
+deploys until main's web checks pass again. It builds
 both sites before deploying either, deploys the board first, and runs one
 deploy at a time. Actions → web-deploy → Run workflow on `main` deploys
 main by hand, once a passing `web` run on main has tested the same web
