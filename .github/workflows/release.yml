@@ -66,6 +66,10 @@ env:
 jobs:
   prepare:
     runs-on: ubuntu-latest
+    # actions: read for the earlier-runs check.
+    permissions:
+      contents: read
+      actions: read
     outputs:
       go: ${{ steps.t.outputs.go }}
       tag: ${{ steps.t.outputs.tag }}
@@ -524,6 +528,10 @@ jobs:
     needs: [prepare, ci-android]
     if: needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.build_android == 'true'
     runs-on: ubuntu-latest
+    # Play keeps one open edit per account: one Play job at a time, across releases.
+    concurrency:
+      group: release-play
+      cancel-in-progress: false
     timeout-minutes: 45
     environment: release
     strategy:
@@ -742,6 +750,9 @@ jobs:
     needs: [prepare, record]
     if: ${{ !cancelled() && needs.prepare.outputs.do_promote == 'true' && needs.prepare.outputs.android == 'true' && (needs.prepare.outputs.do_build != 'true' || needs.record.result == 'success') }}
     runs-on: ubuntu-latest
+    concurrency:
+      group: release-play
+      cancel-in-progress: false
     environment: release-production
     env:
       TAG: ${{ needs.prepare.outputs.tag }}

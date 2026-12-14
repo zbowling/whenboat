@@ -103,9 +103,10 @@ A failed job can be re-run from the run page (**Re-run failed jobs**);
 `record` and the promote jobs follow it. Each promote job is safe to run
 again: App Review, Play and the appcast leave a build that's already there
 as it is, and `mac-publish` checks the files are served before it
-reports success. `mac-publish` runs one release at a time; GitHub keeps only one
-waiting, so if a third release's publish arrives, the waiting one is
-cancelled and its `promoted` job fails. Re-run that run's failed jobs.
+reports success. `mac-publish` runs one release at a time, and so do the
+Play jobs (`android` and `play-production`), since Play allows one open
+edit at a time. GitHub keeps only one job waiting for each, so if a third
+arrives, the waiting one is cancelled. Re-run that run's failed jobs.
 
 ### By hand
 
