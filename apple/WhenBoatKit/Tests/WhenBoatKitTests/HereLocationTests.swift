@@ -377,6 +377,7 @@ struct HereLocationTests {
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [screen.fix(north: 1600)]
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        c.refixFloor = .seconds(3600)  // no re-fix mid-test on a slow runner
         c.setEnabled(true)
         _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
         c.show()

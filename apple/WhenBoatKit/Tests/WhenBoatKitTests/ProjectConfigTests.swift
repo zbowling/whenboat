@@ -12,7 +12,9 @@ import Testing
 
 @Suite("Project configuration")
 struct ProjectConfigTests {
-    static let plists = ["WhenBoat/Resources/Info.plist", "WhenBoatWatch/Info.plist", "Woodstock/Resources/Info.plist"]
+    static let plists = [
+        "WhenBoat/Resources/Info.plist", "WhenBoatDirect/Info.plist", "WhenBoatWatch/Info.plist", "Woodstock/Resources/Info.plist",
+    ]
 
     /// No App Transport Security exception anywhere: not as a build setting,
     /// not in the project spec, not in an Info.plist (where a value of the

@@ -49,6 +49,9 @@ $S/android-bundles.sh <scratch>/release-N N <scratch>/android-N
   m=<scratch>/android-N/$app-N-mapping.txt; map=(); [ -f "$m" ] && map=(--mapping "$m")
   (cd <scratch>/release-N && node $S/play-upload.mjs $app <scratch>/android-N/$app-N.aab "${map[@]}" --track production --validate) || { echo "$app failed; stop here"; exit 1; }
 done)
+# 5b. Mac DMG (Developer ID, Sparkle; docs/release/mac-direct.md): build, then publish with the owner's OK
+$S/mac-direct.sh <scratch>/release-N N <scratch>/mac-N
+SKIP_BUILD=1 $S/mac-direct.sh --publish <scratch>/release-N N <scratch>/mac-N
 # 6. afterwards: testflight.md status, state.md, CHANGELOG.md, then a parity pass (runbook section 8)
 ```
 

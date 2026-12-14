@@ -136,5 +136,10 @@ struct WhenBoatCommands: Commands {
             Button("Switch Direction") { model.flipDirection() }.keyboardShortcut("d")
             Button("Full Timetable") { model.presentedSheet = .timetable }.keyboardShortcut("t")
         }
+        #if DIRECT_DISTRIBUTION
+        CommandGroup(after: .appInfo) {
+            Button("Check for Updates…") { Updates.shared.checkForUpdates() }
+        }
+        #endif
     }
 }

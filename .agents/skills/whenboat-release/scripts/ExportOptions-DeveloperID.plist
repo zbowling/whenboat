@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Export of the WhenBoatDirect archive for the DMG (mac-direct.sh): signed
+     by hand with the Developer ID certificate and the two Developer ID
+     profiles (docs/release/mac-direct.md, one-time setup), exported to a
+     folder, not uploaded. mac-direct.sh sets signingCertificate to the
+     identity's SHA-1, since two certificates can share one name. -->
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>developer-id</string>
+	<key>destination</key>
+	<string>export</string>
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>signingCertificate</key>
+	<string>Developer ID Application</string>
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>com.whenboat.app</key>
+		<string>WhenBoat Developer ID</string>
+		<key>com.whenboat.app.widgets</key>
+		<string>WhenBoat Widgets Developer ID</string>
+	</dict>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+</dict>
+</plist>

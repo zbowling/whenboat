@@ -105,6 +105,9 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    - [Ship a build](release/ship-a-build.md): the end-to-end runbook for
      TestFlight, the App Store and Google Play, run with the
      `whenboat-release` skill's scripts.
+   - [Mac direct download](release/mac-direct.md): the Developer ID
+     build in a notarized DMG, its Sparkle updates, the appcast and where
+     they are hosted.
    - [Store releases from CI](release/ci-release.md): the manual release
      workflow for App Store Connect and Google Play, and the signing
      secrets it needs.

@@ -40,6 +40,9 @@ public final class HereController {
     /// The wait before a confirming fix (`NearConstants.holdConfirmSeconds`); tests that drive the
     /// confirming fix themselves set it long, so a slow runner's real 20 s can't fire it mid-test.
     @ObservationIgnored var confirmDelay: Duration = .seconds(NearConstants.holdConfirmSeconds)
+    /// The soonest a re-fix runs (`fixTimeout`). Tests raise it so a slow
+    /// runner's wall clock can't fire one mid-test.
+    @ObservationIgnored var refixFloor: Duration = HereController.fixTimeout
     @ObservationIgnored var table: TravelTable?
     /// The latest fix (in memory only).
     @ObservationIgnored var fix: HereFix?
@@ -475,7 +478,7 @@ public final class HereController {
             guard let mode = route?.mode, hasUsableBand else { return }
             due = fix.observedAt.addingTimeInterval(Double(TravelConstants.layer(mode).maxAgeSeconds - Self.refixLeadSeconds))
         }
-        let delay = max(due.timeIntervalSince(clock.now()), Double(Self.fixTimeout.components.seconds))
+        let delay = max(due.timeIntervalSince(clock.now()), Double(refixFloor.components.seconds))
         refix = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled, let self else { return }

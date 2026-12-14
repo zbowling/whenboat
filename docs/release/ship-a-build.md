@@ -10,6 +10,8 @@ skill. Related pages, not repeated here:
   the build status table.
 - [store-worksheet.md](store-worksheet.md): listing copy, privacy
   answers, reviewer notes and the screenshot recipe.
+- [mac-direct.md](mac-direct.md): the Mac DMG outside the App Store,
+  with Sparkle updates, from the same build number.
 - [open-source.md](open-source.md#keep-it-clean): what may never be
   committed. Release work touches the most private values in the project.
 

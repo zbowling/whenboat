@@ -27,6 +27,11 @@ settings:
 packages:
   WhenBoatKit:
     path: WhenBoatKit
+  # Updates for the Developer ID build only (WhenBoatDirect). The App Store
+  # targets never link it.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.1
 
 targets:
   WhenBoat:
@@ -94,6 +99,64 @@ targets:
         CODE_SIGN_ENTITLEMENTS[sdk=iphone*]: WhenBoat/Resources/WhenBoat-iOS.entitlements
         CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: WhenBoat/Resources/WhenBoat-macOS.entitlements
         ENABLE_HARDENED_RUNTIME[sdk=macosx*]: YES
+
+  # WhenBoat for the Mac outside the App Store: the same app, signed with
+  # Developer ID, shipped as a notarized DMG and updated by Sparkle
+  # (docs/release/mac-direct.md). Same sources and bundle id as WhenBoat's Mac
+  # build, plus WhenBoatDirect/ and DIRECT_DISTRIBUTION.
+  WhenBoatDirect:
+    type: application
+    platform: macOS
+    productName: WhenBoat
+    sources:
+      - path: WhenBoat
+        excludes:
+          - Resources/Info.plist
+      - path: Shared/App
+      - path: WhenBoatDirect
+        excludes:
+          - Info.plist
+          # The DMG window (mac-direct.sh), not part of the app.
+          - dmg
+    dependencies:
+      - package: WhenBoatKit
+        product: WhenBoatKit
+      - package: WhenBoatKit
+        product: WhenBoatUI
+      - package: Sparkle
+        product: Sparkle
+      - target: WhenBoatWidgets
+    info:
+      path: WhenBoatDirect/Info.plist
+      properties:
+        CFBundleDisplayName: WhenBoat
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.travel
+        LSUIElement: true
+        WBAPIBase: $(WB_API_BASE)
+        WBSiteBase: $(WB_SITE_BASE)
+        WBAppGroup: $(WB_APP_GROUP)
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes: [whenboat]
+        NSLocationWhenInUseUsageDescription: WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location never leaves this device.
+        # Sparkle (sparkle-project.org/documentation/customization): the feed,
+        # the EdDSA public key that every update must be signed with, a daily
+        # check without asking first, and the installer service a sandboxed
+        # app needs.
+        SUFeedURL: $(WB_UPDATES_FEED)
+        SUPublicEDKey: $(WB_UPDATES_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        SUEnableInstallerLauncherService: true
+    settings:
+      base:
+        PRODUCT_NAME: WhenBoat
+        PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: WhenBoatDirect/WhenBoatDirect.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) DIRECT_DISTRIBUTION
 
   WhenBoatWidgets:
     type: app-extension
@@ -407,6 +470,14 @@ schemes:
       config: Debug
       targets:
         - package: WhenBoatKit/WhenBoatKitTests
+    archive:
+      config: Release
+  WhenBoatDirect:
+    build:
+      targets:
+        WhenBoatDirect: all
+    run:
+      config: Debug
     archive:
       config: Release
   WhenBoatWatch:

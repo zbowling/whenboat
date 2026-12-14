@@ -37,12 +37,15 @@ fallback) and bundle no font.
 
 Each product lists its exact dependencies in its lockfile:
 `service/package-lock.json`, `web/package-lock.json`,
-`android/gradle/libs.versions.toml` (with Gradle lockfiles), and
-`apple/WhenBoatKit/Package.swift`, which has no external packages.
+`android/gradle/libs.versions.toml` (with Gradle lockfiles),
+`apple/WhenBoatKit/Package.swift`, which has no external packages, and
+`apple/WhenBoat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`
+(Sparkle, for the Mac direct download only).
 
 | Product | Runtime components shipped to users | License |
 |---|---|---|
-| Apple apps | Apple system frameworks only | Apple SDK terms |
+| Apple apps (App Store) | Apple system frameworks only | Apple SDK terms |
+| WhenBoat for Mac, direct download (`WhenBoatDirect`, [docs/release/mac-direct.md](docs/release/mac-direct.md)) | Apple system frameworks, and [Sparkle](https://github.com/sparkle-project/Sparkle) 2.10.1 (`Sparkle.framework` with its XPC services), whose LICENSE file holds its MIT license and the external licenses of the code it includes | MIT, and those in Sparkle's LICENSE |
 | Android app | AndroidX (Compose UI, Foundation and Material 3, Activity, Lifecycle, WorkManager, DataStore, core), the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization. No Glance: the widget is RemoteViews. See `android/gradle/libs.versions.toml` for the exact list | Apache-2.0 |
 | Web: departure board (whenboat.app) | Astro-built static HTML/CSS and one first-party script (the board and its leave-time engine); no third-party code | n/a |
 | Web: whenboat.com | First-party code (the same engine and board code, for the home page's working clock) plus React, React DOM and React's Scheduler (MIT); components adapted from shadcn/ui source (MIT), using Radix UI Slot and its Compose Refs helper (MIT), class-variance-authority (Apache-2.0) and clsx (MIT); a stylesheet generated with Tailwind CSS, including its base styles (MIT). The build writes every shipped package's copyright notice and full license text to `/third-party-notices.txt` (from the browser build's module list, never typed by hand) and keeps the libraries' own license banners in the scripts; `web/site/e2e/licenses.spec.ts` checks that `/licenses` names exactly these | MIT, Apache-2.0 |
@@ -51,7 +54,7 @@ Each product lists its exact dependencies in its lockfile:
 Build-time tools aren't redistributed in user-facing artifacts. They are
 Astro (with its React integration), Vite, esbuild, TypeScript, the Tailwind
 CSS Vite plugin, sharp, wrangler and workerd, Vitest, Playwright,
-@resvg/resvg-js, XcodeGen, Gradle and the Android Gradle Plugin.
+@resvg/resvg-js, XcodeGen, dmgbuild, Gradle and the Android Gradle Plugin.
 
 The public notices page (`/licenses` on whenboat.com) presents this
 information to riders, and each app's Settings links to it (Apple: Licenses

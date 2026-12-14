@@ -3,7 +3,8 @@ import AppKit
 
 /// Right-click (or Control-click) on the menu-bar icon shows a short menu,
 /// as Mac menu-bar apps do, instead of the popover: Open WhenBoat,
-/// Settings…, Quit WhenBoat. A plain click still opens the popover.
+/// Settings…, Quit WhenBoat (and Check for Updates… in the Developer ID
+/// build). A plain click still opens the popover.
 ///
 /// SwiftUI's `MenuBarExtra` has no secondary-click hook, so an app-local
 /// event monitor catches the click on WhenBoat's own status-bar window and
@@ -69,6 +70,9 @@ final class MenuBarContextMenu: NSObject {
         menu.autoenablesItems = false
         menu.addItem(item(String(localized: "Open WhenBoat"), #selector(openMainAction), key: ""))
         menu.addItem(item(String(localized: "Settings…"), #selector(openSettingsAction), key: ","))
+        #if DIRECT_DISTRIBUTION
+        menu.addItem(item(String(localized: "Check for Updates…"), #selector(checkForUpdatesAction), key: ""))
+        #endif
         menu.addItem(.separator())
         menu.addItem(item(String(localized: "Quit WhenBoat"), #selector(quitAction), key: "q"))
         return menu
@@ -83,5 +87,8 @@ final class MenuBarContextMenu: NSObject {
     @objc private func openMainAction() { showMain() }
     @objc private func openSettingsAction() { openSettings() }
     @objc private func quitAction() { NSApp.terminate(nil) }
+    #if DIRECT_DISTRIBUTION
+    @objc private func checkForUpdatesAction() { Updates.shared.checkForUpdates() }
+    #endif
 }
 #endif
