@@ -197,8 +197,10 @@ SUM=$(shasum -a 256 "$DMG" | awk '{ print $1 }')
 python3 -c 'import json, sys; json.dump(dict(zip(["name", "short", "build", "minSystem", "edSignature", "length", "sha256", "commit"], sys.argv[1:])), sys.stdout, indent=1)' \
   "$NAME" "$SHORT" "$BUILD" "$MINSYS" "$SIG" "$LEN" "$SUM" "$SHA" > "$DMG.json"
 
+# The appcast check (never older than the live feed) runs before anything
+# public changes, publishing or not.
+MAC_NOTES="${MAC_NOTES:-}" "$HERE/mac-publish.sh" --dry "$DMG" "$OUT"
 if [ "$PUBLISH" != 1 ]; then
-  MAC_NOTES="${MAC_NOTES:-}" "$HERE/mac-publish.sh" --dry "$DMG" "$OUT"
   say "ready in $OUT: $NAME, $NAME.json and appcast.xml. Not published: rerun with --publish and SKIP_BUILD=1 after the owner's OK"
   exit 0
 fi
