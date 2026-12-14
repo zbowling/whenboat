@@ -256,7 +256,7 @@ const commands = {
     }
     const state = v.attributes?.appStoreState;
     const attached = v.relationships?.build?.data?.id;
-    if (['WAITING_FOR_REVIEW', 'IN_REVIEW', 'PENDING_DEVELOPER_RELEASE'].includes(state) && attached === b.id) {
+    if (['WAITING_FOR_REVIEW', 'IN_REVIEW', 'PENDING_DEVELOPER_RELEASE', 'PENDING_APPLE_RELEASE', 'PROCESSING_FOR_APP_STORE', 'READY_FOR_SALE', 'READY_FOR_DISTRIBUTION'].includes(state) && attached === b.id) {
       return console.log(`${platform} ${version} (${number}) is already ${state}`);
     }
     // READY_FOR_REVIEW with this build: added to a submission that wasn't
