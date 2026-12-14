@@ -140,16 +140,32 @@ SKIP_BUILD=1 $S/mac-direct.sh --publish <scratch>/release-N N <scratch>/mac-N  #
    (`apple/WhenBoatDirect/dmg/`, `make assets`), laid out by
    `apple/WhenBoatDirect/dmg/settings.py`. It signs the DMG when the keychain has the Developer ID identity, notarizes
    and staples it, and checks both with Gatekeeper (`spctl`).
-5. Signs the DMG with Sparkle's `sign_update` and adds the release to the
-   live appcast with
-   [`appcast.py`](../../.agents/skills/whenboat-release/scripts/appcast.py),
-   which refuses a build number the feed already has. `MAC_NOTES=<file>`
-   adds plain-text release notes.
-6. With `--publish`: creates the GitHub Release `v<version>-<build>` on
+5. Signs the DMG with Sparkle's `sign_update` and writes
+   `<dmg>.json` next to it: version, build, minimum macOS, the EdDSA
+   signature, the length and the SHA-256. None of it is secret.
+6. Runs
+   [`mac-publish.sh`](../../.agents/skills/whenboat-release/scripts/mac-publish.sh)
+   `--dry`, which adds the release to the live appcast with
+   [`appcast.py`](../../.agents/skills/whenboat-release/scripts/appcast.py)
+   (refusing a build number the feed already has) into out-dir.
+   `MAC_NOTES=<file>` adds plain-text release notes.
+7. With `--publish`: creates the GitHub Release `v<version>-<build>` on
    the commit with the DMG attached (or adds the DMG to that release if it
-   exists), then uploads the numbered DMG, then `WhenBoat.dmg`, then the
-   appcast, and checks they are served. `MAC_NOTES` also opens the
-   release's notes.
+   exists), then `mac-publish.sh` checks the DMG against its `.json` and
+   uploads the numbered DMG, then `WhenBoat.dmg`, then the appcast, and
+   checks they are served. `MAC_NOTES` also opens the release's notes.
+
+### From a GitHub Release
+
+The release workflow ([ci-release.md](ci-release.md)) runs the same two
+scripts. A pre-release runs `mac-direct.sh` with
+`RELEASE_TAG=v<version>-<build>`: the build number comes from the tag and
+is set on the archive, CI has already run on the commit, and the DMG and
+its `.json` are attached to the release instead of published. Marking the
+release as a release runs `mac-publish.sh` on Linux with those two files
+and a Cloudflare API token, one release at a time. `mac-publish.sh`
+refuses a build that isn't newer than every build in the live appcast. The
+Sparkle key never leaves the build job.
 
 Every Mac that has the DMG build installed sees the update within a day of
 publishing, so publish only with the owner's OK.
@@ -163,5 +179,5 @@ publishing, so publish only with the owner's OK.
   without uploading.
 - No update has been installed through the appcast yet (install build N
   from the DMG, publish N+1, then `Check for Updates…`).
-- There is no CI job for the direct build's release; `mac-direct.sh`
-  reads `SPARKLE_KEY_FILE` so one can sign without a keychain.
+- The release workflow's `mac-direct` and `mac-publish` jobs have not
+  run ([ci-release.md](ci-release.md#what-is-not-verified)).

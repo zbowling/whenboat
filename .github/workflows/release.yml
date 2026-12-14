@@ -1,167 +1,218 @@
-# Store release: builds, signs and uploads the apps.
+# Release: a GitHub Release is how a build ships (docs/release/ci-release.md).
 #
-#   iOS/iPadOS + macOS -> App Store Connect (TestFlight), for WhenBoat and
-#                         Woodstock by WhenBoat. The watch app ships inside
-#                         the WhenBoat iOS archive.
-#   Android            -> Google Play, both flavors, as App Bundles.
+#   Publish a pre-release  -> build once, sign, and send to testers:
+#                             App Store Connect (TestFlight Team, then Public
+#                             beta with Beta App Review), Google Play alpha,
+#                             and the notarized Mac DMG attached to the release.
+#   Publish a release, or  -> promote the pre-release's own binaries (no
+#   mark a pre-release       rebuild) after an approval in the
+#   as a release             `release-production` environment (not
+#                            web-deploy's `production`): App Review for the App Store
+#                            versions, Play alpha -> production, and the DMG
+#                            into the Sparkle appcast on downloads.whenboat.com.
+#                            A release with no pre-release before it builds first.
 #
-# Manual only (Actions > release > Run workflow). Every job runs in the
-# `release` environment, which holds the signing secrets and can require
-# an approval before a run starts. The secrets, how to make each
-# one and what this workflow does with them: docs/release/ci-release.md.
+# The tag is v<version>-<build>, such as v1.2.0-9. <version> must equal
+# MARKETING_VERSION and versionName at the tagged commit; <build> becomes
+# CFBundleVersion and versionCode, and must be higher than every earlier
+# v* tag. The tagged commit must be on main. CI (apple, Android) runs again
+# on that commit first.
 #
-# One build number per run is shared by every upload: Apple's
-# CFBundleVersion and Android's versionCode. It defaults to the number the
-# bump commit checked in (CURRENT_PROJECT_VERSION in apple/project.yml and
-# versionCode in android/app/build.gradle.kts, which must agree), so CI and
-# hand-made uploads share one sequence (docs/release/ship-a-build.md). Pass
-# build_number to override it; it must be higher than anything either
-# store has seen.
+# Releases act only once the repository variable CI_RELEASE_FROM_BUILD is
+# set, and only for builds at or above it, so releases cut by the hand-run
+# scripts before that number are left alone.
 #
-# A run builds main's head at dispatch time, and `prepare` refuses a commit
-# whose `apple` / `Android` CI run didn't succeed, so start it on the bump
-# commit once its CI is green and before anything else lands.
+# By hand: Actions > release > Run workflow, "Use workflow from" a v* tag,
+# for a dry run (build and sign, upload nothing; the default) or to redo a
+# stage. `gh workflow run release.yml --ref v1.2.0-9 -f dry_run=true`.
 name: release
+# A dry run says so in the run's title, which the rebuild check below reads.
+run-name: release ${{ github.ref_name }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
 on:
+  release:
+    # `published` fires when any release or pre-release is published, drafts
+    # included; `released` when a pre-release becomes a release. A release
+    # published outright fires both: the second run waits for the first
+    # (concurrency) and then finds nothing left to do (the markers below).
+    types: [published, released]
   workflow_dispatch:
     inputs:
-      platforms:
-        description: Which stores
+      stage:
+        description: What to run
         type: choice
-        options: [both, apple, android]
-        default: both
-      apps:
-        description: Which apps
+        options: [build, promote, both]
+        default: build
+      only:
+        description: Which products
         type: choice
-        options: [both, whenboat, woodstock]
-        default: both
-      play_track:
-        description: Google Play track
-        type: choice
-        # No production: a production rollout stays a step in Play Console.
-        options: [internal, alpha, beta]
-        default: internal
-      play_status:
-        description: >-
-          Google Play release status. Play accepts only `draft` until the
-          app's first release has been reviewed; switch to `completed` after.
-        type: choice
-        options: [draft, completed]
-        default: draft
-      build_number:
-        description: Build number / versionCode (blank = the checked-in number)
-        type: string
-        required: false
+        options: [all, apple, mac, android]
+        default: all
+      dry_run:
+        description: Dry run (sign and validate; upload, submit and publish nothing)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
+
+env:
+  SCRIPTS: .agents/skills/whenboat-release/scripts
 
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    # actions: read, for the CI-green check below (GITHUB_TOKEN through gh).
+    # actions: read for the earlier-runs check.
     permissions:
       contents: read
       actions: read
     outputs:
-      build_number: ${{ steps.n.outputs.build_number }}
-      apple_matrix: ${{ steps.m.outputs.apple }}
-      android_flavors: ${{ steps.m.outputs.android }}
+      go: ${{ steps.t.outputs.go }}
+      tag: ${{ steps.t.outputs.tag }}
+      version: ${{ steps.t.outputs.version }}
+      build: ${{ steps.t.outputs.build }}
+      do_build: ${{ steps.s.outputs.do_build }}
+      do_promote: ${{ steps.s.outputs.do_promote }}
+      dry_run: ${{ steps.s.outputs.dry_run }}
+      apple: ${{ steps.s.outputs.apple }}
+      mac: ${{ steps.s.outputs.mac }}
+      android: ${{ steps.s.outputs.android }}
+      build_apple: ${{ steps.s.outputs.build_apple }}
+      build_mac: ${{ steps.s.outputs.build_mac }}
+      build_android: ${{ steps.s.outputs.build_android }}
     steps:
       - uses: actions/checkout@v4
-      - id: n
+        with:
+          fetch-depth: 0
+
+      - id: t
+        name: Tag, version and build number
         env:
-          INPUT: ${{ inputs.build_number }}
+          FROM: ${{ vars.CI_RELEASE_FROM_BUILD }}
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          TAG: ${{ github.ref_name }}
         run: |
-          apple=$(sed -nE 's/^ *CURRENT_PROJECT_VERSION: *"?([0-9]+)"? *$/\1/p' apple/project.yml | head -1)
-          android=$(sed -nE 's/^ +versionCode = ([0-9]+) *$/\1/p' android/app/build.gradle.kts | head -1)
-          if [ -z "$INPUT" ] && [ "$apple" != "$android" ]; then
-            echo "::error::apple/project.yml has build '$apple' but android/app/build.gradle.kts has versionCode '$android': bump both, or pass build_number"
-            exit 1
+          [ "$REF_TYPE" = tag ] || { echo "::error::Run this from a v* tag (Use workflow from), not $REF_TYPE $TAG"; exit 1; }
+          [[ $TAG =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-([1-9][0-9]*)$ ]] || { echo "::error::Tag $TAG is not v<version>-<build>, such as v1.2.0-9"; exit 1; }
+          version=${BASH_REMATCH[1]}; build=${BASH_REMATCH[2]}
+          # Release events act only from CI_RELEASE_FROM_BUILD up; a run by hand always does.
+          if [ -n "$FROM" ] && ! [[ $FROM =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::CI_RELEASE_FROM_BUILD is '$FROM', not a build number"; exit 1
           fi
-          n="${INPUT:-$apple}"
-          [[ "$n" =~ ^[1-9][0-9]*$ ]] || { echo "::error::build_number must be a positive integer, got '$n'"; exit 1; }
-          echo "build_number=$n" >> "$GITHUB_OUTPUT"
-          echo "### Build number $n" >> "$GITHUB_STEP_SUMMARY"
-
-      # The generated Xcode project must carry the same build as project.yml
-      # (as apple-upload.sh checks), or the project is out of date.
-      - name: Xcode project matches project.yml
-        if: inputs.platforms != 'android'
-        run: |
-          apple=$(sed -nE 's/^ *CURRENT_PROJECT_VERSION: *"?([0-9]+)"? *$/\1/p' apple/project.yml | head -1)
-          pbx=$(grep -Eo 'CURRENT_PROJECT_VERSION = [0-9]+;' apple/WhenBoat.xcodeproj/project.pbxproj | sort -u)
-          if [ "$pbx" != "CURRENT_PROJECT_VERSION = $apple;" ]; then
-            echo "::error::apple/WhenBoat.xcodeproj is out of date (project.yml has build '$apple', the project has: $(tr "\n" " " <<<"$pbx")): run (cd apple && mise exec -- xcodegen -q) and commit the project"
-            exit 1
+          if [ "$EVENT" != workflow_dispatch ] && { [ -z "$FROM" ] || [ "$build" -lt "$FROM" ]; }; then
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "### $TAG: not built by CI (CI_RELEASE_FROM_BUILD is '${FROM:-unset}')" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          marketing=$(sed -nE 's/^ *MARKETING_VERSION: *"?([0-9.]+)"? *$/\1/p' apple/project.yml | head -1)
+          name=$(sed -nE 's/^ +versionName = "(.+)" *$/\1/p' android/app/build.gradle.kts | head -1)
+          [ "$marketing" = "$version" ] || { echo "::error::$TAG is version $version, but apple/project.yml has MARKETING_VERSION $marketing"; exit 1; }
+          [ "$name" = "$version" ] || { echo "::error::$TAG is version $version, but android/app/build.gradle.kts has versionName $name"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG's commit is not on main"; exit 1; }
+          {
+            echo "go=true"; echo "tag=$TAG"; echo "version=$version"; echo "build=$build"
+          } >> "$GITHUB_OUTPUT"
+          echo "### $TAG: WhenBoat $version ($build) at \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
 
-      # Release only a commit that passed CI, as the hand-run scripts do
-      # (wait_ci_green in the whenboat-release skill): the latest run of
-      # `apple` (for Apple) and `Android` (for Play) on this exact commit
-      # must have finished with success. Both are path-filtered and run on
-      # the head commit of a push only, so dispatch on the bump commit while
-      # it is still the head of main (docs/release/ci-release.md).
-      - name: CI is green on this commit
+      - id: s
+        name: Stages
+        if: steps.t.outputs.go == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          PLATFORMS: ${{ inputs.platforms }}
-          # As .agents/skills/whenboat-release/scripts/lib.sh CI_IGNORE: scheduled or data jobs that don't gate a release.
-          IGNORE: " release ingest feed-smoke bundle-timetable "
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ steps.t.outputs.tag }}
+          STAGE: ${{ inputs.stage }}
+          ONLY: ${{ inputs.only }}
+          DRY: ${{ inputs.dry_run }}
         run: |
-          # Every product workflow that ran on this commit from a push to (or a manual run on) main must have
-          # passed, as the hand-run scripts require (ship-a-build.md precondition 2). Pull-request runs don't
-          # count: they test a merge commit, not this one. The latest run of each workflow decides.
-          rows=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=100" --jq '
-            [.workflow_runs[] | select(.head_branch == "main" and (.event == "push" or .event == "workflow_dispatch"))]
-            | group_by(.name) | map(sort_by(.created_at) | last)
-            | .[] | [.name, .status, (.conclusion // ""), .html_url] | @tsv')
-          required=()
-          if [ "$PLATFORMS" != android ]; then required+=(apple); fi
-          if [ "$PLATFORMS" != apple ]; then required+=(Android); fi
-          bad=0; seen=" "
-          while IFS=$'\t' read -r name status conclusion url; do
-            [ -n "$name" ] || continue
-            case "$IGNORE" in *" $name "*) continue ;; esac
-            seen="$seen$name "
-            if [ "$status" != completed ] || { [ "$conclusion" != success ] && [ "$conclusion" != skipped ]; }; then
-              echo "::error::$name on $GITHUB_SHA is $status${conclusion:+ ($conclusion)}, not a success: $url"
-              bad=1
-            else
-              echo "- $name green on \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT" = workflow_dispatch ]; then
+            dry=$DRY; only=$ONLY
+            case $STAGE in build) b=true; p=false ;; promote) b=false; p=true ;; both) b=true; p=true ;; esac
+          else
+            # The release's state now, not the event's: a second run for the
+            # same release (both events fire) sees what the first one did.
+            # release-build.json marks a finished build stage,
+            # release-promoted.json a finished promote stage.
+            dry=false; only=all
+            rel=$(gh release view "$TAG" --json isDraft,isPrerelease,assets)
+            [ "$(jq -r .isDraft <<< "$rel")" = false ] || { echo "::error::$TAG is a draft"; exit 1; }
+            has() { jq -e --arg n "$1" '[.assets[].name] | index($n) != null' <<< "$rel" >/dev/null; }
+            if has release-build.json; then b=false; else b=true; fi
+            if [ "$(jq -r .isPrerelease <<< "$rel")" = true ] || has release-promoted.json; then p=false; else p=true; fi
+          fi
+          # A new build must be higher than any other v* tag's, so the stores
+          # never see a number twice. Promoting an existing build needs no check.
+          if [ "$b" = true ]; then
+            build=${TAG##*-}
+            top=$(git tag -l 'v*' | grep -v -x -F "$TAG" | sed -nE 's/^v[0-9]+\.[0-9]+\.[0-9]+-([0-9]+)$/\1/p' | sort -n | tail -1)
+            if [ -n "$top" ] && [ "$build" -le "$top" ]; then
+              echo "::error::Build $build is not higher than $top, the highest build in another tag"; exit 1
             fi
-          done <<< "$rows"
-          for w in "${required[@]}"; do
-            case "$seen" in *" $w "*) ;; *)
-              echo "::error::No $w run on $GITHUB_SHA from main. It runs only on the head of a push that touches its paths: push the bump as the last commit of its push, wait for CI, then dispatch"
-              bad=1 ;;
-            esac
+          fi
+          # Uploads read the release's notes and the DMG goes on the release, so
+          # a real build by hand needs a published release.
+          if [ "$EVENT" = workflow_dispatch ] && [ "$b" = true ] && [ "$dry" != true ]; then
+            if ! gh release view "$TAG" --json tagName > /dev/null 2> "$RUNNER_TEMP/err"; then
+              grep -q 'release not found' "$RUNNER_TEMP/err" || { cat "$RUNNER_TEMP/err" >&2; exit 1; }
+              echo "::error::$TAG has no published release. Publish one (a pre-release starts the build by itself), or run a dry run"; exit 1
+            fi
+          fi
+          declare -A sel mk
+          for x in apple mac android; do
+            if [ "$only" = all ] || [ "$only" = "$x" ]; then sel[$x]=true; else sel[$x]=false; fi
+            mk[$x]=${sel[$x]}
           done
-          exit $bad
-      - id: m
-        env:
-          APPS: ${{ inputs.apps }}
-        run: |
-          apple='[]'; android='[]'
-          if [ "$APPS" != woodstock ]; then
-            apple=$(jq -c '. + [{"scheme":"WhenBoat","platform":"iOS"},{"scheme":"WhenBoat","platform":"macOS"}]' <<<"$apple")
-            android=$(jq -c '. + ["whenboat"]' <<<"$android")
+          # The stores refuse a build number twice. A product an earlier run
+          # (by hand or not; dry runs upload nothing) already built for this
+          # tag isn't built again, and a run that started a product's build
+          # and didn't finish it gets its failed jobs re-run instead.
+          if [ "$b" = true ] && [ "$dry" != true ]; then
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?branch=$TAG&per_page=100" \
+              --jq ".workflow_runs[] | select(.id < $GITHUB_RUN_ID and (.display_title | endswith(\"(dry run)\") | not)) | .id") \
+              || { echo "::error::Could not list earlier runs for $TAG"; exit 1; }
+            for run in $runs; do
+              jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion != "skipped") | {name, conclusion}]') \
+                || { echo "::error::Could not read the jobs of run $run"; exit 1; }
+              for x in apple mac android; do
+                # Only the products this run would build.
+                [ "${mk[$x]}" = true ] || continue
+                case $x in apple) re='^(apple-store|testflight)' ;; mac) re='^mac-direct' ;; android) re='^android' ;; esac
+                n=$(jq --arg re "$re" '[.[] | select(.name | test($re))] | length' <<< "$jobs")
+                ok=$(jq --arg re "$re" '[.[] | select((.name | test($re)) and .conclusion == "success")] | length' <<< "$jobs")
+                [ "$n" -gt 0 ] || continue
+                if [ "$ok" != "$n" ]; then
+                  echo "::error::Run $run started the $x build of $TAG and didn't finish it. Re-run its failed jobs; this run doesn't build the same number again"
+                  exit 1
+                fi
+                mk[$x]=false; echo "- $x: already built by run $run" >> "$GITHUB_STEP_SUMMARY"
+              done
+            done
           fi
-          if [ "$APPS" != whenboat ]; then
-            apple=$(jq -c '. + [{"scheme":"Woodstock","platform":"iOS"}]' <<<"$apple")
-            android=$(jq -c '. + ["woodstock"]' <<<"$android")
-          fi
-          echo "apple=$apple" >> "$GITHUB_OUTPUT"
-          echo "android=$android" >> "$GITHUB_OUTPUT"
+          for x in apple mac android; do echo "$x=${sel[$x]}"; echo "build_$x=${mk[$x]}"; done >> "$GITHUB_OUTPUT"
+          { echo "do_build=$b"; echo "do_promote=$p"; echo "dry_run=$dry"; } >> "$GITHUB_OUTPUT"
+          echo "- build: $b, promote: $p, products: $only, dry run: $dry" >> "$GITHUB_STEP_SUMMARY"
 
-  apple:
+  # The same CI as a push to main, on exactly the tagged commit.
+  ci-apple:
     needs: prepare
-    if: inputs.platforms != 'android'
+    if: needs.prepare.outputs.do_build == 'true' && (needs.prepare.outputs.build_apple == 'true' || needs.prepare.outputs.build_mac == 'true')
+    uses: ./.github/workflows/apple.yml
+
+  ci-android:
+    needs: prepare
+    if: needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.build_android == 'true'
+    uses: ./.github/workflows/android.yml
+
+  # ── Build: signed binaries to testers ─────────────────────────────────
+
+  apple-store:
+    needs: [prepare, ci-apple]
+    if: needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.build_apple == 'true'
     # Same image and Xcode as apple.yml; keep them in step.
     runs-on: xcode-27
     timeout-minutes: 60
@@ -172,10 +223,14 @@ jobs:
       # profiles, and parallel runs would race each other doing it.
       max-parallel: 1
       matrix:
-        include: ${{ fromJSON(needs.prepare.outputs.apple_matrix) }}
+        include:
+          - { scheme: WhenBoat, platform: iOS }
+          - { scheme: WhenBoat, platform: macOS }
+          - { scheme: Woodstock, platform: iOS }
     env:
       XCODE_APP: /Applications/Xcode_27.2.app
-      BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+      BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
+      DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
       SCHEME: ${{ matrix.scheme }}
       PLATFORM: ${{ matrix.platform }}
     steps:
@@ -202,8 +257,6 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
-          APPLE_DIST_CERT_P12_BASE64: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
-          APPLE_DIST_CERT_PASSWORD: ${{ secrets.APPLE_DIST_CERT_PASSWORD }}
         run: |
           missing=0
           for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
@@ -211,38 +264,30 @@ jobs:
           done
           exit $missing
 
-      # Signing as the hand-run apple-upload.sh does it: the
-      # project's automatic signing at archive, with -allowProvisioningUpdates
-      # and the API key, then App Store signing at export by cloud signing,
-      # which is why the key needs the Admin role. Forcing an identity here
-      # conflicts with automatic signing, so none is passed. An Apple
-      # Distribution .p12 is optional: when its secrets are set it goes in
-      # the temporary keychain. Untested on a hosted runner
-      # (docs/release/ci-release.md, "What is not verified").
+      # Signing as the hand-run apple-upload.sh does it: the project's
+      # automatic signing at archive, with -allowProvisioningUpdates and the
+      # API key, then App Store signing at export by cloud signing, which is
+      # why the key needs the Admin role. An Apple Distribution .p12 is
+      # optional: when its secrets are set it goes in a temporary keychain.
       - name: Install signing identity and API key
         env:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
           APPLE_DIST_CERT_P12_BASE64: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
           APPLE_DIST_CERT_PASSWORD: ${{ secrets.APPLE_DIST_CERT_PASSWORD }}
         run: |
-          # Before anything secret touches the disk.
           umask 077
-          # The optional .p12 gets a temporary keychain of its own; with none, the
-          # keychain isn't made (set-key-partition-list fails on a keychain with no keys).
           if [ -n "$APPLE_DIST_CERT_P12_BASE64" ]; then
-            keychain="$KEYCHAIN_PATH"
             kc_pass="$(uuidgen)"
-            security create-keychain -p "$kc_pass" "$keychain"
-            security set-keychain-settings -lut 3600 "$keychain"
-            security unlock-keychain -p "$kc_pass" "$keychain"
+            security create-keychain -p "$kc_pass" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 3600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "$kc_pass" "$KEYCHAIN_PATH"
             echo "$APPLE_DIST_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
-            security import "$RUNNER_TEMP/dist.p12" -k "$keychain" -P "$APPLE_DIST_CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+            security import "$RUNNER_TEMP/dist.p12" -k "$KEYCHAIN_PATH" -P "$APPLE_DIST_CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
             rm -f "$RUNNER_TEMP/dist.p12"
-            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_pass" "$keychain" >/dev/null
-            security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
-            security find-identity -v -p codesigning "$keychain"
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_pass" "$KEYCHAIN_PATH" >/dev/null
+            # shellcheck disable=SC2046 # one keychain path per word
+            security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
           fi
-
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
 
       - name: Archive ${{ matrix.scheme }} (${{ matrix.platform }}), build ${{ env.BUILD_NUMBER }}
@@ -264,16 +309,18 @@ jobs:
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             -quiet
 
-      - name: Export and upload to App Store Connect
+      # A dry run exports to a folder (signed for the App Store, not sent).
+      - name: Export${{ needs.prepare.outputs.dry_run != 'true' && ' and upload to App Store Connect' || ' (dry run)' }}
         working-directory: apple
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           team="$(sed -n 's/^WB_TEAM_ID *= *//p' Config/Base.xcconfig)"
+          dest="upload"; [ "$DRY_RUN" = true ] && dest="export"
           plist="$RUNNER_TEMP/ExportOptions.plist"
           /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" \
-            -c "Add :destination string upload" \
+            -c "Add :destination string $dest" \
             -c "Add :signingStyle string automatic" \
             -c "Add :teamID string $team" \
             -c "Add :manageAppVersionAndBuildNumber bool false" \
@@ -287,7 +334,7 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          echo "- $SCHEME ($PLATFORM) build $BUILD_NUMBER uploaded to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+          echo "- $SCHEME ($PLATFORM) build $BUILD_NUMBER: $dest" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove signing material
         if: always()
@@ -296,29 +343,232 @@ jobs:
           [ -z "${ASC_KEY_PATH:-}" ] || rm -f "$ASC_KEY_PATH"
           rm -f "$RUNNER_TEMP/dist.p12"
 
-  android:
-    needs: prepare
-    if: inputs.platforms != 'apple'
+  # Each uploaded build goes to the Public beta group, with the release notes
+  # as "What to Test", and to Beta App Review. The Team group gets it by itself.
+  testflight:
+    needs: [prepare, apple-store]
+    if: needs.prepare.outputs.dry_run != 'true' && needs.apple-store.result == 'success'
     runs-on: ubuntu-latest
+    # Up to 60 minutes of processing for each of the three builds, one after another.
+    timeout-minutes: 240
+    environment: release
+    env:
+      BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      GROUP: ${{ vars.TESTFLIGHT_GROUP || 'Public beta' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Public beta and Beta App Review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          umask 077
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
+            [ -n "${!v}" ] || { echo "::error::Secret $v is not set in the release environment (docs/release/ci-release.md)"; exit 1; }
+          done
+          export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8" RELEASE_ENV=/dev/null
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
+          notes=$(gh release view "$TAG" --json body --jq '.body // ""')
+          asc() { node "$SCRIPTS/asc.mjs" "$@"; }
+          fail=0
+          for target in com.whenboat.app:IOS com.whenboat.app:MAC_OS com.whenboat.woodstock:IOS; do
+            bundle=${target%%:*}; platform=${target##*:}
+            build=$(asc wait-build "$bundle" "$BUILD_NUMBER" "$platform" 60)
+            [ -z "$notes" ] || asc what-to-test "$build" "$notes" || echo "::warning::$bundle $platform: What to Test not set"
+            group=$(asc groups "$bundle" | awk -F'\t' -v g="$GROUP" '$2 == g && $3 == "external" { print $1; exit }')
+            if [ -z "$group" ]; then echo "::error::$bundle has no external TestFlight group named $GROUP (variable TESTFLIGHT_GROUP)"; fail=1; continue; fi
+            asc add-to-group "$group" "$build"
+            # Apple reviews one build per version at a time. A build of this
+            # version already waiting is the one refusal that isn't a failure:
+            # it shows on the summary to replace by hand (testflight.md).
+            if out=$(asc submit-beta "$build" 2>&1); then
+              echo "- $bundle $platform build $BUILD_NUMBER: TestFlight $GROUP, Beta App Review" >> "$GITHUB_STEP_SUMMARY"
+            elif grep -qiE 'another build|already (been )?submitted|in review' <<< "$out"; then
+              echo "::warning::$bundle $platform build $BUILD_NUMBER: another build of this version is in Beta App Review"
+              echo "- $bundle $platform build $BUILD_NUMBER: TestFlight $GROUP; Beta App Review waits on an earlier build" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "$out"; echo "::error::$bundle $platform: Beta App Review not submitted"; fail=1
+            fi
+          done
+          exit $fail
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+
+  mac-direct:
+    needs: [prepare, ci-apple]
+    if: needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.build_mac == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 75
+    environment: release
+    permissions:
+      contents: write
+    env:
+      XCODE_APP: /Applications/Xcode_27.2.app
+      BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
+    steps:
+      - name: Signing paths
+        run: |
+          echo "KEYCHAIN_PATH=$RUNNER_TEMP/devid.keychain-db" >> "$GITHUB_ENV"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+          echo "SPARKLE_KEY_FILE=$RUNNER_TEMP/sparkle.key" >> "$GITHUB_ENV"
+          echo "OUT=$RUNNER_TEMP/mac" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          # mac-direct.sh checks the commit is on origin/main.
+          fetch-depth: 0
+
+      - name: Select Xcode
+        run: |
+          [ -d "$XCODE_APP" ] || { echo "::error::$XCODE_APP is not on this runner image"; ls -d /Applications/Xcode*.app; exit 1; }
+          sudo xcode-select -s "$XCODE_APP"
+
+      - name: Check secrets
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          MAC_DEVELOPER_ID_P12_BASE64: ${{ secrets.MAC_DEVELOPER_ID_P12_BASE64 }}
+          MAC_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.MAC_DEVELOPER_ID_P12_PASSWORD }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          missing=0
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 MAC_DEVELOPER_ID_P12_BASE64 MAC_DEVELOPER_ID_P12_PASSWORD SPARKLE_ED_PRIVATE_KEY; do
+            [ -n "${!v}" ] || { echo "::error::Secret $v is not set in the release environment (docs/release/ci-release.md)"; missing=1; }
+          done
+          exit $missing
+
+      # The Developer ID Application identity in a temporary keychain, the
+      # API key (archive, profiles, notarization), the two Developer ID
+      # profiles fetched by name, and Sparkle's EdDSA key as a file.
+      - name: Install signing material
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          MAC_DEVELOPER_ID_P12_BASE64: ${{ secrets.MAC_DEVELOPER_ID_P12_BASE64 }}
+          MAC_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.MAC_DEVELOPER_ID_P12_PASSWORD }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          umask 077
+          kc_pass="$(uuidgen)"
+          security create-keychain -p "$kc_pass" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 5400 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$kc_pass" "$KEYCHAIN_PATH"
+          echo "$MAC_DEVELOPER_ID_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/devid.p12"
+          security import "$RUNNER_TEMP/devid.p12" -k "$KEYCHAIN_PATH" -P "$MAC_DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$RUNNER_TEMP/devid.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_pass" "$KEYCHAIN_PATH" >/dev/null
+          # shellcheck disable=SC2046 # one keychain path per word
+          security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
+          id=$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | awk '/"Developer ID Application:/ { print $2; exit }')
+          [ -n "$id" ] || { echo "::error::MAC_DEVELOPER_ID_P12_BASE64 holds no Developer ID Application identity"; exit 1; }
+          echo "DEVELOPER_ID=$id" >> "$GITHUB_ENV"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
+          printf '%s\n' "$SPARKLE_ED_PRIVATE_KEY" > "$SPARKLE_KEY_FILE"
+          export RELEASE_ENV=/dev/null
+          for name in "WhenBoat Developer ID" "WhenBoat Widgets Developer ID"; do
+            f=$(node "$SCRIPTS/asc.mjs" profile "$name" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles")
+            mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+            cp "$f" "$HOME/Library/MobileDevice/Provisioning Profiles/"
+          done
+
+      - name: Build, notarize and sign the DMG, build ${{ env.BUILD_NUMBER }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export RELEASE_ENV=/dev/null RELEASE_TAG="$TAG" DEVELOPER_DIR="$XCODE_APP/Contents/Developer"
+          "$SCRIPTS/mac-direct.sh" "$GITHUB_WORKSPACE" "$BUILD_NUMBER" "$OUT"
+          dmg=$(ls "$OUT"/WhenBoat-*-"$BUILD_NUMBER".dmg)
+          echo "DMG=$dmg" >> "$GITHUB_ENV"
+          echo "- Mac DMG \`$(basename "$dmg")\`, SHA-256 \`$(shasum -a 256 "$dmg" | awk '{ print $1 }')\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attach the DMG to the release
+        if: env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Re-run after a partial upload: the DMG and its .json must stay a pair.
+        run: |
+          name=$(basename "$DMG")
+          have=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          # An attached pair that matches (an earlier attempt finished) stays;
+          # anything else is replaced by this run's pair, which matches.
+          if grep -qxF "$name" <<< "$have" && grep -qxF "$name.json" <<< "$have"; then
+            gh release download "$TAG" --pattern "$name" --pattern "$name.json" --dir "$RUNNER_TEMP/attached" --clobber
+            a="$RUNNER_TEMP/attached/$name"
+            if [ "$(jq -r .sha256 "$a.json")" = "$(shasum -a 256 "$a" | cut -d' ' -f1)" ] && [ "$(jq -r .length "$a.json")" = "$(wc -c < "$a" | tr -d ' ')" ]; then
+              echo "::notice::$TAG already has a matching $name and $name.json; keeping them"; exit 0
+            fi
+          fi
+          if grep -qxF "$name" <<< "$have" || grep -qxF "$name.json" <<< "$have"; then
+            echo "::warning::Replacing $name and $name.json from an earlier attempt"
+          fi
+          gh release upload "$TAG" "$DMG" "$DMG.json" --clobber
+
+      - name: Keep the DMG (dry run)
+        if: env.DRY_RUN == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-dmg
+          path: |
+            ${{ env.DMG }}
+            ${{ env.DMG }}.json
+          if-no-files-found: error
+
+      - name: Remove signing material
+        if: always()
+        run: |
+          if [ -e "$KEYCHAIN_PATH" ]; then security delete-keychain "$KEYCHAIN_PATH" || rm -f "$KEYCHAIN_PATH"; fi
+          rm -f "$ASC_KEY_PATH" "$SPARKLE_KEY_FILE" "$RUNNER_TEMP/devid.p12"
+          rm -f "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles/"*.provisionprofile
+
+  android:
+    needs: [prepare, ci-android]
+    if: needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.build_android == 'true'
+    runs-on: ubuntu-latest
+    # Play keeps one open edit per account: one Play job at a time, across releases.
+    concurrency:
+      group: release-play
+      cancel-in-progress: false
     timeout-minutes: 45
     environment: release
     strategy:
       fail-fast: false
       matrix:
-        flavor: ${{ fromJSON(needs.prepare.outputs.android_flavors) }}
+        flavor: [whenboat, woodstock]
     env:
-      BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+      BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
       FLAVOR: ${{ matrix.flavor }}
-    defaults:
-      run:
-        working-directory: android
+      # alpha is the testers' track (ship-a-build.md section 6). Play takes
+      # only drafts until an app's first testing release is reviewed: set the
+      # variable PLAY_TESTING_STATUS to draft until then.
+      PLAY_TESTING_TRACK: ${{ vars.PLAY_TESTING_TRACK || 'alpha' }}
+      PLAY_TESTING_STATUS: ${{ vars.PLAY_TESTING_STATUS || 'completed' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v6
@@ -342,17 +592,21 @@ jobs:
           done
           exit $missing
 
-      # Only the keystore touches the disk. app/build.gradle.kts takes the
-      # path and the passwords from the environment, so a password with a
-      # backslash reaches the signer unchanged (no properties-file escaping).
+      # Only the keystore and the service account key touch the disk.
+      # app/build.gradle.kts takes the keystore path and the passwords from
+      # the environment, so a password with a backslash reaches the signer
+      # unchanged (no properties-file escaping).
       - name: Install upload keystore
         env:
           ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           umask 077
           echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play.json"
 
       - name: Build signed ${{ matrix.flavor }} bundle, versionCode ${{ env.BUILD_NUMBER }}
+        working-directory: android
         env:
           ANDROID_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
@@ -363,9 +617,8 @@ jobs:
           ./gradlew ":app:$task" -Pwhenboat.versionCode="$BUILD_NUMBER"
           aab="app/build/outputs/bundle/${FLAVOR}Release/app-${FLAVOR}-release.aab"
           [ -f "$aab" ] || { echo "::error::$aab was not produced"; ls -R app/build/outputs/bundle || true; exit 1; }
-          # Fail before uploading if the bundle is not signed. jarsigner exits
-          # 0 on an unsigned file too, so read what it says (as
-          # android-bundles.sh does).
+          # jarsigner exits 0 on an unsigned file too, so read what it says
+          # (as android-bundles.sh does).
           verified=$(jarsigner -verify "$aab" 2>&1 || true)
           case "$verified" in
             *"jar verified"*) ;;
@@ -374,27 +627,257 @@ jobs:
           # Compare with Play Console > App integrity > Upload key certificate.
           fp=$(keytool -printcert -jarfile "$aab" 2>/dev/null | sed -n 's/^[[:space:]]*SHA256: //p' | head -1)
           echo "- $FLAVOR bundle signed, upload certificate SHA-256 \`$fp\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "AAB=android/$aab" >> "$GITHUB_ENV"
-          echo "MAPPING=android/app/build/outputs/mapping/${FLAVOR}Release/mapping.txt" >> "$GITHUB_ENV"
+          echo "AAB=$PWD/$aab" >> "$GITHUB_ENV"
+          echo "MAPPING=$PWD/app/build/outputs/mapping/${FLAVOR}Release/mapping.txt" >> "$GITHUB_ENV"
 
-      - name: Package name
+      # play-upload.mjs, as the hand-run path uses. A dry run validates the
+      # edit with Play and discards it.
+      - name: Upload to Google Play (${{ env.PLAY_TESTING_TRACK }})
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          key=$([ "$FLAVOR" = woodstock ] && echo woodstock.applicationId || echo whenboat.applicationId)
-          echo "PACKAGE=$(sed -n "s/^$key=//p" gradle.properties)" >> "$GITHUB_ENV"
-
-      - name: Upload to Google Play (${{ inputs.play_track }}, ${{ inputs.play_status }})
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1, pinned: it receives the Play service account
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: ${{ env.PACKAGE }}
-          releaseFiles: ${{ env.AAB }}
-          mappingFile: ${{ env.MAPPING }}
-          track: ${{ inputs.play_track }}
-          status: ${{ inputs.play_status }}
-
-      - name: Summary
-        run: echo "- ${PACKAGE} versionCode ${BUILD_NUMBER} uploaded to Play (${{ inputs.play_track }}, ${{ inputs.play_status }})" >> "$GITHUB_STEP_SUMMARY"
+          export RELEASE_ENV=/dev/null PLAY_SERVICE_ACCOUNT_JSON="$RUNNER_TEMP/play.json"
+          notes=()
+          # Only a dry run may go on without the notes (a tag with no release yet).
+          if ! gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt"; then
+            [ "$DRY_RUN" = true ] || { echo "::error::Could not read the release notes of $TAG"; exit 1; }
+            : > "$RUNNER_TEMP/notes.txt"
+          fi
+          if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then notes=(--notes-file "$RUNNER_TEMP/notes.txt"); fi
+          validate=(); [ "$DRY_RUN" = true ] && validate=(--validate)
+          node "$SCRIPTS/play-upload.mjs" "$FLAVOR" "$AAB" --mapping "$MAPPING" \
+            --version-code "$BUILD_NUMBER" --version-name "$VERSION" \
+            --track "$PLAY_TESTING_TRACK" --status "$PLAY_TESTING_STATUS" ${notes[@]+"${notes[@]}"} ${validate[@]+"${validate[@]}"}
+          echo "- $FLAVOR versionCode $BUILD_NUMBER: Play $PLAY_TESTING_TRACK ($PLAY_TESTING_STATUS)${validate:+, validated only}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove signing material
         if: always()
-        run: rm -f "$RUNNER_TEMP/upload.jks"
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play.json"
+
+  # Marks the release as built, so marking it a release later promotes these
+  # binaries instead of building again. Only when every chosen product built.
+  record:
+    needs: [prepare, apple-store, testflight, mac-direct, android]
+    if: ${{ !cancelled() && needs.prepare.outputs.do_build == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+      DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
+      RESULTS: ${{ toJSON(needs) }}
+    steps:
+      - name: Every chosen build succeeded
+        run: |
+          bad=$(jq -r 'to_entries[] | select(.key != "prepare" and .value.result != "success" and .value.result != "skipped") | "\(.key): \(.value.result)"' <<< "$RESULTS")
+          [ -z "$bad" ] || { echo "::error::Not every build succeeded: $bad"; exit 1; }
+          for k in apple-store mac-direct android; do
+            want=$(jq -r --arg k "$k" '.prepare.outputs[{"apple-store":"build_apple","mac-direct":"build_mac","android":"build_android"}[$k]]' <<< "$RESULTS")
+            got=$(jq -r --arg k "$k" '.[$k].result' <<< "$RESULTS")
+            if [ "$want" = true ] && [ "$got" != success ]; then echo "::error::$k: $got"; exit 1; fi
+          done
+      # Only a build of every product counts: a release promotes all three.
+      - name: Record the build on the release
+        if: env.DRY_RUN != 'true' && needs.prepare.outputs.apple == 'true' && needs.prepare.outputs.mac == 'true' && needs.prepare.outputs.android == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq '{commit: env.GITHUB_SHA, run: env.GITHUB_RUN_ID} + (.prepare.outputs | {tag, version, build, apple, mac, android})' <<< "$RESULTS" > "$RUNNER_TEMP/release-build.json"
+          # A run by hand may come before the release exists, or after a run
+          # that already recorded the build. Any other lookup failure fails.
+          # (gh release view finds drafts too; the releases/tags API doesn't.)
+          if ! rel=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets 2>"$RUNNER_TEMP/err"); then
+            grep -q 'release not found' "$RUNNER_TEMP/err" || { cat "$RUNNER_TEMP/err" >&2; exit 1; }
+            echo "- $TAG has no release yet; the build is not recorded on it" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          if jq -e '[.assets[].name] | index("release-build.json") != null' <<< "$rel" >/dev/null; then
+            echo "- the build is already recorded on $TAG" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          gh release upload "$TAG" "$RUNNER_TEMP/release-build.json" --repo "$GITHUB_REPOSITORY"
+
+  # ── Promote: the same binaries to production ──────────────────────────
+  # The three jobs wait on the `release-production` environment together, so one
+  # approval starts them all.
+
+  app-review:
+    needs: [prepare, record]
+    if: ${{ !cancelled() && needs.prepare.outputs.do_promote == 'true' && needs.prepare.outputs.apple == 'true' && (needs.prepare.outputs.do_build != 'true' || needs.record.result == 'success') }}
+    runs-on: ubuntu-latest
+    environment: release-production
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+      BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      ASC_DRY_RUN: ${{ needs.prepare.outputs.dry_run == 'true' && '1' || '0' }}
+      DRY_BUILD: ${{ needs.prepare.outputs.dry_run == 'true' && needs.prepare.outputs.do_build == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      # Each App Store version goes to App Review with this build; releasing
+      # it after approval stays a button in App Store Connect (manual release).
+      - name: Submit for App Review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          umask 077
+          export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8" RELEASE_ENV=/dev/null
+          # A dry build looks nothing up, so it needs no key.
+          if [ "$DRY_BUILD" != true ]; then
+            for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
+              [ -n "${!v}" ] || { echo "::error::Secret $v is not set in the release-production environment (docs/release/ci-release.md)"; exit 1; }
+            done
+            echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
+          fi
+          # Only a dry run may go on without the notes (a tag with no release yet).
+          if ! gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt"; then
+            [ "$ASC_DRY_RUN" = 1 ] || { echo "::error::Could not read the release notes of $TAG"; exit 1; }
+            : > "$RUNNER_TEMP/notes.txt"
+          fi
+          notes=(); if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then notes=("$RUNNER_TEMP/notes.txt"); fi
+          fail=0
+          for target in com.whenboat.app:IOS com.whenboat.app:MAC_OS com.whenboat.woodstock:IOS; do
+            bundle=${target%%:*}; platform=${target##*:}
+            # A dry build uploaded nothing, so there is no store build to look up.
+            if [ "$DRY_BUILD" = true ]; then echo "- $bundle $platform $VERSION ($BUILD_NUMBER): would go to App Review (dry run)" >> "$GITHUB_STEP_SUMMARY"; continue; fi
+            if node "$SCRIPTS/asc.mjs" submit-review "$bundle" "$platform" "$VERSION" "$BUILD_NUMBER" ${notes[@]+"${notes[@]}"}; then
+              echo "- $bundle $platform $VERSION ($BUILD_NUMBER): App Review" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::$bundle $platform: not submitted"; fail=1
+            fi
+          done
+          exit $fail
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+
+  play-production:
+    needs: [prepare, record]
+    if: ${{ !cancelled() && needs.prepare.outputs.do_promote == 'true' && needs.prepare.outputs.android == 'true' && (needs.prepare.outputs.do_build != 'true' || needs.record.result == 'success') }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-play
+      cancel-in-progress: false
+    environment: release-production
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
+      DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
+      PLAY_TESTING_TRACK: ${{ vars.PLAY_TESTING_TRACK || 'alpha' }}
+      # Empty: everyone. A fraction such as 0.2: a staged rollout.
+      PLAY_ROLLOUT: ${{ vars.PLAY_ROLLOUT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Promote to production
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAY_SERVICE_ACCOUNT_JSON_TEXT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          umask 077
+          if [ "$DRY_RUN" != true ] && [ -z "$PLAY_SERVICE_ACCOUNT_JSON_TEXT" ]; then
+            echo "::error::Secret PLAY_SERVICE_ACCOUNT_JSON is not set in the release-production environment (docs/release/ci-release.md)"; exit 1
+          fi
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON_TEXT" > "$RUNNER_TEMP/play.json"
+          export RELEASE_ENV=/dev/null PLAY_SERVICE_ACCOUNT_JSON="$RUNNER_TEMP/play.json"
+          opts=(--version-name "$VERSION"); [ -z "$PLAY_ROLLOUT" ] || opts+=(--rollout "$PLAY_ROLLOUT"); [ "$DRY_RUN" = true ] && opts+=(--dry)
+          # The notes, for a build a newer upload replaced on the testing track.
+          if ! gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt"; then
+            [ "$DRY_RUN" = true ] || { echo "::error::Could not read the release notes of $TAG"; exit 1; }
+            : > "$RUNNER_TEMP/notes.txt"
+          fi
+          if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then opts+=(--notes-file "$RUNNER_TEMP/notes.txt"); fi
+          for flavor in whenboat woodstock; do
+            node "$SCRIPTS/play-upload.mjs" "$flavor" --promote "$PLAY_TESTING_TRACK" --version-code "$BUILD_NUMBER" --track production ${opts[@]+"${opts[@]}"}
+            echo "- $flavor versionCode $BUILD_NUMBER: Play production${PLAY_ROLLOUT:+ at $PLAY_ROLLOUT}" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/play.json"
+
+  mac-publish:
+    needs: [prepare, record]
+    # One appcast and one WhenBoat.dmg for every release: publish one at a time.
+    concurrency:
+      group: release-mac-publish
+      cancel-in-progress: false
+    if: ${{ !cancelled() && needs.prepare.outputs.do_promote == 'true' && needs.prepare.outputs.mac == 'true' && (needs.prepare.outputs.do_build != 'true' || needs.record.result == 'success') }}
+    runs-on: ubuntu-latest
+    environment: release-production
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+      BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
+      DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
+      DO_BUILD: ${{ needs.prepare.outputs.do_build == 'true' && needs.prepare.outputs.build_mac == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The DMG from this run (dry run)
+        if: env.DRY_RUN == 'true' && env.DO_BUILD == 'true'
+        uses: actions/download-artifact@v7
+        with:
+          name: mac-dmg
+          path: ${{ runner.temp }}/mac
+      - name: The DMG from the release
+        if: env.DRY_RUN != 'true' || env.DO_BUILD != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --pattern "WhenBoat-*-$BUILD_NUMBER.dmg*" --dir "$RUNNER_TEMP/mac"
+      # The appcast and the DMG on downloads.whenboat.com: every installed
+      # copy of the DMG build sees the update within a day.
+      - name: Publish to the appcast
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          dmg=$(ls "$RUNNER_TEMP"/mac/WhenBoat-*-"$BUILD_NUMBER".dmg)
+          if ! gh release view "$TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes.txt"; then
+            [ "$DRY_RUN" = true ] || { echo "::error::Could not read the release notes of $TAG"; exit 1; }
+            : > "$RUNNER_TEMP/notes.txt"
+          fi
+          if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.txt"; then export MAC_NOTES="$RUNNER_TEMP/notes.txt"; fi
+          dry=(); [ "$DRY_RUN" = true ] && dry=(--dry)
+          if [ "$DRY_RUN" != true ] && { [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; }; then
+            echo "::error::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID must be set in the release-production environment"; exit 1
+          fi
+          "$SCRIPTS/mac-publish.sh" ${dry[@]+"${dry[@]}"} "$dmg" "$RUNNER_TEMP/mac"
+          echo "- Mac $(basename "$dmg"): appcast${dry:+ (dry run, not uploaded)}" >> "$GITHUB_STEP_SUMMARY"
+
+  # Marks the release as promoted, so a second run for the same release
+  # (published and released both fire) does nothing.
+  promoted:
+    needs: [prepare, app-review, play-production, mac-publish]
+    if: ${{ !cancelled() && needs.prepare.outputs.do_promote == 'true' && needs.prepare.outputs.dry_run != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+      RESULTS: ${{ toJSON(needs) }}
+    steps:
+      - name: Every chosen promotion succeeded
+        run: |
+          for k in app-review:apple play-production:android mac-publish:mac; do
+            job=${k%%:*}; product=${k##*:}
+            want=$(jq -r --arg p "$product" '.prepare.outputs[$p]' <<< "$RESULTS")
+            got=$(jq -r --arg j "$job" '.[$j].result' <<< "$RESULTS")
+            if [ "$want" = true ] && [ "$got" != success ]; then echo "::error::$job: $got"; exit 1; fi
+          done
+      - name: Record the promotion on the release
+        if: needs.prepare.outputs.apple == 'true' && needs.prepare.outputs.mac == 'true' && needs.prepare.outputs.android == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq '{commit: env.GITHUB_SHA, run: env.GITHUB_RUN_ID} + (.prepare.outputs | {tag, version, build, apple, mac, android})' <<< "$RESULTS" > "$RUNNER_TEMP/release-promoted.json"
+          # A run by hand after the promotion was recorded leaves the record as it is.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | index("release-promoted.json") != null' | grep -qx true; then
+            echo "- the promotion is already recorded on $TAG" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          gh release upload "$TAG" "$RUNNER_TEMP/release-promoted.json" --repo "$GITHUB_REPOSITORY"

@@ -204,9 +204,10 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
   `.private/release.env`, never in git.
 - [ ] **Developer ID certificate**, only if the Mac app is ever
   distributed outside the store.
-- [ ] **CI release signing** (optional): for uploads from CI, the API key
-  (and optionally an Apple Distribution `.p12`) go in the `release` environment's
-  secrets ([ci-release.md](ci-release.md)).
+- [ ] **CI release signing**: for releases from GitHub, the API key goes
+  in the `release` and `release-production` environments' secrets; the
+  Developer ID `.p12`, the Sparkle key and the optional Apple Distribution
+  `.p12` go in `release` only ([ci-release.md](ci-release.md#the-secrets)).
 
 ## Android: signing and Play
 
@@ -412,7 +413,7 @@ fixtures, timetable snapshot, API and shared code. What ran where:
   `versionCode` in `android/app/build.gradle.kts`).
   [state.md](../state.md#at-a-glance) has the current values
   ([ship-a-build.md](ship-a-build.md#2-bump-the-build-numbers),
-  [ci-release.md](ci-release.md#build-numbers)).
+  [ci-release.md](ci-release.md#tags-and-numbers)).
   Decide whether it keeps them or gets its own.
 - [ ] **Android signing.** Both flavors read the same
   `android/keystore.properties`. Decide whether Woodstock uses the same
@@ -524,8 +525,11 @@ Not owner inputs, but they block a release:
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` | Your own shell only, for the beta scripts (`web/site/scripts/beta-*.mjs`): an API token with **Email Sending Write**. Never in git or CI ([../marketing/beta-signup.md](../marketing/beta-signup.md)). The Worker's welcome needs no key (the `send_email` binding). |
 | App Store Connect API key (key id, issuer id, `.p8`) | The owner's Mac: `.private/release.env` and `~/.appstoreconnect/private_keys/` ([ship-a-build.md](ship-a-build.md)). CI uploads use their own copies in the `release` environment (below). |
 | Android upload keystore + passwords | The owner's Mac: the gitignored `android/keystore.properties` and the Keychain. CI uploads use their own copies in the `release` environment (below). |
-| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`, `APPLE_DIST_CERT_P12_BASE64`, `APPLE_DIST_CERT_PASSWORD` | GitHub environment `release`, for the store release workflow (not set; [ci-release.md](ci-release.md#the-secrets)) |
-| `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON` | GitHub environment `release`, for the store release workflow (not set; [ci-release.md](ci-release.md#the-secrets)) |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` | GitHub environments `release` and `release-production`, for the release workflow (not set; [ci-release.md](ci-release.md#the-secrets)) |
+| `APPLE_DIST_CERT_P12_BASE64`, `APPLE_DIST_CERT_PASSWORD` | GitHub environment `release`, optional, for the release workflow (not set; [ci-release.md](ci-release.md#the-secrets)) |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON` | GitHub environment `release` (`PLAY_SERVICE_ACCOUNT_JSON` also in `release-production`), for the release workflow (not set; [ci-release.md](ci-release.md#the-secrets)) |
+| `MAC_DEVELOPER_ID_P12_BASE64`, `MAC_DEVELOPER_ID_P12_PASSWORD`, `SPARKLE_ED_PRIVATE_KEY` | GitHub environment `release`, for the Mac direct build in the release workflow (not set; [ci-release.md](ci-release.md#the-secrets)) |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (R2 write on `whenboat-downloads`) | GitHub environment `release-production` (separate from `web-deploy.yml`'s token in `production`), for publishing the DMG and appcast (not set; [ci-release.md](ci-release.md#the-secrets)) |
 
 ## Automatic deploys
 

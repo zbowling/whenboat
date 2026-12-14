@@ -21,6 +21,13 @@
 # keychain). ALLOW_UNPUSHED=1 builds a branch commit without waiting for CI,
 # for a trial; such a build can't be published. out-dir must be outside the
 # repo.
+# RELEASE_TAG=v<version>-<build> is the release workflow's mode
+# (.github/workflows/release.yml, docs/release/ci-release.md): the build number
+# comes from the tag and is set on the archive, so project.yml's number isn't
+# checked; the workflow has already run CI on the commit, so it isn't waited
+# for; and it never publishes (the workflow's promote job runs mac-publish.sh).
+# Either way out-dir ends up with the DMG and <dmg>.json, its Sparkle signature
+# and length, which mac-publish.sh reads.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
@@ -35,11 +42,16 @@ OUT=$(out_dir "${3:-$(mktemp -d "${TMPDIR:-/tmp}/whenboat-mac-direct-XXXXXX")}")
 # The env file first, so nothing in it can get around the checks below.
 load_release_env "$WT"
 [ "$PUBLISH" = 1 ] && [ "${ALLOW_UNPUSHED:-0}" = 1 ] && die "a trial build (ALLOW_UNPUSHED=1) is never published"
+TAG_MODE=0
+if [ -n "${RELEASE_TAG:-}" ]; then
+  TAG_MODE=1
+  [ "$PUBLISH" = 0 ] || die "RELEASE_TAG builds are published by the release workflow's promote job, not --publish"
+  [[ $RELEASE_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+-([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" = "$BUILD" ] \
+    || die "RELEASE_TAG $RELEASE_TAG is not v<version>-$BUILD"
+fi
 
 FEED_BASE=https://downloads.whenboat.com/mac
 DMGBUILD_VERSION=2.0.0
-BUCKET=${DOWNLOADS_BUCKET:-whenboat-downloads}
-read -r -a WRANGLER <<< "${WRANGLER:-npx --yes wrangler@4}"
 
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 : "${ASC_KEY_ID:?set ASC_KEY_ID (release.env.example)}" "${ASC_ISSUER_ID:?set ASC_ISSUER_ID (release.env.example)}"
@@ -53,11 +65,13 @@ require_clean_pushed "$WT"
 SHA=$(git -C "$WT" rev-parse HEAD)
 say "commit $SHA, build $BUILD, output $OUT"
 
-grep -Eq "^[[:space:]]+CURRENT_PROJECT_VERSION: \"?$BUILD\"?[[:space:]]*$" "$WT/apple/project.yml" \
-  || die "apple/project.yml CURRENT_PROJECT_VERSION is not $BUILD"
-PBX="$WT/apple/WhenBoat.xcodeproj/project.pbxproj"
-if [ "$(grep -Eo 'CURRENT_PROJECT_VERSION = [0-9]+;' "$PBX" | sort -u)" != "CURRENT_PROJECT_VERSION = $BUILD;" ]; then
-  die "WhenBoat.xcodeproj is out of date: run (cd apple && mise exec -- xcodegen -q) and commit the project"
+if [ "$TAG_MODE" = 0 ]; then
+  grep -Eq "^[[:space:]]+CURRENT_PROJECT_VERSION: \"?$BUILD\"?[[:space:]]*$" "$WT/apple/project.yml" \
+    || die "apple/project.yml CURRENT_PROJECT_VERSION is not $BUILD"
+  PBX="$WT/apple/WhenBoat.xcodeproj/project.pbxproj"
+  if [ "$(grep -Eo 'CURRENT_PROJECT_VERSION = [0-9]+;' "$PBX" | sort -u)" != "CURRENT_PROJECT_VERSION = $BUILD;" ]; then
+    die "WhenBoat.xcodeproj is out of date: run (cd apple && mise exec -- xcodegen -q) and commit the project"
+  fi
 fi
 
 APP="$OUT/export/WhenBoat.app"
@@ -84,6 +98,8 @@ notarize() {
 # Every run checks CI, a publish of an earlier build included.
 if [ "${ALLOW_UNPUSHED:-0}" = 1 ]; then
   echo "note: trial build: CI is not checked" >&2
+elif [ "$TAG_MODE" = 1 ]; then
+  echo "note: RELEASE_TAG: the release workflow ran CI on this commit" >&2
 else
   say "CI on $SHA"
   wait_ci_green "$WT" "$SHA" apple
@@ -95,11 +111,11 @@ if [ "${SKIP_BUILD:-0}" = 1 ]; then
   [ "$(cat "$OUT/built-from" 2>/dev/null)" = "$SHA release" ] \
     || die "$OUT holds no release build of $SHA (built-from: $(cat "$OUT/built-from" 2>/dev/null || echo none))"
 else
-  rm -rf "$OUT/export" "$OUT/dmg" "$OUT"/*.dmg "$OUT/appcast.xml" "$OUT/built-from"
+  rm -rf "$OUT/export" "$OUT/dmg" "$OUT"/*.dmg "$OUT"/*.dmg.json "$OUT/appcast.xml" "$OUT/built-from"
   say "archiving WhenBoatDirect"
   (cd "$WT/apple" && xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatDirect -destination generic/platform=macOS \
     -configuration Release -derivedDataPath "$OUT/DerivedData" -archivePath "$OUT/WhenBoatDirect.xcarchive" \
-    "${AUTH[@]}" archive) > "$OUT/archive.log" 2>&1 \
+    "${AUTH[@]}" CURRENT_PROJECT_VERSION="$BUILD" archive) > "$OUT/archive.log" 2>&1 \
     || { tail -20 "$OUT/archive.log"; die "archive failed (log: $OUT/archive.log)"; }
 
   say "exporting with Developer ID"
@@ -116,6 +132,7 @@ PLIST="$APP/Contents/Info.plist"
 v=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")
 [ "$v" = "$BUILD" ] || die "exported app has build $v, expected $BUILD"
 SHORT=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")
+[ "$TAG_MODE" = 0 ] || [ "$RELEASE_TAG" = "v$SHORT-$BUILD" ] || die "the app is $SHORT ($BUILD), the tag is $RELEASE_TAG"
 MINSYS=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")
 FEED=$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$PLIST")
 [ "$FEED" = "$FEED_BASE/appcast.xml" ] || die "SUFeedURL is $FEED, expected $FEED_BASE/appcast.xml"
@@ -174,36 +191,32 @@ fi
 SIG=$(sed -nE 's/.*sparkle:edSignature="([^"]+)".*/\1/p' <<< "$ATTRS")
 LEN=$(sed -nE 's/.*length="([0-9]+)".*/\1/p' <<< "$ATTRS")
 [ -n "$SIG" ] && [ "$LEN" = "$(stat -f %z "$DMG")" ] || die "sign_update gave no signature for $NAME"
+SUM=$(shasum -a 256 "$DMG" | awk '{ print $1 }')
+# What mac-publish.sh needs to put this DMG in the appcast, next to the DMG.
+# Nothing in it is secret: the signature and length go in the public feed.
+python3 -c 'import json, sys; json.dump(dict(zip(["name", "short", "build", "minSystem", "edSignature", "length", "sha256", "commit"], sys.argv[1:])), sys.stdout, indent=1)' \
+  "$NAME" "$SHORT" "$BUILD" "$MINSYS" "$SIG" "$LEN" "$SUM" "$SHA" > "$DMG.json"
 
-say "appcast"
-CURRENT="$OUT/appcast-live.xml"
-code=$(curl -sS -o "$CURRENT" -w '%{http_code}' "$FEED_BASE/appcast.xml?build=$BUILD") || die "could not read the live appcast"
-case $code in
-  200) FROM=(--appcast "$CURRENT") ;;
-  404) FROM=(); echo "note: no live appcast yet; starting a new one" >&2 ;;
-  *) die "the live appcast answered HTTP $code" ;;
-esac
-NOTES=()
-if [ -n "${MAC_NOTES:-}" ]; then NOTES=(--notes "$MAC_NOTES"); fi
-python3 "$HERE/appcast.py" ${FROM[@]+"${FROM[@]}"} --out "$OUT/appcast.xml" --url "$FEED_BASE/$NAME" \
-  --version "$BUILD" --short "$SHORT" --min-system "$MINSYS" --signature "$SIG" --length "$LEN" ${NOTES[@]+"${NOTES[@]}"}
-
+# The appcast check (never older than the live feed) runs before anything
+# public changes, publishing or not.
+MAC_NOTES="${MAC_NOTES:-}" "$HERE/mac-publish.sh" --dry "$DMG" "$OUT"
 if [ "$PUBLISH" != 1 ]; then
-  say "ready in $OUT: $NAME and appcast.xml. Not published: rerun with --publish and SKIP_BUILD=1 after the owner's OK"
+  say "ready in $OUT: $NAME, $NAME.json and appcast.xml. Not published: rerun with --publish and SKIP_BUILD=1 after the owner's OK"
   exit 0
 fi
 
-# The DMG under its own name first, then the stable download link, then the
-# feed, so the feed never names a file that isn't there yet.
-put() {
-  "${WRANGLER[@]}" r2 object put "$BUCKET/mac/$1" --remote --file "$2" --content-type "$3" --cache-control "$4" >/dev/null \
-    || die "upload of mac/$1 failed"
-}
 # The GitHub Release v<version>-<build> on the commit, with the DMG attached
 # (a release that already has that tag gets the DMG added, never replaced).
 # It comes first: if it fails, nothing is in the bucket or the feed yet.
 TAG="v$SHORT-$BUILD"
-SUM=$(shasum -a 256 "$DMG" | awk '{ print $1 }')
+# Once the release workflow ships this build number, publishing a release is
+# its job: a release made here would start it (docs/release/ci-release.md).
+if ! FROM=$(cd "$WT" && gh variable get CI_RELEASE_FROM_BUILD 2>&1); then
+  case $FROM in *"not found"*) FROM="" ;; *) die "could not read CI_RELEASE_FROM_BUILD: $FROM" ;; esac
+fi
+if [ -n "$FROM" ] && [ "$BUILD" -ge "$FROM" ]; then
+  die "build $BUILD is at or above CI_RELEASE_FROM_BUILD ($FROM): publish a GitHub Release and let the release workflow ship it"
+fi
 say "GitHub Release $TAG"
 if (cd "$WT" && gh release view "$TAG" >/dev/null 2>&1); then
   (cd "$WT" && gh release upload "$TAG" "$DMG") || die "attaching $NAME to the release $TAG failed"
@@ -218,12 +231,5 @@ else
     || die "creating the GitHub Release $TAG failed"
 fi
 
-say "publishing build $BUILD to $BUCKET"
-put "$NAME" "$DMG" application/x-apple-diskimage "public, max-age=31536000, immutable"
-put WhenBoat.dmg "$DMG" application/x-apple-diskimage "public, max-age=300"
-put appcast.xml "$OUT/appcast.xml" application/xml "public, max-age=300"
-
-for u in "$FEED_BASE/$NAME" "$FEED_BASE/appcast.xml"; do
-  [ "$(curl -sS -o /dev/null -w '%{http_code}' -I "$u")" = 200 ] || die "$u is not served yet"
-done
-say "published: $FEED_BASE/$NAME, $FEED_BASE/WhenBoat.dmg, the appcast and the GitHub Release $TAG"
+MAC_NOTES="${MAC_NOTES:-}" DOWNLOADS_BUCKET="${DOWNLOADS_BUCKET:-}" WRANGLER="${WRANGLER:-}" \
+  "$HERE/mac-publish.sh" "$DMG" "$OUT"

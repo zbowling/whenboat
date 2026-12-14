@@ -5,6 +5,14 @@ description: Ship a WhenBoat build to TestFlight, the App Store and Google Play 
 
 # Ship a WhenBoat build
 
+A GitHub Release is the normal way to ship: publishing a pre-release
+tagged `v<version>-<build>` sends every app to testers, and marking it a
+release promotes the same binaries to production after the owner approves
+the run ([docs/release/ci-release.md](../../../docs/release/ci-release.md)).
+Cutting a release is an outward step like any upload: only with the
+owner's OK. The scripts below are what the workflow runs, and the fallback
+when it can't.
+
 The runbook, with the why and the console steps, is
 [docs/release/ship-a-build.md](../../../docs/release/ship-a-build.md).
 This skill is the runnable part. Read the runbook's ground rules before
