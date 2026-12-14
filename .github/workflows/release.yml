@@ -154,6 +154,14 @@ jobs:
               echo "::error::Build $build is not higher than $top, the highest build in another tag"; exit 1
             fi
           fi
+          # Uploads read the release's notes and the DMG goes on the release, so
+          # a real build by hand needs a published release.
+          if [ "$EVENT" = workflow_dispatch ] && [ "$b" = true ] && [ "$dry" != true ]; then
+            if ! gh release view "$TAG" --json tagName > /dev/null 2> "$RUNNER_TEMP/err"; then
+              grep -q 'release not found' "$RUNNER_TEMP/err" || { cat "$RUNNER_TEMP/err" >&2; exit 1; }
+              echo "::error::$TAG has no published release. Publish one (a pre-release starts the build by itself), or run a dry run"; exit 1
+            fi
+          fi
           declare -A sel mk
           for x in apple mac android; do
             if [ "$only" = all ] || [ "$only" = "$x" ]; then sel[$x]=true; else sel[$x]=false; fi
@@ -341,7 +349,8 @@ jobs:
     needs: [prepare, apple-store]
     if: needs.prepare.outputs.dry_run != 'true' && needs.apple-store.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 190
+    # Up to 60 minutes of processing for each of the three builds, one after another.
+    timeout-minutes: 240
     environment: release
     env:
       BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
