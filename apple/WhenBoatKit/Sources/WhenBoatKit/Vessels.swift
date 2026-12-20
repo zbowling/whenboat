@@ -12,6 +12,9 @@ public struct LiveTerminal: Codable, Sendable, Equatable {
 }
 
 public struct VesselTrip: Codable, Sendable, Equatable {
+    public var routeId: String?
+    /// The route by the terminals it serves (`Richmond – San Francisco`).
+    public var routeName: String?
     public var from: String?
     public var to: String?
     public var scheduledDeparture: String?
@@ -30,7 +33,52 @@ public struct Vessel: Codable, Sendable, Equatable, Identifiable {
     public var state: String
     public var at: String?
     public var trip: VesselTrip?
+    /// For a docked boat with no trip: its terminal's next sailing (not a claim that this boat runs it).
+    public var nextSailing: NextSailing?
     public var observedAt: String
+
+    /// The route the boat is on, or waiting for at its terminal: id and name.
+    public var route: (id: String, name: String)? {
+        if let t = trip, let id = t.routeId { return (id, t.routeName ?? id) }
+        if let n = nextSailing { return (n.routeId, n.routeName) }
+        return nil
+    }
+}
+
+public struct NextSailing: Codable, Sendable, Equatable {
+    public var routeId: String
+    public var routeName: String
+    public var to: String?
+    public var scheduledDeparture: String
+}
+
+/// A route's boats, under its name.
+public struct RouteGroup: Sendable, Equatable, Identifiable {
+    public var id: String
+    public var name: String
+    public var boats: [Vessel]
+}
+
+public enum LiveBoatsList {
+    /// Boats by route (routes by name), then the boats on no route: the way riders look for a boat.
+    public static func byRoute(_ vessels: [Vessel]) -> (routes: [RouteGroup], idle: [Vessel]) {
+        var groups: [String: RouteGroup] = [:]
+        var order: [String] = []
+        var idle: [Vessel] = []
+        for v in vessels {
+            guard let r = v.route else {
+                idle.append(v)
+                continue
+            }
+            if groups[r.id] == nil {
+                groups[r.id] = RouteGroup(id: r.id, name: r.name, boats: [])
+                order.append(r.id)
+            }
+            groups[r.id]?.boats.append(v)
+        }
+        let routes = order.compactMap { groups[$0] }.sorted { $0.name < $1.name }
+        return (routes, idle)
+    }
 }
 
 public struct VesselsDoc: Codable, Sendable, Equatable {
@@ -86,6 +134,8 @@ public enum VesselLine: Equatable, Sendable {
     case toDue(to: String, time: String)
     case to(String)
     case idleAt(String)
+    /// Docked with no trip; its terminal's next sailing leaves at `time` for `to`.
+    case waiting(at: String, time: String, to: String)
     case idle
 
     /// `name` turns a terminal id into its short name; `time` an ISO instant into a clock time.
@@ -93,7 +143,12 @@ public enum VesselLine: Equatable, Sendable {
         let t = v.trip
         let to = name(t?.to)
         let at = name(v.at)
-        guard let t, let to else { return at.map { .idleAt($0) } ?? .idle }
+        guard let t, let to else {
+            if let at, let n = v.nextSailing, let leaves = time(n.scheduledDeparture), let bound = name(n.to) {
+                return .waiting(at: at, time: leaves, to: bound)
+            }
+            return at.map { .idleAt($0) } ?? .idle
+        }
         if v.state == "docked", let at, at == to { return .arrived(at: at) }
         if v.state == "docked", let at {
             if at == name(t.from), let leaves = time(t.scheduledDeparture) { return .dockedLeaves(at: at, time: leaves, to: to) }
