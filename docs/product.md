@@ -389,4 +389,6 @@ One line each; the full context is in the linked pages.
   boat is", with free apps. Positioning is now ferry-first commuters;
   revision 2 of [marketing/pitch.md](marketing/pitch.md) is built around it.
 - **2026-12-20, watch countdown.** A tap on the boat complication turns
-  it into a countdown that sounds the horn when it's time to go ([surfaces.md](surfaces.md#watch-countdown)).
+  it into a countdown that alerts when it's time to go: the horn with the
+  watch app on screen, the system sound otherwise, nothing when
+  notifications are off ([surfaces.md](surfaces.md#watch-countdown)).

@@ -55,14 +55,18 @@ enum WatchCountdownAlert {
         return await task.value
     }
 
-    private static func alertId(_ c: WatchCountdown) -> String {
+    /// The notification's `userInfo` key for `alertId`, which the app checks before the horn.
+    nonisolated static let countdownKey = "watchCountdown"
+
+    nonisolated static func alertId(_ c: WatchCountdown) -> String {
         "\(c.startedAt.timeIntervalSince1970)@\(c.reminder.fireAt.timeIntervalSince1970)"
     }
 
     private static func place(_ countdown: WatchCountdown?, now: Date, placed: Date, due: Bool) async -> Bool {
         let center = UNUserNotificationCenter.current()
         // Withdrawn only when nothing replaces it: a new request under the same id replaces it once the OS accepts it.
-        guard let c = countdown, now < c.departure, due || c.reminder.fireAt > now else {
+        // The boat still ahead by the time of placing too, however long the request waited.
+        guard let c = countdown, max(now, placed) < c.departure, due || c.reminder.fireAt > now else {
             center.removePendingNotificationRequests(withIdentifiers: [requestId])
             placedAlert = nil
             return true
@@ -79,6 +83,7 @@ enum WatchCountdownAlert {
         content.sound = .default
         content.interruptionLevel = .timeSensitive
         content.threadIdentifier = "leave-alerts"
+        content.userInfo = [countdownKey: alertId(c)]
         // At leave-by itself (an absolute instant, whole seconds); in a second when it is due, or when leave-by
         // passed (or is under a second away) while the request waited behind an earlier one.
         let trigger: UNNotificationTrigger
