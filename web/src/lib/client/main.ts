@@ -832,14 +832,15 @@ export function boot() {
   /** A notification tap: bring the page forward on the alert's route and day, without persisting it. */
   function showAlertSailing(a: ArmedAlert) {
     window.focus();
-    // The sailing shows on the board, never behind Live boats.
-    selectTab("next");
+    // The sailing shows on the board, never behind Live boats; this is not a show that may take a fix.
+    selectTab("next", { quiet: true });
     // A notification for a sailing is an explicit open of its pair: a pick, even of the trip already shown.
     pickRoute({ from: a.from.id, to: a.to.id }, false);
     selectedDate = a.serviceDate;
     // Not a location trigger (a hidden page brought forward is a show anyway).
     here.quiet();
     render();
+    schedulePoll();
   }
 
   /**

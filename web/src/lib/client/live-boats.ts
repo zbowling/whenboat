@@ -120,8 +120,11 @@ export function byRoute(vessels: readonly Vessel[]): { routes: { name: string; b
   return { routes: [...groups.values()].sort((a, b) => a.name.localeCompare(b.name)), idle };
 }
 
-/** Selects a tab, as a click on it does. */
-export type SelectTab = (tab: "next" | "live") => void;
+/**
+ * Selects a tab, as a click on it does; `quiet` leaves out the board's
+ * onTab callback (the caller does its own showing).
+ */
+export type SelectTab = (tab: "next" | "live", opts?: { quiet?: boolean }) => void;
 
 export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-tab]")];
@@ -166,7 +169,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   let timer: number | undefined;
   let open = false;
 
-  const select = (tab: string, focus = false) => {
+  const select = (tab: string, focus = false, quiet = false) => {
     open = tab === "live";
     for (const t of tabs) {
       const on = t.dataset.tab === tab;
@@ -179,7 +182,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     document.body.dataset.tab = tab;
     if (open) void refresh();
     schedule();
-    deps.onTab?.(open ? "live" : "next");
+    if (!quiet) deps.onTab?.(open ? "live" : "next");
   };
 
   tabs.forEach((t, i) => {
@@ -211,8 +214,10 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   async function refresh() {
     if (inFlight || !open || document.hidden) return;
     if (deps.positionsAllowed && !deps.positionsAllowed()) {
+      // Not yet (or demo data): look again at the next turn, without asking.
       doc = null;
       render();
+      schedule();
       return;
     }
     inFlight = true;
@@ -293,8 +298,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     setTimeout(() => {
       select("live");
     }, 0);
-  return (tab) => {
-    if (document.body.dataset.tab !== tab) select(tab);
+  return (tab, opts) => {
+    if (document.body.dataset.tab !== tab) select(tab, false, opts?.quiet === true);
   };
 }
 

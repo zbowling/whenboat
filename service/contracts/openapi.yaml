@@ -259,9 +259,11 @@ paths:
             application/json: { schema: { type: object } }
             application/x-protobuf: { schema: { type: string, format: binary } }
         "206":
-          description: The requested byte range, with `Content-Range`.
+          description: The requested byte range, with `Content-Range`, for any of the files.
           content:
             application/vnd.pmtiles: { schema: { type: string, format: binary } }
+            application/json: { schema: { type: string } }
+            application/x-protobuf: { schema: { type: string, format: binary } }
         "404": { $ref: "#/components/responses/NotFound" }
         "416":
           description: The range starts past the end of the file; `Content-Range` gives its size.
