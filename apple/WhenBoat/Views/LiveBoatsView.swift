@@ -34,7 +34,10 @@ struct LiveBoatsView: View {
     /// The rider has their own view of the map (they moved it, or picked a boat); kept for the next visit.
     @State private var own = false
     @State private var picking = false
-    @AppStorage("WBLiveBoatsView") private var savedView = ""
+    @AppStorage(LiveBoatsList.viewKey) private var savedView = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Counts taps on the map's boats: each one scrolls to the entry, the marked boat again included.
+    @State private var showEntry = 0
     /// The phone's sheet: part open over the map, or most of the way up.
     @State private var expanded = false
     /// The boat whose entry is marked: picked on the map or in the list.
@@ -61,6 +64,7 @@ struct LiveBoatsView: View {
                         BayMap(terminals: d.terminals, vessels: d.isLive ? d.vessels : [], position: $position) { v in
                             picked = v.id
                             expanded = true
+                            showEntry += 1
                         }
                         .onMapCameraChange(frequency: .onEnd) { context in
                             cameraDistance = context.camera.distance
@@ -79,7 +83,7 @@ struct LiveBoatsView: View {
                                 Button("Whole bay") {
                                     own = false
                                     savedView = ""
-                                    withAnimation(.easeInOut(duration: 0.4)) { position = .region(BayMap.fit(d.terminals)) }
+                                    move(.easeInOut(duration: 0.4)) { position = .region(BayMap.fit(d.terminals)) }
                                 }
                                 .font(.wbAction)
                                 .foregroundStyle(WB.blue)
@@ -107,10 +111,16 @@ struct LiveBoatsView: View {
                     .clipShape(RoundedRectangle(cornerRadius: sidebar ? 16 : 20, style: .continuous))
                     .shadow(color: .black.opacity(0.18), radius: 12, y: 2)
                     .padding(sidebar ? 16 : 0)
-                    .animation(.snappy, value: expanded)
+                    .animation(reduceMotion ? nil : .snappy, value: expanded)
             }
         }
         .background(WB.panel)
+        .onChange(of: savedView) { _, view in
+            // The kept view was removed elsewhere (Settings, Reset): the whole bay again.
+            guard view.isEmpty, own, let d = doc else { return }
+            own = false
+            position = .region(BayMap.fit(d.terminals))
+        }
         .onChange(of: doc?.terminals.count ?? 0) { _, n in
             // The bay is fitted once, when the terminals first arrive; the rider pans and zooms from there.
             guard n > 0, !fitted, let d = doc else { return }
@@ -165,12 +175,17 @@ struct LiveBoatsView: View {
                     }
                 }
                 .refreshable { await load() }
-                .onChange(of: picked) { _, id in
-                    guard let id else { return }
-                    withAnimation { reader.scrollTo(id, anchor: .center) }
+                .onChange(of: showEntry) {
+                    guard let id = picked else { return }
+                    move(.default) { reader.scrollTo(id, anchor: .center) }
                 }
             }
         }
+    }
+
+    /// Moves the map or the list: at once with Reduce Motion, to the same place.
+    private func move(_ animation: Animation, _ change: () -> Void) {
+        if reduceMotion { change() } else { withAnimation(animation, change) }
     }
 
     /// Centres a boat picked in the list.
@@ -180,7 +195,7 @@ struct LiveBoatsView: View {
         let zoomedIn = bayDistance.map { cameraDistance < $0 * 0.7 } ?? own
         picking = true
         let distance = zoomedIn ? cameraDistance : (bayDistance ?? 120_000) * 0.18
-        withAnimation(.easeInOut(duration: 0.6)) {
+        move(.easeInOut(duration: 0.6)) {
             position = .camera(
                 MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), distance: distance))
         }

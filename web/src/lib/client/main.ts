@@ -572,7 +572,9 @@ export function boot() {
     if (persist) saveLastRoute(kv, route);
     // Only a page opened from a share link keeps its URL in step; otherwise
     // the address bar stays "/" so a trip location chose never reaches a URL.
-    if (viaLink) history.replaceState(null, "", shareUrl(location.origin, route));
+    // A Live boats link keeps its view (`#live-boats/…`) through the rewrite.
+    const live = location.hash.startsWith("#live-boats") ? location.hash : "";
+    if (viaLink) history.replaceState(null, "", shareUrl(location.origin, route) + live);
   }
 
   // ---------- data ----------

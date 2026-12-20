@@ -133,11 +133,13 @@ export async function createBayMap(
     if (!res.ok) throw new Error(`basemap style: HTTP ${res.status}`);
     return JSON.parse((await res.text()).replaceAll("{api}", apiBase)) as StyleSpecification;
   };
+  let styleDark = isDark();
   const style = await loadStyle();
 
   const el = document.createElement("div");
   el.className = "bay-map";
-  el.setAttribute("role", "img");
+  // A group, not an image: the boats in it are buttons a screen reader reaches.
+  el.setAttribute("role", "group");
   el.setAttribute("aria-label", label);
   host.append(el);
   const map: MapLibreMap = new maplibregl.Map({
@@ -207,8 +209,9 @@ export async function createBayMap(
   addOverlays();
   // The page follows the rider's theme (or the system's); so does the map.
   let styleSeq = 0;
-  document.addEventListener(THEME_EVENT, () => {
+  const retheme = () => {
     const seq = ++styleSeq;
+    styleDark = isDark();
     loadStyle()
       .then((next) => {
         // A later change wins: an older answer arriving last is dropped.
@@ -219,7 +222,10 @@ export async function createBayMap(
       .catch(() => {
         // Keeps the current style.
       });
-  });
+  };
+  document.addEventListener(THEME_EVENT, retheme);
+  // The theme may have changed while the map was loading.
+  if (styleDark !== isDark()) retheme();
 
   const markers = new Map<string, { marker: maplibregl.Marker; key: string }>();
   // The rider's own view, once they move the map (or open on one): kept through resizes

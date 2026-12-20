@@ -569,7 +569,11 @@ export function loadMigrated(kv: KV, ctx: MigrationContext): Migrated {
  * preferences themselves, the storage probe and the timetable cache (the
  * same for everyone, and downloaded again after a Reset).
  */
-const riderKey = (k: string) => k !== PREFS_KEY && k !== `${NS}probe` && !k.startsWith(`${NS}cache:`);
+const riderKey = (k: string) =>
+  k !== PREFS_KEY && k !== `${NS}probe` && !k.startsWith(`${NS}cache:`) && !LOOK_KEYS.has(k);
+
+/** How the page looks, not how the rider travels: the theme and the Live boats map's view (theme.ts, live-boats.ts). */
+const LOOK_KEYS = new Set([`${NS}theme`, `${NS}live-view`]);
 
 /**
  * Storage that writes the preferences before the first other rider key, so

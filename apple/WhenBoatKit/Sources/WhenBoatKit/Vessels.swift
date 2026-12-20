@@ -73,6 +73,9 @@ public struct RouteGroup: Sendable, Equatable, Identifiable {
 }
 
 public enum LiveBoatsList {
+    /// Where the app keeps the rider's view of the Live boats map (centre and height), in its own defaults.
+    public static let viewKey = "WBLiveBoatsView"
+
     /// Boats by route (routes by name), then the boats on no route: the way riders look for a boat.
     public static func byRoute(_ vessels: [Vessel]) -> (routes: [RouteGroup], idle: [Vessel]) {
         var groups: [String: RouteGroup] = [:]
