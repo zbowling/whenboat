@@ -95,6 +95,13 @@ struct WatchCountdownTests {
         #expect(c.reconciled(following: nil, now: early, style: .h12, lang: "en") { _, _ in nil } == nil)
         c.leaves = c.reminder.scheduledDeparture.addingTimeInterval(600)
         #expect(c.departure == c.reminder.scheduledDeparture)
+        // An estimate still fresh when its time comes ends it then; one stale before that leaves the timetable time.
+        c.leaves = early
+        c.leavesUntil = early.addingTimeInterval(1)
+        #expect(c.departure == early)
+        c.leavesUntil = early
+        #expect(c.departure == c.reminder.scheduledDeparture)
+        #expect(c.phase(at: early) == .leaveNow)
     }
 
     @Test func missingDataKeepsIt() throws {
