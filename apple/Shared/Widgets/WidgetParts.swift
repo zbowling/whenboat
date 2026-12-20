@@ -216,8 +216,9 @@ struct InlineLeave: View {
 
     var body: some View {
         // Demo data always carries a visible marker, even here.
+        let parts = [glance.title, glance.ferry, glance.synthetic ? String(localized: "Demo") : nil]
         Label {
-            Text([glance.title, glance.ferry, glance.synthetic ? String(localized: "Demo") : nil].compactMap { $0 }.joined(separator: " · "))
+            Text(parts.compactMap { $0 }.joined(separator: " · "))
         } icon: {
             Image(systemName: "ferry.fill")
         }
