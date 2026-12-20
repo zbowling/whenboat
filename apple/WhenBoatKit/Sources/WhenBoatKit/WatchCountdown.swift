@@ -14,9 +14,18 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
     /// When the boat leaves as last reconciled: the engine's effective
     /// departure while a fresh earlier estimate holds. Nil: the timetable time.
     public var leaves: Date?
+    /// When the estimate behind `leaves` goes stale (`Evaluated.estimateExpiry`). Nil: no known expiry.
+    public var leavesUntil: Date?
 
-    /// When the countdown ends: the boat leaving.
-    public var departure: Date { min(leaves ?? reminder.scheduledDeparture, reminder.scheduledDeparture) }
+    /// When the countdown ends: the boat leaving. An earlier estimate counts
+    /// only if it is still fresh when that time comes; one that goes stale
+    /// first leaves the timetable time.
+    public var departure: Date {
+        guard let leaves, leaves < reminder.scheduledDeparture, leavesUntil.map({ leaves < $0 }) ?? true else {
+            return reminder.scheduledDeparture
+        }
+        return leaves
+    }
 
     public init(reminder: ArmedReminder, startedAt: Date) {
         self.reminder = reminder
@@ -109,8 +118,11 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
         var countdown = Self(reminder: reminder, startedAt: now)
         // A boat already estimated to leave early ends the countdown then.
         let typed = Plan(accessMinutes: access, marginMinutes: state.plan.marginMinutes, placeLabel: nil)
-        let gone = Engine.evaluate(sailing, now: now, plan: typed).effectiveDeparture
-        if gone < departure { countdown.leaves = gone }
+        let e = Engine.evaluate(sailing, now: now, plan: typed)
+        if e.effectiveDeparture < departure {
+            countdown.leaves = e.effectiveDeparture
+            countdown.leavesUntil = e.estimateExpiry
+        }
         return .counting(countdown, confirmation: plan.text.confirmation ?? "")
     }
 
@@ -140,8 +152,10 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
         let kept = out.reminder
         if let b = board(kept.from.id, kept.to.id), let sailing = b.sailings.first(where: { $0.id == kept.sailingId }) {
             let plan = Plan(accessMinutes: kept.accessMinutes, marginMinutes: kept.marginMinutes, placeLabel: nil)
-            let gone = Engine.evaluate(sailing, now: now, plan: plan).effectiveDeparture
-            out.leaves = gone < kept.scheduledDeparture ? gone : nil
+            let e = Engine.evaluate(sailing, now: now, plan: plan)
+            let early = e.effectiveDeparture < kept.scheduledDeparture
+            out.leaves = early ? e.effectiveDeparture : nil
+            out.leavesUntil = early ? e.estimateExpiry : nil
         }
         return out
     }
