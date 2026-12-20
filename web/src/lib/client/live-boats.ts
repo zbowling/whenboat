@@ -8,7 +8,7 @@ import { clockTime } from "../engine/time";
 import { apiUrl, getJSON } from "./api";
 import { $, h, setText, show } from "./dom";
 import { ui } from "./i18n";
-import type { BayMap } from "./live-map";
+import type { BayMap, MapView } from "./live-map";
 
 export interface LiveTerminal {
   id: string;
@@ -113,6 +113,50 @@ export function tilt(v: Pick<Vessel, "state" | "bearing">): number {
   return v.bearing - (west ? 270 : 90);
 }
 
+const LIVE_HASH = "#live-boats";
+const VIEW_KEY = "wb:live-view";
+
+/** A view in bounds: the Bay and around it, at a zoom the map has. */
+function sane(v: MapView): MapView | null {
+  const ok =
+    [v.zoom, v.lat, v.lon].every(Number.isFinite) &&
+    v.zoom >= 6 &&
+    v.zoom <= 18 &&
+    v.lat >= 36.5 &&
+    v.lat <= 39 &&
+    v.lon >= -124 &&
+    v.lon <= -121;
+  return ok ? v : null;
+}
+
+/** `#live-boats/13.2/37.7950/-122.3000` → its view, or null (a bare `#live-boats`, or anything else). */
+export function parseView(hash: string): MapView | null {
+  const m = /^#live-boats\/([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)$/.exec(hash);
+  return m ? sane({ zoom: Number(m[1]), lat: Number(m[2]), lon: Number(m[3]) }) : null;
+}
+
+/** The Live boats link for a view (about 10 m, a tenth of a zoom level), or the bare tab without one. */
+export function viewHash(v: MapView | null): string {
+  return v ? `${LIVE_HASH}/${v.zoom.toFixed(1)}/${v.lat.toFixed(4)}/${v.lon.toFixed(4)}` : LIVE_HASH;
+}
+
+function savedView(): MapView | null {
+  try {
+    return parseView(localStorage.getItem(VIEW_KEY) ?? "");
+  } catch {
+    return null;
+  }
+}
+
+function saveView(v: MapView | null): void {
+  try {
+    if (v) localStorage.setItem(VIEW_KEY, viewHash(v));
+    else localStorage.removeItem(VIEW_KEY);
+  } catch {
+    // Storage blocked: the link still carries the view.
+  }
+}
+
 /** The route a boat is on, or waiting for at its terminal. */
 const routeOf = (v: Vessel) => v.trip ?? v.nextSailing;
 
@@ -188,6 +232,19 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     handle.setAttribute("aria-expanded", String(opening));
   });
   sheet.addEventListener("transitionend", () => bay?.refit());
+  // The rider's view of the map lives in the link (`#live-boats/13.2/37.7950/-122.3000`), so it can
+  // be shared, bookmarked and reloaded, and in this browser (`wb:live-view`) for the next visit
+  // without a link. A link's view wins; `Whole bay` clears both.
+  const resetBtn = $("live-reset");
+  const startView = (): MapView | null => parseView(location.hash) ?? savedView();
+  const keepView = (view: MapView | null) => {
+    show(resetBtn, view !== null);
+    saveView(view);
+    if (open) history.replaceState(history.state, "", viewHash(view));
+  };
+  resetBtn.addEventListener("click", () => bay?.reset());
+  show(resetBtn, startView() !== null);
+
   /** A boat clicked on the map: its entry in the list, scrolled to and marked (the sheet opened on a phone). */
   let picked: string | null = null;
   const pick = (id: string) => {
@@ -237,7 +294,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (bayState !== "none" || terminals.length === 0) return;
     bayState = "loading";
     import("./live-map")
-      .then((m) => m.createBayMap(map, API_BASE, terminals, ui("live.mapLabel"), insets, pick))
+      .then((m) => m.createBayMap(map, API_BASE, terminals, ui("live.mapLabel"), insets, pick, startView(), keepView))
       .then((b) => {
         bay = b;
         bayState = "none";
@@ -268,6 +325,10 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       place();
       bay?.refit();
     }
+    // The tab is in the link too: a reload or a shared link opens Live boats, on the same view.
+    const inLink = location.hash.startsWith(LIVE_HASH);
+    if (open && !inLink) history.replaceState(history.state, "", viewHash(savedView()));
+    else if (!open && inLink) history.replaceState(history.state, "", location.pathname + location.search);
     // An open tab's refresh schedules the next one itself; a closed one stops.
     if (open) void refresh();
     else schedule();
@@ -391,7 +452,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   }
 
   // After the board has finished booting (its onTab callback reads the board's state).
-  if (location.hash === "#live-boats")
+  if (location.hash.startsWith(LIVE_HASH))
     setTimeout(() => {
       select("live");
     }, 0);

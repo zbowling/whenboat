@@ -32,6 +32,15 @@ export interface BayMap {
   focus(id: string): void;
   /** After the area changed size or the list moved: fits the bay in what the list leaves visible. */
   refit(): void;
+  /** Back to the whole bay, forgetting the rider's own view. */
+  reset(): void;
+}
+
+/** A view of the map the rider chose: where it is centred and how far in. */
+export interface MapView {
+  zoom: number;
+  lat: number;
+  lon: number;
 }
 
 /** Room the list takes over the map, per edge, in pixels. */
@@ -105,6 +114,10 @@ export async function createBayMap(
   insets: Insets,
   /** A boat clicked on the map: the list shows its entry. */
   onPick: (id: string) => void,
+  /** The view to open on (a shared link's, or the rider's last), or null for the whole bay. */
+  start: MapView | null,
+  /** The rider moved the map (their view), or went back to the whole bay (null). */
+  onView: (view: MapView | null) => void,
 ): Promise<BayMap> {
   if (!protocolAdded) {
     maplibregl.setWorkerUrl(workerUrl);
@@ -126,8 +139,8 @@ export async function createBayMap(
   const map: MapLibreMap = new maplibregl.Map({
     container: el,
     style,
-    bounds: bounds(terminals),
-    fitBoundsOptions: { padding: pad(insets) },
+    center: start ? [start.lon, start.lat] : [-122.33, 37.85],
+    zoom: start ? start.zoom : 9,
     attributionControl: { compact: true },
     dragRotate: false,
     pitchWithRotate: false,
@@ -135,6 +148,10 @@ export async function createBayMap(
     cooperativeGestures: true,
   });
   map.touchZoomRotate.disableRotation();
+  // The list covers part of the map: everything is centred and fitted in what it leaves visible.
+  map.setPadding(pad(insets));
+  if (start) map.jumpTo({ center: [start.lon, start.lat], zoom: start.zoom });
+  else map.fitBounds(bounds(terminals), { duration: 0 });
   // MapLibre's `error` events also report a tile or glyph that failed, which it recovers from:
   // only a map that never loads (no WebGL, an unreadable style) gives way to the chart.
   try {
@@ -202,17 +219,33 @@ export async function createBayMap(
   });
 
   const markers = new Map<string, { marker: maplibregl.Marker; key: string }>();
+  // The rider's own view, once they move the map (or open on one): kept through resizes
+  // and refreshes, and reported so it can go in the link. Our own fits don't count.
+  let own = start !== null;
+  map.on("moveend", (e) => {
+    if (!("originalEvent" in e) && !("byRider" in e)) return;
+    own = true;
+    const c = map.getCenter();
+    onView({ zoom: map.getZoom(), lat: c.lat, lon: c.lng });
+  });
   let lastVessels: readonly Vessel[] = [];
   let allTerminals = terminals;
   return {
     focus(id) {
       const v = lastVessels.find((x) => x.id === id);
       if (!v) return;
-      map.easeTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 12), padding: pad(insets), duration: 600 });
+      // A boat the rider picked is their view too.
+      map.easeTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 12), duration: 600 }, { byRider: true });
     },
     refit() {
       map.resize();
-      map.fitBounds(bounds(allTerminals), { padding: pad(insets), duration: 0 });
+      map.setPadding(pad(insets));
+      if (!own) map.fitBounds(bounds(allTerminals), { duration: 0 });
+    },
+    reset() {
+      own = false;
+      map.fitBounds(bounds(allTerminals), { duration: 400 });
+      onView(null);
     },
     update(ts, vessels) {
       lastVessels = vessels;
