@@ -30,6 +30,8 @@ struct LiveBoatsView: View {
     @State private var fitted = false
     /// The phone's sheet: part open over the map, or most of the way up.
     @State private var expanded = false
+    /// The boat whose entry is marked: picked on the map or in the list.
+    @State private var picked: String?
 
     /// The list's width as a sidebar (iPad, Mac).
     private static let sidebarWidth: CGFloat = 380
@@ -49,7 +51,10 @@ struct LiveBoatsView: View {
             ZStack(alignment: sidebar ? .topLeading : .bottom) {
                 Group {
                     if let d = doc, !d.terminals.isEmpty {
-                        BayMap(terminals: d.terminals, vessels: d.isLive ? d.vessels : [], position: $position)
+                        BayMap(terminals: d.terminals, vessels: d.isLive ? d.vessels : [], position: $position) { v in
+                            picked = v.id
+                            expanded = true
+                        }
                     } else {
                         WB.panel
                     }
@@ -100,20 +105,26 @@ struct LiveBoatsView: View {
                 .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
             }
             header
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let d = doc, d.isLive { list(d) }
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Where each boat last reported. Your answer still comes from the timetable.")
-                        if let a = doc?.attribution { Text(verbatim: a) }
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if let d = doc, d.isLive { list(d) }
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Where each boat last reported. Your answer still comes from the timetable.")
+                            if let a = doc?.attribution { Text(verbatim: a) }
+                        }
+                        .font(.wbFootnote).foregroundStyle(WB.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, WB.Metric.narrowGutter)
+                        .padding(.vertical, 20)
                     }
-                    .font(.wbFootnote).foregroundStyle(WB.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, WB.Metric.narrowGutter)
-                    .padding(.vertical, 20)
+                }
+                .refreshable { await load() }
+                .onChange(of: picked) { _, id in
+                    guard let id else { return }
+                    withAnimation { reader.scrollTo(id, anchor: .center) }
                 }
             }
-            .refreshable { await load() }
         }
     }
 
@@ -201,11 +212,14 @@ struct LiveBoatsView: View {
 
     private func row(_ v: Vessel, _ line: String) -> some View {
         Button {
+            picked = v.id
             focus(v)
         } label: {
             BoatRow(vessel: v, line: line)
+                .background(v.id == picked ? WB.blue.opacity(0.12) : .clear)
         }
         .buttonStyle(.plain)
+        .id(v.id)
         .accessibilityHint(Text("Shows it on the map"))
     }
 
@@ -271,12 +285,15 @@ private struct BoatRow: View {
 }
 
 /// The bay on Apple Maps (muted, no points of interest): terminals as small
-/// labelled dots, boats as arrows along their bearing. LiveBoatsView fits the
+/// labelled dots, boats as WhenBoat's boat with wake tails while moving; a
+/// tap shows the boat's entry in the list. LiveBoatsView fits the
 /// camera to the terminals once; the rider can pan and zoom from there.
 private struct BayMap: View {
     let terminals: [LiveTerminal]
     let vessels: [Vessel]
     @Binding var position: MapCameraPosition
+    /// A boat tapped on the map: the list shows its entry.
+    var onPick: (Vessel) -> Void = { _ in }
 
     var body: some View {
         Map(position: $position) {
@@ -291,7 +308,13 @@ private struct BayMap: View {
                     v.trip != nil && v.state == "underway" ? v.name : "",
                     coordinate: CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), anchor: .center
                 ) {
-                    BoatMark(vessel: v)
+                    Button {
+                        onPick(v)
+                    } label: {
+                        BoatMark(vessel: v)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: v.name))
                 }
             }
         }
@@ -316,25 +339,41 @@ private struct BoatMark: View {
     let vessel: Vessel
 
     var body: some View {
-        let fill: Color = vessel.trip != nil ? WB.blue : WB.ink2.opacity(0.6)
-        if let bearing = vessel.bearing, vessel.state == "underway" {
-            Arrow().fill(fill).overlay(Arrow().stroke(WB.bg, lineWidth: 1.5))
-                .frame(width: 16, height: 20)
-                .rotationEffect(.degrees(bearing))
-        } else {
-            Circle().fill(fill).frame(width: 12, height: 12).overlay(Circle().stroke(WB.bg, lineWidth: 2))
+        let moving = vessel.state == "underway"
+        // The mark faces east; heading west (bearing 180–360) it's mirrored. North stays up.
+        let west = vessel.bearing.map { $0 > 180 && $0 < 360 } ?? false
+        let waiting = vessel.trip == nil && vessel.nextSailing != nil
+        let fill: Color = vessel.trip != nil ? WB.blue : waiting ? WB.bg : WB.ink2.opacity(0.75)
+        let tint: Color = waiting ? WB.blue : fill
+        HStack(spacing: 1) {
+            // Wake tails behind the stern while it moves.
+            VStack(alignment: .trailing, spacing: 2.5) {
+                Capsule().frame(width: 7, height: 1.6)
+                Capsule().frame(width: 5, height: 1.6)
+                Capsule().frame(width: 8, height: 1.6)
+            }
+            .foregroundStyle(tint)
+            .opacity(moving ? 1 : 0)
+            ZStack {
+                // A halo so the boat reads on any part of the map; a waiting boat is outlined in blue.
+                MarkOutline(width: 6).fill(waiting ? WB.blue : WB.bg)
+                MarkShape(part: .boat).fill(fill, style: FillStyle(eoFill: true))
+                MarkShape(part: .funnel).fill(fill)
+            }
+            .frame(width: 32, height: 16)
         }
+        .scaleEffect(x: west ? -1 : 1, y: 1)
     }
 }
 
-private struct Arrow: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: r.midX, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
-        p.addLine(to: CGPoint(x: r.midX, y: r.minY + r.height * 0.78))
-        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
-        p.closeSubpath()
-        return p
+/// The hull's and funnel's outline in the mark's 100-unit grid, `width` units wide: the boat's halo.
+private struct MarkOutline: Shape {
+    var width: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var hull = MarkShape(part: .boat).path(in: rect)
+        hull.addPath(MarkShape(part: .funnel).path(in: rect))
+        let scale = min(rect.width / 100, rect.height / 50)
+        return hull.strokedPath(StrokeStyle(lineWidth: width * scale, lineJoin: .round))
     }
 }
