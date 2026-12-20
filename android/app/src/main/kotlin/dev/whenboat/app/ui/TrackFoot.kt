@@ -1359,7 +1359,7 @@ private class Tie(
 
 /** The mark's shapes in its own 100-unit grid, from the generated drawable (never hand-copied). */
 @Immutable
-private class MarkPaths(
+internal class MarkPaths(
     /** Hull and funnel. */
     val body: List<Path>,
     /** Hull and funnel without the windows: each shape's outer contour, for outlines and the small later-sailing mark. */
@@ -1369,7 +1369,7 @@ private class MarkPaths(
 )
 
 @Composable
-private fun rememberMarkPaths(): MarkPaths {
+internal fun rememberMarkPaths(): MarkPaths {
     val v = ImageVector.vectorResource(R.drawable.whenboat_mark)
     return remember(v) { markPaths(v) }
 }
