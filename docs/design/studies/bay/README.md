@@ -73,7 +73,10 @@ A nearby marker alone says nothing about boarding, direction or time left.
 The table is 1.12 by 1.60 metres, centered at 37.89° N, 122.35° W.
 In metres, east is `2.44 × (longitude + 122.35)` and north is
 `3.09 × (latitude − 37.89)`. Blender uses X east, Y north and Z up.
-The scene places north in front of the viewer. Boat symbols are enlarged.
+The exported glTF puts north along −Z. Three.js keeps that axis.
+[Spatial SDK](https://developers.meta.com/vr/documentation/android-apps/spatial-sdk/spatial-sdk-3dobjects/)
+converts the loaded model to its left-handed space, so north adds to Z
+on Quest. Boat symbols are enlarged.
 An unreported bearing leaves the boat at a display angle. The ring marks
 the selected position.
 The adjacent names step through all reporting boats, even at the same dock.

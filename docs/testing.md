@@ -219,6 +219,9 @@ Meta Spatial Simulator 210 showed the live map and opened its unsupported
 immersive activity dialog on a tap of the 3D button. It has no OpenXR
 runtime. A physical Quest still needs to confirm the 3D axes, boat headings,
 panel input, return to Home, comfort, frame rate and pause behavior.
+A geometry check cast rays from 27 eye positions near the starting pose
+to 16 reported boat positions. Each of the nine enlarged hulls cleared
+all 16 positions after moving the model higher and farther away.
 The [render](design/miniatures.md) is from Blender. The web board showed
 the 16 portraits at 390 px in light and dark and hid them at 320 px.
 The simulator showed the portraits in the panel. In Chromium the web
