@@ -9,6 +9,8 @@ public struct LiveTerminal: Codable, Sendable, Equatable {
     public var shortName: String
     public var lat: Double
     public var lon: Double
+    /// `yard`: where boats tie up out of service (a maintenance facility), not a terminal riders use.
+    public var kind: String?
 }
 
 public struct VesselTrip: Codable, Sendable, Equatable {

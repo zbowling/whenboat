@@ -120,6 +120,9 @@ class AppViewModel(
     /** The main screen's tab: [TAB_NEXT] (the answer) or [TAB_LIVE] (Live boats). */
     val mainTab = MutableStateFlow(TAB_NEXT)
 
+    /** The rider's own view of the Live boats map, kept while the app runs; null is the whole bay. */
+    val liveView = MutableStateFlow<BayView?>(null)
+
     private var showJob: Job? = null
 
     /**

@@ -420,6 +420,7 @@
     <string name="tab_live">Live boats</string>
     <string name="live_title">Live boats</string>
     <string name="live_list">Boats</string>
+    <string name="live_reset">Whole bay</string>
     <string name="live_updated">Live</string>
     <string name="live_updated_seconds">Live · updated %1$d s ago</string>
     <string name="live_updated_at">Live · updated %1$s</string>

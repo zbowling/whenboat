@@ -391,6 +391,7 @@ private fun Root(vm: AppViewModel) {
         Screen.Main -> {
             // Two tabs: the answer (Next boat) and where the boats are now (Live boats).
             val mainTab by vm.mainTab.collectAsStateWithLifecycle()
+            val liveView by vm.liveView.collectAsStateWithLifecycle()
             val profileKind =
                 vm.profile
                     .collectAsStateWithLifecycle()
@@ -421,6 +422,8 @@ private fun Root(vm: AppViewModel) {
                                         .now()
                                         .toEpochMilli()
                                 },
+                                view = liveView,
+                                onView = { vm.liveView.value = it },
                             )
                         }
                     } else {

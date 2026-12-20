@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -209,6 +210,9 @@ fun LiveBoatsScreen(
     timeZone: String,
     clock: ClockFormat,
     now: () -> Long,
+    /** The rider's own view of the map, kept by the caller through tab changes; null is the whole bay. */
+    view: BayView?,
+    onView: (BayView?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var doc by remember { mutableStateOf<VesselsDoc?>(null) }
@@ -320,8 +324,26 @@ fun LiveBoatsScreen(
         if (d != null && d.terminals.isNotEmpty()) {
             val full = Modifier.fillMaxSize().semantics { contentDescription = mapLabel }
             // The basemap; the plain chart until it loads, or if it can't.
-            BayMap(d.terminals, shown, loadStyle, insets, focus, showEntry, full) {
+            BayMap(d.terminals, shown, loadStyle, insets, focus, showEntry, view, onView, full) {
                 BayChart(d.terminals, shown, full.padding(insets))
+            }
+            // Back to the whole bay, once the rider has their own view.
+            if (view != null) {
+                Text(
+                    stringResource(R.string.live_reset),
+                    style = type.next.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.blue,
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .windowInsetsPadding(WindowInsets.safeDrawing)
+                            .padding(16.dp)
+                            .shadow(6.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(colors.bg)
+                            .clickable(role = Role.Button) { onView(null) }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
             }
         }
         val shape = if (sidebar) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)

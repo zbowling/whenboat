@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -64,10 +65,18 @@ private const val HALF_TURN = 180.0
 private const val THREE_QUARTER_TURN = 270.0
 private const val LIGHT_COLOR = 0.55f
 private const val IDLE_ALPHA = 0.7f
+private const val WINDOW_SHADE = 0.45f
 private const val FULL_TURN = 360.0
 
 /** A boat's width in dp, drawn at the screen's density. */
 private const val BOAT_DP = 36
+
+/** A view of the map the rider chose: its centre and zoom. */
+data class BayView(
+    val lat: Double,
+    val lon: Double,
+    val zoom: Double,
+)
 
 /** Loads a basemap style (the JSON with `{api}` resolved), or null when it can't be fetched. */
 typealias StyleLoader = suspend (dark: Boolean) -> String?
@@ -83,6 +92,9 @@ fun BayMap(
     focus: Vessel?,
     /** A boat tapped on the map. */
     onPick: (String) -> Unit,
+    /** The rider's own view of the map, kept by the caller; null is the whole bay. */
+    view: BayView?,
+    onView: (BayView?) -> Unit,
     modifier: Modifier = Modifier,
     fallback: @Composable () -> Unit,
 ) {
@@ -112,6 +124,8 @@ fun BayMap(
                     insets,
                     focus,
                     onPick,
+                    view,
+                    onView,
                     Modifier.matchParentSize().alpha(if (ready) 1f else 0f),
                     onReady = { ready = true },
                     onFailed = { failed = true },
@@ -129,6 +143,8 @@ private fun MapContent(
     insets: PaddingValues,
     focus: Vessel?,
     onPick: (String) -> Unit,
+    saved: BayView?,
+    onView: (BayView?) -> Unit,
     modifier: Modifier,
     onReady: () -> Unit,
     onFailed: () -> Unit,
@@ -150,6 +166,8 @@ private fun MapContent(
     val mapColors = MapColors(colors.ink2.toArgb(), colors.ink.toArgb(), colors.bg.toArgb(), colors.blue.toArgb())
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
+    // True while the camera moves to a boat the rider picked: that view is theirs too.
+    val picking = remember { mutableStateOf(false) }
     val view = remember(json) { mapView(context) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(view, lifecycle) {
@@ -179,12 +197,33 @@ private fun MapContent(
                     if (id != null) onPick(id)
                     id != null
                 }
+                // The rider's own moves (a gesture, or a boat they picked) are their view, reported once the
+                // camera rests; the map's own fits aren't.
+                var byRider = false
+                m.addOnCameraMoveStartedListener { reason ->
+                    if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) byRider = true
+                }
+                m.addOnCameraIdleListener {
+                    if (byRider || picking.value) {
+                        byRider = false
+                        picking.value = false
+                        val c = m.cameraPosition
+                        c.target?.let { onView(BayView(it.latitude, it.longitude, c.zoom)) }
+                    }
+                }
                 val b = LatLngBounds.Builder()
                 for (t in terminals) b.include(LatLng(t.lat, t.lon))
                 // Fitting needs the view's size, which it may not have yet: fit once it is laid out.
                 view.post {
                     runCatching {
-                        m.moveCamera(CameraUpdateFactory.newLatLngBounds(b.build(), pad[0], pad[1], pad[2], pad[3]))
+                        // A view is centred in what the list leaves visible (the map's padding); a fit names its own.
+                        if (saved != null) {
+                            m.setPadding(pad[0], pad[1], pad[2], pad[3])
+                            m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(saved.lat, saved.lon), saved.zoom))
+                        } else {
+                            m.setPadding(0, 0, 0, 0)
+                            m.moveCamera(CameraUpdateFactory.newLatLngBounds(b.build(), pad[0], pad[1], pad[2], pad[3]))
+                        }
                     }
                 }
                 map = m
@@ -199,17 +238,28 @@ private fun MapContent(
             view.onDestroy()
         }
     }
+    // Whole bay: the caller cleared the view after the rider had one.
+    LaunchedEffect(saved == null, map) {
+        val m = map ?: return@LaunchedEffect
+        if (saved != null) return@LaunchedEffect
+        val b = LatLngBounds.Builder()
+        for (t in terminals) b.include(LatLng(t.lat, t.lon))
+        m.setPadding(0, 0, 0, 0)
+        runCatching { m.animateCamera(CameraUpdateFactory.newLatLngBounds(b.build(), pad[0], pad[1], pad[2], pad[3])) }
+    }
     // A boat picked in the list: centred in the part of the map the list leaves visible.
     LaunchedEffect(focus, map) {
         val m = map ?: return@LaunchedEffect
         val v = focus ?: return@LaunchedEffect
-        m.setPadding(pad[0], pad[1], pad[2], pad[3])
         // From the whole bay (or near it) a pick zooms in a bit; a rider already zoomed in keeps their zoom.
         val b = LatLngBounds.Builder()
         for (t in terminals) b.include(LatLng(t.lat, t.lon))
-        val bay = m.getCameraForLatLngBounds(b.build())?.zoom ?: m.cameraPosition.zoom
+        m.setPadding(0, 0, 0, 0)
+        val bay = m.getCameraForLatLngBounds(b.build(), pad)?.zoom ?: m.cameraPosition.zoom
         val now = m.cameraPosition.zoom
+        m.setPadding(pad[0], pad[1], pad[2], pad[3])
         val zoom = if (now > bay + ZOOMED_IN) now else bay + PICK_ZOOM_IN
+        picking.value = true
         m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(v.lat, v.lon), zoom))
     }
     val s = style
@@ -307,12 +357,13 @@ private fun lookOf(
 ): BoatLook {
     val idle = Color(colors.ink2).copy(alpha = IDLE_ALPHA).toArgb()
     val tint = v.routeArgb() ?: colors.blue
-    // A light route color (the water shuttle's yellow) gets a dark edge instead of a pale halo.
-    val light = Color(tint).luminance() > LIGHT_COLOR
+    // A light route color (the water shuttle's yellow) gets a dark edge on a light map; on a dark one it stands out as it is.
+    val edge = Color(tint).luminance() > LIGHT_COLOR && Color(colors.bg).luminance() > LIGHT_COLOR
+    val shade = { c: Int -> lerp(Color(c), Color.Black, WINDOW_SHADE).toArgb() }
     return when (v.kind()) {
-        "trip" -> BoatLook(tint, if (light) colors.ink else colors.bg, if (light) colors.ink else tint)
-        "waiting" -> BoatLook(colors.bg, tint, tint)
-        else -> BoatLook(idle, colors.bg, idle)
+        "trip" -> BoatLook(tint, if (edge) colors.ink else colors.bg, if (edge) colors.ink else tint, shade(tint))
+        "waiting" -> BoatLook(colors.bg, tint, tint, tint)
+        else -> BoatLook(idle, colors.bg, idle, shade(idle))
     }
 }
 
@@ -343,6 +394,8 @@ private data class BoatLook(
     val fill: Int,
     val halo: Int,
     val wake: Int,
+    /** The windows, filled so nothing shows through them. */
+    val window: Int,
 )
 
 /** The theme's colors as ARGB, for the map's layers and icons. */
@@ -407,7 +460,9 @@ private fun boat(
     moving: Boolean,
     west: Boolean,
 ): Bitmap {
-    val (fill, halo, wake) = look
+    val fill = look.fill
+    val halo = look.halo
+    val wake = look.wake
     // The grid with room for the wake behind the stern: x from -14 to 102, y from 0 to 54.
     val scale = widthPx / 116f
     val bmp = Bitmap.createBitmap(widthPx, (54 * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
@@ -435,7 +490,9 @@ private fun boat(
             strokeJoin = Paint.Join.ROUND
         }
     val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill }
-    for (p in marks.body) c.drawPath(p.asAndroidPath(), haloPaint)
+    // The halo traces the outline only; the windows' color lies under the hull, whose cut-outs show it.
+    for (p in marks.contour) c.drawPath(p.asAndroidPath(), haloPaint)
+    for (p in marks.contour) c.drawPath(p.asAndroidPath(), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.window })
     for (p in marks.body) c.drawPath(p.asAndroidPath(), fillPaint)
     return bmp
 }
