@@ -319,7 +319,10 @@ just do everything" didn't cover them ([§4](#4-principles)).
   more complicated. So we keep it simple." Put off for complexity, not
   ruled out. If it comes back, it stays on the device (invariant 5).
 - **Live boat positions.** "Not now" (2026-12-05): ship the timetable
-  first.
+  first. Prototyped since: a `Live boats` tab on the web board and on
+  Android (`/vessels`, Swiftly vehicle positions for San Francisco Bay
+  Ferry). The tab shows where boats are; the answer, rows and reminders
+  still come from the timetable only.
 
 ## 7. Coverage
 
