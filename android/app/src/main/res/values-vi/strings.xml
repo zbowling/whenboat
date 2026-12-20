@@ -336,7 +336,7 @@
     <string name="live_updated_at">Trực tiếp · cập nhật lúc %1$s</string>
     <string name="live_unavailable">Hiện không có vị trí phà.</string>
     <string name="live_off">Khu vực này không có vị trí phà.</string>
-    <string name="live_on_trips">Đang chạy (%1$d)</string>
+    <string name="live_waiting">Ở %1$s · chuyến kế tiếp từ đây %2$s đi %3$s</string>
     <string name="live_not_in_service">Không hoạt động (%1$d)</string>
     <string name="live_none">Hiện không có phà nào báo vị trí.</string>
     <string name="live_docked_leaves">Ở %1$s · rời bến %2$s đi %3$s</string>

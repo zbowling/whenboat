@@ -340,7 +340,7 @@
     <string name="live_updated_at">Live · na-update %1$s</string>
     <string name="live_unavailable">Hindi available ngayon ang posisyon ng mga bangka.</string>
     <string name="live_off">Walang posisyon ng bangka para sa rehiyong ito.</string>
-    <string name="live_on_trips">Nasa biyahe (%1$d)</string>
+    <string name="live_waiting">Nasa %1$s · susunod na biyahe mula rito %2$s papuntang %3$s</string>
     <string name="live_not_in_service">Wala sa serbisyo (%1$d)</string>
     <string name="live_none">Walang bangkang nag-uulat ngayon.</string>
     <string name="live_docked_leaves">Nasa %1$s · aalis %2$s papuntang %3$s</string>

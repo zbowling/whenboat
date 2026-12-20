@@ -15,11 +15,21 @@ data class LiveTerminal(
 
 @Serializable
 data class VesselTrip(
+    val routeId: String = "",
+    val routeName: String = "",
     val from: String? = null,
     val to: String? = null,
     val scheduledDeparture: String? = null,
     val nextStop: String? = null,
     val nextStopScheduled: String? = null,
+)
+
+@Serializable
+data class NextSailing(
+    val routeId: String,
+    val routeName: String,
+    val to: String? = null,
+    val scheduledDeparture: String,
 )
 
 @Serializable
@@ -34,6 +44,8 @@ data class Vessel(
     val state: String,
     val at: String? = null,
     val trip: VesselTrip? = null,
+    /** For a docked boat with no trip: its terminal's next sailing (not a claim that this boat runs it). */
+    val nextSailing: NextSailing? = null,
     val observedAt: String,
 )
 
