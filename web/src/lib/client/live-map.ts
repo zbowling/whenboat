@@ -16,6 +16,10 @@ import { isDark, THEME_EVENT } from "./theme";
 
 let protocolAdded = false;
 const LOAD_TIMEOUT_MS = 20_000;
+/** More than this many zoom levels in from the whole bay, the rider has zoomed in. */
+const ZOOMED_IN = 0.5;
+/** How far a pick zooms in from the whole bay, in zoom levels. */
+const PICK_ZOOM_IN = 2.5;
 
 interface TerminalFeatures {
   type: "FeatureCollection";
@@ -145,7 +149,6 @@ export async function createBayMap(
     dragRotate: false,
     pitchWithRotate: false,
     touchPitch: false,
-    cooperativeGestures: true,
   });
   map.touchZoomRotate.disableRotation();
   // The list covers part of the map: everything is centred and fitted in what it leaves visible.
@@ -234,8 +237,11 @@ export async function createBayMap(
     focus(id) {
       const v = lastVessels.find((x) => x.id === id);
       if (!v) return;
-      // A boat the rider picked is their view too.
-      map.easeTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 14), duration: 600 }, { byRider: true });
+      // From the whole bay (or near it) a pick zooms in a bit; a rider already zoomed in keeps
+      // their zoom and the boat is only centred. Either way it becomes their view.
+      const bay = map.cameraForBounds(bounds(allTerminals))?.zoom ?? 9;
+      const zoom = map.getZoom() > bay + ZOOMED_IN ? map.getZoom() : bay + PICK_ZOOM_IN;
+      map.easeTo({ center: [v.lon, v.lat], zoom, duration: 600 }, { byRider: true });
     },
     refit() {
       map.resize();

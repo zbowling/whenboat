@@ -28,6 +28,9 @@ struct LiveBoatsView: View {
     @Environment(\.horizontalSizeClass) private var size
     @State private var position: MapCameraPosition = .automatic
     @State private var fitted = false
+    /// The camera's height now, and when the whole bay was first fitted (the default view).
+    @State private var cameraDistance: Double = 120_000
+    @State private var bayDistance: Double?
     /// The phone's sheet: part open over the map, or most of the way up.
     @State private var expanded = false
     /// The boat whose entry is marked: picked on the map or in the list.
@@ -54,6 +57,10 @@ struct LiveBoatsView: View {
                         BayMap(terminals: d.terminals, vessels: d.isLive ? d.vessels : [], position: $position) { v in
                             picked = v.id
                             expanded = true
+                        }
+                        .onMapCameraChange(frequency: .onEnd) { context in
+                            cameraDistance = context.camera.distance
+                            if fitted, bayDistance == nil { bayDistance = context.camera.distance }
                         }
                     } else {
                         WB.panel
@@ -130,8 +137,13 @@ struct LiveBoatsView: View {
 
     /// Centres a boat picked in the list.
     private func focus(_ v: Vessel) {
+        // From the whole bay (or near it) a pick zooms in a bit; a rider already zoomed in keeps
+        // their zoom and the boat is only centred.
+        let zoomedIn = bayDistance.map { cameraDistance < $0 * 0.7 } ?? false
+        let distance = zoomedIn ? cameraDistance : (bayDistance ?? 120_000) * 0.18
         withAnimation(.easeInOut(duration: 0.6)) {
-            position = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), distance: 5_000))
+            position = .camera(
+                MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), distance: distance))
         }
     }
 
