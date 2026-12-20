@@ -19,8 +19,9 @@ export const sfbay: RegionConfig = {
     agencyKey: "sfbay-ferry",
     source: "sfbayferry",
     attribution: "Boat positions from San Francisco Bay Ferry via Swiftly.",
-    // Swiftly allows 180 requests per 15 min per key: one every 5 s at most.
-    cacheSeconds: 15,
+    // Swiftly allows 180 requests per 15 min per key. One poller per environment
+    // at 12 s is 75; staging and production on one key stay under 180 together.
+    pollSeconds: 12,
   },
   sources: [
     {

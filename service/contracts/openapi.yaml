@@ -237,8 +237,9 @@ paths:
       description: |
         Where the operator's boats are now, from its GTFS-realtime vehicle
         positions, each joined to the published sailing it reports. `off`:
-        the region has no position feed configured. `unavailable`: the feed
-        didn't answer or its newest report is more than 300 s old; `vessels`
+        the region has no position feed configured, or none was ever
+        fetched. `unavailable`: the last fetch is more than 300 s old or the
+        feed's newest report is; `vessels`
         is then empty. Reports older than 900 s are left out. `terminals`
         gives every terminal's position for drawing a map.
       parameters: [{ $ref: "#/components/parameters/Region" }]

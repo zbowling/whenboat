@@ -133,9 +133,9 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
   answer panel draws boat progress, and the word `live` must never sit
   under a moving boat (motion spec §10.3, owner question 9; a WhenBoatKit
   source check, `TrackSourceChecks`, holds this line and that word together).
-- [ ] **Swiftly.** There is no Swiftly key and no Swiftly integration; live
-  operator alerts reach riders only once 511 is on (or a Swiftly key
-  exists). Until then the only advisories are the ones you
+- [ ] **Swiftly.** Swiftly is used only for live boat positions (`/vessels`,
+  `SWIFTLY_API_KEY` on the ingest Worker); live operator alerts reach
+  riders only once 511 is on. Until then the only advisories are the ones you
   write with `npm run advisory` ([../domain/advisories.md](../domain/advisories.md)).
 - [ ] **Travel-time table: take it out of beta.** It shipped with
   `npm run travel -- ship --field-checks-open`: every automated check

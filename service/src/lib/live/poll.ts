@@ -1,0 +1,53 @@
+// The vehicle-positions poller: one Swiftly request, stored for `/vessels`.
+// Runtime-neutral (the ingest Worker's Durable Object calls it; tests call it
+// directly). One poller per environment keeps the key's request count fixed,
+// whatever the API's traffic.
+
+import { keys } from "../publish/layout.ts";
+import { putJSON, type ObjectStore } from "../store/types.ts";
+import type { RegionConfig } from "../../regions/types.ts";
+import type { StoredVehicles, VehicleFeed } from "./vessels.ts";
+
+export type VehiclePoll =
+  | { status: "stored"; nextMs: number }
+  | { status: "failed"; detail: string; nextMs: number }
+  /** The key was refused: wait long before trying it again. */
+  | { status: "refused"; detail: string; nextMs: number };
+
+/** After a refused key (401/403) the poller waits this long. */
+export const REFUSED_BACKOFF_MS = 10 * 60 * 1000;
+
+export async function pollVehicles(opts: {
+  store: ObjectStore;
+  region: RegionConfig;
+  apiKey: string;
+  now: () => number;
+  fetch?: typeof fetch;
+}): Promise<VehiclePoll> {
+  const cfg = opts.region.vessels;
+  if (!cfg) throw new Error(`${opts.region.id}: no vessels config`);
+  const next = cfg.pollSeconds * 1000;
+  const url = `https://api.goswift.ly/real-time/${encodeURIComponent(cfg.agencyKey)}/gtfs-rt-vehicle-positions?format=json`;
+  let res: Response;
+  try {
+    res = await (opts.fetch ?? fetch)(url, {
+      headers: { Authorization: opts.apiKey, Accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (e) {
+    return { status: "failed", detail: e instanceof Error ? e.message : String(e), nextMs: next };
+  }
+  if (res.status === 401 || res.status === 403)
+    return { status: "refused", detail: `HTTP ${res.status}`, nextMs: REFUSED_BACKOFF_MS };
+  if (!res.ok) return { status: "failed", detail: `HTTP ${res.status}`, nextMs: res.status === 429 ? 4 * next : next };
+  let feed: VehicleFeed;
+  try {
+    const body: unknown = await res.json();
+    feed = body as VehicleFeed;
+  } catch {
+    return { status: "failed", detail: "not JSON", nextMs: next };
+  }
+  const doc: StoredVehicles = { schema: 1, fetchedAt: opts.now(), feed };
+  await putJSON(opts.store, keys.vehicles(opts.region.id), doc);
+  return { status: "stored", nextMs: next };
+}
