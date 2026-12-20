@@ -212,6 +212,25 @@ simulator, never the app) is in
 apple/scripts/reminder-acceptance.sh   # grant, panel, rename + late delivery, Lock Screen choice, deny; prints the OS queue after each step
 ```
 
+## Bay study
+
+On 2026-12-20 the public API returned 16 vessels including Woodstock.
+Meta Spatial Simulator 210 showed the live map and opened its unsupported
+immersive activity dialog on a tap of the 3D button. It has no OpenXR
+runtime. A physical Quest still needs to confirm the 3D axes, boat headings,
+panel input, return to Home, comfort, frame rate and pause behavior.
+The [render](design/miniatures.md) is from Blender. The web board showed
+the 16 portraits at 390 px in light and dark and hid them at 320 px.
+The simulator showed the portraits in the panel. In Chromium the web
+board opened in 3D with live reports. A link with coordinates opened in
+2D without requesting models. Switching views preserved the selection.
+The animation test checked the position halfway through a glide, at rest
+and with reduced motion. Blocking the Bay mesh brought
+back the 2D map and list in Chromium. With Woodstock selected, zoom
+reached 96× and Whole bay restored the overview. At 390 px the selected
+boat covered part of the shoreline. Boats sharing a berth can overlap.
+Check touch gestures on a phone and the WebGL fallback in mobile Safari.
+
 ## Android
 
 Full detail, with every suite and emulator run:

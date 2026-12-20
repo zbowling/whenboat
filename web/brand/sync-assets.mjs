@@ -415,3 +415,21 @@ copy(join(brand, "splash", "splash.wav"), join(res, "raw", "whenboat_splash.wav"
 console.log("icons, mark and sounds synced to apple/, android/, web/public/ from web/brand/whenboat-wake.svg");
 console.log("Mac DMG background rendered to apple/WhenBoatDirect/dmg/");
 console.log("Woodstock icons synced to apple/Woodstock/, android/app/src/woodstock/, android/store/woodstock/ from web/brand/woodstock-harbor.svg");
+
+// The web board and Quest use the same Blender exports.
+const fleet = ["breeze", "dorado", "ferry", "gemini", "hydrus", "intintoli", "peralta", "pyxis", "woodstock"];
+for (const model of [...fleet, "bay", "dot", "selection"]) {
+  copy(join(brand, "bay", model + ".glb"), join(root, "android", "app", "src", "questDebug", "assets", "bay", model + ".glb"));
+}
+
+// The lists size the transparent portraits in layout.
+for (const hull of fleet) {
+  const master = join(brand, "fleet", hull + ".png");
+  const filename = "fleet_" + hull + ".png";
+  const catalog = join(dirname(appleIcons), "fleet_" + hull + ".imageset");
+  copy(master, join(pub, "fleet", filename));
+  copy(master, join(res, "drawable-nodpi", filename));
+  copy(master, join(catalog, filename));
+  const images = [{ idiom: "universal", filename }];
+  write(join(catalog, "Contents.json"), JSON.stringify({ images, info: { version: 1, author: "xcode" } }, null, 2) + "\n");
+}

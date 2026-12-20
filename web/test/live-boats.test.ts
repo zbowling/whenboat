@@ -1,6 +1,7 @@
 // The Live boats list (src/lib/client/live-boats.ts): boats by route, and each boat's line.
+import { glide } from "../src/lib/client/live-motion";
 import { describe, expect, it } from "vitest";
-import { byRoute, parseView, tilt, vesselLine, viewHash, type Vessel } from "../src/lib/client/live-boats";
+import { byRoute, parseView, portrait, tilt, vesselLine, viewHash, type Vessel } from "../src/lib/client/live-boats";
 
 const boat = (name: string, over: Partial<Vessel> = {}): Vessel => ({
   id: name,
@@ -88,5 +89,40 @@ describe("the map view in the link", () => {
     expect(parseView("#live-boats/13/51.5/-0.1")).toBeNull();
     expect(parseView("#live-boats/99/37.8/-122.3")).toBeNull();
     expect(parseView("#timetable")).toBeNull();
+  });
+});
+
+it("uses the fleet portraits and a local fallback for unknown names", () => {
+  expect(portrait("MV Woodstock")).toBe("/fleet/fleet_woodstock.png");
+  expect(portrait("Karl")).toBe("/fleet/fleet_dorado.png");
+  expect(portrait("Gemini")).toBe("/fleet/fleet_gemini.png");
+  expect(portrait("../")).toBe("/fleet/fleet_ferry.png");
+});
+
+describe("3D live reports", () => {
+  const from = boat("Argo", { state: "underway", bearing: 350 });
+  const to = { ...from, lon: -122.396, lat: 37.802, bearing: 10, observedAt: "2026-12-19T21:50:15-08:00" };
+  it("glides to the report and turns through north without overshooting", () => {
+    const move = glide(from, to);
+    expect(move?.(0)).toMatchObject({ lon: from.lon, lat: from.lat, bearing: 350 });
+    expect(move?.(0.5).lon).toBeCloseTo(-122.398, 7);
+    expect(move?.(0.5).lat).toBeCloseTo(37.801, 7);
+    expect(move?.(0.5).bearing).toBeCloseTo(0);
+    expect(move?.(1)).toMatchObject(to);
+    expect(move?.(2)).toMatchObject(to);
+    expect(glide(from, { ...to, bearing: null })?.(0.5).bearing).toBeNull();
+  });
+  it("skips repeated fixes, gaps, jumps, different boats and dock jitter", () => {
+    for (const change of [
+      { id: "Lyra" },
+      { observedAt: from.observedAt },
+      { observedAt: "bad" },
+      { observedAt: "2026-12-19T21:51:01-08:00" },
+      { lon: -122.3 },
+      { lon: from.lon, lat: from.lat },
+    ]) {
+      expect(glide(from, { ...to, ...change })).toBeUndefined();
+    }
+    expect(glide({ ...from, state: "stopped" }, { ...to, state: "docked" })).toBeUndefined();
   });
 });

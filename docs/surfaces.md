@@ -613,9 +613,26 @@ Layout SDK), or as a second column in a wide panel (`ui/TwoColumns.kt`).
 way is off and that leave alerts stay; the layout is checked by hand on Meta
 Spatial Simulator ([design/horizon-os.md](design/horizon-os.md)).
 
+The [Quest debug tabletop](design/studies/bay/README.md) shows reported
+positions and a selected model. It never computes a departure answer.
+The release panel, mobile apps, Woodstock apps and web keep their own
+surfaces. Only the Quest study uses the immersive runtime.
+
+The 2D Live boats rows on iPhone, iPad, Mac, Android (including Woodstock
+and the Quest panel) and the web board show [miniatures](design/miniatures.md).
+Woodstock on Apple, watch, widgets and alerts have no Live boats list.
+The illustration adds no spoken text and never determines trip status.
+
 ## Web
 
 ### Departure board (whenboat.app)
+
+Live boats opens the [miniature Bay](design/studies/bay/README.md) when
+live reports arrive. Choose 2D for MapLibre and exact geography.
+Links with coordinates open in 2D. If the model fails, 2D takes over.
+Both views use one report, one poll and the same floating list. In 3D,
+a tap on a boat or its row centers it and adds a ring. An update leaves
+the camera in place. Returning to 2D keeps the original map and its zoom.
 
 - **Shows:** the route and trip caption (`#caption-text`, `#from`, `#to`,
   `#flip`), the location ask card, the advisory banner (`#advisory`), the

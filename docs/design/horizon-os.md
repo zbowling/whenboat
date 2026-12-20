@@ -27,6 +27,12 @@ It is the `quest` product flavor of `android/app`, not a separate app:
 - Leave alerts use the same notifications and exact alarms as the phone
   app.
 
+## Quest debug study
+
+The [tabletop Bay](studies/bay/README.md) opens from Live boats in the
+Quest debug build. The launcher remains the panel. See the
+[miniatures](miniatures.md) for the models and illustration palette.
+
 ## Build and run
 
 ```bash

@@ -1,0 +1,5 @@
+<resources>
+    <item name="bay_controls" type="id" />
+    <string name="bay_open" translatable="false">%1$s · 3D</string>
+    <string name="bay_credit" translatable="false">© OpenStreetMap contributors</string>
+</resources>

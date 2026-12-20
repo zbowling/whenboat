@@ -25,6 +25,10 @@ answers below still apply. The App Review notes need the 1.1 changes in
 submitted: 1.1 estimates a bike ride, `Walk or drive` is gone, and the way
 of getting there is remembered per departure terminal.
 
+The Quest debug study includes Meta Spatial SDK and hand tracking.
+The release flavors omit both. Check the input and SDK disclosures before
+distributing a build that contains the study.
+
 ## App Review notes for 1.1
 
 The notes below were written for build 3. For 1.1, in both apps' notes:

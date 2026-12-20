@@ -5,6 +5,7 @@
 package dev.whenboat.app.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,6 +57,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -72,6 +74,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.R
+import dev.whenboat.app.bay.BayAction
 import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselsDoc
@@ -395,6 +398,7 @@ fun LiveBoatsScreen(
                         }
                         Text(status, style = type.next, color = colors.ink2)
                     }
+                    if (d?.status == "live") BayAction()
                 }
             }
             if (d?.status == "live") {
@@ -481,23 +485,28 @@ private fun BoatRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(vertical = 10.dp),
         ) {
-            Box(
-                Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .then(
-                        when {
-                            onTrip -> Modifier.background(route)
-
-                            // Waiting at its terminal for the next sailing: a ring.
-                            v.nextSailing != null -> Modifier.border(2.dp, route, CircleShape)
-
-                            else -> Modifier.background(colors.rule)
-                        },
-                    ),
-            )
+            if (LocalDensity.current.fontScale < 1.5f) {
+                Image(painterResource(portrait(v.name)), contentDescription = null, modifier = Modifier.size(64.dp, 42.dp))
+            }
             Column(Modifier.weight(1f)) {
-                Text(v.name, style = WB.type.stopName.copy(fontWeight = FontWeight.SemiBold), color = colors.ink)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Box(
+                        Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .then(
+                                when {
+                                    onTrip -> Modifier.background(route)
+
+                                    // Waiting at its terminal for the next sailing: a ring.
+                                    v.nextSailing != null -> Modifier.border(2.dp, route, CircleShape)
+
+                                    else -> Modifier.background(colors.rule)
+                                },
+                            ),
+                    )
+                    Text(v.name, style = WB.type.stopName.copy(fontWeight = FontWeight.SemiBold), color = colors.ink)
+                }
                 Text(line, style = WB.type.next, color = colors.ink2)
             }
             if (v.state == "underway" && v.speedKnots != null) {

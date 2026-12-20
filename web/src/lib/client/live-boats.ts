@@ -10,6 +10,29 @@ import { $, h, setText, show } from "./dom";
 import { ui } from "./i18n";
 import type { BayMap, MapView } from "./live-map";
 
+const hulls = new Map<string, string>();
+for (const [model, names] of Object.entries({
+  woodstock: ["woodstock"],
+  dorado: ["dorado", "delphinus", "karl", "zalophus"],
+  hydrus: ["argo", "carina", "cetus", "hydrus"],
+  gemini: ["gemini", "pisces", "scorpio", "taurus"],
+  pyxis: ["lyra", "pyxis", "vela"],
+  intintoli: ["intintoli", "mare island"],
+  peralta: ["peralta"],
+  breeze: ["bay breeze"],
+})) {
+  for (const name of names) hulls.set(name, model);
+}
+
+export function hull(name: string): string {
+  return hulls.get(name.trim().toLowerCase().replace(/^mv /, "")) ?? "ferry";
+}
+
+export function portrait(name: string): string {
+  const model = hull(name);
+  return `/fleet/fleet_${model}.png`;
+}
+
 export interface LiveTerminal {
   id: string;
   shortName: string;
@@ -61,6 +84,7 @@ const WAIT_MS = 1_000;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export interface LiveBoatsDeps {
+  waveMotion: () => boolean;
   clock: () => "h12" | "h24";
   timeZone: () => string;
   now?: () => number;
@@ -241,22 +265,35 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   // without a link. A link's view wins; `Whole bay` clears both.
   const resetBtn = $("live-reset");
   let resetAsked = false;
+  const views = $("live-views");
+  const model = $("live-model");
+  const flat = $("view-flat", HTMLButtonElement);
+  const three = $("view-bay", HTMLButtonElement);
+  let table: (BayMap & { pause(): void }) | undefined;
+  // A shared link with coordinates opens that exact 2D view.
+  let requested = parseView(location.hash) === null;
+  let failed = false;
   const startView = (): MapView | null => parseView(location.hash) ?? savedView();
+  let customView = startView();
+  const activeMap = () => (model.hidden ? bay : table);
+
   const keepView = (view: MapView | null) => {
-    show(resetBtn, view !== null);
+    customView = view;
+    show(resetBtn, !model.hidden || view !== null);
     saveView(view);
-    if (open) history.replaceState(history.state, "", viewHash(view));
+    if (open && model.hidden) history.replaceState(history.state, "", viewHash(view));
   };
   resetBtn.addEventListener("click", () => {
     // Before the map has loaded there is only the kept view to forget; a map already on its way
     // is reset when it arrives.
-    if (bay) bay.reset();
+    const active = activeMap();
+    if (active) active.reset();
     else {
       resetAsked = true;
       keepView(null);
     }
   });
-  show(resetBtn, startView() !== null);
+  show(resetBtn, customView !== null);
 
   /** A boat clicked on the map: its entry in the list, scrolled to and marked (the sheet opened on a phone). */
   let picked: string | null = null;
@@ -264,7 +301,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     picked = id;
     const row = list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(id)}"]`);
     if (!row) return;
-    if (!wide.matches) {
+    if (!wide.matches && model.hidden) {
       sheet.dataset.open = "true";
       handle.setAttribute("aria-expanded", "true");
     }
@@ -283,7 +320,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     picked = row.dataset.vessel;
     for (const r of list.querySelectorAll(".live-boat.picked")) r.classList.remove("picked");
     row.classList.add("picked");
-    bay?.focus(row.dataset.vessel);
+    if (!model.hidden && !wide.matches) {
+      sheet.dataset.open = "false";
+      handle.setAttribute("aria-expanded", "false");
+    }
+    activeMap()?.focus(row.dataset.vessel);
     return true;
   };
   list.addEventListener("click", (e) => {
@@ -294,8 +335,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   });
 
   let doc: VesselsDoc | null = null;
-  // The basemap (live-map.ts), loaded when the tab first has terminals to show. Until it is
-  // ready, or if it can't load, the plain chart stands in.
+  // Load MapLibre only for a 2D view. The chart also covers the first model download.
   let bay: BayMap | null = null;
   let bayState: "none" | "loading" | "failed" = "none";
   const showMap = (terminals: readonly LiveTerminal[], vessels: readonly Vessel[]) => {
@@ -303,8 +343,9 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       bay.update(terminals, vessels);
       return;
     }
+    if (!model.hidden) return;
     drawMap(map, terminals, vessels);
-    if (bayState !== "none" || terminals.length === 0) return;
+    if (requested || bayState !== "none" || terminals.length === 0) return;
     bayState = "loading";
     import("./live-map")
       .then((m) => m.createBayMap(map, API_BASE, terminals, ui("live.mapLabel"), insets, pick, startView(), keepView))
@@ -322,12 +363,71 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
         render();
       });
   };
+  function displayModel(on: boolean) {
+    requested = on;
+    // Preserve MapLibre's dimensions and its saved view behind the tabletop.
+    map.inert = on;
+    map.style.visibility = on ? "hidden" : "";
+    if (!on) table?.pause();
+    if (open) history.replaceState(history.state, "", viewHash(on ? null : customView));
+    show(model, on);
+    show(resetBtn, on || customView !== null);
+    flat.setAttribute("aria-pressed", String(!on));
+    three.setAttribute("aria-pressed", String(on));
+    if (on && table) {
+      table.refit();
+      table.update(doc?.terminals ?? [], doc?.status === "live" ? doc.vessels : []);
+    } else {
+      if (!bay) showMap(doc?.terminals ?? [], doc?.status === "live" ? doc.vessels : []);
+      bay?.refit();
+    }
+  }
+  function fallback() {
+    const hadFocus = views.contains(document.activeElement) || model.contains(document.activeElement);
+    failed = true;
+    displayModel(false);
+    show(views, false);
+    if (hadFocus && open && !document.hidden) {
+      status.setAttribute("tabindex", "-1");
+      status.focus({ preventScroll: true });
+    }
+  }
+  flat.onclick = () => {
+    displayModel(false);
+  };
+  function loadModel() {
+    if (table) {
+      displayModel(true);
+      return;
+    }
+    requested = true;
+    flat.setAttribute("aria-pressed", "false");
+    three.setAttribute("aria-pressed", "true");
+    three.disabled = true;
+    three.setAttribute("aria-busy", "true");
+    import("./live-model")
+      .then((m) => m.createModel(model, sheet, insets, hull, pick, () => picked, fallback, deps.waveMotion))
+      .then((result) => {
+        table = result;
+        if (requested) {
+          displayModel(true);
+          if (picked) result.focus(picked);
+        }
+      })
+      .catch(fallback)
+      .finally(() => {
+        three.disabled = false;
+        three.removeAttribute("aria-busy");
+      });
+  }
+  three.onclick = loadModel;
   let fetchedAt = 0;
   let timer: number | undefined;
   let open = false;
 
   const select = (tab: string, focus = false, quiet = false) => {
     open = tab === "live";
+    if (!open) table?.pause();
     for (const t of tabs) {
       const on = t.dataset.tab === tab;
       t.setAttribute("aria-selected", String(on));
@@ -344,7 +444,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     }
     // The tab is in the link too: a reload or a shared link opens Live boats, on the same view.
     const inLink = location.hash.startsWith(LIVE_HASH);
-    if (open && !inLink) history.replaceState(history.state, "", viewHash(savedView()));
+    if (open && !inLink) history.replaceState(history.state, "", viewHash(requested ? null : savedView()));
     else if (!open && inLink) history.replaceState(history.state, "", location.pathname + location.search);
     // An open tab's refresh schedules the next one itself; a closed one stops.
     if (open) void refresh();
@@ -372,6 +472,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   }
 
   document.addEventListener("visibilitychange", () => {
+    if (document.hidden) table?.pause();
     if (open && !document.hidden && now() - fetchedAt > POLL_MS) void refresh();
     else schedule();
   });
@@ -417,6 +518,10 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       if (focused === null) return;
       list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
     });
+    show(views, !failed && (doc?.status === "live" || Boolean(table)));
+    if (open && requested && !table && !three.disabled && doc?.status === "live") loadModel();
+    if (picked && !doc?.vessels.some((v) => v.id === picked)) picked = null;
+    if (!model.hidden) table?.update(doc?.terminals ?? [], doc?.status === "live" ? doc.vessels : []);
     list.replaceChildren();
     if (doc?.status !== "live") {
       setText(status, ui(doc?.status === "off" ? "live.off" : "live.unavailable"));
@@ -455,11 +560,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
               "data-vessel": v.id,
               tabindex: "0",
             },
-            h("span", { class: "live-dot", "aria-hidden": "true" }),
+            h("img", { class: "live-portrait", src: portrait(v.name), width: "64", height: "42", alt: "" }),
             h(
               "span",
               { class: "live-text" },
-              h("span", { class: "live-name" }, v.name),
+              h("span", { class: "live-name" }, h("span", { class: "live-dot", "aria-hidden": "true" }), v.name),
               h("span", { class: "live-line" }, vesselLine(v, name, time)),
             ),
             h("span", { class: "live-speed" }, speed),

@@ -17,6 +17,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { VesselsDoc } from "../../src/lib/client/live-boats";
 import type { DayFile, DayTrip, RealtimeDoc } from "../../src/lib/engine/board";
 import type { AlertsDoc, Coverage, Manifest, TerminalCatalog } from "../../src/lib/client/contract";
 
@@ -105,6 +106,7 @@ const SOUTH_SF: DayTrip[] = [
 }));
 
 export interface MockOptions {
+  vessels?: VesselsDoc;
   /**
    * Serve this whole timetable instead of the synthetic one: its manifest,
    * catalog and day files (support/two-operators.ts). The other options
