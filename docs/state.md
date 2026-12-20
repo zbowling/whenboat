@@ -71,7 +71,10 @@
   z0–13, 15 MB, with light and dark styles), no map provider or key and no
   Google Play services; the plain chart stands in until it loads. Only
   staging's bucket has the basemap (`npm run basemap -- build`, then
-  `upload --env <env>`).
+  `upload --env <env>`). Woodstock on iPhone and iPad has no Live boats
+  tab (its own app shell, `Woodstock/App`); Android's Woodstock flavor
+  shares the main screen and has it. The published privacy page and the
+  store privacy worksheet don't mention Apple Maps or the basemap yet.
 - **Bundled timetable** (every app and the web board): build 4 bundles
   `sfbay-0e64bb2d`, 2026-12-06 to 2027-03-01, both operators. `main`
   bundles `sfbay-f9eabf07`, 2026-12-07 to 2027-03-01, all four operators.

@@ -74,7 +74,7 @@ function style(flavor: "light" | "dark", archive: string) {
       protomaps: {
         type: "vector",
         url: `pmtiles://{api}/v1/basemap/${archive}`,
-        attribution: "© OpenStreetMap",
+        attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>',
       },
     },
     layers: kept,

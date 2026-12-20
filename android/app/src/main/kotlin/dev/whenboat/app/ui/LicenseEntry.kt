@@ -67,6 +67,7 @@ val LICENSES: List<LicenseEntry> =
     listOf(
         LicenseEntry(R.string.license_apache_title, R.string.license_apache_covers, "licenses/apache-2.0.txt"),
         LicenseEntry(R.string.license_ofl_title, R.string.license_ofl_covers, "licenses/arimo-OFL.txt"),
+        LicenseEntry(R.string.license_bsd2_title, R.string.license_bsd2_covers, "licenses/maplibre-BSD-2.txt"),
     )
 
 /** The full-screen licenses reader, over Settings. Back, or the system back gesture, closes it. */

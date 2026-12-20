@@ -230,6 +230,43 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
+  /v1/basemap/{file}:
+    get:
+      tags: [realtime]
+      summary: The Live boats map's files
+      description: |
+        The basemap under the Live boats tab, from the bucket's `basemap/`:
+        `sfbay-{hash}.pmtiles` (a PMTiles extract of the Bay from
+        OpenStreetMap, named by its content), `style-light.json` and
+        `style-dark.json` (MapLibre styles whose URLs say `{api}` for the
+        client's API base) and `fonts/{fontstack}/{range}.pbf`. One
+        `Range: bytes=a-b` or `bytes=a-` gets `206` with `Content-Range`;
+        HEAD reports the same headers. Read-only, no upstream fetch.
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema: { type: string }
+        - name: Range
+          in: header
+          required: false
+          schema: { type: string, example: "bytes=0-16383" }
+      responses:
+        "200":
+          description: The whole file.
+          content:
+            application/vnd.pmtiles: { schema: { type: string, format: binary } }
+            application/json: { schema: { type: object } }
+            application/x-protobuf: { schema: { type: string, format: binary } }
+        "206":
+          description: The requested byte range, with `Content-Range`.
+          content:
+            application/vnd.pmtiles: { schema: { type: string, format: binary } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "416":
+          description: The range starts past the end of the file; `Content-Range` gives its size.
+        "503": { $ref: "#/components/responses/Unavailable" }
+
   /v1/regions/{region}/vessels:
     get:
       tags: [realtime]

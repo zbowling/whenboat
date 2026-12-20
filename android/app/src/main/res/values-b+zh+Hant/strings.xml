@@ -122,9 +122,11 @@
     <string name="licenses_more">資料來源與其他聲明</string>
     <string name="licenses_more_explain">時刻表、交通時間表、船笛和標誌，詳見 whenboat.com。</string>
     <string name="license_apache_title">Apache License 2.0</string>
-    <string name="license_apache_covers">AndroidX 程式庫（Jetpack Compose、Activity、Lifecycle、WorkManager、DataStore、Core 及其使用的 AndroidX 程式庫）、Kotlin 標準程式庫、kotlinx.coroutines、kotlinx.serialization、Okio、Guava ListenableFuture、JetBrains Java Annotations 和 JSpecify。</string>
+    <string name="license_apache_covers">AndroidX 程式庫（Jetpack Compose、Activity、Lifecycle、WorkManager、DataStore、Core 及其使用的 AndroidX 程式庫）、Kotlin 標準程式庫、kotlinx.coroutines、kotlinx.serialization、Okio、Guava ListenableFuture、JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf 和 JSpecify。</string>
     <string name="license_ofl_title">SIL Open Font License 1.1</string>
     <string name="license_ofl_covers">Arimo 字型，用於 App 的所有文字。Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo)。</string>
+    <string name="license_bsd2_title">BSD 2-Clause License</string>
+    <string name="license_bsd2_covers">MapLibre Native for Android 及其手勢程式庫，用於繪製即時船位地圖。</string>
     <string name="support">支援</string>
     <string name="here_section">從你所在位置</string>
     <string name="here_toggle">依我的位置估算</string>

@@ -60,8 +60,8 @@ export interface LiveBoatsDeps {
   clock: () => "h12" | "h24";
   timeZone: () => string;
   now?: () => number;
-  /** True while the board shows demo data: no position is ever requested then. */
-  demo?: () => boolean;
+  /** False until the board knows its timetable is real (not synthetic): positions are asked for only then. */
+  positionsAllowed?: () => boolean;
   /** Called after the tab changes, so the board can pause what only counts while it is on screen. */
   onTab?: (tab: "next" | "live") => void;
 }
@@ -120,9 +120,15 @@ export function byRoute(vessels: readonly Vessel[]): { routes: { name: string; b
   return { routes: [...groups.values()].sort((a, b) => a.name.localeCompare(b.name)), idle };
 }
 
-export function bootLiveBoats(deps: LiveBoatsDeps): void {
+/** Selects a tab, as a click on it does. */
+export type SelectTab = (tab: "next" | "live") => void;
+
+export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-tab]")];
-  if (tabs.length === 0) return;
+  if (tabs.length === 0)
+    return () => {
+      // No tabs on this page.
+    };
   const panel = $("live-boats");
   const board = $("board");
   const status = $("live-status");
@@ -204,7 +210,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): void {
   let inFlight = false;
   async function refresh() {
     if (inFlight || !open || document.hidden) return;
-    if (deps.demo?.()) {
+    if (deps.positionsAllowed && !deps.positionsAllowed()) {
       doc = null;
       render();
       return;
@@ -282,7 +288,14 @@ export function bootLiveBoats(deps: LiveBoatsDeps): void {
     show(credit, Boolean(doc.attribution));
   }
 
-  if (location.hash === "#live-boats") select("live");
+  // After the board has finished booting (its onTab callback reads the board's state).
+  if (location.hash === "#live-boats")
+    setTimeout(() => {
+      select("live");
+    }, 0);
+  return (tab) => {
+    if (document.body.dataset.tab !== tab) select(tab);
+  };
 }
 
 /** A plain chart of the bay (terminals as dots, boats as arrows along their bearing), until the basemap loads or if it can't. */
