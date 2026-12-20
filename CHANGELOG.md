@@ -15,6 +15,11 @@ shipped alongside.
   API gets its own copy of both on workers.dev, with staging data, linked
   from a comment and deleted when it closes
   ([docs/release/checklist.md](docs/release/checklist.md#pull-request-previews)).
+- A `Live boats` tab on the web board and on Android: where San
+  Francisco Bay Ferry's boats are now, on a chart of the bay and in a
+  list that names each boat's sailing, next stop and speed, from the
+  API's new `/vessels` (Swiftly vehicle positions). Positions are shown
+  only; every answer still comes from the timetable.
 - Releases from GitHub: publishing a pre-release tagged
   `v<version>-<build>` builds, signs and uploads every app to testers
   (TestFlight, Play alpha, the Mac DMG on the release), and marking it a
