@@ -31,10 +31,11 @@ concurrency:
 jobs:
   preview:
     # The Cloudflare token reaches only branches of this repository. Pull
-    # requests from forks and from Dependabot get no preview.
+    # requests from forks and those Dependabot opened get no preview, whoever
+    # pushes to them later.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]'
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -55,17 +56,23 @@ jobs:
         with:
           persist-credentials: false
 
+      # Until the preview environment has its secrets, the job passes without
+      # a preview, so pull requests don't show a failed check.
       - name: Check configuration
+        id: config
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the preview environment (docs/release/checklist.md, Pull request previews)."
-            exit 1
+            echo "::warning::No preview: set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the preview environment (docs/release/checklist.md, Pull request previews)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/setup-node@v5
+        if: steps.config.outputs.ready == 'true'
         with:
           node-version: 24.22.3
           cache: npm
@@ -74,13 +81,17 @@ jobs:
             web/package-lock.json
 
       - name: Install
+        if: steps.config.outputs.ready == 'true'
         run: |
           (cd service && npm ci --ignore-scripts)
           (cd web && npm ci)
 
-      # --json prints one JSON document on stdout; .preview.urls[0] is the
-      # preview's stable URL, the same on every push.
+      # --json prints the result as one indented JSON document on stdout, but
+      # asset uploads log progress to stdout before it, so jq reads from the
+      # document's first line ("{") on. .preview.urls[0] is the preview's
+      # stable URL, the same on every push.
       - name: API preview
+        if: steps.config.outputs.ready == 'true'
         id: api
         working-directory: service
         env:
@@ -89,16 +100,18 @@ jobs:
         run: |
           npx wrangler preview -c wrangler.api.jsonc --env staging --name "$PREVIEW" \
             --message "PR #$PR at ${HEAD_SHA:0:7}" --json > "$RUNNER_TEMP/api.json"
-          url=$(jq -er '.preview.urls[0]' "$RUNNER_TEMP/api.json") || { cat "$RUNNER_TEMP/api.json"; exit 1; }
+          url=$(awk '/^{$/{p=1} p' "$RUNNER_TEMP/api.json" | jq -er '.preview.urls[0]') || { cat "$RUNNER_TEMP/api.json"; exit 1; }
           echo "url=${url%/}" >> "$GITHUB_OUTPUT"
 
       - name: Build the board against the API preview
+        if: steps.config.outputs.ready == 'true'
         working-directory: web
         env:
           PUBLIC_API_BASE: ${{ steps.api.outputs.url }}
         run: npx astro build
 
       - name: Board preview
+        if: steps.config.outputs.ready == 'true'
         id: board
         working-directory: web
         env:
@@ -107,11 +120,12 @@ jobs:
         run: |
           npx wrangler preview --env staging --name "$PREVIEW" \
             --message "PR #$PR at ${HEAD_SHA:0:7}" --json > "$RUNNER_TEMP/board.json"
-          url=$(jq -er '.preview.urls[0]' "$RUNNER_TEMP/board.json") || { cat "$RUNNER_TEMP/board.json"; exit 1; }
+          url=$(awk '/^{$/{p=1} p' "$RUNNER_TEMP/board.json" | jq -er '.preview.urls[0]') || { cat "$RUNNER_TEMP/board.json"; exit 1; }
           echo "url=${url%/}" >> "$GITHUB_OUTPUT"
 
       # A new workers.dev hostname can take a minute to answer.
       - name: Check both answer
+        if: steps.config.outputs.ready == 'true'
         env:
           API_URL: ${{ steps.api.outputs.url }}
           BOARD_URL: ${{ steps.board.outputs.url }}
@@ -120,6 +134,7 @@ jobs:
           curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors -o /dev/null "$BOARD_URL/"
 
       - name: Comment on the pull request
+        if: steps.config.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           API_URL: ${{ steps.api.outputs.url }}
@@ -133,8 +148,8 @@ jobs:
           - API: $API_URL/health
 
           Both update on every push and are deleted when this pull request closes."
-          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
-            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
           else

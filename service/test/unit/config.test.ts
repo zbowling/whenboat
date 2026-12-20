@@ -96,7 +96,9 @@ describe("pull request previews", () => {
   interface Workflow {
     jobs: Record<string, { steps: { run?: string }[] }>;
   }
-  const workflow = (name: string) => parse(readFileSync(join(REPO, ".github/workflows", name), "utf8")) as Workflow;
+  const PREVIEW = ".github/workflows/preview.yml";
+  const CLEANUP = ".github/workflows/preview-cleanup.yml";
+  const workflow = (file: string) => parse(readFileSync(join(REPO, file), "utf8")) as Workflow;
   const wranglerLines = (wf: Workflow) =>
     Object.values(wf.jobs)
       .flatMap((j) => j.steps.map((s) => s.run ?? ""))
@@ -114,13 +116,13 @@ describe("pull request previews", () => {
   });
 
   it("the workflows create and delete previews of staging Workers only", () => {
-    const create = wranglerLines(workflow("preview.yml"));
+    const create = wranglerLines(workflow(PREVIEW));
     expect(create.length).toBe(2);
     for (const l of create) expect(l).toMatch(/wrangler preview .*--env staging --name "\$PREVIEW"/);
-    const remove = wranglerLines(workflow("preview-cleanup.yml"));
+    const remove = wranglerLines(workflow(CLEANUP));
     expect(remove.length).toBe(1);
     expect(remove[0]).toMatch(/wrangler preview delete .*--worker-name "\$worker"/);
-    const cleanup = readFileSync(join(REPO, ".github/workflows/preview-cleanup.yml"), "utf8");
+    const cleanup = readFileSync(join(REPO, CLEANUP), "utf8");
     expect(cleanup).toContain("for worker in whenboat-api-staging whenboat-web-staging; do");
   });
 });

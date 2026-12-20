@@ -51,7 +51,7 @@ products_for() {
     android/*|.github/workflows/android.yml) echo android ;;
   esac
   case "$1" in
-    .github/workflows/service.yml|.github/workflows/ingest.yml|THIRD_PARTY_NOTICES.md|\
+    .github/workflows/service.yml|.github/workflows/ingest.yml|.github/workflows/preview.yml|.github/workflows/preview-cleanup.yml|THIRD_PARTY_NOTICES.md|\
     apple/Config/Base.xcconfig|android/gradle.properties|android/app/build.gradle.kts|\
     android/app/src/main/AndroidManifest.xml|web/src/data/domains.json|web/src/data/sfbay-driver-defaults.json|web/wrangler.jsonc|\
     web/public/.well-known/assetlinks.json|web/site/public/.well-known/assetlinks.json|\
