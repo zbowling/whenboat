@@ -58,8 +58,11 @@
 - **Live boats tab (prototype): web board, Android, iPhone, iPad, Mac.** `GET
   /v1/regions/sfbay/vessels` serves San Francisco Bay Ferry's vehicle
   positions from Swiftly (agency key `sfbay-ferry`, 180 requests per 15
-  min per key) joined to the day file. Needs the `SWIFTLY_API_KEY` secret
-  on the API Worker; without it the tab says positions aren't available.
+  min per key) joined to the day file. One Durable Object in the ingest
+  Worker polls every 12 s during service hours (75 requests per 15 min per
+  environment) and stores the feed in R2; the API only reads it. Needs the
+  `SWIFTLY_API_KEY` secret on the ingest Worker; without it the tab says
+  positions aren't available.
   Apple draws them on Apple Maps (MapKit, muted, no points of interest);
   the web board and Android on a plain chart with no basemap.
 - **Bundled timetable** (every app and the web board): build 4 bundles

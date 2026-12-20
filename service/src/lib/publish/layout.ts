@@ -11,6 +11,8 @@ export const keys = {
   terminals: (region: string, version: string) => `regions/${region}/versions/${version}/terminals.json`,
   day: (region: string, version: string, date: string) => `regions/${region}/versions/${version}/days/${date}.json`,
   realtime: (region: string) => `regions/${region}/realtime.json`,
+  /** The last vehicle-positions feed the ingest Worker's poller fetched (lib/live/poll.ts); read by `/vessels`. */
+  vehicles: (region: string) => `regions/${region}/live/vehicles.json`,
   /** WhenBoat advisories (docs/domain/advisories.md); written only by tools/advisory.ts. */
   advisories: (region: string) => `regions/${region}/advisories.json`,
   ingestStatus: (region: string) => `regions/${region}/status/ingest.json`,

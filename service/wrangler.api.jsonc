@@ -1,6 +1,4 @@
-// whenboat-api: public, read-only API. One secret, SWIFTLY_API_KEY (live boat
-// positions; `wrangler secret put SWIFTLY_API_KEY -c wrangler.api.jsonc --env <env>`,
-// locally in .dev.vars), and one upstream fetch, `/vessels`.
+// whenboat-api: public, read-only API. No secrets, no upstream fetches.
 // Top level = local development (`npm run dev`). Bindings are not inherited by
 // environments, so staging/production repeat them.
 {

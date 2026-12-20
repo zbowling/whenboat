@@ -1,7 +1,7 @@
 // Live boat positions: one operator's GTFS-realtime vehicle positions (JSON),
 // joined to the published day file and terminal catalog so every boat names
 // the sailing it is on, where it is headed and where it is docked. Pure: the
-// caller fetches the feed and reads the store.
+// ingest Worker's poller fetches the feed (poll.ts) and `/vessels` reads it.
 
 import type { DayFile, DayTrip } from "../types.ts";
 
@@ -21,6 +21,14 @@ export interface VehicleFeed {
       vehicle?: { id?: string; label?: string };
     };
   }[];
+}
+
+/** `keys.vehicles`: the last feed the ingest Worker's poller fetched (lib/live/poll.ts). */
+export interface StoredVehicles {
+  schema: 1;
+  /** When the poller fetched the feed (epoch ms). */
+  fetchedAt: number;
+  feed: VehicleFeed;
 }
 
 export interface LiveTerminal {
@@ -175,7 +183,10 @@ export function buildVessels(input: BuildInput): VesselsDoc {
 
     const speedMs = num(v.position?.speed);
     const speedKnots = speedMs === null ? null : Math.round(speedMs * MS_TO_KNOTS * 10) / 10;
-    const still = speedKnots === null || speedKnots < STILL_KNOTS;
+    const status = v.currentStatus;
+    // Speed when the report has it; otherwise its movement status. A report with neither is taken as still.
+    const still =
+      speedKnots !== null ? speedKnots < STILL_KNOTS : !(status === "IN_TRANSIT_TO" || status === "INCOMING_AT");
     const near = nearest(lat, lon, terminals);
     const at = still && near && near.m <= DOCK_METERS ? near.id : null;
 
@@ -183,8 +194,15 @@ export function buildVessels(input: BuildInput): VesselsDoc {
     const dayTrip = v.trip?.tripId && date ? byTrip.get(`${date}|${v.trip.tripId}`) : undefined;
     let trip = dayTrip ? tripView(dayTrip, v.stopId, v.currentStopSequence) : null;
     // Feeds often keep a boat's first stop for a while after it leaves: a boat
-    // underway and away from that terminal is heading for the next one.
-    if (dayTrip && trip && !still && trip.nextStop === dayTrip.stops[0]?.terminal && dayTrip.stops[1]) {
+    // underway, away from that terminal and not reporting that it is coming in
+    // to it or stopped there is heading for the next one.
+    const origin = terminals.find((t) => t.id === dayTrip?.stops[0]?.terminal);
+    const leftOrigin =
+      !still &&
+      status !== "INCOMING_AT" &&
+      status !== "STOPPED_AT" &&
+      (!origin || meters(lat, lon, origin.lat, origin.lon) > DOCK_METERS);
+    if (dayTrip && trip && leftOrigin && trip.nextStop === dayTrip.stops[0]?.terminal && dayTrip.stops[1]) {
       const second = dayTrip.stops[1];
       trip = { ...trip, nextStop: second.terminal, nextStopScheduled: second.arrival ?? second.departure };
     }

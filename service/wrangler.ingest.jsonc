@@ -17,13 +17,19 @@
     "crons": ["*/3 * * * *", "17 10 * * *"],
   },
   "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-local" }],
+  // The vehicle-positions poller (src/ingest/vessel-poller.ts): one instance per
+  // environment, polling Swiftly with SWIFTLY_API_KEY. Bindings are not inherited.
+  "durable_objects": { "bindings": [{ "name": "VESSELS", "class_name": "VesselPoller" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VesselPoller"] }],
   "vars": {
     "ENVIRONMENT": "development",
     "REGIONS": "sfbay",
     "STATIC_IMPORT_IN_WORKER": "true",
     "REALTIME_MAX_CALLS_PER_HOUR": "40",
   },
-  // Secrets (never in this file), one 511 token per environment because 511's quota is per token:
+  // Secrets (never in this file). SWIFTLY_API_KEY (optional, live boat positions):
+  //   `wrangler secret put SWIFTLY_API_KEY -c wrangler.ingest.jsonc --env <env>`.
+  // One 511 token per environment because 511's quota is per token:
   //   production: `wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env production`
   //   staging:    `wrangler secret put API_KEY_511_NONPROD -c wrangler.ingest.jsonc --env staging` (a different token)
   // Outside production API_KEY_511 is ignored, so staging never polls on production's quota.
@@ -33,6 +39,7 @@
       "name": "whenboat-ingest-staging",
       // Realtime stays off here unless API_KEY_511_NONPROD (a separate token) is set.
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
+      "durable_objects": { "bindings": [{ "name": "VESSELS", "class_name": "VesselPoller" }] },
       "vars": {
         "ENVIRONMENT": "staging",
         "REGIONS": "sfbay",
@@ -46,6 +53,7 @@
       // Workers Logs off by default (docs/operations.md "Logs"); these logs hold no rider data.
       "observability": { "enabled": false },
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-production" }],
+      "durable_objects": { "bindings": [{ "name": "VESSELS", "class_name": "VesselPoller" }] },
       "vars": {
         "ENVIRONMENT": "production",
         "REGIONS": "sfbay",

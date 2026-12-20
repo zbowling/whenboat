@@ -142,3 +142,40 @@ describe("buildVessels", () => {
     ).toEqual(["2026-12-19", "2026-12-20"]);
   });
 });
+
+describe("buildVessels: motion without speed, and the first stop", () => {
+  const boat = (vehicle: Record<string, unknown>) =>
+    build({
+      entity: [
+        {
+          vehicle: {
+            trip: { tripId: "t1", startDate: "20261219" },
+            currentStopSequence: 1,
+            timestamp: ts(5),
+            vehicle: { id: "Intintoli", label: "Intintoli" },
+            ...vehicle,
+          },
+        },
+      ],
+    }).vessels[0];
+
+  it("takes a report with no speed as moving when its status says so, and keeps its bearing", () => {
+    const v = boat({ position: { latitude: 37.9, longitude: -122.35, bearing: 20 }, currentStatus: "IN_TRANSIT_TO" });
+    expect(v).toMatchObject({ state: "underway", bearing: 20, speedKnots: null, trip: { nextStop: "vallejo" } });
+  });
+
+  it("takes a report with neither speed nor status as still", () => {
+    const v = boat({ position: { latitude: 37.9, longitude: -122.35, bearing: 20 } });
+    expect(v).toMatchObject({ state: "stopped", bearing: null });
+  });
+
+  it("keeps the first stop for a boat coming in to it", () => {
+    const v = boat({ position: { latitude: 37.81, longitude: -122.38, speed: 8 }, currentStatus: "INCOMING_AT" });
+    expect(v).toMatchObject({ state: "underway", trip: { nextStop: "sf-ferry-building" } });
+  });
+
+  it("keeps the first stop for a boat still moving at its terminal", () => {
+    const v = boat({ position: { latitude: 37.7952, longitude: -122.39171, speed: 3 } });
+    expect(v).toMatchObject({ state: "underway", trip: { nextStop: "sf-ferry-building" } });
+  });
+});

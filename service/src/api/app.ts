@@ -1,14 +1,19 @@
 // whenboat-api request handling, independent of the Workers runtime so the
 // same code runs under workerd (src/api/index.ts) and in Node tests. Reads
-// from the object store, no unzipping. The one upstream fetch is
-// `/vessels` (live boat positions), with the environment's SWIFTLY_API_KEY,
-// shared by every request for `vessels.cacheSeconds`.
+// only from the object store: no upstream fetches, no unzipping, no secrets.
 
 import { AdvisoryDocumentError, alertsFeed, readAdvisoryDocument, type StoredAdvisory } from "../lib/advisories.ts";
 import { buildBoard } from "../lib/board.ts";
 import { etagFor } from "../lib/hash.ts";
 import { keys } from "../lib/publish/layout.ts";
-import { buildVessels, feedDates, type LiveTerminal, type VehicleFeed, type VesselsDoc } from "../lib/live/vessels.ts";
+import {
+  buildVessels,
+  FEED_STALE_SECONDS,
+  feedDates,
+  type LiveTerminal,
+  type StoredVehicles,
+  type VesselsDoc,
+} from "../lib/live/vessels.ts";
 import { statusAt } from "../lib/realtime/normalize.ts";
 import type { ObjectStore } from "../lib/store/types.ts";
 import { addDays, daysBetween, formatInstant, localDate, parseInstant } from "../lib/time.ts";
@@ -51,8 +56,6 @@ export interface ApiEnv {
   ENVIRONMENT?: string;
   REGIONS?: string;
   TELEMETRY_GEO_PRECISION?: string;
-  /** Swiftly GTFS-realtime key for live boat positions (a secret). Absent: `/vessels` is `off`. */
-  SWIFTLY_API_KEY?: string;
 }
 
 export interface ApiDeps {
@@ -63,8 +66,6 @@ export interface ApiDeps {
   now: () => number;
   waitUntil: (p: Promise<unknown>) => void;
   geo: Geo | null;
-  /** Upstream fetch for `/vessels`. Default: the global fetch. */
-  fetch?: typeof fetch;
   /** Where internal errors are reported (message only, never the request). Default: console.error. */
   log?: (message: string) => void;
 }
@@ -376,35 +377,6 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
   return { body, etag: await etagFor(JSON.stringify({ ...board, generatedAt: null })), cacheControl: CACHE.departures };
 }
 
-/** One upstream vehicle-positions fetch shared by every request in this isolate for `cacheSeconds`. */
-const feedMemo = new Map<string, { at: number; feed: Promise<VehicleFeed> }>();
-
-async function vehicleFeed(d: Data, r: RegionConfig): Promise<{ feed: VehicleFeed; fetchedAt: number }> {
-  const cfg = r.vessels;
-  const key = d.deps.env.SWIFTLY_API_KEY;
-  if (!cfg || !key) throw new Error("no vessel feed");
-  const now = d.deps.now();
-  const hit = feedMemo.get(r.id);
-  if (hit && now - hit.at < cfg.cacheSeconds * 1000) return { feed: await hit.feed, fetchedAt: hit.at };
-  const doFetch = d.deps.fetch ?? fetch;
-  const url = `https://api.goswift.ly/real-time/${encodeURIComponent(cfg.agencyKey)}/gtfs-rt-vehicle-positions?format=json`;
-  const feed = doFetch(url, {
-    headers: { Authorization: key, Accept: "application/json" },
-    signal: AbortSignal.timeout(8000),
-  }).then(async (res) => {
-    if (!res.ok) throw new Error(`vehicle positions: HTTP ${res.status}`);
-    const body: unknown = await res.json();
-    return body as VehicleFeed;
-  });
-  feedMemo.set(r.id, { at: now, feed });
-  try {
-    return { feed: await feed, fetchedAt: now };
-  } catch (e) {
-    feedMemo.delete(r.id);
-    throw e;
-  }
-}
-
 function liveTerminals(r: RegionConfig, catalog: TerminalCatalog | null): LiveTerminal[] {
   const out: LiveTerminal[] = [];
   for (const t of catalog?.terminals ?? []) {
@@ -429,14 +401,14 @@ async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
     terminals,
     vessels: [],
   };
-  if (!cfg || !d.deps.env.SWIFTLY_API_KEY) return json(empty, CACHE.vessels);
-  let got: { feed: VehicleFeed; fetchedAt: number };
-  try {
-    got = await vehicleFeed(d, r);
-  } catch (e) {
-    logger(d.deps)(`vessels: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
-    return json({ ...empty, status: "unavailable" }, CACHE.vessels);
-  }
+  // The ingest Worker's poller stores the feed (lib/live/poll.ts); nothing stored means no key there.
+  const got = cfg ? await d.json<StoredVehicles>(keys.vehicles(r.id)) : null;
+  if (!cfg || !got) return json(empty, CACHE.vessels);
+  if (d.deps.now() - got.fetchedAt > FEED_STALE_SECONDS * 1000)
+    return json(
+      { ...empty, status: "unavailable", fetchedAt: formatInstant(got.fetchedAt, r.timeZone) },
+      CACHE.vessels,
+    );
   const days = new Map<string, DayFile>();
   for (const date of feedDates(got.feed)) {
     const day = await d.json<DayFile>(keys.day(r.id, p.current.version, date));

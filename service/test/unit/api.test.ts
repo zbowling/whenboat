@@ -608,6 +608,7 @@ describe("the API never fetches upstream", () => {
       SF_SEA,
       "/v1/regions/sfbay/realtime",
       "/v1/regions/sfbay/alerts",
+      "/v1/regions/sfbay/vessels",
       "/v1/regions/sfbay/days/2031-01-01",
     ])
       await get(p);
@@ -636,9 +637,46 @@ describe("the API never fetches upstream", () => {
     };
     for (const f of readdirSync(join(SERVICE_ROOT, "src", "api"))) visit(join(SERVICE_ROOT, "src", "api", f));
     const rel = [...seen].map((f) => f.slice(SERVICE_ROOT.length + 1));
-    expect(rel.filter((f) => /gtfs\/(fetch|zip|import)|realtime\/poll|pipeline\//.test(f))).toEqual([]);
-    // Nothing in the API reads the realtime secret.
-    expect(rel.filter((f) => readFileSync(join(SERVICE_ROOT, f), "utf8").includes("API_KEY_511"))).toEqual([]);
+    expect(rel.filter((f) => /gtfs\/(fetch|zip|import)|realtime\/poll|live\/poll|pipeline\//.test(f))).toEqual([]);
+    // Nothing in the API reads a secret.
+    for (const secret of ["API_KEY_511", "SWIFTLY_API_KEY"])
+      expect(rel.filter((f) => readFileSync(join(SERVICE_ROOT, f), "utf8").includes(secret))).toEqual([]);
+  });
+});
+
+describe("/vessels reads what the ingest Worker's poller stored", () => {
+  const feed = (secondsAgo: number) => ({
+    entity: [
+      {
+        vehicle: {
+          position: { latitude: 37.8, longitude: -122.35, speed: 10, bearing: 90 },
+          timestamp: String(Math.floor(NOW / 1000) - secondsAgo),
+          vehicle: { id: "Pyxis", label: "Pyxis" },
+        },
+      },
+    ],
+  });
+  interface Doc {
+    status: string;
+    terminals: unknown[];
+    vessels: { name: string }[];
+  }
+  const vessels = async () => (await get("/v1/regions/sfbay/vessels")).body as Doc;
+
+  it("is off with nothing stored, live with a fresh feed, unavailable with an old fetch", async () => {
+    const off = await vessels();
+    expect(off.status).toBe("off");
+    expect(off.terminals.length).toBeGreaterThan(0);
+    try {
+      await putJSON(seeded, keys.vehicles("sfbay"), { schema: 1, fetchedAt: NOW - 5_000, feed: feed(10) });
+      const live = await vessels();
+      expect(live.status).toBe("live");
+      expect(live.vessels.map((v) => v.name)).toEqual(["Pyxis"]);
+      await putJSON(seeded, keys.vehicles("sfbay"), { schema: 1, fetchedAt: NOW - 6 * 60_000, feed: feed(10) });
+      expect(await vessels()).toMatchObject({ status: "unavailable", vessels: [] });
+    } finally {
+      await seeded.delete([keys.vehicles("sfbay")]);
+    }
   });
 });
 
