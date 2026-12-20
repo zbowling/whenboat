@@ -1222,6 +1222,47 @@
         }
       }
     },
+    "At %@ · next sailing from here %@ to %@" : {
+      "comment" : "Live boats tab (LiveBoatsView): a docked boat with no trip, and its terminal's next sailing",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %1$@ · próxima salida desde aquí %2$@ hacia %3$@"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nasa %1$@ · susunod na biyahe mula rito %2$@ papuntang %3$@"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nasa %1$@ · susunod na biyahe mula rito %2$@ papuntang %3$@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ở %1$@ · chuyến kế tiếp từ đây %2$@ đi %3$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停靠%1$@ · 此处下一班 %2$@ 开往%3$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停靠%1$@ · 此處下一班 %2$@ 開往%3$@"
+          }
+        }
+      }
+    },
     "Back" : {
       "comment" : "Mac menu-bar popover: returns from a picker or sheet shown in place to the clock",
       "localizations" : {
@@ -4232,47 +4273,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "除非你開啟，否則保持關閉。每條航線每天一次：哪兩個碼頭、App 版本與平台。我們的伺服器會從網路位址推算大概區域，但不保存該位址。沒有帳號、沒有 ID、沒有精確位置。"
-          }
-        }
-      }
-    },
-    "On a sailing (%lld)" : {
-      "comment" : "Live boats tab (LiveBoatsView)",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En servicio (%1$lld)"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nasa biyahe (%1$lld)"
-          }
-        },
-        "tl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nasa biyahe (%1$lld)"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đang chạy (%1$lld)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "航行中（%1$lld）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "航行中（%1$lld）"
           }
         }
       }

@@ -118,11 +118,10 @@ struct LiveBoatsView: View {
         let names = Dictionary(d.terminals.map { ($0.id, $0.shortName) }, uniquingKeysWith: { a, _ in a })
         let name: (String?) -> String? = { $0.flatMap { names[$0] } }
         let time: (String?) -> String? = { $0.flatMap(WBTime.parse).map(clock) }
-        let active = d.vessels.filter { $0.trip != nil }
-        let idle = d.vessels.filter { $0.trip == nil }
-        if !active.isEmpty {
-            group(Text("On a sailing (\(active.count))"))
-            ForEach(active) { BoatRow(vessel: $0, line: words(VesselLine.of($0, name: name, time: time))) }
+        let (routes, idle) = LiveBoatsList.byRoute(d.vessels)
+        ForEach(routes) { r in
+            group(Text(verbatim: "\(r.name) (\(r.boats.count))"))
+            ForEach(r.boats) { BoatRow(vessel: $0, line: words(VesselLine.of($0, name: name, time: time))) }
         }
         if !idle.isEmpty {
             group(Text("Not in service (\(idle.count))"))
@@ -153,6 +152,7 @@ struct LiveBoatsView: View {
         case .toDue(let to, let time): String(localized: "To \(to) · due \(time)")
         case .to(let to): String(localized: "To \(to)")
         case .idleAt(let at): String(localized: "Docked at \(at)")
+        case .waiting(let at, let time, let to): String(localized: "At \(at) · next sailing from here \(time) to \(to)")
         case .idle: String(localized: "Not on a sailing")
         }
     }
@@ -162,10 +162,20 @@ private struct BoatRow: View {
     let vessel: Vessel
     let line: String
 
+    /// Filled on a sailing; a ring when waiting at its terminal for the next one; grey otherwise.
+    @ViewBuilder private var dot: some View {
+        if vessel.trip != nil {
+            Circle().fill(WB.blue)
+        } else if vessel.nextSailing != nil {
+            Circle().strokeBorder(WB.blue, lineWidth: 2)
+        } else {
+            Circle().fill(WB.rule)
+        }
+    }
+
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            Circle().fill(vessel.trip != nil ? WB.blue : WB.rule).frame(width: 10, height: 10)
-                .accessibilityHidden(true)
+            dot.frame(width: 10, height: 10).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: vessel.name).font(.wbStop).fontWeight(.semibold).foregroundStyle(WB.ink)
                 Text(verbatim: line).font(.wbNext).foregroundStyle(WB.ink2)

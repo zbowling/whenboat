@@ -41,6 +41,24 @@ import Testing
         #expect(line(boat("docked", at: nil, trip: trip(to: "nowhere"))) == .idle)
     }
 
+    @Test func listsBoatsByRouteThenTheBoatsOnNoRoute() {
+        var on = boat("underway", at: nil, trip: trip())
+        on.trip?.routeId = "r1"
+        on.trip?.routeName = "Richmond – San Francisco"
+        on.name = "Zalophus"
+        var waiting = boat("docked", at: "ala", trip: nil)
+        waiting.name = "Pisces"
+        waiting.nextSailing = NextSailing(
+            routeId: "r2", routeName: "Alameda – San Francisco", to: "sf", scheduledDeparture: "2026-12-19T22:10:00-08:00")
+        var idle = boat("docked", at: nil, trip: nil)
+        idle.name = "Argo"
+        let (routes, rest) = LiveBoatsList.byRoute([on, waiting, idle])
+        #expect(routes.map(\.name) == ["Alameda – San Francisco", "Richmond – San Francisco"])
+        #expect(routes.map { $0.boats.map(\.name) } == [["Pisces"], ["Zalophus"]])
+        #expect(rest.map(\.name) == ["Argo"])
+        #expect(line(waiting) == .waiting(at: "Alameda Main St", time: "5:20", to: "SF Ferry Building"))
+    }
+
     @Test func decodesTheAPIDocument() throws {
         let json = """
             {"apiVersion":1,"region":"sfbay","status":"off","fetchedAt":null,"observedAt":null,
