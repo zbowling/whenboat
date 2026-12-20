@@ -703,6 +703,7 @@ describe("/v1/basemap serves the map's files with byte ranges", () => {
       expect(part.status).toBe(206);
       expect(part.headers.get("Content-Range")).toBe("bytes 10-19/100");
       expect(part.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(part.headers.get("Content-Length")).toBe("10");
       expect([...new Uint8Array(await part.arrayBuffer())]).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
       const tail = await fetchIt("/v1/basemap/bay.pmtiles", { Range: "bytes=95-" });
       expect(tail.headers.get("Content-Range")).toBe("bytes 95-99/100");

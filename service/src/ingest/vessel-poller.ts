@@ -38,8 +38,28 @@ interface Region {
   last: string;
 }
 
+/** What survives the object being evicted between alarms: each region's demand and next allowed fetch. */
+type Saved = Record<string, { demandAt: number; nextAt: number }>;
+const SAVED = "regions";
+
 export class VesselPoller extends DurableObject<VesselPollerEnv> {
   private readonly regions = new Map<string, Region>();
+
+  constructor(ctx: DurableObjectState, env: VesselPollerEnv) {
+    super(ctx, env);
+    // Restore the timing before any request or alarm runs, so a backoff or the idle window outlives eviction.
+    void ctx.blockConcurrencyWhile(async () => {
+      const saved = await ctx.storage.get<Saved>(SAVED);
+      for (const [id, t] of Object.entries(saved ?? {}))
+        this.regions.set(id, { demandAt: t.demandAt, nextAt: t.nextAt, running: null, last: "" });
+    });
+  }
+
+  private async save(): Promise<void> {
+    const out: Saved = {};
+    for (const [id, s] of this.regions) out[id] = { demandAt: s.demandAt, nextAt: s.nextAt };
+    await this.ctx.storage.put(SAVED, out);
+  }
 
   private config(id: string): RegionConfig | undefined {
     return enabledRegions(this.env.REGIONS, this.env.ENVIRONMENT).find((r) => r.id === id && r.vessels);
@@ -67,6 +87,7 @@ export class VesselPoller extends DurableObject<VesselPollerEnv> {
     s.demandAt = now;
     if (s.running) await s.running;
     else if (now >= s.nextAt) await this.poll(cfg, s);
+    await this.save();
     const alarm = await this.ctx.storage.getAlarm();
     if (alarm === null) await this.ctx.storage.setAlarm(Math.max(s.nextAt, Date.now() + 1000));
   }
@@ -81,6 +102,7 @@ export class VesselPoller extends DurableObject<VesselPollerEnv> {
       if (!s.running && now >= s.nextAt) await this.poll(cfg, s);
       next = Math.min(next, s.nextAt);
     }
+    await this.save();
     if (Number.isFinite(next)) await this.ctx.storage.setAlarm(Math.max(next, Date.now() + 1000));
   }
 
@@ -88,6 +110,8 @@ export class VesselPoller extends DurableObject<VesselPollerEnv> {
     const apiKey = swiftlyKey(this.env);
     if (!apiKey) return;
     s.running = pollVehicles({ store: new R2Store(this.env.DATA), region: cfg, apiKey, now: Date.now });
+    // Even a fetch that throws waits a full interval before the next.
+    s.nextAt = Date.now() + (cfg.vessels?.pollSeconds ?? 10) * 1000;
     try {
       const r = await s.running;
       s.nextAt = Date.now() + r.nextMs;

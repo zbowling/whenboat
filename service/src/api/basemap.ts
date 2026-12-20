@@ -9,8 +9,16 @@ import type { ObjectStore } from "../lib/store/types.ts";
 
 export const BASEMAP_PREFIX = "/v1/basemap/";
 
-/** A day: the files are rebuilt rarely, and a reader detects a change by its etag. */
-const CACHE_CONTROL = "public, max-age=86400";
+/**
+ * A file named by its content (`sfbay-1a2b3c4d.pmtiles`) never changes, so a
+ * reader's cached ranges all come from one archive. The styles, which name the
+ * archive, are rechecked every few minutes; the glyphs daily.
+ */
+function cacheControl(file: string): string {
+  if (/-[0-9a-f]{8}\.[a-z]+$/.test(file)) return "public, max-age=31536000, immutable";
+  if (file.endsWith(".json")) return "public, max-age=300";
+  return "public, max-age=86400";
+}
 
 const TYPES: [RegExp, string][] = [
   [/\.pmtiles$/, "application/vnd.pmtiles"],
@@ -40,22 +48,29 @@ export async function serveBasemap(request: Request, url: URL, store: ObjectStor
   let got;
   try {
     got = await store.getRange(key, range ?? undefined);
-  } catch {
-    got = undefined; // a range the object can't satisfy
+  } catch (e) {
+    // A range past the end of the object; anything else is a storage failure (503).
+    if (!range || !/range/i.test(e instanceof Error ? e.message : String(e))) throw e;
+    got = undefined;
   }
   if (got === null) throw new HttpError(404, "not_found", "no such basemap file");
   const headers: Record<string, string> = {
     ...CORS_HEADERS,
     "Access-Control-Expose-Headers": "ETag, Content-Range, Content-Length, Accept-Ranges",
     "Content-Type": TYPES.find(([re]) => re.test(file))?.[1] ?? "application/octet-stream",
-    "Cache-Control": CACHE_CONTROL,
+    "Cache-Control": cacheControl(file),
     "Accept-Ranges": "bytes",
     "X-Content-Type-Options": "nosniff",
   };
   if (!got || (asked && !range) || (range && range.offset >= got.size)) {
-    return new Response(null, { status: 416, headers: { ...headers, "Content-Range": `bytes */${got?.size ?? "*"}` } });
+    return new Response(null, {
+      status: 416,
+      headers: { ...headers, "Cache-Control": "no-store", "Content-Range": `bytes */${got?.size ?? "*"}` },
+    });
   }
   headers.ETag = `"${got.etag}"`;
+  // Set here so HEAD, which sends no body, reports the same length as GET.
+  headers["Content-Length"] = String(got.body.length);
   if (range) headers["Content-Range"] = `bytes ${range.offset}-${range.offset + got.body.length - 1}/${got.size}`;
   return new Response(request.method === "HEAD" ? null : got.body, { status: range ? 206 : 200, headers });
 }

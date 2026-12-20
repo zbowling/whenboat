@@ -151,12 +151,19 @@ const gtfsDate = (d: string | undefined): string | null =>
  * Each route's name from the day's trips: the terminals of its trip with the
  * most stops (the earliest of those), in that trip's order, by short name.
  */
+/** A stay-aboard through trip (lib/through.ts `{A}+{B}`): a ride across two sailings, not a sailing of its own. */
+const isThrough = (t: DayTrip) => t.tripId.includes("+");
+
+/** The operator running a trip: its own, else the day file's single source. */
+const operatorOf = (t: DayTrip, day: DayFile) => t.operator ?? day.schedule.source.id;
+
 export function routeNames(days: Iterable<DayFile>, terminals: LiveTerminal[]): Map<string, string> {
   const short = new Map(terminals.map((t) => [t.id, t.shortName]));
   const dep = (x: DayTrip) => x.stops[0]?.departure ?? "";
   const best = new Map<string, DayTrip>();
   for (const day of days)
     for (const t of day.trips) {
+      if (isThrough(t)) continue;
       const b = best.get(t.routeId);
       if (!b || t.stops.length > b.stops.length || (t.stops.length === b.stops.length && dep(t) < dep(b)))
         best.set(t.routeId, t);
@@ -226,7 +233,7 @@ export function feedDates(feed: VehicleFeed): string[] {
  * (a boat about to board or boarding). Several idle boats at one terminal (a
  * maintenance yard) get none: which one runs the sailing is unknown.
  */
-function matchNextSailings(vessels: Vessel[], trips: Map<string, DayTrip>, routes: Map<string, string>, now: number) {
+function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: Map<string, string>, now: number) {
   const claimed = new Set(vessels.flatMap((v) => (v.trip ? [v.trip.tripId] : [])));
   const waiting = new Map<string, Vessel[]>();
   for (const v of vessels)
@@ -235,7 +242,7 @@ function matchNextSailings(vessels: Vessel[], trips: Map<string, DayTrip>, route
     const boat = boats.length === 1 ? boats[0] : undefined;
     if (!boat) continue;
     let best: { trip: DayTrip; departure: string; t: number } | null = null;
-    for (const trip of trips.values()) {
+    for (const trip of trips) {
       if (claimed.has(trip.tripId)) continue;
       // A departure from this terminal that isn't the trip's last call.
       const i = trip.stops.findIndex((s, k) => s.terminal === terminal && k < trip.stops.length - 1);
@@ -318,7 +325,11 @@ export function buildVessels(input: BuildInput): VesselsDoc {
       observedAt: input.format(ts * 1000),
     });
   }
-  matchNextSailings(vessels, byTrip, routes, now);
+  // The operator's own sailings, not through trips: the next sailing a boat of this feed could run.
+  const sailings = [...input.days.values()].flatMap((day) =>
+    day.trips.filter((t) => !isThrough(t) && operatorOf(t, day) === input.operator),
+  );
+  matchNextSailings(vessels, sailings, routes, now);
   // On a sailing first, then waiting for one, then underway, then by name: the boats a rider is likely looking for lead.
   const rank = (v: Vessel) => (v.trip ? 0 : v.nextSailing ? 2 : 4) + (v.state === "underway" ? 0 : 1);
   vessels.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));

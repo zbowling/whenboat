@@ -28,6 +28,7 @@ const day = {
   date: "2026-12-19",
   status: "service",
   timeZone: "America/Los_Angeles",
+  schedule: { source: { id: "sfbayferry" } },
   trips: [
     {
       tripId: "t1",
@@ -209,6 +210,28 @@ describe("buildVessels: a docked boat with no trip", () => {
         scheduledDeparture: "2026-12-19T18:30:00-08:00",
       },
     });
+  });
+
+  it("never gets another operator's sailing or a through trip", () => {
+    const other = {
+      ...day,
+      trips: [
+        { ...day.trips[0]!, tripId: "gg1", operator: "goldengateferry" },
+        { ...day.trips[0]!, tripId: "t0+t9" },
+      ],
+    } as DayFile;
+    const doc = buildVessels({
+      region: "sfbay",
+      operator: "sfbayferry",
+      attribution: "",
+      feed: { entity: [docked("Gemini")] },
+      days: new Map([["2026-12-19", other]]),
+      terminals,
+      now: NOW,
+      fetchedAt: NOW,
+      format: (ms) => new Date(ms).toISOString(),
+    });
+    expect(doc.vessels[0]?.nextSailing).toBeNull();
   });
 
   it("gets none when another boat reports that sailing, or when several wait at one terminal", () => {

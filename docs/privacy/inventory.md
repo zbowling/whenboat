@@ -221,8 +221,8 @@ tried on a device).
   Workers Logs is **off by default** in the production configuration; the
   owner may enable it and then states it, with its retention, in the
   privacy policy.
-- **Location:** no maps SDK, map tiles, geocoding or routing service, and
-  no Play services. The travel table is OpenStreetMap data (ODbL), bundled
+- **Location:** no geocoding or routing service, no Play services, and no
+  map behind the answer (the Live boats tab's map is below). The travel table is OpenStreetMap data (ODbL), bundled
   in the apps and served by the board itself. When WhenBoat asks for a
   position, the operating system's location service (Core Location,
   Android's `LocationManager`) or the browser's may use Wi-Fi and cell
@@ -230,14 +230,20 @@ tried on a device).
   Microsoft) under their terms (which ones, per device and browser, isn't
   checked). WhenBoat sends nothing itself and can't see or control
   that.
+- **Live boats map:** the web board and Android draw it with MapLibre from
+  WhenBoat's own API (`/v1/basemap/`: an OpenStreetMap extract of the Bay,
+  its styles and glyphs), fetched only while that tab is open; no third
+  party is contacted. The iPhone, iPad and Mac apps draw it with Apple Maps
+  (MapKit), which loads Apple's map tiles from Apple's servers under
+  Apple's terms while the tab is open; no position is passed to it.
 - **Upstream data:** San Francisco Bay Ferry GTFS and Golden Gate Ferry GTFS
   (ferry routes only), each fetched from the operator's own feed; Angel
   Island Tiburon Ferry and Treasure Island Ferry schedules, transcribed
   from their pages (neither publishes GTFS). Sources: `NOTICE`. 511.org
   GTFS-Realtime is off in production; turning it on is the owner's call.
   Swiftly vehicle positions (`/vessels`): one poller in the ingest Worker
-  fetches them with its own key, at most every 10 s and only while someone
-  is on the Live boats tab. A rider's request reaches only WhenBoat's API,
+  fetches them with its own key, at most every 10 s while someone is on the
+  Live boats tab and for up to 60 s after the last request. A rider's request reaches only WhenBoat's API,
   which tells the poller that positions are wanted (no route, terminal or
   identifier) and reads what it stored. Advisories are
   written by the owner.

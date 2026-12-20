@@ -14,6 +14,16 @@ export type VehiclePoll =
   /** The key was refused: wait long before trying it again. */
   | { status: "refused"; detail: string; nextMs: number };
 
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** A GTFS-realtime FeedMessage in JSON: an object whose `entity`, when present, is a list of objects. */
+export function isFeed(v: unknown): v is VehicleFeed {
+  if (!isObject(v)) return false;
+  const entity = v.entity;
+  if (entity === undefined) return true;
+  return Array.isArray(entity) && entity.every((e) => isObject(e) && (e.vehicle === undefined || isObject(e.vehicle)));
+}
+
 /** After a refused key (401/403) the poller waits this long. */
 export const REFUSED_BACKOFF_MS = 10 * 60 * 1000;
 
@@ -40,14 +50,20 @@ export async function pollVehicles(opts: {
   if (res.status === 401 || res.status === 403)
     return { status: "refused", detail: `HTTP ${res.status}`, nextMs: REFUSED_BACKOFF_MS };
   if (!res.ok) return { status: "failed", detail: `HTTP ${res.status}`, nextMs: res.status === 429 ? 4 * next : next };
-  let feed: VehicleFeed;
+  let body: unknown;
   try {
-    const body: unknown = await res.json();
-    feed = body as VehicleFeed;
+    body = await res.json();
   } catch {
     return { status: "failed", detail: "not JSON", nextMs: next };
   }
-  const doc: StoredVehicles = { schema: 1, fetchedAt: opts.now(), feed };
-  await putJSON(opts.store, keys.vehicles(opts.region.id), doc);
+  // Only a feed this can read replaces the stored one.
+  if (!isFeed(body)) return { status: "failed", detail: "not a vehicle-positions feed", nextMs: next };
+  const doc: StoredVehicles = { schema: 1, fetchedAt: opts.now(), feed: body };
+  try {
+    await putJSON(opts.store, keys.vehicles(opts.region.id), doc);
+  } catch (e) {
+    // The fetch still counts against the quota: wait as after any other failure.
+    return { status: "failed", detail: `store: ${e instanceof Error ? e.message : String(e)}`, nextMs: next };
+  }
   return { status: "stored", nextMs: next };
 }
