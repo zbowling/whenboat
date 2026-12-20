@@ -57,13 +57,14 @@ jobs:
 
       # A missing preview is not an error; anything else (a bad token) is.
       - name: Delete the previews
+        id: delete
         working-directory: service
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::notice::The preview environment has no Cloudflare secrets; nothing to delete."
+            echo "::warning::The preview environment has no Cloudflare secrets; no preview was deleted."
             exit 0
           fi
           status=0
@@ -79,9 +80,11 @@ jobs:
               status=1
             fi
           done
+          [ "$status" -eq 0 ] && echo "deleted=true" >> "$GITHUB_OUTPUT"
           exit $status
 
       - name: Update the preview comment
+        if: steps.delete.outputs.deleted == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

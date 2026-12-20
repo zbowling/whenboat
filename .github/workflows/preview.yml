@@ -57,14 +57,21 @@ jobs:
           persist-credentials: false
 
       # Until the preview environment has its secrets, the job passes without
-      # a preview, so pull requests don't show a failed check.
+      # a preview, so pull requests don't show a failed check. A run that
+      # starts after the pull request closed (queued behind cleanup) deploys
+      # nothing, so a closed pull request keeps no preview.
       - name: Check configuration
         id: config
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+          state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .state)
+          if [ "$state" != "open" ]; then
+            echo "::notice::No preview: the pull request is $state."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::warning::No preview: set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the preview environment (docs/release/checklist.md, Pull request previews)."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
