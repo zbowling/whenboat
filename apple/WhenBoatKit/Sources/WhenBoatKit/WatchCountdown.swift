@@ -95,8 +95,8 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
             body: plan.text.body)
         var countdown = Self(reminder: reminder, startedAt: now)
         // A boat already estimated to leave early ends the countdown then.
-        let gone = Engine.evaluate(sailing, now: now, plan: Plan(accessMinutes: access, marginMinutes: state.plan.marginMinutes, placeLabel: nil))
-            .effectiveDeparture
+        let typed = Plan(accessMinutes: access, marginMinutes: state.plan.marginMinutes, placeLabel: nil)
+        let gone = Engine.evaluate(sailing, now: now, plan: typed).effectiveDeparture
         if gone < departure { countdown.leaves = gone }
         return .counting(countdown, confirmation: plan.text.confirmation ?? "")
     }
@@ -110,6 +110,8 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
         following catalog: TerminalCatalog?, now: Date, style: ClockStyle, lang: String,
         board: (_ from: String, _ to: String) -> DepartureBoard?
     ) -> Self? {
+        // Ended stays ended: an estimate that lapses afterwards never brings it back.
+        if now >= departure { return nil }
         let r = ReminderPlanner.reconcile(reminder, following: catalog, now: now, style: style, lang: lang, board: board)
         var out = self
         if let rekey = r.rekey { out.reminder = reminder.rekeyed(rekey) }
