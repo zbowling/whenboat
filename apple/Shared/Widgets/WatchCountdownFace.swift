@@ -57,6 +57,8 @@ struct WatchCountdownFace: View {
             timer(target)
                 .font(.helvetica(fixed: 15, .bold).monospacedDigit())
                 .multilineTextAlignment(.center)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .widgetLabel { Text("\(Image(systemName: "ferry.fill")) \(w.lead)") }
         case .accessoryInline:
             Label {
