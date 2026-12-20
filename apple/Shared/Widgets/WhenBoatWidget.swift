@@ -75,7 +75,8 @@ struct LeaveWidgetView: View {
                     .font(.helvetica(fixed: 17, .bold).monospacedDigit())
                     // The ferry symbol leads the curved label (a corner label draws only symbols and text).
                     .widgetLabel {
-                        Text("\(Image(systemName: "ferry.fill")) \(glance.synthetic ? String(localized: "Demo · Leave by") : String(localized: "Leave by"))")
+                        let label = glance.synthetic ? String(localized: "Demo · Leave by") : String(localized: "Leave by")
+                        Text("\(Image(systemName: "ferry.fill")) \(label)")
                     }
             #endif
             default:
