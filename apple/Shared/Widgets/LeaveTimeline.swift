@@ -6,17 +6,23 @@ import WidgetKit
 // Shared by the widget extension (iPhone, iPad and Mac), the watchOS
 // complication extension and Woodstock's widget extension. Widgets cannot promise minute updates, so they show
 // the stable absolute leave-by time ("Leave 5:00"), and the timeline only
-// changes when what it shows changes (docs/design/surfaces.md).
+// changes when what it shows changes (docs/design/surfaces.md). The one
+// countdown is the watch's: a countdown the rider started on the watch runs
+// on the complications as a system timer until its boat leaves.
 
 struct LeaveEntry: TimelineEntry {
-    let date: Date
+    var date: Date
     let state: ClockState?
     let message: String?
     /// The home-screen widget's second line under `message`, if any.
     var detail: String?
     /// Reminder keys with a leave alert set (the large widget's bell).
     var armed: Set<String> = []
+    /// The watch's countdown, while its boat hasn't left (watch complications only).
+    var countdown: WatchCountdown?
     var relevance: TimelineEntryRelevance? {
+        // A countdown the rider started is the most relevant thing on the wrist.
+        if countdown != nil { return TimelineEntryRelevance(score: 120) }
         guard let p = state?.answer.primary, state?.answer.state == .leave || state?.answer.state == .leaveNow else { return nil }
         let minutes = max(0, p.secondsRemaining / 60)
         return TimelineEntryRelevance(score: Float(max(0, 120 - minutes)))
@@ -56,7 +62,10 @@ struct LeaveProvider: TimelineProvider {
         if screenshotDemo { return completion(Timeline(entries: [Self.demoEntry()], policy: .never)) }
         #endif
         let now = clock.now()
-        let plan = entries(now: now, limit: 24)
+        var plan = entries(now: now, limit: 24)
+        #if os(watchOS)
+        if let c = WatchCountdownStore(suite: appGroup).load() { plan.entries = Self.counting(plan.entries, c, now: now) }
+        #endif
         // Reload at the next real transition, never on a short poll. With no data,
         // wait: the app reloads every timeline after it downloads the timetable.
         let reload = min(
@@ -137,6 +146,24 @@ struct LeaveProvider: TimelineProvider {
             t = next
         }
         return Plan(entries: out, resume: t)
+    }
+
+    /// The entries with the watch's countdown: one more entry at leave-by
+    /// (`Leave now`) and at departure (the usual answer again), each carrying
+    /// what the entry before it showed; every entry before departure carries
+    /// the countdown.
+    static func counting(_ entries: [LeaveEntry], _ c: WatchCountdown, now: Date) -> [LeaveEntry] {
+        var out = entries
+        for d in c.changes(after: now) where !entries.contains(where: { $0.date == d }) {
+            guard var e = entries.last(where: { $0.date <= d }) else { continue }
+            e.date = d
+            out.append(e)
+        }
+        return out.sorted { $0.date < $1.date }.map {
+            var e = $0
+            e.countdown = c.phase(at: e.date) == .ended ? nil : c
+            return e
+        }
     }
 
     #if DEBUG

@@ -33,7 +33,7 @@ surface breaks it. If you add a surface, put it in every row.
 | Concern | Shown on | Never on | Guard |
 |---|---|---|---|
 | **Language** (engine `lang`, [localization.md](localization.md)) | The web board passes its language (browser match or Settings → Language) to every engine call, so the answer, rows, footnote, labels, reminder and advisory labels come from `service/fixtures/strings/<lang>.json`; its own words from `client/ui-strings.ts`. Advisory text stays verbatim in every language. | whenboat.com's hero clock passes its page's language (`site/lib/clock.ts`). Apple and Android read the same catalog: the Swift engine (`I18n.swift`, `EngineCatalog.swift`) and the Kotlin engine (`engine/I18n.kt`, `EngineCatalog.kt`) take `lang` on every function that words something, and the apps pass the language their chrome resolved to (Apple `EngineLanguage.current`; Android `currentEngineLanguage`, through `UiInputs.lang`, `rememberEngineLanguage()` and `AppGraph.engineLanguage()`). A remembered trip's list (Apple, Android, web) and the advisory list's route heard by TalkBack use the engine's words too. Nothing in a surface hard-codes an English joiner (` to `, ` at `, ` min`) in shown or spoken text, or a time's article (Spanish `la 1:00`, `las 5:20`): a translation says `{time|art}` and the engine's `fill` picks it ([localization.md](localization.md#app-and-page-chrome)). | `fx/l10n/` (`web/test/l10n.test.ts`, Swift `L10nFixtureTests`, Kotlin `L10nFixtureTest`), `web/test/ui-strings.test.ts`, `web/e2e/language.spec.ts`; Android `LocalizationTest`, `TripDayHeadingTest`, `LanguageChangeTest`, `AdvisoryTest.theRouteIsHeardInTheAppsLanguage`; Swift `TripMemoryTextTests`; `node service/fixtures/build.mjs --check` for the generated catalogs |
-| **Countdown vs leave-by** | Counts down: the app, the watch app, the Live Activity's system timer, Android's live update chronometer. The Mac menu-bar label shows `12 min` under an hour. | Widgets, complications and the Quick Settings tile show the absolute `Leave 5:00`, never a countdown. | [design/surfaces.md](design/surfaces.md) rule; `fx/glance/` (`GlanceFixtureTests`, `GlanceFixtureTest`), Android `GlanceSurfacesTest` |
+| **Countdown vs leave-by** | Counts down: the app, the watch app, the Live Activity's system timer, Android's live update chronometer, and the watch complications' system timer while a [watch countdown](#watch-countdown) runs. The Mac menu-bar label shows `12 min` under an hour. | Widgets, the Quick Settings tile and the complications without a watch countdown show the absolute `Leave 5:00`, never a countdown. | [design/surfaces.md](design/surfaces.md) rule; `fx/glance/` (`GlanceFixtureTests`, `GlanceFixtureTest`), Android `GlanceSurfacesTest` |
 | **Boat progress (the track)** | The app's answer panel: iPhone, iPad, the Mac window and menu-bar popover, Android, both WhenBoat and WS, and the web board. The boarding caption is `Likely boarding` with the engine's warning glyph before it (`track.boarding.glyph`), no time, on all of them. Every one draws the track continuum ([design/track-continuum.md](design/track-continuum.md); `continuum` and `continuumLayout` in all three engines, `fx/track/continuum.json`): every sailing in its time place, a mode switch moves only the buoy and never a boat at any instant (crowding is by time alone; only your boat, old or new, may change how it is drawn on its own bow; in 1.1, build 6), a tap (and a resting pointer on the Mac and the web) shows the engine's caption under the wave and washes that sailing's row, and screen readers get the engine's group label and one button element per drawn glyph speaking its `marks` sentence. The panels still take `Likely boarding` and `panelSpoken` from `Engine.track`. The haptic and the splash are the apps' only. | Widgets, Live Activity, watch, Siri, the menu-bar label, Android's tile, live countdown and notifications (they keep the static wave). whenboat.com's hero clock has no track yet. Never a value or progress semantics, and never a word that implies tracking. | `TrackSourceChecks` (in `KitTests/TrackDrawingTests.swift`), `fx/track/` (`TrackContinuumTests`, `TrackContinuumViewTests`; Kotlin `TrackContinuumFixtureTest`, `TrackModelTest`, `TrackTapTest`; `web/test/track-continuum.test.ts`, `web/test/track-motion.test.ts`, `web/e2e/track.spec.ts`); the mode-switch rule is `fx/track/continuum.json` `invariance.sweeps`, run by every engine and every panel's tests |
 | **Advisory banner** | The main screen (above the answer panel) and the full timetable's list, on both apps and the web board. | Widgets, Lock Screen, Live Activity, the Android countdown and tile, the watch and complications, the Mac menu bar (label and popover), notifications, intents. | [domain/advisories.md](domain/advisories.md#presentation); `AdvisoryModelTests`, Android `AdvisoryTest`, `web/e2e/advisory.spec.ts` |
 | **Location** | The main screen and reminder sheet on iPhone, iPad and Android (both products), and the web board. Background location only during a WhenBoat **On my way** trip the rider started. Walk, bike and drive are estimated (`Getting there`; bike from the travel table's bike layer, B1 to B11 in travel-time.md "Bike"); `Bus or another way` is the rider's own minutes. `Getting there` is in Settings and, on the main screens of iPhone, iPad, Android and the web board (both products), the mode row under the route ([design/mode-picker.md](design/mode-picker.md)), under one rule. A fix counts only if it was taken after the ask (Android and Apple; the web's `maximumAge: 0`). The way of getting there is remembered **per terminal**: every surface reads the leg's FROM's way (`gettingThereFor`: its own, else the default), including the widgets', watch's and Live Activity's decision, and the row and Settings set the trip's FROM's only (pace/cases.json `gettingThereFor`). | The Mac, the watch, widgets, intents, the tile, shortcuts, the menu-bar label. Those plan with the typed trip (`TripSurface.state` / the trip decision). | `HereChecksTests`, `TripFileTests`, Android `HerePrivacyTest`, `HereTypedSurfacesTest`, `LiveTripSourceTest` |
@@ -177,7 +177,7 @@ as on iPhone, and so does the mode row (in the left column, under the route). Sc
   `WatchTripTests`, `TrackSourceChecks`; UI `WhenBoatWatchUITests`
   (`WatchTripPickerTests`, `apple/scripts/watch-picker-screenshots.sh`);
   screenshot `docs/screenshots/watch/app.png`.
-- **Parity:** no reminders, advisories, track or rows. WhenBoat only.
+- **Parity:** no reminders (the [watch countdown](#watch-countdown) is the watch's own alert), advisories, track or rows. WhenBoat only.
 
 ### Watch complications and Smart Stack
 
@@ -196,6 +196,39 @@ as on iPhone, and so does the mode row (in the left column, under the route). Sc
   intent. `LeaveEntry.relevance` in `LeaveTimeline.swift` scores
   `120 − minutes`, only in the `leave` and `leaveNow` states.
 - **Tests:** `GlanceTests`, `GlanceFixtureTests` (`fx/glance/`).
+
+### Watch countdown
+
+- **Shows:** a tap on any WhenBoat complication (`whenboat://countdown`,
+  only while the answer is a leave time and no countdown runs) or `Start
+  countdown` under the watch app's answer follows the answer's boat. Every
+  complication then counts down with the system timer: rectangular is the
+  boat and `Leave in 12:34` over `5:20 ferry · Alameda Seaplane`, circular a
+  ring draining from the start to leave-by with the boat and `12:34` inside,
+  corner `12:34` under `Leave in`, inline `Leave in 12:34 · 5:20 ferry`.
+  From leave-by until the boat leaves they say `Leave now`, then the usual
+  `Leave 5:00` comes back. The app shows the confirmation (`Boat horn set
+  for 4:57 PM`) and `Stop countdown`.
+- **Alert:** one local notification at leave-by with the leave alert's
+  title and body. watchOS gives a third-party notification only the system
+  sound, so in the background it is the chime and the haptic; with the app
+  on screen the horn (`horn.caf`) plays through the speaker with the
+  notification haptic.
+- **Engine:** `WatchCountdown` (WhenBoatKit): `start` plans it as a leave
+  alert without location (`ReminderPlanner.plan` with
+  `typedAccessMinutes`), `reconciled` runs `ReminderPlanner.reconcile` on
+  every recompute (only earlier; the boat leaving, a cancellation or a
+  sailing gone from a verified timetable ends it; missing data keeps it),
+  and `words` gives `live.leaveIn`, `answer.leaveNow`, the ferry and the
+  confirmation.
+- **Code:** `WatchModel.startCountdown`, `stopCountdown` and
+  `CountdownControl` (`apple/WhenBoatWatch/WatchApp.swift`),
+  `WatchCountdownAlert.swift`; the faces are
+  `apple/Shared/Widgets/WatchCountdownFace.swift`, and
+  `LeaveProvider.counting` adds the leave-by and departure entries. The
+  countdown is kept in the watch's App Group defaults
+  (`WatchCountdownStore`) and never sent to the phone.
+- **Tests:** `WatchCountdownTests`.
 
 ### iOS and macOS widgets (Home Screen, Lock Screen, desktop, Notification Center)
 

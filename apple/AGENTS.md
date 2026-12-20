@@ -212,7 +212,9 @@ its flows).
   frame's right edge, and expects the same pixels. A glyph before a space
   or line break keeps its advance too (the space takes the amount).
 - Widgets and complications show the absolute leave-by time. Only the app,
-  the watch app and the Live Activity's system timer count down.
+  the watch app, the Live Activity's system timer and the complications'
+  system timer during a watch countdown (`WatchCountdown`, started on the
+  watch, docs/surfaces.md "Watch countdown") count down.
 - `Shared/App/` is compiled into the app and the widget extension (config,
   reminder scheduler, Live Activity attributes and adapter, `StopTripIntent`,
   the intents the widgets and the control use). Keep it free of app-only
