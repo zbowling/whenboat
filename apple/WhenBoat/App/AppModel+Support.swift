@@ -136,6 +136,22 @@ extension AppModel {
         #endif
     }
 
+    enum MainTab: Hashable { case next, live }
+
+    /// Debug launch arguments that act once the first state exists (the debug way, `-WBOpenURL`), and
+    /// `-WBOpen`: a sheet, or `live` for the Live boats tab.
+    func applyLaunchOpen() {
+        #if DEBUG
+        applyDebugWay()
+        #endif
+        if let open = config.openSheet {
+            if open == "live" { mainTab = .live } else { presentedSheet = Self.sheet(from: open, state: state) }
+        }
+        #if DEBUG
+        Diagnostics.openURLIfAsked(self)
+        #endif
+    }
+
     static func sheet(from arg: String, state: ClockState?) -> Sheet? {
         #if os(macOS)
         // The Mac opens its Settings window instead (`MenuBarLabel`), optionally at a page: `settings/timing-memory`.

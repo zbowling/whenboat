@@ -85,12 +85,19 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var model = model
-        Group {
-            #if os(macOS)
-            WideClockScreen()
-            #else
-            if size == .regular { WideClockScreen() } else { ClockScreen() }
-            #endif
+        TabView(selection: $model.mainTab) {
+            Tab("Next boat", systemImage: "clock", value: AppModel.MainTab.next) {
+                Group {
+                    #if os(macOS)
+                    WideClockScreen()
+                    #else
+                    if size == .regular { WideClockScreen() } else { ClockScreen() }
+                    #endif
+                }
+            }
+            Tab("Live boats", systemImage: "location.north", value: AppModel.MainTab.live) {
+                LiveBoatsView()
+            }
         }
         // Under the first run nothing can be tapped or read.
         .allowsHitTesting(model.setupStage == .none)
