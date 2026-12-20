@@ -55,12 +55,13 @@
   against 511's spec and live feeds (2026-12-08): per-feed schedule, a
   refused key or feed stops instead of retrying, alerts placed only on
   published routes ([data-pipeline.md](data-pipeline.md#511-requests)).
-- **Live boats tab (prototype): web board and Android.** `GET
+- **Live boats tab (prototype): web board, Android, iPhone, iPad, Mac.** `GET
   /v1/regions/sfbay/vessels` serves San Francisco Bay Ferry's vehicle
   positions from Swiftly (agency key `sfbay-ferry`, 180 requests per 15
   min per key) joined to the day file. Needs the `SWIFTLY_API_KEY` secret
   on the API Worker; without it the tab says positions aren't available.
-  Not on Apple yet. No basemap: terminals and boats on a plain chart.
+  Apple draws them on Apple Maps (MapKit, muted, no points of interest);
+  the web board and Android on a plain chart with no basemap.
 - **Bundled timetable** (every app and the web board): build 4 bundles
   `sfbay-0e64bb2d`, 2026-12-06 to 2027-03-01, both operators. `main`
   bundles `sfbay-f9eabf07`, 2026-12-07 to 2027-03-01, all four operators.

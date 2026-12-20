@@ -108,6 +108,8 @@ final class AppModel {
     /// `Boat horn set for 5:00 PM` after arming, shown while that alert is set.
     var reminderToast: ReminderNotice?
     var focusedSailingId: String?
+    /// The main window's tab: the answer, or where the boats are now (`LiveBoatsView`).
+    var mainTab: MainTab = .next
     var presentedSheet: Sheet? {
         didSet {
             // A held announcement may go once a sheet closes; opening the timetable acts on the trip (a look at once).
@@ -204,13 +206,7 @@ final class AppModel {
         tripsStarted = true
         recompute()
         writeDecision()
-        #if DEBUG
-        applyDebugWay()
-        #endif
-        if let open = config.openSheet { presentedSheet = Self.sheet(from: open, state: state) }
-        #if DEBUG
-        Diagnostics.openURLIfAsked(self)
-        #endif
+        applyLaunchOpen()
         // An App Intent that ran in this process (Siri, Shortcuts, the control,
         // Spotlight; Woodstock's two App Shortcuts) changed settings or
         // reminders, or asked to open a terminal: show it.

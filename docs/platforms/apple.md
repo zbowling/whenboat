@@ -2256,7 +2256,8 @@ and uses a separate settings suite, on the phone and on the watch. In demo
 mode the phone never talks to the paired watch. `-WBFixedNow 2026-12-07T16:48:00-08:00`
 pins the clock. `-WBClock h12|h24` forces the clock format. `-WBOpen
 timetable|reminder|settings|route|route-to|notices` opens a sheet (`route`
-is the `Leaving from` picker, `route-to` is `Going to`). On the Mac,
+is the `Leaving from` picker, `route-to` is `Going to`), and `-WBOpen live`
+the Live boats tab. On the Mac,
 `settings` opens the Settings window instead, and `settings/timing-memory`
 or `settings/settings-privacy` opens it with that page's sheet. Debug:
 `-WBSetup ask|fallback` shows the first run (in demo mode too, as a rider

@@ -1,0 +1,108 @@
+import Foundation
+
+// Live boat positions: the API's `/v1/regions/{region}/vessels` (the operator's
+// GTFS-realtime vehicle positions joined to the timetable). Shown on the Live
+// boats tab only; never an input to an answer, row or reminder.
+
+public struct LiveTerminal: Codable, Sendable, Equatable {
+    public var id: String
+    public var shortName: String
+    public var lat: Double
+    public var lon: Double
+}
+
+public struct VesselTrip: Codable, Sendable, Equatable {
+    public var from: String?
+    public var to: String?
+    public var scheduledDeparture: String?
+    public var nextStop: String?
+    public var nextStopScheduled: String?
+}
+
+public struct Vessel: Codable, Sendable, Equatable, Identifiable {
+    public var id: String
+    public var name: String
+    public var lat: Double
+    public var lon: Double
+    public var bearing: Double?
+    public var speedKnots: Double?
+    /// `docked`, `underway` or `stopped`.
+    public var state: String
+    public var at: String?
+    public var trip: VesselTrip?
+    public var observedAt: String
+}
+
+public struct VesselsDoc: Codable, Sendable, Equatable {
+    /// `live`, `unavailable` or `off`.
+    public var status: String
+    public var observedAt: String?
+    public var attribution: String?
+    public var terminals: [LiveTerminal]
+    public var vessels: [Vessel]
+
+    public init(
+        status: String, observedAt: String? = nil, attribution: String? = nil, terminals: [LiveTerminal] = [],
+        vessels: [Vessel] = []
+    ) {
+        self.status = status
+        self.observedAt = observedAt
+        self.attribution = attribution
+        self.terminals = terminals
+        self.vessels = vessels
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        status = try c.decode(String.self, forKey: .status)
+        observedAt = try c.decodeIfPresent(String.self, forKey: .observedAt)
+        attribution = try c.decodeIfPresent(String.self, forKey: .attribution)
+        terminals = try c.decodeIfPresent([LiveTerminal].self, forKey: .terminals) ?? []
+        vessels = try c.decodeIfPresent([Vessel].self, forKey: .vessels) ?? []
+    }
+
+    public var isLive: Bool { status == "live" }
+}
+
+public enum VesselsClient {
+    /// One request; nil when the API can't be reached or answers anything but a document.
+    public static func fetch(base: URL, region: String, session: URLSession = .shared) async -> VesselsDoc? {
+        let url = base.appendingPathComponent("v1/regions/\(region)/vessels")
+        var req = URLRequest(url: url, timeoutInterval: 15)
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        guard let (data, response) = try? await session.data(for: req),
+            (response as? HTTPURLResponse)?.statusCode == 200
+        else { return nil }
+        return try? JSONDecoder().decode(VesselsDoc.self, from: data)
+    }
+}
+
+/// One boat's line under its name, as parts the app words in its own language.
+public enum VesselLine: Equatable, Sendable {
+    case dockedLeaves(at: String, time: String, to: String)
+    case dockedTo(at: String, to: String)
+    case arrived(at: String)
+    case toVia(to: String, next: String, time: String)
+    case toDue(to: String, time: String)
+    case to(String)
+    case idleAt(String)
+    case idle
+
+    /// `name` turns a terminal id into its short name; `time` an ISO instant into a clock time.
+    public static func of(_ v: Vessel, name: (String?) -> String?, time: (String?) -> String?) -> Self {
+        let t = v.trip
+        let to = name(t?.to)
+        let at = name(v.at)
+        guard let t, let to else { return at.map { .idleAt($0) } ?? .idle }
+        if v.state == "docked", let at, at == to { return .arrived(at: at) }
+        if v.state == "docked", let at {
+            if at == name(t.from), let leaves = time(t.scheduledDeparture) { return .dockedLeaves(at: at, time: leaves, to: to) }
+            return .dockedTo(at: at, to: to)
+        }
+        let next = name(t.nextStop)
+        let due = time(t.nextStopScheduled)
+        if let next, next != to, let due { return .toVia(to: to, next: next, time: due) }
+        if let due { return .toDue(to: to, time: due) }
+        return .to(to)
+    }
+}
