@@ -764,3 +764,17 @@ dialog.sheet::backdrop {
 #settings-form > fieldset .choice + .help {
   margin-top: -4px;
 }
+
+/* Settings' header stays at the top of the sheet while it scrolls, with Done in it. */
+#settings-form > .sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: -14px calc(-1 * var(--gutter)) 0;
+  padding: 10px var(--gutter) 6px;
+  background: var(--bg);
+}
+
+#settings-form {
+  padding-bottom: 24px;
+}

@@ -28,25 +28,9 @@ const credits = bundledOperators()
       <h2 id="settings-title" data-i18n="settings.title">
         {enText("settings.title")}
       </h2>
-      <button
-        type="button"
-        class="icon-btn"
-        data-close
-        aria-label={enText("settings.close")}
-        data-i18n-aria-label="settings.close"
-      >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <path d="M6 6l12 12M18 6 6 18"></path>
-        </svg>
+      <!-- The one way out, always in reach: the header stays put while the sheet scrolls. -->
+      <button type="button" class="textbtn" data-close id="s-done" data-i18n="settings.done">
+        {enText("settings.done")}
       </button>
     </div>
     <p class="sheet-note" data-i18n="settings.note">
@@ -433,11 +417,5 @@ const credits = bundledOperators()
         </button>
       </div>
     </fieldset>
-
-    <div class="sheet-actions">
-      <button type="button" class="btn-primary" data-close id="s-done" data-i18n="settings.done">
-        {enText("settings.done")}
-      </button>
-    </div>
   </form>
 </dialog>
