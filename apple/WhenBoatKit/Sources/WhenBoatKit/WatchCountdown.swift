@@ -87,7 +87,7 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
             from: board.from, to: board.to, scheduledDeparture: departure, fireAt: fireAt, accessMinutes: access,
             marginMinutes: state.plan.marginMinutes, sound: sound, timeZone: board.timeZone, title: plan.text.title,
             body: plan.text.body)
-        return .counting(WatchCountdown(reminder: reminder, startedAt: now), confirmation: plan.text.confirmation ?? "")
+        return .counting(Self(reminder: reminder, startedAt: now), confirmation: plan.text.confirmation ?? "")
     }
 
     /// What new data does to a running countdown (`ReminderPlanner.reconcile`,
@@ -98,7 +98,7 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
     public func reconciled(
         following catalog: TerminalCatalog?, now: Date, style: ClockStyle, lang: String,
         board: (_ from: String, _ to: String) -> DepartureBoard?
-    ) -> WatchCountdown? {
+    ) -> Self? {
         let r = ReminderPlanner.reconcile(reminder, following: catalog, now: now, style: style, lang: lang, board: board)
         var out = self
         if let rekey = r.rekey { out.reminder = reminder.rekeyed(rekey) }
