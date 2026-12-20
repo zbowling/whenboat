@@ -349,7 +349,7 @@ private struct BoatMark: View {
 
     var body: some View {
         let moving = vessel.state == "underway"
-        // The mark faces east; heading west (bearing 180–360) it's mirrored. North stays up.
+        // The mark faces east; heading west (bearing 180–360) it's mirrored, then turned to its heading.
         let west = vessel.bearing.map { $0 > 180 && $0 < 360 } ?? false
         let waiting = vessel.trip == nil && vessel.nextSailing != nil
         let route = vessel.routeRGB.map(routeColor) ?? WB.blue
@@ -375,6 +375,8 @@ private struct BoatMark: View {
             .frame(width: 32, height: 16)
         }
         .scaleEffect(x: west ? -1 : 1, y: 1)
+        // Turned to its heading while it moves: the mark faces east (90°), or west (270°) mirrored, so it's never upside down.
+        .rotationEffect(.degrees(moving ? (vessel.bearing ?? 90) - (west ? 270 : 90) : 0))
     }
 }
 

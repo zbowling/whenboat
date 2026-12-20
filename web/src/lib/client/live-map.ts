@@ -11,7 +11,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
 import markSvg from "../../../public/mark.svg?raw";
-import type { LiveTerminal, Vessel } from "./live-boats";
+import { tilt, type LiveTerminal, type Vessel } from "./live-boats";
 
 let protocolAdded = false;
 const LOAD_TIMEOUT_MS = 20_000;
@@ -67,7 +67,7 @@ function boatElement(v: Vessel, onPick: (id: string) => void): HTMLElement {
     if (luminance(color) > 0.55) el.classList.add("light");
   }
   const moving = v.state === "underway";
-  // The mark faces east; heading west (bearing 180–360) it's mirrored. North stays up.
+  // The mark faces east; heading west (bearing 180–360) it's mirrored, then turned to its heading (tilt).
   const west = v.bearing !== null && v.bearing > 180 && v.bearing < 360;
   el.innerHTML =
     `<svg viewBox="-14 28 116 54" width="38" height="18" aria-hidden="true">` +
@@ -229,11 +229,17 @@ export async function createBayMap(
         const key = `${v.state}|${String(west)}|${v.trip ? "t" : v.nextSailing ? "w" : "i"}|${(v.trip ?? v.nextSailing)?.routeColor ?? ""}`;
         const had = markers.get(v.id);
         if (had?.key === key) {
-          had.marker.setLngLat([v.lon, v.lat]);
+          had.marker.setLngLat([v.lon, v.lat]).setRotation(tilt(v));
           continue;
         }
         had?.marker.remove();
-        const marker = new maplibregl.Marker({ element: boatElement(v, onPick) }).setLngLat([v.lon, v.lat]).addTo(map);
+        const marker = new maplibregl.Marker({
+          element: boatElement(v, onPick),
+          rotation: tilt(v),
+          rotationAlignment: "map",
+        })
+          .setLngLat([v.lon, v.lat])
+          .addTo(map);
         markers.set(v.id, { marker, key });
       }
       for (const [id, m] of markers)

@@ -54,7 +54,9 @@ private const val TERMINALS = "terminals"
 private const val BOATS = "boats"
 private const val PADDING_PX = 64
 private const val FOCUS_ZOOM = 12.0
+private const val QUARTER_TURN = 90.0
 private const val HALF_TURN = 180.0
+private const val THREE_QUARTER_TURN = 270.0
 private const val LIGHT_COLOR = 0.55f
 private const val IDLE_ALPHA = 0.7f
 private const val FULL_TURN = 360.0
@@ -220,6 +222,17 @@ private fun terminalFeatures(terminals: List<LiveTerminal>) =
         },
     )
 
+/**
+ * How far a moving boat is turned to its heading, in degrees clockwise: the mark
+ * faces east (90°), or west (270°) when mirrored, so the boat points where it's
+ * going and is never upside down. A boat at rest isn't turned.
+ */
+internal fun tilt(v: Vessel): Double {
+    val b = v.bearing
+    if (v.state != "underway" || b == null) return 0.0
+    return b - if (b > HALF_TURN && b < FULL_TURN) THREE_QUARTER_TURN else QUARTER_TURN
+}
+
 private fun boatIcon(
     kind: String,
     color: String?,
@@ -262,6 +275,7 @@ private fun boatFeatures(vessels: List<Vessel>) =
                     ),
                 )
                 addStringProperty("id", v.id)
+                addNumberProperty("tilt", tilt(v))
             }
         },
     )
@@ -361,6 +375,8 @@ private fun addLayers(
     s.addLayer(
         SymbolLayer("boats", BOATS).withProperties(
             PropertyFactory.iconImage(Expression.get("icon")),
+            PropertyFactory.iconRotate(Expression.get("tilt")),
+            PropertyFactory.iconRotationAlignment("map"),
             PropertyFactory.iconAllowOverlap(true),
             PropertyFactory.iconIgnorePlacement(true),
         ),
