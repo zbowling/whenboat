@@ -11,7 +11,7 @@ import WhenBoatKit
 /// watch's speaker with the notification haptic.
 @MainActor
 enum WatchCountdownAlert {
-    static let requestId = "watch-countdown"
+    nonisolated static let requestId = "watch-countdown"
     private static var player: AVAudioPlayer?
 
     /// Asks once; false when notifications are off for the app.
