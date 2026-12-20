@@ -177,18 +177,28 @@ body[data-tab="live"] {
 }
 
 .map-marker.on-trip .hull {
-  fill: var(--blue);
+  fill: var(--route, var(--blue));
 }
 
 .map-marker.on-trip .wake,
 .map-marker.waiting .wake {
-  stroke: var(--blue);
+  stroke: var(--route, var(--blue));
 }
 
 .map-marker.waiting .hull {
   fill: var(--bg);
-  stroke: var(--blue);
+  stroke: var(--route, var(--blue));
   stroke-width: 5;
+}
+
+/* A light route color (the water shuttle's yellow) reads on the map with a dark edge. */
+.map-marker.on-trip.light .hull {
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.map-marker.light .wake {
+  stroke: var(--ink);
 }
 
 .map-marker.idle .hull {
@@ -245,6 +255,18 @@ body[data-tab="live"] {
   font-weight: 600;
 }
 
+/* A route's heading carries its color, as its boats do on the map. */
+.live-group[style*="--route"]::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: var(--route);
+  vertical-align: -1px;
+}
+
 .live-group {
   margin: 8px 0 4px;
   color: var(--ink2);
@@ -284,13 +306,13 @@ ul.live-boats {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--blue);
+  background: var(--route, var(--blue));
 }
 
 /* Waiting at its terminal for the next sailing: a ring, not a filled dot. */
 .live-boat.waiting .live-dot {
   background: transparent;
-  box-shadow: inset 0 0 0 2px var(--blue);
+  box-shadow: inset 0 0 0 2px var(--route, var(--blue));
 }
 
 .live-boat.idle .live-dot {

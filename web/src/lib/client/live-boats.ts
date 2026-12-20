@@ -31,12 +31,14 @@ export interface Vessel {
   nextSailing: {
     routeId: string;
     routeName: string;
+    routeColor?: string | null;
     to: string | null;
     scheduledDeparture: string;
   } | null;
   trip: {
     routeId: string;
     routeName: string;
+    routeColor?: string | null;
     from: string | null;
     to: string | null;
     scheduledDeparture: string | null;
@@ -106,8 +108,11 @@ const routeOf = (v: Vessel) => v.trip ?? v.nextSailing;
  * Boats by route (each route's boats under its name, routes by name), then
  * the boats on no route: the way riders look for a boat.
  */
-export function byRoute(vessels: readonly Vessel[]): { routes: { name: string; boats: Vessel[] }[]; idle: Vessel[] } {
-  const groups = new Map<string, { name: string; boats: Vessel[] }>();
+export function byRoute(vessels: readonly Vessel[]): {
+  routes: { name: string; color: string | null; boats: Vessel[] }[];
+  idle: Vessel[];
+} {
+  const groups = new Map<string, { name: string; color: string | null; boats: Vessel[] }>();
   const idle: Vessel[] = [];
   for (const v of vessels) {
     const r = routeOf(v);
@@ -115,7 +120,7 @@ export function byRoute(vessels: readonly Vessel[]): { routes: { name: string; b
       idle.push(v);
       continue;
     }
-    const g = groups.get(r.routeId) ?? { name: r.routeName, boats: [] };
+    const g = groups.get(r.routeId) ?? { name: r.routeName, color: r.routeColor ?? null, boats: [] };
     g.boats.push(v);
     groups.set(r.routeId, g);
   }
@@ -333,10 +338,14 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     );
     status.dataset.state = "live";
     const { routes, idle } = byRoute(doc.vessels);
-    const section = (title: string, vs: Vessel[]) => {
+    const section = (title: string, vs: Vessel[], color: string | null = null) => {
       if (vs.length === 0) return;
-      list.append(h("h3", { class: "live-group" }, title));
+      const head = h("h3", { class: "live-group" }, title);
+      // The route's color, as its boats have on the map.
+      if (color) head.style.setProperty("--route", color);
+      list.append(head);
       const ul = h("ul", { class: "live-boats" });
+      if (color) ul.style.setProperty("--route", color);
       for (const v of vs) {
         const speed =
           v.state === "underway" && v.speedKnots !== null ? ui("live.knots", { n: Math.round(v.speedKnots) }) : "";
@@ -361,7 +370,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       }
       list.append(ul);
     };
-    for (const r of routes) section(`${r.name} (${r.boats.length})`, r.boats);
+    for (const r of routes) section(`${r.name} (${String(r.boats.length)})`, r.boats, r.color);
     section(ui("live.notInService", { n: idle.length }), idle);
     if (doc.vessels.length === 0) list.append(h("p", { class: "live-empty" }, ui("live.none")));
     showMap(doc.terminals, doc.vessels);

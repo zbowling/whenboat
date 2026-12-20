@@ -46,6 +46,13 @@ const css = (name: string) => getComputedStyle(document.documentElement).getProp
 // The boat in WhenBoat's mark (public/mark.svg, generated from web/brand): hull and funnel, no dash.
 const [HULL = "", FUNNEL = ""] = [...markSvg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1] ?? "");
 
+/** Relative luminance of `#RRGGBB` (WCAG), 0 to 1. */
+function luminance(hex: string): number {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const [r = 0, g = 0, b = 0] = c.map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 /** A boat, not a dock: the mark's boat facing the way it's heading, with wake tails behind it while it moves. */
 function boatElement(v: Vessel, onPick: (id: string) => void): HTMLElement {
   const el = document.createElement("button");
@@ -53,6 +60,12 @@ function boatElement(v: Vessel, onPick: (id: string) => void): HTMLElement {
   el.className = `map-marker ${v.trip ? "on-trip" : v.nextSailing ? "waiting" : "idle"}`;
   el.title = v.name;
   el.setAttribute("aria-label", v.name);
+  // The route's color, as in the list; a light one (the shuttle's yellow) gets a dark edge instead of a pale halo.
+  const color = (v.trip ?? v.nextSailing)?.routeColor;
+  if (color) {
+    el.style.setProperty("--route", color);
+    if (luminance(color) > 0.55) el.classList.add("light");
+  }
   const moving = v.state === "underway";
   // The mark faces east; heading west (bearing 180–360) it's mirrored. North stays up.
   const west = v.bearing !== null && v.bearing > 180 && v.bearing < 360;
@@ -213,7 +226,7 @@ export async function createBayMap(
         seen.add(v.id);
         // A boat's look changes with its state: a new element then; otherwise it only moves.
         const west = v.bearing !== null && v.bearing > 180 && v.bearing < 360;
-        const key = `${v.state}|${String(west)}|${v.trip ? "t" : v.nextSailing ? "w" : "i"}`;
+        const key = `${v.state}|${String(west)}|${v.trip ? "t" : v.nextSailing ? "w" : "i"}|${(v.trip ?? v.nextSailing)?.routeColor ?? ""}`;
         const had = markers.get(v.id);
         if (had?.key === key) {
           had.marker.setLngLat([v.lon, v.lat]);
