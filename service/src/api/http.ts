@@ -27,6 +27,7 @@ export const CACHE = {
   dayAlias: "public, max-age=300",
   departures: "public, max-age=60",
   realtime: "public, max-age=30",
+  vessels: "public, max-age=10",
   regions: "public, max-age=3600",
   none: "no-store",
 } as const;

@@ -1,11 +1,14 @@
 // whenboat-api request handling, independent of the Workers runtime so the
 // same code runs under workerd (src/api/index.ts) and in Node tests. Reads
-// only from the object store: no upstream fetches, no unzipping, no secrets.
+// from the object store, no unzipping. The one upstream fetch is
+// `/vessels` (live boat positions), with the environment's SWIFTLY_API_KEY,
+// shared by every request for `vessels.cacheSeconds`.
 
 import { AdvisoryDocumentError, alertsFeed, readAdvisoryDocument, type StoredAdvisory } from "../lib/advisories.ts";
 import { buildBoard } from "../lib/board.ts";
 import { etagFor } from "../lib/hash.ts";
 import { keys } from "../lib/publish/layout.ts";
+import { buildVessels, feedDates, type LiveTerminal, type VehicleFeed, type VesselsDoc } from "../lib/live/vessels.ts";
 import { statusAt } from "../lib/realtime/normalize.ts";
 import type { ObjectStore } from "../lib/store/types.ts";
 import { addDays, daysBetween, formatInstant, localDate, parseInstant } from "../lib/time.ts";
@@ -48,6 +51,8 @@ export interface ApiEnv {
   ENVIRONMENT?: string;
   REGIONS?: string;
   TELEMETRY_GEO_PRECISION?: string;
+  /** Swiftly GTFS-realtime key for live boat positions (a secret). Absent: `/vessels` is `off`. */
+  SWIFTLY_API_KEY?: string;
 }
 
 export interface ApiDeps {
@@ -58,6 +63,8 @@ export interface ApiDeps {
   now: () => number;
   waitUntil: (p: Promise<unknown>) => void;
   geo: Geo | null;
+  /** Upstream fetch for `/vessels`. Default: the global fetch. */
+  fetch?: typeof fetch;
   /** Where internal errors are reported (message only, never the request). Default: console.error. */
   log?: (message: string) => void;
 }
@@ -369,6 +376,86 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
   return { body, etag: await etagFor(JSON.stringify({ ...board, generatedAt: null })), cacheControl: CACHE.departures };
 }
 
+/** One upstream vehicle-positions fetch shared by every request in this isolate for `cacheSeconds`. */
+const feedMemo = new Map<string, { at: number; feed: Promise<VehicleFeed> }>();
+
+async function vehicleFeed(d: Data, r: RegionConfig): Promise<{ feed: VehicleFeed; fetchedAt: number }> {
+  const cfg = r.vessels;
+  const key = d.deps.env.SWIFTLY_API_KEY;
+  if (!cfg || !key) throw new Error("no vessel feed");
+  const now = d.deps.now();
+  const hit = feedMemo.get(r.id);
+  if (hit && now - hit.at < cfg.cacheSeconds * 1000) return { feed: await hit.feed, fetchedAt: hit.at };
+  const doFetch = d.deps.fetch ?? fetch;
+  const url = `https://api.goswift.ly/real-time/${encodeURIComponent(cfg.agencyKey)}/gtfs-rt-vehicle-positions?format=json`;
+  const feed = doFetch(url, {
+    headers: { Authorization: key, Accept: "application/json" },
+    signal: AbortSignal.timeout(8000),
+  }).then(async (res) => {
+    if (!res.ok) throw new Error(`vehicle positions: HTTP ${res.status}`);
+    const body: unknown = await res.json();
+    return body as VehicleFeed;
+  });
+  feedMemo.set(r.id, { at: now, feed });
+  try {
+    return { feed: await feed, fetchedAt: now };
+  } catch (e) {
+    feedMemo.delete(r.id);
+    throw e;
+  }
+}
+
+function liveTerminals(r: RegionConfig, catalog: TerminalCatalog | null): LiveTerminal[] {
+  const out: LiveTerminal[] = [];
+  for (const t of catalog?.terminals ?? []) {
+    const p = r.access?.[t.id]?.walk[0]?.e6;
+    if (p) out.push({ id: t.id, shortName: t.shortName, lat: p[0] / 1e6, lon: p[1] / 1e6 });
+  }
+  return out;
+}
+
+async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
+  const cfg = r.vessels;
+  const p = await d.requirePointer(r.id);
+  const catalog = await d.json<TerminalCatalog>(keys.terminals(r.id, p.current.version));
+  const terminals = liveTerminals(r, catalog);
+  const empty: VesselsDoc = {
+    apiVersion: 1,
+    region: r.id,
+    status: "off",
+    fetchedAt: null,
+    observedAt: null,
+    attribution: cfg?.attribution ?? null,
+    terminals,
+    vessels: [],
+  };
+  if (!cfg || !d.deps.env.SWIFTLY_API_KEY) return json(empty, CACHE.vessels);
+  let got: { feed: VehicleFeed; fetchedAt: number };
+  try {
+    got = await vehicleFeed(d, r);
+  } catch (e) {
+    logger(d.deps)(`vessels: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
+    return json({ ...empty, status: "unavailable" }, CACHE.vessels);
+  }
+  const days = new Map<string, DayFile>();
+  for (const date of feedDates(got.feed)) {
+    const day = await d.json<DayFile>(keys.day(r.id, p.current.version, date));
+    if (day) days.set(date, day);
+  }
+  const doc = buildVessels({
+    region: r.id,
+    operator: cfg.source,
+    attribution: cfg.attribution,
+    feed: got.feed,
+    days,
+    terminals,
+    now: d.deps.now(),
+    fetchedAt: got.fetchedAt,
+    format: (ms) => formatInstant(ms, r.timeZone),
+  });
+  return json(doc, CACHE.vessels);
+}
+
 interface Route {
   /** Normalized path + query: the cache key and the only input to the handler. */
   key: string;
@@ -462,6 +549,10 @@ function route(url: URL, d: Data): Route | null {
       run: async () =>
         json(realtimeView(await d.json<RealtimeDoc>(keys.realtime(r.id)), r.id, deps.now()), CACHE.realtime),
     };
+  }
+  if (rest.length === 1 && a === "vessels") {
+    P.strictQuery(url, []);
+    return { key: `${base}/vessels`, cacheable: true, run: () => vessels(d, r) };
   }
   if (rest.length === 1 && a === "alerts") {
     P.strictQuery(url, []);
