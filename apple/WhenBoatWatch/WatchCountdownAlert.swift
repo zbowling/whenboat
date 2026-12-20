@@ -27,7 +27,7 @@ enum WatchCountdownAlert {
     /// The schedule in flight: each waits for the one before, so a stop
     /// never lands before an earlier start's request and the last call wins.
     private static var pending: Task<Void, Never>?
-    /// The boat (reminder key) and leave-by of the last alert the OS accepted.
+    /// The countdown (when it started, which a re-keyed boat keeps) and leave-by of the last alert the OS accepted.
     private static var placedAlert: String?
 
     /// Whether the app may notify, without asking.
@@ -56,7 +56,7 @@ enum WatchCountdownAlert {
     }
 
     private static func alertId(_ c: WatchCountdown) -> String {
-        "\(c.reminder.key)@\(c.reminder.fireAt.timeIntervalSince1970)"
+        "\(c.startedAt.timeIntervalSince1970)@\(c.reminder.fireAt.timeIntervalSince1970)"
     }
 
     private static func place(_ countdown: WatchCountdown?, now: Date, placed: Date, due: Bool) async -> Bool {
