@@ -1,6 +1,6 @@
 // The Live boats list (src/lib/client/live-boats.ts): boats by route, and each boat's line.
 import { describe, expect, it } from "vitest";
-import { byRoute, tilt, vesselLine, type Vessel } from "../src/lib/client/live-boats";
+import { byRoute, parseView, tilt, vesselLine, viewHash, type Vessel } from "../src/lib/client/live-boats";
 
 const boat = (name: string, over: Partial<Vessel> = {}): Vessel => ({
   id: name,
@@ -75,5 +75,18 @@ describe("tilt", () => {
     expect(tilt({ state: "underway", bearing: 315 })).toBe(45);
     expect(tilt({ state: "docked", bearing: 45 })).toBe(0);
     expect(tilt({ state: "underway", bearing: null })).toBe(0);
+  });
+});
+
+describe("the map view in the link", () => {
+  it("round-trips a view, and takes only a view of the Bay", () => {
+    const v = { zoom: 13.2, lat: 37.795, lon: -122.3 };
+    expect(viewHash(v)).toBe("#live-boats/13.2/37.7950/-122.3000");
+    expect(parseView(viewHash(v))).toEqual(v);
+    expect(viewHash(null)).toBe("#live-boats");
+    expect(parseView("#live-boats")).toBeNull();
+    expect(parseView("#live-boats/13/51.5/-0.1")).toBeNull();
+    expect(parseView("#live-boats/99/37.8/-122.3")).toBeNull();
+    expect(parseView("#timetable")).toBeNull();
   });
 });

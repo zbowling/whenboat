@@ -529,6 +529,9 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
     </h2>
     <!-- The map fills the window below the header; the list floats over it (a sidebar, or a sheet on a phone). -->
     <div class="live-map" id="live-map"></div>
+    <button type="button" class="live-reset" id="live-reset" data-i18n="live.reset" hidden>
+      {enText("live.reset")}
+    </button>
     <div class="live-panel" id="live-panel" data-open="false">
       <button
         type="button"

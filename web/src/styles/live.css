@@ -381,3 +381,27 @@ ul.live-boats {
     transform: translateX(-50%);
   }
 }
+
+/* Back to the whole bay, shown once the rider has their own view of the map. */
+.live-reset {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--blue);
+  font: inherit;
+  font-size: var(--t-next);
+  font-weight: 600;
+  box-shadow: 0 1px 8px color-mix(in srgb, var(--ink) 22%, transparent);
+  cursor: pointer;
+}
+
+.live-reset:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
