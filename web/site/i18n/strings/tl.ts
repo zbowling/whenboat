@@ -14,6 +14,7 @@ const tl: Strings = {
     terms: "Mga Tuntunin",
     licenses: "Mga Lisensya",
     support: "Suporta",
+    assistants: "Para sa mga AI assistant",
     sourceCode: "Source code",
     independent:
       "Independiyente ang WhenBoat. Hindi ito kaanib o inendorso ng San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC o 511.",

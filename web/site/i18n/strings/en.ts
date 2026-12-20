@@ -23,6 +23,7 @@ const en = {
     terms: "Terms",
     licenses: "Licenses",
     support: "Support",
+    assistants: "For AI assistants",
     sourceCode: "Source code",
     independent:
       "WhenBoat is independent. It isn't affiliated with or endorsed by San Francisco Bay Ferry, WETA, Golden Gate Ferry, the Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC or 511.",

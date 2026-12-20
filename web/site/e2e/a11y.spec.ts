@@ -29,7 +29,7 @@ for (const scheme of ["light", "dark"] as const)
       expect(await seriousViolations(page)).toEqual([]);
     });
 
-for (const path of ["/privacy", "/terms", "/licenses", "/support", "/no-such-page"])
+for (const path of ["/privacy", "/terms", "/licenses", "/support", "/assistants", "/no-such-page"])
   test(`axe: ${path}`, async ({ page }) => {
     await openSite(page, path);
     expect(await seriousViolations(page)).toEqual([]);
