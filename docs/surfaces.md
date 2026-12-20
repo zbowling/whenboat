@@ -211,7 +211,7 @@ as on iPhone, and so does the mode row (in the left column, under the route). Sc
   for 4:57 PM`) and `Stop countdown`. A fresh [too-far flag](domain/travel-time.md#the-too-far-flag)
   for the countdown's FROM and the way the settings give for it ends it,
   whatever trip is on screen (`WatchCountdown.tooFar`), and the
-  complications show the usual answer.
+  complications show the usual answer while the flag is fresh.
 - **Alert:** one local notification at leave-by with the leave alert's
   title and body. watchOS gives a third-party notification only the system
   sound, so in the background it is the chime and the haptic; with the app

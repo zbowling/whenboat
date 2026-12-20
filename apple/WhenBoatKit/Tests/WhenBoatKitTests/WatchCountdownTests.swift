@@ -111,6 +111,7 @@ struct WatchCountdownTests {
         let from = c.reminder.from.id
         let flag = TooFarFlag(terminal: from, way: .walk, takenAt: now)
         #expect(c.tooFar(flag, mode: .walk, now: now))
+        #expect(c.tooFarUntil(flag, mode: .walk, now: now) == now.addingTimeInterval(TooFarFlag.maxAge))
         // Another terminal, another way, the rider's own minutes, or a stale flag: the countdown stays.
         #expect(!c.tooFar(TooFarFlag(terminal: from + "-other", way: .walk, takenAt: now), mode: .walk, now: now))
         #expect(!c.tooFar(flag, mode: .bike, now: now))

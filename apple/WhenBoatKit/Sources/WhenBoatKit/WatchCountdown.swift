@@ -49,7 +49,12 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
     /// walk or bike there, so there is no leave time to count to. Read from
     /// the flag, not the trip on screen, which may be another one.
     public func tooFar(_ flag: TooFarFlag?, mode: TravelMode?, now: Date) -> Bool {
-        TooFarFlag.tooFar(flag, terminal: reminder.from.id, mode: mode, now: now) != nil
+        tooFarUntil(flag, mode: mode, now: now) != nil
+    }
+
+    /// Where that flag stops counting, while it counts at `now`; nil otherwise.
+    public func tooFarUntil(_ flag: TooFarFlag?, mode: TravelMode?, now: Date) -> Date? {
+        TooFarFlag.tooFar(flag, terminal: reminder.from.id, mode: mode, now: now)?.until
     }
 
     /// The engine's words a countdown shows: `Leave in` before the system

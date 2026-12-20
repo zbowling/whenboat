@@ -66,12 +66,11 @@ struct LeaveProvider: TimelineProvider {
         #if os(watchOS)
         if let c = WatchCountdownStore(suite: appGroup).load() {
             // Too far to walk or bike to the countdown's own terminal (whatever trip the face shows): the usual
-            // answer, as the watch app ends the countdown when it next runs.
+            // answer while the flag is fresh, as the watch app ends the countdown when it next runs.
             let settings = SettingsStore(defaults: appGroup.flatMap(UserDefaults.init(suiteName:)) ?? .standard).load()
             let mode = TooFarFlag.way(settings: settings, from: c.reminder.from.id)
-            if !c.tooFar(TripFiles.tooFarFlag(appGroup: appGroup).load(), mode: mode, now: now) {
-                plan.entries = Self.counting(plan.entries, c, now: now)
-            }
+            let flag = TripFiles.tooFarFlag(appGroup: appGroup).load()
+            plan.entries = Self.counting(plan.entries, c, now: now, tooFarUntil: c.tooFarUntil(flag, mode: mode, now: now))
         }
         #endif
         // Reload at the next real transition, never on a short poll. With no data,
@@ -160,16 +159,19 @@ struct LeaveProvider: TimelineProvider {
     /// (`Leave now`) and at departure (the usual answer again), each carrying
     /// what the entry before it showed; every entry before departure carries
     /// the countdown.
-    static func counting(_ entries: [LeaveEntry], _ c: WatchCountdown, now: Date) -> [LeaveEntry] {
+    /// Before `tooFarUntil` (a too-far flag for the countdown's terminal),
+    /// no entry carries it; an entry there shows it again.
+    static func counting(_ entries: [LeaveEntry], _ c: WatchCountdown, now: Date, tooFarUntil: Date? = nil) -> [LeaveEntry] {
         var out = entries
-        for d in c.changes(after: now) where !entries.contains(where: { $0.date == d }) {
+        let changes = c.changes(after: now) + [tooFarUntil].compactMap { $0 }.filter { $0 > now }
+        for d in changes where !out.contains(where: { $0.date == d }) {
             guard var e = entries.last(where: { $0.date <= d }) else { continue }
             e.date = d
             out.append(e)
         }
         return out.sorted { $0.date < $1.date }.map {
             var e = $0
-            e.countdown = c.phase(at: e.date) == .ended ? nil : c
+            e.countdown = c.phase(at: e.date) == .ended || tooFarUntil.map { e.date < $0 } == true ? nil : c
             return e
         }
     }
