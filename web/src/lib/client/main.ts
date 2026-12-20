@@ -258,8 +258,20 @@ export function boot() {
   let snapshot: Snapshot | null = null;
   let snapshotTried: Promise<void> | null = null;
   const tz = () => cache.manifest?.body.timeZone ?? snapshot?.manifest.timeZone ?? DEFAULT_TIME_ZONE;
-  // The Live boats tab: positions only, never an input to the answer.
-  bootLiveBoats({ clock, timeZone: tz });
+  // The Live boats tab: positions only, never an input to the answer. While it is
+  // open the board is not on screen, so it records no look; back on the board, the
+  // 10 seconds start again.
+  bootLiveBoats({
+    clock,
+    timeZone: tz,
+    onTab: (tab) => {
+      // As when the page becomes visible again: a new show of the board.
+      if (tab === "next") {
+        if (look) look = { ...look, since: Date.now(), recorded: false };
+        render();
+      }
+    },
+  });
   const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
 
   const boardEl = $("board");
@@ -1976,7 +1988,7 @@ export function boot() {
   function noteLook(now: number, route: Route, choice: TripChoice | null, answer: Answer, trip: TripHere) {
     const key = `${route.from}>${route.to}`;
     if (look?.key !== key) look = { key, since: now, recorded: false };
-    if (document.visibilityState !== "visible" || !hasData()) return null;
+    if (document.visibilityState !== "visible" || document.body.dataset.tab === "live" || !hasData()) return null;
     if (look.recorded && !actNow) return null;
     if (!actNow && now < look.since + LOOK_AFTER_MS) return look.since + LOOK_AFTER_MS;
     const loc = here.where();

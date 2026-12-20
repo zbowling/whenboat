@@ -50,6 +50,8 @@ export interface LiveBoatsDeps {
   clock: () => "h12" | "h24";
   timeZone: () => string;
   now?: () => number;
+  /** Called after the tab changes, so the board can pause what only counts while it is on screen. */
+  onTab?: (tab: "next" | "live") => void;
 }
 
 /** One boat's line under its name, in the board's words. */
@@ -108,6 +110,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): void {
     document.body.dataset.tab = tab;
     if (open) void refresh();
     schedule();
+    deps.onTab?.(open ? "live" : "next");
   };
 
   tabs.forEach((t, i) => {
@@ -134,7 +137,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): void {
     else schedule();
   });
 
+  // One request at a time, so an older answer never lands after a newer one.
+  let inFlight = false;
   async function refresh() {
+    if (inFlight || !open || document.hidden) return;
+    inFlight = true;
     try {
       const r = await getJSON<VesselsDoc>(apiUrl(API_BASE, `/v1/regions/${REGION}/vessels`));
       if (r.kind === "ok") {
@@ -143,6 +150,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): void {
       } else if (r.kind !== "notModified") doc = doc && now() - fetchedAt < 120_000 ? doc : null;
     } catch {
       if (now() - fetchedAt > 120_000) doc = null;
+    } finally {
+      inFlight = false;
     }
     render();
     schedule();
