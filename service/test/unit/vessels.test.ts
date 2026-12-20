@@ -76,7 +76,13 @@ describe("buildVessels", () => {
       state: "docked",
       at: "sf-ferry-building",
       bearing: null,
-      trip: { from: "sf-ferry-building", to: "vallejo", nextStop: "sf-ferry-building" },
+      trip: {
+        routeId: "r1",
+        routeName: "San Francisco – Vallejo",
+        from: "sf-ferry-building",
+        to: "vallejo",
+        nextStop: "sf-ferry-building",
+      },
     });
   });
 
@@ -177,5 +183,46 @@ describe("buildVessels: motion without speed, and the first stop", () => {
   it("keeps the first stop for a boat still moving at its terminal", () => {
     const v = boat({ position: { latitude: 37.7952, longitude: -122.39171, speed: 3 } });
     expect(v).toMatchObject({ state: "underway", trip: { nextStop: "sf-ferry-building" } });
+  });
+});
+
+describe("buildVessels: a docked boat with no trip", () => {
+  const docked = (id: string) => ({
+    vehicle: {
+      position: { latitude: 37.7952, longitude: -122.39171, speed: 0 },
+      timestamp: ts(5),
+      vehicle: { id, label: id },
+    },
+  });
+
+  it("gets its terminal's next sailing when it is the only one there", () => {
+    const v = build({ entity: [docked("Gemini")] }).vessels[0];
+    expect(v).toMatchObject({
+      state: "docked",
+      at: "sf-ferry-building",
+      trip: null,
+      nextSailing: {
+        tripId: "t1",
+        routeId: "r1",
+        routeName: "San Francisco – Vallejo",
+        to: "vallejo",
+        scheduledDeparture: "2026-12-19T18:30:00-08:00",
+      },
+    });
+  });
+
+  it("gets none when another boat reports that sailing, or when several wait at one terminal", () => {
+    const onIt = {
+      vehicle: {
+        trip: { tripId: "t1", startDate: "20261219" },
+        position: { latitude: 37.9, longitude: -122.35, speed: 10 },
+        timestamp: ts(5),
+        vehicle: { id: "Intintoli", label: "Intintoli" },
+      },
+    };
+    const claimed = build({ entity: [docked("Gemini"), onIt] }).vessels.find((v) => v.name === "Gemini");
+    expect(claimed?.nextSailing).toBeNull();
+    const yard = build({ entity: [docked("Gemini"), docked("Lyra")] }).vessels;
+    expect(yard.map((v) => v.nextSailing)).toEqual([null, null]);
   });
 });

@@ -423,7 +423,8 @@ async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
       CACHE.vessels,
     );
   const days = new Map<string, DayFile>();
-  for (const date of feedDates(got.feed)) {
+  // Today's day file too: a docked boat with no trip is matched to its terminal's next sailing.
+  for (const date of new Set([...feedDates(got.feed), localDate(d.deps.now(), r.timeZone)])) {
     const day = await d.json<DayFile>(keys.day(r.id, p.current.version, date));
     if (day) days.set(date, day);
   }

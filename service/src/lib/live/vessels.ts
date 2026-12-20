@@ -41,6 +41,12 @@ export interface LiveTerminal {
 export interface VesselTrip {
   tripId: string;
   routeId: string;
+  /**
+   * The route as riders know it: the terminals it serves that day, by short
+   * name, joined with ` – ` (`Richmond – San Francisco`). The feeds publish
+   * no route names; clients group the list by `routeId` under this name.
+   */
+  routeName: string;
   /** First and last terminal of the sailing. */
   from: string | null;
   to: string | null;
@@ -53,6 +59,16 @@ export interface VesselTrip {
 }
 
 export type VesselState = "docked" | "underway" | "stopped";
+
+export interface NextSailing {
+  tripId: string;
+  routeId: string;
+  routeName: string;
+  /** The sailing's last terminal. */
+  to: string | null;
+  /** Its scheduled departure from the terminal the boat is at. */
+  scheduledDeparture: string;
+}
 
 export interface Vessel {
   id: string;
@@ -68,6 +84,13 @@ export interface Vessel {
   at: string | null;
   /** Null when the boat is not on a published sailing. */
   trip: VesselTrip | null;
+  /**
+   * For a boat with no trip, docked and alone at a terminal: the timetable's
+   * next sailing from that terminal within NEXT_SAILING_MINUTES that no boat
+   * reports. The feed doesn't say this boat will run it; it is the sailing
+   * the boat is probably waiting for. Null otherwise.
+   */
+  nextSailing: NextSailing | null;
   /** When the boat reported this position. */
   observedAt: string;
 }
@@ -87,6 +110,8 @@ export interface VesselsDoc {
 /** Within this distance of a terminal and slower than STILL_KNOTS, a boat is docked there. */
 export const DOCK_METERS = 300;
 export const STILL_KNOTS = 1.5;
+/** How far ahead a docked boat with no trip is matched to its terminal's next sailing. */
+export const NEXT_SAILING_MINUTES = 30;
 /** Reports older than this are left out. */
 export const MAX_AGE_SECONDS = 15 * 60;
 /** A feed whose newest report is older than this is `unavailable`. */
@@ -122,7 +147,38 @@ function nearest(lat: number, lon: number, terminals: LiveTerminal[]): { id: str
 const gtfsDate = (d: string | undefined): string | null =>
   d && /^\d{8}$/.test(d) ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : null;
 
-function tripView(trip: DayTrip, stopId: string | undefined, seq: number | undefined): VesselTrip {
+/**
+ * Each route's name from the day's trips: the terminals of its trip with the
+ * most stops (the earliest of those), in that trip's order, by short name.
+ */
+export function routeNames(days: Iterable<DayFile>, terminals: LiveTerminal[]): Map<string, string> {
+  const short = new Map(terminals.map((t) => [t.id, t.shortName]));
+  const dep = (x: DayTrip) => x.stops[0]?.departure ?? "";
+  const best = new Map<string, DayTrip>();
+  for (const day of days)
+    for (const t of day.trips) {
+      const b = best.get(t.routeId);
+      if (!b || t.stops.length > b.stops.length || (t.stops.length === b.stops.length && dep(t) < dep(b)))
+        best.set(t.routeId, t);
+    }
+  const out = new Map<string, string>();
+  for (const [id, t] of best) {
+    const names: string[] = [];
+    for (const s of t.stops) {
+      const n = short.get(s.terminal) ?? s.terminal;
+      if (names[names.length - 1] !== n) names.push(n);
+    }
+    out.set(id, names.join(" – "));
+  }
+  return out;
+}
+
+function tripView(
+  trip: DayTrip,
+  stopId: string | undefined,
+  seq: number | undefined,
+  routeName: string | undefined,
+): VesselTrip {
   const first = trip.stops[0];
   const last = trip.stops[trip.stops.length - 1];
   let idx = -1;
@@ -132,6 +188,7 @@ function tripView(trip: DayTrip, stopId: string | undefined, seq: number | undef
   return {
     tripId: trip.tripId,
     routeId: trip.routeId,
+    routeName: routeName ?? trip.routeId,
     from: first?.terminal ?? null,
     to: last?.terminal ?? null,
     scheduledDeparture: first?.departure ?? null,
@@ -163,10 +220,47 @@ export function feedDates(feed: VehicleFeed): string[] {
   return [...out].sort();
 }
 
+/**
+ * A docked boat with no trip, the only such boat at its terminal, gets that
+ * terminal's next sailing within NEXT_SAILING_MINUTES that no boat reports
+ * (a boat about to board or boarding). Several idle boats at one terminal (a
+ * maintenance yard) get none: which one runs the sailing is unknown.
+ */
+function matchNextSailings(vessels: Vessel[], trips: Map<string, DayTrip>, routes: Map<string, string>, now: number) {
+  const claimed = new Set(vessels.flatMap((v) => (v.trip ? [v.trip.tripId] : [])));
+  const waiting = new Map<string, Vessel[]>();
+  for (const v of vessels)
+    if (!v.trip && v.state === "docked" && v.at) waiting.set(v.at, [...(waiting.get(v.at) ?? []), v]);
+  for (const [terminal, boats] of waiting) {
+    const boat = boats.length === 1 ? boats[0] : undefined;
+    if (!boat) continue;
+    let best: { trip: DayTrip; departure: string; t: number } | null = null;
+    for (const trip of trips.values()) {
+      if (claimed.has(trip.tripId)) continue;
+      // A departure from this terminal that isn't the trip's last call.
+      const i = trip.stops.findIndex((s, k) => s.terminal === terminal && k < trip.stops.length - 1);
+      const departure = i >= 0 ? trip.stops[i]?.departure : null;
+      if (!departure) continue;
+      const t = Date.parse(departure);
+      if (t < now - 60_000 || t > now + NEXT_SAILING_MINUTES * 60_000) continue;
+      if (!best || t < best.t) best = { trip, departure, t };
+    }
+    if (best)
+      boat.nextSailing = {
+        tripId: best.trip.tripId,
+        routeId: best.trip.routeId,
+        routeName: routes.get(best.trip.routeId) ?? best.trip.routeId,
+        to: best.trip.stops[best.trip.stops.length - 1]?.terminal ?? null,
+        scheduledDeparture: best.departure,
+      };
+  }
+}
+
 export function buildVessels(input: BuildInput): VesselsDoc {
   const { feed, terminals, now } = input;
   const byTrip = new Map<string, DayTrip>();
   for (const [date, day] of input.days) for (const t of day.trips) byTrip.set(`${date}|${t.tripId}`, t);
+  const routes = routeNames(input.days.values(), terminals);
 
   const vessels: Vessel[] = [];
   let newest: number | null = null;
@@ -192,7 +286,7 @@ export function buildVessels(input: BuildInput): VesselsDoc {
 
     const date = gtfsDate(v.trip?.startDate);
     const dayTrip = v.trip?.tripId && date ? byTrip.get(`${date}|${v.trip.tripId}`) : undefined;
-    let trip = dayTrip ? tripView(dayTrip, v.stopId, v.currentStopSequence) : null;
+    let trip = dayTrip ? tripView(dayTrip, v.stopId, v.currentStopSequence, routes.get(dayTrip.routeId)) : null;
     // Feeds often keep a boat's first stop for a while after it leaves: a boat
     // underway, away from that terminal and not reporting that it is coming in
     // to it or stopped there is heading for the next one.
@@ -220,11 +314,13 @@ export function buildVessels(input: BuildInput): VesselsDoc {
       state: at ? "docked" : still ? "stopped" : "underway",
       at,
       trip,
+      nextSailing: null,
       observedAt: input.format(ts * 1000),
     });
   }
-  // On a sailing first, then underway, then by name: the boats a rider is likely looking for lead.
-  const rank = (v: Vessel) => (v.trip ? 0 : 2) + (v.state === "underway" ? 0 : 1);
+  matchNextSailings(vessels, byTrip, routes, now);
+  // On a sailing first, then waiting for one, then underway, then by name: the boats a rider is likely looking for lead.
+  const rank = (v: Vessel) => (v.trip ? 0 : v.nextSailing ? 2 : 4) + (v.state === "underway" ? 0 : 1);
   vessels.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 
   const fresh = newest !== null && now / 1000 - newest <= FEED_STALE_SECONDS;
