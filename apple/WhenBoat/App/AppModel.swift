@@ -540,7 +540,7 @@ final class AppModel {
         #endif
         Telemetry.removeMarkers(from: defaults)
         // The Live boats map opens on the whole bay again.
-        UserDefaults.standard.removeObject(forKey: LiveBoatsList.viewKey)
+        defaults.removeObject(forKey: LiveBoatsList.viewKey)
         // Every choice back to its default, stored at once: `settings` saves
         // only a change, so the store is written here, never left to the next
         // load (`reloadSettings` on activation, the Mac's popover and window too).

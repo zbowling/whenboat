@@ -240,6 +240,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   // be shared, bookmarked and reloaded, and in this browser (`wb:live-view`) for the next visit
   // without a link. A link's view wins; `Whole bay` clears both.
   const resetBtn = $("live-reset");
+  let resetAsked = false;
   const startView = (): MapView | null => parseView(location.hash) ?? savedView();
   const keepView = (view: MapView | null) => {
     show(resetBtn, view !== null);
@@ -247,9 +248,13 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (open) history.replaceState(history.state, "", viewHash(view));
   };
   resetBtn.addEventListener("click", () => {
-    // Before the map has loaded there is only the kept view to forget; it then opens on the whole bay.
+    // Before the map has loaded there is only the kept view to forget; a map already on its way
+    // is reset when it arrives.
     if (bay) bay.reset();
-    else keepView(null);
+    else {
+      resetAsked = true;
+      keepView(null);
+    }
   });
   show(resetBtn, startView() !== null);
 
@@ -306,6 +311,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       .then((b) => {
         bay = b;
         bayState = "none";
+        if (resetAsked) b.reset();
+        resetAsked = false;
         render();
       })
       .catch(() => {

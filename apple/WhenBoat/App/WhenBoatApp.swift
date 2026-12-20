@@ -96,7 +96,7 @@ struct RootView: View {
                 }
             }
             Tab("Live boats", systemImage: "location.north", value: AppModel.MainTab.live) {
-                LiveBoatsView()
+                LiveBoatsView(defaults: model.defaults)
             }
         }
         // Under the first run nothing can be tapped or read.
