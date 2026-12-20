@@ -163,11 +163,12 @@ body[data-tab="live"] {
   overflow: visible;
 }
 
-.map-marker .hull {
+/* A halo around the boat's outline only (never its windows), so it reads on any map. */
+.map-marker .halo {
+  fill: var(--bg);
   stroke: var(--bg);
   stroke-width: 7;
   stroke-linejoin: round;
-  paint-order: stroke;
 }
 
 .map-marker .wake {
@@ -176,8 +177,13 @@ body[data-tab="live"] {
   stroke-linecap: round;
 }
 
+/* On a sailing: the route's color, with darker windows. */
 .map-marker.on-trip .hull {
   fill: var(--route, var(--blue));
+}
+
+.map-marker.on-trip .win {
+  fill: color-mix(in srgb, var(--route, var(--blue)) 45%, #000);
 }
 
 .map-marker.on-trip .wake,
@@ -185,24 +191,31 @@ body[data-tab="live"] {
   stroke: var(--route, var(--blue));
 }
 
+/* Waiting at its terminal for the next sailing: outlined in the route's color. */
 .map-marker.waiting .hull {
   fill: var(--bg);
   stroke: var(--route, var(--blue));
-  stroke-width: 5;
-}
-
-/* A light route color (the water shuttle's yellow) reads on the map with a dark edge. */
-.map-marker.on-trip.light .hull {
-  stroke: var(--ink);
   stroke-width: 4;
+  stroke-linejoin: round;
 }
 
-.map-marker.light .wake {
-  stroke: var(--ink);
+.map-marker.waiting .win {
+  fill: var(--route, var(--blue));
+}
+
+/* A light route color (the water shuttle's yellow) gets a dark edge on a light map. */
+.map-marker.light .halo {
+  fill: var(--light-edge);
+  stroke: var(--light-edge);
+  stroke-width: 5;
 }
 
 .map-marker.idle .hull {
   fill: color-mix(in srgb, var(--ink2) 70%, var(--panel));
+}
+
+.map-marker.idle .win {
+  fill: color-mix(in srgb, var(--ink2) 40%, var(--bg));
 }
 
 .map-marker.idle .wake {

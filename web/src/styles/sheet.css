@@ -30,9 +30,13 @@ dialog.sheet::backdrop {
 }
 
 @media (prefers-color-scheme: dark) {
-  dialog.sheet {
+  :root:not([data-theme="light"]) dialog.sheet {
     outline: 1px solid var(--rule);
   }
+}
+
+:root[data-theme="dark"] dialog.sheet {
+  outline: 1px solid var(--rule);
 }
 
 .sheet-body {

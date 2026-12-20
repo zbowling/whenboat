@@ -12,6 +12,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
 import markSvg from "../../../public/mark.svg?raw";
 import { tilt, type LiveTerminal, type Vessel } from "./live-boats";
+import { isDark, THEME_EVENT } from "./theme";
 
 let protocolAdded = false;
 const LOAD_TIMEOUT_MS = 20_000;
@@ -45,6 +46,10 @@ const css = (name: string) => getComputedStyle(document.documentElement).getProp
 
 // The boat in WhenBoat's mark (public/mark.svg, generated from web/brand): hull and funnel, no dash.
 const [HULL = "", FUNNEL = ""] = [...markSvg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1] ?? "");
+// The hull's outline is its first subpath; the windows are the rest. Windows are filled, not cut out,
+// so nothing of the map or a halo shows through them.
+const [OUTLINE = "", ...WINDOW_PARTS] = HULL.split(/ (?=M)/);
+const WINDOWS = WINDOW_PARTS.join(" ");
 
 /** Relative luminance of `#RRGGBB` (WCAG), 0 to 1. */
 function luminance(hex: string): number {
@@ -73,7 +78,8 @@ function boatElement(v: Vessel, onPick: (id: string) => void): HTMLElement {
     `<svg viewBox="-14 28 116 54" width="38" height="18" aria-hidden="true">` +
     `<g${west ? ' transform="translate(88 0) scale(-1 1)"' : ""}>` +
     (moving ? '<path class="wake" d="M-12 50h22M-8 60h18M-12 70h24" />' : "") +
-    `<path class="hull" fill-rule="evenodd" d="${HULL}" /><path class="hull" d="${FUNNEL}" /></g></svg>`;
+    `<path class="halo" d="${OUTLINE} ${FUNNEL}" /><path class="hull" d="${OUTLINE} ${FUNNEL}" />` +
+    `<path class="win" d="${WINDOWS}" /></g></svg>`;
   el.addEventListener("click", (e) => {
     e.stopPropagation();
     onPick(v.id);
@@ -105,9 +111,8 @@ export async function createBayMap(
     maplibregl.addProtocol("pmtiles", new Protocol().tile);
     protocolAdded = true;
   }
-  const scheme = matchMedia("(prefers-color-scheme: dark)");
   const loadStyle = async (): Promise<StyleSpecification> => {
-    const res = await fetch(`${apiBase}/v1/basemap/style-${scheme.matches ? "dark" : "light"}.json`);
+    const res = await fetch(`${apiBase}/v1/basemap/style-${isDark() ? "dark" : "light"}.json`);
     if (!res.ok) throw new Error(`basemap style: HTTP ${res.status}`);
     return JSON.parse((await res.text()).replaceAll("{api}", apiBase)) as StyleSpecification;
   };
@@ -180,9 +185,9 @@ export async function createBayMap(
     });
   };
   addOverlays();
-  // The page follows the system's light or dark; so does the map.
+  // The page follows the rider's theme (or the system's); so does the map.
   let styleSeq = 0;
-  scheme.addEventListener("change", () => {
+  document.addEventListener(THEME_EVENT, () => {
     const seq = ++styleSeq;
     loadStyle()
       .then((next) => {
