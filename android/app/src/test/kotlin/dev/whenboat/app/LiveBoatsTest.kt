@@ -42,7 +42,7 @@ class LiveBoatsTest {
 
     @Test
     fun listsBoatsByRouteThenTheBoatsOnNoRoute() {
-        val waiting = NextSailing("r2", "Alameda – San Francisco", "sf", "2026-12-19T22:10:00-08:00")
+        val waiting = NextSailing("r2", "Alameda – San Francisco", to = "sf", scheduledDeparture = "2026-12-19T22:10:00-08:00")
         val (routes, idle) =
             byRoute(
                 listOf(
@@ -61,7 +61,7 @@ class LiveBoatsTest {
     @Test
     fun aWaitingBoatNamesItsTerminalsNextSailing() {
         val names = mapOf("alameda" to "Alameda", "sf" to "San Francisco")
-        val v = boat("Pisces", next = NextSailing("r2", "x", "sf", "2026-12-19T22:10:00-08:00"), at = "alameda")
+        val v = boat("Pisces", next = NextSailing("r2", "x", to = "sf", scheduledDeparture = "2026-12-19T22:10:00-08:00"), at = "alameda")
         assertEquals(
             "At Alameda · next sailing from here 10:10 to San Francisco",
             vesselLine(v, { names[it] }, { "10:10" }, words),

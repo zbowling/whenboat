@@ -17,6 +17,8 @@ data class LiveTerminal(
 data class VesselTrip(
     val routeId: String = "",
     val routeName: String = "",
+    /** `#RRGGBB`, or null: the route's color on the map and in the list. */
+    val routeColor: String? = null,
     val from: String? = null,
     val to: String? = null,
     val scheduledDeparture: String? = null,
@@ -28,6 +30,7 @@ data class VesselTrip(
 data class NextSailing(
     val routeId: String,
     val routeName: String,
+    val routeColor: String? = null,
     val to: String? = null,
     val scheduledDeparture: String,
 )
