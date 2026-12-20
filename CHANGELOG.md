@@ -67,6 +67,9 @@ shipped alongside.
 
 ### Changed
 
+- Apple Watch complications and the iPhone Lock Screen widgets show a
+  small boat beside the leave time, so `Leave 5:00` reads as the time to
+  leave for the ferry.
 - The route's From and To look like what they are: buttons that change
   the terminal. Where they open a picker (WhenBoat, not Woodstock's dock
   route), each name ends in a blue chevron (a drop-down arrow on

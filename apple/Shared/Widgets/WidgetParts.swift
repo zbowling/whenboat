@@ -147,8 +147,11 @@ struct LockScreenRectangular: View {
             if glance.synthetic {
                 lines(ferry: true, third: Self.demo)
                 lines(ferry: false, third: Self.demo)
-                Text("\(glance.title) · Demo").font(.helvetica(17, .bold, relativeTo: .headline).monospacedDigit()).lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                HStack(alignment: .center, spacing: 5) {
+                    AccessoryBoat(width: 22)
+                    Text("\(glance.title) · Demo").font(.helvetica(17, .bold, relativeTo: .headline).monospacedDigit()).lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
             } else {
                 lines(ferry: true, third: third)
                 lines(ferry: true, third: nil)
@@ -160,10 +163,14 @@ struct LockScreenRectangular: View {
 
     static var demo: String { String(localized: "Demo timetable") }
 
+    /// The boat, then `Leave 5:00`: the boat says what the time is for.
     private var title: some View {
-        Text(glance.title).font(.helvetica(17, .bold, relativeTo: .headline).monospacedDigit()).lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .widgetAccentable()
+        HStack(alignment: .center, spacing: 5) {
+            AccessoryBoat(width: 22)
+            Text(glance.title).font(.helvetica(17, .bold, relativeTo: .headline).monospacedDigit()).lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .widgetAccentable()
     }
 
     private func lines(ferry showsFerry: Bool, third: String?) -> some View {
@@ -183,30 +190,63 @@ struct LockScreenRectangular: View {
     }
 }
 
-/// Lock Screen inline: `Leave 5:00 · 5:20 ferry`, with `· Demo` for demo data.
+/// The WhenBoat mark in one color for the Lock Screen and watch-face
+/// accessories, so `Leave 5:00` reads as the time to leave for the boat.
+/// It takes the system's tint, like the text beside it.
+struct AccessoryBoat: View {
+    let width: CGFloat
+
+    var body: some View {
+        MarkShape().fill(style: FillStyle(eoFill: true))
+            .frame(width: width, height: width / 2)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Lock Screen inline: the boat, then `Leave 5:00 · 5:20 ferry`, with
+/// `· Demo` for demo data. An inline accessory draws only a symbol and text,
+/// so the boat is the `ferry.fill` symbol here.
 struct InlineLeave: View {
     let glance: WidgetGlance
 
     var body: some View {
         // Demo data always carries a visible marker, even here.
-        Text([glance.title, glance.ferry, glance.synthetic ? String(localized: "Demo") : nil].compactMap { $0 }.joined(separator: " · "))
+        Label {
+            Text([glance.title, glance.ferry, glance.synthetic ? String(localized: "Demo") : nil].compactMap { $0 }.joined(separator: " · "))
+        } icon: {
+            Image(systemName: "ferry.fill")
+        }
     }
 }
 
-/// Lock Screen circular: `LEAVE` over `5:00`, `DEMO` under it for demo data.
+/// Lock Screen and watch-face circular: the boat over `LEAVE` over `5:00`,
+/// `DEMO` under it for demo data. Where all of it doesn't fit, the boat goes
+/// first; the time and the Demo marker always stay.
 struct CircularLeave: View {
     let glance: WidgetGlance
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            stack(boat: true)
+            stack(boat: false)
+        }
+        .widgetAccentable()
+    }
+
+    private func stack(boat: Bool) -> some View {
         VStack(spacing: 0) {
+            if boat { AccessoryBoat(width: 16).padding(.bottom, -1) }
             Text("LEAVE").font(.helvetica(fixed: 9, .bold)).tracking(0.5)
+            // Under the boat the time sits higher and narrower, so `12:40`
+            // stays inside the circle on a 40 mm face.
             Text(glance.leaveTime ?? "—")
                 .font(.helvetica(fixed: 17, .bold).monospacedDigit())
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
+                .padding(.top, boat ? -3 : 0)
+                .padding(.horizontal, boat ? 5 : 0)
             if glance.synthetic { Text("DEMO").font(.helvetica(fixed: 8, .bold)).tracking(0.5) }
         }
-        .widgetAccentable()
     }
 }
 

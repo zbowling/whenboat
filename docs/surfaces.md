@@ -182,9 +182,12 @@ as on iPhone, and so does the mode row (in the left column, under the route). Sc
 ### Watch complications and Smart Stack
 
 - **Shows:** widget kind `WhenBoatLeave` in `accessoryRectangular`
-  (`Leave 5:00`, `5:20 ferry · Alameda Seaplane`, next line or zone note),
-  `accessoryInline` (`Leave 5:00 · 5:20 ferry`), `accessoryCircular`
-  (`LEAVE` over `5:00`), `accessoryCorner` (`5:00` with `Leave by`).
+  (the boat and `Leave 5:00`, `5:20 ferry · Alameda Seaplane`, next line or
+  zone note), `accessoryInline` (`ferry.fill` and `Leave 5:00 · 5:20
+  ferry`), `accessoryCircular` (the boat over `LEAVE` over `5:00`),
+  `accessoryCorner` (`5:00` with `ferry.fill` and `Leave by`). The boat is
+  the WhenBoat mark in one color (`AccessoryBoat`); inline and corner labels
+  draw only symbols and text, so they use the `ferry.fill` symbol.
 - **Engine and code:** the same `apple/Shared/Widgets/WhenBoatWidget.swift`,
   `WidgetParts.swift` and `LeaveTimeline.swift` (`LeaveProvider`) as the
   phone widgets, compiled into `WhenBoatWatchWidgets` (the iOS-only parts
