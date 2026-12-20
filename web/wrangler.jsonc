@@ -23,6 +23,12 @@
       // CONFIGURABLE: served on workers.dev until a staging host is chosen.
       "name": "whenboat-web-staging",
       "workers_dev": true,
+      // Pull request previews (.github/workflows/preview.yml) are Worker Previews of this
+      // Worker, served at pr-<number>-whenboat-web-staging.<subdomain>.workers.dev. The
+      // board has no bindings, so the block is empty; each preview is built against the
+      // same pull request's API preview (PUBLIC_API_BASE).
+      "preview_urls": true,
+      "previews": {},
     },
     "production": {
       "name": "whenboat-web",

@@ -25,6 +25,16 @@
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
       "analytics_engine_datasets": [{ "binding": "TELEMETRY", "dataset": "whenboat_telemetry_staging" }],
       "vars": { "ENVIRONMENT": "staging", "REGIONS": "sfbay", "TELEMETRY_GEO_PRECISION": "city" },
+      // Pull request previews (.github/workflows/preview.yml) are Worker Previews of this
+      // staging Worker: `wrangler preview --env staging --name pr-<number>` serves
+      // pr-<number>-whenboat-api-staging.<subdomain>.workers.dev. Previews take only these
+      // settings: staging's bucket and staging's sources, and no TELEMETRY binding, so
+      // telemetry is a no-op there. test/unit/config.test.ts keeps production's bucket out.
+      "preview_urls": true,
+      "previews": {
+        "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
+        "vars": { "ENVIRONMENT": "staging", "REGIONS": "sfbay", "TELEMETRY_GEO_PRECISION": "city" },
+      },
     },
     "production": {
       // TODO: worker and bucket names. Every release client uses this host

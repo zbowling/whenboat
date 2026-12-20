@@ -1,0 +1,147 @@
+name: preview
+
+# A preview of each pull request: the web board and the API as Cloudflare
+# Worker Previews of the staging Workers, named pr-<number>. The API preview
+# reads staging data (whenboat-data-staging); the board preview is built
+# against that API preview. One comment on the pull request links both and is
+# updated on every push. preview-cleanup.yml deletes both when the pull
+# request closes. Setup and limits: docs/release/checklist.md, "Pull request
+# previews".
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "web/**"
+      - "service/src/**"
+      - "service/fixtures/**"
+      - "service/package.json"
+      - "service/package-lock.json"
+      - "service/wrangler.api.jsonc"
+      - ".github/workflows/preview.yml"
+
+permissions:
+  contents: read
+
+# Shared with preview-cleanup.yml: a newer push, or closing the pull request,
+# cancels a preview that is still uploading.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    # The Cloudflare token reaches only branches of this repository. Pull
+    # requests from forks and from Dependabot get no preview.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    environment:
+      name: preview
+      url: ${{ steps.board.outputs.url }}
+    env:
+      CI: "true"
+      WRANGLER_SEND_METRICS: "false"
+      ASTRO_TELEMETRY_DISABLED: "1"
+      PREVIEW: pr-${{ github.event.pull_request.number }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Check configuration
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the preview environment (docs/release/checklist.md, Pull request previews)."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+          cache: npm
+          cache-dependency-path: |
+            service/package-lock.json
+            web/package-lock.json
+
+      - name: Install
+        run: |
+          (cd service && npm ci --ignore-scripts)
+          (cd web && npm ci)
+
+      # --json prints one JSON document on stdout; .preview.urls[0] is the
+      # preview's stable URL, the same on every push.
+      - name: API preview
+        id: api
+        working-directory: service
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler preview -c wrangler.api.jsonc --env staging --name "$PREVIEW" \
+            --message "PR #$PR at ${HEAD_SHA:0:7}" --json > "$RUNNER_TEMP/api.json"
+          url=$(jq -er '.preview.urls[0]' "$RUNNER_TEMP/api.json") || { cat "$RUNNER_TEMP/api.json"; exit 1; }
+          echo "url=${url%/}" >> "$GITHUB_OUTPUT"
+
+      - name: Build the board against the API preview
+        working-directory: web
+        env:
+          PUBLIC_API_BASE: ${{ steps.api.outputs.url }}
+        run: npx astro build
+
+      - name: Board preview
+        id: board
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler preview --env staging --name "$PREVIEW" \
+            --message "PR #$PR at ${HEAD_SHA:0:7}" --json > "$RUNNER_TEMP/board.json"
+          url=$(jq -er '.preview.urls[0]' "$RUNNER_TEMP/board.json") || { cat "$RUNNER_TEMP/board.json"; exit 1; }
+          echo "url=${url%/}" >> "$GITHUB_OUTPUT"
+
+      # A new workers.dev hostname can take a minute to answer.
+      - name: Check both answer
+        env:
+          API_URL: ${{ steps.api.outputs.url }}
+          BOARD_URL: ${{ steps.board.outputs.url }}
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors -o /dev/null "$API_URL/health"
+          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors -o /dev/null "$BOARD_URL/"
+
+      - name: Comment on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          API_URL: ${{ steps.api.outputs.url }}
+          BOARD_URL: ${{ steps.board.outputs.url }}
+        run: |
+          marker='<!-- whenboat-preview -->'
+          body="$marker
+          **Preview** of ${HEAD_SHA:0:7}, with staging data:
+
+          - Board: $BOARD_URL
+          - API: $API_URL/health
+
+          Both update on every push and are deleted when this pull request closes."
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
+          {
+            echo "Board: $BOARD_URL"
+            echo
+            echo "API: $API_URL"
+          } >> "$GITHUB_STEP_SUMMARY"

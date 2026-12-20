@@ -14,6 +14,8 @@ interface WranglerEnv {
   vars?: Record<string, string>;
   workers_dev?: boolean;
   routes?: { pattern: string; custom_domain?: boolean; zone_name?: string }[];
+  r2_buckets?: { binding: string; bucket_name: string }[];
+  previews?: Omit<WranglerEnv, "previews">;
 }
 interface Wrangler extends WranglerEnv {
   env: Record<string, WranglerEnv>;
@@ -83,6 +85,43 @@ describe("ingest workflow", () => {
     expect(cli).toContain(
       'newSources: values.env === undefined || values["add-sources"] || Object.keys(files).length > 0 ? "add" : "hold"',
     );
+  });
+});
+
+// Pull request previews (.github/workflows/preview.yml) are Worker Previews of
+// the staging Workers. Their code is unreviewed, so they must never reach
+// production's data or Workers.
+describe("pull request previews", () => {
+  const REPO = join(SERVICE_ROOT, "..");
+  interface Workflow {
+    jobs: Record<string, { steps: { run?: string }[] }>;
+  }
+  const workflow = (name: string) => parse(readFileSync(join(REPO, ".github/workflows", name), "utf8")) as Workflow;
+  const wranglerLines = (wf: Workflow) =>
+    Object.values(wf.jobs)
+      .flatMap((j) => j.steps.map((s) => s.run ?? ""))
+      .join("\n")
+      .split("\n")
+      .filter((l) => l.includes("wrangler "));
+
+  it("API previews read staging's bucket and nothing else", () => {
+    const api = wrangler("wrangler.api.jsonc");
+    const buckets = (api.env.staging?.previews?.r2_buckets ?? []).map((b) => b.bucket_name);
+    expect(buckets).toEqual(["whenboat-data-staging"]);
+    expect(api.env.staging?.previews?.vars?.ENVIRONMENT).toBe("staging");
+    expect(api.previews).toBeUndefined();
+    expect(api.env.production?.previews).toBeUndefined();
+  });
+
+  it("the workflows create and delete previews of staging Workers only", () => {
+    const create = wranglerLines(workflow("preview.yml"));
+    expect(create.length).toBe(2);
+    for (const l of create) expect(l).toMatch(/wrangler preview .*--env staging --name "\$PREVIEW"/);
+    const remove = wranglerLines(workflow("preview-cleanup.yml"));
+    expect(remove.length).toBe(1);
+    expect(remove[0]).toMatch(/wrangler preview delete .*--worker-name "\$worker"/);
+    const cleanup = readFileSync(join(REPO, ".github/workflows/preview-cleanup.yml"), "utf8");
+    expect(cleanup).toContain("for worker in whenboat-api-staging whenboat-web-staging; do");
   });
 });
 
