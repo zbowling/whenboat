@@ -309,43 +309,47 @@ const credits = bundledOperators()
           ))}
         </select>
       </div>
-      <fieldset class="inline">
+      <fieldset class="inline seg">
         <legend class="question" data-i18n="settings.clock">
           {enText("settings.clock")}
         </legend>
-        <label class="choice">
-          <input type="radio" name="s-clock" value="auto" />{" "}
-          <span id="s-clock-auto-label">
-            Automatic (<span id="s-clock-auto">12-hour</span>)
-          </span>
-        </label>
-        <label class="choice">
-          <input type="radio" name="s-clock" value="h12" />{" "}
-          <span data-i18n="settings.h12">{enText("settings.h12")}</span>
-        </label>
-        <label class="choice">
-          <input type="radio" name="s-clock" value="h24" />{" "}
-          <span data-i18n="settings.h24">{enText("settings.h24")}</span>
-        </label>
+        <div class="seg-opts">
+          <label class="choice">
+            <input type="radio" name="s-clock" value="auto" />{" "}
+            <span id="s-clock-auto-label">
+              Automatic (<span id="s-clock-auto">12-hour</span>)
+            </span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="s-clock" value="h12" />{" "}
+            <span data-i18n="settings.h12">{enText("settings.h12")}</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="s-clock" value="h24" />{" "}
+            <span data-i18n="settings.h24">{enText("settings.h24")}</span>
+          </label>
+        </div>
       </fieldset>
       <!-- Theme: Automatic follows the system; Light or Dark is kept in localStorage
            (`wb:theme`) and applies at once (src/lib/client/theme.ts). -->
-      <fieldset class="inline">
+      <fieldset class="inline seg">
         <legend class="question" data-i18n="settings.theme">
           {enText("settings.theme")}
         </legend>
-        <label class="choice">
-          <input type="radio" name="s-theme" value="auto" />{" "}
-          <span data-i18n="settings.automatic">{enText("settings.automatic")}</span>
-        </label>
-        <label class="choice">
-          <input type="radio" name="s-theme" value="light" />{" "}
-          <span data-i18n="settings.themeLight">{enText("settings.themeLight")}</span>
-        </label>
-        <label class="choice">
-          <input type="radio" name="s-theme" value="dark" />{" "}
-          <span data-i18n="settings.themeDark">{enText("settings.themeDark")}</span>
-        </label>
+        <div class="seg-opts">
+          <label class="choice">
+            <input type="radio" name="s-theme" value="auto" />{" "}
+            <span data-i18n="settings.automatic">{enText("settings.automatic")}</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="s-theme" value="light" />{" "}
+            <span data-i18n="settings.themeLight">{enText("settings.themeLight")}</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="s-theme" value="dark" />{" "}
+            <span data-i18n="settings.themeDark">{enText("settings.themeDark")}</span>
+          </label>
+        </div>
       </fieldset>
       <!-- Wave motion (the motion spec §7; WCAG 2.2.2 Pause, Stop, Hide): the
            page's own control for the track's drift and bob. The label and the
