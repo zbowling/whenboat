@@ -1,15 +1,16 @@
-// The vehicle-positions poller: one Durable Object per environment, so the
-// Swiftly key's request count is fixed (every `vessels.pollSeconds`, during
-// service hours) whatever the API's traffic. Its alarm polls and stores the
-// feed (lib/live/poll.ts); `/vessels` only reads it. The realtime cron calls
-// `ensure()` every 3 min, which starts the alarm again after hours or after a
-// deploy. Secret: SWIFTLY_API_KEY (without it nothing polls and `/vessels` is `off`).
+// The vehicle-positions poller: one Durable Object per environment, the only
+// thing that talks to Swiftly. `/vessels` asks it for positions (`demand()`)
+// and then reads what it stored in R2 (lib/live/poll.ts). It fetches at most
+// once every `vessels.pollSeconds`, only while riders are asking, and stops
+// `vessels.idleSeconds` after the last request; with nobody on the Live boats
+// tab it makes no requests at all. Secret: SWIFTLY_API_KEY (without it nothing
+// is fetched and `/vessels` is `off`).
 
 import { DurableObject } from "cloudflare:workers";
-import { pollVehicles } from "../lib/live/poll.ts";
-import { inServiceHours } from "../lib/realtime/poll.ts";
+import { pollVehicles, type VehiclePoll } from "../lib/live/poll.ts";
 import { R2Store } from "../lib/store/r2.ts";
 import { enabledRegions } from "../regions/index.ts";
+import type { RegionConfig } from "../regions/types.ts";
 
 export interface VesselPollerEnv {
   DATA: R2Bucket;
@@ -27,33 +28,75 @@ export function swiftlyKey(env: { SWIFTLY_API_KEY?: string }): string | undefine
   return k;
 }
 
-export class VesselPoller extends DurableObject<VesselPollerEnv> {
-  private last = "";
+interface Region {
+  /** Last rider request (epoch ms). */
+  demandAt: number;
+  /** When the next fetch may run (epoch ms). */
+  nextAt: number;
+  /** The fetch under way, shared by every request that waits for it. */
+  running: Promise<VehiclePoll> | null;
+  last: string;
+}
 
-  /** Starts the alarm loop if it isn't running. */
-  async ensure(): Promise<void> {
-    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now());
+export class VesselPoller extends DurableObject<VesselPollerEnv> {
+  private readonly regions = new Map<string, Region>();
+
+  private config(id: string): RegionConfig | undefined {
+    return enabledRegions(this.env.REGIONS, this.env.ENVIRONMENT).find((r) => r.id === id && r.vessels);
+  }
+
+  private state(id: string): Region {
+    let s = this.regions.get(id);
+    if (!s) {
+      s = { demandAt: 0, nextAt: 0, running: null, last: "" };
+      this.regions.set(id, s);
+    }
+    return s;
+  }
+
+  /**
+   * A rider asked for this region's positions. When a fetch is due it runs now
+   * and this returns once it is stored, so the first rider after a quiet spell
+   * sees fresh positions; otherwise it returns at once. Keeps the loop going.
+   */
+  async demand(region: string): Promise<void> {
+    const cfg = this.config(region);
+    if (!cfg || !swiftlyKey(this.env)) return;
+    const s = this.state(region);
+    const now = Date.now();
+    s.demandAt = now;
+    if (s.running) await s.running;
+    else if (now >= s.nextAt) await this.poll(cfg, s);
+    const alarm = await this.ctx.storage.getAlarm();
+    if (alarm === null) await this.ctx.storage.setAlarm(Math.max(s.nextAt, Date.now() + 1000));
   }
 
   override async alarm(): Promise<void> {
+    const now = Date.now();
+    let next = Number.POSITIVE_INFINITY;
+    for (const [id, s] of this.regions) {
+      const cfg = this.config(id);
+      // Nobody has asked for a while: stop until the next request.
+      if (!cfg?.vessels || now - s.demandAt > cfg.vessels.idleSeconds * 1000) continue;
+      if (!s.running && now >= s.nextAt) await this.poll(cfg, s);
+      next = Math.min(next, s.nextAt);
+    }
+    if (Number.isFinite(next)) await this.ctx.storage.setAlarm(Math.max(next, Date.now() + 1000));
+  }
+
+  private async poll(cfg: RegionConfig, s: Region): Promise<void> {
     const apiKey = swiftlyKey(this.env);
     if (!apiKey) return;
-    const now = Date.now();
-    const regions = enabledRegions(this.env.REGIONS, this.env.ENVIRONMENT).filter(
-      (r) => r.vessels && inServiceHours(r, now),
-    );
-    // Outside service hours the loop stops; the cron's ensure() starts it again.
-    if (regions.length === 0) return;
-    const store = new R2Store(this.env.DATA);
-    let next = Number.POSITIVE_INFINITY;
-    for (const region of regions) {
-      const r = await pollVehicles({ store, region, apiKey, now: Date.now });
-      next = Math.min(next, r.nextMs);
-      // Logged on a change of outcome only: a poll runs every few seconds.
-      const line = r.status === "stored" ? `${region.id}: stored` : `${region.id}: ${r.status} ${r.detail}`;
-      if (line !== this.last) console.log(`vehicle positions ${line}`);
-      this.last = line;
+    s.running = pollVehicles({ store: new R2Store(this.env.DATA), region: cfg, apiKey, now: Date.now });
+    try {
+      const r = await s.running;
+      s.nextAt = Date.now() + r.nextMs;
+      // Logged on a change of outcome only.
+      const line = r.status === "stored" ? `${cfg.id}: stored` : `${cfg.id}: ${r.status} ${r.detail}`;
+      if (line !== s.last) console.log(`vehicle positions ${line}`);
+      s.last = line;
+    } finally {
+      s.running = null;
     }
-    await this.ctx.storage.setAlarm(now + next);
   }
 }

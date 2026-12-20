@@ -66,6 +66,11 @@ export interface ApiDeps {
   now: () => number;
   waitUntil: (p: Promise<unknown>) => void;
   geo: Geo | null;
+  /**
+   * Asks the vehicle-positions poller for a region's positions before `/vessels`
+   * reads them; it returns once a due fetch is stored. Absent: `/vessels` only reads.
+   */
+  demandVessels?: ((region: string) => Promise<void>) | undefined;
   /** Where internal errors are reported (message only, never the request). Default: console.error. */
   log?: (message: string) => void;
 }
@@ -401,7 +406,15 @@ async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
     terminals,
     vessels: [],
   };
-  // The ingest Worker's poller stores the feed (lib/live/poll.ts); nothing stored means no key there.
+  // The ingest Worker's poller fetches on demand and stores the feed (lib/live/poll.ts);
+  // nothing stored means no key there.
+  if (cfg && d.deps.demandVessels) {
+    try {
+      await d.deps.demandVessels(r.id);
+    } catch (e) {
+      logger(d.deps)(`vessels: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
+    }
+  }
   const got = cfg ? await d.json<StoredVehicles>(keys.vehicles(r.id)) : null;
   if (!cfg || !got) return json(empty, CACHE.vessels);
   if (d.deps.now() - got.fetchedAt > FEED_STALE_SECONDS * 1000)

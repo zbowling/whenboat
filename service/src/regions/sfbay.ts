@@ -19,9 +19,10 @@ export const sfbay: RegionConfig = {
     agencyKey: "sfbay-ferry",
     source: "sfbayferry",
     attribution: "Boat positions from San Francisco Bay Ferry via Swiftly.",
-    // Swiftly allows 180 requests per 15 min per key. One poller per environment
-    // at 12 s is 75; staging and production on one key stay under 180 together.
-    pollSeconds: 12,
+    // Swiftly allows 180 requests per 15 min per key. Only while riders are on the
+    // Live boats tab, one poller per environment fetches at most every 10 s (90).
+    pollSeconds: 10,
+    idleSeconds: 60,
   },
   sources: [
     {
