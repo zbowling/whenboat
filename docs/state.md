@@ -127,7 +127,7 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | Lock Screen countdown (Live Activity / Live Update) | yes | off (decision 13a) | yes | off | — |
 | On my way (background location during a trip) | yes | — | yes | — | — |
 | Widgets | Home, Lock Screen, iPad, Mac | Home, Lock Screen, iPad | Home (small, medium) | Home | — |
-| Watch app and complications; the watch's own choice (swap, trip picker) | yes | — | — | — | — |
+| Watch app and complications; the watch's own choice (swap, trip picker); the watch countdown (tap a complication) | yes | — | — | — | — |
 | Mac menu bar | yes | — | — | — | — |
 | Siri and App Shortcuts (phase 1: every answer in the engine's words, Spotlight terminals) | yes | two shortcuts (next shuttle, remind) | — | — | — |
 | Control Center control | yes | — | — | — | — |

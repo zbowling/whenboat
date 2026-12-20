@@ -381,7 +381,11 @@ Activity, controls, App Shortcuts, live boat position.
    rows), and each fresh estimate going stale. The timeline reloads at
    the first transition past the precomputed ones (at most 12 h ahead), never
    on a short poll. The app reloads every timeline after new data and after
-   any settings change.
+   any settings change. While a watch countdown runs, the complications
+   add its leave-by and departure and count down with the system timer
+   ([surfaces.md](../surfaces.md#watch-countdown)); the watch posts its
+   own leave-by notification, and plays the horn only while the app is on
+   screen.
 5. **Background refresh.** iOS registers `<bundle id>.refresh`
    (`BGAppRefreshTask`, `UIBackgroundModes: fetch`), asked for at least 4 h
    apart, so the system runs it a few times a day. Each run syncs, reconciles
