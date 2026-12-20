@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.MainActivity
+import dev.whenboat.app.bay.BayLayout
 import dev.whenboat.app.bay.glide
 import dev.whenboat.app.bay.pose
 import dev.whenboat.app.bay.project
@@ -42,6 +43,26 @@ class BayTest {
         val outside = boat.copy(lat = 45.0)
         for (v in listOf(old, outside, boat.copy(observedAt = "bad"))) {
             assertTrue(assertNotNull(project(feed.copy(vessels = listOf(v)), now)).markers.isEmpty())
+        }
+    }
+
+    @Test
+    fun enlargedFerryClearsTheFarShoreAndControls() {
+        // Compare sightline slopes, allowing 5 cm of head movement and the
+        // full hull depth at any heading. The tallest mast is 41% of length.
+        with(BayLayout) {
+            val nearHull = DETAIL_Z - .54f * DETAIL_LENGTH
+            val farHull = DETAIL_Z + .54f * DETAIL_LENGTH
+            val keel = DETAIL_Y - .03f * DETAIL_LENGTH
+            val mast = DETAIL_Y + .41f * DETAIL_LENGTH
+            for (eyeY in listOf(-.05f, .05f)) {
+                for (eyeZ in listOf(-.05f, .05f)) {
+                    val farShore = (TABLE_Y + .02f - eyeY) / (TABLE_Z + .8f - eyeZ)
+                    val panelBottom = (PANEL_Y - PANEL_HEIGHT / 2 - eyeY) / (PANEL_Z - eyeZ)
+                    assertTrue(farShore < (keel - eyeY) / (nearHull - eyeZ))
+                    assertTrue((mast - eyeY) / (farHull - eyeZ) < panelBottom)
+                }
+            }
         }
     }
 

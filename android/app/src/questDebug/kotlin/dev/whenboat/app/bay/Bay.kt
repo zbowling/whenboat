@@ -8,6 +8,19 @@ import java.time.Instant
 import kotlin.math.abs
 import kotlin.math.hypot
 
+// Metres from the starting eye pose. The enlarged boat sits in the gap
+// between the controls and the far edge of the table.
+internal object BayLayout {
+    const val TABLE_Y = -.55f
+    const val TABLE_Z = 1.27f
+    const val DETAIL_Y = -.24f
+    const val DETAIL_Z = 1.38f
+    const val DETAIL_LENGTH = .45f
+    const val PANEL_Y = .23f
+    const val PANEL_Z = 1.65f
+    const val PANEL_HEIGHT = .42f
+}
+
 internal data class Marker(
     val boat: Vessel,
     val east: Float,

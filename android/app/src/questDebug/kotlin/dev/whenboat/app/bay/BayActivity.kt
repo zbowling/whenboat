@@ -82,7 +82,7 @@ class BayActivity : AppSystemActivity() {
                     layoutWidthInDp = 640f
                     layoutHeightInDp = 280f
                     width = .96f
-                    height = .42f
+                    height = BayLayout.PANEL_HEIGHT
                     themeResourceId = R.style.Theme_WhenBoat
                 }
                 composePanel { setContent { WhenBoatTheme { Controls() } } }
@@ -94,8 +94,8 @@ class BayActivity : AppSystemActivity() {
         scene.setReferenceSpace(ReferenceSpace.LOCAL)
         scene.setLightingEnvironment(Vector3(.65f), Vector3(2f), Vector3(-1f, -3f, 2f), .25f)
         scene.enableHolePunching(true)
-        Entity.create(Panel(R.id.bay_controls), Transform(Pose(Vector3(0f, .12f, 1.65f))))
-        model("map", "bay", Vector3(0f, -.55f, 1.27f), 1f)
+        Entity.create(Panel(R.id.bay_controls), Transform(Pose(Vector3(0f, BayLayout.PANEL_Y, BayLayout.PANEL_Z))))
+        model("map", "bay", Vector3(0f, BayLayout.TABLE_Y, BayLayout.TABLE_Z), 1f)
         ready = true
         updateModels()
     }
@@ -205,9 +205,9 @@ class BayActivity : AppSystemActivity() {
         asset: String,
         pose: BoatPose,
     ) {
-        val z = 1.27f + pose.north
-        model("boat/$id", asset, Vector3(pose.east, -.547f, z), .027f, pose.heading)
-        if (id == selected) model("highlight", "selection", Vector3(pose.east, -.548f, z), .68f)
+        val z = BayLayout.TABLE_Z + pose.north
+        model("boat/$id", asset, Vector3(pose.east, BayLayout.TABLE_Y + .003f, z), .027f, pose.heading)
+        if (id == selected) model("highlight", "selection", Vector3(pose.east, BayLayout.TABLE_Y + .002f, z), .68f)
     }
 
     private fun updateModels() {
@@ -217,7 +217,7 @@ class BayActivity : AppSystemActivity() {
             placeBoat(id, m.model, moving[id]?.invoke(fraction) ?: m.pose())
             keep.add("boat/$id")
             if (id == selected) {
-                model("detail", m.model, Vector3(0f, -.32f, 1.03f), .45f, 115f)
+                model("detail", m.model, Vector3(0f, BayLayout.DETAIL_Y, BayLayout.DETAIL_Z), BayLayout.DETAIL_LENGTH, 115f)
                 keep.addAll(listOf("highlight", "detail"))
             }
         }
