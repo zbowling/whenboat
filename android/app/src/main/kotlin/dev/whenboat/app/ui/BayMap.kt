@@ -10,6 +10,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +24,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -49,6 +52,7 @@ import org.maplibre.geojson.Point
 private const val TERMINALS = "terminals"
 private const val BOATS = "boats"
 private const val PADDING_PX = 64
+private const val FOCUS_ZOOM = 12.0
 
 /** Icon sizes in dp, drawn at the screen's density. */
 private const val ARROW_DP = 22
@@ -62,6 +66,10 @@ fun BayMap(
     terminals: List<LiveTerminal>,
     vessels: List<Vessel>,
     loadStyle: StyleLoader,
+    /** Where the list covers the map: the bay is fitted, and a picked boat centred, in what is left. */
+    insets: PaddingValues,
+    /** A boat picked in the list, centred on the map. */
+    focus: Vessel?,
     modifier: Modifier = Modifier,
     fallback: @Composable () -> Unit,
 ) {
@@ -88,6 +96,8 @@ fun BayMap(
                     json,
                     terminals,
                     vessels,
+                    insets,
+                    focus,
                     Modifier.matchParentSize().alpha(if (ready) 1f else 0f),
                     onReady = { ready = true },
                     onFailed = { failed = true },
@@ -102,11 +112,24 @@ private fun MapContent(
     json: String,
     terminals: List<LiveTerminal>,
     vessels: List<Vessel>,
+    insets: PaddingValues,
+    focus: Vessel?,
     modifier: Modifier,
     onReady: () -> Unit,
     onFailed: () -> Unit,
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val layout = LocalLayoutDirection.current
+    val pad =
+        with(density) {
+            intArrayOf(
+                insets.calculateLeftPadding(layout).roundToPx() + PADDING_PX,
+                insets.calculateTopPadding().roundToPx() + PADDING_PX,
+                insets.calculateRightPadding(layout).roundToPx() + PADDING_PX,
+                insets.calculateBottomPadding().roundToPx() + PADDING_PX,
+            )
+        }
     val colors = WB.colors
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
@@ -126,8 +149,9 @@ private fun MapContent(
         lifecycle.addObserver(observer)
         view.addOnDidFailLoadingMapListener { onFailed() }
         view.getMapAsync { m ->
-            // A fixed view of the bay: a drag on it scrolls the list it sits in.
-            m.uiSettings.setAllGesturesEnabled(false)
+            // The map is the screen: pan and zoom, but north stays up.
+            m.uiSettings.isRotateGesturesEnabled = false
+            m.uiSettings.isTiltGesturesEnabled = false
             m.uiSettings.isLogoEnabled = false
             m.setStyle(Style.Builder().fromJson(json)) { s ->
                 val density = context.resources.displayMetrics.density
@@ -135,7 +159,11 @@ private fun MapContent(
                 val b = LatLngBounds.Builder()
                 for (t in terminals) b.include(LatLng(t.lat, t.lon))
                 // Fitting needs the view's size, which it may not have yet: fit once it is laid out.
-                view.post { runCatching { m.moveCamera(CameraUpdateFactory.newLatLngBounds(b.build(), PADDING_PX)) } }
+                view.post {
+                    runCatching {
+                        m.moveCamera(CameraUpdateFactory.newLatLngBounds(b.build(), pad[0], pad[1], pad[2], pad[3]))
+                    }
+                }
                 map = m
                 style = s
                 onReady()
@@ -147,6 +175,13 @@ private fun MapContent(
             view.onStop()
             view.onDestroy()
         }
+    }
+    // A boat picked in the list: centred in the part of the map the list leaves visible.
+    LaunchedEffect(focus, map) {
+        val m = map ?: return@LaunchedEffect
+        val v = focus ?: return@LaunchedEffect
+        m.setPadding(pad[0], pad[1], pad[2], pad[3])
+        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(v.lat, v.lon), maxOf(m.cameraPosition.zoom, FOCUS_ZOOM)))
     }
     val s = style
     if (s != null && map != null) {

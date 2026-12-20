@@ -333,6 +333,7 @@
     <string name="tab_next">下一班船</string>
     <string name="tab_live">实时船位</string>
     <string name="live_title">实时船位</string>
+    <string name="live_list">船只</string>
     <string name="live_updated">实时</string>
     <string name="live_updated_seconds">实时 · %1$d 秒前更新</string>
     <string name="live_updated_at">实时 · %1$s 更新</string>

@@ -7,18 +7,24 @@ package dev.whenboat.app.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -91,6 +98,14 @@ private fun stale(
 }
 
 private const val SECONDS_PER_MINUTE = 60
+
+/** From this width the list is a sidebar beside the map; narrower, a sheet over its bottom. */
+private val SIDEBAR_FROM = 600.dp
+private val SIDEBAR_WIDTH = 360.dp
+
+/** The sheet's height as a share of the screen: part open, and opened with its handle. */
+private const val SHEET_PART = 0.42f
+private const val SHEET_OPEN = 0.8f
 
 /** The words a boat's line is built from (string resources), so the line is testable without them. */
 data class LiveWords(
@@ -232,83 +247,116 @@ fun LiveBoatsScreen(
     val colors = WB.colors
     val type = WB.type
 
-    LazyColumn(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(colors.bg)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        item {
-            val status =
+    val status =
+        when {
+            d == null && !loaded -> {
+                ""
+            }
+
+            d == null || d.status == "unavailable" -> {
+                stringResource(R.string.live_unavailable)
+            }
+
+            d.status == "off" -> {
+                stringResource(R.string.live_off)
+            }
+
+            else -> {
+                val ago = d.observedAt?.let { ((polledAt - parseInstant(it).toEpochMilli()) / 1000).coerceAtLeast(0) }
                 when {
-                    d == null && !loaded -> {
-                        ""
-                    }
+                    ago == null -> stringResource(R.string.live_updated)
+                    ago < SECONDS_PER_MINUTE -> stringResource(R.string.live_updated_seconds, ago.toInt())
+                    else -> stringResource(R.string.live_updated_at, time(d.observedAt).orEmpty())
+                }
+            }
+        }
+    var expanded by remember { mutableStateOf(false) }
+    var focus by remember { mutableStateOf<Vessel?>(null) }
+    val mapLabel = stringResource(R.string.live_map_label)
+    val listLabel = stringResource(R.string.live_list)
 
-                    d == null || d.status == "unavailable" -> {
-                        stringResource(R.string.live_unavailable)
-                    }
-
-                    d.status == "off" -> {
-                        stringResource(R.string.live_off)
-                    }
-
-                    else -> {
-                        val ago = d.observedAt?.let { ((polledAt - parseInstant(it).toEpochMilli()) / 1000).coerceAtLeast(0) }
-                        when {
-                            ago == null -> stringResource(R.string.live_updated)
-                            ago < SECONDS_PER_MINUTE -> stringResource(R.string.live_updated_seconds, ago.toInt())
-                            else -> stringResource(R.string.live_updated_at, time(d.observedAt).orEmpty())
+    // The map fills the screen; the list floats over it: a sidebar on a wide screen, a sheet along the bottom on a phone.
+    BoxWithConstraints(modifier.fillMaxSize().background(colors.panel)) {
+        val sidebar = maxWidth >= SIDEBAR_FROM
+        val sheetHeight = maxHeight * (if (expanded) SHEET_OPEN else SHEET_PART)
+        val shown = if (d?.status == "live") d.vessels else emptyList()
+        val insets =
+            if (sidebar) PaddingValues(start = SIDEBAR_WIDTH + 16.dp) else PaddingValues(bottom = sheetHeight)
+        if (d != null && d.terminals.isNotEmpty()) {
+            val full = Modifier.fillMaxSize().semantics { contentDescription = mapLabel }
+            // The basemap; the plain chart until it loads, or if it can't.
+            BayMap(d.terminals, shown, loadStyle, insets, focus, full) {
+                BayChart(d.terminals, shown, full.padding(insets))
+            }
+        }
+        val shape = if (sidebar) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        LazyColumn(
+            modifier =
+                Modifier
+                    .then(
+                        if (sidebar) {
+                            Modifier
+                                .windowInsetsPadding(WindowInsets.safeDrawing)
+                                .padding(16.dp)
+                                .width(SIDEBAR_WIDTH)
+                                .fillMaxHeight()
+                        } else {
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(sheetHeight)
+                        },
+                    ).shadow(12.dp, shape)
+                    .clip(shape)
+                    .background(colors.bg.copy(alpha = 0.96f)),
+        ) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    if (!sidebar) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(28.dp)
+                                .clickable { expanded = !expanded }
+                                .semantics { contentDescription = listLabel },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(Modifier.size(40.dp, 5.dp).clip(CircleShape).background(colors.rule))
                         }
                     }
-                }
-            Column(Modifier.widthIn(max = 640.dp).padding(horizontal = 16.dp)) {
-                Text(
-                    stringResource(R.string.live_title),
-                    style = type.headline.copy(fontSize = 28.sp, lineHeight = 34.sp),
-                    color = colors.ink,
-                    modifier = Modifier.padding(top = 16.dp).semantics { heading() },
-                )
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)) {
-                    if (d?.status == "live") {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(colors.blue))
-                        Spacer(Modifier.size(8.dp))
+                    Text(
+                        stringResource(R.string.live_title),
+                        style = type.stopName.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.ink,
+                        modifier = Modifier.padding(top = if (sidebar) 16.dp else 0.dp).semantics { heading() },
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
+                        if (d?.status == "live") {
+                            Box(Modifier.size(8.dp).clip(CircleShape).background(colors.blue))
+                            Spacer(Modifier.size(8.dp))
+                        }
+                        Text(status, style = type.next, color = colors.ink2)
                     }
-                    Text(status, style = type.next, color = colors.ink2)
-                }
-                if (d != null && d.terminals.isNotEmpty()) {
-                    val mapLabel = stringResource(R.string.live_map_label)
-                    val shown = if (d.status == "live") d.vessels else emptyList()
-                    val frame =
-                        Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1.15f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(colors.panel)
-                            .semantics { contentDescription = mapLabel }
-                    // The basemap; the plain chart until it loads, or if it can't.
-                    BayMap(d.terminals, shown, loadStyle, frame) { BayChart(d.terminals, shown, frame) }
                 }
             }
-        }
-        if (d?.status == "live") {
-            val (routes, idle) = byRoute(d.vessels)
-            for (r in routes) {
-                item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})") }
-                items(r.boats, key = { "a:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words)) }
+            if (d?.status == "live") {
+                val (routes, idle) = byRoute(d.vessels)
+                val pick: (Vessel) -> Unit = { focus = it }
+                for (r in routes) {
+                    item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})") }
+                    items(r.boats, key = { "a:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), pick) }
+                }
+                if (idle.isNotEmpty()) {
+                    item { GroupTitle(stringResource(R.string.live_not_in_service, idle.size)) }
+                    items(idle, key = { "i:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), pick) }
+                }
+                if (d.vessels.isEmpty()) item { Note(stringResource(R.string.live_none)) }
             }
-            if (idle.isNotEmpty()) {
-                item { GroupTitle(stringResource(R.string.live_not_in_service, idle.size)) }
-                items(idle, key = { "i:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words)) }
-            }
-            if (d.vessels.isEmpty()) item { Note(stringResource(R.string.live_none)) }
-        }
-        item {
-            Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(16.dp)) {
-                Note(stringResource(R.string.live_note))
-                d?.attribution?.let { Note(it) }
+            item {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Note(stringResource(R.string.live_note))
+                    d?.attribution?.let { Note(it) }
+                }
             }
         }
     }
@@ -322,7 +370,6 @@ private fun GroupTitle(text: String) {
         color = WB.colors.ink2,
         modifier =
             Modifier
-                .widthIn(max = 640.dp)
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
                 .semantics { heading() },
@@ -338,10 +385,11 @@ private fun Note(text: String) {
 private fun BoatRow(
     v: Vessel,
     line: String,
+    onPick: (Vessel) -> Unit,
 ) {
     val colors = WB.colors
     val onTrip = v.trip != null
-    Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxWidth().clickable { onPick(v) }.padding(horizontal = 16.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),

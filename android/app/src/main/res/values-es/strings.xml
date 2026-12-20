@@ -341,6 +341,7 @@
     <string name="tab_next">Próximo barco</string>
     <string name="tab_live">Barcos en vivo</string>
     <string name="live_title">Barcos en vivo</string>
+    <string name="live_list">Barcos</string>
     <string name="live_updated">En vivo</string>
     <string name="live_updated_seconds">En vivo · actualizado hace %1$d s</string>
     <string name="live_updated_at">En vivo · actualizado %1$s</string>
