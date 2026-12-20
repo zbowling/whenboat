@@ -57,9 +57,10 @@ jobs:
       # Until the preview environment has its secrets, the job passes without
       # a preview, so pull requests don't show a failed check. A run that
       # starts after the pull request closed (queued behind cleanup) deploys
-      # nothing. Every run deploys the pull request's current head, not the
-      # commit that triggered it, so a re-run of an older run that replaced a
-      # newer queued one still leaves the latest commit previewed.
+      # nothing. Every run deploys the pull request as it now stands (its
+      # current merge with the base branch), not the commit that triggered
+      # it, so a re-run of an older run that replaced a newer queued one
+      # still leaves the latest commit previewed.
       - name: Check configuration
         id: config
         env:
@@ -83,7 +84,7 @@ jobs:
       - uses: actions/checkout@v5
         if: steps.config.outputs.ready == 'true'
         with:
-          ref: ${{ env.HEAD_SHA }}
+          ref: refs/pull/${{ github.event.pull_request.number }}/merge
           persist-credentials: false
 
       - uses: actions/setup-node@v5
