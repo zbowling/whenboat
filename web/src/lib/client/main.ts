@@ -264,6 +264,7 @@ export function boot() {
   // 10 seconds start again.
   bootTheme();
   const selectTab = bootLiveBoats({
+    waveMotion: () => prefs.waveMotion,
     clock,
     timeZone: tz,
     // Only a timetable known to be real asks for positions: never demo data, nor before it is known.

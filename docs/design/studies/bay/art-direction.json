@@ -1,0 +1,49 @@
+{
+  "name": "WhenBoat miniatures",
+  "version": 2,
+  "scope": "Study for illustration. Keep platform UI tokens and engine output.",
+  "reference": "preview.png",
+  "source": "models.py",
+  "model": {
+    "length": 1,
+    "bowBlender": "+Y",
+    "upBlender": "+Z",
+    "waterline": 0,
+    "materials": "Matte, flat faces, vertex colors, opaque windows",
+    "colorsSRGB": {
+      "hull": "#102C48", "deck": "#F5FBFC", "window": "#19455E",
+      "rubber": "#152638", "rail": "#A1BBCB", "shuttle": "#FFBC14",
+      "roofHighlight": "#FFCF49", "ferryBlue": "#133DBA",
+      "ferryTurquoise": "#00BAD6", "ferryLime": "#82CB38",
+      "water": "#2E9FCE", "land": "#ACD8BB", "shore": "#EFF3D9",
+      "bridge": "#D8492D"
+    }
+  },
+  "bay": {
+    "sizeMetres": [1.12, 1.6],
+    "centerLatLon": [37.89, -122.35],
+    "metresPerDegreeEastNorth": [2.44, 3.09],
+    "shoreZoom": 13,
+    "shuttleChannelHalfWidthMetres": 0.00685,
+    "landmarks": ["Golden Gate Bridge", "Ferry Building", "Bay Bridge", "Oakland cranes", "Webster and Posey tubes", "Oyster Point marina", "Richmond Ford plant", "Mare Island shipyard", "Vallejo rotundas"],
+    "webDetailMinZoom": {"blocks": 3, "buildingsAndStreets": 5, "trees": 8},
+    "webEventLabels": {"minZoom": 9, "places": ["Oracle Park", "Pier 48"]}
+  },
+  "render": {
+    "projection": "orthographic",
+    "cameraXYZ": [0.22, -4.55, 3.28],
+    "targetXYZ": [-0.04, 0, 0],
+    "orthoScale": 2.42,
+    "key": {"type": "disk", "xyz": [-2, -2, 4], "diameter": 3.6, "watts": 360},
+    "worldLinearRGB": [0.67, 0.82, 1],
+    "viewTransform": "AgX",
+    "look": "AgX - Medium High Contrast",
+    "bowClockwiseDegrees": {"woodstock": 112, "dorado": 115}
+  },
+  "suggestedWidths": [
+    {"min": 96, "detail": "Full miniature, three-quarter view"},
+    {"min": 40, "detail": "Side view, grouped windows, one stripe"},
+    {"min": 20, "detail": "Hull, cabin, one window cut, optional roof"},
+    {"min": 0, "detail": "Existing monochrome glyph"}
+  ]
+}

@@ -19,6 +19,15 @@ shipped alongside.
   (`npx whenboat oakland sf`), a skill for AI assistants, and an MCP server with an
   answer card, all giving the app's own answer and next boats
   ([docs/platforms/agents.md](docs/platforms/agents.md)).
+- Live boats shows a miniature of each ferry beside its name on iPhone,
+  iPad, Mac, Android and the web board, including the yellow Woodstock.
+- On the web, Live boats opens in 3D. Ferries glide between reported
+  positions. Select one to zoom in and see the waterfront, from the
+  Alameda tube entrances to the Mare Island shipyard. Choose 2D for
+  exact geography. Links with coordinates still open in 2D.
+- The Quest debug build opens a tabletop Bay from Live boats. Select a
+  ferry to see its model and last reported position.
+  [Illustration guide](docs/design/miniatures.md).
 - Pull request previews: a pull request that changes the web board or the
   API gets its own copy of both on workers.dev, with staging data, linked
   from a comment and deleted when it closes

@@ -60,6 +60,7 @@ From top to bottom:
 
 | Page | What's in it |
 |---|---|
+| [miniatures.md](miniatures.md) | Ferry illustration study with a Blender reference, color values and examples from the watch to Quest |
 | [tokens.md](tokens.md) | Colors (light, dark, increased contrast) with measured contrast ratios; type roles; spacing; radii; the wave and boat geometry |
 | [components.md](components.md) | Masthead, route, flip, answer panel, rows (every state), timetable, reminder sheet, notices, empty and error states, settings |
 | [surfaces.md](surfaces.md) | Widgets (small, medium, large, Lock Screen, Mac), Live Activity and Dynamic Island, Apple Watch, Mac menu bar, Android widget, tile and live update, web layouts |

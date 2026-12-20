@@ -1,0 +1,142 @@
+# A tabletop Bay for Quest
+
+The Live boats panel stays the entry point. The Quest debug build can open
+a fixed model of San Francisco Bay and return to the panel. The map shows
+the latest reported positions from the same WhenBoat API as Live boats.
+A separate model shows one vessel at a larger scale. Selecting it never
+moves the viewer. The timetable and reminders stay unchanged.
+
+## What counts as live
+
+Use the live profile only. Poll while the immersive activity is resumed.
+Place a boat at its reported coordinates. A missing bearing gives no heading.
+Never infer a crossing from a timetable, the next sailing or elapsed time.
+Drop boats absent from a refresh, older than 15 minutes or outside the map.
+Clear all markers on a failed request, an off or unavailable feed or a newest
+report older than five minutes. Show attribution with the positions.
+
+## Why Spatial SDK (recommended)
+
+Keep the launcher, Live boats tab, API client, clock and Compose controls in
+the Android app. Open an immersive activity with an explicit intent. Back
+sends a pending intent to Home for the panel, as in Meta's
+[hybrid sample](https://github.com/meta-quest/Meta-Spatial-SDK-Samples/tree/main/HybridSample).
+Only `questDebug` packages the Spatial SDK and the models. The scene uses
+built-in components and local GLBs. It needs no scene editor, physics,
+account, rider location or additional backend.
+
+| Alternative | When it would be a better fit | Extra work for this app |
+|---|---|---|
+| [IWSDK](https://developers.meta.com/vr/documentation/web/webxr-overview/) | Sharing the Bay by URL and previewing on desktop | Host a WebXR experience, implement a browser client and handle the return to the panel |
+| [Godot and OpenXR](https://docs.godotengine.org/en/stable/tutorials/xr/deploying_to_android.html) | A standalone world with custom water, terrain and a scene editor | Maintain the Godot project, Android export and client integration |
+| [Unity](https://docs.unity3d.com/Manual/UnityasaLibrary.html) | A project with an existing Unity scene or interaction package | Maintain a second runtime, editor project and Android integration |
+
+## Try the web view
+
+Live boats opens in 3D when the board receives a live report. Choose 2D
+for the geographic map. Links with coordinates open directly in 2D and
+skip the Three.js and model downloads.
+The views share a list, selection and poll. A lost WebGL context or a failed
+model request returns the board to its original map.
+
+Start with four place names. Select a boat on the map or in the floating
+list. The closer view labels its reported stops first. Whole bay restores
+the tabletop without changing the 2D map link. Drag to pan, Shift-drag to orbit and
+scroll or use the + and − buttons to zoom up to 96×. Touch supports
+dragging and pinching. The overview keeps bridges, ridges and prominent
+landmarks. City blocks appear at 3×, small buildings and streets at 5×
+and trees at 8×. The fixed Quest table shows all three layers.
+
+In 3D, a boat glides to its next reported position over 1.2 seconds.
+The ring follows it and the camera stays put. Motion stops at the report.
+A first fix, a gap over a minute or a jump over 1.2 km places the boat
+immediately. Reduced motion and Wave motion off also skip the glide.
+The 2D maps and list always show the latest report directly.
+At close range the symbols stop growing so a ferry fits in the channel.
+
+At 9× and closer, the web map labels the [Oracle Park landing](https://www.sfbayferry.com/terminal/oracle-park-ferry-terminal/)
+and [Pier 48](https://www.sfbayferry.com/chase-center-ferry-service/) for special
+events. These labels give riders their bearings. They add no trips or stops
+to the feed or the timetable.
+
+[Original map](before.png) · [3D overview](after.png) · [Woodstock in the estuary](detail.png)
+
+All three views show the same report from San Francisco Bay Ferry via Swiftly.
+
+Compare the views by asking a rider to find their boat and tell which
+side of the Bay it is on, then name its next reported stop. Check where
+two boats share a dock and where several terminals share a waterfront.
+A nearby marker alone says nothing about boarding, direction or time left.
+
+## How the scene works
+
+The table is 1.12 by 1.60 metres, centered at 37.89° N, 122.35° W.
+In metres, east is `2.44 × (longitude + 122.35)` and north is
+`3.09 × (latitude − 37.89)`. Blender uses X east, Y north and Z up.
+The scene places north in front of the viewer. Boat symbols are enlarged.
+An unreported bearing leaves the boat at a display angle. The ring marks
+the selected position.
+The adjacent names step through all reporting boats, even at the same dock.
+The larger model has a fixed display angle. Its orientation has no navigational
+meaning. The panel gives the boat's name, reported route and speed when
+available, and the observation time in San Francisco.
+
+The [fleet gallery](https://www.sfbayferry.com/meet-our-fleet/) supplies
+the class names, proportions and paint references. The GLBs are simplified
+illustrations. Sister ships share geometry. Each row describes a lookup,
+not a claim that every vessel is in service.
+
+| Model | Names |
+|---|---|
+| Dorado | Dorado, Delphinus, Karl, Zalophus |
+| Pyxis | Pyxis, Vela, Lyra |
+| Hydrus | Hydrus, Cetus, Argo, Carina |
+| Gemini | Gemini, Pisces, Scorpio, Taurus |
+| Other catamarans | Peralta, Bay Breeze, Intintoli and Mare Island (the last two share a mesh) |
+| Yellow pontoon | [Woodstock](https://www.alamedaca.gov/Shortcut-Content/News-Media/Oakland-Alameda-Water-Shuttle-to-Launch-July-17) |
+| Generic ferry | Any other reported name |
+
+[WhenBoat](https://api.whenboat.com/v1/regions/sfbay/vessels) carries
+San Francisco Bay Ferry positions via Swiftly. The terminal list covers
+more operators than the vehicle feed. Golden Gate, Angel Island Tiburon
+and Treasure Island timetables alone cannot place their boats on this map.
+
+## Build and inspect
+
+From `android/`, use `./gradlew :app:testQuestDebugUnitTest`. For a
+side-by-side build with the public feed, run
+
+```sh
+./gradlew :app:assembleQuestDebug \
+  -Pwhenboat.applicationId=com.whenboat.app.bay \
+  -Pwhenboat.apiBase.debug=https://api.whenboat.com
+```
+
+Open Live boats in the live profile. Choose Live boats · 3D after a live
+response arrives. Pick a boat, change to its neighbor, and choose Back.
+Check the same fix against the panel map. Check the four compass directions,
+two boats at one dock, the selected boat disappearing and a lost connection.
+See [testing](../../../testing.md) for device coverage.
+
+## Rebuild the assets
+
+Use Python 3.12 with `pmtiles==3.8.2`, `mapbox-vector-tile==2.3.0`
+and `shapely==2.2.0`. From the repository root, run Blender in a separate
+background process. The script replaces the contents of that process's scene.
+
+```sh
+study=docs/design/studies/bay
+tmp=$(mktemp -d)
+curl -fsSL https://api.whenboat.com/v1/basemap/sfbay-18dbdedd.pmtiles -o "$tmp/bay.pmtiles"
+python3 "$study/coast.py" "$tmp/bay.pmtiles" > "$tmp/land.json"
+blender -b --factory-startup --python-exit-code 1 -P "$study/models.py" -- \
+  "$tmp/land.json" web/brand/bay
+make assets
+```
+
+The 3D shore uses the earth and water layers at zoom 13 of WhenBoat's
+Protomaps extract. The model rounds the shoreline and widens the shuttle
+channel so the boats fit. The 2D map keeps its original geography.
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Bridges and skyline blocks are hand-placed landmarks. See the
+[illustration guide](../../miniatures.md) for lighting and small sizes.

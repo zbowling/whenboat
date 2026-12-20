@@ -314,6 +314,17 @@ ul.live-boats {
   outline-offset: 2px;
 }
 
+.live-portrait {
+  flex: none;
+  object-fit: contain;
+}
+
+@media (max-width: 22rem) {
+  .live-portrait {
+    display: none;
+  }
+}
+
 .live-dot {
   flex: none;
   width: 10px;
@@ -341,6 +352,10 @@ ul.live-boats {
 }
 
 .live-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-wrap: anywhere;
   font-size: var(--t-row);
   font-weight: 600;
 }
@@ -383,12 +398,18 @@ ul.live-boats {
 }
 
 /* Back to the whole bay, shown once the rider has their own view of the map. */
-.live-reset {
+.live-controls {
   position: absolute;
   top: 16px;
   right: 16px;
   z-index: 2;
-  min-height: 40px;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 8px;
+}
+.live-reset {
+  min-height: 44px;
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
@@ -404,4 +425,116 @@ ul.live-boats {
 .live-reset:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
+}
+
+#live-views:not([hidden]) {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: 0 1px 8px color-mix(in srgb, var(--ink) 22%, transparent);
+}
+#live-views button {
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink2);
+  font: inherit;
+  font-size: var(--t-next);
+  cursor: pointer;
+}
+#live-views button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+}
+#live-views button:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+#live-views button:focus-visible {
+  outline: 2px solid var(--blue);
+}
+.live-model {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #214d65, #092338);
+}
+.bay-stage {
+  position: absolute;
+  inset: 0;
+}
+.bay-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.bay-stage canvas:active {
+  cursor: grabbing;
+}
+.bay-stage a {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink2);
+  font-size: var(--t-foot);
+}
+.bay-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Keep Vallejo visible beside the phone controls. */
+@media (max-width: 719px) {
+  .live-controls {
+    left: 12px;
+    right: auto;
+    top: 12px;
+    flex-direction: row;
+    max-width: calc(100% - 24px);
+  }
+}
+#live-map[inert] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bay-zoom {
+  position: absolute;
+  right: 16px;
+  bottom: 52px;
+  display: grid;
+  border-radius: 16px;
+  background: var(--bg);
+  box-shadow: 0 1px 8px color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.bay-zoom button {
+  width: 46px;
+  height: 46px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  font-size: 26px;
+  cursor: pointer;
+}
+.bay-zoom button + button {
+  border-top: 1px solid var(--rule);
+}
+.bay-zoom button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.bay-zoom button:focus-visible {
+  outline: 2px solid var(--blue);
+  border-radius: 12px;
 }

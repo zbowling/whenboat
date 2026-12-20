@@ -47,6 +47,14 @@ Swiftly."
 Live boats basemap (Open Database License 1.0), served from /v1/basemap/
   (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
   Label glyphs: Noto Sans, SIL Open Font License 1.1
+  The 3D shoreline in bay.glb uses the same OpenStreetMap extract.
+
+Meta Spatial SDK 0.15.0 (Quest debug only)
+  https://developer.oculus.com/licenses/oculussdk/
+
+Three.js, including OrbitControls and GLTFLoader (MIT)
+  Copyright © 2010-2026 three.js authors
+  web/public/three-license.txt
 
 Fonts (SIL Open Font License 1.1)
   android/app/src/main/res/font/arimo_variable.ttf

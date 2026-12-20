@@ -6,6 +6,11 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
 The board's and whenboat.com's surfaces (engine inputs, code, tests) are in `../docs/surfaces.md`; the TypeScript engine here is the
 reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/guides/add-a-feature.md`.
 
+Live boats opens the [3D Bay](../docs/design/studies/bay/README.md)
+when live reports arrive. Coordinate links, the 2D button and a failed
+model load open MapLibre. Both maps share the tab's vessel reports.
+Regenerate the models in `brand/bay` and run `make assets` at the root.
+
 ## Commands (Node 24.22.3 via mise; run inside `web/`)
 
 - `npm ci` — install (npm 11 `allowScripts` gates install scripts; approve

@@ -99,6 +99,10 @@ android {
     }
 
     sourceSets {
+        // Only Quest debug packages the immersive activity and its models.
+        listOf("whenboat", "woodstock", "questRelease").forEach {
+            maybeCreate(it).kotlin.srcDir("src/noBay/kotlin")
+        }
         named("quest") {
             kotlin.srcDir("src/whenboat/kotlin")
         }
@@ -281,10 +285,16 @@ androidComponents {
     }
 }
 
+configurations.maybeCreate("questDebugImplementation")
+
 dependencies {
     implementation(project(":core"))
 
     // Meta VR Layout SDK: spatial windows beside the main panel, in the Horizon OS build only.
+    "questDebugImplementation"(libs.spatial.base)
+    "questDebugImplementation"(libs.spatial.vr)
+    "questDebugImplementation"(libs.spatial.toolkit)
+    "questDebugImplementation"(libs.spatial.compose)
     "questImplementation"(platform(libs.metavrx.bom))
     "questImplementation"(libs.metavrx.layout.compose)
     "questImplementation"(libs.metavrx.layout.window.compose)

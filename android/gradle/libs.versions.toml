@@ -28,7 +28,13 @@ maplibre = "13.8.0"
 # Meta VR SDKs for Android (the quest flavor only): Layout SDK through the MetaVRX BOM.
 metavrxBom = "1.2026.1.0"
 
+spatial = "0.15.0"
+
 [libraries]
+spatial-base = { module = "com.meta.spatial:meta-spatial-sdk", version.ref = "spatial" }
+spatial-vr = { module = "com.meta.spatial:meta-spatial-sdk-vr", version.ref = "spatial" }
+spatial-toolkit = { module = "com.meta.spatial:meta-spatial-sdk-toolkit", version.ref = "spatial" }
+spatial-compose = { module = "com.meta.spatial:meta-spatial-sdk-compose", version.ref = "spatial" }
 metavrx-bom = { module = "com.meta.metavrx:metavrx-bom", version.ref = "metavrxBom" }
 metavrx-layout-compose = { module = "com.meta.metavrx.layout:layout-compose-compat" }
 metavrx-layout-window-compose = { module = "com.meta.metavrx.layout:layout-window-compose-compat" }

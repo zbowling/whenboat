@@ -22,6 +22,10 @@ code, tests and goldens, is in [docs/surfaces.md](../docs/surfaces.md); the
 cross-platform recipe is
 [docs/guides/add-a-feature.md](../docs/guides/add-a-feature.md).
 
+Only `questDebug` includes the [tabletop Bay](../docs/design/studies/bay/README.md).
+Keep its Spatial SDK dependencies and models out of release and phone builds.
+Run `./gradlew :app:testQuestDebugUnitTest` for the projection and asset checks.
+
 ## Layout
 - `core/` pure Kotlin/JVM: contract models (`model/Contract.kt`) and the engine
   (`engine/`: Answer, Board (per-pair date status), Direction, Reminder (plan,

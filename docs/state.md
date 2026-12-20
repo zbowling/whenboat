@@ -29,6 +29,9 @@
 | **Marketing site** | any browser | <https://whenboat.com> | Live, with the private beta sign-up, in English, Spanish, Chinese (Traditional, Simplified), Tagalog and Vietnamese ([localization.md](localization.md)). Deployed 2026-12-08 (above), in every language: store lines in place of "private beta" (the store badges for both apps on both stores since 2026-12-12), the FAQ's apps answer, the Smart App Banner on every page, and the beta section reworded as "Get new versions first." ([marketing/site.md](marketing/site.md#store-links)). Last deployed 2026-12-12 from `d9b1efc` (above) |
 | **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06 |
 
+The [Quest debug study](design/studies/bay/README.md) adds a Spatial SDK
+activity for Live boats. Device coverage is in [testing.md](testing.md).
+
 ## Coverage
 
 - **San Francisco Bay Ferry**, every published route, including the
@@ -71,7 +74,9 @@
   The map fills the tab and the list floats over it: a sidebar on wide
   windows, iPad and the Mac, a sheet along the bottom on phones; picking a
   boat centres it. Apple draws them on Apple Maps (MapKit, muted, no points of interest).
-  The web board and Android draw them with MapLibre on WhenBoat's own
+  The web board opens a miniature 3D Bay with live reports. Coordinate
+  links and browsers that cannot show the model open the 2D map.
+  The web board in 2D and Android use MapLibre on WhenBoat's own
   basemap (`/v1/basemap/`: a Protomaps OpenStreetMap extract of the Bay,
   z0–13, 15 MB, with light and dark styles), no map provider or key and no
   Google Play services; the plain chart stands in until it loads. Only
