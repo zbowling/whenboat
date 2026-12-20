@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -42,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +79,7 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -272,6 +275,35 @@ fun LiveBoatsScreen(
         }
     var expanded by remember { mutableStateOf(false) }
     var focus by remember { mutableStateOf<Vessel?>(null) }
+    var picked by remember { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // The list's order, so a boat tapped on the map can be scrolled to: two rows before the first route's boats.
+    val order =
+        remember(d) {
+            if (d?.status != "live") {
+                emptyList()
+            } else {
+                val (routes, idle) = byRoute(d.vessels)
+                buildList {
+                    add(null)
+                    for (r in routes) {
+                        add(null)
+                        addAll(r.boats.map { it.id })
+                    }
+                    if (idle.isNotEmpty()) {
+                        add(null)
+                        addAll(idle.map { it.id })
+                    }
+                }
+            }
+        }
+    val showEntry: (String) -> Unit = { id ->
+        picked = id
+        expanded = true
+        val i = order.indexOf(id)
+        if (i >= 0) scope.launch { listState.animateScrollToItem(i) }
+    }
     val mapLabel = stringResource(R.string.live_map_label)
     val listLabel = stringResource(R.string.live_list)
 
@@ -285,12 +317,13 @@ fun LiveBoatsScreen(
         if (d != null && d.terminals.isNotEmpty()) {
             val full = Modifier.fillMaxSize().semantics { contentDescription = mapLabel }
             // The basemap; the plain chart until it loads, or if it can't.
-            BayMap(d.terminals, shown, loadStyle, insets, focus, full) {
+            BayMap(d.terminals, shown, loadStyle, insets, focus, showEntry, full) {
                 BayChart(d.terminals, shown, full.padding(insets))
             }
         }
         val shape = if (sidebar) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
         LazyColumn(
+            state = listState,
             modifier =
                 Modifier
                     .then(
@@ -308,7 +341,7 @@ fun LiveBoatsScreen(
                         },
                     ).shadow(12.dp, shape)
                     .clip(shape)
-                    .background(colors.bg.copy(alpha = 0.96f)),
+                    .background(colors.bg),
         ) {
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -341,14 +374,17 @@ fun LiveBoatsScreen(
             }
             if (d?.status == "live") {
                 val (routes, idle) = byRoute(d.vessels)
-                val pick: (Vessel) -> Unit = { focus = it }
+                val pick: (Vessel) -> Unit = {
+                    focus = it
+                    picked = it.id
+                }
                 for (r in routes) {
                     item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})") }
-                    items(r.boats, key = { "a:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), pick) }
+                    items(r.boats, key = { "a:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick) }
                 }
                 if (idle.isNotEmpty()) {
                     item { GroupTitle(stringResource(R.string.live_not_in_service, idle.size)) }
-                    items(idle, key = { "i:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), pick) }
+                    items(idle, key = { "i:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick) }
                 }
                 if (d.vessels.isEmpty()) item { Note(stringResource(R.string.live_none)) }
             }
@@ -385,11 +421,18 @@ private fun Note(text: String) {
 private fun BoatRow(
     v: Vessel,
     line: String,
+    picked: Boolean,
     onPick: (Vessel) -> Unit,
 ) {
     val colors = WB.colors
     val onTrip = v.trip != null
-    Column(Modifier.fillMaxWidth().clickable { onPick(v) }.padding(horizontal = 16.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(if (picked) colors.blue.copy(alpha = 0.12f) else Color.Transparent)
+            .clickable { onPick(v) }
+            .padding(horizontal = 16.dp),
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),

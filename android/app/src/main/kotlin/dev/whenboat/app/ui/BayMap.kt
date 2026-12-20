@@ -8,7 +8,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
@@ -22,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -53,10 +53,11 @@ private const val TERMINALS = "terminals"
 private const val BOATS = "boats"
 private const val PADDING_PX = 64
 private const val FOCUS_ZOOM = 12.0
+private const val HALF_TURN = 180.0
+private const val FULL_TURN = 360.0
 
-/** Icon sizes in dp, drawn at the screen's density. */
-private const val ARROW_DP = 22
-private const val DOT_DP = 16
+/** A boat's width in dp, drawn at the screen's density. */
+private const val BOAT_DP = 36
 
 /** Loads a basemap style (the JSON with `{api}` resolved), or null when it can't be fetched. */
 typealias StyleLoader = suspend (dark: Boolean) -> String?
@@ -70,6 +71,8 @@ fun BayMap(
     insets: PaddingValues,
     /** A boat picked in the list, centred on the map. */
     focus: Vessel?,
+    /** A boat tapped on the map. */
+    onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
     fallback: @Composable () -> Unit,
 ) {
@@ -98,6 +101,7 @@ fun BayMap(
                     vessels,
                     insets,
                     focus,
+                    onPick,
                     Modifier.matchParentSize().alpha(if (ready) 1f else 0f),
                     onReady = { ready = true },
                     onFailed = { failed = true },
@@ -114,6 +118,7 @@ private fun MapContent(
     vessels: List<Vessel>,
     insets: PaddingValues,
     focus: Vessel?,
+    onPick: (String) -> Unit,
     modifier: Modifier,
     onReady: () -> Unit,
     onFailed: () -> Unit,
@@ -131,6 +136,7 @@ private fun MapContent(
             )
         }
     val colors = WB.colors
+    val marks = rememberMarkPaths()
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
     val view = remember(json) { mapView(context) }
@@ -155,7 +161,14 @@ private fun MapContent(
             m.uiSettings.isLogoEnabled = false
             m.setStyle(Style.Builder().fromJson(json)) { s ->
                 val density = context.resources.displayMetrics.density
-                addLayers(s, density, MapColors(colors.ink2.toArgb(), colors.ink.toArgb(), colors.bg.toArgb(), colors.blue.toArgb()))
+                addLayers(s, density, MapColors(colors.ink2.toArgb(), colors.ink.toArgb(), colors.bg.toArgb(), colors.blue.toArgb()), marks)
+                // A boat tapped on the map: the list shows its entry.
+                m.addOnMapClickListener { point ->
+                    val hit = m.queryRenderedFeatures(m.projection.toScreenLocation(point), "boats").firstOrNull()
+                    val id = hit?.getStringProperty("id")
+                    if (id != null) onPick(id)
+                    id != null
+                }
                 val b = LatLngBounds.Builder()
                 for (t in terminals) b.include(LatLng(t.lat, t.lon))
                 // Fitting needs the view's size, which it may not have yet: fit once it is laid out.
@@ -203,10 +216,18 @@ private fun terminalFeatures(terminals: List<LiveTerminal>) =
         },
     )
 
+private fun boatIcon(
+    kind: String,
+    moving: Boolean,
+    west: Boolean,
+) = "boat-$kind-${if (moving) "m" else "s"}-${if (west) "w" else "e"}"
+
 private fun boatFeatures(vessels: List<Vessel>) =
     FeatureCollection.fromFeatures(
         vessels.map { v ->
-            val underway = v.state == "underway" && v.bearing != null
+            val moving = v.state == "underway"
+            // The mark faces east; heading west (bearing 180–360) it's mirrored. North stays up.
+            val west = v.bearing?.let { it > HALF_TURN && it < FULL_TURN } == true
             val kind =
                 if (v.trip != null) {
                     "trip"
@@ -216,11 +237,18 @@ private fun boatFeatures(vessels: List<Vessel>) =
                     "idle"
                 }
             Feature.fromGeometry(Point.fromLngLat(v.lon, v.lat)).apply {
-                addStringProperty("icon", (if (underway) "arrow-" else "dot-") + kind)
-                addNumberProperty("bearing", v.bearing ?: 0.0)
+                addStringProperty("icon", boatIcon(kind, moving, west))
+                addStringProperty("id", v.id)
             }
         },
     )
+
+/** A boat icon's colors (ARGB): its fill, the halo around it and its wake tails. */
+private data class BoatLook(
+    val fill: Int,
+    val halo: Int,
+    val wake: Int,
+)
 
 /** The theme's colors as ARGB, for the map's layers and icons. */
 private data class MapColors(
@@ -235,16 +263,22 @@ private fun addLayers(
     s: Style,
     density: Float,
     colors: MapColors,
+    marks: MarkPaths,
 ) {
     val ink2 = colors.ink2
     val ink = colors.ink
     val bg = colors.bg
     val blue = colors.blue
-    val idle = Color(ink2).copy(alpha = 0.55f).toArgb()
+    val idle = Color(ink2).copy(alpha = 0.7f).toArgb()
+    // On a sailing: blue; waiting for one: blue outline; out of service: grey.
     for ((kind, fill) in listOf("trip" to blue, "waiting" to bg, "idle" to idle)) {
-        val ring = if (kind == "waiting") blue else bg
-        s.addImage("arrow-$kind", arrow((ARROW_DP * density).toInt(), fill, ring))
-        s.addImage("dot-$kind", dot((DOT_DP * density).toInt(), fill, ring))
+        val halo = if (kind == "waiting") blue else bg
+        val wake = if (kind == "waiting") blue else fill
+        for (moving in listOf(true, false)) {
+            for (west in listOf(true, false)) {
+                s.addImage(boatIcon(kind, moving, west), boat(marks, (BOAT_DP * density).toInt(), BoatLook(fill, halo, wake), moving, west))
+            }
+        }
     }
     s.addSource(GeoJsonSource(TERMINALS))
     s.addSource(GeoJsonSource(BOATS))
@@ -271,54 +305,54 @@ private fun addLayers(
     s.addLayer(
         SymbolLayer("boats", BOATS).withProperties(
             PropertyFactory.iconImage(Expression.get("icon")),
-            PropertyFactory.iconRotate(Expression.get("bearing")),
-            PropertyFactory.iconRotationAlignment("map"),
             PropertyFactory.iconAllowOverlap(true),
             PropertyFactory.iconIgnorePlacement(true),
         ),
     )
 }
 
-/** An arrow pointing up (north before rotation), `px` square: the web's path on its 24 grid. */
+/**
+ * A boat, not a dock: WhenBoat's boat (hull and funnel from the mark, in its
+ * 100 × 50 grid) facing east or mirrored west, with a halo, and wake tails
+ * behind it while it moves, `widthPx` wide.
+ */
 @Suppress("MagicNumber")
-private fun arrow(
-    px: Int,
-    fill: Int,
-    ring: Int,
+private fun boat(
+    marks: MarkPaths,
+    widthPx: Int,
+    look: BoatLook,
+    moving: Boolean,
+    west: Boolean,
 ): Bitmap {
-    val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    val (fill, halo, wake) = look
+    // The grid with room for the wake behind the stern: x from -14 to 102, y from 0 to 54.
+    val scale = widthPx / 116f
+    val bmp = Bitmap.createBitmap(widthPx, (54 * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp)
-    val u = px / 24f
-    val p =
-        Path().apply {
-            moveTo(12 * u, 1 * u)
-            lineTo(20 * u, 22 * u)
-            lineTo(12 * u, 17 * u)
-            lineTo(4 * u, 22 * u)
-            close()
-        }
-    c.drawPath(p, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill })
-    c.drawPath(
-        p,
+    if (west) c.scale(-1f, 1f, widthPx / 2f, 0f)
+    c.scale(scale, scale)
+    c.translate(14f, 2f)
+    if (moving) {
+        val tails =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = wake
+                style = Paint.Style.STROKE
+                strokeWidth = 4f
+                strokeCap = Paint.Cap.ROUND
+            }
+        c.drawLine(-12f, 20f, 10f, 20f, tails)
+        c.drawLine(-8f, 30f, 10f, 30f, tails)
+        c.drawLine(-12f, 40f, 12f, 40f, tails)
+    }
+    val haloPaint =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = ring
+            color = halo
             style = Paint.Style.STROKE
-            strokeWidth = 1.5f * u
-        },
-    )
-    return bmp
-}
-
-@Suppress("MagicNumber")
-private fun dot(
-    px: Int,
-    fill: Int,
-    ring: Int,
-): Bitmap {
-    val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-    val c = Canvas(bmp)
-    val r = px / 2f
-    c.drawCircle(r, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ring })
-    c.drawCircle(r, r, r * 0.72f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill })
+            strokeWidth = 7f
+            strokeJoin = Paint.Join.ROUND
+        }
+    val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill }
+    for (p in marks.body) c.drawPath(p.asAndroidPath(), haloPaint)
+    for (p in marks.body) c.drawPath(p.asAndroidPath(), fillPaint)
     return bmp
 }
