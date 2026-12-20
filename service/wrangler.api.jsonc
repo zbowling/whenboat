@@ -39,6 +39,10 @@
       "preview_urls": true,
       "previews": {
         "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
+        // Staging's vehicle-positions poller, so a preview's Live boats stay current.
+        "durable_objects": {
+          "bindings": [{ "name": "VESSELS", "class_name": "VesselPoller", "script_name": "whenboat-ingest-staging" }],
+        },
         "vars": { "ENVIRONMENT": "staging", "REGIONS": "sfbay", "TELEMETRY_GEO_PRECISION": "city" },
       },
     },

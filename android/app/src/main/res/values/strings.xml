@@ -142,9 +142,11 @@
     <string name="licenses_more">Data sources and other notices</string>
     <string name="licenses_more_explain">The timetable, the travel-time table, the boat horn and the mark, on whenboat.com.</string>
     <string name="license_apache_title">Apache License 2.0</string>
-    <string name="license_apache_covers">AndroidX libraries (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core and the AndroidX libraries they use), the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations and JSpecify.</string>
+    <string name="license_apache_covers">AndroidX libraries (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core and the AndroidX libraries they use), the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf and JSpecify.</string>
     <string name="license_ofl_title">SIL Open Font License 1.1</string>
     <string name="license_ofl_covers">The Arimo font, used for all of the app\'s text. Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo).</string>
+    <string name="license_bsd2_title">BSD 2-Clause License</string>
+    <string name="license_bsd2_covers">MapLibre Native for Android and its gestures library, which draw the Live boats map.</string>
     <string name="support">Support</string>
 
     <!-- From where you are (docs/domain/travel-time.md, "Opt-in and permissions"):

@@ -138,9 +138,13 @@ export async function createBayMap(
   };
   addOverlays();
   // The page follows the system's light or dark; so does the map.
+  let styleSeq = 0;
   scheme.addEventListener("change", () => {
+    const seq = ++styleSeq;
     loadStyle()
       .then((next) => {
+        // A later change wins: an older answer arriving last is dropped.
+        if (seq !== styleSeq) return;
         map.once("style.load", addOverlays);
         map.setStyle(next, { diff: false });
       })

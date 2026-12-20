@@ -37,7 +37,12 @@ export function parseRange(header: string | null): { offset: number; length?: nu
 }
 
 export async function serveBasemap(request: Request, url: URL, store: ObjectStore): Promise<Response> {
-  const file = decodeURIComponent(url.pathname.slice(BASEMAP_PREFIX.length));
+  let file: string;
+  try {
+    file = decodeURIComponent(url.pathname.slice(BASEMAP_PREFIX.length));
+  } catch {
+    throw new HttpError(404, "not_found", "no such basemap file");
+  }
   if (!/^[a-z0-9][a-z0-9._ -]*(\/[a-z0-9][a-z0-9._ -]*)*$/i.test(file) || file.includes(".."))
     throw new HttpError(404, "not_found", "no such basemap file");
   if (request.method !== "GET" && request.method !== "HEAD") throw new HttpError(405, "bad_request", "use GET");
@@ -49,10 +54,13 @@ export async function serveBasemap(request: Request, url: URL, store: ObjectStor
   try {
     got = await store.getRange(key, range ?? undefined);
   } catch (e) {
-    // A range past the end of the object; anything else is a storage failure (503).
-    if (!range || !/range/i.test(e instanceof Error ? e.message : String(e))) throw e;
+    // A range past the end of the object (R2 error 10039); anything else is a storage failure (503).
+    if (!range || !/range|10039/i.test(e instanceof Error ? e.message : String(e))) throw e;
     got = undefined;
   }
+  // For the 416's `bytes */{size}`: the object's size from a one-byte read.
+  const size =
+    got?.size ?? (got === undefined ? (await store.getRange(key, { offset: 0, length: 1 }))?.size : undefined);
   if (got === null) throw new HttpError(404, "not_found", "no such basemap file");
   const headers: Record<string, string> = {
     ...CORS_HEADERS,
@@ -65,7 +73,7 @@ export async function serveBasemap(request: Request, url: URL, store: ObjectStor
   if (!got || (asked && !range) || (range && range.offset >= got.size)) {
     return new Response(null, {
       status: 416,
-      headers: { ...headers, "Cache-Control": "no-store", "Content-Range": `bytes */${got?.size ?? "*"}` },
+      headers: { ...headers, "Cache-Control": "no-store", "Content-Range": `bytes */${size ?? "*"}` },
     });
   }
   headers.ETag = `"${got.etag}"`;

@@ -40,6 +40,10 @@ Travel-time table (Open Database License 1.0, share-alike)
   service/travel/landmarks.json
   (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
 
+Live boats positions: Swiftly GTFS-Realtime vehicle positions for San
+Francisco Bay Ferry. "Boat positions from San Francisco Bay Ferry via
+Swiftly."
+
 Live boats basemap (Open Database License 1.0), served from /v1/basemap/
   (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
   Label glyphs: Noto Sans, SIL Open Font License 1.1

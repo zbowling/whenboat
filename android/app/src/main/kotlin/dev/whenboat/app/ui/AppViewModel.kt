@@ -279,7 +279,11 @@ class AppViewModel(
         // The widget's text sizes follow the system font size when it is drawn: coming back
         // from Settings → Font size, redraw it now rather than at its next change.
         WidgetUpdater.updateAll(getApplication())
-        if (p.settingsNow().tripModel && mainTab.value == TAB_NEXT) trips.onShow(p)
+        if (p.settingsNow().tripModel && mainTab.value == TAB_NEXT) {
+            trips.onShow(p)
+            // The rider may have opened Live boats while the trips were loading.
+            if (mainTab.value != TAB_NEXT) trips.onHide()
+        }
         coroutineScope {
             // Location: a fix on show when there's no usable band, then one before each band expires.
             launch { here.whileVisible(p) }

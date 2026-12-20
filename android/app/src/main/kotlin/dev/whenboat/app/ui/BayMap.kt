@@ -71,6 +71,7 @@ fun BayMap(
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(colors.dark) {
         ready = false
+        failed = false
         val got = loadStyle(colors.dark)
         if (got == null) failed = true else styleJson = got
     }
@@ -131,7 +132,8 @@ private fun MapContent(
                 addLayers(s, density, MapColors(colors.ink2.toArgb(), colors.ink.toArgb(), colors.bg.toArgb(), colors.blue.toArgb()))
                 val b = LatLngBounds.Builder()
                 for (t in terminals) b.include(LatLng(t.lat, t.lon))
-                m.moveCamera(CameraUpdateFactory.newLatLngBounds(b.build(), PADDING_PX))
+                // Fitting needs the view's size, which it may not have yet: fit once it is laid out.
+                view.post { runCatching { m.moveCamera(CameraUpdateFactory.newLatLngBounds(b.build(), PADDING_PX)) } }
                 map = m
                 style = s
                 onReady()

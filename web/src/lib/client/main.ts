@@ -261,11 +261,12 @@ export function boot() {
   // The Live boats tab: positions only, never an input to the answer. While it is
   // open the board is not on screen, so it records no look; back on the board, the
   // 10 seconds start again.
-  bootLiveBoats({
+  const selectTab = bootLiveBoats({
     clock,
     timeZone: tz,
-    // Demo data (a synthetic timetable) never asks for real positions.
-    demo: () => (cache.manifest?.body.schedule.synthetic ?? snapshot?.manifest.schedule.synthetic) === true,
+    // Only a timetable known to be real asks for positions: never demo data, nor before it is known.
+    positionsAllowed: () =>
+      (cache.manifest?.body.schedule.synthetic ?? snapshot?.manifest.schedule.synthetic) === false,
     onTab: (tab) => {
       if (tab === "live") {
         // The answer is off screen: its realtime poll stops (alerts keep their own timers).
@@ -831,6 +832,8 @@ export function boot() {
   /** A notification tap: bring the page forward on the alert's route and day, without persisting it. */
   function showAlertSailing(a: ArmedAlert) {
     window.focus();
+    // The sailing shows on the board, never behind Live boats.
+    selectTab("next");
     // A notification for a sailing is an explicit open of its pair: a pick, even of the trip already shown.
     pickRoute({ from: a.from.id, to: a.to.id }, false);
     selectedDate = a.serviceDate;
@@ -2758,7 +2761,9 @@ export function boot() {
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
-      showAgain();
+      // Behind Live boats the board isn't seen: no visit, only a render for alert deadlines.
+      if (document.body.dataset.tab === "live") render();
+      else showAgain();
       void syncAdvisories(); // if the last attempt was a minute or more ago
     } else {
       clearTimeout(pollTimer);

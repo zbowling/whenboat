@@ -53,7 +53,13 @@ class LicensesTest {
 
     @Test
     fun theFullLicenseTextsShipInTheApk() {
-        assertEquals(listOf("licenses/apache-2.0.txt", "licenses/arimo-OFL.txt"), LICENSES.map { it.asset })
+        assertEquals(
+            listOf("licenses/apache-2.0.txt", "licenses/arimo-OFL.txt", "licenses/maplibre-BSD-2.txt"),
+            LICENSES.map { it.asset },
+        )
+        val bsd = text("licenses/maplibre-BSD-2.txt")
+        assertTrue(bsd.startsWith("BSD 2-Clause License"), bsd.take(40))
+        assertTrue("Copyright (c) 2021 MapLibre contributors" in bsd)
         // Everything in assets/licenses is shown, and nothing shown is missing.
         assertEquals(LICENSES.map { it.asset.substringAfter('/') }.sorted(), context.assets.list("licenses")!!.sorted())
         val apache = text("licenses/apache-2.0.txt")

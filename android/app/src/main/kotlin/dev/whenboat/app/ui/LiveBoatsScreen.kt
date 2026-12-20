@@ -78,6 +78,18 @@ import kotlin.math.roundToInt
 
 private const val POLL_MS = 15_000L
 private const val KEEP_MS = 120_000L
+
+/** The API's limit for a live feed: a newest report older than this isn't shown as live. */
+private const val FEED_STALE_MS = 300_000L
+
+private fun stale(
+    d: VesselsDoc?,
+    now: Long,
+): Boolean {
+    val observed = d?.observedAt?.let { runCatching { parseInstant(it).toEpochMilli() }.getOrNull() } ?: return false
+    return now - observed > FEED_STALE_MS
+}
+
 private const val SECONDS_PER_MINUTE = 60
 
 /** The words a boat's line is built from (string resources), so the line is testable without them. */
@@ -191,7 +203,8 @@ fun LiveBoatsScreen(
                 if (got != null) {
                     doc = got
                     fetchedAt = now()
-                } else if (now() - fetchedAt > KEEP_MS) {
+                } else if (now() - fetchedAt > KEEP_MS || stale(doc, now())) {
+                    // Kept through a failed poll only while its newest report is still recent.
                     doc = null
                 }
                 loaded = true

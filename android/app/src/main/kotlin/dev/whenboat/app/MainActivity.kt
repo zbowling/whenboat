@@ -397,7 +397,10 @@ private fun Root(vm: AppViewModel) {
                     .value.kind
             Scaffold(
                 containerColor = WB.colors.bg,
-                bottomBar = { MainTabBar(selected = mainTab, onSelect = vm::selectTab) },
+                // No tabs while the first-run ask is up: it is answered before anything else.
+                bottomBar = {
+                    if (!(settings.tripModel && setup != SetupUi.None)) MainTabBar(selected = mainTab, onSelect = vm::selectTab)
+                },
             ) { pad ->
                 Box(Modifier.padding(pad).consumeWindowInsets(pad)) {
                     // A profile change starts the screen over; demo mode never asks the API.
