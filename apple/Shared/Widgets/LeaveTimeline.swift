@@ -64,7 +64,15 @@ struct LeaveProvider: TimelineProvider {
         let now = clock.now()
         var plan = entries(now: now, limit: 24)
         #if os(watchOS)
-        if let c = WatchCountdownStore(suite: appGroup).load() { plan.entries = Self.counting(plan.entries, c, now: now) }
+        if let c = WatchCountdownStore(suite: appGroup).load() {
+            // Too far to walk or bike to the countdown's own terminal (whatever trip the face shows): the usual
+            // answer, as the watch app ends the countdown when it next runs.
+            let settings = SettingsStore(defaults: appGroup.flatMap(UserDefaults.init(suiteName:)) ?? .standard).load()
+            let mode = TooFarFlag.way(settings: settings, from: c.reminder.from.id)
+            if !c.tooFar(TripFiles.tooFarFlag(appGroup: appGroup).load(), mode: mode, now: now) {
+                plan.entries = Self.counting(plan.entries, c, now: now)
+            }
+        }
         #endif
         // Reload at the next real transition, never on a short poll. With no data,
         // wait: the app reloads every timeline after it downloads the timetable.

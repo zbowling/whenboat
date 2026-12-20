@@ -104,6 +104,21 @@ struct WatchCountdownTests {
         #expect(c.reconciled(following: store.terminals, now: now, style: .h12, lang: "en") { _, _ in nil } == c)
     }
 
+    @Test func aFreshTooFarFlagForItsOwnTerminalEndsIt() throws {
+        let (_, s) = try scene()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let c = try started(s)
+        let from = c.reminder.from.id
+        let flag = TooFarFlag(terminal: from, way: .walk, takenAt: now)
+        #expect(c.tooFar(flag, mode: .walk, now: now))
+        // Another terminal, another way, the rider's own minutes, or a stale flag: the countdown stays.
+        #expect(!c.tooFar(TooFarFlag(terminal: from + "-other", way: .walk, takenAt: now), mode: .walk, now: now))
+        #expect(!c.tooFar(flag, mode: .bike, now: now))
+        #expect(!c.tooFar(flag, mode: nil, now: now))
+        #expect(!c.tooFar(flag, mode: .walk, now: now.addingTimeInterval(TooFarFlag.maxAge)))
+        #expect(!c.tooFar(nil, mode: .walk, now: now))
+    }
+
     @Test func itIsKeptInTheDefaults() throws {
         let (_, s) = try scene()
         defer { try? FileManager.default.removeItem(at: dir) }

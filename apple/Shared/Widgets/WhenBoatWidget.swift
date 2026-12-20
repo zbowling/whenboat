@@ -42,10 +42,8 @@ struct LeaveWidgetView: View {
 
     @ViewBuilder private var content: some View {
         #if os(watchOS)
-        // Too far from here for the countdown's terminal: the answer says so, not the countdown.
-        if let c = entry.countdown, c.phase(at: entry.date) != .ended,
-            !(entry.state?.answer.state == .tooFar && entry.state?.from.id == c.reminder.from.id)
-        {
+        // The timeline leaves the countdown out when it is too far to its terminal (`LeaveProvider.getTimeline`).
+        if let c = entry.countdown, c.phase(at: entry.date) != .ended {
             WatchCountdownFace(countdown: c, at: entry.date, style: entry.state?.style ?? .device)
         } else {
             answer

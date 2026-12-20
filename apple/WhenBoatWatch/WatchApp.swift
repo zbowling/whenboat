@@ -180,8 +180,10 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
     /// ends when its boat leaves, is cancelled or is gone (`WatchCountdown.reconciled`).
     private func reconcileCountdown(settings: UserSettings, now: Date) {
         guard let c = countdown else { return }
-        // Too far to walk or bike from here, for the countdown's own terminal: there is no leave time to count to.
-        if let s = state, s.answer.state == .tooFar, s.from.id == c.reminder.from.id {
+        // Too far to walk or bike from here to the countdown's own terminal, whatever trip is on screen:
+        // there is no leave time to count to.
+        let mode = TooFarFlag.way(settings: settings, from: c.reminder.from.id)
+        if !demo, c.tooFar(flagStore.load(), mode: mode, now: now) {
             setCountdown(nil, now: now)
             return
         }

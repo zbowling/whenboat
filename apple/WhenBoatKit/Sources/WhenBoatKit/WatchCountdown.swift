@@ -44,6 +44,14 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
         [reminder.fireAt, departure].filter { $0 > now }
     }
 
+    /// Whether the app's fresh too-far flag names this countdown's own
+    /// terminal in `mode` (`TooFarFlag.way` for that terminal): too far to
+    /// walk or bike there, so there is no leave time to count to. Read from
+    /// the flag, not the trip on screen, which may be another one.
+    public func tooFar(_ flag: TooFarFlag?, mode: TravelMode?, now: Date) -> Bool {
+        TooFarFlag.tooFar(flag, terminal: reminder.from.id, mode: mode, now: now) != nil
+    }
+
     /// The engine's words a countdown shows: `Leave in` before the system
     /// timer, `Leave now` after leave-by, `5:20 ferry`, the destination, and
     /// the confirmation (`Boat horn set for 4:57 PM`).
