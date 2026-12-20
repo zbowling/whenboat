@@ -16,6 +16,8 @@ on:
 permissions:
   contents: read
 
+# Cancels a preview still uploading. preview.yml never cancels a running
+# run, so nothing stops this half way.
 concurrency:
   group: preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
