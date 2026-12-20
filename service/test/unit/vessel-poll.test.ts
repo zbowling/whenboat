@@ -36,6 +36,21 @@ describe("pollVehicles", () => {
     expect(await getJSON(p.store, keys.vehicles("sfbay"))).toBeNull();
   });
 
+  it("keeps the stored feed when the answer isn't a feed, or when storing it fails", async () => {
+    const bad = poll(() => Response.json({ entity: {} }));
+    expect(await bad.run()).toMatchObject({ status: "failed", detail: "not a vehicle-positions feed" });
+    expect(await getJSON(bad.store, keys.vehicles("sfbay"))).toBeNull();
+    const nul = poll(() => Response.json(null));
+    expect(await nul.run()).toMatchObject({ status: "failed" });
+    const full = poll(() => Response.json({ entity: [] }));
+    full.store.put = () => Promise.reject(new Error("R2 down"));
+    expect(await full.run()).toEqual({
+      status: "failed",
+      detail: "store: R2 down",
+      nextMs: sfbay.vessels!.pollSeconds * 1000,
+    });
+  });
+
   it("backs off on 429 and keeps the last stored feed on any failure", async () => {
     const p = poll(() => new Response("slow down", { status: 429 }));
     expect(await p.run()).toMatchObject({ status: "failed", nextMs: 4 * sfbay.vessels!.pollSeconds * 1000 });

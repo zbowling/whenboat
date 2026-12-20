@@ -15,7 +15,8 @@
 // replaces with its API base: MapLibre Native needs absolute URLs.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { layers, namedFlavor } from "@protomaps/basemaps";
@@ -26,7 +27,8 @@ import { SERVICE_ROOT } from "./lib/paths.ts";
 const BBOX = "-122.75,37.45,-121.95,38.25";
 /** Vector tiles to z13 (15 MB); MapLibre overzooms them for closer views. */
 const MAXZOOM = 13;
-const ARCHIVE = "sfbay.pmtiles";
+/** The archive is named by its content (`sfbay-1a2b3c4d.pmtiles`), so cached byte ranges never mix two builds. */
+const ARCHIVE = "sfbay";
 const FONTS = ["Noto Sans Regular", "Noto Sans Medium", "Noto Sans Italic"];
 /** Basic Latin, Latin-1, Latin Extended-A/B and general punctuation: the region's place names. */
 const RANGES = ["0-255", "256-511", "512-767", "8192-8447"];
@@ -53,7 +55,7 @@ interface Layer {
   layout?: Record<string, unknown>;
 }
 
-function style(flavor: "light" | "dark") {
+function style(flavor: "light" | "dark", archive: string) {
   // The package's layer types come from the MapLibre style spec, which isn't installed here: plain objects suffice.
   const all = layers("protomaps", namedFlavor(flavor), { lang: "en" }) as unknown as Layer[];
   const kept = all
@@ -71,7 +73,7 @@ function style(flavor: "light" | "dark") {
     sources: {
       protomaps: {
         type: "vector",
-        url: `pmtiles://{api}/v1/basemap/${ARCHIVE}`,
+        url: `pmtiles://{api}/v1/basemap/${archive}`,
         attribution: "© OpenStreetMap",
       },
     },
@@ -81,16 +83,20 @@ function style(flavor: "light" | "dark") {
 
 async function build(out: string) {
   const date = values.date ?? new Date(Date.now() - 86_400_000).toISOString().slice(0, 10).replaceAll("-", "");
+  rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
+  const raw = join(out, `${ARCHIVE}.pmtiles`);
   run("pmtiles", [
     "extract",
     `https://build.protomaps.com/${date}.pmtiles`,
-    join(out, ARCHIVE),
+    raw,
     `--bbox=${BBOX}`,
     `--maxzoom=${MAXZOOM}`,
   ]);
+  const archive = `${ARCHIVE}-${createHash("sha256").update(readFileSync(raw)).digest("hex").slice(0, 8)}.pmtiles`;
+  renameSync(raw, join(out, archive));
   for (const flavor of ["light", "dark"] as const)
-    writeFileSync(join(out, `style-${flavor}.json`), JSON.stringify(style(flavor)) + "\n");
+    writeFileSync(join(out, `style-${flavor}.json`), JSON.stringify(style(flavor, archive)) + "\n");
   for (const font of FONTS)
     for (const range of RANGES) {
       const res = await fetch(`${GLYPHS}/${encodeURIComponent(font)}/${range}.pbf`);
