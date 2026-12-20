@@ -27,8 +27,8 @@ enum WatchCountdownAlert {
     /// The schedule in flight: each waits for the one before, so a stop
     /// never lands before an earlier start's request and the last call wins.
     private static var pending: Task<Void, Never>?
-    /// The leave-by of the last alert the OS accepted.
-    private static var placedFireAt: Date?
+    /// The boat (reminder key) and leave-by of the last alert the OS accepted.
+    private static var placedAlert: String?
 
     /// Whether the app may notify, without asking.
     static func authorized() async -> Bool {
@@ -55,17 +55,21 @@ enum WatchCountdownAlert {
         return await task.value
     }
 
+    private static func alertId(_ c: WatchCountdown) -> String {
+        "\(c.reminder.key)@\(c.reminder.fireAt.timeIntervalSince1970)"
+    }
+
     private static func place(_ countdown: WatchCountdown?, now: Date, placed: Date, due: Bool) async -> Bool {
         let center = UNUserNotificationCenter.current()
         // Withdrawn only when nothing replaces it: a new request under the same id replaces it once the OS accepts it.
         guard let c = countdown, now < c.departure, due || c.reminder.fireAt > now else {
             center.removePendingNotificationRequests(withIdentifiers: [requestId])
-            placedFireAt = nil
+            placedAlert = nil
             return true
         }
         // Leave-by passed while this request waited behind an earlier one: the alert sounds now, unless the one
         // already placed for this leave-by has sounded (it is no longer pending, cleared from the list or not).
-        if !due, c.reminder.fireAt.timeIntervalSince(placed) <= 1, placedFireAt == c.reminder.fireAt {
+        if !due, c.reminder.fireAt.timeIntervalSince(placed) <= 1, placedAlert == alertId(c) {
             let waiting = await center.pendingNotificationRequests().contains { $0.identifier == requestId }
             if !waiting { return true }
         }
@@ -91,7 +95,7 @@ enum WatchCountdownAlert {
         }
         do {
             try await center.add(UNNotificationRequest(identifier: requestId, content: content, trigger: trigger))
-            placedFireAt = c.reminder.fireAt
+            placedAlert = alertId(c)
             return true
         } catch {
             return false
