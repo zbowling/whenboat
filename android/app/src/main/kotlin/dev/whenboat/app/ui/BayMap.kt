@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -71,6 +72,14 @@ private const val FULL_TURN = 360.0
 /** A boat's width in dp, drawn at the screen's density. */
 private const val BOAT_DP = 36
 
+/** One pick of a boat in the list, to centre on the map once: a new one for each tap, the same boat again included. */
+class BoatFocus(
+    val vessel: Vessel,
+) {
+    /** Set once the map has moved to it, so a rebuilt map (a theme change) doesn't centre it again. */
+    var done = false
+}
+
 /** A view of the map the rider chose: its centre and zoom. */
 data class BayView(
     val lat: Double,
@@ -89,7 +98,7 @@ fun BayMap(
     /** Where the list covers the map: the bay is fitted, and a picked boat centred, in what is left. */
     insets: PaddingValues,
     /** A boat picked in the list, centred on the map. */
-    focus: Vessel?,
+    focus: BoatFocus?,
     /** A boat tapped on the map. */
     onPick: (String) -> Unit,
     /** The rider's own view of the map, kept by the caller; null is the whole bay. */
@@ -141,7 +150,7 @@ private fun MapContent(
     terminals: List<LiveTerminal>,
     vessels: List<Vessel>,
     insets: PaddingValues,
-    focus: Vessel?,
+    focus: BoatFocus?,
     onPick: (String) -> Unit,
     saved: BayView?,
     onView: (BayView?) -> Unit,
@@ -166,6 +175,9 @@ private fun MapContent(
     val mapColors = MapColors(colors.ink2.toArgb(), colors.ink.toArgb(), colors.bg.toArgb(), colors.blue.toArgb())
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
+    // The listeners below outlive the callbacks they were made with: they call the current ones.
+    val pickNow by rememberUpdatedState(onPick)
+    val viewNow by rememberUpdatedState(onView)
     // True while the camera moves to a boat the rider picked: that view is theirs too.
     val picking = remember { mutableStateOf(false) }
     val view = remember(json) { mapView(context) }
@@ -194,7 +206,7 @@ private fun MapContent(
                 m.addOnMapClickListener { point ->
                     val hit = m.queryRenderedFeatures(m.projection.toScreenLocation(point), "boats").firstOrNull()
                     val id = hit?.getStringProperty("id")
-                    if (id != null) onPick(id)
+                    if (id != null) pickNow(id)
                     id != null
                 }
                 // The rider's own moves (a gesture, or a boat they picked) are their view, reported once the
@@ -208,7 +220,7 @@ private fun MapContent(
                         byRider = false
                         picking.value = false
                         val c = m.cameraPosition
-                        c.target?.let { onView(BayView(it.latitude, it.longitude, c.zoom)) }
+                        c.target?.let { viewNow(BayView(it.latitude, it.longitude, c.zoom)) }
                     }
                 }
                 val b = LatLngBounds.Builder()
@@ -238,10 +250,17 @@ private fun MapContent(
             view.onDestroy()
         }
     }
-    // Whole bay: the caller cleared the view after the rider had one.
-    LaunchedEffect(saved == null, map) {
+    // Whole bay (the caller cleared the view after the rider had one), and a change in what the list
+    // covers (the sheet opened, or became a sidebar): the bay is fitted again, or the rider's view
+    // keeps its centre and zoom in the new visible part.
+    LaunchedEffect(saved == null, map, pad.contentHashCode()) {
         val m = map ?: return@LaunchedEffect
-        if (saved != null) return@LaunchedEffect
+        if (saved != null) {
+            val c = m.cameraPosition
+            m.setPadding(pad[0], pad[1], pad[2], pad[3])
+            c.target?.let { m.moveCamera(CameraUpdateFactory.newLatLngZoom(it, c.zoom)) }
+            return@LaunchedEffect
+        }
         val b = LatLngBounds.Builder()
         for (t in terminals) b.include(LatLng(t.lat, t.lon))
         m.setPadding(0, 0, 0, 0)
@@ -250,7 +269,9 @@ private fun MapContent(
     // A boat picked in the list: centred in the part of the map the list leaves visible.
     LaunchedEffect(focus, map) {
         val m = map ?: return@LaunchedEffect
-        val v = focus ?: return@LaunchedEffect
+        val pickOf = focus?.takeUnless { it.done } ?: return@LaunchedEffect
+        pickOf.done = true
+        val v = pickOf.vessel
         // From the whole bay (or near it) a pick zooms in a bit; a rider already zoomed in keeps their zoom.
         val b = LatLngBounds.Builder()
         for (t in terminals) b.include(LatLng(t.lat, t.lon))

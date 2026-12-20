@@ -281,7 +281,7 @@ fun LiveBoatsScreen(
             }
         }
     var expanded by remember { mutableStateOf(false) }
-    var focus by remember { mutableStateOf<Vessel?>(null) }
+    var focus by remember { mutableStateOf<BoatFocus?>(null) }
     var picked by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -400,7 +400,7 @@ fun LiveBoatsScreen(
             if (d?.status == "live") {
                 val (routes, idle) = byRoute(d.vessels)
                 val pick: (Vessel) -> Unit = {
-                    focus = it
+                    focus = BoatFocus(it)
                     picked = it.id
                 }
                 for (r in routes) {

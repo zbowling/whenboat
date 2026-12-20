@@ -231,7 +231,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     sheet.dataset.open = String(opening);
     handle.setAttribute("aria-expanded", String(opening));
   });
-  sheet.addEventListener("transitionend", () => bay?.refit());
+  // The list changed size (the sheet opened, with or without an animation, or the feed came live):
+  // the map is fitted and centred in what it now leaves visible.
+  new ResizeObserver(() => {
+    if (open) bay?.refit();
+  }).observe(sheet);
   // The rider's view of the map lives in the link (`#live-boats/13.2/37.7950/-122.3000`), so it can
   // be shared, bookmarked and reloaded, and in this browser (`wb:live-view`) for the next visit
   // without a link. A link's view wins; `Whole bay` clears both.
@@ -242,7 +246,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     saveView(view);
     if (open) history.replaceState(history.state, "", viewHash(view));
   };
-  resetBtn.addEventListener("click", () => bay?.reset());
+  resetBtn.addEventListener("click", () => {
+    // Before the map has loaded there is only the kept view to forget; it then opens on the whole bay.
+    if (bay) bay.reset();
+    else keepView(null);
+  });
   show(resetBtn, startView() !== null);
 
   /** A boat clicked on the map: its entry in the list, scrolled to and marked (the sheet opened on a phone). */
@@ -264,20 +272,20 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     row.focus({ preventScroll: true });
   };
   // A boat picked in the list is centred on the map.
-  list.addEventListener("click", (e) => {
-    const row = (e.target as Element).closest<HTMLElement>("[data-vessel]");
-    if (!row?.dataset.vessel) return;
+  const choose = (target: EventTarget | null): boolean => {
+    const row = (target as Element | null)?.closest<HTMLElement>("[data-vessel]");
+    if (!row?.dataset.vessel) return false;
     picked = row.dataset.vessel;
     for (const r of list.querySelectorAll(".live-boat.picked")) r.classList.remove("picked");
     row.classList.add("picked");
     bay?.focus(row.dataset.vessel);
+    return true;
+  };
+  list.addEventListener("click", (e) => {
+    choose(e.target);
   });
   list.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    const row = (e.target as Element).closest<HTMLElement>("[data-vessel]");
-    if (!row?.dataset.vessel) return;
-    e.preventDefault();
-    bay?.focus(row.dataset.vessel);
+    if ((e.key === "Enter" || e.key === " ") && choose(e.target)) e.preventDefault();
   });
 
   let doc: VesselsDoc | null = null;
@@ -392,6 +400,14 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     const name = (id: string | null) => (id ? (names.get(id) ?? null) : null);
     const time = (iso: string | null) => (iso ? clockTime(Date.parse(iso), tz, deps.clock()) : null);
 
+    // The rows are rebuilt each refresh: a row that had the keyboard's focus gets it back.
+    const focused = list.contains(document.activeElement)
+      ? ((document.activeElement as HTMLElement).dataset.vessel ?? null)
+      : null;
+    queueMicrotask(() => {
+      if (focused === null) return;
+      list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+    });
     list.replaceChildren();
     if (doc?.status !== "live") {
       setText(status, ui(doc?.status === "off" ? "live.off" : "live.unavailable"));

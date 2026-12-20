@@ -547,7 +547,11 @@ private fun Root(vm: AppViewModel) {
                             val remake =
                                 Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
                                     AppLocales.chosen(context) != AppLanguage.System
-                            vm.editor.resetAll { if (remake) (context as? Activity)?.recreate() }
+                            vm.editor.resetAll {
+                                // The Live boats map opens on the whole bay again.
+                                vm.liveView.value = null
+                                if (remake) (context as? Activity)?.recreate()
+                            }
                         },
                         onDemo = vm.editor::setDemo,
                         onLocation = onLocation,
