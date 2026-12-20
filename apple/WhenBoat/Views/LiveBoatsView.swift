@@ -87,6 +87,7 @@ struct LiveBoatsView: View {
                             if own {
                                 Button("Whole bay") {
                                     own = false
+                                    picking = false
                                     savedView = ""
                                     move(.easeInOut(duration: 0.4)) { position = .region(BayMap.fit(d.terminals)) }
                                 }
@@ -124,6 +125,7 @@ struct LiveBoatsView: View {
             // The kept view was removed elsewhere (Settings, Reset): the whole bay again.
             guard view.isEmpty, own else { return }
             own = false
+            picking = false
             // With no terminals to fit now, the bay is fitted when they next arrive.
             if let d = doc, !d.terminals.isEmpty { position = .region(BayMap.fit(d.terminals)) } else { fitted = false }
         }

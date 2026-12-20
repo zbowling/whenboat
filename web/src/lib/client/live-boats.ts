@@ -311,6 +311,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       .then((b) => {
         bay = b;
         bayState = "none";
+        // The list may have changed size while the map loaded.
+        b.refit();
         if (resetAsked) b.reset();
         resetAsked = false;
         render();
