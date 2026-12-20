@@ -264,12 +264,15 @@ export function boot() {
   bootLiveBoats({
     clock,
     timeZone: tz,
+    // Demo data (a synthetic timetable) never asks for real positions.
+    demo: () => (cache.manifest?.body.schedule.synthetic ?? snapshot?.manifest.schedule.synthetic) === true,
     onTab: (tab) => {
-      // As when the page becomes visible again: a new show of the board.
-      if (tab === "next") {
-        if (look) look = { ...look, since: Date.now(), recorded: false };
-        render();
+      if (tab === "live") {
+        // The answer is off screen: its realtime poll stops (alerts keep their own timers).
+        clearTimeout(pollTimer);
+        return;
       }
+      if (document.visibilityState === "visible") showAgain();
     },
   });
   const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
@@ -655,9 +658,26 @@ export function boot() {
   }
 
   let pollTimer = 0;
+  /**
+   * The board is on screen again (the page became visible, or the rider came
+   * back from Live boats): a show is a new visit, so the clock's rules may turn
+   * the trip, and one announcement may be said again.
+   */
+  function showAgain() {
+    showSeq++;
+    announced = false;
+    if (look) look = { ...look, since: Date.now(), recorded: false };
+    here.shown(); // a show: the hold's 15-minute rule, then a fix if one is due
+    startFirstFrame();
+    render(); // also catches an alert deadline that passed while hidden
+    if (timetable.fullDue()) void sync();
+    else schedulePoll();
+  }
+
   function schedulePoll() {
     clearTimeout(pollTimer);
-    if (document.visibilityState !== "visible") return;
+    // Realtime is polled only while the answer is on screen: not hidden, not behind Live boats.
+    if (document.visibilityState !== "visible" || document.body.dataset.tab === "live") return;
     pollTimer = window.setTimeout(() => void poll(), timetable.pollDelay());
   }
 
@@ -2738,15 +2758,7 @@ export function boot() {
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
-      // A show is a new visit: the clock's rules may turn the trip, and one announcement may be said again.
-      showSeq++;
-      announced = false;
-      if (look) look = { ...look, since: Date.now(), recorded: false };
-      here.shown(); // a show: the hold's 15-minute rule, then a fix if one is due
-      startFirstFrame();
-      render(); // also catches an alert deadline that passed while hidden
-      if (timetable.fullDue()) void sync();
-      else schedulePoll();
+      showAgain();
       void syncAdvisories(); // if the last attempt was a minute or more ago
     } else {
       clearTimeout(pollTimer);

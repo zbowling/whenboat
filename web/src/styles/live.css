@@ -220,3 +220,17 @@ ul.live-boats {
 .live-note {
   margin-top: 20px;
 }
+
+/* Beside the answer the tabs sit in the header row, between the wordmark and
+   Settings (base.css .site-head: 14 px padding, 58 px tall, centred), so the
+   board keeps the window's height and the timetable column still ends on
+   screen at the top of the page (board.css .table-col). */
+@media (min-width: 45em) {
+  .tabs {
+    position: absolute;
+    top: 17px;
+    left: 50%;
+    margin: 0;
+    transform: translateX(-50%);
+  }
+}
