@@ -13,7 +13,7 @@ import { systemNow } from "./clock";
 import { REGION, terminals, timetable, UsageError, whenToLeave, type AskOptions } from "./core";
 import { handle } from "./mcp";
 import { renderLeave, renderTerminals, renderTimetable } from "./render";
-import { liveSource, snapshotSource, SourceError, withFallback, type Source } from "./source";
+import { liveSource, snapshotSource, SourceError, withFallback, type Asker, type Source } from "./source";
 import { VERSION } from "./version";
 
 const HELP = `whenboat ${VERSION}: when to leave for the ferry (San Francisco Bay)
@@ -93,24 +93,9 @@ function bundled(): Source | null {
   }
 }
 
-type Asker = <T>(ask: (s: Source) => Promise<T>) => Promise<T>;
-
-/** A Source whose every call goes through `run`, so the MCP tools fall back like the commands do. */
-function routed(run: Asker, offline: () => boolean): Source {
-  return {
-    get kind() {
-      return offline() ? "bundled" : "live";
-    },
-    terminals: () => run((s) => s.terminals()),
-    retired: () => run((s) => s.retired()),
-    board: (a, b, now) => run((s) => s.board(a, b, now)),
-    alerts: () => run((s) => s.alerts()),
-  };
-}
-
-function serveStdio(source: Source) {
+function serveStdio(ask: Asker) {
   const rl = createInterface({ input: process.stdin });
-  const ctx = { source, now: systemNow };
+  const ctx = { ask, now: systemNow };
   rl.on("line", (line) => {
     if (!line.trim()) return;
     let msg: unknown;
@@ -155,30 +140,20 @@ export async function main(
   const noBundle = () => {
     throw new SourceError("no bundled timetable in this package", true);
   };
-  let fellBack = false;
-  const fallback = () => {
-    fellBack = true;
-    return bundled();
-  };
-  const viaLive = withFallback(live, fallback);
-  const run: Asker = offline
-    ? (ask) => ask(bundled() ?? noBundle())
-    : (ask) => {
-        fellBack = false;
-        return viaLive(ask);
-      };
+  // Each ask runs whole on one source, which its result names.
+  const run: Asker = offline ? (ask) => ask(bundled() ?? noBundle()) : withFallback(live, bundled);
   const asJson = f.has("json");
   const [command = "", ...rest] = args.positional;
 
   try {
     if (command === "mcp") {
-      await serveStdio(offline ? (bundled() ?? noBundle()) : routed(run, () => fellBack));
+      await serveStdio(run);
       return 0;
     }
     if (command === "terminals") {
-      const list = await run((s) => terminals(s, rest.join(" ") || undefined));
-      out(asJson ? JSON.stringify({ terminals: list }, null, 2) : renderTerminals(list));
-      return list.length ? 0 : 1;
+      const r = await run((s) => terminals(s, rest.join(" ") || undefined));
+      out(asJson ? JSON.stringify(r, null, 2) : renderTerminals(r));
+      return r.terminals.length ? 0 : 1;
     }
     const isTimetable = command === "timetable";
     const pair = isTimetable ? rest : args.positional;

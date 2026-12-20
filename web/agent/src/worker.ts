@@ -6,7 +6,7 @@
 
 import { systemNow } from "./clock";
 import { handle, PROTOCOL_VERSIONS, type Reply } from "./mcp";
-import { liveSource } from "./source";
+import { liveSource, only } from "./source";
 import { REGION } from "./core";
 import { VERSION } from "./version";
 
@@ -24,6 +24,34 @@ const CORS = {
 };
 
 const MAX_BODY = 64 * 1024;
+
+/**
+ * The body as text, or null once it passes `max` bytes: counted as it
+ * streams in, so a body without a Content-Length is never held whole.
+ */
+export async function readCapped(req: Request, max: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
 
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
@@ -58,17 +86,17 @@ export default {
     const length = Number(req.headers.get("content-length") ?? "0");
     if (length > MAX_BODY) return rpcError(413, -32600, "Request too large");
 
+    const text = await readCapped(req, MAX_BODY);
+    if (text === null) return rpcError(413, -32600, "Request too large");
     let body: unknown;
     try {
-      const text = await req.text();
-      if (text.length > MAX_BODY) return rpcError(413, -32600, "Request too large");
       body = JSON.parse(text);
     } catch {
       return rpcError(400, -32700, "Parse error");
     }
 
     const ctx = {
-      source: liveSource({ region: REGION, apiBase: env.API_BASE, now: systemNow }),
+      ask: only(liveSource({ region: REGION, apiBase: env.API_BASE, now: systemNow })),
       now: systemNow,
     };
     if (Array.isArray(body)) {

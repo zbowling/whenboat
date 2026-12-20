@@ -2,10 +2,10 @@
 // board lays them out. The only things added are layout: line breaks, the
 // board's ` · ` join, and a marker on the answer's row.
 
-import type { LeaveResult, NoticeView, Result, RowView, TerminalView, TimetableResult } from "./core";
+import type { LeaveResult, NoticeView, Result, RowView, TerminalsResult, TimetableResult } from "./core";
 
 const row = (r: RowView) => {
-  const words = [r.status, r.arrival].filter(Boolean).join(" · ");
+  const words = [r.status, r.arrival, r.estimate].filter(Boolean).join(" · ");
   const day = r.day ? ` ${r.day}` : "";
   return `${r.isAnswer ? "▸" : " "} ${`${r.departs}${day}`.padEnd(14)} ${words}`;
 };
@@ -38,11 +38,11 @@ export function renderTimetable(r: TimetableResult): string {
   return lines.join("\n");
 }
 
-export function renderTerminals(list: TerminalView[]): string {
-  return list
-    .map((t) => {
-      const to = t.destinations.map((d) => d.id).join(", ");
-      return `${t.id.padEnd(28)} ${t.name}${to ? `\n${"".padEnd(28)} → ${to}` : ""}`;
-    })
-    .join("\n");
+export function renderTerminals(r: TerminalsResult): string {
+  const lines = r.terminals.map((t) => {
+    const to = t.destinations.map((d) => d.id).join(", ");
+    return `${t.id.padEnd(28)} ${t.name}${to ? `\n${"".padEnd(28)} → ${to}` : ""}`;
+  });
+  if (lines.length === 0) lines.push("No terminal matches.");
+  return [...lines, ...(r.source === "bundled" ? ["", BUNDLED_NOTE] : [])].join("\n");
 }

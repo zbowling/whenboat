@@ -51,8 +51,9 @@ and says so.
 
 ## Privacy
 
-The CLI asks the WhenBoat API for the two terminals you name and nothing
-else: no minutes, times, location or identifier. The MCP server keeps no
+The CLI asks the WhenBoat API for the two terminals you name and the
+timetable's start date (the day before the day asked about), and nothing
+else: no minutes, exact times, location or identifier. The MCP server keeps no
 session and stores nothing. Details:
 [docs/privacy/inventory.md](https://github.com/zbowling/whenboat/blob/main/docs/privacy/inventory.md)
 and https://whenboat.com/privacy.

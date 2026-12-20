@@ -18,13 +18,14 @@ const norm = (s: string) =>
 const ALIASES: Record<string, string> = {
   sf: "san francisco",
   ssf: "south san francisco",
-  "s f": "san francisco",
   st: "street",
   jls: "jack london",
 };
 
+// "S.F." normalizes to two letters: join them before the words are looked up.
 const expand = (s: string) =>
   norm(s)
+    .replace(/(^| )s f(?= |$)/g, "$1sf")
     .split(" ")
     .map((w) => ALIASES[w] ?? w)
     .join(" ");
