@@ -1,0 +1,300 @@
+// The Live boats tab: where the operator's boats are now, from the API's
+// `/vessels` (GTFS-realtime vehicle positions joined to the timetable). It
+// polls only while the tab is open and the page is visible, and never feeds
+// the answer, rows or reminders: positions are shown, not used.
+
+import { API_BASE, REGION } from "../config";
+import { clockTime } from "../engine/time";
+import { apiUrl, getJSON } from "./api";
+import { $, h, setText, show } from "./dom";
+import { ui } from "./i18n";
+
+export interface LiveTerminal {
+  id: string;
+  shortName: string;
+  lat: number;
+  lon: number;
+}
+
+export interface Vessel {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  bearing: number | null;
+  speedKnots: number | null;
+  state: "docked" | "underway" | "stopped";
+  at: string | null;
+  observedAt: string;
+  trip: {
+    from: string | null;
+    to: string | null;
+    scheduledDeparture: string | null;
+    nextStop: string | null;
+    nextStopScheduled: string | null;
+  } | null;
+}
+
+export interface VesselsDoc {
+  status: "live" | "unavailable" | "off";
+  observedAt: string | null;
+  attribution: string | null;
+  terminals: LiveTerminal[];
+  vessels: Vessel[];
+}
+
+const POLL_MS = 15_000;
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+export interface LiveBoatsDeps {
+  clock: () => "h12" | "h24";
+  timeZone: () => string;
+  now?: () => number;
+}
+
+/** One boat's line under its name, in the board's words. */
+export function vesselLine(
+  v: Vessel,
+  name: (id: string | null) => string | null,
+  time: (iso: string | null) => string | null,
+): string {
+  const t = v.trip;
+  const to = name(t?.to ?? null);
+  const at = name(v.at);
+  if (t && to) {
+    if (v.state === "docked" && at && at !== to) {
+      const leaves = time(t.scheduledDeparture);
+      return leaves && at === name(t.from)
+        ? ui("live.dockedLeaves", { at, to, time: leaves })
+        : ui("live.dockedTo", { at, to });
+    }
+    if (v.state === "docked" && at === to) return ui("live.arrived", { at });
+    const next = name(t.nextStop);
+    const due = time(t.nextStopScheduled);
+    if (next && next !== to && due) return ui("live.toVia", { to, next, time: due });
+    if (due) return ui("live.toDue", { to, time: due });
+    return ui("live.to", { to });
+  }
+  if (at) return ui("live.idleAt", { at });
+  return ui("live.idle");
+}
+
+export function bootLiveBoats(deps: LiveBoatsDeps): void {
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-tab]")];
+  if (tabs.length === 0) return;
+  const panel = $("live-boats");
+  const board = $("board");
+  const status = $("live-status");
+  const list = $("live-list");
+  const map = $("live-map");
+  const credit = $("live-credit");
+  const now = deps.now ?? Date.now;
+
+  let doc: VesselsDoc | null = null;
+  let fetchedAt = 0;
+  let timer: number | undefined;
+  let open = false;
+
+  const select = (tab: string, focus = false) => {
+    open = tab === "live";
+    for (const t of tabs) {
+      const on = t.dataset.tab === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      if (on && focus) t.focus();
+    }
+    show(board, !open);
+    show(panel, open);
+    document.body.dataset.tab = tab;
+    if (open) void refresh();
+    schedule();
+  };
+
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => {
+      select(t.dataset.tab ?? "next");
+    });
+    t.addEventListener("keydown", (e) => {
+      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      if (next) select(next.dataset.tab ?? "next", true);
+    });
+  });
+
+  function schedule() {
+    window.clearTimeout(timer);
+    if (!open || document.hidden) return;
+    timer = window.setTimeout(() => void refresh(), POLL_MS);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (open && !document.hidden && now() - fetchedAt > POLL_MS) void refresh();
+    else schedule();
+  });
+
+  async function refresh() {
+    try {
+      const r = await getJSON<VesselsDoc>(apiUrl(API_BASE, `/v1/regions/${REGION}/vessels`));
+      if (r.kind === "ok") {
+        doc = r.body;
+        fetchedAt = now();
+      } else if (r.kind !== "notModified") doc = doc && now() - fetchedAt < 120_000 ? doc : null;
+    } catch {
+      if (now() - fetchedAt > 120_000) doc = null;
+    }
+    render();
+    schedule();
+  }
+
+  function render() {
+    const tz = deps.timeZone();
+    const names = new Map((doc?.terminals ?? []).map((t) => [t.id, t.shortName]));
+    const name = (id: string | null) => (id ? (names.get(id) ?? null) : null);
+    const time = (iso: string | null) => (iso ? clockTime(Date.parse(iso), tz, deps.clock()) : null);
+
+    list.replaceChildren();
+    if (doc?.status !== "live") {
+      setText(status, ui(doc?.status === "off" ? "live.off" : "live.unavailable"));
+      status.dataset.state = "down";
+      drawMap(map, doc?.terminals ?? [], []);
+      show(credit, false);
+      return;
+    }
+    const ago = doc.observedAt ? Math.max(0, Math.round((now() - Date.parse(doc.observedAt)) / 1000)) : null;
+    setText(
+      status,
+      ago === null
+        ? ui("live.updated")
+        : ago < 60
+          ? ui("live.updatedSeconds", { n: ago })
+          : ui("live.updatedAt", { time: time(doc.observedAt) ?? "" }),
+    );
+    status.dataset.state = "live";
+    const active = doc.vessels.filter((v) => v.trip);
+    const idle = doc.vessels.filter((v) => !v.trip);
+    const section = (title: string, vs: Vessel[]) => {
+      if (vs.length === 0) return;
+      list.append(h("h3", { class: "live-group" }, title));
+      const ul = h("ul", { class: "live-boats" });
+      for (const v of vs) {
+        const speed =
+          v.state === "underway" && v.speedKnots !== null ? ui("live.knots", { n: Math.round(v.speedKnots) }) : "";
+        ul.append(
+          h(
+            "li",
+            { class: `live-boat ${v.trip ? "on-trip" : "idle"}`, "data-vessel": v.id },
+            h("span", { class: "live-dot", "aria-hidden": "true" }),
+            h(
+              "span",
+              { class: "live-text" },
+              h("span", { class: "live-name" }, v.name),
+              h("span", { class: "live-line" }, vesselLine(v, name, time)),
+            ),
+            h("span", { class: "live-speed" }, speed),
+          ),
+        );
+      }
+      list.append(ul);
+    };
+    section(ui("live.onTrips", { n: active.length }), active);
+    section(ui("live.notInService", { n: idle.length }), idle);
+    if (doc.vessels.length === 0) list.append(h("p", { class: "live-empty" }, ui("live.none")));
+    drawMap(map, doc.terminals, doc.vessels);
+    setText(credit, doc.attribution ?? "");
+    show(credit, Boolean(doc.attribution));
+  }
+
+  if (location.hash === "#live-boats") select("live");
+}
+
+/** A plain chart of the bay: terminals as dots, boats as arrows along their bearing. No basemap. */
+function drawMap(host: HTMLElement, terminals: readonly LiveTerminal[], vessels: readonly Vessel[]) {
+  host.replaceChildren();
+  const pts = [...terminals, ...vessels];
+  if (pts.length === 0) return;
+  const W = 640;
+  const H = 520;
+  const pad = 36;
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+  for (const p of pts) {
+    minLat = Math.min(minLat, p.lat);
+    maxLat = Math.max(maxLat, p.lat);
+    minLon = Math.min(minLon, p.lon);
+    maxLon = Math.max(maxLon, p.lon);
+  }
+  const kx = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
+  const spanX = Math.max((maxLon - minLon) * kx, 0.01);
+  const spanY = Math.max(maxLat - minLat, 0.01);
+  const s = Math.min((W - 2 * pad) / spanX, (H - 2 * pad) / spanY);
+  const ox = (W - spanX * s) / 2;
+  const oy = (H - spanY * s) / 2;
+  const x = (lon: number) => ox + (lon - minLon) * kx * s;
+  const y = (lat: number) => H - oy - (lat - minLat) * s;
+
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", ui("live.mapLabel"));
+  const el = (tag: string, attrs: Record<string, string | number>, text?: string) => {
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    if (text !== undefined) e.textContent = text;
+    svg.append(e);
+    return e;
+  };
+  // Labels never overlap: terminals a boat is at or bound for are placed first, then the rest where they fit.
+  const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
+  const fits = (b: { x0: number; y0: number; x1: number; y1: number }) =>
+    b.x0 >= 0 && b.x1 <= W && placed.every((p) => b.x1 < p.x0 || b.x0 > p.x1 || b.y1 < p.y0 || b.y0 > p.y1);
+  const busy = new Set(vessels.flatMap((v) => [v.at, v.trip?.to, v.trip?.nextStop].filter(Boolean) as string[]));
+  const order = [...terminals].sort((a, b) => Number(busy.has(b.id)) - Number(busy.has(a.id)));
+  for (const t of terminals) el("circle", { cx: x(t.lon), cy: y(t.lat), r: 4, class: "map-terminal" });
+  // Every dot is an obstacle: a label never covers a terminal or a boat.
+  for (const p of [...terminals, ...vessels])
+    placed.push({ x0: x(p.lon) - 6, y0: y(p.lat) - 6, x1: x(p.lon) + 6, y1: y(p.lat) + 6 });
+  for (const v of vessels) {
+    const cx = x(v.lon);
+    const cy = y(v.lat);
+    const cls = `map-boat ${v.trip ? "on-trip" : "idle"}`;
+    if (v.bearing !== null && v.state === "underway") {
+      const g = el("path", {
+        d: "M0,-11 L7,8 L0,4 L-7,8 Z",
+        class: cls,
+        transform: `translate(${cx},${cy}) rotate(${v.bearing})`,
+      });
+      g.append(Object.assign(document.createElementNS(SVG_NS, "title"), { textContent: v.name }));
+    } else {
+      const g = el("circle", { cx, cy, r: 6, class: cls });
+      g.append(Object.assign(document.createElementNS(SVG_NS, "title"), { textContent: v.name }));
+    }
+    if (v.trip && v.state === "underway") {
+      const box = { x0: cx + 10, y0: cy - 22, x1: cx + 14 + v.name.length * 9.4, y1: cy - 4 };
+      if (fits(box)) {
+        placed.push(box);
+        el("text", { x: cx + 10, y: cy - 8, class: "map-boat-label" }, v.name);
+      }
+    }
+  }
+  for (const t of order) {
+    const w = t.shortName.length * 8.6 + 4;
+    const cx = x(t.lon);
+    const cy = y(t.lat);
+    const spots = [
+      { x0: cx + 8, x1: cx + 8 + w, anchor: "start", tx: cx + 8 },
+      { x0: cx - 8 - w, x1: cx - 8, anchor: "end", tx: cx - 8 },
+    ];
+    for (const sp of spots) {
+      const box = { x0: sp.x0, y0: cy - 9, x1: sp.x1, y1: cy + 9 };
+      if (!fits(box)) continue;
+      placed.push(box);
+      el("text", { x: sp.tx, y: cy + 5, class: "map-label", "text-anchor": sp.anchor }, t.shortName);
+      break;
+    }
+  }
+  host.append(svg);
+}

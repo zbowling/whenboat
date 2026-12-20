@@ -64,6 +64,7 @@ import { fullTime, localDate, parseInstant } from "../engine/time";
 import { tr, vehicle } from "../engine/i18n";
 import type { Here, TravelTable } from "../engine/travel";
 import type { Answer, DepartureBoard, Plan, TerminalRef } from "../engine/types";
+import { bootLiveBoats } from "./live-boats";
 import { API_BASE, APP_VERSION, CONNECTION_RULES, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
 import {
   alertFromPlan,
@@ -257,6 +258,8 @@ export function boot() {
   let snapshot: Snapshot | null = null;
   let snapshotTried: Promise<void> | null = null;
   const tz = () => cache.manifest?.body.timeZone ?? snapshot?.manifest.timeZone ?? DEFAULT_TIME_ZONE;
+  // The Live boats tab: positions only, never an input to the answer.
+  bootLiveBoats({ clock, timeZone: tz });
   const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
 
   const boardEl = $("board");
