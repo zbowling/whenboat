@@ -338,6 +338,7 @@
     <string name="tab_live">Live na bangka</string>
     <string name="live_title">Live na bangka</string>
     <string name="live_list">Mga bangka</string>
+    <string name="live_reset">Buong bay</string>
     <string name="live_updated">Live</string>
     <string name="live_updated_seconds">Live · na-update %1$d s ang nakaraan</string>
     <string name="live_updated_at">Live · na-update %1$s</string>

@@ -41,7 +41,8 @@ struct MarkOutline: Shape {
 
 /// One part of the mark, mapped from the 100-unit grid (cropped to y 30…80).
 public struct MarkShape: Shape {
-    public enum Part: Sendable { case boat, funnel, dash, all }
+    /// `hull` is the boat's outer contour alone and `windows` its cut-outs, for drawing the boat solid.
+    public enum Part: Sendable { case boat, funnel, dash, all, hull, windows }
     var part: Part
 
     public init(part: Part = .all) { self.part = part }
@@ -53,8 +54,15 @@ public struct MarkShape: Shape {
         case .funnel: source = [MarkPaths.funnel]
         case .dash: source = [MarkPaths.dash]
         case .all: source = [MarkPaths.boat, MarkPaths.funnel, MarkPaths.dash]
+        case .hull: source = [Self.subpaths.first ?? MarkPaths.boat]
+        case .windows: source = Array(Self.subpaths.dropFirst())
         }
         return Self.path(of: source, in: rect)
+    }
+
+    /// The boat's subpaths: its outer contour, then each window.
+    private static let subpaths: [String] = MarkPaths.boat.components(separatedBy: " M").enumerated().map { i, s in
+        i == 0 ? s : "M" + s
     }
 
     /// SVG path data in the mark's 100-unit grid, mapped into `rect`.

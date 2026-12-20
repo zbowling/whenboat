@@ -31,6 +31,10 @@ struct LiveBoatsView: View {
     /// The camera's height now, and when the whole bay was first fitted (the default view).
     @State private var cameraDistance: Double = 120_000
     @State private var bayDistance: Double?
+    /// The rider has their own view of the map (they moved it, or picked a boat); kept for the next visit.
+    @State private var own = false
+    @State private var picking = false
+    @AppStorage("WBLiveBoatsView") private var savedView = ""
     /// The phone's sheet: part open over the map, or most of the way up.
     @State private var expanded = false
     /// The boat whose entry is marked: picked on the map or in the list.
@@ -60,7 +64,32 @@ struct LiveBoatsView: View {
                         }
                         .onMapCameraChange(frequency: .onEnd) { context in
                             cameraDistance = context.camera.distance
-                            if fitted, bayDistance == nil { bayDistance = context.camera.distance }
+                            if fitted, !own, bayDistance == nil { bayDistance = context.camera.distance }
+                            // The rider's own moves (a gesture, or a boat they picked) are their view, kept for next time.
+                            if position.positionedByUser || picking {
+                                picking = false
+                                own = true
+                                let c = context.camera.centerCoordinate
+                                savedView = "\(c.latitude),\(c.longitude),\(context.camera.distance)"
+                            }
+                        }
+                        .overlay(alignment: .topTrailing) {
+                            // Back to the whole bay, once the rider has their own view.
+                            if own {
+                                Button("Whole bay") {
+                                    own = false
+                                    savedView = ""
+                                    withAnimation(.easeInOut(duration: 0.4)) { position = .region(BayMap.fit(d.terminals)) }
+                                }
+                                .font(.wbAction)
+                                .foregroundStyle(WB.blue)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                                .background(WB.bg, in: Capsule())
+                                .shadow(color: .black.opacity(0.2), radius: 6, y: 1)
+                                .buttonStyle(.plain)
+                                .padding(16)
+                            }
                         }
                     } else {
                         WB.panel
@@ -85,7 +114,16 @@ struct LiveBoatsView: View {
         .onChange(of: doc?.terminals.count ?? 0) { _, n in
             // The bay is fitted once, when the terminals first arrive; the rider pans and zooms from there.
             guard n > 0, !fitted, let d = doc else { return }
-            position = .region(BayMap.fit(d.terminals))
+            // The rider's last view if they had one, else the whole bay.
+            let parts = savedView.split(separator: ",").compactMap { Double($0) }
+            if parts.count == 3 {
+                own = true
+                cameraDistance = parts[2]
+                position = .camera(
+                    MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: parts[0], longitude: parts[1]), distance: parts[2]))
+            } else {
+                position = .region(BayMap.fit(d.terminals))
+            }
             fitted = true
         }
         .task(id: phase == .active) {
@@ -139,7 +177,8 @@ struct LiveBoatsView: View {
     private func focus(_ v: Vessel) {
         // From the whole bay (or near it) a pick zooms in a bit; a rider already zoomed in keeps
         // their zoom and the boat is only centred.
-        let zoomedIn = bayDistance.map { cameraDistance < $0 * 0.7 } ?? false
+        let zoomedIn = bayDistance.map { cameraDistance < $0 * 0.7 } ?? own
+        picking = true
         let distance = zoomedIn ? cameraDistance : (bayDistance ?? 120_000) * 0.18
         withAnimation(.easeInOut(duration: 0.6)) {
             position = .camera(
@@ -319,9 +358,21 @@ private struct BayMap: View {
     var body: some View {
         Map(position: $position) {
             ForEach(terminals, id: \.id) { t in
-                Annotation(t.shortName, coordinate: CLLocationCoordinate2D(latitude: t.lat, longitude: t.lon), anchor: .center) {
-                    Circle().fill(WB.ink2).frame(width: 7, height: 7)
-                        .overlay(Circle().stroke(WB.bg, lineWidth: 1.5))
+                // A yard's boats crowd it, and the map hides a crowded annotation's title: its name is drawn with its dot.
+                let yard = t.kind == "yard"
+                Annotation(yard ? "" : t.shortName, coordinate: CLLocationCoordinate2D(latitude: t.lat, longitude: t.lon), anchor: .top) {
+                    VStack(spacing: 2) {
+                        Circle().fill(WB.ink2).frame(width: 7, height: 7)
+                            .overlay(Circle().stroke(WB.bg, lineWidth: 1.5))
+                        if yard {
+                            Text(verbatim: t.shortName)
+                                .font(.helvetica(fixed: 11, .medium)).foregroundStyle(WB.ink)
+                                .padding(.horizontal, 5).padding(.vertical, 2)
+                                .background(WB.bg.opacity(0.85), in: Capsule())
+                                .offset(y: 12)
+                        }
+                    }
+                    .offset(y: -3.5)
                 }
             }
             ForEach(vessels) { v in
@@ -358,6 +409,7 @@ private struct BayMap: View {
 /// A boat: an arrow along its bearing while underway, else a dot. Blue on a sailing, grey otherwise.
 private struct BoatMark: View {
     let vessel: Vessel
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let moving = vessel.state == "underway"
@@ -368,7 +420,9 @@ private struct BoatMark: View {
         // A light route color (the water shuttle's yellow) gets a dark edge instead of a pale halo.
         let light = vessel.routeRGB.map(isLight) ?? false
         let fill: Color = vessel.trip != nil ? route : waiting ? WB.bg : WB.ink2.opacity(0.75)
-        let tint: Color = waiting ? route : vessel.trip != nil && light ? WB.ink : fill
+        // The dark edge is for a light map only; on a dark one the color already stands out.
+        let edge: Color = light && scheme == .light ? WB.ink : WB.bg
+        let tint: Color = waiting ? route : vessel.trip != nil && light && scheme == .light ? WB.ink : fill
         HStack(spacing: 1) {
             // Wake tails behind the stern while it moves.
             VStack(alignment: .trailing, spacing: 2.5) {
@@ -380,9 +434,11 @@ private struct BoatMark: View {
             .opacity(moving ? 1 : 0)
             ZStack {
                 // A halo so the boat reads on any part of the map; a waiting boat is outlined in blue.
-                MarkOutline(width: 6).fill(waiting ? route : light && vessel.trip != nil ? WB.ink : WB.bg)
-                MarkShape(part: .boat).fill(fill, style: FillStyle(eoFill: true))
+                // The halo traces the boat's outline only, and the windows are filled, so nothing shows through.
+                MarkOutline(width: 6).fill(waiting ? route : vessel.trip != nil ? edge : WB.bg)
+                MarkShape(part: .hull).fill(fill)
                 MarkShape(part: .funnel).fill(fill)
+                MarkShape(part: .windows).fill(waiting ? route : Color.black.opacity(0.45))
             }
             .frame(width: 32, height: 16)
         }
@@ -411,7 +467,7 @@ private struct MarkOutline: Shape {
     var width: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        var hull = MarkShape(part: .boat).path(in: rect)
+        var hull = MarkShape(part: .hull).path(in: rect)
         hull.addPath(MarkShape(part: .funnel).path(in: rect))
         let scale = min(rect.width / 100, rect.height / 50)
         return hull.strokedPath(StrokeStyle(lineWidth: width * scale, lineJoin: .round))
