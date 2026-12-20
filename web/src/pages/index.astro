@@ -525,15 +525,27 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
     <h2 class="vh" data-i18n="live.title">
       {enText("live.title")}
     </h2>
-    <p class="live-status" id="live-status" role="status"></p>
-    <div class="live-layout">
-      <div class="live-map" id="live-map"></div>
+    <!-- The map fills the window below the header; the list floats over it (a sidebar, or a sheet on a phone). -->
+    <div class="live-map" id="live-map"></div>
+    <div class="live-panel" id="live-panel" data-open="false">
+      <button
+        type="button"
+        class="live-handle"
+        id="live-handle"
+        aria-controls="live-panel"
+        aria-expanded="false"
+        data-i18n-aria-label="live.list"
+        aria-label={enText("live.list")}
+      >
+        <span aria-hidden="true"></span>
+      </button>
+      <p class="live-status" id="live-status" role="status"></p>
       <div class="live-list" id="live-list"></div>
+      <p class="live-note" data-i18n="live.note">
+        {enText("live.note")}
+      </p>
+      <p class="live-credit" id="live-credit" hidden></p>
     </div>
-    <p class="live-note" data-i18n="live.note">
-      {enText("live.note")}
-    </p>
-    <p class="live-credit" id="live-credit" hidden></p>
   </section>
 
   <p class="vh" id="live" aria-live="polite"></p>

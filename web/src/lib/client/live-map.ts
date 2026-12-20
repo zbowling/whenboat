@@ -26,7 +26,19 @@ interface TerminalFeatures {
 
 export interface BayMap {
   update(terminals: readonly LiveTerminal[], vessels: readonly Vessel[]): void;
+  /** Centres a boat, as when the rider picks it in the list. */
+  focus(id: string): void;
+  /** After the area changed size or the list moved: fits the bay in what the list leaves visible. */
+  refit(): void;
 }
+
+/** Room the list takes over the map, per edge, in pixels. */
+export type Insets = () => { top: number; right: number; bottom: number; left: number };
+
+const pad = (insets: Insets) => {
+  const i = insets();
+  return { top: i.top + 24, right: i.right + 24, bottom: i.bottom + 24, left: i.left + 24 };
+};
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -56,6 +68,7 @@ export async function createBayMap(
   apiBase: string,
   terminals: readonly LiveTerminal[],
   label: string,
+  insets: Insets,
 ): Promise<BayMap> {
   if (!protocolAdded) {
     maplibregl.setWorkerUrl(workerUrl);
@@ -79,7 +92,7 @@ export async function createBayMap(
     container: el,
     style,
     bounds: bounds(terminals),
-    fitBoundsOptions: { padding: 32 },
+    fitBoundsOptions: { padding: pad(insets) },
     attributionControl: { compact: true },
     dragRotate: false,
     pitchWithRotate: false,
@@ -154,8 +167,21 @@ export async function createBayMap(
   });
 
   const markers = new Map<string, { marker: maplibregl.Marker; key: string }>();
+  let lastVessels: readonly Vessel[] = [];
+  let allTerminals = terminals;
   return {
+    focus(id) {
+      const v = lastVessels.find((x) => x.id === id);
+      if (!v) return;
+      map.easeTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 12), padding: pad(insets), duration: 600 });
+    },
+    refit() {
+      map.resize();
+      map.fitBounds(bounds(allTerminals), { padding: pad(insets), duration: 0 });
+    },
     update(ts, vessels) {
+      lastVessels = vessels;
+      if (ts.length) allTerminals = ts;
       terminalData = {
         type: "FeatureCollection",
         features: ts.map((t) => ({
