@@ -396,7 +396,10 @@ async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
   const cfg = r.vessels;
   const p = await d.requirePointer(r.id);
   const catalog = await d.json<TerminalCatalog>(keys.terminals(r.id, p.current.version));
-  const terminals = liveTerminals(r, catalog);
+  const terminals = [
+    ...liveTerminals(r, catalog),
+    ...(cfg?.yards ?? []).map((y): LiveTerminal => ({ ...y, kind: "yard" })),
+  ];
   const empty: VesselsDoc = {
     apiVersion: 1,
     region: r.id,

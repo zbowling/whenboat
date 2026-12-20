@@ -815,6 +815,7 @@ components:
               shortName: { type: string }
               lat: { type: number }
               lon: { type: number }
+              kind: { const: yard, description: "Present for a place boats tie up out of service (a maintenance yard), not a terminal." }
         vessels:
           type: array
           items:

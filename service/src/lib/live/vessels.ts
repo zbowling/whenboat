@@ -36,6 +36,8 @@ export interface LiveTerminal {
   shortName: string;
   lat: number;
   lon: number;
+  /** `yard`: where boats tie up out of service (a maintenance facility), not a terminal riders use. */
+  kind?: "yard";
 }
 
 export interface VesselTrip {

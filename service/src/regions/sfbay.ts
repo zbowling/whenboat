@@ -29,6 +29,10 @@ export const sfbay: RegionConfig = {
       palette: ["#1565C0", "#64B5F6", "#0B3D91", "#42A5F5", "#3949AB", "#90CAF9"],
       terminals: { "jack-london-water-shuttle": "#FFC93C" },
     },
+    // WETA's Central Bay Operations and Maintenance Facility at Alameda Point, where
+    // San Francisco Bay Ferry's boats tie up out of service: the middle of where the
+    // feed reports them there (2026-12-20). OpenStreetMap doesn't draw it.
+    yards: [{ id: "weta-alameda", shortName: "WETA maintenance", lat: 37.7712, lon: -122.2998 }],
   },
   sources: [
     {

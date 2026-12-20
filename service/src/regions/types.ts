@@ -195,6 +195,12 @@ export interface RegionConfig {
     idleSeconds: number;
     /** Route colors: a route serving one of `terminals` takes its color; the operator's other routes share `palette`. */
     colors: { palette: string[]; terminals: Record<string, string> };
+    /**
+     * Places boats tie up out of service that aren't terminals (a maintenance
+     * yard): shown with the terminals on the Live boats map, and a boat there
+     * is docked at it.
+     */
+    yards: { id: string; shortName: string; lat: number; lon: number }[];
   };
   /** Retired terminal slug → slug that replaces it (surfaced as `retired[].replacedBy`). */
   replacements: Record<string, string>;
