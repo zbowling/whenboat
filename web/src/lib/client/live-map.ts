@@ -234,7 +234,13 @@ export async function createBayMap(
   // Where a picked boat's move is heading, while it is under way.
   let goal: { center: [number, number]; zoom: number } | null = null;
   map.on("moveend", (e) => {
-    goal = null;
+    // The pick is over once the map is at the boat or the rider moves it; a move stopped to
+    // start its continuation (refit) is neither.
+    if (goal) {
+      const c = map.getCenter();
+      const there = Math.abs(c.lng - goal.center[0]) < 1e-5 && Math.abs(c.lat - goal.center[1]) < 1e-5;
+      if (there || "originalEvent" in e) goal = null;
+    }
     if (!("originalEvent" in e) && !("byRider" in e)) return;
     own = true;
     const c = map.getCenter();

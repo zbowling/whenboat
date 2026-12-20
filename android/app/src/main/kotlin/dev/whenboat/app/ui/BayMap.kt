@@ -182,6 +182,7 @@ private fun MapContent(
     val picking = remember { mutableStateOf(false) }
     // Where that move is heading, so a change in the list's size can send it on to the same boat.
     val goal = remember { mutableStateOf<Pair<LatLng, Double>?>(null) }
+    val hadView = remember { mutableStateOf(saved != null) }
     val view = remember(json) { mapView(context) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(view, lifecycle) {
@@ -258,6 +259,12 @@ private fun MapContent(
     // keeps its centre and zoom in the new visible part.
     LaunchedEffect(saved == null, map, pad.contentHashCode()) {
         val m = map ?: return@LaunchedEffect
+        // Whole bay ends a pick that is still moving.
+        if (saved == null && hadView.value) {
+            picking.value = false
+            goal.value = null
+        }
+        hadView.value = saved != null
         val to = goal.value
         if (picking.value && to != null) {
             m.setPadding(pad[0], pad[1], pad[2], pad[3])
