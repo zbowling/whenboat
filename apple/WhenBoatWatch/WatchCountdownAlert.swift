@@ -39,23 +39,25 @@ enum WatchCountdownAlert {
     /// Replaces the pending alert with `countdown`'s (none for nil), after
     /// every earlier call has finished. A leave-by that has passed places
     /// nothing (its alert has sounded), unless `due`: a fresh estimate just
-    /// moved it to now, so it alerts now, once.
-    static func schedule(_ countdown: WatchCountdown?, now: Date, due: Bool = false) async {
+    /// moved it to now, so it alerts now, once. False when the OS refused
+    /// the request.
+    @discardableResult
+    static func schedule(_ countdown: WatchCountdown?, now: Date, due: Bool = false) async -> Bool {
         let previous = pending
         let task = Task {
             await previous?.value
-            await place(countdown, now: now, due: due)
+            return await place(countdown, now: now, due: due)
         }
-        pending = task
-        await task.value
+        pending = Task { _ = await task.value }
+        return await task.value
     }
 
-    private static func place(_ countdown: WatchCountdown?, now: Date, due: Bool) async {
+    private static func place(_ countdown: WatchCountdown?, now: Date, due: Bool) async -> Bool {
         let center = UNUserNotificationCenter.current()
         // Withdrawn only when nothing replaces it: a new request under the same id replaces it once the OS accepts it.
         guard let c = countdown, now < c.departure, due || c.reminder.fireAt > now else {
             center.removePendingNotificationRequests(withIdentifiers: [requestId])
-            return
+            return true
         }
         let content = UNMutableNotificationContent()
         content.title = c.reminder.title ?? ""
@@ -63,9 +65,25 @@ enum WatchCountdownAlert {
         content.sound = .default
         content.interruptionLevel = .timeSensitive
         content.threadIdentifier = "leave-alerts"
-        let delay = max(1, c.reminder.fireAt.timeIntervalSince(now))
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
-        try? await center.add(UNNotificationRequest(identifier: requestId, content: content, trigger: trigger))
+        // At leave-by itself (an absolute instant, however long the request waited to be placed); a due alert in a second.
+        let trigger: UNNotificationTrigger
+        if c.reminder.fireAt > now {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: c.reminder.timeZone) ?? .current
+            let when = calendar.dateComponents(in: calendar.timeZone, from: c.reminder.fireAt)
+            let parts = DateComponents(
+                calendar: calendar, timeZone: calendar.timeZone, year: when.year, month: when.month, day: when.day, hour: when.hour,
+                minute: when.minute, second: when.second)
+            trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+        } else {
+            trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+        }
+        do {
+            try await center.add(UNNotificationRequest(identifier: requestId, content: content, trigger: trigger))
+            return true
+        } catch {
+            return false
+        }
     }
 
     /// The app is on screen at leave-by: the haptic, and the horn unless

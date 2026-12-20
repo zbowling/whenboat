@@ -158,8 +158,10 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         setCountdown(c, now: now)
         guard !demo else { return }
         Task {
-            alertsOff = !(await WatchCountdownAlert.allowed())
-            if !alertsOff { await WatchCountdownAlert.schedule(countdown, now: clock.now()) }
+            // The warning shows when notifications are off or the OS refused the request.
+            let allowed = await WatchCountdownAlert.allowed()
+            alertsOff = !allowed
+            if allowed { alertsOff = !(await WatchCountdownAlert.schedule(countdown, now: clock.now())) }
         }
     }
 
@@ -274,9 +276,13 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
     private func activate() async {
         recompute()
         // Notifications turned off, or back on, while the countdown ran: say so, or place its alert again.
-        if countdown != nil, !demo {
-            alertsOff = !(await WatchCountdownAlert.authorized())
-            if !alertsOff { await WatchCountdownAlert.schedule(countdown, now: clock.now()) }
+        if let c = countdown, !demo {
+            let allowed = await WatchCountdownAlert.authorized()
+            alertsOff = !allowed
+            // Only a leave-by still ahead: past it, the alert has sounded (or a due one is pending and must stay).
+            if allowed, c.reminder.fireAt > clock.now() {
+                alertsOff = !(await WatchCountdownAlert.schedule(c, now: clock.now()))
+            }
         }
         let stale = store.state.lastSync.map { clock.now().timeIntervalSince($0) > 3 * 3600 } ?? true
         if stale || store.isEmpty { await refresh() }
