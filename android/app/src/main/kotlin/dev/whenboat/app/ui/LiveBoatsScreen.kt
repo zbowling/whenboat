@@ -79,16 +79,16 @@ private const val POLL_MS = 15_000L
 private const val KEEP_MS = 120_000L
 private const val SECONDS_PER_MINUTE = 60
 
-/** The words a boat's line is built from, so the line is testable without resources. */
+/** The words a boat's line is built from (string resources), so the line is testable without them. */
 data class LiveWords(
-    val dockedLeaves: String = "At %1\$s · leaves %2\$s for %3\$s",
-    val dockedTo: String = "At %1\$s · going to %2\$s",
-    val arrived: String = "Arrived at %1\$s",
-    val toVia: String = "To %1\$s · next %2\$s, due %3\$s",
-    val toDue: String = "To %1\$s · due %2\$s",
-    val to: String = "To %1\$s",
-    val idleAt: String = "Docked at %1\$s",
-    val idle: String = "Not on a sailing",
+    val dockedLeaves: String,
+    val dockedTo: String,
+    val arrived: String,
+    val toVia: String,
+    val toDue: String,
+    val to: String,
+    val idleAt: String,
+    val idle: String,
 )
 
 /** One boat's line under its name. */
@@ -138,6 +138,8 @@ fun LiveBoatsScreen(
     var doc by remember { mutableStateOf<VesselsDoc?>(null) }
     var fetchedAt by remember { mutableLongStateOf(0L) }
     var loaded by remember { mutableStateOf(false) }
+    // When the last poll finished, success or not: the status's age is read against it, so it moves on every poll.
+    var polledAt by remember { mutableLongStateOf(0L) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -150,6 +152,7 @@ fun LiveBoatsScreen(
                     doc = null
                 }
                 loaded = true
+                polledAt = now()
                 delay(POLL_MS)
             }
         }
@@ -196,7 +199,7 @@ fun LiveBoatsScreen(
                     }
 
                     else -> {
-                        val ago = d.observedAt?.let { ((now() - parseInstant(it).toEpochMilli()) / 1000).coerceAtLeast(0) }
+                        val ago = d.observedAt?.let { ((polledAt - parseInstant(it).toEpochMilli()) / 1000).coerceAtLeast(0) }
                         when {
                             ago == null -> stringResource(R.string.live_updated)
                             ago < SECONDS_PER_MINUTE -> stringResource(R.string.live_updated_seconds, ago.toInt())

@@ -59,6 +59,10 @@ private const val SAVED_UI = "ui"
 /** How long a shortcut or the tile waits for the bundled timetable on a cold start. */
 private const val PREPARE_TIMEOUT_MS = 3_000L
 
+/** The main screen's tabs ([AppViewModel.mainTab]). */
+const val TAB_NEXT = 0
+const val TAB_LIVE = 1
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("TooManyFunctions") // One entry point per screen action, as the screens call them.
 class AppViewModel(
@@ -112,6 +116,24 @@ class AppViewModel(
     val syncing: StateFlow<Boolean> =
         combine(syncState, g.preparing) { s, p -> s || p }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val editing = MutableStateFlow<CommuteSettings?>(null)
+
+    /** The main screen's tab: [TAB_NEXT] (the answer) or [TAB_LIVE] (Live boats). */
+    val mainTab = MutableStateFlow(TAB_NEXT)
+
+    /** Live boats hides the answer, so the trip isn't on screen there (no look is recorded); back on Next boat it is shown again. */
+    fun selectTab(tab: Int) {
+        if (mainTab.value == tab) return
+        mainTab.value = tab
+        if (tab == TAB_LIVE) {
+            trips.onHide()
+        } else {
+            scope.launch {
+                val p = profile.value
+                if (p.settingsNow().tripModel) trips.onShow(p)
+            }
+        }
+    }
+
     val editor = SettingsEditor(g, profile, scope) { browse.value = null }
     val sheets =
         ReminderSheetController(
@@ -247,7 +269,7 @@ class AppViewModel(
         // The widget's text sizes follow the system font size when it is drawn: coming back
         // from Settings → Font size, redraw it now rather than at its next change.
         WidgetUpdater.updateAll(getApplication())
-        if (p.settingsNow().tripModel) trips.onShow(p)
+        if (p.settingsNow().tripModel && mainTab.value == TAB_NEXT) trips.onShow(p)
         coroutineScope {
             // Location: a fix on show when there's no usable band, then one before each band expires.
             launch { here.whileVisible(p) }
@@ -419,6 +441,7 @@ class AppViewModel(
         val route = BrowseRoute(link.from, link.to)
         if (!shows(route)) return
         nav.reset()
+        selectTab(TAB_NEXT)
         // A widget's own link shows the trip the app chooses (location included): tapping a widget is never a pick.
         val automatic = if (s.tripModel) link.auto else isAutomaticCommuteRoute(link, s)
         setBrowse(route.takeUnless { automatic }, s)
@@ -435,6 +458,7 @@ class AppViewModel(
     @Suppress("ReturnCount") // The commute model's pick, a commute model with no seed, then no commute yet.
     private suspend fun showCommute(direction: Direction) {
         nav.reset()
+        selectTab(TAB_NEXT)
         browse.value = null
         sheets.close()
         val p = profile.value
