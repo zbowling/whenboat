@@ -65,8 +65,13 @@
   secret. Needs the
   `SWIFTLY_API_KEY` secret on the ingest Worker; without it the tab says
   positions aren't available.
-  Apple draws them on Apple Maps (MapKit, muted, no points of interest);
-  the web board and Android on a plain chart with no basemap.
+  Apple draws them on Apple Maps (MapKit, muted, no points of interest).
+  The web board and Android draw them with MapLibre on WhenBoat's own
+  basemap (`/v1/basemap/`: a Protomaps OpenStreetMap extract of the Bay,
+  z0–13, 15 MB, with light and dark styles), no map provider or key and no
+  Google Play services; the plain chart stands in until it loads. Only
+  staging's bucket has the basemap (`npm run basemap -- build`, then
+  `upload --env <env>`).
 - **Bundled timetable** (every app and the web board): build 4 bundles
   `sfbay-0e64bb2d`, 2026-12-06 to 2027-03-01, both operators. `main`
   bundles `sfbay-f9eabf07`, 2026-12-07 to 2027-03-01, all four operators.
