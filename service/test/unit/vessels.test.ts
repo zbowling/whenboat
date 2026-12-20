@@ -278,3 +278,37 @@ describe("routeInfo: route colors", () => {
     expect(routeInfo([routes], terminals).get("r1")?.color).toBeNull();
   });
 });
+
+describe("buildVessels: a yard", () => {
+  it("is where a boat tied up out of service is docked", () => {
+    const yard: LiveTerminal = {
+      id: "weta-alameda",
+      shortName: "WETA maintenance",
+      lat: 37.7712,
+      lon: -122.2998,
+      kind: "yard",
+    };
+    const doc = buildVessels({
+      region: "sfbay",
+      operator: "sfbayferry",
+      attribution: "",
+      feed: {
+        entity: [
+          {
+            vehicle: {
+              position: { latitude: 37.7711, longitude: -122.3001, speed: 0 },
+              timestamp: ts(5),
+              vehicle: { id: "Argo", label: "Argo" },
+            },
+          },
+        ],
+      },
+      days: new Map([["2026-12-19", day]]),
+      terminals: [...terminals, yard],
+      now: NOW,
+      fetchedAt: NOW,
+      format: (ms) => new Date(ms).toISOString(),
+    });
+    expect(doc.vessels[0]).toMatchObject({ state: "docked", at: "weta-alameda", trip: null, nextSailing: null });
+  });
+});
