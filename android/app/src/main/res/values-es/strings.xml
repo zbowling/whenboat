@@ -334,4 +334,28 @@
     <string name="stepper_more">Más: %1$s</string>
     <string name="stepper_value">%1$s: %2$s</string>
     <string name="minutes_short">%1$d min</string>
+
+    <!-- The Live boats tab (ui/LiveBoatsScreen.kt). -->
+    <string name="tab_next">Próximo barco</string>
+    <string name="tab_live">Barcos en vivo</string>
+    <string name="live_title">Barcos en vivo</string>
+    <string name="live_updated">En vivo</string>
+    <string name="live_updated_seconds">En vivo · actualizado hace %1$d s</string>
+    <string name="live_updated_at">En vivo · actualizado %1$s</string>
+    <string name="live_unavailable">Las posiciones de los barcos no están disponibles ahora.</string>
+    <string name="live_off">No hay posiciones de barcos para esta región.</string>
+    <string name="live_on_trips">En servicio (%1$d)</string>
+    <string name="live_not_in_service">Fuera de servicio (%1$d)</string>
+    <string name="live_none">Ningún barco informa su posición ahora.</string>
+    <string name="live_docked_leaves">En %1$s · sale %2$s hacia %3$s</string>
+    <string name="live_docked_to">En %1$s · va a %2$s</string>
+    <string name="live_arrived">Llegó a %1$s</string>
+    <string name="live_to_via">Hacia %1$s · próxima %2$s, %3$s</string>
+    <string name="live_to_due">Hacia %1$s · llega %2$s</string>
+    <string name="live_to">Hacia %1$s</string>
+    <string name="live_idle_at">Atracado en %1$s</string>
+    <string name="live_idle">Sin viaje</string>
+    <string name="live_knots">%1$d nudos</string>
+    <string name="live_map_label">Mapa de la bahía con la posición de cada barco</string>
+    <string name="live_note">Dónde informó cada barco por última vez. Tu respuesta sigue saliendo del horario.</string>
 </resources>

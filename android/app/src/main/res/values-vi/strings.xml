@@ -326,4 +326,28 @@
     <string name="stepper_more">Thêm: %1$s</string>
     <string name="stepper_value">%1$s: %2$s</string>
     <string name="minutes_short">%1$d phút</string>
+
+    <!-- The Live boats tab (ui/LiveBoatsScreen.kt). -->
+    <string name="tab_next">Chuyến kế tiếp</string>
+    <string name="tab_live">Phà trực tiếp</string>
+    <string name="live_title">Phà trực tiếp</string>
+    <string name="live_updated">Trực tiếp</string>
+    <string name="live_updated_seconds">Trực tiếp · cập nhật %1$d giây trước</string>
+    <string name="live_updated_at">Trực tiếp · cập nhật lúc %1$s</string>
+    <string name="live_unavailable">Hiện không có vị trí phà.</string>
+    <string name="live_off">Khu vực này không có vị trí phà.</string>
+    <string name="live_on_trips">Đang chạy (%1$d)</string>
+    <string name="live_not_in_service">Không hoạt động (%1$d)</string>
+    <string name="live_none">Hiện không có phà nào báo vị trí.</string>
+    <string name="live_docked_leaves">Ở %1$s · rời bến %2$s đi %3$s</string>
+    <string name="live_docked_to">Ở %1$s · đi %2$s</string>
+    <string name="live_arrived">Đã đến %1$s</string>
+    <string name="live_to_via">Đi %1$s · bến kế %2$s, %3$s</string>
+    <string name="live_to_due">Đi %1$s · đến lúc %2$s</string>
+    <string name="live_to">Đi %1$s</string>
+    <string name="live_idle_at">Neo ở %1$s</string>
+    <string name="live_idle">Không chạy chuyến</string>
+    <string name="live_knots">%1$d hải lý/giờ</string>
+    <string name="live_map_label">Bản đồ vịnh với vị trí từng chiếc phà</string>
+    <string name="live_note">Nơi mỗi chiếc phà báo vị trí lần cuối. Câu trả lời vẫn dựa trên lịch phà.</string>
 </resources>

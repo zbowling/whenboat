@@ -1,0 +1,450 @@
+// The Live boats tab: where the operator's boats are now (data/Vessels.kt),
+// as a plain chart of the bay and a list. It polls only while the screen is
+// resumed. Positions are shown, never used: the answer still comes from the
+// timetable.
+package dev.whenboat.app.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import dev.whenboat.app.R
+import dev.whenboat.app.data.LiveTerminal
+import dev.whenboat.app.data.Vessel
+import dev.whenboat.app.data.VesselsDoc
+import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.clockTime
+import dev.whenboat.core.engine.parseInstant
+import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+private const val POLL_MS = 15_000L
+private const val KEEP_MS = 120_000L
+private const val SECONDS_PER_MINUTE = 60
+
+/** The words a boat's line is built from, so the line is testable without resources. */
+data class LiveWords(
+    val dockedLeaves: String = "At %1\$s · leaves %2\$s for %3\$s",
+    val dockedTo: String = "At %1\$s · going to %2\$s",
+    val arrived: String = "Arrived at %1\$s",
+    val toVia: String = "To %1\$s · next %2\$s, due %3\$s",
+    val toDue: String = "To %1\$s · due %2\$s",
+    val to: String = "To %1\$s",
+    val idleAt: String = "Docked at %1\$s",
+    val idle: String = "Not on a sailing",
+)
+
+/** One boat's line under its name. */
+fun vesselLine(
+    v: Vessel,
+    name: (String?) -> String?,
+    time: (String?) -> String?,
+    w: LiveWords,
+): String {
+    val t = v.trip
+    val to = name(t?.to)
+    val at = name(v.at)
+    return when {
+        t == null || to == null -> if (at != null) w.idleAt.format(at) else w.idle
+        v.state == "docked" && at == to -> w.arrived.format(at)
+        v.state == "docked" && at != null -> dockedLine(at, to, time(t.scheduledDeparture).takeIf { at == name(t.from) }, w)
+        else -> underwayLine(to, name(t.nextStop), time(t.nextStopScheduled), w)
+    }
+}
+
+private fun dockedLine(
+    at: String,
+    to: String,
+    leaves: String?,
+    w: LiveWords,
+) = if (leaves != null) w.dockedLeaves.format(at, leaves, to) else w.dockedTo.format(at, to)
+
+private fun underwayLine(
+    to: String,
+    next: String?,
+    due: String?,
+    w: LiveWords,
+) = when {
+    next != null && next != to && due != null -> w.toVia.format(to, next, due)
+    due != null -> w.toDue.format(to, due)
+    else -> w.to.format(to)
+}
+
+@Composable
+fun LiveBoatsScreen(
+    load: suspend () -> VesselsDoc?,
+    timeZone: String,
+    clock: ClockFormat,
+    now: () -> Long,
+    modifier: Modifier = Modifier,
+) {
+    var doc by remember { mutableStateOf<VesselsDoc?>(null) }
+    var fetchedAt by remember { mutableLongStateOf(0L) }
+    var loaded by remember { mutableStateOf(false) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                val got = load()
+                if (got != null) {
+                    doc = got
+                    fetchedAt = now()
+                } else if (now() - fetchedAt > KEEP_MS) {
+                    doc = null
+                }
+                loaded = true
+                delay(POLL_MS)
+            }
+        }
+    }
+    val words =
+        LiveWords(
+            dockedLeaves = stringResource(R.string.live_docked_leaves),
+            dockedTo = stringResource(R.string.live_docked_to),
+            arrived = stringResource(R.string.live_arrived),
+            toVia = stringResource(R.string.live_to_via),
+            toDue = stringResource(R.string.live_to_due),
+            to = stringResource(R.string.live_to),
+            idleAt = stringResource(R.string.live_idle_at),
+            idle = stringResource(R.string.live_idle),
+        )
+    val d = doc
+    val names = remember(d) { d?.terminals.orEmpty().associate { it.id to it.shortName } }
+    val name: (String?) -> String? = { id -> id?.let { names[it] } }
+    val time: (String?) -> String? = { iso -> iso?.let { clockTime(parseInstant(it), timeZone, clock) } }
+    val colors = WB.colors
+    val type = WB.type
+
+    LazyColumn(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(colors.bg)
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        item {
+            val status =
+                when {
+                    d == null && !loaded -> {
+                        ""
+                    }
+
+                    d == null || d.status == "unavailable" -> {
+                        stringResource(R.string.live_unavailable)
+                    }
+
+                    d.status == "off" -> {
+                        stringResource(R.string.live_off)
+                    }
+
+                    else -> {
+                        val ago = d.observedAt?.let { ((now() - parseInstant(it).toEpochMilli()) / 1000).coerceAtLeast(0) }
+                        when {
+                            ago == null -> stringResource(R.string.live_updated)
+                            ago < SECONDS_PER_MINUTE -> stringResource(R.string.live_updated_seconds, ago.toInt())
+                            else -> stringResource(R.string.live_updated_at, time(d.observedAt).orEmpty())
+                        }
+                    }
+                }
+            Column(Modifier.widthIn(max = 640.dp).padding(horizontal = 16.dp)) {
+                Text(
+                    stringResource(R.string.live_title),
+                    style = type.headline.copy(fontSize = 28.sp, lineHeight = 34.sp),
+                    color = colors.ink,
+                    modifier = Modifier.padding(top = 16.dp).semantics { heading() },
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)) {
+                    if (d?.status == "live") {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(colors.blue))
+                        Spacer(Modifier.size(8.dp))
+                    }
+                    Text(status, style = type.next, color = colors.ink2)
+                }
+                if (d != null && d.terminals.isNotEmpty()) {
+                    val mapLabel = stringResource(R.string.live_map_label)
+                    BayChart(
+                        terminals = d.terminals,
+                        vessels = if (d.status == "live") d.vessels else emptyList(),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1.15f)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colors.panel)
+                                .semantics { contentDescription = mapLabel },
+                    )
+                }
+            }
+        }
+        if (d?.status == "live") {
+            val active = d.vessels.filter { it.trip != null }
+            val idle = d.vessels.filter { it.trip == null }
+            if (active.isNotEmpty()) {
+                item { GroupTitle(stringResource(R.string.live_on_trips, active.size)) }
+                items(active, key = { "a:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words)) }
+            }
+            if (idle.isNotEmpty()) {
+                item { GroupTitle(stringResource(R.string.live_not_in_service, idle.size)) }
+                items(idle, key = { "i:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words)) }
+            }
+            if (d.vessels.isEmpty()) item { Note(stringResource(R.string.live_none)) }
+        }
+        item {
+            Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(16.dp)) {
+                Note(stringResource(R.string.live_note))
+                d?.attribution?.let { Note(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupTitle(text: String) {
+    Text(
+        text.uppercase(),
+        style = WB.type.footnote.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp),
+        color = WB.colors.ink2,
+        modifier =
+            Modifier
+                .widthIn(max = 640.dp)
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
+                .semantics { heading() },
+    )
+}
+
+@Composable
+private fun Note(text: String) {
+    Text(text, style = WB.type.footnote, color = WB.colors.ink2, modifier = Modifier.padding(16.dp, 4.dp))
+}
+
+@Composable
+private fun BoatRow(
+    v: Vessel,
+    line: String,
+) {
+    val colors = WB.colors
+    val onTrip = v.trip != null
+    Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(vertical = 10.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(if (onTrip) colors.blue else colors.rule),
+            )
+            Column(Modifier.weight(1f)) {
+                Text(v.name, style = WB.type.stopName.copy(fontWeight = FontWeight.SemiBold), color = colors.ink)
+                Text(line, style = WB.type.next, color = colors.ink2)
+            }
+            if (v.state == "underway" && v.speedKnots != null) {
+                Text(stringResource(R.string.live_knots, v.speedKnots.roundToInt()), style = WB.type.next, color = colors.ink2)
+            }
+        }
+        HorizontalDivider(color = colors.rule)
+    }
+}
+
+/** Terminals as dots, boats as arrows along their bearing; labels never overlap. No basemap. */
+@Composable
+private fun BayChart(
+    terminals: List<LiveTerminal>,
+    vessels: List<Vessel>,
+    modifier: Modifier = Modifier,
+) {
+    val colors = WB.colors
+    val measurer = rememberTextMeasurer()
+    val labelStyle = TextStyle(fontSize = 12.sp, color = colors.ink2)
+    val boatStyle = TextStyle(fontSize = 12.sp, color = colors.ink, fontWeight = FontWeight.SemiBold)
+    Canvas(modifier) {
+        val all = terminals.map { it.lat to it.lon } + vessels.map { it.lat to it.lon }
+        if (all.isEmpty()) return@Canvas
+        val pad = 28.dp.toPx()
+        val minLat = all.minOf { it.first }
+        val maxLat = all.maxOf { it.first }
+        val minLon = all.minOf { it.second }
+        val maxLon = all.maxOf { it.second }
+        val kx = cos((minLat + maxLat) / 2 * PI / 180)
+        val spanX = max((maxLon - minLon) * kx, 0.01)
+        val spanY = max(maxLat - minLat, 0.01)
+        val s = min((size.width - 2 * pad) / spanX, (size.height - 2 * pad) / spanY)
+        val ox = (size.width - spanX * s) / 2
+        val oy = (size.height - spanY * s) / 2
+
+        fun pt(
+            lat: Double,
+            lon: Double,
+        ) = Offset((ox + (lon - minLon) * kx * s).toFloat(), (size.height - oy - (lat - minLat) * s).toFloat())
+
+        val placed = mutableListOf<Rect>()
+
+        fun fits(r: Rect) = r.left >= 0 && r.right <= size.width && placed.none { it.overlaps(r) }
+        val dot = 5.dp.toPx()
+        for (p in all) {
+            val o = pt(p.first, p.second)
+            placed += Rect(o.x - dot, o.y - dot, o.x + dot, o.y + dot)
+        }
+        for (t in terminals) drawCircle(colors.ink2, radius = 3.dp.toPx(), center = pt(t.lat, t.lon))
+        for (v in vessels) {
+            val o = pt(v.lat, v.lon)
+            val fill = if (v.trip != null) colors.blue else colors.ink2.copy(alpha = 0.45f)
+            val bearing = v.bearing
+            if (bearing != null && v.state == "underway") {
+                val u = 1.dp.toPx()
+                val arrow =
+                    Path().apply {
+                        moveTo(o.x, o.y - 11 * u)
+                        lineTo(o.x + 7 * u, o.y + 8 * u)
+                        lineTo(o.x, o.y + 4 * u)
+                        lineTo(o.x - 7 * u, o.y + 8 * u)
+                        close()
+                    }
+                rotate(bearing.toFloat(), pivot = o) { drawPath(arrow, fill) }
+            } else {
+                drawCircle(colors.bg, radius = 7.dp.toPx(), center = o)
+                drawCircle(fill, radius = 5.5.dp.toPx(), center = o)
+            }
+            if (v.trip != null && v.state == "underway") {
+                val m = measurer.measure(v.name, boatStyle)
+                val left = o.x + 9.dp.toPx()
+                val top = o.y - m.size.height - 4.dp.toPx()
+                val r = Rect(left, top, left + m.size.width, top + m.size.height)
+                if (fits(r)) {
+                    placed += r
+                    drawText(m, topLeft = r.topLeft)
+                }
+            }
+        }
+        // Terminals a boat is at or bound for are labelled first.
+        val busy = vessels.flatMap { listOfNotNull(it.at, it.trip?.to, it.trip?.nextStop) }.toSet()
+        for (t in terminals.sortedByDescending { it.id in busy }) {
+            val o = pt(t.lat, t.lon)
+            val m = measurer.measure(t.shortName, labelStyle)
+            val w = m.size.width.toFloat()
+            val h = m.size.height.toFloat()
+            val gap = 7.dp.toPx()
+            val r =
+                listOf(o.x + gap, o.x - gap - w)
+                    .map { left -> Rect(left, o.y - h / 2, left + w, o.y + h / 2) }
+                    .firstOrNull(::fits)
+            if (r != null) {
+                placed += r
+                drawText(m, topLeft = r.topLeft)
+            }
+        }
+    }
+}
+
+/** The main screen's two tabs, at the bottom where Android puts them. */
+@Composable
+fun MainTabBar(
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    val colors = WB.colors
+    NavigationBar(containerColor = colors.panel, tonalElevation = 0.dp) {
+        listOf(R.string.tab_next to false, R.string.tab_live to true).forEachIndexed { i, (label, live) ->
+            NavigationBarItem(
+                selected = selected == i,
+                onClick = { onSelect(i) },
+                icon = { TabGlyph(live, if (selected == i) colors.blue else colors.ink2) },
+                label = { Text(stringResource(label), style = WB.type.footnote.copy(fontWeight = FontWeight.Medium)) },
+                colors =
+                    NavigationBarItemDefaults.colors(
+                        selectedTextColor = colors.ink,
+                        unselectedTextColor = colors.ink2,
+                        indicatorColor = colors.bg,
+                    ),
+            )
+        }
+    }
+}
+
+/** A clock face for Next boat, a heading arrow for Live boats: line glyphs on the 24 grid. */
+@Composable
+private fun TabGlyph(
+    live: Boolean,
+    tint: Color,
+) {
+    Canvas(Modifier.size(24.dp)) {
+        val u = size.minDimension / 24f
+        val stroke = Stroke(width = 1.7f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        if (live) {
+            val p =
+                Path().apply {
+                    moveTo(12 * u, 3 * u)
+                    lineTo(19 * u, 20 * u)
+                    lineTo(12 * u, 16 * u)
+                    lineTo(5 * u, 20 * u)
+                    close()
+                }
+            drawPath(p, tint, style = stroke)
+        } else {
+            drawCircle(tint, radius = 9 * u, center = Offset(12 * u, 12 * u), style = stroke)
+            drawLine(tint, Offset(12 * u, 12 * u), Offset(12 * u, 7 * u), strokeWidth = 1.7f * u, cap = StrokeCap.Round)
+            drawLine(tint, Offset(12 * u, 12 * u), Offset(15.5f * u, 14 * u), strokeWidth = 1.7f * u, cap = StrokeCap.Round)
+        }
+    }
+}

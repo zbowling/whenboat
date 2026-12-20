@@ -16,8 +16,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -27,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,6 +62,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
+import dev.whenboat.app.data.fetchVessels
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.locale.AppLanguage
 import dev.whenboat.app.locale.AppLocales
@@ -77,9 +81,11 @@ import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.Label
+import dev.whenboat.app.ui.LiveBoatsScreen
 import dev.whenboat.app.ui.LiveSheetActions
 import dev.whenboat.app.ui.LocalTimetableBeside
 import dev.whenboat.app.ui.MainActions
+import dev.whenboat.app.ui.MainTabBar
 import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.ReminderSheet
 import dev.whenboat.app.ui.Screen
@@ -380,86 +386,109 @@ private fun Root(vm: AppViewModel) {
 
     when (val screen = stack.last()) {
         Screen.Main -> {
-            shownAdvisory = main?.advisory
-            // The track's ambient (motion spec §7): Wave motion on, not Battery Saver, and nothing
-            // over the main screen. The foot adds its own lifecycle, visibility and answer-validity checks.
-            val motion =
-                TrackMotion(
-                    ambient = settings.waveMotion && !powerSave && sheet == null && !routePicker && !advisoryList,
-                    now = { vm.profile.value.now() },
-                    entered = trackEntered,
-                    splash = { splash.play(splashSound.value) },
-                )
-            // The commute model's ask, `Finding your terminal…` or the terminal list stands in front of the answer.
-            val tripSetup = setup.takeIf { settings.tripModel && it != SetupUi.None }
-            if (tripSetup != null) {
-                TripSetupScreen(
-                    tripSetup,
-                    remember(snapshot) { snapshot.setupTerminals(::variantStopLabel) },
-                    setupActions,
-                )
-            } else {
-                // A wide Horizon OS panel puts the full timetable beside the answer (TwoColumns.kt).
-                val route = main?.takeIf { it.hasData }?.route
-                val beside: (@Composable () -> Unit)? =
-                    route?.let { r ->
-                        {
-                            TimetableScreen(
-                                state = timetableFor(r.from.id, r.to.id, null),
-                                onBack = null,
-                                onRow = { day, id -> vm.sheets.open(r.from.id, r.to.id, day, id) },
-                                centerOn = main?.answer?.primary?.sailingId,
-                            )
-                        }
-                    }
-                // Where Horizon OS places spatial windows, the timetable is its own window on the panel's
-                // end side; until it is placed (or with no slot), a wide panel shows it as a second column.
-                val side = sideWindows()
-                val placed = side && beside != null && TimetableWindow(beside)
-                CompositionLocalProvider(LocalTimetableBeside provides placed) {
-                    TwoColumns(beside.takeUnless { placed }) {
-                        // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
-                        VariantMainScreen(
-                            state = main,
-                            settings = settings,
-                            snapshot = snapshot,
-                            syncing = syncing,
-                            reduceMotion = reduceMotion,
-                            advisoryActions = advisoryActions,
-                            actions =
-                                MainActions(
-                                    onSettings = { vm.nav.push(Screen.Settings) },
-                                    onFlip = vm::flipDirection,
-                                    onRoute = { routePicker = true },
-                                    onAnswer = {
-                                        val m = main ?: return@MainActions
-                                        val p = m.answer?.primary ?: return@MainActions
-                                        vm.sheets.open(m.route!!.from.id, m.route.to.id, p.sailing.serviceDate, p.sailingId)
-                                        Shortcuts.reportUsed(context, Shortcuts.REMIND_NEXT)
-                                    },
-                                    onRow = { id ->
-                                        val m = main ?: return@MainActions
-                                        val date = id.split(":")[1]
-                                        vm.sheets.open(m.route!!.from.id, m.route.to.id, date, id)
-                                    },
-                                    onTimetable = vm::openTimetable,
-                                    onSetup = { vm.openEditor(null) },
-                                    onBackToCommute = { vm.setBrowse(null) },
-                                    onRetry = vm::syncNow,
-                                    onNoticeAlternative = vm::openSailing,
-                                    onDismissNotice = vm.sheets::dismissNotice,
-                                    onDirection = { vm.setBrowse(it) },
-                                    // The `Getting there` row: FROM is the route on screen's.
-                                    onGettingThere = vm::chooseGettingThere,
-                                    onTypedTime = vm::typeTimeToFrom,
-                                    onShowOnLockScreen = { withNotifications(vm::showNextOnLockScreen) },
-                                    // Google Maps, else any maps app's pin, else the browser; nothing stored, nothing sent to WhenBoat.
-                                    onDirections = { openDirections(context, it) },
-                                ),
-                            returnedFrom = returnedFrom,
-                            onFocusReturned = vm.nav::focusReturned,
-                            motion = motion,
+            // Two tabs: the answer (Next boat) and where the boats are now (Live boats).
+            var mainTab by rememberSaveable { mutableIntStateOf(0) }
+            Scaffold(
+                containerColor = WB.colors.bg,
+                bottomBar = { MainTabBar(selected = mainTab, onSelect = { mainTab = it }) },
+            ) { pad ->
+                Box(Modifier.padding(pad).consumeWindowInsets(pad)) {
+                    if (mainTab == 1) {
+                        LiveBoatsScreen(
+                            load = { fetchVessels(context.graph.api, BuildConfig.REGION) },
+                            timeZone = snapshot.timeZone,
+                            clock = clock,
+                            now = {
+                                vm.profile.value
+                                    .now()
+                                    .toEpochMilli()
+                            },
                         )
+                    } else {
+                        shownAdvisory = main?.advisory
+                        // The track's ambient (motion spec §7): Wave motion on, not Battery Saver, and nothing
+                        // over the main screen. The foot adds its own lifecycle, visibility and answer-validity checks.
+                        val motion =
+                            TrackMotion(
+                                ambient = settings.waveMotion && !powerSave && sheet == null && !routePicker && !advisoryList,
+                                now = { vm.profile.value.now() },
+                                entered = trackEntered,
+                                splash = { splash.play(splashSound.value) },
+                            )
+                        // The commute model's ask, `Finding your terminal…` or the terminal list stands in front of the answer.
+                        val tripSetup = setup.takeIf { settings.tripModel && it != SetupUi.None }
+                        if (tripSetup != null) {
+                            TripSetupScreen(
+                                tripSetup,
+                                remember(snapshot) { snapshot.setupTerminals(::variantStopLabel) },
+                                setupActions,
+                            )
+                        } else {
+                            // A wide Horizon OS panel puts the full timetable beside the answer (TwoColumns.kt).
+                            val route = main?.takeIf { it.hasData }?.route
+                            val beside: (@Composable () -> Unit)? =
+                                route?.let { r ->
+                                    {
+                                        TimetableScreen(
+                                            state = timetableFor(r.from.id, r.to.id, null),
+                                            onBack = null,
+                                            onRow = { day, id -> vm.sheets.open(r.from.id, r.to.id, day, id) },
+                                            centerOn = main?.answer?.primary?.sailingId,
+                                        )
+                                    }
+                                }
+                            // Where Horizon OS places spatial windows, the timetable is its own window on the panel's
+                            // end side; until it is placed (or with no slot), a wide panel shows it as a second column.
+                            val side = sideWindows()
+                            val placed = side && beside != null && TimetableWindow(beside)
+                            CompositionLocalProvider(LocalTimetableBeside provides placed) {
+                                TwoColumns(beside.takeUnless { placed }) {
+                                    // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
+                                    VariantMainScreen(
+                                        state = main,
+                                        settings = settings,
+                                        snapshot = snapshot,
+                                        syncing = syncing,
+                                        reduceMotion = reduceMotion,
+                                        advisoryActions = advisoryActions,
+                                        actions =
+                                            MainActions(
+                                                onSettings = { vm.nav.push(Screen.Settings) },
+                                                onFlip = vm::flipDirection,
+                                                onRoute = { routePicker = true },
+                                                onAnswer = {
+                                                    val m = main ?: return@MainActions
+                                                    val p = m.answer?.primary ?: return@MainActions
+                                                    vm.sheets.open(m.route!!.from.id, m.route.to.id, p.sailing.serviceDate, p.sailingId)
+                                                    Shortcuts.reportUsed(context, Shortcuts.REMIND_NEXT)
+                                                },
+                                                onRow = { id ->
+                                                    val m = main ?: return@MainActions
+                                                    val date = id.split(":")[1]
+                                                    vm.sheets.open(m.route!!.from.id, m.route.to.id, date, id)
+                                                },
+                                                onTimetable = vm::openTimetable,
+                                                onSetup = { vm.openEditor(null) },
+                                                onBackToCommute = { vm.setBrowse(null) },
+                                                onRetry = vm::syncNow,
+                                                onNoticeAlternative = vm::openSailing,
+                                                onDismissNotice = vm.sheets::dismissNotice,
+                                                onDirection = { vm.setBrowse(it) },
+                                                // The `Getting there` row: FROM is the route on screen's.
+                                                onGettingThere = vm::chooseGettingThere,
+                                                onTypedTime = vm::typeTimeToFrom,
+                                                onShowOnLockScreen = { withNotifications(vm::showNextOnLockScreen) },
+                                                // Google Maps, else any maps app's pin, else the browser;
+                                                // nothing stored, nothing sent to WhenBoat.
+                                                onDirections = { openDirections(context, it) },
+                                            ),
+                                        returnedFrom = returnedFrom,
+                                        onFocusReturned = vm.nav::focusReturned,
+                                        motion = motion,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

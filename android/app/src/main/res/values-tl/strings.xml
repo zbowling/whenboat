@@ -330,4 +330,28 @@
     <string name="stepper_more">Dagdagan: %1$s</string>
     <string name="stepper_value">%1$s: %2$s</string>
     <string name="minutes_short">%1$d min</string>
+
+    <!-- The Live boats tab (ui/LiveBoatsScreen.kt). -->
+    <string name="tab_next">Susunod na bangka</string>
+    <string name="tab_live">Live na bangka</string>
+    <string name="live_title">Live na bangka</string>
+    <string name="live_updated">Live</string>
+    <string name="live_updated_seconds">Live · na-update %1$d s ang nakaraan</string>
+    <string name="live_updated_at">Live · na-update %1$s</string>
+    <string name="live_unavailable">Hindi available ngayon ang posisyon ng mga bangka.</string>
+    <string name="live_off">Walang posisyon ng bangka para sa rehiyong ito.</string>
+    <string name="live_on_trips">Nasa biyahe (%1$d)</string>
+    <string name="live_not_in_service">Wala sa serbisyo (%1$d)</string>
+    <string name="live_none">Walang bangkang nag-uulat ngayon.</string>
+    <string name="live_docked_leaves">Nasa %1$s · aalis %2$s papuntang %3$s</string>
+    <string name="live_docked_to">Nasa %1$s · papuntang %2$s</string>
+    <string name="live_arrived">Dumating sa %1$s</string>
+    <string name="live_to_via">Papuntang %1$s · susunod %2$s, %3$s</string>
+    <string name="live_to_due">Papuntang %1$s · darating %2$s</string>
+    <string name="live_to">Papuntang %1$s</string>
+    <string name="live_idle_at">Nakadaong sa %1$s</string>
+    <string name="live_idle">Wala sa biyahe</string>
+    <string name="live_knots">%1$d kn</string>
+    <string name="live_map_label">Mapa ng look na may posisyon ng bawat bangka</string>
+    <string name="live_note">Kung saan huling nag-ulat ang bawat bangka. Mula pa rin sa iskedyul ang sagot mo.</string>
 </resources>
