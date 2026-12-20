@@ -260,8 +260,11 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
 
     private func activate() async {
         recompute()
-        // Notifications turned off (or back on) while the countdown ran: say so again.
-        if countdown != nil, !demo { alertsOff = await WatchCountdownAlert.denied() }
+        // Notifications turned off, or back on, while the countdown ran: say so, or place its alert again.
+        if countdown != nil, !demo {
+            alertsOff = !(await WatchCountdownAlert.authorized())
+            if !alertsOff { await WatchCountdownAlert.schedule(countdown, now: clock.now()) }
+        }
         let stale = store.state.lastSync.map { clock.now().timeIntervalSince($0) > 3 * 3600 } ?? true
         if stale || store.isEmpty { await refresh() }
         startRealtime()

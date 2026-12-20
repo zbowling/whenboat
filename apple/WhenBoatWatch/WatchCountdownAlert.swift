@@ -28,9 +28,12 @@ enum WatchCountdownAlert {
     /// never lands before an earlier start's request and the last call wins.
     private static var pending: Task<Void, Never>?
 
-    /// Whether notifications are off for the app, without asking.
-    static func denied() async -> Bool {
-        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+    /// Whether the app may notify, without asking.
+    static func authorized() async -> Bool {
+        switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
+        case .authorized, .provisional, .ephemeral: return true
+        default: return false
+        }
     }
 
     /// Replaces the pending alert with `countdown`'s (none for nil), after
