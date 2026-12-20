@@ -217,7 +217,8 @@ as on iPhone, and so does the mode row (in the left column, under the route). Sc
 - **Engine:** `WatchCountdown` (WhenBoatKit): `start` plans it as a leave
   alert without location (`ReminderPlanner.plan` with
   `typedAccessMinutes`), `reconciled` runs `ReminderPlanner.reconcile` on
-  every recompute (only earlier; the boat leaving, a cancellation or a
+  every recompute (only earlier; the boat leaving, at its fresh earlier
+  estimate if there is one, a cancellation or a
   sailing gone from a verified timetable ends it; missing data keeps it),
   and `words` gives `live.leaveIn`, `answer.leaveNow`, the ferry and the
   confirmation.

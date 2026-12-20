@@ -11,6 +11,12 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
     public var reminder: ArmedReminder
     /// When the rider started it: the ring's full mark on the circular complication.
     public var startedAt: Date
+    /// When the boat leaves as last reconciled: a fresh earlier estimate
+    /// moves it earlier, never later. Nil: the timetable time.
+    public var leaves: Date?
+
+    /// When the countdown ends: the boat leaving.
+    public var departure: Date { min(leaves ?? reminder.scheduledDeparture, reminder.scheduledDeparture) }
 
     public init(reminder: ArmedReminder, startedAt: Date) {
         self.reminder = reminder
@@ -29,13 +35,13 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
 
     public func phase(at now: Date) -> Phase {
         if now < reminder.fireAt { return .counting(to: reminder.fireAt) }
-        if now < reminder.scheduledDeparture { return .leaveNow }
+        if now < departure { return .leaveNow }
         return .ended
     }
 
     /// The instants where `phase` changes after `now`: a widget timeline's entries.
     public func changes(after now: Date) -> [Date] {
-        [reminder.fireAt, reminder.scheduledDeparture].filter { $0 > now }
+        [reminder.fireAt, departure].filter { $0 > now }
     }
 
     /// The engine's words a countdown shows: `Leave in` before the system
@@ -109,6 +115,13 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
             if let title = r.text.title { out.reminder.title = title }
             if let body = r.text.body { out.reminder.body = body }
         case .keep: break
+        }
+        // The boat's own departure: a fresh earlier estimate ends the countdown sooner.
+        let kept = out.reminder
+        if let b = board(kept.from.id, kept.to.id), let sailing = b.sailings.first(where: { $0.id == kept.sailingId }) {
+            let plan = Plan(accessMinutes: kept.accessMinutes, marginMinutes: kept.marginMinutes, placeLabel: nil)
+            let gone = Engine.evaluate(sailing, now: now, plan: plan).effectiveDeparture
+            if gone < out.departure { out.leaves = gone }
         }
         return out
     }

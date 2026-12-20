@@ -217,6 +217,10 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
         WKCompanionAppBundleIdentifier: $(WB_BUNDLE_PREFIX).app
+        # A complication tap opens `whenboat://countdown` (docs/surfaces.md "Watch countdown").
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes: [whenboat]
         WBAPIBase: $(WB_API_BASE)
         WBAppGroup: $(WB_WATCH_APP_GROUP)
     entitlements:

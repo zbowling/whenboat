@@ -24,12 +24,32 @@ enum WatchCountdownAlert {
         }
     }
 
-    /// Replaces the pending alert with `countdown`'s (none for nil). A
-    /// leave-by already reached (a fresh estimate moved it to now) alerts now.
+    /// The schedule in flight: each waits for the one before, so a stop
+    /// never lands before an earlier start's request and the last call wins.
+    private static var pending: Task<Void, Never>?
+
+    /// Whether notifications are off for the app, without asking.
+    static func denied() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+    }
+
+    /// Replaces the pending alert with `countdown`'s (none for nil), after
+    /// every earlier call has finished. A leave-by already reached (a fresh
+    /// estimate moved it to now) alerts now.
     static func schedule(_ countdown: WatchCountdown?, now: Date) async {
+        let previous = pending
+        let task = Task {
+            await previous?.value
+            await place(countdown, now: now)
+        }
+        pending = task
+        await task.value
+    }
+
+    private static func place(_ countdown: WatchCountdown?, now: Date) async {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [requestId])
-        guard let c = countdown, now < c.reminder.scheduledDeparture else { return }
+        guard let c = countdown, now < c.departure else { return }
         let content = UNMutableNotificationContent()
         content.title = c.reminder.title ?? ""
         content.body = c.reminder.body ?? ""

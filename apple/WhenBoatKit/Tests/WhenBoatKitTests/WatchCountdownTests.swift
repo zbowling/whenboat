@@ -80,6 +80,21 @@ struct WatchCountdownTests {
         #expect(c.reconciled(following: store.terminals, now: gone, style: .h12, lang: "en", board: board) == nil)
     }
 
+    /// A boat leaving early (a fresh earlier estimate) ends the countdown then;
+    /// a later time never moves its end.
+    @Test func itEndsWhenTheBoatLeavesEarly() throws {
+        let (_, s) = try scene()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var c = try started(s)
+        let early = c.reminder.scheduledDeparture.addingTimeInterval(-120)
+        c.leaves = early
+        #expect(c.departure == early)
+        #expect(c.phase(at: early) == .ended)
+        #expect(c.changes(after: now).last == early)
+        c.leaves = c.reminder.scheduledDeparture.addingTimeInterval(600)
+        #expect(c.departure == c.reminder.scheduledDeparture)
+    }
+
     @Test func missingDataKeepsIt() throws {
         let (store, s) = try scene()
         defer { try? FileManager.default.removeItem(at: dir) }
