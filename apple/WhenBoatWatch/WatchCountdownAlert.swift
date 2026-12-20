@@ -65,13 +65,25 @@ enum WatchCountdownAlert {
         try? await center.add(UNNotificationRequest(identifier: requestId, content: content, trigger: trigger))
     }
 
-    /// The app is on screen at leave-by: the horn and the haptic.
-    static func sound() {
+    /// The app is on screen at leave-by: the haptic, and the horn unless
+    /// sounds are off for the app's notifications. The session is released
+    /// when the horn ends (or fails), so other audio comes back.
+    static func sound() async {
         WKInterfaceDevice.current().play(.notification)
-        guard let url = Bundle.main.url(forResource: "horn", withExtension: "caf") else { return }
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-        try? AVAudioSession.sharedInstance().setActive(true)
-        player = try? AVAudioPlayer(contentsOf: url)
-        player?.play()
+        guard await UNUserNotificationCenter.current().notificationSettings().soundSetting == .enabled,
+            let url = Bundle.main.url(forResource: "horn", withExtension: "caf")
+        else { return }
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .default)
+        try? session.setActive(true)
+        guard let next = try? AVAudioPlayer(contentsOf: url), next.play() else {
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            return
+        }
+        player = next
+        try? await Task.sleep(for: .seconds(next.duration + 0.5))
+        guard player === next else { return }
+        player = nil
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
     }
 }

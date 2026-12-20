@@ -178,6 +178,11 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
     /// ends when its boat leaves, is cancelled or is gone (`WatchCountdown.reconciled`).
     private func reconcileCountdown(settings: UserSettings, now: Date) {
         guard let c = countdown else { return }
+        // Too far to walk or bike from here, for the countdown's own terminal: there is no leave time to count to.
+        if let s = state, s.answer.state == .tooFar, s.from.id == c.reminder.from.id {
+            setCountdown(nil, now: now)
+            return
+        }
         let next = c.reconciled(
             following: store.terminals, now: now, style: settings.clockStyle, lang: EngineLanguage.current
         ) { [store] from, to in
@@ -200,9 +205,15 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        if notification.request.identifier == WatchCountdownAlert.requestId {
-            await MainActor.run { WatchCountdownAlert.sound() }
+        guard notification.request.identifier == WatchCountdownAlert.requestId else { return [.banner, .list] }
+        // Only for the countdown still running, with its boat not gone (a stop or an end withdraws the request,
+        // but one already delivered can still arrive).
+        let live = await MainActor.run { () -> Bool in
+            guard let c = countdown else { return false }
+            return clock.now() < c.departure
         }
+        guard live else { return [] }
+        Task { @MainActor in await WatchCountdownAlert.sound() }
         return [.banner, .list]
     }
 
@@ -488,7 +499,7 @@ struct CountdownControl: View {
                 Button("Stop countdown", systemImage: "stop.circle") { model.stopCountdown() }
                     .accessibilityIdentifier("watch-countdown-stop")
             }
-        } else if state.answer.state == .leave || state.answer.state == .leaveNow {
+        } else if state.answer.state == .leave {
             Button("Start countdown", systemImage: "timer") { model.startCountdown() }
                 .accessibilityHint("Counts down on your watch face and alerts you when it's time to leave")
                 .accessibilityIdentifier("watch-countdown-start")
