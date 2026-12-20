@@ -3,8 +3,9 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// The Live boats tab: where the operator's boats are now (`VesselsDoc`), as a
-/// map of the bay and a list. It polls only while the tab is on screen
+/// The Live boats tab: where the operator's boats are now (`VesselsDoc`), on a
+/// map of the bay that fills the tab, with the list over it (a sidebar on iPad
+/// and the Mac, a sheet along the bottom on iPhone). It polls only while the tab is on screen
 /// and the app is active. Positions are shown, never used: the answer still
 /// comes from the timetable.
 struct LiveBoatsView: View {
@@ -24,39 +25,102 @@ struct LiveBoatsView: View {
     private var region: String { model.state?.board.region ?? "sfbay" }
     private var zone: String { model.state?.board.timeZone ?? "America/Los_Angeles" }
 
+    @Environment(\.horizontalSizeClass) private var size
+    @State private var position: MapCameraPosition = .automatic
+    @State private var fitted = false
+    /// The phone's sheet: part open over the map, or most of the way up.
+    @State private var expanded = false
+
+    /// The list's width as a sidebar (iPad, Mac).
+    private static let sidebarWidth: CGFloat = 380
+
+    /// A sidebar beside the map on iPad and the Mac; a sheet along the bottom on iPhone.
+    private var sidebar: Bool {
+        #if os(macOS)
+        true
+        #else
+        size == .regular
+        #endif
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                if let d = doc, !d.terminals.isEmpty {
-                    BayMap(terminals: d.terminals, vessels: d.isLive ? d.vessels : [])
-                        .aspectRatio(1.15, contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .accessibilityElement()
-                        .accessibilityLabel(Text("Map of the bay with each boat’s position"))
-                        .padding(.horizontal, WB.Metric.narrowGutter)
+        GeometryReader { geo in
+            let sheetHeight = geo.size.height * (expanded ? 0.8 : 0.42)
+            ZStack(alignment: sidebar ? .topLeading : .bottom) {
+                Group {
+                    if let d = doc, !d.terminals.isEmpty {
+                        BayMap(terminals: d.terminals, vessels: d.isLive ? d.vessels : [], position: $position)
+                    } else {
+                        WB.panel
+                    }
                 }
-                if let d = doc, d.isLive { list(d) }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Where each boat last reported. Your answer still comes from the timetable.")
-                    if let a = doc?.attribution { Text(verbatim: a) }
-                }
-                .font(.wbFootnote).foregroundStyle(WB.ink2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, WB.Metric.narrowGutter)
-                .padding(.vertical, 20)
+                // The map fills the area; the bay is fitted to what the list leaves visible.
+                .safeAreaPadding(sidebar ? .leading : .bottom, sidebar ? Self.sidebarWidth + 16 : sheetHeight)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text("Map of the bay with each boat’s position"))
+
+                panel
+                    .frame(width: sidebar ? Self.sidebarWidth : nil, height: sidebar ? nil : sheetHeight)
+                    .frame(maxHeight: sidebar ? .infinity : nil, alignment: .top)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: sidebar ? 16 : 20, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: sidebar ? 16 : 20, style: .continuous))
+                    .shadow(color: .black.opacity(0.18), radius: 12, y: 2)
+                    .padding(sidebar ? 16 : 0)
+                    .animation(.snappy, value: expanded)
             }
-            .frame(maxWidth: 640)
-            .frame(maxWidth: .infinity)
         }
-        .background(WB.bg)
-        .refreshable { await load() }
+        .background(WB.panel)
+        .onChange(of: doc?.terminals.count ?? 0) { _, n in
+            // The bay is fitted once, when the terminals first arrive; the rider pans and zooms from there.
+            guard n > 0, !fitted, let d = doc else { return }
+            position = .region(BayMap.fit(d.terminals))
+            fitted = true
+        }
         .task(id: phase == .active) {
             guard phase == .active else { return }
             while !Task.isCancelled {
                 await load()
                 try? await Task.sleep(for: Self.poll)
             }
+        }
+    }
+
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !sidebar {
+                Button {
+                    expanded.toggle()
+                } label: {
+                    Capsule().fill(WB.rule).frame(width: 40, height: 5)
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Boats"))
+                .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
+            }
+            header
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let d = doc, d.isLive { list(d) }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Where each boat last reported. Your answer still comes from the timetable.")
+                        if let a = doc?.attribution { Text(verbatim: a) }
+                    }
+                    .font(.wbFootnote).foregroundStyle(WB.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, WB.Metric.narrowGutter)
+                    .padding(.vertical, 20)
+                }
+            }
+            .refreshable { await load() }
+        }
+    }
+
+    /// Centres a boat picked in the list.
+    private func focus(_ v: Vessel) {
+        withAnimation(.easeInOut(duration: 0.6)) {
+            position = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), distance: 14_000))
         }
     }
 
@@ -83,7 +147,7 @@ struct LiveBoatsView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Live boats")
-                .font(.wbTitle).foregroundStyle(WB.ink)
+                .font(.wbStop).fontWeight(.semibold).foregroundStyle(WB.ink)
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: 8) {
                 if doc?.isLive == true {
@@ -93,8 +157,8 @@ struct LiveBoatsView: View {
             }
         }
         .padding(.horizontal, WB.Metric.narrowGutter)
-        .padding(.top, 16)
-        .padding(.bottom, 12)
+        .padding(.top, sidebar ? 16 : 4)
+        .padding(.bottom, 8)
     }
 
     private var status: Text {
@@ -121,11 +185,11 @@ struct LiveBoatsView: View {
         let (routes, idle) = LiveBoatsList.byRoute(d.vessels)
         ForEach(routes) { r in
             group(Text(verbatim: "\(r.name) (\(r.boats.count))"))
-            ForEach(r.boats) { BoatRow(vessel: $0, line: words(VesselLine.of($0, name: name, time: time))) }
+            ForEach(r.boats) { v in row(v, words(VesselLine.of(v, name: name, time: time))) }
         }
         if !idle.isEmpty {
             group(Text("Not in service (\(idle.count))"))
-            ForEach(idle) { BoatRow(vessel: $0, line: words(VesselLine.of($0, name: name, time: time))) }
+            ForEach(idle) { v in row(v, words(VesselLine.of(v, name: name, time: time))) }
         }
         if d.vessels.isEmpty {
             Text("No boats are reporting right now.")
@@ -133,6 +197,16 @@ struct LiveBoatsView: View {
                 .padding(.horizontal, WB.Metric.narrowGutter)
                 .padding(.top, 16)
         }
+    }
+
+    private func row(_ v: Vessel, _ line: String) -> some View {
+        Button {
+            focus(v)
+        } label: {
+            BoatRow(vessel: v, line: line)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Shows it on the map"))
     }
 
     private func group(_ title: Text) -> some View {
@@ -191,17 +265,18 @@ private struct BoatRow: View {
         .overlay(alignment: .bottom) {
             Rectangle().fill(WB.rule).frame(height: 1).padding(.horizontal, WB.Metric.narrowGutter)
         }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }
 
 /// The bay on Apple Maps (muted, no points of interest): terminals as small
-/// labelled dots, boats as arrows along their bearing. The camera fits the
-/// terminals once; the rider can pan and zoom from there.
+/// labelled dots, boats as arrows along their bearing. LiveBoatsView fits the
+/// camera to the terminals once; the rider can pan and zoom from there.
 private struct BayMap: View {
     let terminals: [LiveTerminal]
     let vessels: [Vessel]
-    @State private var position: MapCameraPosition = .automatic
+    @Binding var position: MapCameraPosition
 
     var body: some View {
         Map(position: $position) {
@@ -222,7 +297,6 @@ private struct BayMap: View {
         }
         .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll, showsTraffic: false))
         .mapControlVisibility(.hidden)
-        .onAppear { position = .region(Self.fit(terminals)) }
     }
 
     /// The terminals' bounds with a margin.
