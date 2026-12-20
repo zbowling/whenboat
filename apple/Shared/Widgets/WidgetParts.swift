@@ -147,11 +147,7 @@ struct LockScreenRectangular: View {
             if glance.synthetic {
                 lines(ferry: true, third: Self.demo)
                 lines(ferry: false, third: Self.demo)
-                HStack(alignment: .center, spacing: 5) {
-                    AccessoryBoat(width: 22)
-                    Text("\(glance.title) · Demo").font(.helvetica(17, .bold, relativeTo: .headline).monospacedDigit()).lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                }
+                boatTitle("\(glance.title) · Demo", minimumScale: 0.6)
             } else {
                 lines(ferry: true, third: third)
                 lines(ferry: true, third: nil)
@@ -165,12 +161,21 @@ struct LockScreenRectangular: View {
 
     /// The boat, then `Leave 5:00`: the boat says what the time is for.
     private var title: some View {
-        HStack(alignment: .center, spacing: 5) {
-            AccessoryBoat(width: 22)
-            Text(glance.title).font(.helvetica(17, .bold, relativeTo: .headline).monospacedDigit()).lineLimit(1)
-                .minimumScaleFactor(0.8)
+        boatTitle(glance.title, minimumScale: 0.8).widgetAccentable()
+    }
+
+    /// The boat beside `text` when `text` fits there at full size; otherwise
+    /// the boat goes and `text` shrinks to `minimumScale`, so a longer
+    /// headline or translation never loses words to the boat.
+    private func boatTitle(_ text: String, minimumScale: CGFloat) -> some View {
+        let line = Text(text).font(.helvetica(17, .bold, relativeTo: .headline).monospacedDigit()).lineLimit(1)
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 5) {
+                AccessoryBoat(width: 22)
+                line
+            }
+            line.minimumScaleFactor(minimumScale)
         }
-        .widgetAccentable()
     }
 
     private func lines(ferry showsFerry: Bool, third: String?) -> some View {
