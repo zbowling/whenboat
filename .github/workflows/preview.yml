@@ -61,8 +61,8 @@ jobs:
 
       # Until the preview environment has its secrets, the job passes without
       # a preview, so pull requests don't show a failed check. A run that
-      # starts after the pull request closed (queued behind cleanup) deploys
-      # nothing, so a closed pull request keeps no preview.
+      # starts after the pull request closed (queued behind cleanup), or for
+      # a commit that is no longer its head (a re-run), deploys nothing.
       - name: Check configuration
         id: config
         env:
@@ -70,9 +70,12 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .state)
+          read -r state head < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '"\(.state) \(.head.sha)"')
           if [ "$state" != "open" ]; then
             echo "::notice::No preview: the pull request is $state."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ "$head" != "$HEAD_SHA" ]; then
+            echo "::notice::No preview: ${HEAD_SHA:0:7} is no longer the pull request's head (${head:0:7})."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           elif [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::warning::No preview: set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the preview environment (docs/release/checklist.md, Pull request previews)."
@@ -95,6 +98,13 @@ jobs:
         run: |
           (cd service && npm ci --ignore-scripts)
           (cd web && npm ci)
+
+      # The checks that keep previews off production data and Workers run
+      # here too, so a change that breaks them never uploads.
+      - name: Check preview isolation
+        if: steps.config.outputs.ready == 'true'
+        working-directory: service
+        run: npx vitest run --project unit test/unit/config.test.ts -t "pull request previews"
 
       # --json prints the result as one indented JSON document on stdout, but
       # asset uploads log progress to stdout before it, so jq reads from the
