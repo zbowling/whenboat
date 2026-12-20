@@ -1,0 +1,88 @@
+name: preview-cleanup
+
+# Deletes a pull request's previews (preview.yml) when it closes, merged or
+# not. It runs for every closed pull request from this repository, without
+# preview.yml's path filter, so a preview whose files a later push reverted
+# is still deleted. A pull request that never had a preview is a no-op.
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  cleanup:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    environment: preview
+    env:
+      WRANGLER_SEND_METRICS: "false"
+      PREVIEW: pr-${{ github.event.pull_request.number }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            service
+          sparse-checkout-cone-mode: true
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+          cache: npm
+          cache-dependency-path: service/package-lock.json
+
+      - name: Install
+        working-directory: service
+        run: npm ci --ignore-scripts
+
+      # A missing preview is not an error; anything else (a bad token) is.
+      - name: Delete the previews
+        working-directory: service
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::The preview environment has no Cloudflare secrets; nothing to delete."
+            exit 0
+          fi
+          status=0
+          for worker in whenboat-api-staging whenboat-web-staging; do
+            if out=$(npx wrangler preview delete -c wrangler.api.jsonc --worker-name "$worker" \
+                --name "$PREVIEW" --skip-confirmation 2>&1); then
+              echo "Deleted $PREVIEW of $worker."
+            elif grep -qiE "not found|does not exist|code: (10007|10025|10090)" <<<"$out"; then
+              echo "$worker has no $PREVIEW."
+            else
+              echo "$out"
+              echo "::error::Could not delete $PREVIEW of $worker."
+              status=1
+            fi
+          done
+          exit $status
+
+      - name: Update the preview comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          marker='<!-- whenboat-preview -->'
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" \
+              -f body="$marker
+          **Preview** deleted: this pull request is closed." > /dev/null
+          fi

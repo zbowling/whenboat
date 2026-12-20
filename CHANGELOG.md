@@ -11,6 +11,10 @@ shipped alongside.
 
 ### Added
 
+- Pull request previews: a pull request that changes the web board or the
+  API gets its own copy of both on workers.dev, with staging data, linked
+  from a comment and deleted when it closes
+  ([docs/release/checklist.md](docs/release/checklist.md#pull-request-previews)).
 - Releases from GitHub: publishing a pre-release tagged
   `v<version>-<build>` builds, signs and uploads every app to testers
   (TestFlight, Play alpha, the Mac DMG on the release), and marking it a

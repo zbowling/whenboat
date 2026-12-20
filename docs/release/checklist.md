@@ -522,6 +522,7 @@ Not owner inputs, but they block a release:
 | `API_KEY_511_NONPROD` | `whenboat-ingest` staging and other environments (511's quota is per token) |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`, `R2_BUCKET` | GitHub Actions, for the import job if the fallback is used. Use a bucket-scoped token. |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub environment `production`, for `web-deploy.yml` ([Automatic deploys](#automatic-deploys)) |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (staging Workers only) | GitHub environment `preview`, for `preview.yml` and `preview-cleanup.yml` ([Pull request previews](#pull-request-previews)) |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` | Your own shell only, for the beta scripts (`web/site/scripts/beta-*.mjs`): an API token with **Email Sending Write**. Never in git or CI ([../marketing/beta-signup.md](../marketing/beta-signup.md)). The Worker's welcome needs no key (the `send_email` binding). |
 | App Store Connect API key (key id, issuer id, `.p8`) | The owner's Mac: `.private/release.env` and `~/.appstoreconnect/private_keys/` ([ship-a-build.md](ship-a-build.md)). CI uploads use their own copies in the `release` environment (below). |
 | Android upload keystore + passwords | The owner's Mac: the gitignored `android/keystore.properties` and the Keychain. CI uploads use their own copies in the `release` environment (below). |
@@ -568,3 +569,72 @@ redeploys both while no newer web change is on main. If one is, that
 change's passing `web` run deploys both, or roll the board back. Rolling back works as
 for the API: `npx wrangler rollback -c wrangler.jsonc --env production` (or
 `-c wrangler.site.jsonc`) from `web/`.
+
+## Pull request previews
+
+`.github/workflows/preview.yml` gives each pull request that touches the
+board or the API a preview of both, linked from one comment on the pull
+request and updated on every push:
+
+- **API:** `pr-<number>-whenboat-api-staging.<subdomain>.workers.dev`, a
+  [Worker Preview](https://developers.cloudflare.com/workers/previews/)
+  of `whenboat-api-staging`. Its settings are the `previews` block of
+  `env.staging` in `service/wrangler.api.jsonc`: staging's bucket
+  (`whenboat-data-staging`) and staging's sources, no telemetry.
+- **Board:** `pr-<number>-whenboat-web-staging.<subdomain>.workers.dev`, a
+  Worker Preview of `whenboat-web-staging`, built with `PUBLIC_API_BASE`
+  set to the API preview.
+
+`preview-cleanup.yml` deletes both when the pull request closes, merged or
+not. Production Workers, production data and whenboat.com are never
+touched; `test/unit/config.test.ts` in `service/` checks the bucket and
+the Worker names. The first preview creates the `whenboat-api-staging`
+Worker if it doesn't exist.
+
+Only branches of this repository get previews. Pull requests from forks
+and from Dependabot get none, because the token would run their code. To
+preview a fork's change, read the diff, push its commits to a branch here
+and open a pull request from that branch.
+
+Preview URLs are public and carry `X-Robots-Tag: noindex`. A Worker keeps
+at most 100 Previews on the free plan and 500 on a paid plan. Delete one by
+hand from `service/`:
+
+```bash
+npx wrangler preview delete -c wrangler.api.jsonc --worker-name whenboat-web-staging --name pr-123 --skip-confirmation
+```
+
+### Set it up
+
+1. Create a Cloudflare account API token limited to this account with
+   **Workers Scripts: Edit**. Where the dashboard offers Worker-level
+   scope, limit it to `whenboat-api-staging` and `whenboat-web-staging`.
+   Don't reuse the `production` environment's token.
+2. In GitHub, Settings → Environments, create the environment `preview`.
+   Leave deployment branches unrestricted (pull request runs are not on a
+   named branch) and add no required reviewers, or every push waits.
+3. Add its secrets `CLOUDFLARE_API_TOKEN` (step 1) and
+   `CLOUDFLARE_ACCOUNT_ID`.
+4. Push a change under `web/` or `service/src/` on a branch and open a
+   pull request. If the run fails with "no active Preview URLs", run
+   `npm run deploy:staging` in `web/` once, which applies
+   `preview_urls: true` to the staging Worker.
+
+Without the secrets, `preview.yml` fails at "Check configuration" and
+`preview-cleanup.yml` does nothing.
+
+### Secrets in previews
+
+Worker secrets never go through GitHub. A Preview doesn't inherit the
+staging Worker's secrets; it gets the Previews base config's, which apply
+to Previews created after they are set. For the API's `SWIFTLY_API_KEY`
+(`/vessels`), from `service/`:
+
+```bash
+npx wrangler preview base-config secret put SWIFTLY_API_KEY -c wrangler.api.jsonc --env staging
+npx wrangler preview secret put SWIFTLY_API_KEY -c wrangler.api.jsonc --env staging --name pr-123   # an existing preview
+```
+
+Without it, `/vessels` in a preview answers `off`. Swiftly allows 180
+requests per 15 minutes per key, and each preview fetches from Swiftly on
+its own, so give previews a key other than production's.
