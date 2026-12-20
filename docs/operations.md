@@ -207,6 +207,24 @@ Built and on in the config for staging and production in one commit ([data-pipel
 - **A weather cancellation** (the Angel Island ferry posts them on its page): an owner advisory, never an edit.
 - **When San Francisco Bay Ferry takes over Treasure Island:** its feed will carry the route. Map its Treasure Island stop to `treasure-island`, and remove the transcribed source in the same commit.
 
+## Abuse and rate limits
+
+Three layers stand between automation and the bill. The first two are in the repository; the third is a zone setting.
+
+1. **Edge cache.** Every API route keeps a Cache API copy per data center under its normalized key, and `/v1/basemap/` keeps each byte range ([api.md](api.md#caching-and-validators)). A client repeating a request gets the cached answer: no storage read, no poller call. Busting the cache takes distinct valid requests (dates, pairs, ranges), since unknown parameters answer 400 before any work.
+2. **Per-client limit on uncached work** (`API_LIMIT`, [api.md](api.md#rate-limit)): 200 cache misses per minute per client and location, then `429`. Change the number in `service/wrangler.api.jsonc` (`ratelimits`, period 10 or 60 s) and redeploy.
+3. **Zone rate limiting rule** (Cloudflare dashboard, zone `whenboat.com` → Security → WAF → Rate limiting rules). It runs before the Worker, so a blocked request costs no Worker invocation. Cached answers still count as Worker requests, so only this layer caps raw volume. A rule for the API host:
+   - Expression: `(http.host eq "api.whenboat.com" and cf.worker.upstream_zone eq "")`. The second half leaves out requests from Workers, which all share one Cloudflare address: the MCP server's would otherwise be blocked together with every other zone's. `API_LIMIT` keys those per zone instead.
+   - Characteristics: IP (the Free plan's only choice), with the data center (`cf.colo.id`) always included.
+   - Rate: 300 requests per 10 s, block for 10 s (the Free plan allows one rule with a 10 s period and a 10 s block). A whole boat on one Wi-Fi address opening the app stays far below it; a script looping without pause does not.
+   - The response: leave Cloudflare's default block page. Clients see a non-200 and keep their cached data.
+
+Leave Bot Fight Mode off on the `whenboat.com` zone while it serves the API: it challenges requests that match known bot patterns, the apps can't answer a challenge, and custom rules can't skip it for one host. Cloudflare's always-on DDoS protection covers floods with no setting.
+
+Workers Caching (`"cache": { "enabled": true }` in Wrangler, a cache in front of the Worker) isn't used. Each cache hit is still billed as a Worker request, the Worker's own Cache API copy already spares storage and nearly all CPU, and `/departures` needs the normalized key the Worker computes. It also skips the Worker on a hit, so `/vessels` would stop telling the poller that someone is watching.
+
+Watch for abuse in the dashboard: Workers → `whenboat-api` → Metrics (requests and the share of `429`s), R2 → bucket metrics (Class B operations), and Security → Events for the zone rule.
+
 ## Alerts to configure
 
 | Alert | How | Action |
@@ -214,7 +232,7 @@ Built and on in the config for staging and production in one commit ([data-pipel
 | No valid future timetable | External uptime check on `/health`: page on HTTP 503; warn on `degraded` for > 24 h or `coverageEnd` < 14 days away. | Diagnose stale coverage. |
 | Repeated import failures | GitHub Actions failure e-mails for `ingest.yml` (it exits 1 on rejection, and also when one operator's feed failed and the rest was published with its last good copy); `/health` is `degraded` while `consecutiveFailures > 0`. A failure is cleared only by a run that started after it was recorded, so an overlapping run's success (an owner's `npm run import` during the scheduled one) never hides it. Times in `status/ingest.json` are the wall clock even under `import --now`; a `lastFailureAt` more than an hour in the future (a machine with a wrong clock) is replaced by the next failure and cleared by the next success. | Read the run log; fix config (e.g. unmapped stop) or wait for the operator. |
 | Sustained live-data degradation (once realtime is on) | Uptime check on `/v1/regions/sfbay/realtime`: `status` not `fresh` for > 15 min between 06:00 and 22:00 local. | Read `lastError`/`backoffUntil` in `state/realtime-511.json` or `wrangler tail` the ingest Worker (see Logs): `HTTP 429` means quota (is another environment polling with the production token?); `rejected: … in the future` means upstream sends bad timestamps; `511 refused the API key` (`keyRejected`) means the token is invalid or revoked, and polling has stopped until a new one is set; `no such 511 feed` (`missing`) means the operator id or endpoint is wrong. A refused key or trip-updates feed turns realtime `unavailable` after 10 minutes, so `/health` reads `degraded`. While it's `unavailable`, predictions are gone but explicit cancellations and skipped stops stay until the first poll after their sailing passes (data-pipeline.md, Realtime step 5), so nothing needs clearing by hand. |
-| Unexpected cost/usage | Cloudflare dashboard billing/usage notifications (exact notification names not checked); weekly glance at Workers requests, R2 operations, Analytics Engine writes against the table below. | Look for a client polling bug or abuse; tighten cache TTLs. |
+| Unexpected cost/usage | Cloudflare dashboard billing/usage notifications (exact notification names not checked); weekly glance at Workers requests, R2 operations, Analytics Engine writes against the table below. | Look for a client polling bug or abuse; tighten cache TTLs, `API_LIMIT` or the zone rule ([Abuse and rate limits](#abuse-and-rate-limits)). |
 
 ## Free plan assumptions and monthly usage
 

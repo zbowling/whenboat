@@ -987,3 +987,108 @@ describe("stay-aboard through trips are ordinary trips to every endpoint", () =>
     expect(await rows("main-street-alameda")).toContain("OA1-B 09:45→09:55 skipped -");
   });
 });
+
+describe("rate limit on uncached work", () => {
+  /** An allowance of `n` requests; counts every ask. */
+  function allowance(n: number) {
+    const asked = { count: 0 };
+    return { asked, admit: () => Promise.resolve(++asked.count <= n) };
+  }
+
+  it("answers 429 rate_limited with Retry-After, CORS and no-store once the allowance is used", async () => {
+    const { admit } = allowance(1);
+    const d = deps({ admit });
+    expect((await get("/v1/regions/sfbay/manifest", d)).status).toBe(200);
+    for (const [template, path] of [
+      ["/v1/regions/{region}/terminals", "/v1/regions/sfbay/terminals"],
+      ["/v1/regions/{region}/departures", SF_SEA],
+      ["/v1/regions/{region}/vessels", "/v1/regions/sfbay/vessels"],
+      ["/health", "/health"],
+    ] as const) {
+      const r = await get(path, d);
+      expect(r.status, path).toBe(429);
+      expect(r.body).toEqual({ error: { code: "rate_limited", message: anyString() } });
+      assertMatches(template, "get", 429, r.body);
+      expect(r.res.headers.get("Retry-After")).toBe("60");
+      expect(r.res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(r.res.headers.get("Cache-Control")).toBe("no-store");
+    }
+    const t = await get("/v1/telemetry", d, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    expect(t.status).toBe(429);
+    assertMatches("/v1/telemetry", "post", 429, t.body);
+  });
+
+  it("never counts a cache hit, and never caches a 429", async () => {
+    const { asked, admit } = allowance(1);
+    const d = deps({ admit });
+    for (let i = 0; i < 5; i++) expect((await get("/v1/regions/sfbay/manifest", d)).status).toBe(200);
+    expect(asked.count).toBe(1);
+    expect((await get("/v1/regions/sfbay/terminals", d)).status).toBe(429);
+    expect([...d.cache.entries.keys()]).toEqual([`${BASE}/v1/regions/sfbay/manifest`]);
+  });
+
+  it("doesn't count requests that fail before any work (bad parameters, unknown routes, preflight)", async () => {
+    const { asked, admit } = allowance(0);
+    const d = deps({ admit });
+    expect((await get("/v1/regions/sfbay/manifest?x=1", d)).status).toBe(400);
+    expect((await get("/v2/anything", d)).status).toBe(404);
+    expect((await get("/v1/regions/sfbay/manifest", d, { method: "OPTIONS" })).status).toBe(204);
+    expect(asked.count).toBe(0);
+  });
+
+  it("every documented route lists the 429", () => {
+    for (const [template, method] of [
+      ["/health", "get"],
+      ["/v1/regions", "get"],
+      ["/v1/regions/{region}/manifest", "get"],
+      ["/v1/regions/{region}/terminals", "get"],
+      ["/v1/regions/{region}/versions/{version}/days/{date}", "get"],
+      ["/v1/regions/{region}/days/{date}", "get"],
+      ["/v1/regions/{region}/departures", "get"],
+      ["/v1/regions/{region}/realtime", "get"],
+      ["/v1/basemap/{file}", "get"],
+      ["/v1/regions/{region}/vessels", "get"],
+      ["/v1/regions/{region}/alerts", "get"],
+      ["/v1/telemetry", "post"],
+    ] as const)
+      expect(documentedStatuses(template, method), template).toContain("429");
+  });
+});
+
+describe("/v1/basemap keeps each range in the edge cache", () => {
+  const bytes = Uint8Array.from({ length: 100 }, (_, i) => i);
+
+  it("serves a cached range as a 206 again, without storage or the limiter", async () => {
+    const store = new MemoryStore();
+    await store.put("basemap/sfbay-0123abcd.pmtiles", bytes);
+    const { asked, admit } = allowance(1);
+    const d = deps({ store, admit });
+    const ask = (range: string, over: Partial<ApiDeps> = {}) =>
+      handle(new Request(`${BASE}/v1/basemap/sfbay-0123abcd.pmtiles`, { headers: { Range: range } }), {
+        ...d,
+        ...over,
+      });
+    const first = await ask("bytes=10-19");
+    await Promise.all(d.pending);
+    expect(first.status).toBe(206);
+    const again = await ask("bytes=10-19", { store: new MemoryStore() });
+    expect(again.status).toBe(206);
+    expect(again.headers.get("Content-Range")).toBe("bytes 10-19/100");
+    expect(again.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect([...again.headers.keys()].some((k) => k.startsWith("x-whenboat"))).toBe(false);
+    expect([...new Uint8Array(await again.arrayBuffer())]).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+    expect(asked.count).toBe(1);
+    // Another range is another entry: a miss, and this client's allowance is used.
+    expect((await ask("bytes=20-29")).status).toBe(429);
+    expect([...d.cache.entries.keys()]).toEqual([`${BASE}/v1/basemap/sfbay-0123abcd.pmtiles?range=10-19`]);
+  });
+
+  function allowance(n: number) {
+    const asked = { count: 0 };
+    return { asked, admit: () => Promise.resolve(++asked.count <= n) };
+  }
+});

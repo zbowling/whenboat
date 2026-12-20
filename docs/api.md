@@ -95,7 +95,7 @@ Rules and client behavior: [domain/advisories.md](domain/advisories.md) (pinned 
 ## Validation and errors
 
 Errors are `{"error":{"code","message"}}` with `Cache-Control: no-store` and CORS headers. Codes:
-`bad_request`, `not_found`, `not_covered`, `range_too_large`, `unavailable`, `payload_too_large`.
+`bad_request`, `not_found`, `not_covered`, `range_too_large`, `unavailable`, `payload_too_large`, `rate_limited`.
 
 - Unknown, repeated or empty query parameters → 400. Endpoints without parameters reject any.
 - Region and terminal ids are lowercased, then must match `^[a-z0-9][a-z0-9-]{0,62}$`.
@@ -109,6 +109,18 @@ Errors are `{"error":{"code","message"}}` with `Cache-Control: no-store` and COR
 - Day files and terminal catalogs use the stored object's content hash; other responses hash their body. `/departures` excludes `generatedAt` from its ETag so an unchanged board revalidates.
 - The API keeps a Cache API copy per data center keyed by the **normalized** request (lowercased ids, sorted parameters, defaults filled — `?to=B&from=A` and `?from=a&to=b&days=2&date=<today>` share one entry). Errors are not cached.
 - `/days/{date}` (alias) can lag a new version by up to 5 minutes; the body's `schedule.version` says which version it is.
+- `/v1/basemap/` keeps each answer to a GET in the same cache, keyed by file and byte range (`?range=a-b`), since every map reader asks for the same ranges. A range is stored as a 200 and answered as a 206 again. Whole files over 8 MiB aren't kept.
+
+## Rate limit
+
+The API limits each client's uncached work: a request that misses the edge cache and reads storage, asks the vehicle-positions poller, reads a basemap range or posts telemetry. Answers from the edge cache never count, so riders behind one address (a ferry's Wi-Fi, a carrier's NAT) share cached answers freely.
+
+- Workers rate limiting binding `API_LIMIT` (`service/src/api/limit.ts`), keyed by `CF-Connecting-IP`: an IPv4 address as it is, an IPv6 address cut to its /64. The address is the key only, never stored or logged.
+- Production and staging (and pull request previews): 200 uncached requests per 60 s per client, in each Cloudflare location. Local development: 1,000. The counts are approximate and per location ([Cloudflare's rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)).
+- Over the limit, any route answers `429 rate_limited` with `Retry-After: 60`, CORS and `no-store`. Clients treat it like a 503: keep using cached data and retry later. The web board waits `Retry-After`.
+- Requests that fail before any work (400, unknown routes, preflight) and requests without `CF-Connecting-IP` (an internal caller over a service binding) aren't counted. If the limiter itself fails, the request goes through.
+- A Worker's request from another zone arrives from Cloudflare's one Workers address (`2a06:98c0:3600::103`) with `CF-Worker` naming its zone. Those are keyed per zone (`worker:<zone>`), so one zone's Workers can't use up another's allowance. WhenBoat's own zones (`whenboat.app`, `whenboat.com`: the MCP server, the web board, whenboat.com) aren't limited, because the MCP server answers many people from that one address.
+- Raw request volume, cached or not, is for the zone's WAF rate limiting rule in front of the Worker ([operations.md](operations.md#abuse-and-rate-limits)).
 
 ## Telemetry
 

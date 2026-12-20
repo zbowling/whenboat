@@ -95,6 +95,30 @@ describe("whenboat-api in workerd", () => {
     await env.DATA.put(keys.pointer("sfbay"), pointerText);
   });
 
+  it("keeps a basemap range in the Cache API and answers it as a 206 again", async () => {
+    const key = "basemap/sfbay-feedc0de.pmtiles";
+    await env.DATA.put(
+      key,
+      Uint8Array.from({ length: 64 }, (_, i) => i),
+    );
+    const first = await api(`/${key.replace("basemap/", "v1/basemap/")}`, { headers: { Range: "bytes=8-15" } });
+    expect(first.status).toBe(206);
+    await first.arrayBuffer();
+    await new Promise((r) => setTimeout(r, 50));
+    await env.DATA.delete(key);
+    const hit = await api("/v1/basemap/sfbay-feedc0de.pmtiles", { headers: { Range: "bytes=8-15" } });
+    expect([hit.status, hit.headers.get("Content-Range")]).toEqual([206, "bytes 8-15/64"]);
+    expect(hit.headers.get("X-WhenBoat-Content-Range")).toBeNull();
+    expect([...new Uint8Array(await hit.arrayBuffer())]).toEqual([8, 9, 10, 11, 12, 13, 14, 15]);
+  });
+
+  it("has the rate limiting binding and admits a client under its allowance", async () => {
+    expect(await env.API_LIMIT.limit({ key: "203.0.113.9" })).toEqual({ success: true });
+    const r = await api("/v1/regions/sfbay/manifest", { headers: { "CF-Connecting-IP": "203.0.113.9" } });
+    expect(r.status).toBe(200);
+    await r.arrayBuffer();
+  });
+
   it("never fetches upstream while serving requests", async () => {
     const spy = vi.spyOn(globalThis, "fetch");
     for (const p of [

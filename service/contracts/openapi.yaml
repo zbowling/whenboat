@@ -42,6 +42,11 @@ info:
     - Every response carries an `ETag`; send `If-None-Match` to get `304`.
     - Query parameters are normalized (ids lowercased, defaults filled, order
       ignored) before caching. Unknown parameters are rejected with 400.
+    - Rate limit: work a response needs beyond the edge cache (a storage
+      read, a basemap range, a telemetry post) counts against a per-client
+      allowance in each Cloudflare location; answers from the edge cache
+      never count. Over it, any route answers `429 rate_limited` with
+      `Retry-After`. Keep using cached data and retry after that many seconds.
   license:
     name: Data terms — see /terms on the WhenBoat site
     url: https://whenboat.com/terms
@@ -70,6 +75,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Health" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "503":
           description: No valid snapshot, coverage has expired, or a temporary internal error (`{"status":"unavailable"}`).
           content:
@@ -100,6 +106,7 @@ paths:
                         id: { type: string, examples: [sfbay] }
                         name: { type: string, examples: [San Francisco Bay] }
                         timeZone: { type: string, examples: [America/Los_Angeles] }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/regions/{region}/manifest:
@@ -117,6 +124,7 @@ paths:
               schema: { $ref: "#/components/schemas/Manifest" }
         "304": { $ref: "#/components/responses/NotModified" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/regions/{region}/terminals:
@@ -133,6 +141,7 @@ paths:
               schema: { $ref: "#/components/schemas/TerminalCatalog" }
         "304": { $ref: "#/components/responses/NotModified" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/regions/{region}/versions/{version}/days/{date}:
@@ -155,6 +164,7 @@ paths:
               schema: { $ref: "#/components/schemas/DayFile" }
         "304": { $ref: "#/components/responses/NotModified" }
         "404": { $ref: "#/components/responses/NotFoundOrNotCovered" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/regions/{region}/days/{date}:
@@ -174,6 +184,7 @@ paths:
               schema: { $ref: "#/components/schemas/DayFile" }
         "304": { $ref: "#/components/responses/NotModified" }
         "404": { $ref: "#/components/responses/NotFoundOrNotCovered" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/regions/{region}/departures:
@@ -206,6 +217,7 @@ paths:
         "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/regions/{region}/realtime:
@@ -228,6 +240,7 @@ paths:
               schema: { $ref: "#/components/schemas/Realtime" }
         "304": { $ref: "#/components/responses/NotModified" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/basemap/{file}:
@@ -267,6 +280,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "416":
           description: The range starts past the end of the file; `Content-Range` gives its size.
+        "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/regions/{region}/vessels:
@@ -291,6 +305,7 @@ paths:
               schema: { $ref: "#/components/schemas/Vessels" }
         "304": { $ref: "#/components/responses/NotModified" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/regions/{region}/alerts:
@@ -380,6 +395,7 @@ paths:
                         terminals: []
         "304": { $ref: "#/components/responses/NotModified" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "503":
           description: |
             A temporary internal error, or the stored advisories document is
@@ -411,6 +427,7 @@ paths:
         "204": { description: Accepted (or discarded). }
         "400": { $ref: "#/components/responses/BadRequest" }
         "413": { description: Body larger than 4 KiB. }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
 components:
@@ -471,6 +488,17 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
 
+    RateLimited:
+      description: |
+        This client asked for more uncached work than its allowance in this
+        Cloudflare location. Retry after `Retry-After` seconds; keep using
+        cached data meanwhile.
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
   schemas:
     Slug:
       type: string
@@ -484,7 +512,7 @@ components:
           type: object
           required: [code, message]
           properties:
-            code: { enum: [bad_request, not_found, not_covered, range_too_large, unavailable, payload_too_large] }
+            code: { enum: [bad_request, not_found, not_covered, range_too_large, unavailable, payload_too_large, rate_limited] }
             message: { type: string }
 
     Health:

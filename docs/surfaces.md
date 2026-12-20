@@ -737,7 +737,7 @@ The API and ingest publish data; they never compute a rider's answer.
 
 | Part | Code | Feeds which surfaces | Tests |
 |---|---|---|---|
-| API Worker `whenboat-api` | `service/src/api/app.ts`, contract `service/contracts/openapi.yaml` | every client's sync: manifest, terminals, day files, realtime, `/alerts` | `service/test/unit/api.test.ts`, `service/test/workers/` |
+| API Worker `whenboat-api` | `service/src/api/app.ts`, rate limit `service/src/api/limit.ts`, contract `service/contracts/openapi.yaml` | every client's sync: manifest, terminals, day files, realtime, `/alerts` | `service/test/unit/api.test.ts`, `service/test/workers/` |
 | `/departures` (server board) | `service/src/lib/board.ts`, a copy of `engine/board.ts` | the `whenboat` CLI and the MCP server (the apps build boards locally) | `fx/boards/`, `fx/operators/` |
 | `/alerts` + owner advisories | `service/src/lib/advisories.ts`, CLI `service/tools/advisory.ts` | the advisory banner on every app and the board | `fx/advisories/` `serve` |
 | Ingest Worker `whenboat-ingest` | `service/src/ingest/` (realtime cron; the static import runs in `.github/workflows/ingest.yml`) | the published timetable | `service/test/unit/ingest.test.ts` |
