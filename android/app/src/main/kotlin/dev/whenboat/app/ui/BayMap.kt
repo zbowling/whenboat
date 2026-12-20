@@ -72,6 +72,8 @@ fun BayMap(
     LaunchedEffect(colors.dark) {
         ready = false
         failed = false
+        // The previous style's map goes first, so its failure can't hide the new one.
+        styleJson = null
         val got = loadStyle(colors.dark)
         if (got == null) failed = true else styleJson = got
     }
