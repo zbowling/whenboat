@@ -11,8 +11,8 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
     public var reminder: ArmedReminder
     /// When the rider started it: the ring's full mark on the circular complication.
     public var startedAt: Date
-    /// When the boat leaves as last reconciled: a fresh earlier estimate
-    /// moves it earlier, never later. Nil: the timetable time.
+    /// When the boat leaves as last reconciled: the engine's effective
+    /// departure while a fresh earlier estimate holds. Nil: the timetable time.
     public var leaves: Date?
 
     /// When the countdown ends: the boat leaving.
@@ -93,7 +93,12 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
             from: board.from, to: board.to, scheduledDeparture: departure, fireAt: fireAt, accessMinutes: access,
             marginMinutes: state.plan.marginMinutes, sound: sound, timeZone: board.timeZone, title: plan.text.title,
             body: plan.text.body)
-        return .counting(Self(reminder: reminder, startedAt: now), confirmation: plan.text.confirmation ?? "")
+        var countdown = Self(reminder: reminder, startedAt: now)
+        // A boat already estimated to leave early ends the countdown then.
+        let gone = Engine.evaluate(sailing, now: now, plan: Plan(accessMinutes: access, marginMinutes: state.plan.marginMinutes, placeLabel: nil))
+            .effectiveDeparture
+        if gone < departure { countdown.leaves = gone }
+        return .counting(countdown, confirmation: plan.text.confirmation ?? "")
     }
 
     /// What new data does to a running countdown (`ReminderPlanner.reconcile`,
@@ -121,7 +126,7 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
         if let b = board(kept.from.id, kept.to.id), let sailing = b.sailings.first(where: { $0.id == kept.sailingId }) {
             let plan = Plan(accessMinutes: kept.accessMinutes, marginMinutes: kept.marginMinutes, placeLabel: nil)
             let gone = Engine.evaluate(sailing, now: now, plan: plan).effectiveDeparture
-            if gone < out.departure { out.leaves = gone }
+            out.leaves = gone < kept.scheduledDeparture ? gone : nil
         }
         return out
     }
