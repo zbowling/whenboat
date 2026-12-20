@@ -39,6 +39,7 @@ import {
   notFound,
   payloadResponse,
   preflight,
+  rateLimited,
   unavailable,
   type Payload,
 } from "./http.ts";
@@ -72,6 +73,13 @@ export interface ApiDeps {
    * reads them; it returns once a due fetch is stored. Absent: `/vessels` only reads.
    */
   demandVessels?: ((region: string) => Promise<void>) | undefined;
+  /**
+   * Admits one request that does uncached work (a storage read, the poller, a
+   * basemap range, a telemetry post): false once this client has used its
+   * allowance, and the request answers 429. Cache hits never ask. Absent: no
+   * limit (local development, tests, internal callers).
+   */
+  admit?: (() => Promise<boolean>) | undefined;
   /** Where internal errors are reported (message only, never the request). Default: console.error. */
   log?: (message: string) => void;
 }
@@ -81,6 +89,11 @@ const logger = (deps: ApiDeps) =>
   ((m: string) => {
     console.error(m);
   });
+
+/** Throws the contract's 429 when the client is over its allowance. */
+async function admit(deps: ApiDeps): Promise<void> {
+  if (deps.admit && !(await deps.admit())) throw rateLimited();
+}
 
 const decoder = new TextDecoder();
 
@@ -560,6 +573,7 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
     if (request.method === "OPTIONS") return preflight();
     if (url.pathname === "/v1/telemetry") {
       if (request.method !== "POST") throw new HttpError(405, "bad_request", "use POST");
+      await admit(deps);
       return await handleTelemetry(request, {
         sink: deps.telemetry,
         geo: deps.geo,
@@ -567,7 +581,13 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
         regions: enabledRegions(deps.env.REGIONS).map((r) => r.id),
       });
     }
-    if (url.pathname.startsWith(BASEMAP_PREFIX)) return await serveBasemap(request, url, deps.store);
+    if (url.pathname.startsWith(BASEMAP_PREFIX))
+      return await serveBasemap(request, url, {
+        store: deps.store,
+        cache: deps.cache,
+        waitUntil: deps.waitUntil,
+        admit: () => admit(deps),
+      });
     const d = new Data(deps);
     const r = route(url, d);
     if (!r) throw notFound(`no such resource: ${url.pathname}`);
@@ -578,6 +598,7 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
       const hit = await deps.cache.match(cacheKey);
       if (hit) return finalize(request, hit);
     }
+    await admit(deps);
     const res = payloadResponse(await r.run());
     if (r.cacheable && deps.cache && res.status === 200) deps.waitUntil(deps.cache.put(cacheKey, res.clone()));
     return finalize(request, res);

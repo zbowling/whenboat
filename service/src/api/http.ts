@@ -2,7 +2,13 @@
 // CORS, ETag/If-None-Match handling.
 
 export type ErrorCode =
-  "bad_request" | "not_found" | "not_covered" | "range_too_large" | "unavailable" | "payload_too_large";
+  | "bad_request"
+  | "not_found"
+  | "not_covered"
+  | "range_too_large"
+  | "unavailable"
+  | "payload_too_large"
+  | "rate_limited";
 
 export class HttpError extends Error {
   readonly status: number;
@@ -19,6 +25,9 @@ export class HttpError extends Error {
 export const badRequest = (message: string) => new HttpError(400, "bad_request", message);
 export const notFound = (message: string) => new HttpError(404, "not_found", message);
 export const unavailable = (message: string) => new HttpError(503, "unavailable", message, { "Retry-After": "300" });
+/** One client asked for more uncached work than its allowance (limit.ts). The limiter's window is 60 s. */
+export const rateLimited = () =>
+  new HttpError(429, "rate_limited", "too many requests; retry later", { "Retry-After": "60" });
 
 export const CACHE = {
   manifest: "public, max-age=300, stale-while-revalidate=3600",

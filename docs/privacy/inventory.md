@@ -297,6 +297,11 @@ the simulator, `http://10.0.2.2:8787` on the emulator); release builds use
 
 - `whenboat-api` logs no request bodies and no query strings beyond the
   public route parameters. It doesn't log the telemetry body.
+- `whenboat-api` rate-limits each client's uncached work with Workers rate
+  limiting, keyed by the client's IP address (an IPv6 address cut to its
+  /64; another zone's Worker by its zone). The address is the limiter's key only: the API never stores or
+  logs it, and Cloudflare's counters for it last one 60 s window
+  ([../api.md](../api.md#rate-limit)).
 - `whenboat-site` (the beta Worker) logs no addresses, bodies or tokens:
   a failed welcome logs only the provider's error code. Its observability
   is off, so nothing is kept.

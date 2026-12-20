@@ -3,11 +3,56 @@
 // API's bucket under `basemap/` by tools/basemap.ts. Single HTTP byte ranges
 // are honored, which is how PMTiles readers fetch tiles from one file. Read
 // from R2 like every route: no upstream fetch, no secret.
+//
+// Each answer to a GET is kept in the data center's Cache API copy, keyed by
+// the file and the range asked for: every reader of one archive asks for the
+// same ranges (its header, directories and tiles), so a map that one rider
+// opened is served to the next without a storage read. The Cache API refuses
+// a 206, so a range is stored as a 200 that carries its Content-Range in
+// RANGE_HEADER and is answered as a 206 again.
 
 import { CORS_HEADERS, HttpError } from "./http.ts";
 import type { ObjectStore } from "../lib/store/types.ts";
 
 export const BASEMAP_PREFIX = "/v1/basemap/";
+
+/** Where a cached range keeps its Content-Range; never sent to a client. */
+const RANGE_HEADER = "X-WhenBoat-Content-Range";
+/** A whole file larger than this isn't kept: a reader asks for ranges. */
+const MAX_CACHED_BYTES = 8 * 1024 * 1024;
+
+/** Structural subset of the Cache API (app.ts CacheLike). */
+interface BasemapCache {
+  match(request: Request): Promise<Response | undefined>;
+  put(request: Request, response: Response): Promise<void>;
+}
+
+export interface BasemapDeps {
+  store: ObjectStore;
+  cache: BasemapCache | null;
+  waitUntil: (p: Promise<unknown>) => void;
+  /** The API's rate limit: throws its 429 once the client is over its allowance. Asked only on a cache miss. */
+  admit: () => Promise<void>;
+}
+
+/** Turns a stored answer back into what the client asked for. */
+function fromCache(hit: Response): Response {
+  const range = hit.headers.get(RANGE_HEADER);
+  if (!range) return hit;
+  const headers = new Headers(hit.headers);
+  headers.delete(RANGE_HEADER);
+  headers.set("Content-Range", range);
+  return new Response(hit.body, { status: 206, headers });
+}
+
+/** The 200 the Cache API will take for a 206. */
+function forCache(res: Response): Response {
+  if (res.status !== 206) return res;
+  const headers = new Headers(res.headers);
+  headers.set(RANGE_HEADER, headers.get("Content-Range") ?? "");
+  headers.delete("Content-Range");
+  return new Response(res.body, { status: 200, headers });
+}
 
 /**
  * A file named by its content (`sfbay-1a2b3c4d.pmtiles`) never changes, so a
@@ -36,7 +81,8 @@ export function parseRange(header: string | null): { offset: number; length?: nu
   return end < start ? null : { offset: start, length: end - start + 1 };
 }
 
-export async function serveBasemap(request: Request, url: URL, store: ObjectStore): Promise<Response> {
+export async function serveBasemap(request: Request, url: URL, deps: BasemapDeps): Promise<Response> {
+  const { store } = deps;
   let file: string;
   try {
     file = decodeURIComponent(url.pathname.slice(BASEMAP_PREFIX.length));
@@ -50,6 +96,18 @@ export async function serveBasemap(request: Request, url: URL, store: ObjectStor
   const asked = request.headers.get("Range");
   const range = parseRange(asked);
   const key = `basemap/${file}`;
+  // Only GETs with no Range or one this file understands are kept; anything else goes to storage.
+  const cacheKey =
+    deps.cache && request.method === "GET" && (!asked || range)
+      ? new Request(
+          `${url.origin}${url.pathname}${range ? `?range=${range.offset}-${range.length === undefined ? "" : range.offset + range.length - 1}` : ""}`,
+        )
+      : null;
+  if (cacheKey && deps.cache) {
+    const hit = await deps.cache.match(cacheKey);
+    if (hit) return fromCache(hit);
+  }
+  await deps.admit();
   let got;
   try {
     got = await store.getRange(key, range ?? undefined);
@@ -80,5 +138,8 @@ export async function serveBasemap(request: Request, url: URL, store: ObjectStor
   // Set here so HEAD, which sends no body, reports the same length as GET.
   headers["Content-Length"] = String(got.body.length);
   if (range) headers["Content-Range"] = `bytes ${range.offset}-${range.offset + got.body.length - 1}/${got.size}`;
-  return new Response(request.method === "HEAD" ? null : got.body, { status: range ? 206 : 200, headers });
+  const res = new Response(request.method === "HEAD" ? null : got.body, { status: range ? 206 : 200, headers });
+  if (cacheKey && deps.cache && got.body.length <= MAX_CACHED_BYTES)
+    deps.waitUntil(deps.cache.put(cacheKey, forCache(res.clone())));
+  return res;
 }

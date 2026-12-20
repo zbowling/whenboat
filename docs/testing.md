@@ -514,6 +514,7 @@ ride line isn't built (it waits on an engine label in `service/fixtures`).
 | Local preview: `demo:seed` + `dev`, every endpoint, 400/404/304, telemetry 204 | dev machine | ✅ |
 | Import measured: Node 22–44 ms wall, 28–89 ms CPU; workerd 18–37 ms | dev machine | Exceeds the Free plan's 10 ms CPU, so import runs in GitHub Actions |
 | Advisory CLI: validation, the CLI helpers and a directory store; the wrangler-backed store's bucket names and exit codes | dev machine (unit tests) | ✅; never run against staging or production R2 |
+| API rate limit and basemap range cache: unit tests (429 on every route over the allowance and against the contract, cache hits never counted, validation failures never counted, the key per IPv4 and IPv6 /64, no limit without `CF-Connecting-IP` or for WhenBoat's own zones' Workers, other zones' Workers keyed by zone, a failing limiter lets requests through, a cached range answered as a 206 without storage); workerd (the `API_LIMIT` binding admits a client, a range kept in the real Cache API comes back as a 206); `wrangler deploy --dry-run` lists `API_LIMIT` for local, staging and production; `npm run lint`, `typecheck`, `npm test` | cloud container, 2026-12-20 | ✅ 642 passed, 4 skipped. Not run on Cloudflare: a deployed Worker reaching its limit, and the zone rule ([operations.md](operations.md#abuse-and-rate-limits)) |
 
 ## Web
 

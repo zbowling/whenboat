@@ -11,6 +11,14 @@ shipped alongside.
 
 ### Added
 
+- The API answers `429 rate_limited` with `Retry-After` when one address
+  asks for more uncached work than its allowance (200 a minute per
+  Cloudflare location). Cached answers never count, and the apps and the
+  web board keep their saved timetable meanwhile
+  ([docs/api.md](docs/api.md#rate-limit)).
+- The Live boats map loads faster for the second rider: the API keeps
+  each basemap range it serves in the edge cache.
+
 - Apple Watch: tap a WhenBoat complication (or `Start countdown` in the
   watch app) and the watch face counts down to when you need to leave for
   that boat, then alerts you at leave time; with the app open it sounds

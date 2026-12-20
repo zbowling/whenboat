@@ -1,9 +1,12 @@
 // Workers entrypoint for whenboat-api. Bindings: DATA (R2, read-only use),
 // TELEMETRY (Analytics Engine, optional), VESSELS (the ingest Worker's
-// vehicle-positions poller, optional: `/vessels` asks it for positions). No secrets.
+// vehicle-positions poller, optional: `/vessels` asks it for positions),
+// API_LIMIT (Workers rate limiting, optional: each client's uncached work,
+// keyed by its IP address, which is never stored or logged). No secrets.
 
 import { R2Store } from "../lib/store/r2.ts";
 import { handle, type ApiEnv } from "./app.ts";
+import { admission, type Limiter } from "./limit.ts";
 
 /** The poller's one method the API calls (src/ingest/vessel-poller.ts, not imported: the API stays free of it). */
 interface VesselPollerRpc extends Rpc.DurableObjectBranded {
@@ -14,6 +17,7 @@ export interface Env extends ApiEnv {
   DATA: R2Bucket;
   TELEMETRY?: AnalyticsEngineDataset;
   VESSELS?: DurableObjectNamespace<VesselPollerRpc>;
+  API_LIMIT?: Limiter;
 }
 
 /** The poller's one instance (vessel-poller.ts VESSEL_POLLER). */
@@ -33,6 +37,14 @@ export default {
         ctx.waitUntil(p);
       },
       geo: cf ? { country: cf.country, region: cf.regionCode ?? cf.region, city: cf.city } : null,
+      admit: admission(
+        env.API_LIMIT,
+        request.headers.get("CF-Connecting-IP"),
+        request.headers.get("CF-Worker"),
+        (m) => {
+          console.error(m);
+        },
+      ),
       demandVessels: vessels ? (region) => vessels.get(vessels.idFromName(VESSEL_POLLER)).demand(region) : undefined,
     });
   },

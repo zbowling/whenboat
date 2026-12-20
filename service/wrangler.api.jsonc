@@ -10,6 +10,11 @@
   // enabled (it would record request metadata; see docs/privacy/inventory.md).
   "observability": { "enabled": true },
   "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-local" }],
+  // Each client's uncached work (src/api/limit.ts), keyed by its IP address,
+  // which is never stored or logged. Cache hits don't count. Per Cloudflare
+  // location and approximate. Loose locally, so a test run from one address
+  // isn't limited.
+  "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1201", "simple": { "limit": 1000, "period": 60 } }],
   // No TELEMETRY binding locally: telemetry becomes a validated no-op.
   "vars": {
     "ENVIRONMENT": "development",
@@ -23,6 +28,7 @@
       "name": "whenboat-api-staging",
       "workers_dev": true,
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
+      "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1202", "simple": { "limit": 200, "period": 60 } }],
       // `/vessels` asks the ingest Worker's vehicle-positions poller for positions
       // (src/ingest/vessel-poller.ts), then reads what it stored. None locally:
       // `/vessels` then only reads the bucket.
@@ -39,6 +45,7 @@
       "preview_urls": true,
       "previews": {
         "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
+        "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1202", "simple": { "limit": 200, "period": 60 } }],
         // Staging's vehicle-positions poller, so a preview's Live boats stay current.
         "durable_objects": {
           "bindings": [{ "name": "VESSELS", "class_name": "VesselPoller", "script_name": "whenboat-ingest-staging" }],
@@ -56,6 +63,7 @@
       "observability": { "enabled": false },
       "routes": [{ "pattern": "api.whenboat.com", "custom_domain": true }],
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-production" }],
+      "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1203", "simple": { "limit": 200, "period": 60 } }],
       "durable_objects": {
         "bindings": [{ "name": "VESSELS", "class_name": "VesselPoller", "script_name": "whenboat-ingest-production" }],
       },
