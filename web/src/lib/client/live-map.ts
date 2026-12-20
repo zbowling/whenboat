@@ -238,7 +238,10 @@ export async function createBayMap(
     // start its continuation (refit) is neither.
     if (goal) {
       const c = map.getCenter();
-      const there = Math.abs(c.lng - goal.center[0]) < 1e-5 && Math.abs(c.lat - goal.center[1]) < 1e-5;
+      const there =
+        Math.abs(c.lng - goal.center[0]) < 1e-5 &&
+        Math.abs(c.lat - goal.center[1]) < 1e-5 &&
+        Math.abs(map.getZoom() - goal.zoom) < 0.01;
       if (there || "originalEvent" in e) goal = null;
     }
     if (!("originalEvent" in e) && !("byRider" in e)) return;
@@ -273,6 +276,7 @@ export async function createBayMap(
       if (!own) map.fitBounds(bounds(allTerminals), { duration: 0 });
     },
     reset() {
+      goal = null;
       own = false;
       map.fitBounds(bounds(allTerminals), { duration: 400 });
       onView(null);
