@@ -195,7 +195,7 @@ struct LiveBoatsView: View {
         let time: (String?) -> String? = { $0.flatMap(WBTime.parse).map(clock) }
         let (routes, idle) = LiveBoatsList.byRoute(d.vessels)
         ForEach(routes) { r in
-            group(Text(verbatim: "\(r.name) (\(r.boats.count))"))
+            group(Text(verbatim: "\(r.name) (\(r.boats.count))"), color: r.color)
             ForEach(r.boats) { v in row(v, words(VesselLine.of(v, name: name, time: time))) }
         }
         if !idle.isEmpty {
@@ -223,12 +223,20 @@ struct LiveBoatsView: View {
         .accessibilityHint(Text("Shows it on the map"))
     }
 
-    private func group(_ title: Text) -> some View {
-        title.wbLabelStyle()
-            .accessibilityAddTraits(.isHeader)
-            .padding(.horizontal, WB.Metric.narrowGutter)
-            .padding(.top, 22)
-            .padding(.bottom, 4)
+    private func group(_ title: Text, color: String? = nil) -> some View {
+        HStack(spacing: 8) {
+            // The route's color, as its boats have on the map.
+            if let hex = color, hex.count == 7, let rgb = Int(hex.dropFirst(), radix: 16) {
+                RoundedRectangle(cornerRadius: 3).fill(routeColor(rgb)).frame(width: 12, height: 12)
+                    .accessibilityHidden(true)
+            }
+            title
+        }
+        .wbLabelStyle()
+        .accessibilityAddTraits(.isHeader)
+        .padding(.horizontal, WB.Metric.narrowGutter)
+        .padding(.top, 22)
+        .padding(.bottom, 4)
     }
 
     private func words(_ line: VesselLine) -> String {
@@ -252,10 +260,11 @@ private struct BoatRow: View {
 
     /// Filled on a sailing; a ring when waiting at its terminal for the next one; grey otherwise.
     @ViewBuilder private var dot: some View {
+        let route = vessel.routeRGB.map(routeColor) ?? WB.blue
         if vessel.trip != nil {
-            Circle().fill(WB.blue)
+            Circle().fill(route)
         } else if vessel.nextSailing != nil {
-            Circle().strokeBorder(WB.blue, lineWidth: 2)
+            Circle().strokeBorder(route, lineWidth: 2)
         } else {
             Circle().fill(WB.rule)
         }
@@ -343,8 +352,11 @@ private struct BoatMark: View {
         // The mark faces east; heading west (bearing 180–360) it's mirrored. North stays up.
         let west = vessel.bearing.map { $0 > 180 && $0 < 360 } ?? false
         let waiting = vessel.trip == nil && vessel.nextSailing != nil
-        let fill: Color = vessel.trip != nil ? WB.blue : waiting ? WB.bg : WB.ink2.opacity(0.75)
-        let tint: Color = waiting ? WB.blue : fill
+        let route = vessel.routeRGB.map(routeColor) ?? WB.blue
+        // A light route color (the water shuttle's yellow) gets a dark edge instead of a pale halo.
+        let light = vessel.routeRGB.map(isLight) ?? false
+        let fill: Color = vessel.trip != nil ? route : waiting ? WB.bg : WB.ink2.opacity(0.75)
+        let tint: Color = waiting ? route : vessel.trip != nil && light ? WB.ink : fill
         HStack(spacing: 1) {
             // Wake tails behind the stern while it moves.
             VStack(alignment: .trailing, spacing: 2.5) {
@@ -356,7 +368,7 @@ private struct BoatMark: View {
             .opacity(moving ? 1 : 0)
             ZStack {
                 // A halo so the boat reads on any part of the map; a waiting boat is outlined in blue.
-                MarkOutline(width: 6).fill(waiting ? WB.blue : WB.bg)
+                MarkOutline(width: 6).fill(waiting ? route : light && vessel.trip != nil ? WB.ink : WB.bg)
                 MarkShape(part: .boat).fill(fill, style: FillStyle(eoFill: true))
                 MarkShape(part: .funnel).fill(fill)
             }
@@ -364,6 +376,20 @@ private struct BoatMark: View {
         }
         .scaleEffect(x: west ? -1 : 1, y: 1)
     }
+}
+
+/// 0xRRGGBB as a color.
+private func routeColor(_ rgb: Int) -> Color {
+    Color(red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255)
+}
+
+/// Whether 0xRRGGBB is light (relative luminance above 0.55): it needs a dark edge.
+private func isLight(_ rgb: Int) -> Bool {
+    let lin = { (c: Int) -> Double in
+        let x = Double(c) / 255
+        return x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * lin((rgb >> 16) & 0xFF) + 0.7152 * lin((rgb >> 8) & 0xFF) + 0.0722 * lin(rgb & 0xFF) > 0.55
 }
 
 /// The hull's and funnel's outline in the mark's 100-unit grid, `width` units wide: the boat's halo.
