@@ -41,6 +41,46 @@
         }
       }
     },
+    "Counts down on your watch face and alerts you when it's time to leave" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta regresiva en la esfera del reloj y te avisa cuando sea hora de salir"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magka-countdown sa watch face mo at aabisuhan ka kapag oras nang umalis"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magka-countdown sa watch face mo at aabisuhan ka kapag oras nang umalis"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đếm ngược trên mặt đồng hồ và báo bạn khi đến lúc đi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在表盘上倒计时，并在该出发时提醒你"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在錶面上倒數，並在該出發時提醒你"
+          }
+        }
+      }
+    },
     "Demo timetable" : {
       "localizations" : {
         "es" : {
@@ -241,6 +281,46 @@
         }
       }
     },
+    "Notifications are off for WhenBoat, so only the countdown shows." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notificaciones de WhenBoat están desactivadas, así que solo se muestra la cuenta regresiva."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naka-off ang mga notification para sa WhenBoat, kaya countdown lang ang makikita."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naka-off ang mga notification para sa WhenBoat, kaya countdown lang ang makikita."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thông báo của WhenBoat đang tắt, nên chỉ hiện đếm ngược."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhenBoat 的通知已关闭，因此只显示倒计时。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhenBoat 的通知已關閉，因此只顯示倒數。"
+          }
+        }
+      }
+    },
     "Shows %@ to %@" : {
       "localizations" : {
         "es" : {
@@ -277,6 +357,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示 %1$@ 到 %2$@"
+          }
+        }
+      }
+    },
+    "Start countdown" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar cuenta regresiva"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulan ang countdown"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulan ang countdown"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu đếm ngược"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始倒计时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始倒數"
+          }
+        }
+      }
+    },
+    "Stop countdown" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener cuenta regresiva"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihinto ang countdown"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihinto ang countdown"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dừng đếm ngược"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止倒计时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止倒數"
           }
         }
       }

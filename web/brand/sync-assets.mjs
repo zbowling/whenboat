@@ -403,6 +403,8 @@ const copy = (from, to) => {
   copyFileSync(from, to);
 };
 copy(join(horn, "horn.caf"), join(root, "apple", "WhenBoat", "Resources", "horn.caf"));
+// The watch plays it at its countdown's leave-by while the app is on screen.
+copy(join(horn, "horn.caf"), join(root, "apple", "WhenBoatWatch", "Resources", "horn.caf"));
 copy(join(horn, "horn.wav"), join(res, "raw", "whenboat_horn.wav"));
 copy(join(horn, "horn.m4a"), join(pub, "sounds", "horn.m4a"));
 copy(join(horn, "horn.wav"), join(pub, "sounds", "horn.wav"));

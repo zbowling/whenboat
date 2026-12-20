@@ -11,6 +11,10 @@ shipped alongside.
 
 ### Added
 
+- Apple Watch: tap a WhenBoat complication (or `Start countdown` in the
+  watch app) and the watch face counts down to when you need to leave for
+  that boat, then alerts you at leave time; with the app open it sounds
+  the horn ([docs/surfaces.md](docs/surfaces.md#watch-countdown)).
 - Pull request previews: a pull request that changes the web board or the
   API gets its own copy of both on workers.dev, with staging data, linked
   from a comment and deleted when it closes

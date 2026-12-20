@@ -388,3 +388,5 @@ One line each; the full context is in the linked pages.
 - **2026-12-06, marketing.** The original pitch was "know when the next
   boat is", with free apps. Positioning is now ferry-first commuters;
   revision 2 of [marketing/pitch.md](marketing/pitch.md) is built around it.
+- **2026-12-20, watch countdown.** A tap on the boat complication turns
+  it into a countdown that sounds the horn when it's time to go ([surfaces.md](surfaces.md#watch-countdown)).

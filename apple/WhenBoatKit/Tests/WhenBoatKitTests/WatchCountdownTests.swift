@@ -1,0 +1,102 @@
+import Foundation
+import Testing
+
+@testable import WhenBoatKit
+
+/// The watch's countdown (docs/surfaces.md "Watch countdown"), on the demo
+/// timetable at the screenshot instant: it follows the answer's boat, counts
+/// to the answer's leave-by, says `Leave now` until the boat leaves, and new
+/// data only ever moves it earlier or ends it.
+@Suite("Watch countdown")
+struct WatchCountdownTests {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wb-watch-countdown-\(UUID().uuidString)")
+    let now = DemoData.screenshotInstant
+
+    private func scene() throws -> (SnapshotStore, ClockState) {
+        let store = SnapshotStore(directory: dir)
+        DemoData.install(into: store, now: now)
+        let s = try #require(TripSurface.demoState(settings: DemoData.tripSettings(UserSettings()), store: store, now: now))
+        return (store, s)
+    }
+
+    private func started(_ s: ClockState) throws -> WatchCountdown {
+        guard case .counting(let c, _) = WatchCountdown.start(s, now: now) else {
+            Issue.record("no countdown")
+            throw CancellationError()
+        }
+        return c
+    }
+
+    @Test func followsTheAnswersBoatToItsLeaveBy() throws {
+        let (_, s) = try scene()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let p = try #require(s.answer.primary)
+        guard case .counting(let c, let confirmation) = WatchCountdown.start(s, now: now) else {
+            Issue.record("no countdown")
+            return
+        }
+        #expect(c.reminder.sailingId == p.sailing.id)
+        #expect(c.reminder.fireAt == p.leaveBy)
+        #expect(c.reminder.sound == .horn)
+        #expect(c.startedAt == now)
+        #expect(confirmation.hasPrefix("Boat horn set for "))
+        #expect(c.phase(at: now) == .counting(to: p.leaveBy))
+        #expect(c.phase(at: p.leaveBy) == .leaveNow)
+        #expect(c.phase(at: c.reminder.scheduledDeparture) == .ended)
+        #expect(c.changes(after: now) == [p.leaveBy, c.reminder.scheduledDeparture])
+    }
+
+    @Test func itsWordsAreTheEngines() throws {
+        let (_, s) = try scene()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let w = try started(s).words(style: .h12, lang: "en")
+        #expect(w.lead == "Leave in")
+        #expect(w.leaveNow == "Leave now")
+        #expect(w.ferry == s.ferry)
+        #expect(w.destination == s.to.shortName)
+        let es = try started(s).words(style: .h12, lang: "es")
+        #expect(es.lead == L10n.tr("es", "live.leaveIn"))
+        #expect(es.leaveNow == L10n.tr("es", "answer.leaveNow"))
+    }
+
+    @Test func noBoatToLeaveForStartsNothing() throws {
+        let (_, s) = try scene()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var none = s
+        none.answer.state = .noMoreToday
+        none.answer.primary = nil
+        #expect(WatchCountdown.start(none, now: now) == .none(message: nil))
+    }
+
+    @Test func theSameDataKeepsItAndTheBoatLeavingEndsIt() throws {
+        let (store, s) = try scene()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let c = try started(s)
+        let board: (String, String) -> DepartureBoard? = { from, to in
+            store.board(from: from, to: to, windowStart: c.reminder.serviceDate, days: 2, now: now)
+        }
+        #expect(c.reconciled(following: store.terminals, now: now, style: .h12, lang: "en", board: board) == c)
+        let gone = c.reminder.scheduledDeparture.addingTimeInterval(60)
+        #expect(c.reconciled(following: store.terminals, now: gone, style: .h12, lang: "en", board: board) == nil)
+    }
+
+    @Test func missingDataKeepsIt() throws {
+        let (store, s) = try scene()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let c = try started(s)
+        #expect(c.reconciled(following: store.terminals, now: now, style: .h12, lang: "en") { _, _ in nil } == c)
+    }
+
+    @Test func itIsKeptInTheDefaults() throws {
+        let (_, s) = try scene()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let suite = "wb-watch-countdown-\(UUID().uuidString)"
+        let store = WatchCountdownStore(suite: suite)
+        let c = try started(s)
+        store.save(c)
+        #expect(store.load() == c)
+        store.save(nil)
+        #expect(store.load() == nil)
+        UserDefaults().removePersistentDomain(forName: suite)
+    }
+}

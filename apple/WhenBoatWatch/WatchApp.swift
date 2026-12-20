@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 import WatchConnectivity
 import WatchKit
 import WhenBoatKit
@@ -23,6 +24,10 @@ struct WhenBoatWatchApp: App {
                 .onChange(of: phase, initial: true) { _, p in
                     if p == .active { Task { await model.becameActive() } } else { model.stopRealtime() }
                 }
+                // A tap on a complication: `whenboat://countdown` starts the watch's countdown.
+                .onOpenURL { url in
+                    if url.host == "countdown" { model.startCountdown() }
+                }
         }
         // System-scheduled refresh, a few times a day: data and complications.
         .backgroundTask(.appRefresh(WatchModel.refreshIdentifier)) { [model] in await model.backgroundRefresh() }
@@ -31,7 +36,7 @@ struct WhenBoatWatchApp: App {
 
 @MainActor
 @Observable
-final class WatchModel: NSObject, WCSessionDelegate {
+final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDelegate {
     static let refreshIdentifier = "refresh"
     /// Days of timetable the watch keeps (from yesterday).
     static let windowDays = 7
@@ -54,6 +59,12 @@ final class WatchModel: NSObject, WCSessionDelegate {
     private(set) var choice: WatchChoice?
     /// Nil in demo mode, which never reaches the network.
     let sync: SyncEngine?
+    /// The watch's countdown, beside the decision (the complications read it).
+    let countdownStore: WatchCountdownStore
+    /// The countdown the rider started, while its boat hasn't left.
+    private(set) var countdown: WatchCountdown?
+    /// Notifications are off: the countdown runs on the face with no alert.
+    private(set) var alertsOff = false
     private(set) var state: ClockState?
     private var tick: Task<Void, Never>?
     private var realtimePoll: Task<Void, Never>?
@@ -77,6 +88,9 @@ final class WatchModel: NSObject, WCSessionDelegate {
         flagStore = TripFiles.tooFarFlag(appGroup: appGroup, demo: demo)
         choiceStore = demo ? nil : TripFiles.watchChoice(appGroup: appGroup)
         choice = choiceStore?.load()
+        // Demo mode keeps its countdown in its own suite, which the complications never read.
+        countdownStore = WatchCountdownStore(suite: demo ? "whenboat.demo" : appGroup)
+        countdown = countdownStore.load()
         let base = URL(string: Bundle.main.object(forInfoDictionaryKey: "WBAPIBase") as? String ?? "https://api.whenboat.com")!
         sync = demo ? nil : SyncEngine(config: .init(baseURL: base, windowDays: Self.windowDays), store: store)
         super.init()
@@ -92,6 +106,7 @@ final class WatchModel: NSObject, WCSessionDelegate {
             WCSession.default.delegate = self
             WCSession.default.activate()
         }
+        if !demo { UNUserNotificationCenter.current().delegate = self }
         recompute()
     }
 
@@ -110,9 +125,11 @@ final class WatchModel: NSObject, WCSessionDelegate {
         state = WatchTrip.state(
             settings: settings, store: store, phone: phone, choice: choice, now: now, tooFarFlag: demo ? nil : flagStore.load(),
             lang: EngineLanguage.current)
+        reconcileCountdown(settings: settings, now: now)
         tick?.cancel()
         guard !pinned else { return }
-        let wake = state?.nextRefresh(now: now) ?? now.addingTimeInterval(3600)
+        var wake = state?.nextRefresh(now: now) ?? now.addingTimeInterval(3600)
+        if let change = countdown?.changes(after: now).first, change < wake { wake = change }
         let delay = max(0.05, wake.timeIntervalSince(now))
         tick = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))
@@ -124,6 +141,67 @@ final class WatchModel: NSObject, WCSessionDelegate {
     /// The trip the phone sent (in demo mode, the one the demo phone would send).
     private func phoneDecision(_ settings: UserSettings, now: Date) -> TripDecision? {
         demo ? TripSurface.demoDecision(settings: settings, store: store, now: now) : decisionStore.load()
+    }
+
+    // MARK: The countdown
+
+    /// A tap on a complication or `Start countdown`: the answer's boat, counted
+    /// down on the face, with an alert at leave-by. A countdown already
+    /// running for that boat stays as it is; another boat's gives way.
+    func startCountdown() {
+        recompute()
+        guard let s = state else { return }
+        if let c = countdown, c.reminder.sailingId == s.answer.primary?.sailing.id { return }
+        let now = clock.now()
+        guard case .counting(let c, _) = WatchCountdown.start(s, now: now) else { return }
+        WKInterfaceDevice.current().play(.start)
+        setCountdown(c, now: now)
+        guard !demo else { return }
+        Task {
+            alertsOff = !(await WatchCountdownAlert.allowed())
+            if !alertsOff { await WatchCountdownAlert.schedule(countdown, now: clock.now()) }
+        }
+    }
+
+    /// `Stop countdown`.
+    func stopCountdown() {
+        WKInterfaceDevice.current().play(.stop)
+        setCountdown(nil, now: clock.now())
+    }
+
+    /// The engine's words for the countdown on screen (`Boat horn set for 4:57 PM`).
+    var countdownWords: WatchCountdown.Words? {
+        countdown.map { $0.words(style: settingsStore.load().clockStyle, lang: EngineLanguage.current) }
+    }
+
+    /// New data or the clock: leave-by only moves earlier, and the countdown
+    /// ends when its boat leaves, is cancelled or is gone (`WatchCountdown.reconciled`).
+    private func reconcileCountdown(settings: UserSettings, now: Date) {
+        guard let c = countdown else { return }
+        let next = c.reconciled(
+            following: store.terminals, now: now, style: settings.clockStyle, lang: EngineLanguage.current
+        ) { [store] from, to in
+            store.board(from: from, to: to, windowStart: c.reminder.serviceDate, days: 2, now: now)
+        }
+        if next != c { setCountdown(next, now: now) }
+    }
+
+    private func setCountdown(_ new: WatchCountdown?, now: Date) {
+        countdown = new
+        countdownStore.save(new)
+        guard !demo else { return }
+        WidgetCenter.shared.reloadAllTimelines()
+        Task { await WatchCountdownAlert.schedule(new, now: now) }
+    }
+
+    /// The alert arrives with the app on screen: the horn through the speaker, and the banner.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        if notification.request.identifier == WatchCountdownAlert.requestId {
+            await MainActor.run { WatchCountdownAlert.sound() }
+        }
+        return [.banner, .list]
     }
 
     // MARK: The watch's own choice
@@ -300,6 +378,7 @@ struct WatchClockView: View {
                             }
                             AnswerText(answer: s.answer, style: s.style, lang: s.lang, numberSize: 44, compact: true)
                                 .padding(.top, 6)
+                            CountdownControl(state: s).padding(.top, 8)
                         }
                         .scenePadding(.horizontal)
                         WaveFoot(showsBoat: false, height: 18).padding(.top, 6)
@@ -375,5 +454,37 @@ struct WatchSwapButton: View {
         .accessibilityLabel("Switch direction")
         .accessibilityHint("Shows \(to) to \(from)")
         .accessibilityIdentifier("watch-swap")
+    }
+}
+
+/// The watch's countdown under the answer: `Start countdown` while there is
+/// a boat to leave for; once started, the engine's confirmation (`Boat horn
+/// set for 4:57 PM`) and `Stop countdown`. The complications count down
+/// while it runs (docs/surfaces.md "Watch countdown").
+struct CountdownControl: View {
+    @Environment(WatchModel.self) private var model
+    let state: ClockState
+
+    var body: some View {
+        if let w = model.countdownWords {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(w.confirmation)
+                    .font(.helvetica(13, relativeTo: .footnote).monospacedDigit())
+                    .foregroundStyle(WB.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                if model.alertsOff {
+                    Text("Notifications are off for WhenBoat, so only the countdown shows.")
+                        .font(.helvetica(13, relativeTo: .footnote))
+                        .foregroundStyle(WB.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button("Stop countdown", systemImage: "stop.circle") { model.stopCountdown() }
+                    .accessibilityIdentifier("watch-countdown-stop")
+            }
+        } else if state.answer.state == .leave || state.answer.state == .leaveNow {
+            Button("Start countdown", systemImage: "timer") { model.startCountdown() }
+                .accessibilityHint("Counts down on your watch face and alerts you when it's time to leave")
+                .accessibilityIdentifier("watch-countdown-start")
+        }
     }
 }
