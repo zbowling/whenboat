@@ -50,9 +50,9 @@ its complications, the Mac menu bar, notifications). See
 | Small | `Leave` (15 medium `ink2`), then `5:00` (52 bold `ink`), then `5:20 ferry` (15 medium), then `to Alameda Seaplane` (13 `ink2`, 2 lines). The wave runs along the bottom edge; the boat is hidden below 120 pt width. Background `panel`. |
 | Medium | The small layout on the left, and on the right FROM/TO in the route style with `Next option: leave 5:45`. |
 | Large (iPad, Mac) | The medium layout on top, then the next four rows of the timetable. As built, a row whose boat departs on another day carries that day under its time (`Labels.rowDay`, 11 pt `ink2`). |
-| Lock Screen rectangular | `Leave 5:00` (bold), `5:20 ferry · Alameda Seaplane`, `Next option: leave 5:45`, each line fitting on one line. Use `ViewThatFits` to drop the third line before clipping. As built, the third line is the zone note when there is one, and with demo data it is `Demo timetable`, kept at every step (`widget-lock-rectangular-render.png`). |
-| Lock Screen inline | `Leave 5:00 · 5:20 ferry` (as built, `· Demo` is added with demo data) |
-| Lock Screen circular | `LEAVE` (9 semibold) over `5:00` (17 bold) (as built, `DEMO` under it with demo data) |
+| Lock Screen rectangular | The boat (the mark in one color, 22 pt wide) and `Leave 5:00` (bold), `5:20 ferry · Alameda Seaplane`, `Next option: leave 5:45`, each line fitting on one line. Use `ViewThatFits` to drop the third line before clipping. As built, the third line is the zone note when there is one, and with demo data it is `Demo timetable`, kept at every step (`widget-lock-rectangular-render.png`). |
+| Lock Screen inline | The `ferry.fill` symbol, then `Leave 5:00 · 5:20 ferry` (as built, `· Demo` is added with demo data) |
+| Lock Screen circular | The boat (the mark, 16 pt wide) over `LEAVE` (9 semibold) over `5:00` (17 bold) (as built, `DEMO` under it with demo data; where it doesn't all fit, the boat goes first) |
 | Interactive (iOS 17+) | The medium widget gets a ↕︎ flip button (an App Intent, `SwitchDirectionIntent`). As built, it shows the reversed trip until the decision's next leg, and the app makes it a pick the next time it runs (`TripSurface.flipped`). |
 
 The deep link opens the main screen on the trip the app chooses and is
@@ -134,7 +134,10 @@ is cancelled. It runs on local updates only; there's no push server.
   doesn't fit) and the engine's next line, `Next option: leave 5:45` (the
   zone note instead when there is one); the inline is `Leave 5:00 · 5:20
   ferry`; the circular is `LEAVE` over `5:00`; the corner is `5:00` with a
-  `Leave by` label. They follow the trip the watch shows, its own choice
+  `Leave by` label. Each carries a boat so the time reads as the time to
+  leave for the ferry: the mark beside the rectangular's `Leave 5:00` and
+  above the circular's `LEAVE`, and the `ferry.fill` symbol before the
+  inline text and the corner's label. They follow the trip the watch shows, its own choice
   included. Demo data adds its marker on each: `Demo timetable` as
   the rectangular's third line, `· Demo` inline, `DEMO` on the circular and
   `Demo · Leave by` on the corner.
