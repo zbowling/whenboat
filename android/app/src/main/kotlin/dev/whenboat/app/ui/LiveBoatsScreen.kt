@@ -163,12 +163,15 @@ private fun idleLine(
 data class RouteGroup(
     val id: String,
     val name: String,
+    /** `#RRGGBB`, or null. */
+    val color: String?,
     val boats: List<Vessel>,
 )
 
-/** The route a boat is on, or waiting for at its terminal: id and name. */
-private fun Vessel.route(): Pair<String, String>? =
-    trip?.let { it.routeId to it.routeName } ?: nextSailing?.let { it.routeId to it.routeName }
+/** The route a boat is on, or waiting for at its terminal: id, name and color. */
+private fun Vessel.route(): Triple<String, String, String?>? =
+    trip?.let { Triple(it.routeId, it.routeName, it.routeColor) }
+        ?: nextSailing?.let { Triple(it.routeId, it.routeName, it.routeColor) }
 
 /** Boats by route (routes by name), then the boats on no route: the way riders look for a boat. */
 fun byRoute(vessels: List<Vessel>): Pair<List<RouteGroup>, List<Vessel>> {
@@ -176,7 +179,7 @@ fun byRoute(vessels: List<Vessel>): Pair<List<RouteGroup>, List<Vessel>> {
         vessels
             .mapNotNull { v -> v.route()?.let { it to v } }
             .groupBy({ it.first }, { it.second })
-            .map { (route, boats) -> RouteGroup(route.first, route.second, boats) }
+            .map { (route, boats) -> RouteGroup(route.first, route.second, route.third, boats) }
             .sortedBy { it.name }
     return groups to vessels.filter { it.route() == null }
 }
@@ -379,7 +382,7 @@ fun LiveBoatsScreen(
                     picked = it.id
                 }
                 for (r in routes) {
-                    item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})") }
+                    item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})", routeColor(r.color)) }
                     items(r.boats, key = { "a:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick) }
                 }
                 if (idle.isNotEmpty()) {
@@ -398,17 +401,34 @@ fun LiveBoatsScreen(
     }
 }
 
+/** A route's `#RRGGBB` as a color, or null. */
+private fun routeColor(hex: String?): Color? = hex?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
+
 @Composable
-private fun GroupTitle(text: String) {
+private fun GroupTitle(
+    text: String,
+    color: Color? = null,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp),
+    ) {
+        // The route's color, as its boats have on the map.
+        if (color != null) {
+            Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(color))
+            Spacer(Modifier.size(8.dp))
+        }
+        GroupText(text)
+    }
+}
+
+@Composable
+private fun GroupText(text: String) {
     Text(
         text.uppercase(),
         style = WB.type.footnote.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp),
         color = WB.colors.ink2,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
-                .semantics { heading() },
+        modifier = Modifier.semantics { heading() },
     )
 }
 
@@ -426,6 +446,7 @@ private fun BoatRow(
 ) {
     val colors = WB.colors
     val onTrip = v.trip != null
+    val route = routeColor(v.trip?.routeColor ?: v.nextSailing?.routeColor) ?: colors.blue
     Column(
         Modifier
             .fillMaxWidth()
@@ -444,10 +465,10 @@ private fun BoatRow(
                     .clip(CircleShape)
                     .then(
                         when {
-                            onTrip -> Modifier.background(colors.blue)
+                            onTrip -> Modifier.background(route)
 
                             // Waiting at its terminal for the next sailing: a ring.
-                            v.nextSailing != null -> Modifier.border(2.dp, colors.blue, CircleShape)
+                            v.nextSailing != null -> Modifier.border(2.dp, route, CircleShape)
 
                             else -> Modifier.background(colors.rule)
                         },

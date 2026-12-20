@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -54,6 +55,8 @@ private const val BOATS = "boats"
 private const val PADDING_PX = 64
 private const val FOCUS_ZOOM = 12.0
 private const val HALF_TURN = 180.0
+private const val LIGHT_COLOR = 0.55f
+private const val IDLE_ALPHA = 0.7f
 private const val FULL_TURN = 360.0
 
 /** A boat's width in dp, drawn at the screen's density. */
@@ -137,6 +140,7 @@ private fun MapContent(
         }
     val colors = WB.colors
     val marks = rememberMarkPaths()
+    val mapColors = MapColors(colors.ink2.toArgb(), colors.ink.toArgb(), colors.bg.toArgb(), colors.blue.toArgb())
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
     val view = remember(json) { mapView(context) }
@@ -160,8 +164,7 @@ private fun MapContent(
             m.uiSettings.isTiltGesturesEnabled = false
             m.uiSettings.isLogoEnabled = false
             m.setStyle(Style.Builder().fromJson(json)) { s ->
-                val density = context.resources.displayMetrics.density
-                addLayers(s, density, MapColors(colors.ink2.toArgb(), colors.ink.toArgb(), colors.bg.toArgb(), colors.blue.toArgb()), marks)
+                addLayers(s, mapColors)
                 // A boat tapped on the map: the list shows its entry.
                 m.addOnMapClickListener { point ->
                     val hit = m.queryRenderedFeatures(m.projection.toScreenLocation(point), "boats").firstOrNull()
@@ -199,6 +202,7 @@ private fun MapContent(
     val s = style
     if (s != null && map != null) {
         s.getSourceAs<GeoJsonSource>(TERMINALS)?.setGeoJson(terminalFeatures(terminals))
+        ensureIcons(s, vessels, marks, context.resources.displayMetrics.density, mapColors)
         s.getSourceAs<GeoJsonSource>(BOATS)?.setGeoJson(boatFeatures(vessels))
     }
     AndroidView(factory = { view }, modifier = modifier)
@@ -218,9 +222,14 @@ private fun terminalFeatures(terminals: List<LiveTerminal>) =
 
 private fun boatIcon(
     kind: String,
+    color: String?,
     moving: Boolean,
     west: Boolean,
-) = "boat-$kind-${if (moving) "m" else "s"}-${if (west) "w" else "e"}"
+) = "boat-$kind-${color ?: "none"}-${if (moving) "m" else "s"}-${if (west) "w" else "e"}"
+
+/** A boat's route color as ARGB, or null. */
+private fun Vessel.routeArgb(): Int? =
+    (trip?.routeColor ?: nextSailing?.routeColor)?.let { runCatching { android.graphics.Color.parseColor(it) }.getOrNull() }
 
 private fun boatFeatures(vessels: List<Vessel>) =
     FeatureCollection.fromFeatures(
@@ -237,11 +246,72 @@ private fun boatFeatures(vessels: List<Vessel>) =
                     "idle"
                 }
             Feature.fromGeometry(Point.fromLngLat(v.lon, v.lat)).apply {
-                addStringProperty("icon", boatIcon(kind, moving, west))
+                addStringProperty(
+                    "icon",
+                    boatIcon(
+                        kind,
+                        if (kind ==
+                            "idle"
+                        ) {
+                            null
+                        } else {
+                            v.trip?.routeColor ?: v.nextSailing?.routeColor
+                        },
+                        moving,
+                        west,
+                    ),
+                )
                 addStringProperty("id", v.id)
             }
         },
     )
+
+private fun Vessel.kind() =
+    if (trip != null) {
+        "trip"
+    } else if (nextSailing != null) {
+        "waiting"
+    } else {
+        "idle"
+    }
+
+/** A boat's icon colors: its route's color (blue without one), or grey out of service. */
+private fun lookOf(
+    v: Vessel,
+    colors: MapColors,
+): BoatLook {
+    val idle = Color(colors.ink2).copy(alpha = IDLE_ALPHA).toArgb()
+    val tint = v.routeArgb() ?: colors.blue
+    // A light route color (the water shuttle's yellow) gets a dark edge instead of a pale halo.
+    val light = Color(tint).luminance() > LIGHT_COLOR
+    return when (v.kind()) {
+        "trip" -> BoatLook(tint, if (light) colors.ink else colors.bg, if (light) colors.ink else tint)
+        "waiting" -> BoatLook(colors.bg, tint, tint)
+        else -> BoatLook(idle, colors.bg, idle)
+    }
+}
+
+/**
+ * The icons the boats need, made once each: by kind (on a sailing, waiting for
+ * one, out of service), route color, moving or still, and facing.
+ */
+private fun ensureIcons(
+    s: Style,
+    vessels: List<Vessel>,
+    marks: MarkPaths,
+    density: Float,
+    colors: MapColors,
+) {
+    val width = (BOAT_DP * density).toInt()
+    for (v in vessels) {
+        val hex = if (v.kind() == "idle") null else v.trip?.routeColor ?: v.nextSailing?.routeColor
+        val look = lookOf(v, colors)
+        for ((moving, west) in listOf(true to true, true to false, false to true, false to false)) {
+            val name = boatIcon(v.kind(), hex, moving, west)
+            if (s.getImage(name) == null) s.addImage(name, boat(marks, width, look, moving, west))
+        }
+    }
+}
 
 /** A boat icon's colors (ARGB): its fill, the halo around it and its wake tails. */
 private data class BoatLook(
@@ -261,25 +331,11 @@ private data class MapColors(
 @Suppress("MagicNumber") // Sizes and widths from the web map's layers (web/src/lib/client/live-map.ts).
 private fun addLayers(
     s: Style,
-    density: Float,
     colors: MapColors,
-    marks: MarkPaths,
 ) {
     val ink2 = colors.ink2
     val ink = colors.ink
     val bg = colors.bg
-    val blue = colors.blue
-    val idle = Color(ink2).copy(alpha = 0.7f).toArgb()
-    // On a sailing: blue; waiting for one: blue outline; out of service: grey.
-    for ((kind, fill) in listOf("trip" to blue, "waiting" to bg, "idle" to idle)) {
-        val halo = if (kind == "waiting") blue else bg
-        val wake = if (kind == "waiting") blue else fill
-        for (moving in listOf(true, false)) {
-            for (west in listOf(true, false)) {
-                s.addImage(boatIcon(kind, moving, west), boat(marks, (BOAT_DP * density).toInt(), BoatLook(fill, halo, wake), moving, west))
-            }
-        }
-    }
     s.addSource(GeoJsonSource(TERMINALS))
     s.addSource(GeoJsonSource(BOATS))
     s.addLayer(
