@@ -69,6 +69,12 @@ enum WatchCountdownAlert {
         "\(countdownId(c))@\(Int(c.reminder.fireAt.timeIntervalSince1970.rounded(.down)))"
     }
 
+    /// When a pending request's trigger next fires.
+    private static func fires(_ trigger: UNNotificationTrigger?) -> Date? {
+        (trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()
+            ?? (trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
+    }
+
     private static func place(_ countdown: WatchCountdown?, now: Date, placed: Date, due: Bool) async -> Bool {
         let center = UNUserNotificationCenter.current()
         // Withdrawn only when nothing replaces it: a new request under the same id replaces it once the OS accepts it.
@@ -77,8 +83,10 @@ enum WatchCountdownAlert {
             // Past leave-by with the boat still ahead and an alert of this countdown still pending (a due one
             // waiting its second, or an earlier one kept when its replacement was refused): it stays to sound.
             if let c = countdown, max(now, placed) < c.departure {
+                // ...and it sounds before the boat leaves.
                 let mine = await center.pendingNotificationRequests().contains {
                     $0.identifier == requestId && $0.content.userInfo[countdownKey] as? String == countdownId(c)
+                        && (fires($0.trigger).map { $0 < c.departure } ?? false)
                 }
                 if mine { return true }
             }
