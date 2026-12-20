@@ -212,6 +212,8 @@ extension AppModel {
     /// tapped alert's pair, for a moment, never a pick. Navigation only.
     func takeOpenRequest() {
         guard let pair = IntentOpen.take() else { return }
+        // The requested board shows, never behind the Live boats tab.
+        mainTab = .next
         show(from: pair.from, to: pair.to)
         #if os(macOS)
         // On a cold launch the menu-bar label may not be up yet: the window opens when it is.
