@@ -25,7 +25,8 @@ lists them: ask the rider which one, don't pick.
   which number you used. Default 10.
 - `--margin <minutes>`: spare time at the terminal. Default 5.
 - `--at <instant>`: plan ahead, e.g. `--at 2026-12-21T07:30-08:00` for
-  tomorrow morning. Up to a week ahead.
+  tomorrow morning. Up to a week ahead (a timetable `--date`: up to six
+  days ahead).
 - `--lang es|zh-Hant|zh-Hans|tl|vi`: answer in the rider's language.
 
 ## Say it well

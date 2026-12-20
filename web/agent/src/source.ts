@@ -73,10 +73,27 @@ export function liveSource(o: LiveOptions): Source {
       const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
       throw new SourceError(body?.error?.message ?? `the WhenBoat API answered ${res.status}`, res.status >= 500);
     }
-    return (await res.json()) as T;
+    let text: string;
+    try {
+      text = await res.text();
+    } catch (err) {
+      // The headers came but the body didn't: as unreachable as no answer.
+      throw new SourceError(`the WhenBoat API could not be reached (${String(err)})`, true);
+    }
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      throw new SourceError("the WhenBoat API answered with something that isn't JSON", false);
+    }
   }
 
-  const loadCatalog = () => (catalog ??= get<TerminalCatalog>(`/v1/regions/${region}/terminals`));
+  // Shared while in flight or loaded; a failed load is forgotten, so the
+  // next ask tries the API again.
+  const loadCatalog = () =>
+    (catalog ??= get<TerminalCatalog>(`/v1/regions/${region}/terminals`).catch((err: unknown) => {
+      catalog = null;
+      throw err;
+    }));
 
   return {
     kind: "live",
@@ -114,15 +131,21 @@ export function snapshotSource(snapshot: Snapshot): Source {
   };
 }
 
+/** Runs one whole ask against one Source. */
+export type Asker = <T>(ask: (s: Source) => Promise<T>) => Promise<T>;
+
+/** Every ask on `source`, with no fallback (the hosted server). */
+export const only =
+  (source: Source): Asker =>
+  (ask) =>
+    ask(source);
+
 /**
  * The live API, or `fallback()` for any question asked while the API can't
  * be reached. One ask never mixes the two: a whole ask is retried on the
  * fallback (see cli.ts).
  */
-export function withFallback(
-  live: Source,
-  fallback: () => Source | null,
-): <T>(ask: (s: Source) => Promise<T>) => Promise<T> {
+export function withFallback(live: Source, fallback: () => Source | null): Asker {
   return async (ask) => {
     try {
       return await ask(live);

@@ -228,8 +228,8 @@ watch app), WhenBoat for macOS, and Woodstock for iOS.
 
 ## Agents
 
-The `whenboat` CLI, its agent skill and the MCP server are built on a
-branch ([platforms/agents.md](platforms/agents.md)): tested against the
+The `whenboat` CLI, its agent skill and the MCP server
+([platforms/agents.md](platforms/agents.md)) are tested against the
 golden scenarios, run against the production API, and checked with the
 official MCP TypeScript SDK client over HTTP (local `wrangler dev`) and
 stdio. Not done: publishing the npm package, deploying `whenboat-mcp`

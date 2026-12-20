@@ -13,7 +13,7 @@ import { LANGUAGES, isLang } from "../../src/lib/engine/i18n";
 import { LIMITS, terminals, timetable, UsageError, whenToLeave, type AskOptions } from "./core";
 import type { Now } from "./clock";
 import { renderLeave, renderTerminals, renderTimetable } from "./render";
-import { SourceError, type Source } from "./source";
+import { SourceError, type Asker, type Source } from "./source";
 import { UI_HTML, UI_MIME, UI_URI } from "./ui";
 import { VERSION } from "./version";
 
@@ -32,7 +32,8 @@ export const INSTRUCTIONS = [
 ].join(" ");
 
 export interface Context {
-  source: Source;
+  /** Runs one whole tool call on one Source, so an answer never mixes two. */
+  ask: Asker;
   now: Now;
 }
 
@@ -117,7 +118,7 @@ export const TOOLS = [
     name: "ferry_timetable",
     title: "Ferry timetable for a day",
     description:
-      "Every sailing between two terminals on one service date (yesterday to a week ahead), each with its leave time for the rider and its arrival.",
+      "Every sailing between two terminals on one service date (yesterday to six days ahead), each with its leave time for the rider and its arrival.",
     inputSchema: {
       type: "object",
       properties: {
@@ -126,7 +127,7 @@ export const TOOLS = [
         date: {
           type: "string",
           format: "date",
-          description: "Service date, YYYY-MM-DD. Default: today at the terminal.",
+          description: "Service date, YYYY-MM-DD, from yesterday to six days ahead. Default: today at the terminal.",
         },
         ...commonArgs,
       },
@@ -166,7 +167,7 @@ function int(args: Record<string, unknown>, key: string): number | undefined {
   return v;
 }
 
-function askOptions(args: Record<string, unknown>, ctx: Context): AskOptions {
+function askOptions(args: Record<string, unknown>, ctx: Context, source: Source): AskOptions {
   const from = str(args, "from");
   const to = str(args, "to");
   if (!from || !to) throw new UsageError("from and to are required");
@@ -179,7 +180,7 @@ function askOptions(args: Record<string, unknown>, ctx: Context): AskOptions {
   const at = str(args, "at");
   if (at !== undefined) {
     const t = Date.parse(at);
-    if (!Number.isFinite(t) || !/[zZ]|[+-]\d{2}:?\d{2}$/.test(at))
+    if (!Number.isFinite(t) || !/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(at))
       throw new UsageError("at must be an RFC 3339 instant with an offset");
     if (t < realNow - 86_400_000 || t > realNow + 7 * 86_400_000)
       throw new UsageError("at must be within a day ago and a week ahead");
@@ -194,7 +195,7 @@ function askOptions(args: Record<string, unknown>, ctx: Context): AskOptions {
     }
   }
   return {
-    source: ctx.source,
+    source,
     from,
     to,
     now,
@@ -216,16 +217,19 @@ async function callTool(name: string, args: Record<string, unknown>, ctx: Contex
   try {
     switch (name) {
       case "find_terminals": {
-        const list = await terminals(ctx.source, str(args, "query"));
-        return textResult(list.length ? renderTerminals(list) : "No terminal matches.", { terminals: list });
+        const query = str(args, "query");
+        const r = await ctx.ask((s) => terminals(s, query));
+        return textResult(renderTerminals(r), r);
       }
       case "when_to_leave": {
-        const r = await whenToLeave(askOptions(args, ctx));
+        const r = await ctx.ask((s) => whenToLeave(askOptions(args, ctx, s)));
         return textResult(renderLeave(r), r);
       }
       case "ferry_timetable": {
         const date = str(args, "date");
-        const r = await timetable({ ...askOptions(args, ctx), ...(date !== undefined ? { date } : {}) });
+        const r = await ctx.ask((s) =>
+          timetable({ ...askOptions(args, ctx, s), ...(date !== undefined ? { date } : {}) }),
+        );
         return textResult(renderTimetable(r), r);
       }
       default:

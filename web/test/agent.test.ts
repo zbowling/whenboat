@@ -4,18 +4,18 @@
 // server speaks the protocol and declares what the directories require.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseInstant } from "../src/lib/engine/time";
+import { addDays, localDate, parseInstant } from "../src/lib/engine/time";
 import type { DepartureBoard } from "../src/lib/engine/types";
-import { planOf, whenToLeave, timetable, terminals, UsageError } from "../agent/src/core";
+import { isCalendarDate, planOf, whenToLeave, timetable, terminals, UsageError } from "../agent/src/core";
 import { handle, TOOLS } from "../agent/src/mcp";
 import { renderLeave } from "../agent/src/render";
 import type { Source, TerminalEntry } from "../agent/src/source";
-import { liveSource, withFallback, SourceError } from "../agent/src/source";
+import { liveSource, only, withFallback, SourceError } from "../agent/src/source";
 import { matchTerminals, resolveTerminal } from "../agent/src/terminals";
 import { UI_HTML, UI_MIME, UI_URI } from "../agent/src/ui";
 import { VERSION } from "../agent/src/version";
 import { parseArgs } from "../agent/src/cli";
-import worker from "../agent/src/worker";
+import worker, { readCapped } from "../agent/src/worker";
 import { loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
 
 /** A Source that answers with one board, as GET /departures would. */
@@ -130,6 +130,8 @@ describe("terminal names", () => {
     expect(one("San Francisco")).toBe("sf-ferry-building");
     expect(one("sf")).toBe("sf-ferry-building");
     expect(one("SF Ferry Building")).toBe("sf-ferry-building");
+    expect(one("S.F.")).toBe("sf-ferry-building");
+    expect(one("S.F. Ferry Building")).toBe("sf-ferry-building");
     expect(one("ssf")).toBe("south-san-francisco");
     expect(one("main st")).toBe("main-street-alameda");
     expect(one("seaplane")).toBe("alameda-seaplane");
@@ -163,13 +165,41 @@ describe("pairs and ranges", () => {
       whenToLeave({ source: src, from: sc.board.from.id, to: sc.board.to.id, now, minutesToTerminal: 500 }),
     ).rejects.toThrow(UsageError);
   });
-  it("refuses a timetable date outside yesterday to a week ahead", async () => {
-    await expect(
-      timetable({ source: src, from: sc.board.from.id, to: sc.board.to.id, now, date: "2001-01-01" }),
-    ).rejects.toThrow(UsageError);
+  it("refuses a timetable date outside yesterday to six days ahead, the window one live request covers", async () => {
+    const ask = (date: string) => timetable({ source: src, from: sc.board.from.id, to: sc.board.to.id, now, date });
+    const today = localDate(now, sc.board.timeZone);
+    await expect(ask("2001-01-01")).rejects.toThrow(UsageError);
+    await expect(ask(addDays(today, 7))).rejects.toThrow(UsageError);
+    await expect(ask(addDays(today, 6))).resolves.toMatchObject({ date: addDays(today, 6) });
+  });
+  it("shows a notice active at a planned time days ahead", async () => {
+    const asked = now + 3 * 86_400_000;
+    const at = (ms: number) => new Date(ms).toISOString();
+    const alert = {
+      source: "whenboat",
+      id: "wb-ahead",
+      header: "Boats run a holiday schedule.",
+      description: null,
+      url: null,
+      effect: "OTHER_EFFECT",
+      routes: [],
+      terminals: [],
+      activePeriods: [{ start: at(asked - 3_600_000), end: at(asked + 3_600_000) }],
+      updatedAt: at(now - 60_000),
+    };
+    const s: Source = { ...src, alerts: () => Promise.resolve({ alerts: [alert], fetchedAt: now }) };
+    const r = await whenToLeave({ source: s, from: sc.board.from.id, to: sc.board.to.id, now: asked });
+    expect(r.notices.map((n) => n.header)).toEqual(["Boats run a holiday schedule."]);
+  });
+  it("accepts only real calendar dates", () => {
+    expect(isCalendarDate("2028-02-29")).toBe(true);
+    expect(isCalendarDate("2027-02-29")).toBe(false);
+    expect(isCalendarDate("2027-02-31")).toBe(false);
+    expect(isCalendarDate("2027-2-3")).toBe(false);
   });
   it("lists terminals with their destinations", async () => {
-    const list = await terminals(src);
+    const { source, terminals: list } = await terminals(src);
+    expect(source).toBe("live");
     expect(list.find((t) => t.id === sc.board.from.id)?.destinations).toEqual([
       { id: sc.board.to.id, name: sc.board.to.name },
     ]);
@@ -193,6 +223,32 @@ describe("live source", () => {
       "https://api.example/v1/regions/sfbay/departures?from=oakland&to=sf-ferry-building&days=8&date=2026-12-20",
     ]);
   });
+  it("tries the terminal list again after a failed load", async () => {
+    let calls = 0;
+    const flaky = (async () => {
+      calls++;
+      if (calls === 1) throw new TypeError("offline");
+      return new Response(JSON.stringify({ apiVersion: 1, region: "sfbay", terminals: [], retired: [] }));
+    }) as unknown as typeof fetch;
+    const s = liveSource({ region: "sfbay", fetch: flaky, now: () => 0 });
+    await expect(s.terminals()).rejects.toMatchObject({ unreachable: true });
+    await expect(s.terminals()).resolves.toEqual([]);
+  });
+  it("counts a body that never arrives as unreachable, and a body that isn't JSON as not", async () => {
+    const cut = (async () =>
+      new Response(
+        new ReadableStream({
+          pull: (c) => c.error(new TypeError("reset")),
+        }),
+      )) as unknown as typeof fetch;
+    const junk = (async () => new Response("<html>")) as unknown as typeof fetch;
+    await expect(liveSource({ region: "sfbay", fetch: cut, now: () => 0 }).terminals()).rejects.toMatchObject({
+      unreachable: true,
+    });
+    await expect(liveSource({ region: "sfbay", fetch: junk, now: () => 0 }).terminals()).rejects.toMatchObject({
+      unreachable: false,
+    });
+  });
   it("falls back only when the API can't be reached", async () => {
     const down: Source = {
       ...boardSource(loadJSON(`scenarios/${scenarioIds()[0]}.json`).board),
@@ -207,7 +263,7 @@ describe("live source", () => {
 
 describe("MCP server", () => {
   const sc = loadJSON(`scenarios/${scenarioIds()[0]}.json`);
-  const ctx = { source: boardSource(sc.board), now: () => parseInstant(sc.now) };
+  const ctx = { ask: only(boardSource(sc.board)), now: () => parseInstant(sc.now) };
   const call = (method: string, params?: object) =>
     handle({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }, ctx);
 
@@ -261,6 +317,42 @@ describe("MCP server", () => {
       (await call("tools/call", { name: "when_to_leave", arguments: { from: "a", to: "b", at: "tomorrow" } })) as Json
     ).result;
     expect(bad.isError).toBe(true);
+    const named = (
+      (await call("tools/call", {
+        name: "when_to_leave",
+        arguments: { from: "a", to: "b", at: "Dec 21 2026 08:00 (Arizona)" },
+      })) as Json
+    ).result;
+    expect(named.content[0].text).toMatch(/at must be an RFC 3339 instant/);
+  });
+  it("answers each call whole from one source, and says which", async () => {
+    const bundled: Source = { ...boardSource(sc.board), kind: "bundled", alerts: () => Promise.resolve(null) };
+    const down: Source = { ...boardSource(sc.board), board: () => Promise.reject(new SourceError("down", true)) };
+    const seen: string[] = [];
+    const ask = withFallback(down, () => bundled);
+    const traced = { ask: <T>(f: (s: Source) => Promise<T>) => ask((s) => (seen.push(s.kind), f(s))), now: ctx.now };
+    const r = (
+      (await handle(
+        {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name: "when_to_leave", arguments: { from: sc.board.from.id, to: sc.board.to.id } },
+        },
+        traced,
+      )) as Json
+    ).result;
+    expect(seen).toEqual(["live", "bundled"]);
+    expect(r.structuredContent.source).toBe("bundled");
+    expect(r.content[0].text).toContain("Offline: the timetable bundled with whenboat");
+    const t = (
+      (await handle(
+        { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "find_terminals", arguments: {} } },
+        { ask: only(bundled), now: ctx.now },
+      )) as Json
+    ).result;
+    expect(t.structuredContent.source).toBe("bundled");
+    expect(t.content[0].text).toContain("Offline:");
   });
   it("serves the answer card as a self-contained MCP App", async () => {
     const r = ((await call("resources/read", { uri: UI_URI })) as Json).result;
@@ -269,7 +361,26 @@ describe("MCP server", () => {
     // No network, no inline handlers, text only through textContent.
     expect(UI_HTML).not.toMatch(/https?:\/\/(?!whenboat\.app\/)/);
     expect(UI_HTML).not.toMatch(/\son[a-z]+=|innerHTML|fetch\(/);
+    // The script parses.
+    const script = UI_HTML.split("<script>")[1]?.split("</script>")[0] ?? "";
+    expect(() => new Function(script)).not.toThrow();
+    // Only the host's own frame can draw on it.
+    expect(UI_HTML).toContain("if(e.source!==window.parent) return;");
     expect(((await call("resources/read", { uri: "ui://other" })) as Json).error.code).toBe(-32602);
+  });
+});
+
+describe("answer card", () => {
+  const tokens = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8");
+  /** `--name: value` pairs, in order, from every token rule of the shared stylesheet. */
+  const palette = (css: string) =>
+    [...css.matchAll(/--(bg|panel|ink|ink2|blue|rule):\s*(#[0-9a-fA-F]{6})/g)].map(
+      (m) => `${m[1]}=${m[2]!.toLowerCase()}`,
+    );
+  it("uses the shared color tokens, increased contrast included", () => {
+    const card = palette(UI_HTML);
+    for (const t of new Set(palette(tokens))) expect(card).toContain(t);
+    expect(UI_HTML).toContain("prefers-contrast:more");
   });
 });
 
@@ -299,6 +410,25 @@ describe("hosted Worker", () => {
     expect(
       (await worker.fetch(new Request("https://mcp.example/mcp", { method: "POST", body: "{" }), env)).status,
     ).toBe(400);
+  });
+  it("stops reading a body past 64 KiB, Content-Length or not", async () => {
+    let pulled = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(c) {
+        pulled++;
+        c.enqueue(new Uint8Array(16 * 1024).fill(0x20));
+      },
+    });
+    const req = new Request("https://mcp.example/mcp", {
+      method: "POST",
+      body: endless,
+      duplex: "half",
+    } as RequestInit);
+    expect((await worker.fetch(req, env)).status).toBe(413);
+    expect(pulled).toBeLessThan(10);
+    // Bytes, not characters.
+    const wide = new Request("https://x/", { method: "POST", body: "é".repeat(40 * 1024) });
+    expect(await readCapped(wide, 64 * 1024)).toBeNull();
   });
 });
 

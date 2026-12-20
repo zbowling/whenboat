@@ -18,7 +18,8 @@ import { absoluteDate, addDays, localDate } from "../../src/lib/engine/time";
 import type { Answer, Clock, DepartureBoard, Plan } from "../../src/lib/engine/types";
 import { rowsFor, upcoming } from "../../src/lib/client/model";
 import { byName, shareUrl } from "../../src/lib/client/route";
-import type { Source } from "./source";
+import { uiIn } from "../../src/lib/client/i18n";
+import type { Source, TerminalEntry } from "./source";
 import { UsageError } from "./errors";
 import { matchTerminals, resolveTerminal } from "./terminals";
 
@@ -44,7 +45,10 @@ export interface TerminalView {
 export interface RowView {
   /** As the board shows it: `5:20 PM`. */
   departs: string;
+  /** The timetable departure `departs` shows. */
   departsAt: string;
+  /** The engine's fresh live estimate, `est. 5:24`, or null. Stale estimates never show. */
+  estimate: string | null;
   /** `tomorrow`, `Wed`, or null for today. */
   day: string | null;
   /** The engine's row words: `leave 5:00`, `past leave time`, `cancelled`… */
@@ -70,6 +74,8 @@ export interface NoticeView {
 
 export interface Result {
   region: string;
+  /** The language of every word in the result. */
+  lang: Lang;
   from: { id: string; name: string };
   to: { id: string; name: string };
   /** `Oakland → San Francisco`. */
@@ -142,10 +148,20 @@ function clampMinutes(
   return value;
 }
 
-export async function terminals(source: Source, query?: string): Promise<TerminalView[]> {
+export interface TerminalsResult {
+  /** Where the catalog came from, as on every result. */
+  source: Source["kind"];
+  terminals: TerminalView[];
+}
+
+export async function terminals(source: Source, query?: string): Promise<TerminalsResult> {
   const all = await source.terminals();
   const byId = new Map(all.map((t) => [t.id, t]));
   const list = query ? matchTerminals(all, query, { retired: await source.retired() }) : all;
+  return { source: source.kind, terminals: terminalViews(list, byId) };
+}
+
+function terminalViews(list: readonly TerminalEntry[], byId: ReadonlyMap<string, TerminalEntry>): TerminalView[] {
   return byName(list).map((t) => ({
     id: t.id,
     name: t.name,
@@ -176,14 +192,15 @@ function rowView(r: ReturnType<typeof rowsFor>[number], board: DepartureBoard): 
   const s = board.sailings.find((x) => x.id === r.sailingId);
   return {
     departs: r.dep,
-    departsAt: s ? (s.predictedDeparture ?? s.scheduledDeparture) : "",
+    departsAt: s?.scheduledDeparture ?? "",
+    estimate: r.estimate,
     day: r.day,
     status: r.label,
     arrival: r.arrival,
     arrivesAt: r.arrival !== null ? (s?.scheduledArrival ?? null) : null,
     kind: r.kind,
     isAnswer: r.isAnswer,
-    spoken: [r.spoken.dep, r.spoken.label, r.spoken.arrival].filter(Boolean).join(", "),
+    spoken: [r.spoken.dep, r.spoken.label, r.spoken.arrival, r.estimate].filter(Boolean).join(", "),
   };
 }
 
@@ -196,12 +213,18 @@ function notices(
 ) {
   if (!alerts) return [];
   const op = operatorAlerts(board);
+  const listed = board.schedule.operators;
+  // Like the board: the one operator when the pair has one, else the
+  // generic "Operator".
+  const only = listed?.length === 1 ? listed[0] : undefined;
+  const operatorName =
+    op.name ?? (!listed ? board.schedule.source.name : (only?.name ?? uiIn(lang, "advisory.operator")));
   const sel = selectAdvisories({
     now,
     timeZone: board.timeZone,
     clock,
     lang,
-    operatorName: op.name ?? board.schedule.source.name,
+    operatorName,
     view: {
       region: board.region,
       from: board.from.id,
@@ -209,7 +232,9 @@ function notices(
       routeIds: [...new Set(board.sailings.map((s) => s.routeId))].sort(),
       operatorAlerts: op.show,
     },
-    fetchedAt: alerts.fetchedAt,
+    // The list was fetched for this ask, so it is as fresh as the asked
+    // instant: a notice active at a planned time shows, however far ahead.
+    fetchedAt: alerts.fetchedAt === null ? null : now,
     alerts: alerts.alerts,
     dismissed: [],
   });
@@ -223,8 +248,10 @@ function notices(
 }
 
 function footnote(answer: Answer, board: DepartureBoard, today: string, lang: Lang): string[] {
+  // The board's footnote date: the answer's sailing's service date.
+  const date = answer.primary?.sailing.serviceDate ?? today;
   return answer.footnote.flatMap((s) => {
-    if (s.kind === "operator") return [operatorLine(board, today, lang)];
+    if (s.kind === "operator") return [operatorLine(board, date, lang)];
     return s.text ? [s.text] : [];
   });
 }
@@ -242,6 +269,7 @@ function base(
   const today = localDate(now, board.timeZone);
   return {
     region: board.region,
+    lang,
     from: { id: board.from.id, name: board.from.name },
     to: { id: board.to.id, name: board.to.name },
     route: routeLine(board.from, board.to, lang).text,
@@ -281,6 +309,29 @@ export function planOf(o: AskOptions): Plan {
   };
 }
 
+/** The last service date a timetable answers, counted from today. */
+export const MAX_DAYS_AHEAD = 6;
+
+/** A real YYYY-MM-DD date: `2027-02-31` is not one. */
+export function isCalendarDate(date: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const d = new Date(`${date}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === date;
+}
+
+/**
+ * The board's upcoming rows, kept so the headline's boat is always in
+ * them: a long trip to the terminal can leave more missed boats before it
+ * than there are rows.
+ */
+function answerRows(rows: ReturnType<typeof rowsFor>, answer: Answer, count: number) {
+  const list = upcoming(rows, answer, rows.length);
+  const id = answer.primary?.sailingId;
+  const at = id ? list.findIndex((r) => r.sailingId === id) : -1;
+  const start = at < count - 1 ? 0 : at - 1;
+  return list.slice(start, start + count);
+}
+
 /** The headline answer for one pair: when to leave for the next boat you can catch, and the boats after it. */
 export async function whenToLeave(o: AskOptions, count = 4): Promise<LeaveResult> {
   const lang = o.lang ?? "en";
@@ -308,7 +359,7 @@ export async function whenToLeave(o: AskOptions, count = 4): Promise<LeaveResult
     zoneNote,
     spoken: answer.spoken,
     leaveBy: answer.primary ? iso(answer.primary.leaveBy) : null,
-    rows: upcoming(rows, answer, count).map((r) => rowView(r, board)),
+    rows: answerRows(rows, answer, count).map((r) => rowView(r, board)),
   };
 }
 
@@ -321,8 +372,10 @@ export async function timetable(o: AskOptions & { date?: string }): Promise<Time
   const [board, alerts] = await Promise.all([o.source.board(a, b, o.now), o.source.alerts()]);
   const today = localDate(o.now, board.timeZone);
   const date = o.date ?? today;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < addDays(today, -1) || date > addDays(today, 7))
-    throw new UsageError("date must be YYYY-MM-DD, from yesterday to a week ahead");
+  // One live request covers yesterday through six days ahead (the API's
+  // eight-day limit), so that is the range a timetable can answer.
+  if (!isCalendarDate(date) || date < addDays(today, -1) || date > addDays(today, MAX_DAYS_AHEAD))
+    throw new UsageError(`date must be YYYY-MM-DD, from yesterday to ${MAX_DAYS_AHEAD} days ahead`);
   const answer = computeAnswer({
     board,
     now: o.now,
