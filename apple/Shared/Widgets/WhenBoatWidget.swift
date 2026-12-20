@@ -34,8 +34,7 @@ struct LeaveWidgetView: View {
         guard entry.state != nil else { return URL(string: "whenboat://commute") }
         #if os(watchOS)
         // A tap on the face starts the watch's countdown for the boat shown; while one runs, it opens the app.
-        let leaving = entry.state?.answer.state == .leave || entry.state?.answer.state == .leaveNow
-        if entry.countdown == nil, leaving { return URL(string: "whenboat://countdown") }
+        if entry.countdown == nil, entry.state?.answer.state == .leave { return URL(string: "whenboat://countdown") }
         #endif
         // The app shows the trip it picks (it may know where the rider is); never a pick of the widget's.
         return URL(string: "whenboat://trip")
@@ -43,7 +42,10 @@ struct LeaveWidgetView: View {
 
     @ViewBuilder private var content: some View {
         #if os(watchOS)
-        if let c = entry.countdown, c.phase(at: entry.date) != .ended {
+        // Too far from here for the countdown's terminal: the answer says so, not the countdown.
+        if let c = entry.countdown, c.phase(at: entry.date) != .ended,
+            !(entry.state?.answer.state == .tooFar && entry.state?.from.id == c.reminder.from.id)
+        {
             WatchCountdownFace(countdown: c, at: entry.date, style: entry.state?.style ?? .device)
         } else {
             answer
