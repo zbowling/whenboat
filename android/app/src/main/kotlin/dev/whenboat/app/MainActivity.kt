@@ -63,6 +63,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
+import dev.whenboat.app.data.Fetch
 import dev.whenboat.app.data.fetchVessels
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.locale.AppLanguage
@@ -405,6 +406,10 @@ private fun Root(vm: AppViewModel) {
                             LiveBoatsScreen(
                                 load = {
                                     if (profileKind == ProfileKind.Live) fetchVessels(context.graph.api, BuildConfig.REGION) else null
+                                },
+                                loadStyle = { dark ->
+                                    val r = context.graph.api.get("/v1/basemap/style-${if (dark) "dark" else "light"}.json")
+                                    (r as? Fetch.Ok)?.body?.replace("{api}", BuildConfig.API_BASE.trimEnd('/'))
                                 },
                                 timeZone = snapshot.timeZone,
                                 clock = clock,
