@@ -1,0 +1,135 @@
+---
+// /assistants on whenboat.com: WhenBoat for AI assistants. The hosted MCP
+// server, the `whenboat` npm package and its skill (docs/platforms/agents.md).
+// English only, like the legal and support pages.
+import Legal from "../layouts/Legal.astro";
+import Shot from "../components/Shot.astro";
+import { MCP_URL, NPM_PACKAGE, NPM_URL, tools } from "../lib/assistants";
+import { SOURCE_URL } from "../lib/flags";
+import cardLight from "../../../docs/screenshots/agents/answer-card-light.png";
+import cardDark from "../../../docs/screenshots/agents/answer-card-dark.png";
+
+const source = SOURCE_URL ? `${SOURCE_URL.replace(/\/$/, "")}/tree/main/web/agent` : null;
+const pre = "overflow-x-auto rounded-xl bg-panel px-4 py-3 text-[15px] leading-relaxed";
+---
+
+<Legal
+  title="WhenBoat for AI assistants"
+  description="Ask your AI assistant when to leave for the ferry. WhenBoat's MCP server and the whenboat command give assistants the same answer the app gives."
+>
+  <p>
+    Ask your assistant when to leave for the ferry, and it can answer with WhenBoat: the same answer the app gives, such
+    as <code>Leave in 12 min</code> and <code>Leave by 8:53 · 9:10 ferry</code>, the boats after it with their arrival
+    times, and any service notices. Assistants reach WhenBoat through its MCP server; anyone with a terminal can use the{" "}
+    <code>{NPM_PACKAGE}</code> command.
+  </p>
+
+  <figure class="mt-6">
+    <Shot
+      src={cardLight}
+      srcDark={cardDark}
+      alt="WhenBoat's answer card in an assistant: Oakland to San Francisco, Leave in 12 min, Leave by 8:53 for the 9:10 ferry, the next four boats with their arrival times, and a link to whenboat.app."
+      width={596}
+      sizes="(min-width: 42rem) 596px, calc(100vw - 48px)"
+    />
+    <figcaption class="mt-2 text-[13px] text-ink2">
+      The answer card, in assistants that show MCP Apps. Others show the same answer as text.
+    </figcaption>
+  </figure>
+
+  <h2 id="mcp">Add WhenBoat to your assistant</h2>
+  <p>WhenBoat's MCP server needs no account, sign-in or key:</p>
+  <pre class={pre}><code>{MCP_URL}</code></pre>
+  <p>
+    Add it as a custom connector (in Claude) or an app (in ChatGPT), or wherever your assistant takes a remote MCP
+    server's address. Then ask, for example:
+  </p>
+  <ul>
+    <li>
+      <em>When should I leave for the ferry from Oakland to San Francisco? It's a 15-minute walk.</em>
+    </li>
+    <li>
+      <em>What's the last boat from the Ferry Building to Larkspur tonight?</em>
+    </li>
+    <li>
+      <em>When do I leave tomorrow morning to catch the Vallejo ferry by 8?</em>
+    </li>
+  </ul>
+  <p>
+    Assistants that run routines can check your usual boat before you leave and tell you only when something changes,
+    such as a cancellation or a delay.
+  </p>
+
+  <h3>What it offers</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Tool</th>
+          <th scope="col">What it answers</th>
+        </tr>
+      </thead>
+      <tbody>
+        {tools.map((t) => (
+          <tr>
+            <td>
+              <code class="whitespace-nowrap">{t.name}</code>
+            </td>
+            <td>{t.description}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Every tool only reads the published timetable. Answers come in English, Spanish, Chinese (Traditional and
+    Simplified), Tagalog and Vietnamese, and every result links to the route on{" "}
+    <a href="https://whenboat.app">whenboat.app</a>.
+  </p>
+
+  <h2 id="npm">On the command line</h2>
+  <p>
+    The{" "}
+    <a href={NPM_URL}>
+      <code>{NPM_PACKAGE}</code>
+    </a>{" "}
+    package on npm needs Node 20 or later:
+  </p>
+  <pre class={pre}><code>npx whenboat oakland sf
+npx whenboat timetable sf larkspur
+npx whenboat terminals alameda</code></pre>
+  <p>
+    Add <code>-m 15</code> for the minutes you need to reach the terminal, <code>--at</code> to plan a later trip,{" "}
+    <code>--lang es</code> for another language, and <code>--json</code> for scripts. Without a network it answers from
+    the timetable built into the package, and says so. <code>npx whenboat mcp</code> runs the same MCP server on your
+    own computer.
+  </p>
+
+  <h3>For coding agents</h3>
+  <p>
+    The package includes a skill (<code>skills/whenboat/SKILL.md</code>) that tells an agent with a shell how to ask
+    WhenBoat and how to word the answer.
+  </p>
+
+  <h2 id="privacy">Privacy</h2>
+  <ul>
+    <li>No account, no sign-in and no identifier, on the server or in the command.</li>
+    <li>
+      The MCP server answers each question and keeps nothing: no session, no storage, no logs. Your assistant sends it
+      the two terminals and, if it chooses, your minutes to the terminal, a time, a language and a time zone.
+    </li>
+    <li>The command asks WhenBoat's API only for the two terminals you name.</li>
+  </ul>
+  <p>
+    Your assistant's own service handles your conversation. WhenBoat's <a href="/privacy">privacy policy</a>.
+  </p>
+
+  {source && (
+    <>
+      <h2 id="source">Source</h2>
+      <p>
+        Open source, Apache-2.0: <a href={source}>web/agent</a> in WhenBoat's repository.
+      </p>
+    </>
+  )}
+</Legal>

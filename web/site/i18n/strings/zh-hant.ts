@@ -14,6 +14,7 @@ const zhHant: Strings = {
     terms: "條款",
     licenses: "授權",
     support: "支援",
+    assistants: "AI 助理",
     sourceCode: "原始碼",
     independent:
       "WhenBoat 是獨立專案，與 San Francisco Bay Ferry、WETA、Golden Gate Ferry、Golden Gate Bridge, Highway and Transportation District、Angel Island Tiburon Ferry、Treasure Island Ferry、MTC 或 511 均無關聯，也未獲其背書。",

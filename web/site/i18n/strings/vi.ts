@@ -14,6 +14,7 @@ const vi: Strings = {
     terms: "Điều khoản",
     licenses: "Giấy phép",
     support: "Hỗ trợ",
+    assistants: "Dành cho trợ lý AI",
     sourceCode: "Mã nguồn",
     independent:
       "WhenBoat là dự án độc lập. WhenBoat không liên kết với và không được bảo trợ bởi San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC hay 511.",

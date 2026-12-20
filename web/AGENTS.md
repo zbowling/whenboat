@@ -318,6 +318,10 @@ A second Astro build in this product (`astro.site.config.mjs`, srcDir
 - `/privacy`, `/terms`, `/licenses`, `/support` render `src/pages/*.md`
   through the `legal` content collection (`site/content.config.ts`): edit
   the Markdown once, both sites change.
+- `/assistants` (`site/pages/assistants.astro`, English only, linked from
+  the footer) describes the MCP server and the npm package. Its server URL
+  and tool list come from `site/lib/assistants.ts`, which reads the agent's
+  own `TOOLS`; the card images are `docs/screenshots/agents/`.
 - The open-source block and the author's note link `SOURCE_URL` (default:
   the public GitHub repository); `SHOW_OSS=false` hides the block. SEO
   (Open Graph card, JSON-LD on the home page, `/sitemap.xml`, the icon

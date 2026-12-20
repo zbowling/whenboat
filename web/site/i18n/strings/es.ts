@@ -14,6 +14,7 @@ const es: Strings = {
     terms: "Términos",
     licenses: "Licencias",
     support: "Soporte",
+    assistants: "Para asistentes de IA",
     sourceCode: "Código fuente",
     independent:
       "WhenBoat es independiente. No está afiliado a San Francisco Bay Ferry, WETA, Golden Gate Ferry, el Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC ni 511, ni cuenta con su respaldo.",
