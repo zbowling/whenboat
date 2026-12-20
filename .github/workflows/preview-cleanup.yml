@@ -4,8 +4,13 @@ name: preview-cleanup
 # not. It runs for every closed pull request from this repository, without
 # preview.yml's path filter, so a preview whose files a later push reverted
 # is still deleted. A pull request that never had a preview is a no-op.
+#
+# pull_request_target, because GitHub runs no pull_request workflow for a
+# pull request with merge conflicts, and one can close in that state. This
+# runs the default branch's copy of this file and checks out only the
+# default branch; it never runs the pull request's code.
 on:
-  pull_request:
+  pull_request_target:
     types: [closed]
 
 permissions:
@@ -19,7 +24,7 @@ jobs:
   cleanup:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]'
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -31,8 +36,10 @@ jobs:
       PREVIEW: pr-${{ github.event.pull_request.number }}
       PR: ${{ github.event.pull_request.number }}
     steps:
+      # wrangler needs only its config and package, from the default branch.
       - uses: actions/checkout@v5
         with:
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: |
             service
@@ -79,8 +86,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           marker='<!-- whenboat-preview -->'
-          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
-            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" \
               -f body="$marker

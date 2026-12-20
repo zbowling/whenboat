@@ -620,8 +620,8 @@ npx wrangler preview delete -c wrangler.api.jsonc --worker-name whenboat-web-sta
    `npm run deploy:staging` in `web/` once, which applies
    `preview_urls: true` to the staging Worker.
 
-Without the secrets, `preview.yml` fails at "Check configuration" and
-`preview-cleanup.yml` does nothing.
+Without the secrets, both workflows pass with a warning and create no
+preview.
 
 ### Secrets in previews
 

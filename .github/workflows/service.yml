@@ -10,6 +10,8 @@ on:
       # snapshot (bundle.test.ts), the ingest workflow. ci.test.ts fails if a
       # file they read is missing here or in verify.sh.
       - ".github/workflows/ingest.yml"
+      - ".github/workflows/preview.yml"
+      - ".github/workflows/preview-cleanup.yml"
       - "THIRD_PARTY_NOTICES.md"
       - "apple/Config/Base.xcconfig"
       - "android/gradle.properties"
@@ -46,6 +48,8 @@ on:
       # snapshot (bundle.test.ts), the ingest workflow. ci.test.ts fails if a
       # file they read is missing here or in verify.sh.
       - ".github/workflows/ingest.yml"
+      - ".github/workflows/preview.yml"
+      - ".github/workflows/preview-cleanup.yml"
       - "THIRD_PARTY_NOTICES.md"
       - "apple/Config/Base.xcconfig"
       - "android/gradle.properties"
