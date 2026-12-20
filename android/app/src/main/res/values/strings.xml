@@ -422,7 +422,7 @@
     <string name="live_updated_at">Live · updated %1$s</string>
     <string name="live_unavailable">Live boat positions aren’t available right now.</string>
     <string name="live_off">Live boat positions aren’t available for this region.</string>
-    <string name="live_on_trips">On a sailing (%1$d)</string>
+    <string name="live_waiting">At %1$s · next sailing from here %2$s to %3$s</string>
     <string name="live_not_in_service">Not in service (%1$d)</string>
     <string name="live_none">No boats are reporting right now.</string>
     <string name="live_docked_leaves">At %1$s · leaves %2$s for %3$s</string>

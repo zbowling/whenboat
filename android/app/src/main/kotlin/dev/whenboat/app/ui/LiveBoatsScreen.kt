@@ -6,6 +6,7 @@ package dev.whenboat.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,6 +90,7 @@ data class LiveWords(
     val to: String,
     val idleAt: String,
     val idle: String,
+    val waiting: String,
 )
 
 /** One boat's line under its name. */
@@ -102,11 +104,51 @@ fun vesselLine(
     val to = name(t?.to)
     val at = name(v.at)
     return when {
-        t == null || to == null -> if (at != null) w.idleAt.format(at) else w.idle
+        t == null || to == null -> idleLine(v, at, name, time, w)
         v.state == "docked" && at == to -> w.arrived.format(at)
         v.state == "docked" && at != null -> dockedLine(at, to, time(t.scheduledDeparture).takeIf { at == name(t.from) }, w)
         else -> underwayLine(to, name(t.nextStop), time(t.nextStopScheduled), w)
     }
+}
+
+/** A boat with no trip: docked with its terminal's next sailing, docked, or nowhere in particular. */
+private fun idleLine(
+    v: Vessel,
+    at: String?,
+    name: (String?) -> String?,
+    time: (String?) -> String?,
+    w: LiveWords,
+): String {
+    val n = v.nextSailing
+    val leaves = n?.let { time(it.scheduledDeparture) }
+    val bound = n?.let { name(it.to) }
+    return when {
+        at != null && leaves != null && bound != null -> w.waiting.format(at, leaves, bound)
+        at != null -> w.idleAt.format(at)
+        else -> w.idle
+    }
+}
+
+/** A route's boats, under its name. */
+data class RouteGroup(
+    val id: String,
+    val name: String,
+    val boats: List<Vessel>,
+)
+
+/** The route a boat is on, or waiting for at its terminal: id and name. */
+private fun Vessel.route(): Pair<String, String>? =
+    trip?.let { it.routeId to it.routeName } ?: nextSailing?.let { it.routeId to it.routeName }
+
+/** Boats by route (routes by name), then the boats on no route: the way riders look for a boat. */
+fun byRoute(vessels: List<Vessel>): Pair<List<RouteGroup>, List<Vessel>> {
+    val groups =
+        vessels
+            .mapNotNull { v -> v.route()?.let { it to v } }
+            .groupBy({ it.first }, { it.second })
+            .map { (route, boats) -> RouteGroup(route.first, route.second, boats) }
+            .sortedBy { it.name }
+    return groups to vessels.filter { it.route() == null }
 }
 
 private fun dockedLine(
@@ -167,6 +209,7 @@ fun LiveBoatsScreen(
             to = stringResource(R.string.live_to),
             idleAt = stringResource(R.string.live_idle_at),
             idle = stringResource(R.string.live_idle),
+            waiting = stringResource(R.string.live_waiting),
         )
     val d = doc
     val names = remember(d) { d?.terminals.orEmpty().associate { it.id to it.shortName } }
@@ -238,11 +281,10 @@ fun LiveBoatsScreen(
             }
         }
         if (d?.status == "live") {
-            val active = d.vessels.filter { it.trip != null }
-            val idle = d.vessels.filter { it.trip == null }
-            if (active.isNotEmpty()) {
-                item { GroupTitle(stringResource(R.string.live_on_trips, active.size)) }
-                items(active, key = { "a:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words)) }
+            val (routes, idle) = byRoute(d.vessels)
+            for (r in routes) {
+                item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})") }
+                items(r.boats, key = { "a:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words)) }
             }
             if (idle.isNotEmpty()) {
                 item { GroupTitle(stringResource(R.string.live_not_in_service, idle.size)) }
@@ -296,7 +338,16 @@ private fun BoatRow(
                 Modifier
                     .size(10.dp)
                     .clip(CircleShape)
-                    .background(if (onTrip) colors.blue else colors.rule),
+                    .then(
+                        when {
+                            onTrip -> Modifier.background(colors.blue)
+
+                            // Waiting at its terminal for the next sailing: a ring.
+                            v.nextSailing != null -> Modifier.border(2.dp, colors.blue, CircleShape)
+
+                            else -> Modifier.background(colors.rule)
+                        },
+                    ),
             )
             Column(Modifier.weight(1f)) {
                 Text(v.name, style = WB.type.stopName.copy(fontWeight = FontWeight.SemiBold), color = colors.ink)

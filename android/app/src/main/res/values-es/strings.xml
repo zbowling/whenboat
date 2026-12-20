@@ -344,7 +344,7 @@
     <string name="live_updated_at">En vivo · actualizado %1$s</string>
     <string name="live_unavailable">Las posiciones de los barcos no están disponibles ahora.</string>
     <string name="live_off">No hay posiciones de barcos para esta región.</string>
-    <string name="live_on_trips">En servicio (%1$d)</string>
+    <string name="live_waiting">En %1$s · próxima salida desde aquí %2$s hacia %3$s</string>
     <string name="live_not_in_service">Fuera de servicio (%1$d)</string>
     <string name="live_none">Ningún barco informa su posición ahora.</string>
     <string name="live_docked_leaves">En %1$s · sale %2$s hacia %3$s</string>
