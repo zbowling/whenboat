@@ -13,8 +13,10 @@
     "dev:site": "astro dev --config astro.site.config.mjs",
     "build": "astro build && npm run build:site",
     "build:site": "astro build --config astro.site.config.mjs",
+    "build:agent": "node agent/build.mjs",
     "preview": "wrangler dev",
     "preview:site": "wrangler d1 migrations apply whenboat-beta-local --local -c wrangler.site.jsonc && wrangler dev -c wrangler.site.jsonc",
+    "dev:mcp": "wrangler dev -c wrangler.mcp.jsonc",
     "check": "astro check && npm run check:site",
     "check:site": "astro check --config astro.site.config.mjs --tsconfig site/tsconfig.json && wrangler types -c wrangler.site.jsonc site/worker/worker-configuration.d.ts --check && tsc -p site/worker",
     "types:site": "wrangler types -c wrangler.site.jsonc site/worker/worker-configuration.d.ts",
@@ -29,7 +31,9 @@
     "screenshots:site": "playwright test -c site/playwright.config.ts --project=site-screenshots",
     "size": "node scripts/size.mjs",
     "deploy:staging": "astro build && wrangler deploy --env staging",
-    "deploy:production": "astro build && wrangler deploy --env production"
+    "deploy:production": "astro build && wrangler deploy --env production",
+    "deploy:mcp:staging": "wrangler deploy -c wrangler.mcp.jsonc --env staging",
+    "deploy:mcp:production": "wrangler deploy -c wrangler.mcp.jsonc --env production"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
@@ -47,6 +51,7 @@
     "astro": "7.4.14",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
+    "esbuild": "0.28.2",
     "eslint": "10.16.0",
     "eslint-plugin-astro": "3.2.3",
     "eslint-plugin-jsx-a11y-x": "0.2.1",

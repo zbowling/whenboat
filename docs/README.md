@@ -79,6 +79,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      widget, backup; the
      [`woodstock` flavor](platforms/android.md#woodstock-by-whenboat-the-woodstock-flavor).
    - [Web](platforms/web.md): Astro board, offline cache, foreground alerts.
+   - [Agents](platforms/agents.md): the `whenboat` CLI (npm), the agent
+     skill and the hosted MCP server for AI assistants.
 6. **Service**
    - [API reference](api.md): endpoints, caching, errors, curl.
    - [Data pipeline](data-pipeline.md): GTFS import, versioning, realtime

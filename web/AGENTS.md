@@ -370,6 +370,28 @@ site/worker` in `check:site`). `test:site` applies `web/migrations/` to a
   stay `opacity: 0` in every state (`clock.spec.ts` checks no-JS, loading,
   failed and ready).
 
+## Agents: the CLI, skill and MCP server (`agent/`)
+
+The `whenboat` npm package and the hosted MCP server (Worker
+`wrangler.mcp.jsonc`, `mcp.whenboat.app`) for AI assistants. Detail:
+`../docs/platforms/agents.md`.
+
+- Commands: `npm run build:agent` (esbuild → `agent/dist/`, bundled
+  snapshot beside it; publish from `agent/`), `npm run dev:mcp`
+  (`wrangler dev`, production API by default). Tests: `test/agent.test.ts`
+  in `npm test`.
+- `agent/src/core.ts` runs the board's engine and view model only; every
+  answer word is the engine's. `render.ts` adds layout, never words. A new
+  field comes from an engine or model function, never from agent code.
+- Stateless and silent: no session, no storage, no logging of arguments.
+  Its requests are rows in `../docs/privacy/inventory.md`.
+- The answer card (`agent/src/ui.ts`) has no network and draws with
+  `textContent` only; its only link is the board (`https://whenboat.app/`).
+- Every tool keeps `title`, `readOnlyHint`, `destructiveHint`,
+  `idempotentHint` and `openWorldHint` (the connector directories check
+  them; the test does too).
+- `agent/package.json`'s version and `agent/src/version.ts` change together.
+
 ## Gotchas
 
 - Tests pause the fake clock at exactly 16:48:00.000; one millisecond later

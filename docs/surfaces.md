@@ -706,6 +706,31 @@ Spatial Simulator ([design/horizon-os.md](design/horizon-os.md)).
   home page (both apps on both stores); on `whenboat.app/apps`:
   `web/src/data/store-links.json` (both stores set).
 
+## Agents (AI assistants)
+
+Detail: [platforms/agents.md](platforms/agents.md).
+
+### `whenboat` CLI, agent skill and MCP server
+
+- **Shows:** the answer (headline, detail, next, notes, zone note), the
+  spoken sentence, the answer's row and up to three after it with
+  arrivals, a day's rows (`ferry_timetable`, with the engine's
+  `dateLine`), advisories with their attribution, the footnote and the
+  board's share link: as text, as JSON, and in the MCP Apps answer card.
+- **Engine inputs:** the API's `/departures` board for the pair (or the
+  bundled snapshot through `boardFromCache` when the CLI is offline),
+  `/alerts`, a plan of the two typed numbers (browsing plan without them),
+  `lang`, `clock`, the asker's zone. No location, no trip memory, no
+  commute model.
+- **Code:** `web/agent/src/` (`core.ts`, `mcp.ts`, `ui.ts`, `worker.ts`,
+  `cli.ts`); skill `web/agent/skills/whenboat/SKILL.md`; Worker config
+  `web/wrangler.mcp.jsonc`.
+- **Tests:** `web/test/agent.test.ts` (every location-free scenario word
+  for word, the MCP protocol and tool annotations, the card).
+- **Differs:** no track, no reminders, no directions, no `Near you`, no
+  journey line; advisories are listed beside the answer, not a dismissable
+  banner. The CLI's own help, errors and offline line are English only.
+
 ## Service (not a rider surface)
 
 The API and ingest publish data; they never compute a rider's answer.
@@ -713,7 +738,7 @@ The API and ingest publish data; they never compute a rider's answer.
 | Part | Code | Feeds which surfaces | Tests |
 |---|---|---|---|
 | API Worker `whenboat-api` | `service/src/api/app.ts`, contract `service/contracts/openapi.yaml` | every client's sync: manifest, terminals, day files, realtime, `/alerts` | `service/test/unit/api.test.ts`, `service/test/workers/` |
-| `/departures` (server board) | `service/src/lib/board.ts`, a copy of `engine/board.ts` | none of the apps (they build boards locally) | `fx/boards/`, `fx/operators/` |
+| `/departures` (server board) | `service/src/lib/board.ts`, a copy of `engine/board.ts` | the `whenboat` CLI and the MCP server (the apps build boards locally) | `fx/boards/`, `fx/operators/` |
 | `/alerts` + owner advisories | `service/src/lib/advisories.ts`, CLI `service/tools/advisory.ts` | the advisory banner on every app and the board | `fx/advisories/` `serve` |
 | Ingest Worker `whenboat-ingest` | `service/src/ingest/` (realtime cron; the static import runs in `.github/workflows/ingest.yml`) | the published timetable | `service/test/unit/ingest.test.ts` |
 | Operators and transcribed timetables | `service/src/regions/sfbay.ts` (each operator's source, terminals and `enabledIn`), `service/src/regions/transcribed/` (operators with no GTFS: their printed tables, built into a feed by `service/src/lib/transcription.ts` and `lib/gtfs/source.ts`) | every surface's terminals, boards and credits, through the published timetable and the bundled snapshot; nothing in a client names an operator | `operators.test.ts`, `transcription.test.ts`, `fx/operators/` |
@@ -724,7 +749,7 @@ The API and ingest publish data; they never compute a rider's answer.
 
 | Engine output | Swift | Kotlin | TypeScript | Fixture | Surfaces |
 |---|---|---|---|---|---|
-| Answer (headline, detail, next, notes, zone note, spoken) | `Engine.answer` | `computeAnswer` | `computeAnswer` | `scenarios/` | app panels (iPhone, iPad, Mac window and popover, Android, both WS apps), watch app, Siri snippet, menu-bar label (title; zone note as tooltip), board, whenboat.com; widgets and complications (zone note or next line); reminder sheet (zone note) |
+| Answer (headline, detail, next, notes, zone note, spoken) | `Engine.answer` | `computeAnswer` | `computeAnswer` | `scenarios/` | app panels (iPhone, iPad, Mac window and popover, Android, both WS apps), watch app, Siri snippet, menu-bar label (title; zone note as tooltip), board, whenboat.com, the CLI and the MCP server; widgets and complications (zone note or next line); reminder sheet (zone note) |
 | Row words, departed row, footnote | `Engine.rows`, `departedRow`, footnote | `Answer.rows`, `departedRow`, `footnoteLine` | `rowStatus`, `departedRow`, `footnotePlan` | `scenarios/` | app, timetable, board |
 | Glance title and ferry | `absoluteTitle`, `ferry` (`Glance.swift`) | `glanceText` | — | `glance/` | widgets, complications, tile, Android countdown |
 | Live content | `LiveContent.make` | `liveContent` | `liveContent` | `live/` | Live Activity, Android countdown, On my way |

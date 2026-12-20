@@ -15,6 +15,10 @@ shipped alongside.
   watch app) and the watch face counts down to when you need to leave for
   that boat, then alerts you at leave time; with the app open it sounds
   the horn ([docs/surfaces.md](docs/surfaces.md#watch-countdown)).
+- WhenBoat for AI assistants: the `whenboat` command-line tool
+  (`npx whenboat oakland sf`), a skill for AI assistants, and an MCP server with an
+  answer card, all giving the app's own answer and next boats
+  ([docs/platforms/agents.md](docs/platforms/agents.md)).
 - Pull request previews: a pull request that changes the web board or the
   API gets its own copy of both on workers.dev, with staging data, linked
   from a comment and deleted when it closes

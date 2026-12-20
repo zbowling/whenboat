@@ -1,0 +1,28 @@
+// The hosted WhenBoat MCP server (agent/src/worker.ts): Streamable HTTP at
+// /mcp for AI assistants, reading the public API. No bindings, no storage,
+// Workers Logs off. See docs/platforms/agents.md.
+//   npx wrangler dev -c wrangler.mcp.jsonc          local, against production's API
+//   npx wrangler deploy -c wrangler.mcp.jsonc --env staging
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "whenboat-mcp-dev",
+  "main": "agent/src/worker.ts",
+  "compatibility_date": "2026-11-30",
+  "observability": { "enabled": false },
+  "vars": { "API_BASE": "https://api.whenboat.com" },
+  "env": {
+    "staging": {
+      "name": "whenboat-mcp-staging",
+      "workers_dev": true,
+      // CONFIGURABLE: reads production's API unless deployed with
+      // `--var API_BASE:<the staging API's workers.dev URL>`.
+      "vars": { "API_BASE": "https://api.whenboat.com" },
+    },
+    "production": {
+      "name": "whenboat-mcp",
+      "workers_dev": false,
+      "vars": { "API_BASE": "https://api.whenboat.com" },
+      "routes": [{ "pattern": "mcp.whenboat.app", "custom_domain": true }],
+    },
+  },
+}

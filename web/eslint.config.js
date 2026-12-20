@@ -15,6 +15,7 @@ export default defineConfig(
   globalIgnores([
     "dist/",
     "dist-site/",
+    "agent/dist/",
     "playwright-report-site/",
     ".astro/",
     ".wrangler/",
@@ -37,6 +38,18 @@ export default defineConfig(
     },
     rules: {
       // Numbers in template literals are how every time string is built.
+      "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
+    },
+  },
+  {
+    // The agent package (agent/: the `whenboat` CLI and the MCP server) runs on Node and Workers.
+    files: ["agent/**/*.ts"],
+    extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+      globals: globals.node,
+    },
+    rules: {
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
     },
   },
@@ -77,6 +90,7 @@ export default defineConfig(
       "e2e/**/*.ts",
       "test/**/*.ts",
       "scripts/**/*.mjs",
+      "agent/*.mjs",
       "*.config.{js,mjs,ts}",
       "site/e2e/**/*.ts",
       "site/test/**/*.ts",
