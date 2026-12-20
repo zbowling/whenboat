@@ -27,6 +27,8 @@ enum WatchCountdownAlert {
     /// The schedule in flight: each waits for the one before, so a stop
     /// never lands before an earlier start's request and the last call wins.
     private static var pending: Task<Void, Never>?
+    /// The leave-by of the last alert the OS accepted.
+    private static var placedFireAt: Date?
 
     /// Whether the app may notify, without asking.
     static func authorized() async -> Bool {
@@ -61,12 +63,10 @@ enum WatchCountdownAlert {
             return true
         }
         // Leave-by passed while this request waited behind an earlier one: the alert sounds now, unless the one
-        // already placed for this leave-by has sounded (it was delivered at or after leave-by).
-        if !due, c.reminder.fireAt.timeIntervalSince(placed) <= 1 {
-            let sounded = await center.deliveredNotifications().contains {
-                $0.request.identifier == requestId && $0.date >= c.reminder.fireAt.addingTimeInterval(-1)
-            }
-            if sounded { return true }
+        // already placed for this leave-by has sounded (it is no longer pending, cleared from the list or not).
+        if !due, c.reminder.fireAt.timeIntervalSince(placed) <= 1, placedFireAt == c.reminder.fireAt {
+            let waiting = await center.pendingNotificationRequests().contains { $0.identifier == requestId }
+            if !waiting { return true }
         }
         let content = UNMutableNotificationContent()
         content.title = c.reminder.title ?? ""
@@ -90,6 +90,7 @@ enum WatchCountdownAlert {
         }
         do {
             try await center.add(UNNotificationRequest(identifier: requestId, content: content, trigger: trigger))
+            placedFireAt = c.reminder.fireAt
             return true
         } catch {
             return false
