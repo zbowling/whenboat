@@ -91,6 +91,8 @@ struct WatchCountdownTests {
         #expect(c.departure == early)
         #expect(c.phase(at: early) == .ended)
         #expect(c.changes(after: now).last == early)
+        // Ended stays ended, whatever the data says after.
+        #expect(c.reconciled(following: nil, now: early, style: .h12, lang: "en") { _, _ in nil } == nil)
         c.leaves = c.reminder.scheduledDeparture.addingTimeInterval(600)
         #expect(c.departure == c.reminder.scheduledDeparture)
     }

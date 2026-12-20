@@ -183,15 +183,17 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         ) { [store] from, to in
             store.board(from: from, to: to, windowStart: c.reminder.serviceDate, days: 2, now: now)
         }
-        if next != c { setCountdown(next, now: now) }
+        // A fresh estimate that moved leave-by to now: its alert sounds now, once.
+        let due = c.reminder.fireAt > now && (next.map { $0.reminder.fireAt <= now } ?? false)
+        if next != c { setCountdown(next, now: now, due: due) }
     }
 
-    private func setCountdown(_ new: WatchCountdown?, now: Date) {
+    private func setCountdown(_ new: WatchCountdown?, now: Date, due: Bool = false) {
         countdown = new
         countdownStore.save(new)
         guard !demo else { return }
         WidgetCenter.shared.reloadAllTimelines()
-        Task { await WatchCountdownAlert.schedule(new, now: now) }
+        Task { await WatchCountdownAlert.schedule(new, now: now, due: due) }
     }
 
     /// The alert arrives with the app on screen: the horn through the speaker, and the banner.
