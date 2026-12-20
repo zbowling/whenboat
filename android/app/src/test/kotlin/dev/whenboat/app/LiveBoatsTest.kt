@@ -5,6 +5,7 @@ import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselTrip
 import dev.whenboat.app.ui.LiveWords
 import dev.whenboat.app.ui.byRoute
+import dev.whenboat.app.ui.tilt
 import dev.whenboat.app.ui.vesselLine
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -66,5 +67,15 @@ class LiveBoatsTest {
             "At Alameda · next sailing from here 10:10 to San Francisco",
             vesselLine(v, { names[it] }, { "10:10" }, words),
         )
+    }
+
+    @Test
+    fun aMovingBoatIsTurnedToItsHeadingUprightEitherWay() {
+        fun moving(b: Double?) = boat("A", trip = VesselTrip(routeId = "r", routeName = "x")).copy(bearing = b)
+        assertEquals(0.0, tilt(moving(90.0)), 0.0)
+        assertEquals(-45.0, tilt(moving(45.0)), 0.0)
+        assertEquals(45.0, tilt(moving(315.0)), 0.0)
+        assertEquals(0.0, tilt(moving(null)), 0.0)
+        assertEquals(0.0, tilt(boat("B").copy(bearing = 45.0)), 0.0)
     }
 }

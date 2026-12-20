@@ -1,6 +1,6 @@
 // The Live boats list (src/lib/client/live-boats.ts): boats by route, and each boat's line.
 import { describe, expect, it } from "vitest";
-import { byRoute, vesselLine, type Vessel } from "../src/lib/client/live-boats";
+import { byRoute, tilt, vesselLine, type Vessel } from "../src/lib/client/live-boats";
 
 const boat = (name: string, over: Partial<Vessel> = {}): Vessel => ({
   id: name,
@@ -63,5 +63,17 @@ describe("byRoute", () => {
         () => "10:10",
       ),
     ).toBe("At Alameda · next sailing from here 10:10 to San Francisco");
+  });
+});
+
+describe("tilt", () => {
+  it("turns a moving boat to its heading, upright either way, and leaves a boat at rest", () => {
+    expect(tilt({ state: "underway", bearing: 90 })).toBe(0);
+    expect(tilt({ state: "underway", bearing: 45 })).toBe(-45);
+    expect(tilt({ state: "underway", bearing: 135 })).toBe(45);
+    expect(tilt({ state: "underway", bearing: 270 })).toBe(0);
+    expect(tilt({ state: "underway", bearing: 315 })).toBe(45);
+    expect(tilt({ state: "docked", bearing: 45 })).toBe(0);
+    expect(tilt({ state: "underway", bearing: null })).toBe(0);
   });
 });

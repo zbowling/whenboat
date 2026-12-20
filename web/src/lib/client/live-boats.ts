@@ -101,6 +101,18 @@ export function vesselLine(
   return ui("live.idle");
 }
 
+/**
+ * How far a moving boat is turned to its heading, in degrees clockwise. The mark
+ * faces east (90°), or west (270°) when mirrored, so the tilt is the heading less
+ * that: the boat points where it's going and is never upside down. A boat at
+ * rest isn't turned.
+ */
+export function tilt(v: Pick<Vessel, "state" | "bearing">): number {
+  if (v.state !== "underway" || v.bearing === null) return 0;
+  const west = v.bearing > 180 && v.bearing < 360;
+  return v.bearing - (west ? 270 : 90);
+}
+
 /** The route a boat is on, or waiting for at its terminal. */
 const routeOf = (v: Vessel) => v.trip ?? v.nextSailing;
 
