@@ -193,6 +193,8 @@ export interface RegionConfig {
     pollSeconds: number;
     /** The poller stops this long after the last request. */
     idleSeconds: number;
+    /** Route colors: a route serving one of `terminals` takes its color; the operator's other routes share `palette`. */
+    colors: { palette: string[]; terminals: Record<string, string> };
   };
   /** Retired terminal slug → slug that replaces it (surfaced as `retired[].replacedBy`). */
   replacements: Record<string, string>;

@@ -1,7 +1,7 @@
 // Live boat positions (src/lib/live/vessels.ts): a vehicle-positions feed
 // joined to a day file and the terminals' positions.
 import { describe, expect, it } from "vitest";
-import { buildVessels, feedDates, type LiveTerminal, type VehicleFeed } from "../../src/lib/live/vessels.ts";
+import { buildVessels, feedDates, routeInfo, type LiveTerminal, type VehicleFeed } from "../../src/lib/live/vessels.ts";
 import type { DayFile } from "../../src/lib/types.ts";
 
 const NOW = Date.parse("2026-12-20T02:30:00Z");
@@ -247,5 +247,34 @@ describe("buildVessels: a docked boat with no trip", () => {
     expect(claimed?.nextSailing).toBeNull();
     const yard = build({ entity: [docked("Gemini"), docked("Lyra")] }).vessels;
     expect(yard.map((v) => v.nextSailing)).toEqual([null, null]);
+  });
+});
+
+describe("routeInfo: route colors", () => {
+  const trip = (tripId: string, routeId: string, a: string, b: string) => ({
+    tripId,
+    routeId,
+    stops: [stop(a, 1, null, "2026-12-19T18:30:00-08:00"), stop(b, 2, "2026-12-19T19:30:00-08:00", null)],
+  });
+  const routes = {
+    ...day,
+    trips: [
+      trip("1", "r1", "sf-ferry-building", "vallejo"),
+      trip("2", "r2", "sf-ferry-building", "alameda"),
+      trip("3", "r3", "jack-london", "bohol"),
+    ],
+  } as unknown as DayFile;
+
+  it("gives a route serving a colored terminal that color, and the rest the palette in name order", () => {
+    const info = routeInfo([routes], terminals, {
+      palette: ["#000001", "#000002"],
+      terminals: { "jack-london": "#FFC93C" },
+    });
+    expect(info.get("r3")?.color).toBe("#FFC93C");
+    expect([info.get("r1")?.color, info.get("r2")?.color].sort()).toEqual(["#000001", "#000002"]);
+  });
+
+  it("has no color without a palette", () => {
+    expect(routeInfo([routes], terminals).get("r1")?.color).toBeNull();
   });
 });

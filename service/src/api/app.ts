@@ -438,6 +438,7 @@ async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
     feed: got.feed,
     days,
     terminals,
+    colors: cfg.colors,
     now: d.deps.now(),
     fetchedAt: got.fetchedAt,
     format: (ms) => formatInstant(ms, r.timeZone),

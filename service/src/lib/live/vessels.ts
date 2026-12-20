@@ -47,6 +47,8 @@ export interface VesselTrip {
    * no route names; clients group the list by `routeId` under this name.
    */
   routeName: string;
+  /** The route's color (`#RRGGBB`) on the map and in the list, or null for none. */
+  routeColor: string | null;
   /** First and last terminal of the sailing. */
   from: string | null;
   to: string | null;
@@ -64,6 +66,7 @@ export interface NextSailing {
   tripId: string;
   routeId: string;
   routeName: string;
+  routeColor: string | null;
   /** The sailing's last terminal. */
   to: string | null;
   /** Its scheduled departure from the terminal the boat is at. */
@@ -157,7 +160,29 @@ const isThrough = (t: DayTrip) => t.tripId.includes("+");
 /** The operator running a trip: its own, else the day file's single source. */
 const operatorOf = (t: DayTrip, day: DayFile) => t.operator ?? day.schedule.source.id;
 
-export function routeNames(days: Iterable<DayFile>, terminals: LiveTerminal[]): Map<string, string> {
+/** How a feed's routes are colored: a route serving one of `terminals` takes its color; the rest share `palette`. */
+export interface RouteColors {
+  palette: string[];
+  terminals: Record<string, string>;
+}
+
+interface RouteInfo {
+  name: string;
+  color: string | null;
+}
+
+/**
+ * Each route's name and color from the day's trips. The name: the terminals
+ * of its trip with the most stops (the earliest of those), in that trip's
+ * order, by short name. The color: a terminal's own color when the route
+ * serves it (the water shuttle's yellow), else the palette's, in route-name
+ * order, so a route keeps its color while the routes don't change.
+ */
+export function routeInfo(
+  days: Iterable<DayFile>,
+  terminals: LiveTerminal[],
+  colors?: RouteColors,
+): Map<string, RouteInfo> {
   const short = new Map(terminals.map((t) => [t.id, t.shortName]));
   const dep = (x: DayTrip) => x.stops[0]?.departure ?? "";
   const best = new Map<string, DayTrip>();
@@ -168,14 +193,25 @@ export function routeNames(days: Iterable<DayFile>, terminals: LiveTerminal[]): 
       if (!b || t.stops.length > b.stops.length || (t.stops.length === b.stops.length && dep(t) < dep(b)))
         best.set(t.routeId, t);
     }
-  const out = new Map<string, string>();
-  for (const [id, t] of best) {
+  const named = [...best].map(([id, t]) => {
     const names: string[] = [];
     for (const s of t.stops) {
       const n = short.get(s.terminal) ?? s.terminal;
       if (names[names.length - 1] !== n) names.push(n);
     }
-    out.set(id, names.join(" – "));
+    const own = colors ? t.stops.map((s) => colors.terminals[s.terminal]).find((c) => c !== undefined) : undefined;
+    return { id, name: names.join(" – "), own };
+  });
+  named.sort((x, y) => x.name.localeCompare(y.name));
+  const out = new Map<string, RouteInfo>();
+  let next = 0;
+  for (const r of named) {
+    let color: string | null = r.own ?? null;
+    if (color === null && colors && colors.palette.length > 0) {
+      color = colors.palette[next % colors.palette.length] ?? null;
+      next++;
+    }
+    out.set(r.id, { name: r.name, color });
   }
   return out;
 }
@@ -184,7 +220,7 @@ function tripView(
   trip: DayTrip,
   stopId: string | undefined,
   seq: number | undefined,
-  routeName: string | undefined,
+  route: RouteInfo | undefined,
 ): VesselTrip {
   const first = trip.stops[0];
   const last = trip.stops[trip.stops.length - 1];
@@ -195,7 +231,8 @@ function tripView(
   return {
     tripId: trip.tripId,
     routeId: trip.routeId,
-    routeName: routeName ?? trip.routeId,
+    routeName: route?.name ?? trip.routeId,
+    routeColor: route?.color ?? null,
     from: first?.terminal ?? null,
     to: last?.terminal ?? null,
     scheduledDeparture: first?.departure ?? null,
@@ -212,6 +249,8 @@ export interface BuildInput {
   /** Day files by service date (YYYY-MM-DD), for the dates the feed's trips start on. */
   days: Map<string, DayFile>;
   terminals: LiveTerminal[];
+  /** The feed's route colors (region config `vessels.colors`). */
+  colors?: RouteColors;
   now: number;
   fetchedAt: number;
   format: (ms: number) => string;
@@ -233,7 +272,7 @@ export function feedDates(feed: VehicleFeed): string[] {
  * (a boat about to board or boarding). Several idle boats at one terminal (a
  * maintenance yard) get none: which one runs the sailing is unknown.
  */
-function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: Map<string, string>, now: number) {
+function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: Map<string, RouteInfo>, now: number) {
   const claimed = new Set(vessels.flatMap((v) => (v.trip ? [v.trip.tripId] : [])));
   const waiting = new Map<string, Vessel[]>();
   for (const v of vessels)
@@ -256,7 +295,8 @@ function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: Map<stri
       boat.nextSailing = {
         tripId: best.trip.tripId,
         routeId: best.trip.routeId,
-        routeName: routes.get(best.trip.routeId) ?? best.trip.routeId,
+        routeName: routes.get(best.trip.routeId)?.name ?? best.trip.routeId,
+        routeColor: routes.get(best.trip.routeId)?.color ?? null,
         to: best.trip.stops[best.trip.stops.length - 1]?.terminal ?? null,
         scheduledDeparture: best.departure,
       };
@@ -267,7 +307,7 @@ export function buildVessels(input: BuildInput): VesselsDoc {
   const { feed, terminals, now } = input;
   const byTrip = new Map<string, DayTrip>();
   for (const [date, day] of input.days) for (const t of day.trips) byTrip.set(`${date}|${t.tripId}`, t);
-  const routes = routeNames(input.days.values(), terminals);
+  const routes = routeInfo(input.days.values(), terminals, input.colors);
 
   const vessels: Vessel[] = [];
   let newest: number | null = null;
