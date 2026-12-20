@@ -2,12 +2,13 @@
 # The API origin placeholder (__API_ORIGIN__) is replaced with the origin of PUBLIC_API_BASE at build time
 # (see the whenboat:security-headers integration in astro.config.mjs).
 # No inline scripts or styles: Astro is configured to emit external files only.
+# worker-src and img-src data: blob: are MapLibre's (the Live boats map's tile worker and its images).
 # Geolocation is allowed for this origin only (never a frame or another site): the board asks
 # for a position only from the Settings switch "Estimate from my location" (docs/domain/travel-time.md).
 # whenboat.com keeps geolocation=() (site/public/_headers).
 
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; manifest-src 'self'; connect-src 'self' __API_ORIGIN__; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; font-src 'self'; media-src 'self'; manifest-src 'self'; connect-src 'self' __API_ORIGIN__; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
   Referrer-Policy: no-referrer
   Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=(), bluetooth=(), serial=(), hid=()
   X-Content-Type-Options: nosniff
