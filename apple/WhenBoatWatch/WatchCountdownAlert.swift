@@ -60,6 +60,7 @@ enum WatchCountdownAlert {
         // Withdrawn only when nothing replaces it: a new request under the same id replaces it once the OS accepts it.
         guard let c = countdown, now < c.departure, due || c.reminder.fireAt > now else {
             center.removePendingNotificationRequests(withIdentifiers: [requestId])
+            placedFireAt = nil
             return true
         }
         // Leave-by passed while this request waited behind an earlier one: the alert sounds now, unless the one
