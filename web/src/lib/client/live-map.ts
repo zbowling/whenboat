@@ -10,6 +10,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // The tile worker as a file of our own (same origin, CSP worker-src 'self'), emitted by Vite.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
+import markSvg from "../../../public/mark.svg?raw";
 import type { LiveTerminal, Vessel } from "./live-boats";
 
 let protocolAdded = false;
@@ -42,14 +43,28 @@ const pad = (insets: Insets) => {
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-function boatElement(v: Vessel): HTMLElement {
-  const el = document.createElement("div");
+// The boat in WhenBoat's mark (public/mark.svg, generated from web/brand): hull and funnel, no dash.
+const [HULL = "", FUNNEL = ""] = [...markSvg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1] ?? "");
+
+/** A boat, not a dock: the mark's boat facing the way it's heading, with wake tails behind it while it moves. */
+function boatElement(v: Vessel, onPick: (id: string) => void): HTMLElement {
+  const el = document.createElement("button");
+  el.type = "button";
   el.className = `map-marker ${v.trip ? "on-trip" : v.nextSailing ? "waiting" : "idle"}`;
   el.title = v.name;
-  const underway = v.bearing !== null && v.state === "underway";
-  el.innerHTML = underway
-    ? '<svg viewBox="-9 -12 18 22" width="18" height="22" aria-hidden="true"><path d="M0,-11 L7,8 L0,4 L-7,8 Z"/></svg>'
-    : '<svg viewBox="-8 -8 16 16" width="16" height="16" aria-hidden="true"><circle r="6"/></svg>';
+  el.setAttribute("aria-label", v.name);
+  const moving = v.state === "underway";
+  // The mark faces east; heading west (bearing 180–360) it's mirrored. North stays up.
+  const west = v.bearing !== null && v.bearing > 180 && v.bearing < 360;
+  el.innerHTML =
+    `<svg viewBox="-14 28 116 54" width="38" height="18" aria-hidden="true">` +
+    `<g${west ? ' transform="translate(88 0) scale(-1 1)"' : ""}>` +
+    (moving ? '<path class="wake" d="M-12 50h22M-8 60h18M-12 70h24" />' : "") +
+    `<path class="hull" fill-rule="evenodd" d="${HULL}" /><path class="hull" d="${FUNNEL}" /></g></svg>`;
+  el.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onPick(v.id);
+  });
   return el;
 }
 
@@ -69,6 +84,8 @@ export async function createBayMap(
   terminals: readonly LiveTerminal[],
   label: string,
   insets: Insets,
+  /** A boat clicked on the map: the list shows its entry. */
+  onPick: (id: string) => void,
 ): Promise<BayMap> {
   if (!protocolAdded) {
     maplibregl.setWorkerUrl(workerUrl);
@@ -195,20 +212,15 @@ export async function createBayMap(
       for (const v of vessels) {
         seen.add(v.id);
         // A boat's look changes with its state: a new element then; otherwise it only moves.
-        const key = `${v.state}|${v.bearing !== null}|${v.trip ? "t" : v.nextSailing ? "w" : "i"}`;
+        const west = v.bearing !== null && v.bearing > 180 && v.bearing < 360;
+        const key = `${v.state}|${String(west)}|${v.trip ? "t" : v.nextSailing ? "w" : "i"}`;
         const had = markers.get(v.id);
         if (had?.key === key) {
-          had.marker.setLngLat([v.lon, v.lat]).setRotation(v.bearing ?? 0);
+          had.marker.setLngLat([v.lon, v.lat]);
           continue;
         }
         had?.marker.remove();
-        const marker = new maplibregl.Marker({
-          element: boatElement(v),
-          rotation: v.bearing ?? 0,
-          rotationAlignment: "map",
-        })
-          .setLngLat([v.lon, v.lat])
-          .addTo(map);
+        const marker = new maplibregl.Marker({ element: boatElement(v, onPick) }).setLngLat([v.lon, v.lat]).addTo(map);
         markers.set(v.id, { marker, key });
       }
       for (const [id, m] of markers)

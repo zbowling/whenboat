@@ -171,10 +171,32 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     handle.setAttribute("aria-expanded", String(opening));
   });
   sheet.addEventListener("transitionend", () => bay?.refit());
+  /** A boat clicked on the map: its entry in the list, scrolled to and marked (the sheet opened on a phone). */
+  let picked: string | null = null;
+  const pick = (id: string) => {
+    picked = id;
+    const row = list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(id)}"]`);
+    if (!row) return;
+    if (!wide.matches) {
+      sheet.dataset.open = "true";
+      handle.setAttribute("aria-expanded", "true");
+    }
+    for (const r of list.querySelectorAll(".live-boat.picked")) r.classList.remove("picked");
+    row.classList.add("picked");
+    row.scrollIntoView({
+      block: "center",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+    row.focus({ preventScroll: true });
+  };
   // A boat picked in the list is centred on the map.
   list.addEventListener("click", (e) => {
     const row = (e.target as Element).closest<HTMLElement>("[data-vessel]");
-    if (row?.dataset.vessel) bay?.focus(row.dataset.vessel);
+    if (!row?.dataset.vessel) return;
+    picked = row.dataset.vessel;
+    for (const r of list.querySelectorAll(".live-boat.picked")) r.classList.remove("picked");
+    row.classList.add("picked");
+    bay?.focus(row.dataset.vessel);
   });
   list.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
@@ -198,7 +220,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (bayState !== "none" || terminals.length === 0) return;
     bayState = "loading";
     import("./live-map")
-      .then((m) => m.createBayMap(map, API_BASE, terminals, ui("live.mapLabel"), insets))
+      .then((m) => m.createBayMap(map, API_BASE, terminals, ui("live.mapLabel"), insets, pick))
       .then((b) => {
         bay = b;
         bayState = "none";
@@ -322,7 +344,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
           h(
             "li",
             {
-              class: `live-boat ${v.trip ? "on-trip" : v.nextSailing ? "waiting" : "idle"}`,
+              class: `live-boat ${v.trip ? "on-trip" : v.nextSailing ? "waiting" : "idle"}${v.id === picked ? " picked" : ""}`,
               "data-vessel": v.id,
               tabindex: "0",
             },

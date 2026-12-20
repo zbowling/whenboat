@@ -149,24 +149,64 @@ body[data-tab="live"] {
   inset: 0;
 }
 
-.map-marker svg {
+/* A boat on the map (live-map.ts): the mark's boat with a halo, wake tails behind it while it moves. */
+.map-marker {
   display: block;
-  stroke: var(--bg);
-  stroke-width: 1.5;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 
-.map-marker.on-trip svg {
+.map-marker svg {
+  display: block;
+  overflow: visible;
+}
+
+.map-marker .hull {
+  stroke: var(--bg);
+  stroke-width: 7;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.map-marker .wake {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.map-marker.on-trip .hull {
   fill: var(--blue);
 }
 
-.map-marker.waiting svg {
-  fill: var(--bg);
+.map-marker.on-trip .wake,
+.map-marker.waiting .wake {
   stroke: var(--blue);
-  stroke-width: 2.5;
 }
 
-.map-marker.idle svg {
-  fill: color-mix(in srgb, var(--ink2) 55%, var(--panel));
+.map-marker.waiting .hull {
+  fill: var(--bg);
+  stroke: var(--blue);
+  stroke-width: 5;
+}
+
+.map-marker.idle .hull {
+  fill: color-mix(in srgb, var(--ink2) 70%, var(--panel));
+}
+
+.map-marker.idle .wake {
+  stroke: var(--ink2);
+}
+
+.map-marker:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* The entry of a boat picked on the map. */
+.live-boat.picked {
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
 }
 
 .live-map > svg {
