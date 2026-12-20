@@ -37,6 +37,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,6 +95,7 @@ import dev.whenboat.app.ui.SetupActions
 import dev.whenboat.app.ui.SetupUi
 import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.SplashPlayer
+import dev.whenboat.app.ui.TAB_LIVE
 import dev.whenboat.app.ui.TerminalChoice
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.TimetableUiState
@@ -387,23 +389,32 @@ private fun Root(vm: AppViewModel) {
     when (val screen = stack.last()) {
         Screen.Main -> {
             // Two tabs: the answer (Next boat) and where the boats are now (Live boats).
-            var mainTab by rememberSaveable { mutableIntStateOf(0) }
+            val mainTab by vm.mainTab.collectAsStateWithLifecycle()
+            val profileKind =
+                vm.profile
+                    .collectAsStateWithLifecycle()
+                    .value.kind
             Scaffold(
                 containerColor = WB.colors.bg,
-                bottomBar = { MainTabBar(selected = mainTab, onSelect = { mainTab = it }) },
+                bottomBar = { MainTabBar(selected = mainTab, onSelect = vm::selectTab) },
             ) { pad ->
                 Box(Modifier.padding(pad).consumeWindowInsets(pad)) {
-                    if (mainTab == 1) {
-                        LiveBoatsScreen(
-                            load = { fetchVessels(context.graph.api, BuildConfig.REGION) },
-                            timeZone = snapshot.timeZone,
-                            clock = clock,
-                            now = {
-                                vm.profile.value
-                                    .now()
-                                    .toEpochMilli()
-                            },
-                        )
+                    // A profile change starts the screen over; demo mode never asks the API.
+                    if (mainTab == TAB_LIVE) {
+                        key(profileKind) {
+                            LiveBoatsScreen(
+                                load = {
+                                    if (profileKind == ProfileKind.Live) fetchVessels(context.graph.api, BuildConfig.REGION) else null
+                                },
+                                timeZone = snapshot.timeZone,
+                                clock = clock,
+                                now = {
+                                    vm.profile.value
+                                        .now()
+                                        .toEpochMilli()
+                                },
+                            )
+                        }
                     } else {
                         shownAdvisory = main?.advisory
                         // The track's ambient (motion spec §7): Wave motion on, not Battery Saver, and nothing
