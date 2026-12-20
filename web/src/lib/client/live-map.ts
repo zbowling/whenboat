@@ -231,7 +231,10 @@ export async function createBayMap(
   // The rider's own view, once they move the map (or open on one): kept through resizes
   // and refreshes, and reported so it can go in the link. Our own fits don't count.
   let own = start !== null;
+  // Where a picked boat's move is heading, while it is under way.
+  let goal: { center: [number, number]; zoom: number } | null = null;
   map.on("moveend", (e) => {
+    goal = null;
     if (!("originalEvent" in e) && !("byRider" in e)) return;
     own = true;
     const c = map.getCenter();
@@ -247,10 +250,19 @@ export async function createBayMap(
       // their zoom and the boat is only centred. Either way it becomes their view.
       const bay = map.cameraForBounds(bounds(allTerminals))?.zoom ?? 9;
       const zoom = map.getZoom() > bay + ZOOMED_IN ? map.getZoom() : bay + PICK_ZOOM_IN;
-      map.easeTo({ center: [v.lon, v.lat], zoom, duration: 600 }, { byRider: true });
+      const to = { center: [v.lon, v.lat] as [number, number], zoom };
+      map.easeTo({ ...to, duration: 600 }, { byRider: true });
+      goal = to;
     },
     refit() {
       map.resize();
+      // A move to a picked boat goes on to the same boat, in what the list now leaves visible.
+      const to = goal;
+      if (to) {
+        map.easeTo({ ...to, padding: pad(insets), duration: 300 }, { byRider: true });
+        goal = to;
+        return;
+      }
       map.setPadding(pad(insets));
       if (!own) map.fitBounds(bounds(allTerminals), { duration: 0 });
     },

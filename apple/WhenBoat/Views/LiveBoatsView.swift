@@ -18,6 +18,11 @@ struct LiveBoatsView: View {
     @State private var polledAt: Date?
     @State private var inFlight = false
 
+    /// `defaults` is where the app keeps its settings (demo mode has its own), and the map's view with them.
+    init(defaults: UserDefaults) {
+        _savedView = AppStorage(wrappedValue: "", LiveBoatsList.viewKey, store: defaults)
+    }
+
     private static let poll: Duration = .seconds(15)
     /// A document older than this is dropped when the API stops answering.
     private static let keep: TimeInterval = 120
@@ -34,7 +39,7 @@ struct LiveBoatsView: View {
     /// The rider has their own view of the map (they moved it, or picked a boat); kept for the next visit.
     @State private var own = false
     @State private var picking = false
-    @AppStorage(LiveBoatsList.viewKey) private var savedView = ""
+    @AppStorage private var savedView: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Counts taps on the map's boats: each one scrolls to the entry, the marked boat again included.
     @State private var showEntry = 0
@@ -117,9 +122,10 @@ struct LiveBoatsView: View {
         .background(WB.panel)
         .onChange(of: savedView) { _, view in
             // The kept view was removed elsewhere (Settings, Reset): the whole bay again.
-            guard view.isEmpty, own, let d = doc else { return }
+            guard view.isEmpty, own else { return }
             own = false
-            position = .region(BayMap.fit(d.terminals))
+            // With no terminals to fit now, the bay is fitted when they next arrive.
+            if let d = doc, !d.terminals.isEmpty { position = .region(BayMap.fit(d.terminals)) } else { fitted = false }
         }
         .onChange(of: doc?.terminals.count ?? 0) { _, n in
             // The bay is fitted once, when the terminals first arrive; the rider pans and zooms from there.
@@ -279,6 +285,7 @@ struct LiveBoatsView: View {
     private func row(_ v: Vessel, _ line: String) -> some View {
         Button {
             picked = v.id
+            showEntry += 1
             focus(v)
         } label: {
             BoatRow(vessel: v, line: line)
