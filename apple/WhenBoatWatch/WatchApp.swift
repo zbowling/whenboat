@@ -204,9 +204,11 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         WidgetCenter.shared.reloadAllTimelines()
         Task {
             let placed = await WatchCountdownAlert.schedule(new, now: now, clock: clock, due: due)
-            // A refused replacement says so (and the next activation places it again); a result for a countdown
-            // stopped or replaced since is ignored.
-            if let new, countdown == new { alertsOff = !placed }
+            // A refused replacement says so (and the next activation places it again); success clears that only
+            // while notifications are allowed (nothing placed past leave-by is success too). A result for a
+            // countdown stopped or replaced since is ignored.
+            let off = placed ? !(await WatchCountdownAlert.authorized()) : true
+            if let new, countdown == new { alertsOff = off }
         }
     }
 
@@ -220,8 +222,9 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         let id = notification.request.content.userInfo[WatchCountdownAlert.countdownKey] as? String
         let live = await MainActor.run { () -> Bool in
             guard let c = countdown else { return false }
-            // This countdown's alert at its current leave-by, not one a replaced or moved countdown left behind.
-            return id == WatchCountdownAlert.alertId(c) && clock.now() < c.departure
+            // This countdown's alert (at its current leave-by, or the earlier one left when a move was refused),
+            // not one a replaced countdown left behind.
+            return id == WatchCountdownAlert.countdownId(c) && clock.now() < c.departure
         }
         guard live else { return [] }
         Task { @MainActor in await WatchCountdownAlert.sound() }

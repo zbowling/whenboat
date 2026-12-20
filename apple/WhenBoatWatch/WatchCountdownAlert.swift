@@ -55,11 +55,18 @@ enum WatchCountdownAlert {
         return await task.value
     }
 
-    /// The notification's `userInfo` key for `alertId`, which the app checks before the horn.
+    /// The notification's `userInfo` key for `countdownId`, which the app checks before the horn.
     nonisolated static let countdownKey = "watchCountdown"
 
+    /// The countdown, by when it started in whole seconds (as the store keeps it); a re-keyed or moved
+    /// countdown keeps it, a new one doesn't.
+    nonisolated static func countdownId(_ c: WatchCountdown) -> String {
+        String(Int(c.startedAt.timeIntervalSince1970.rounded(.down)))
+    }
+
+    /// The countdown and its leave-by, in whole seconds.
     nonisolated static func alertId(_ c: WatchCountdown) -> String {
-        "\(c.startedAt.timeIntervalSince1970)@\(c.reminder.fireAt.timeIntervalSince1970)"
+        "\(countdownId(c))@\(Int(c.reminder.fireAt.timeIntervalSince1970.rounded(.down)))"
     }
 
     private static func place(_ countdown: WatchCountdown?, now: Date, placed: Date, due: Bool) async -> Bool {
@@ -83,7 +90,7 @@ enum WatchCountdownAlert {
         content.sound = .default
         content.interruptionLevel = .timeSensitive
         content.threadIdentifier = "leave-alerts"
-        content.userInfo = [countdownKey: alertId(c)]
+        content.userInfo = [countdownKey: countdownId(c)]
         // At leave-by itself (an absolute instant, whole seconds); in a second when it is due, or when leave-by
         // passed (or is under a second away) while the request waited behind an earlier one.
         let trigger: UNNotificationTrigger
