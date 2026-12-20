@@ -52,8 +52,11 @@ enum WatchCountdownAlert {
 
     private static func place(_ countdown: WatchCountdown?, now: Date, due: Bool) async {
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [requestId])
-        guard let c = countdown, now < c.departure, due || c.reminder.fireAt > now else { return }
+        // Withdrawn only when nothing replaces it: a new request under the same id replaces it once the OS accepts it.
+        guard let c = countdown, now < c.departure, due || c.reminder.fireAt > now else {
+            center.removePendingNotificationRequests(withIdentifiers: [requestId])
+            return
+        }
         let content = UNMutableNotificationContent()
         content.title = c.reminder.title ?? ""
         content.body = c.reminder.body ?? ""
