@@ -834,22 +834,27 @@ components:
               nextSailing:
                 type: [object, "null"]
                 description: "For a boat with no trip, docked and alone at a terminal: the timetable's next sailing from there within 30 min that no boat reports. Not a claim that this boat runs it."
-                required: [tripId, routeId, routeName, to, scheduledDeparture]
+                required: [tripId, routeId, routeName, routeColor, to, scheduledDeparture]
                 properties:
                   tripId: { type: string }
                   routeId: { type: string }
                   routeName: { type: string }
+                  routeColor: { type: [string, "null"], pattern: "^#[0-9A-F]{6}$" }
                   to: { type: [string, "null"] }
                   scheduledDeparture: { type: string, format: date-time }
               trip:
                 type: [object, "null"]
-                required: [tripId, routeId, routeName, from, to, scheduledDeparture, nextStop, nextStopScheduled]
+                required: [tripId, routeId, routeName, routeColor, from, to, scheduledDeparture, nextStop, nextStopScheduled]
                 properties:
                   tripId: { type: string }
                   routeId: { type: string }
                   routeName:
                     type: string
                     description: "The terminals the route serves that day, by short name, joined with ' – ' (Richmond – San Francisco). Clients group boats by routeId under it."
+                  routeColor:
+                    type: [string, "null"]
+                    pattern: "^#[0-9A-F]{6}$"
+                    description: "The route's color on the map and in the list: the water shuttle's yellow, San Francisco Bay Ferry's routes in shades of blue."
 
                   from: { type: [string, "null"] }
                   to: { type: [string, "null"] }

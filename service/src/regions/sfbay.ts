@@ -23,6 +23,12 @@ export const sfbay: RegionConfig = {
     // Live boats tab, one poller per environment fetches at most every 10 s (90).
     pollSeconds: 10,
     idleSeconds: 60,
+    // San Francisco Bay Ferry's routes in shades of blue; the Oakland–Alameda water
+    // shuttle (Woodstock) in its own yellow (apple WB Harbor.boat, web/brand/woodstock-harbor.svg).
+    colors: {
+      palette: ["#1E6FD9", "#0B3D91", "#4FA3F7", "#2B59C3", "#6C8EBF", "#00838F"],
+      terminals: { "jack-london-water-shuttle": "#FFC93C" },
+    },
   },
   sources: [
     {
