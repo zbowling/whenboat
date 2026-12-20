@@ -13,6 +13,9 @@ struct LiveBoatsView: View {
     @State private var doc: VesselsDoc?
     @State private var fetchedAt: Date?
     @State private var loaded = false
+    /// When the last poll finished, success or not: the status's age is read against it, so it moves on every poll.
+    @State private var polledAt: Date?
+    @State private var inFlight = false
 
     private static let poll: Duration = .seconds(15)
     /// A document older than this is dropped when the API stops answering.
@@ -58,8 +61,16 @@ struct LiveBoatsView: View {
     }
 
     private func load() async {
+        // One request at a time, so an older answer never lands after a newer one; demo mode never asks the API.
+        guard !inFlight, !model.config.demo else {
+            loaded = true
+            return
+        }
+        inFlight = true
+        defer { inFlight = false }
         let got = await VesselsClient.fetch(base: model.config.apiBase, region: region)
         let now = model.config.clock.now()
+        polledAt = now
         if let got {
             doc = got
             fetchedAt = now
@@ -94,7 +105,7 @@ struct LiveBoatsView: View {
         case "off": return Text("Live boat positions aren’t available for this region.")
         case "live":
             guard let observed = d.observedAt.flatMap(WBTime.parse) else { return Text("Live") }
-            let ago = max(0, Int(model.config.clock.now().timeIntervalSince(observed)))
+            let ago = max(0, Int((polledAt ?? model.config.clock.now()).timeIntervalSince(observed)))
             if ago < 60 { return Text("Live · updated \(ago) s ago") }
             return Text("Live · updated \(clock(observed))")
         default: return Text("Live boat positions aren’t available right now.")

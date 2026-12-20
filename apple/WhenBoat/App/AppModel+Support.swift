@@ -223,6 +223,8 @@ extension AppModel {
     /// whenboat://remind/<id>?from=…&to=…. A URL only navigates: it never starts a trip or location.
     func open(_ url: URL) {
         guard url.scheme == "whenboat" else { return }
+        // A link shows the answer (or a sheet over it), never behind the Live boats tab.
+        mainTab = .next
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let q = { (n: String) in items.first { $0.name == n }?.value }
         switch url.host {
