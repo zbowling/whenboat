@@ -60,6 +60,14 @@ enum WatchCountdownAlert {
             center.removePendingNotificationRequests(withIdentifiers: [requestId])
             return true
         }
+        // Leave-by passed while this request waited behind an earlier one: the alert sounds now, unless the one
+        // already placed for this leave-by has sounded (it was delivered at or after leave-by).
+        if !due, c.reminder.fireAt.timeIntervalSince(placed) <= 1 {
+            let sounded = await center.deliveredNotifications().contains {
+                $0.request.identifier == requestId && $0.date >= c.reminder.fireAt.addingTimeInterval(-1)
+            }
+            if sounded { return true }
+        }
         let content = UNMutableNotificationContent()
         content.title = c.reminder.title ?? ""
         content.body = c.reminder.body ?? ""
