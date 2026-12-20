@@ -74,9 +74,14 @@ enum WatchCountdownAlert {
         // Withdrawn only when nothing replaces it: a new request under the same id replaces it once the OS accepts it.
         // The boat still ahead by the time of placing too, however long the request waited.
         guard let c = countdown, max(now, placed) < c.departure, due || c.reminder.fireAt > now else {
-            // Past leave-by with the boat still ahead and this very alert already placed (a due one waiting its
-            // second, say): a change to the words or the boat's key leaves it to sound.
-            if let c = countdown, max(now, placed) < c.departure, placedAlert == alertId(c) { return true }
+            // Past leave-by with the boat still ahead and an alert of this countdown still pending (a due one
+            // waiting its second, or an earlier one kept when its replacement was refused): it stays to sound.
+            if let c = countdown, max(now, placed) < c.departure {
+                let mine = await center.pendingNotificationRequests().contains {
+                    $0.identifier == requestId && $0.content.userInfo[countdownKey] as? String == countdownId(c)
+                }
+                if mine { return true }
+            }
             center.removePendingNotificationRequests(withIdentifiers: [requestId])
             placedAlert = nil
             return true
