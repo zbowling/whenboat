@@ -328,6 +328,25 @@ const credits = bundledOperators()
           <span data-i18n="settings.h24">{enText("settings.h24")}</span>
         </label>
       </fieldset>
+      <!-- Theme: Automatic follows the system; Light or Dark is kept in localStorage
+           (`wb:theme`) and applies at once (src/lib/client/theme.ts). -->
+      <fieldset class="inline">
+        <legend class="question" data-i18n="settings.theme">
+          {enText("settings.theme")}
+        </legend>
+        <label class="choice">
+          <input type="radio" name="s-theme" value="auto" />{" "}
+          <span data-i18n="settings.automatic">{enText("settings.automatic")}</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="s-theme" value="light" />{" "}
+          <span data-i18n="settings.themeLight">{enText("settings.themeLight")}</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="s-theme" value="dark" />{" "}
+          <span data-i18n="settings.themeDark">{enText("settings.themeDark")}</span>
+        </label>
+      </fieldset>
       <!-- Wave motion (the motion spec §7; WCAG 2.2.2 Pause, Stop, Hide): the
            page's own control for the track's drift and bob. The label and the
            footer are the engine's strings. Like the location switch, it acts

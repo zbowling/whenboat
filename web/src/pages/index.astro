@@ -65,6 +65,8 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
   noscriptCss
   i18n={{ title: "page.title", description: "page.description" }}
 >
+  <!-- The rider's theme before the first paint (src/lib/client/theme.ts). -->
+  <script is:inline src="/theme.js" slot="head"></script>
   <button
     slot="header-actions"
     type="button"
