@@ -9,14 +9,17 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -65,12 +68,30 @@ fun BayMap(
     val colors = WB.colors
     var styleJson by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
+    var ready by remember { mutableStateOf(false) }
     LaunchedEffect(colors.dark) {
+        ready = false
         val got = loadStyle(colors.dark)
         if (got == null) failed = true else styleJson = got
     }
     val json = styleJson
-    if (json == null || failed || terminals.isEmpty()) fallback() else MapContent(json, terminals, vessels, modifier)
+    // The chart stays until the map has drawn its style, and comes back if the map can't load.
+    Box(modifier) {
+        if (!ready || failed) fallback()
+        if (json != null && !failed && terminals.isNotEmpty()) {
+            // A new style (a theme change) makes a new map, with its own view and state.
+            key(json) {
+                MapContent(
+                    json,
+                    terminals,
+                    vessels,
+                    Modifier.matchParentSize().alpha(if (ready) 1f else 0f),
+                    onReady = { ready = true },
+                    onFailed = { failed = true },
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -79,6 +100,8 @@ private fun MapContent(
     terminals: List<LiveTerminal>,
     vessels: List<Vessel>,
     modifier: Modifier,
+    onReady: () -> Unit,
+    onFailed: () -> Unit,
 ) {
     val context = LocalContext.current
     val colors = WB.colors
@@ -98,9 +121,10 @@ private fun MapContent(
                 }
             }
         lifecycle.addObserver(observer)
+        view.addOnDidFailLoadingMapListener { onFailed() }
         view.getMapAsync { m ->
-            m.uiSettings.isRotateGesturesEnabled = false
-            m.uiSettings.isTiltGesturesEnabled = false
+            // A fixed view of the bay: a drag on it scrolls the list it sits in.
+            m.uiSettings.setAllGesturesEnabled(false)
             m.uiSettings.isLogoEnabled = false
             m.setStyle(Style.Builder().fromJson(json)) { s ->
                 val density = context.resources.displayMetrics.density
@@ -110,6 +134,7 @@ private fun MapContent(
                 m.moveCamera(CameraUpdateFactory.newLatLngBounds(b.build(), PADDING_PX))
                 map = m
                 style = s
+                onReady()
             }
         }
         onDispose {

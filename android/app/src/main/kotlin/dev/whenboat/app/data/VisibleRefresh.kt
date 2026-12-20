@@ -7,8 +7,11 @@
 package dev.whenboat.app.data
 
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 private const val MILLIS_PER_SECOND = 1000L
@@ -22,12 +25,15 @@ class VisibleRefresh(
     /** After new realtime data: reconcile reminders, redraw widgets. */
     private val afterRealtime: suspend () -> Unit,
     private val pause: suspend (millis: Long) -> Unit = { delay(it) },
+    /** Whether the answer is on screen (not behind Live boats): realtime is polled only then. */
+    private val answerShown: Flow<Boolean> = flowOf(true),
 ) {
     /** Never returns on its own; cancel it when the app is no longer visible. */
     suspend fun run() {
         if (needsSync()) sync()
         source.snapshot
             .map { source.realtimePollSeconds() }
+            .combine(answerShown) { seconds, shown -> seconds.takeIf { shown } }
             .distinctUntilChanged()
             .collectLatest { seconds ->
                 if (seconds != null) {
