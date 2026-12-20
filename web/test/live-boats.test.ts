@@ -1,0 +1,67 @@
+// The Live boats list (src/lib/client/live-boats.ts): boats by route, and each boat's line.
+import { describe, expect, it } from "vitest";
+import { byRoute, vesselLine, type Vessel } from "../src/lib/client/live-boats";
+
+const boat = (name: string, over: Partial<Vessel> = {}): Vessel => ({
+  id: name,
+  name,
+  lat: 37.8,
+  lon: -122.4,
+  bearing: null,
+  speedKnots: 0,
+  state: "docked",
+  at: null,
+  observedAt: "2026-12-19T21:50:00-08:00",
+  nextSailing: null,
+  trip: null,
+  ...over,
+});
+
+const trip = (routeId: string, routeName: string) => ({
+  routeId,
+  routeName,
+  from: "richmond",
+  to: "sf",
+  scheduledDeparture: "2026-12-19T21:30:00-08:00",
+  nextStop: "sf",
+  nextStopScheduled: "2026-12-19T22:05:00-08:00",
+});
+
+describe("byRoute", () => {
+  it("lists boats under their route, routes by name, then the boats on no route", () => {
+    const waiting = boat("Pisces", {
+      at: "alameda",
+      nextSailing: {
+        routeId: "r2",
+        routeName: "Alameda – San Francisco",
+        to: "sf",
+        scheduledDeparture: "2026-12-19T22:10:00-08:00",
+      },
+    });
+    const { routes, idle } = byRoute([
+      boat("Zalophus", { state: "underway", trip: trip("r1", "Richmond – San Francisco") }),
+      waiting,
+      boat("Argo"),
+    ]);
+    expect(routes.map((r) => [r.name, r.boats.map((b) => b.name)])).toEqual([
+      ["Alameda – San Francisco", ["Pisces"]],
+      ["Richmond – San Francisco", ["Zalophus"]],
+    ]);
+    expect(idle.map((b) => b.name)).toEqual(["Argo"]);
+  });
+
+  it("says a waiting boat's terminal has a sailing, not that the boat runs it", () => {
+    const names: Record<string, string> = { alameda: "Alameda", sf: "San Francisco" };
+    const v = boat("Pisces", {
+      at: "alameda",
+      nextSailing: { routeId: "r2", routeName: "x", to: "sf", scheduledDeparture: "2026-12-19T22:10:00-08:00" },
+    });
+    expect(
+      vesselLine(
+        v,
+        (id) => (id ? (names[id] ?? null) : null),
+        () => "10:10",
+      ),
+    ).toBe("At Alameda · next sailing from here 10:10 to San Francisco");
+  });
+});

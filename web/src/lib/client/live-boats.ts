@@ -26,7 +26,16 @@ export interface Vessel {
   state: "docked" | "underway" | "stopped";
   at: string | null;
   observedAt: string;
+  /** For a docked boat with no trip: its terminal's next sailing (not a claim that this boat runs it). */
+  nextSailing: {
+    routeId: string;
+    routeName: string;
+    to: string | null;
+    scheduledDeparture: string;
+  } | null;
   trip: {
+    routeId: string;
+    routeName: string;
     from: string | null;
     to: string | null;
     scheduledDeparture: string | null;
@@ -77,8 +86,35 @@ export function vesselLine(
     if (due) return ui("live.toDue", { to, time: due });
     return ui("live.to", { to });
   }
+  const n = v.nextSailing;
+  const leaves = n ? time(n.scheduledDeparture) : null;
+  const bound = n ? name(n.to) : null;
+  if (at && leaves && bound) return ui("live.waiting", { at, time: leaves, to: bound });
   if (at) return ui("live.idleAt", { at });
   return ui("live.idle");
+}
+
+/** The route a boat is on, or waiting for at its terminal. */
+const routeOf = (v: Vessel) => v.trip ?? v.nextSailing;
+
+/**
+ * Boats by route (each route's boats under its name, routes by name), then
+ * the boats on no route: the way riders look for a boat.
+ */
+export function byRoute(vessels: readonly Vessel[]): { routes: { name: string; boats: Vessel[] }[]; idle: Vessel[] } {
+  const groups = new Map<string, { name: string; boats: Vessel[] }>();
+  const idle: Vessel[] = [];
+  for (const v of vessels) {
+    const r = routeOf(v);
+    if (!r) {
+      idle.push(v);
+      continue;
+    }
+    const g = groups.get(r.routeId) ?? { name: r.routeName, boats: [] };
+    g.boats.push(v);
+    groups.set(r.routeId, g);
+  }
+  return { routes: [...groups.values()].sort((a, b) => a.name.localeCompare(b.name)), idle };
 }
 
 export function bootLiveBoats(deps: LiveBoatsDeps): void {
@@ -181,8 +217,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): void {
           : ui("live.updatedAt", { time: time(doc.observedAt) ?? "" }),
     );
     status.dataset.state = "live";
-    const active = doc.vessels.filter((v) => v.trip);
-    const idle = doc.vessels.filter((v) => !v.trip);
+    const { routes, idle } = byRoute(doc.vessels);
     const section = (title: string, vs: Vessel[]) => {
       if (vs.length === 0) return;
       list.append(h("h3", { class: "live-group" }, title));
@@ -193,7 +228,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): void {
         ul.append(
           h(
             "li",
-            { class: `live-boat ${v.trip ? "on-trip" : "idle"}`, "data-vessel": v.id },
+            { class: `live-boat ${v.trip ? "on-trip" : v.nextSailing ? "waiting" : "idle"}`, "data-vessel": v.id },
             h("span", { class: "live-dot", "aria-hidden": "true" }),
             h(
               "span",
@@ -207,7 +242,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): void {
       }
       list.append(ul);
     };
-    section(ui("live.onTrips", { n: active.length }), active);
+    for (const r of routes) section(`${r.name} (${r.boats.length})`, r.boats);
     section(ui("live.notInService", { n: idle.length }), idle);
     if (doc.vessels.length === 0) list.append(h("p", { class: "live-empty" }, ui("live.none")));
     drawMap(map, doc.terminals, doc.vessels);
