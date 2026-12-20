@@ -30,6 +30,16 @@ a permission, a surface outside the app or a dependency.
 | `GET /api/beta/unsubscribe`, `POST /api/beta/unsubscribe` (whenboat.com only) | From a beta email's unsubscribe link (GET shows a confirm page; its button POSTs) or a mail app's RFC 8058 one-click POST to the same address | The person's random unsubscribe token (in the query or the form); sets `unsubscribed_at`. |
 | Links to privacy, terms, licenses, support and operator pages | User taps | The browser handles them. |
 
+### Agents: the CLI and the MCP server
+
+[platforms/agents.md](../platforms/agents.md). Neither runs on the apps or
+the board.
+
+| Call | When | Contains personal data? |
+|---|---|---|
+| `GET /v1/regions/{r}/terminals`, `GET /v1/regions/{r}/departures`, `GET /v1/regions/{r}/alerts` (the `whenboat` CLI on the asker's computer, or the MCP server Worker) | One question: the catalog, the pair's board (`from`, `to`, a start date, 8 days) and the region's notices. The CLI sends `User-Agent: whenboat-cli/<version>`. | The pair asked about, as in any board share link. No minutes, time asked about, language, zone, place or identifier: those stay in the CLI or the Worker's memory for the one request. |
+| `POST /mcp` to `mcp.whenboat.app` (Worker `whenboat-mcp`) | Sent by an AI assistant's service when its model calls a WhenBoat tool, never by an app | The tool's arguments: two terminals, and as the assistant chooses the rider's minutes, an instant, a language and a time zone. Answered and forgotten: no session, no storage, Workers Logs off. Request metadata (the assistant service's IP, its user agent) is seen by Cloudflare. |
+
 Apart from the beta form above (whenboat.com, the visitor's own email
 address, sent only when they press the button), no request ever contains commute times, access minutes, place labels,
 addresses, coordinates, or any account or device identifier, and no

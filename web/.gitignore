@@ -8,3 +8,6 @@ dist-site/
 playwright-report-site/
 # Cut from docs/screenshots/ at build time by site/scripts/crops.mjs.
 site/assets/crops/
+# Copied from the repository root by agent/build.mjs for the npm package.
+agent/LICENSE
+agent/NOTICE

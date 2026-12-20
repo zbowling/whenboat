@@ -1,0 +1,35 @@
+{
+  "name": "whenboat",
+  "version": "0.1.0",
+  "description": "When to leave for the ferry, from the terminal: San Francisco Bay ferry leave times for people and AI agents, with a built-in MCP server.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "homepage": "https://whenboat.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zbowling/whenboat.git",
+    "directory": "web/agent"
+  },
+  "keywords": [
+    "ferry",
+    "san-francisco",
+    "transit",
+    "timetable",
+    "mcp",
+    "cli",
+    "agent-skill"
+  ],
+  "bin": {
+    "whenboat": "dist/whenboat.mjs"
+  },
+  "files": [
+    "dist/",
+    "skills/",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}
