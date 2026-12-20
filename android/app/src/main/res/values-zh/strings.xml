@@ -326,4 +326,28 @@
     <string name="stepper_more">增加：%1$s</string>
     <string name="stepper_value">%1$s：%2$s</string>
     <string name="minutes_short">%1$d 分钟</string>
+
+    <!-- The Live boats tab (ui/LiveBoatsScreen.kt). -->
+    <string name="tab_next">下一班船</string>
+    <string name="tab_live">实时船位</string>
+    <string name="live_title">实时船位</string>
+    <string name="live_updated">实时</string>
+    <string name="live_updated_seconds">实时 · %1$d 秒前更新</string>
+    <string name="live_updated_at">实时 · %1$s 更新</string>
+    <string name="live_unavailable">目前无法获取船只位置。</string>
+    <string name="live_off">该地区没有船只位置数据。</string>
+    <string name="live_on_trips">航行中（%1$d）</string>
+    <string name="live_not_in_service">未运营（%1$d）</string>
+    <string name="live_none">目前没有船只报告位置。</string>
+    <string name="live_docked_leaves">停靠%1$s · %2$s 开往%3$s</string>
+    <string name="live_docked_to">停靠%1$s · 前往%2$s</string>
+    <string name="live_arrived">已抵达%1$s</string>
+    <string name="live_to_via">开往%1$s · 下一站%2$s，%3$s</string>
+    <string name="live_to_due">开往%1$s · %2$s 抵达</string>
+    <string name="live_to">开往%1$s</string>
+    <string name="live_idle_at">停靠%1$s</string>
+    <string name="live_idle">未执行航班</string>
+    <string name="live_knots">%1$d 节</string>
+    <string name="live_map_label">海湾地图，显示每艘船的位置</string>
+    <string name="live_note">每艘船最后报告的位置。你的答案仍以时刻表为准。</string>
 </resources>
