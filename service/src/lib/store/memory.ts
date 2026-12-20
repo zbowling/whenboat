@@ -1,5 +1,13 @@
 import { sha256Hex } from "../hash.ts";
-import type { DeleteOptions, ListedObject, ObjectInfo, ObjectStore, PutOptions, StoredObject } from "./types.ts";
+import type {
+  DeleteOptions,
+  ListedObject,
+  ObjectInfo,
+  ObjectStore,
+  PutOptions,
+  RangedObject,
+  StoredObject,
+} from "./types.ts";
 
 const encoder = new TextEncoder();
 
@@ -18,6 +26,15 @@ export class MemoryStore implements ObjectStore {
 
   get(key: string): Promise<StoredObject | null> {
     return Promise.resolve(this.objects.get(key) ?? null);
+  }
+
+  getRange(key: string, range?: { offset: number; length?: number }): Promise<RangedObject | null> {
+    const o = this.objects.get(key);
+    if (!o) return Promise.resolve(null);
+    const body = range
+      ? o.body.slice(range.offset, range.length === undefined ? undefined : range.offset + range.length)
+      : o.body;
+    return Promise.resolve({ ...o, body, size: o.body.length });
   }
 
   head(key: string): Promise<ObjectInfo | null> {
