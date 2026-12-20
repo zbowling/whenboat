@@ -46,6 +46,7 @@ them for Beta App Review.
 | 1.0.0 (2) | 2026-12-06 | All three products; uploaded and submitted for Beta App Review. |
 | 1.0.0 (3) | 2026-12-07 | All three products; uploaded, added to Public beta and submitted for Beta App Review through the API (`WAITING_FOR_REVIEW`), and attached to each App Store version 1.0. |
 | 1.0.0 (4) | 2026-12-08 | All three products from `main` at `24c8cfa` (the bump `f6ed5c1` plus a CI-only test fix); uploaded, added to Public beta with What to Test notes, submitted for Beta App Review (`WAITING_FOR_REVIEW`), attached to each App Store version 1.0 and submitted for **App Store review** through the API (`reviewSubmissions`), release MANUAL. Android `versionCode` 4 (from `f6ed5c1`) on both apps' closed testing (Alpha) track, sent for review. Play's closed-testing review passed the same day; then `versionCode` 4 went to each app's **production** track (United States, full rollout, managed publishing off: live as soon as Google approves), sent for review 2026-12-08. |
+| 1.2.0 (8) | 2026-12-20 | All three products from `main` at `77972f0` (the build bump `76c5e2c` and the version bump to 1.2.0; 1.1.0 was already on the App Store, so its train took no new builds). Uploaded, added to Public beta with What to Test notes (Woodstock's without the Live boats sentence), submitted for Beta App Review (`WAITING_FOR_REVIEW`). |
 
 What each build added: [../state.md](../state.md#build-and-beta-history).
 Update both tables when a build ships.
