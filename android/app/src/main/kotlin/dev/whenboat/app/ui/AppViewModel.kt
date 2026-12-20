@@ -120,17 +120,27 @@ class AppViewModel(
     /** The main screen's tab: [TAB_NEXT] (the answer) or [TAB_LIVE] (Live boats). */
     val mainTab = MutableStateFlow(TAB_NEXT)
 
-    /** Live boats hides the answer, so the trip isn't on screen there (no look is recorded); back on Next boat it is shown again. */
+    private var showJob: Job? = null
+
+    /**
+     * Live boats hides the answer, so the trip isn't on screen there (no look is
+     * recorded, no realtime poll); back on Next boat it is shown again. A show
+     * still loading when the rider leaves again is cancelled, and never marks
+     * the trip visible behind Live boats.
+     */
     fun selectTab(tab: Int) {
         if (mainTab.value == tab) return
         mainTab.value = tab
+        showJob?.cancel()
         if (tab == TAB_LIVE) {
             trips.onHide()
         } else {
-            scope.launch {
-                val p = profile.value
-                if (p.settingsNow().tripModel) trips.onShow(p)
-            }
+            showJob =
+                scope.launch {
+                    val p = profile.value
+                    if (p.settingsNow().tripModel) trips.onShow(p)
+                    if (mainTab.value != TAB_NEXT) trips.onHide()
+                }
         }
     }
 
@@ -280,6 +290,7 @@ class AppViewModel(
                 needsSync = { p.kind == ProfileKind.Live && isStale(p.timetable.snapshot.value, p) },
                 sync = { syncNow().join() },
                 afterRealtime = { g.afterDataChange(p) },
+                answerShown = mainTab.map { it == TAB_NEXT },
             ).run()
         }
     }
@@ -487,6 +498,7 @@ class AppViewModel(
         val p = profile.value
         if (sailingId != null && !servesSailing(sailingId)) return
         nav.reset()
+        selectTab(TAB_NEXT)
         browse.value = null
         sheets.close()
         // A cold start: read the stores, not the screen's defaults.
