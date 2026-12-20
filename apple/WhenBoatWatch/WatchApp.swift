@@ -161,7 +161,7 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
             // The warning shows when notifications are off or the OS refused the request.
             let allowed = await WatchCountdownAlert.allowed()
             alertsOff = !allowed
-            if allowed { alertsOff = !(await WatchCountdownAlert.schedule(countdown, now: clock.now())) }
+            if allowed { alertsOff = !(await WatchCountdownAlert.schedule(countdown, now: clock.now(), clock: clock)) }
         }
     }
 
@@ -202,7 +202,7 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         countdownStore.save(new)
         guard !demo else { return }
         WidgetCenter.shared.reloadAllTimelines()
-        Task { await WatchCountdownAlert.schedule(new, now: now, due: due) }
+        Task { await WatchCountdownAlert.schedule(new, now: now, clock: clock, due: due) }
     }
 
     /// The alert arrives with the app on screen: the horn through the speaker, and the banner.
@@ -278,12 +278,13 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
     private func activate() async {
         recompute()
         // Notifications turned off, or back on, while the countdown ran: say so, or place its alert again.
-        if let c = countdown, !demo {
+        if countdown != nil, !demo {
             let allowed = await WatchCountdownAlert.authorized()
             alertsOff = !allowed
-            // Only a leave-by still ahead: past it, the alert has sounded (or a due one is pending and must stay).
-            if allowed, c.reminder.fireAt > clock.now() {
-                alertsOff = !(await WatchCountdownAlert.schedule(c, now: clock.now()))
+            // The countdown as it stands after the wait (it may have stopped, ended or moved earlier meanwhile), and
+            // only a leave-by still ahead: past it, the alert has sounded (or a due one is pending and must stay).
+            if allowed, let c = countdown, c.reminder.fireAt > clock.now() {
+                alertsOff = !(await WatchCountdownAlert.schedule(c, now: clock.now(), clock: clock))
             }
         }
         let stale = store.state.lastSync.map { clock.now().timeIntervalSince($0) > 3 * 3600 } ?? true

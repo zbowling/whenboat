@@ -40,19 +40,20 @@ enum WatchCountdownAlert {
     /// every earlier call has finished. A leave-by that has passed places
     /// nothing (its alert has sounded), unless `due`: a fresh estimate just
     /// moved it to now, so it alerts now, once. False when the OS refused
-    /// the request.
+    /// the request. `clock` is read again when the request is placed: one
+    /// that waited past leave-by alerts at once instead of at a past instant.
     @discardableResult
-    static func schedule(_ countdown: WatchCountdown?, now: Date, due: Bool = false) async -> Bool {
+    static func schedule(_ countdown: WatchCountdown?, now: Date, clock: WBClock, due: Bool = false) async -> Bool {
         let previous = pending
         let task = Task {
             await previous?.value
-            return await place(countdown, now: now, due: due)
+            return await place(countdown, now: now, placed: clock.now(), due: due)
         }
         pending = Task { _ = await task.value }
         return await task.value
     }
 
-    private static func place(_ countdown: WatchCountdown?, now: Date, due: Bool) async -> Bool {
+    private static func place(_ countdown: WatchCountdown?, now: Date, placed: Date, due: Bool) async -> Bool {
         let center = UNUserNotificationCenter.current()
         // Withdrawn only when nothing replaces it: a new request under the same id replaces it once the OS accepts it.
         guard let c = countdown, now < c.departure, due || c.reminder.fireAt > now else {
@@ -65,9 +66,10 @@ enum WatchCountdownAlert {
         content.sound = .default
         content.interruptionLevel = .timeSensitive
         content.threadIdentifier = "leave-alerts"
-        // At leave-by itself (an absolute instant, however long the request waited to be placed); a due alert in a second.
+        // At leave-by itself (an absolute instant, whole seconds); in a second when it is due, or when leave-by
+        // passed (or is under a second away) while the request waited behind an earlier one.
         let trigger: UNNotificationTrigger
-        if c.reminder.fireAt > now {
+        if c.reminder.fireAt.timeIntervalSince(placed) > 1 {
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = TimeZone(identifier: c.reminder.timeZone) ?? .current
             let when = calendar.dateComponents(in: calendar.timeZone, from: c.reminder.fireAt)
