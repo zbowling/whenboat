@@ -1,5 +1,5 @@
 // Workers entrypoint for whenboat-api. Bindings: DATA (R2, read-only use),
-// TELEMETRY (Analytics Engine, optional). No secrets.
+// TELEMETRY (Analytics Engine, optional). Secret: SWIFTLY_API_KEY (optional, /vessels).
 
 import { R2Store } from "../lib/store/r2.ts";
 import { handle, type ApiEnv } from "./app.ts";

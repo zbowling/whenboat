@@ -174,6 +174,20 @@ export interface RegionConfig {
     serviceHours: { start: number; end: number };
   };
   sources: SourceConfig[];
+  /**
+   * Live boat positions (GTFS-realtime vehicle positions). The API fetches the
+   * feed on request, at most once per `cacheSeconds`, with the environment's
+   * `SWIFTLY_API_KEY`; without the key `/vessels` answers `status: "off"`.
+   */
+  vessels?: {
+    provider: "swiftly";
+    /** Swiftly's agency key: https://api.goswift.ly/real-time/{agencyKey}/gtfs-rt-vehicle-positions */
+    agencyKey: string;
+    /** The source (operator) whose day files carry the feed's trip ids. */
+    source: string;
+    attribution: string;
+    cacheSeconds: number;
+  };
   /** Retired terminal slug → slug that replaces it (surfaced as `retired[].replacedBy`). */
   replacements: Record<string, string>;
   /**

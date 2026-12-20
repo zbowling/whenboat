@@ -230,6 +230,29 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
+  /v1/regions/{region}/vessels:
+    get:
+      tags: [realtime]
+      summary: Live boat positions
+      description: |
+        Where the operator's boats are now, from its GTFS-realtime vehicle
+        positions, each joined to the published sailing it reports. `off`:
+        the region has no position feed configured. `unavailable`: the feed
+        didn't answer or its newest report is more than 300 s old; `vessels`
+        is then empty. Reports older than 900 s are left out. `terminals`
+        gives every terminal's position for drawing a map.
+      parameters: [{ $ref: "#/components/parameters/Region" }]
+      responses:
+        "200":
+          description: OK
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Vessels" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
   /v1/regions/{region}/alerts:
     get:
       tags: [realtime]
@@ -732,6 +755,53 @@ components:
             routes: { type: array, items: { type: string } }
             terminals: { type: array, items: { type: string } }
 
+    Vessels:
+      type: object
+      required: [apiVersion, region, status, fetchedAt, observedAt, attribution, terminals, vessels]
+      properties:
+        apiVersion: { const: 1 }
+        region: { type: string }
+        status: { enum: [live, unavailable, "off"] }
+        fetchedAt: { type: [string, "null"], format: date-time }
+        observedAt: { type: [string, "null"], format: date-time }
+        attribution: { type: [string, "null"] }
+        terminals:
+          type: array
+          items:
+            type: object
+            required: [id, shortName, lat, lon]
+            properties:
+              id: { type: string }
+              shortName: { type: string }
+              lat: { type: number }
+              lon: { type: number }
+        vessels:
+          type: array
+          items:
+            type: object
+            required: [id, name, operator, lat, lon, bearing, speedKnots, state, at, trip, observedAt]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              operator: { type: string }
+              lat: { type: number }
+              lon: { type: number }
+              bearing: { type: [number, "null"] }
+              speedKnots: { type: [number, "null"] }
+              state: { enum: [docked, underway, stopped] }
+              at: { type: [string, "null"], description: "Terminal id when docked." }
+              observedAt: { type: string, format: date-time }
+              trip:
+                type: [object, "null"]
+                required: [tripId, routeId, from, to, scheduledDeparture, nextStop, nextStopScheduled]
+                properties:
+                  tripId: { type: string }
+                  routeId: { type: string }
+                  from: { type: [string, "null"] }
+                  to: { type: [string, "null"] }
+                  scheduledDeparture: { type: [string, "null"], format: date-time }
+                  nextStop: { type: [string, "null"] }
+                  nextStopScheduled: { type: [string, "null"], format: date-time }
     Realtime:
       type: object
       required: [apiVersion, region, status, observedAt, fetchedAt, trips, alerts]

@@ -14,6 +14,14 @@ export const sfbay: RegionConfig = {
     alertsSeconds: 180,
     serviceHours: { start: 5 * 60, end: 24 * 60 + 30 },
   },
+  vessels: {
+    provider: "swiftly",
+    agencyKey: "sfbay-ferry",
+    source: "sfbayferry",
+    attribution: "Boat positions from San Francisco Bay Ferry via Swiftly.",
+    // Swiftly allows 180 requests per 15 min per key: one every 5 s at most.
+    cacheSeconds: 15,
+  },
   sources: [
     {
       id: "sfbayferry",
