@@ -54,6 +54,8 @@ export interface VesselsDoc {
 }
 
 const POLL_MS = 15_000;
+/** While the board's timetable is still loading: how soon to look again. */
+const WAIT_MS = 1_000;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export interface LiveBoatsDeps {
@@ -138,7 +140,49 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   const list = $("live-list");
   const map = $("live-map");
   const credit = $("live-credit");
+  const sheet = $("live-panel");
+  const handle = $("live-handle");
   const now = deps.now ?? Date.now;
+  const wide = matchMedia("(min-width: 720px)");
+
+  /** Where the list covers the map: the sidebar's width on the left, or the sheet's height below. */
+  const insets = () => {
+    const area = panel.getBoundingClientRect();
+    const r = sheet.getBoundingClientRect();
+    return wide.matches
+      ? { top: 0, right: 0, bottom: 0, left: Math.max(0, r.right - area.left) }
+      : { top: 0, right: 0, bottom: Math.max(0, area.bottom - r.top), left: 0 };
+  };
+
+  /** The area starts below the header, and below the tabs where they sit under it (a phone). */
+  const place = () => {
+    const head = document.querySelector(".site-head")?.getBoundingClientRect().bottom ?? 0;
+    const tabRow = document.querySelector(".tabs")?.getBoundingClientRect().bottom ?? 0;
+    document.body.style.setProperty("--live-top", `${String(Math.round(Math.max(head, tabRow + 8)))}px`);
+  };
+  addEventListener("resize", () => {
+    if (!open) return;
+    place();
+    bay?.refit();
+  });
+  handle.addEventListener("click", () => {
+    const opening = sheet.dataset.open !== "true";
+    sheet.dataset.open = String(opening);
+    handle.setAttribute("aria-expanded", String(opening));
+  });
+  sheet.addEventListener("transitionend", () => bay?.refit());
+  // A boat picked in the list is centred on the map.
+  list.addEventListener("click", (e) => {
+    const row = (e.target as Element).closest<HTMLElement>("[data-vessel]");
+    if (row?.dataset.vessel) bay?.focus(row.dataset.vessel);
+  });
+  list.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const row = (e.target as Element).closest<HTMLElement>("[data-vessel]");
+    if (!row?.dataset.vessel) return;
+    e.preventDefault();
+    bay?.focus(row.dataset.vessel);
+  });
 
   let doc: VesselsDoc | null = null;
   // The basemap (live-map.ts), loaded when the tab first has terminals to show. Until it is
@@ -154,7 +198,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (bayState !== "none" || terminals.length === 0) return;
     bayState = "loading";
     import("./live-map")
-      .then((m) => m.createBayMap(map, API_BASE, terminals, ui("live.mapLabel")))
+      .then((m) => m.createBayMap(map, API_BASE, terminals, ui("live.mapLabel"), insets))
       .then((b) => {
         bay = b;
         bayState = "none";
@@ -180,8 +224,14 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     show(board, !open);
     show(panel, open);
     document.body.dataset.tab = tab;
+    if (open) {
+      scrollTo({ top: 0, behavior: "instant" });
+      place();
+      bay?.refit();
+    }
+    // An open tab's refresh schedules the next one itself; a closed one stops.
     if (open) void refresh();
-    schedule();
+    else schedule();
     if (!quiet) deps.onTab?.(open ? "live" : "next");
   };
 
@@ -198,10 +248,10 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     });
   });
 
-  function schedule() {
+  function schedule(after = POLL_MS) {
     window.clearTimeout(timer);
     if (!open || document.hidden) return;
-    timer = window.setTimeout(() => void refresh(), POLL_MS);
+    timer = window.setTimeout(() => void refresh(), after);
   }
 
   document.addEventListener("visibilitychange", () => {
@@ -214,10 +264,10 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   async function refresh() {
     if (inFlight || !open || document.hidden) return;
     if (deps.positionsAllowed && !deps.positionsAllowed()) {
-      // Not yet (or demo data): look again at the next turn, without asking.
+      // Not yet known (or demo data): look again in a second, without asking.
       doc = null;
       render();
-      schedule();
+      schedule(WAIT_MS);
       return;
     }
     inFlight = true;
@@ -271,7 +321,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
         ul.append(
           h(
             "li",
-            { class: `live-boat ${v.trip ? "on-trip" : v.nextSailing ? "waiting" : "idle"}`, "data-vessel": v.id },
+            {
+              class: `live-boat ${v.trip ? "on-trip" : v.nextSailing ? "waiting" : "idle"}`,
+              "data-vessel": v.id,
+              tabindex: "0",
+            },
             h("span", { class: "live-dot", "aria-hidden": "true" }),
             h(
               "span",
