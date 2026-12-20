@@ -22,11 +22,14 @@ on:
 permissions:
   contents: read
 
-# Shared with preview-cleanup.yml: a newer push, or closing the pull request,
-# cancels a preview that is still uploading.
+# Shared with preview-cleanup.yml. A preview never cancels a running run, so
+# it can't stop a cleanup half way: a newer push waits for the running
+# preview and replaces any older one still waiting. Cleanup cancels a running
+# preview (preview-cleanup.yml), and a preview that starts after it sees the
+# pull request closed and deploys nothing.
 concurrency:
   group: preview-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   preview:
