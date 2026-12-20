@@ -15,6 +15,8 @@ public struct VesselTrip: Codable, Sendable, Equatable {
     public var routeId: String?
     /// The route by the terminals it serves (`Richmond – San Francisco`).
     public var routeName: String?
+    /// `#RRGGBB`: the route's color on the map and in the list.
+    public var routeColor: String?
     public var from: String?
     public var to: String?
     public var scheduledDeparture: String?
@@ -37,17 +39,24 @@ public struct Vessel: Codable, Sendable, Equatable, Identifiable {
     public var nextSailing: NextSailing?
     public var observedAt: String
 
-    /// The route the boat is on, or waiting for at its terminal: id and name.
-    public var route: (id: String, name: String)? {
-        if let t = trip, let id = t.routeId { return (id, t.routeName ?? id) }
-        if let n = nextSailing { return (n.routeId, n.routeName) }
+    /// The route the boat is on, or waiting for at its terminal: id, name and color.
+    public var route: (id: String, name: String, color: String?)? {
+        if let t = trip, let id = t.routeId { return (id, t.routeName ?? id, t.routeColor) }
+        if let n = nextSailing { return (n.routeId, n.routeName, n.routeColor) }
         return nil
+    }
+
+    /// Its route's `#RRGGBB` as 0xRRGGBB, or nil.
+    public var routeRGB: Int? {
+        guard let hex = route?.color, hex.count == 7, hex.hasPrefix("#") else { return nil }
+        return Int(hex.dropFirst(), radix: 16)
     }
 }
 
 public struct NextSailing: Codable, Sendable, Equatable {
     public var routeId: String
     public var routeName: String
+    public var routeColor: String?
     public var to: String?
     public var scheduledDeparture: String
 }
@@ -56,6 +65,8 @@ public struct NextSailing: Codable, Sendable, Equatable {
 public struct RouteGroup: Sendable, Equatable, Identifiable {
     public var id: String
     public var name: String
+    /// `#RRGGBB`, or nil.
+    public var color: String?
     public var boats: [Vessel]
 }
 
@@ -71,7 +82,7 @@ public enum LiveBoatsList {
                 continue
             }
             if groups[r.id] == nil {
-                groups[r.id] = RouteGroup(id: r.id, name: r.name, boats: [])
+                groups[r.id] = RouteGroup(id: r.id, name: r.name, color: r.color, boats: [])
                 order.append(r.id)
             }
             groups[r.id]?.boats.append(v)
