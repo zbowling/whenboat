@@ -3,6 +3,7 @@
 // only from the object store: no upstream fetches, no unzipping, no secrets.
 
 import { AdvisoryDocumentError, alertsFeed, readAdvisoryDocument, type StoredAdvisory } from "../lib/advisories.ts";
+import { BASEMAP_PREFIX, serveBasemap } from "./basemap.ts";
 import { buildBoard } from "../lib/board.ts";
 import { etagFor } from "../lib/hash.ts";
 import { keys } from "../lib/publish/layout.ts";
@@ -560,6 +561,7 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
         regions: enabledRegions(deps.env.REGIONS).map((r) => r.id),
       });
     }
+    if (url.pathname.startsWith(BASEMAP_PREFIX)) return await serveBasemap(request, url, deps.store);
     const d = new Data(deps);
     const r = route(url, d);
     if (!r) throw notFound(`no such resource: ${url.pathname}`);

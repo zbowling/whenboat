@@ -691,6 +691,33 @@ describe("/vessels reads what the ingest Worker's poller stored", () => {
   });
 });
 
+describe("/v1/basemap serves the map's files with byte ranges", () => {
+  const bytes = Uint8Array.from({ length: 100 }, (_, i) => i);
+  const fetchIt = (path: string, headers: Record<string, string> = {}) =>
+    handle(new Request(BASE + path, { headers }), deps());
+
+  it("answers a range with 206, the whole file with 200, and refuses what it can't serve", async () => {
+    await seeded.put("basemap/bay.pmtiles", bytes);
+    try {
+      const part = await fetchIt("/v1/basemap/bay.pmtiles", { Range: "bytes=10-19" });
+      expect(part.status).toBe(206);
+      expect(part.headers.get("Content-Range")).toBe("bytes 10-19/100");
+      expect(part.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect([...new Uint8Array(await part.arrayBuffer())]).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+      const tail = await fetchIt("/v1/basemap/bay.pmtiles", { Range: "bytes=95-" });
+      expect(tail.headers.get("Content-Range")).toBe("bytes 95-99/100");
+      const whole = await fetchIt("/v1/basemap/bay.pmtiles");
+      expect(whole.status).toBe(200);
+      expect((await whole.arrayBuffer()).byteLength).toBe(100);
+      expect((await fetchIt("/v1/basemap/bay.pmtiles", { Range: "bytes=200-" })).status).toBe(416);
+      expect((await fetchIt("/v1/basemap/missing.pmtiles")).status).toBe(404);
+      expect((await fetchIt("/v1/basemap/..%2Fregions%2Fsfbay%2Fcurrent.json")).status).toBe(404);
+    } finally {
+      await seeded.delete(["basemap/bay.pmtiles"]);
+    }
+  });
+});
+
 describe("storage keys", () => {
   it("serves a realtime doc written by ingest verbatim apart from status", async () => {
     const store = new MemoryStore();

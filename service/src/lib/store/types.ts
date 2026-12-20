@@ -48,6 +48,17 @@ export interface ObjectStore {
    */
   deleteIfUnchanged?(objects: ListedObject[], opts?: DeleteOptions): Promise<void>;
   list(prefix: string): Promise<ListedObject[]>;
+  /**
+   * Part of an object (or all of it without `range`), with the object's full
+   * size: the basemap's HTTP range reads. Optional: only stores the API reads
+   * have it.
+   */
+  getRange?(key: string, range?: { offset: number; length?: number }): Promise<RangedObject | null>;
+}
+
+export interface RangedObject extends StoredObject {
+  /** The whole object's size in bytes. */
+  size: number;
 }
 
 const decoder = new TextDecoder();

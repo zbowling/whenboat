@@ -43,7 +43,7 @@ export function preflight(): Response {
     headers: {
       ...CORS_HEADERS,
       "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, If-None-Match",
+      "Access-Control-Allow-Headers": "Content-Type, If-None-Match, Range",
       "Access-Control-Max-Age": "86400",
     },
   });

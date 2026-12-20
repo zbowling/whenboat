@@ -1,7 +1,7 @@
 // Adapter for an R2 bucket binding (Workers, or getPlatformProxy in Node).
 // Structural types keep this file free of Workers-only type imports.
 
-import type { DeleteOptions, ObjectInfo, ObjectStore, PutOptions, StoredObject } from "./types.ts";
+import type { DeleteOptions, ObjectInfo, ObjectStore, PutOptions, RangedObject, StoredObject } from "./types.ts";
 
 interface R2ObjectLike {
   key: string;
@@ -14,7 +14,10 @@ interface R2ObjectBodyLike extends R2ObjectLike {
 }
 
 export interface R2BucketLike {
-  get(key: string): Promise<R2ObjectBodyLike | null>;
+  get(
+    key: string,
+    options?: { range?: { offset: number; length?: number } },
+  ): Promise<(R2ObjectBodyLike & { size: number }) | null>;
   head(key: string): Promise<R2ObjectLike | null>;
   put(
     key: string,
@@ -40,6 +43,12 @@ export class R2Store implements ObjectStore {
     const o = await this.bucket.get(key);
     if (!o) return null;
     return { body: new Uint8Array(await o.arrayBuffer()), etag: o.etag, uploaded: o.uploaded.getTime() };
+  }
+
+  async getRange(key: string, range?: { offset: number; length?: number }): Promise<RangedObject | null> {
+    const o = await this.bucket.get(key, range ? { range } : undefined);
+    if (!o) return null;
+    return { body: new Uint8Array(await o.arrayBuffer()), etag: o.etag, uploaded: o.uploaded.getTime(), size: o.size };
   }
 
   async head(key: string): Promise<ObjectInfo | null> {
