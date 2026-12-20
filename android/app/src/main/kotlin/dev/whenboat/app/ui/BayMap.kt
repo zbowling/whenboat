@@ -53,7 +53,12 @@ import org.maplibre.geojson.Point
 private const val TERMINALS = "terminals"
 private const val BOATS = "boats"
 private const val PADDING_PX = 64
-private const val FOCUS_ZOOM = 14.0
+
+/** More than this many zoom levels in from the whole bay, the rider has zoomed in. */
+private const val ZOOMED_IN = 0.5
+
+/** How far a pick zooms in from the whole bay, in zoom levels. */
+private const val PICK_ZOOM_IN = 2.5
 private const val QUARTER_TURN = 90.0
 private const val HALF_TURN = 180.0
 private const val THREE_QUARTER_TURN = 270.0
@@ -199,7 +204,13 @@ private fun MapContent(
         val m = map ?: return@LaunchedEffect
         val v = focus ?: return@LaunchedEffect
         m.setPadding(pad[0], pad[1], pad[2], pad[3])
-        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(v.lat, v.lon), maxOf(m.cameraPosition.zoom, FOCUS_ZOOM)))
+        // From the whole bay (or near it) a pick zooms in a bit; a rider already zoomed in keeps their zoom.
+        val b = LatLngBounds.Builder()
+        for (t in terminals) b.include(LatLng(t.lat, t.lon))
+        val bay = m.getCameraForLatLngBounds(b.build())?.zoom ?: m.cameraPosition.zoom
+        val now = m.cameraPosition.zoom
+        val zoom = if (now > bay + ZOOMED_IN) now else bay + PICK_ZOOM_IN
+        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(v.lat, v.lon), zoom))
     }
     val s = style
     if (s != null && map != null) {
