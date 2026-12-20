@@ -298,6 +298,7 @@ dependencies {
     implementation(libs.androidx.datastore)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.maplibre.android)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

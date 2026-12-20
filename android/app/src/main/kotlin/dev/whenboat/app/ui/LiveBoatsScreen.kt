@@ -172,6 +172,7 @@ private fun underwayLine(
 @Composable
 fun LiveBoatsScreen(
     load: suspend () -> VesselsDoc?,
+    loadStyle: StyleLoader,
     timeZone: String,
     clock: ClockFormat,
     now: () -> Long,
@@ -266,17 +267,16 @@ fun LiveBoatsScreen(
                 }
                 if (d != null && d.terminals.isNotEmpty()) {
                     val mapLabel = stringResource(R.string.live_map_label)
-                    BayChart(
-                        terminals = d.terminals,
-                        vessels = if (d.status == "live") d.vessels else emptyList(),
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1.15f)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(colors.panel)
-                                .semantics { contentDescription = mapLabel },
-                    )
+                    val shown = if (d.status == "live") d.vessels else emptyList()
+                    val frame =
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1.15f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.panel)
+                            .semantics { contentDescription = mapLabel }
+                    // The basemap; the plain chart until it loads, or if it can't.
+                    BayMap(d.terminals, shown, loadStyle, frame) { BayChart(d.terminals, shown, frame) }
                 }
             }
         }
@@ -361,7 +361,7 @@ private fun BoatRow(
     }
 }
 
-/** Terminals as dots, boats as arrows along their bearing; labels never overlap. No basemap. */
+/** Terminals as dots, boats as arrows along their bearing; labels never overlap. The stand-in for [BayMap]. */
 @Composable
 private fun BayChart(
     terminals: List<LiveTerminal>,

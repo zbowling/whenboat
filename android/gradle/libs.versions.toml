@@ -23,6 +23,8 @@ androidxTestJunit = "1.3.0"
 spotless = "8.12.0"
 ktlint = "1.8.0"
 detekt = "1.23.8"
+# The Live boats map (OpenGL ES backend for the widest device range; no Google Play services).
+maplibre = "13.8.0"
 # Meta VR SDKs for Android (the quest flavor only): Layout SDK through the MetaVRX BOM.
 metavrxBom = "1.2026.1.0"
 
@@ -30,6 +32,7 @@ metavrxBom = "1.2026.1.0"
 metavrx-bom = { module = "com.meta.metavrx:metavrx-bom", version.ref = "metavrxBom" }
 metavrx-layout-compose = { module = "com.meta.metavrx.layout:layout-compose-compat" }
 metavrx-layout-window-compose = { module = "com.meta.metavrx.layout:layout-window-compose-compat" }
+maplibre-android = { module = "org.maplibre.gl:android-sdk-opengl", version.ref = "maplibre" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
