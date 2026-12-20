@@ -53,16 +53,13 @@ jobs:
       ASTRO_TELEMETRY_DISABLED: "1"
       PREVIEW: pr-${{ github.event.pull_request.number }}
       PR: ${{ github.event.pull_request.number }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-
       # Until the preview environment has its secrets, the job passes without
       # a preview, so pull requests don't show a failed check. A run that
-      # starts after the pull request closed (queued behind cleanup), or for
-      # a commit that is no longer its head (a re-run), deploys nothing.
+      # starts after the pull request closed (queued behind cleanup) deploys
+      # nothing. Every run deploys the pull request's current head, not the
+      # commit that triggered it, so a re-run of an older run that replaced a
+      # newer queued one still leaves the latest commit previewed.
       - name: Check configuration
         id: config
         env:
@@ -70,19 +67,24 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          read -r state head < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '"\(.state) \(.head.sha)"')
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '"\(.state) \(.head.sha)"')
+          read -r state head <<< "$pr"
           if [ "$state" != "open" ]; then
             echo "::notice::No preview: the pull request is $state."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          elif [ "$head" != "$HEAD_SHA" ]; then
-            echo "::notice::No preview: ${HEAD_SHA:0:7} is no longer the pull request's head (${head:0:7})."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           elif [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::warning::No preview: set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the preview environment (docs/release/checklist.md, Pull request previews)."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
+            echo "HEAD_SHA=$head" >> "$GITHUB_ENV"
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - uses: actions/checkout@v5
+        if: steps.config.outputs.ready == 'true'
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
 
       - uses: actions/setup-node@v5
         if: steps.config.outputs.ready == 'true'
