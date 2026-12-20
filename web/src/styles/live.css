@@ -71,11 +71,41 @@
 }
 
 .live-map {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 640 / 520;
   border-radius: 16px;
   background: var(--panel);
 }
 
-.live-map svg {
+/* The basemap (live-map.ts) fills the panel; the chart below stands in until it loads. */
+.bay-map,
+.bay-map.maplibregl-map {
+  position: absolute;
+  inset: 0;
+}
+
+.map-marker svg {
+  display: block;
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+
+.map-marker.on-trip svg {
+  fill: var(--blue);
+}
+
+.map-marker.waiting svg {
+  fill: var(--bg);
+  stroke: var(--blue);
+  stroke-width: 2.5;
+}
+
+.map-marker.idle svg {
+  fill: color-mix(in srgb, var(--ink2) 55%, var(--panel));
+}
+
+.live-map > svg {
   display: block;
   width: 100%;
   height: auto;

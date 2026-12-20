@@ -8,6 +8,7 @@ import { clockTime } from "../engine/time";
 import { apiUrl, getJSON } from "./api";
 import { $, h, setText, show } from "./dom";
 import { ui } from "./i18n";
+import type { BayMap } from "./live-map";
 
 export interface LiveTerminal {
   id: string;
@@ -129,6 +130,30 @@ export function bootLiveBoats(deps: LiveBoatsDeps): void {
   const now = deps.now ?? Date.now;
 
   let doc: VesselsDoc | null = null;
+  // The basemap (live-map.ts), loaded when the tab first has terminals to show. Until it is
+  // ready, or if it can't load, the plain chart stands in.
+  let bay: BayMap | null = null;
+  let bayState: "none" | "loading" | "failed" = "none";
+  const showMap = (terminals: readonly LiveTerminal[], vessels: readonly Vessel[]) => {
+    if (bay) {
+      bay.update(terminals, vessels);
+      return;
+    }
+    drawMap(map, terminals, vessels);
+    if (bayState !== "none" || terminals.length === 0) return;
+    bayState = "loading";
+    import("./live-map")
+      .then((m) => m.createBayMap(map, API_BASE, terminals, ui("live.mapLabel")))
+      .then((b) => {
+        bay = b;
+        bayState = "none";
+        render();
+      })
+      .catch(() => {
+        bayState = "failed";
+        render();
+      });
+  };
   let fetchedAt = 0;
   let timer: number | undefined;
   let open = false;
@@ -203,7 +228,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): void {
     if (doc?.status !== "live") {
       setText(status, ui(doc?.status === "off" ? "live.off" : "live.unavailable"));
       status.dataset.state = "down";
-      drawMap(map, doc?.terminals ?? [], []);
+      showMap(doc?.terminals ?? [], []);
       show(credit, false);
       return;
     }
@@ -245,7 +270,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): void {
     for (const r of routes) section(`${r.name} (${r.boats.length})`, r.boats);
     section(ui("live.notInService", { n: idle.length }), idle);
     if (doc.vessels.length === 0) list.append(h("p", { class: "live-empty" }, ui("live.none")));
-    drawMap(map, doc.terminals, doc.vessels);
+    showMap(doc.terminals, doc.vessels);
     setText(credit, doc.attribution ?? "");
     show(credit, Boolean(doc.attribution));
   }
@@ -253,9 +278,9 @@ export function bootLiveBoats(deps: LiveBoatsDeps): void {
   if (location.hash === "#live-boats") select("live");
 }
 
-/** A plain chart of the bay: terminals as dots, boats as arrows along their bearing. No basemap. */
+/** A plain chart of the bay (terminals as dots, boats as arrows along their bearing), until the basemap loads or if it can't. */
 function drawMap(host: HTMLElement, terminals: readonly LiveTerminal[], vessels: readonly Vessel[]) {
-  host.replaceChildren();
+  host.querySelector(":scope > svg")?.remove();
   const pts = [...terminals, ...vessels];
   if (pts.length === 0) return;
   const W = 640;
@@ -340,5 +365,5 @@ function drawMap(host: HTMLElement, terminals: readonly LiveTerminal[], vessels:
       break;
     }
   }
-  host.append(svg);
+  host.prepend(svg);
 }
