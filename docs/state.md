@@ -65,7 +65,9 @@
   secret. Needs the
   `SWIFTLY_API_KEY` secret on the ingest Worker; without it the tab says
   positions aren't available.
-  Apple draws them on Apple Maps (MapKit, muted, no points of interest).
+  The map fills the tab and the list floats over it: a sidebar on wide
+  windows, iPad and the Mac, a sheet along the bottom on phones; picking a
+  boat centres it. Apple draws them on Apple Maps (MapKit, muted, no points of interest).
   The web board and Android draw them with MapLibre on WhenBoat's own
   basemap (`/v1/basemap/`: a Protomaps OpenStreetMap extract of the Bay,
   z0–13, 15 MB, with light and dark styles), no map provider or key and no

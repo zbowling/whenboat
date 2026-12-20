@@ -333,6 +333,7 @@
     <string name="tab_next">Chuyến kế tiếp</string>
     <string name="tab_live">Phà trực tiếp</string>
     <string name="live_title">Phà trực tiếp</string>
+    <string name="live_list">Tàu</string>
     <string name="live_updated">Trực tiếp</string>
     <string name="live_updated_seconds">Trực tiếp · cập nhật %1$d giây trước</string>
     <string name="live_updated_at">Trực tiếp · cập nhật lúc %1$s</string>
