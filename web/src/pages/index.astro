@@ -8,6 +8,7 @@ import { bundledOperators } from "../lib/build/operators";
 import { GETTING_THERE, type GettingThere } from "../lib/engine/pace";
 import "../styles/board.css";
 import "../styles/sheet.css";
+import "../styles/live.css";
 import { enText } from "../lib/client/ui-strings";
 import { advisoryLabels } from "../lib/engine/advisory";
 
@@ -92,7 +93,33 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
     </svg>
   </button>
 
-  <div class="board" id="board" data-state="loading">
+  <div class="tabs" role="tablist" aria-label={enText("tabs.label")} data-i18n-aria-label="tabs.label" data-needs-js>
+    <button
+      type="button"
+      role="tab"
+      id="tab-next"
+      data-tab="next"
+      aria-selected="true"
+      aria-controls="board"
+      data-i18n="tabs.next"
+    >
+      {enText("tabs.next")}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="tab-live"
+      data-tab="live"
+      aria-selected="false"
+      aria-controls="live-boats"
+      tabindex="-1"
+      data-i18n="tabs.live"
+    >
+      {enText("tabs.live")}
+    </button>
+  </div>
+
+  <div class="board" id="board" data-state="loading" role="tabpanel" aria-labelledby="tab-next">
     <div class="clock-col">
       <div class="route-block" data-needs-js>
         <div class="route" role="group" aria-label={enText("board.route")} data-i18n-aria-label="board.route">
@@ -493,6 +520,21 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
       </div>
     </section>
   </div>
+
+  <section class="live-boats" id="live-boats" role="tabpanel" aria-labelledby="tab-live" hidden>
+    <h2 class="vh" data-i18n="live.title">
+      {enText("live.title")}
+    </h2>
+    <p class="live-status" id="live-status" role="status"></p>
+    <div class="live-layout">
+      <div class="live-map" id="live-map"></div>
+      <div class="live-list" id="live-list"></div>
+    </div>
+    <p class="live-note" data-i18n="live.note">
+      {enText("live.note")}
+    </p>
+    <p class="live-credit" id="live-credit" hidden></p>
+  </section>
 
   <p class="vh" id="live" aria-live="polite"></p>
   <audio id="horn" preload="none">

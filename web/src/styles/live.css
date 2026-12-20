@@ -1,0 +1,186 @@
+/* The tab bar and the Live boats tab (src/lib/client/live-boats.ts). Tokens only. */
+.tabs {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  margin: 0 auto 16px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--panel);
+}
+
+.tabs [role="tab"] {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink2);
+  font: inherit;
+  font-size: var(--t-link);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tabs [role="tab"][aria-selected="true"] {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.tabs [role="tab"]:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.live-boats {
+  width: 100%;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+  color: var(--ink);
+}
+
+.live-status {
+  margin: 0 0 12px;
+  color: var(--ink2);
+  font-size: var(--t-next);
+}
+
+.live-status[data-state="live"]::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+  vertical-align: 1px;
+}
+
+.live-layout {
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 720px) {
+  .live-layout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(17.5rem, 1fr);
+    align-items: start;
+  }
+}
+
+.live-map {
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.live-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.map-terminal {
+  fill: var(--ink2);
+}
+
+.map-label {
+  fill: var(--ink2);
+  font-size: 15px;
+}
+
+.map-boat {
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+
+.map-boat.on-trip {
+  fill: var(--blue);
+}
+
+.map-boat.idle {
+  fill: color-mix(in srgb, var(--ink2) 45%, var(--panel));
+}
+
+.map-boat-label {
+  fill: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.live-group {
+  margin: 0 0 4px;
+  color: var(--ink2);
+  font-size: var(--t-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.live-group ~ .live-group {
+  margin-top: 20px;
+}
+
+.live-boats ul,
+ul.live-boats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.live-boat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.live-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.live-boat.idle .live-dot {
+  background: var(--rule);
+  box-shadow: inset 0 0 0 1px var(--control);
+}
+
+.live-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.live-name {
+  font-size: var(--t-row);
+  font-weight: 600;
+}
+
+.live-line {
+  color: var(--ink2);
+  font-size: var(--t-next);
+}
+
+.live-speed {
+  flex: none;
+  color: var(--ink2);
+  font-size: var(--t-next);
+  font-variant-numeric: tabular-nums;
+}
+
+.live-empty,
+.live-note,
+.live-credit {
+  color: var(--ink2);
+  font-size: var(--t-foot);
+}
+
+.live-note {
+  margin-top: 20px;
+}
