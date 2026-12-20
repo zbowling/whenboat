@@ -17,7 +17,8 @@ shipped alongside.
   ([docs/release/checklist.md](docs/release/checklist.md#pull-request-previews)).
 - A `Live boats` tab on the web board, Android, iPhone, iPad and the Mac:
   where San Francisco Bay Ferry's boats are now, on a map of the bay
-  (Apple Maps on Apple platforms, a plain chart elsewhere) and in a
+  (Apple Maps on Apple platforms, WhenBoat's own OpenStreetMap basemap on
+  the web board and Android) and in a
   list that names each boat's sailing, next stop and speed, from the
   API's new `/vessels` (Swiftly vehicle positions). Positions are shown
   only; every answer still comes from the timetable.
