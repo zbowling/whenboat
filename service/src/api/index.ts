@@ -1,17 +1,28 @@
 // Workers entrypoint for whenboat-api. Bindings: DATA (R2, read-only use),
-// TELEMETRY (Analytics Engine, optional). No secrets.
+// TELEMETRY (Analytics Engine, optional), VESSELS (the ingest Worker's
+// vehicle-positions poller, optional: `/vessels` asks it for positions). No secrets.
 
 import { R2Store } from "../lib/store/r2.ts";
 import { handle, type ApiEnv } from "./app.ts";
 
+/** The poller's one method the API calls (src/ingest/vessel-poller.ts, not imported: the API stays free of it). */
+interface VesselPollerRpc extends Rpc.DurableObjectBranded {
+  demand(region: string): Promise<void>;
+}
+
 export interface Env extends ApiEnv {
   DATA: R2Bucket;
   TELEMETRY?: AnalyticsEngineDataset;
+  VESSELS?: DurableObjectNamespace<VesselPollerRpc>;
 }
+
+/** The poller's one instance (vessel-poller.ts VESSEL_POLLER). */
+const VESSEL_POLLER = "vehicle-positions";
 
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const cf = request.cf;
+    const vessels = env.VESSELS;
     return handle(request, {
       store: new R2Store(env.DATA),
       cache: caches.default,
@@ -22,6 +33,7 @@ export default {
         ctx.waitUntil(p);
       },
       geo: cf ? { country: cf.country, region: cf.regionCode ?? cf.region, city: cf.city } : null,
+      demandVessels: vessels ? (region) => vessels.get(vessels.idFromName(VESSEL_POLLER)).demand(region) : undefined,
     });
   },
 } satisfies ExportedHandler<Env>;

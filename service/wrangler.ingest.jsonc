@@ -17,9 +17,8 @@
     "crons": ["*/3 * * * *", "17 10 * * *"],
   },
   "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-local" }],
-  // The vehicle-positions poller (src/ingest/vessel-poller.ts): one instance per
-  // environment, polling Swiftly with SWIFTLY_API_KEY. Bindings are not inherited.
-  "durable_objects": { "bindings": [{ "name": "VESSELS", "class_name": "VesselPoller" }] },
+  // Hosts the vehicle-positions poller (src/ingest/vessel-poller.ts), which the API
+  // Worker binds as VESSELS; it polls Swiftly with SWIFTLY_API_KEY.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VesselPoller"] }],
   "vars": {
     "ENVIRONMENT": "development",
@@ -39,7 +38,6 @@
       "name": "whenboat-ingest-staging",
       // Realtime stays off here unless API_KEY_511_NONPROD (a separate token) is set.
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
-      "durable_objects": { "bindings": [{ "name": "VESSELS", "class_name": "VesselPoller" }] },
       "vars": {
         "ENVIRONMENT": "staging",
         "REGIONS": "sfbay",
@@ -53,7 +51,6 @@
       // Workers Logs off by default (docs/operations.md "Logs"); these logs hold no rider data.
       "observability": { "enabled": false },
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-production" }],
-      "durable_objects": { "bindings": [{ "name": "VESSELS", "class_name": "VesselPoller" }] },
       "vars": {
         "ENVIRONMENT": "production",
         "REGIONS": "sfbay",

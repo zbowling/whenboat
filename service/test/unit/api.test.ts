@@ -678,6 +678,17 @@ describe("/vessels reads what the ingest Worker's poller stored", () => {
       await seeded.delete([keys.vehicles("sfbay")]);
     }
   });
+
+  it("asks the poller first, and still answers when asking fails", async () => {
+    const asked: string[] = [];
+    await get("/v1/regions/sfbay/vessels", deps({ demandVessels: (r) => Promise.resolve(void asked.push(r)) }));
+    expect(asked).toEqual(["sfbay"]);
+    const logged: string[] = [];
+    const failing = deps({ demandVessels: () => Promise.reject(new Error("poller down")), log: (m) => logged.push(m) });
+    const r = await get("/v1/regions/sfbay/vessels", failing);
+    expect(r.status).toBe(200);
+    expect(logged).toEqual(["vessels: poller down"]);
+  });
 });
 
 describe("storage keys", () => {

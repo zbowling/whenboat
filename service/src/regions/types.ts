@@ -175,11 +175,12 @@ export interface RegionConfig {
   };
   sources: SourceConfig[];
   /**
-   * Live boat positions (GTFS-realtime vehicle positions). The ingest
-   * Worker's one poller (a Durable Object) fetches the feed every
-   * `pollSeconds` during service hours with the environment's Swiftly key
-   * (a secret of the ingest Worker) and stores it; `/vessels` reads what it
-   * stored and answers `status: "off"` when nothing was ever stored.
+   * Live boat positions (GTFS-realtime vehicle positions). `/vessels` asks
+   * the ingest Worker's one poller (a Durable Object), which fetches the feed
+   * with the environment's Swiftly key (its secret) at most every
+   * `pollSeconds` while riders ask, stops `idleSeconds` after the last
+   * request, and stores it; `/vessels` reads what it stored and answers
+   * `status: "off"` when nothing was ever stored.
    */
   vessels?: {
     provider: "swiftly";
@@ -188,7 +189,10 @@ export interface RegionConfig {
     /** The source (operator) whose day files carry the feed's trip ids. */
     source: string;
     attribution: string;
+    /** Fetches are at least this far apart. */
     pollSeconds: number;
+    /** The poller stops this long after the last request. */
+    idleSeconds: number;
   };
   /** Retired terminal slug → slug that replaces it (surfaced as `retired[].replacedBy`). */
   replacements: Record<string, string>;

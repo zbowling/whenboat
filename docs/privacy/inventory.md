@@ -235,9 +235,11 @@ tried on a device).
   Island Tiburon Ferry and Treasure Island Ferry schedules, transcribed
   from their pages (neither publishes GTFS). Sources: `NOTICE`. 511.org
   GTFS-Realtime is off in production; turning it on is the owner's call.
-  Swiftly vehicle positions (`/vessels`): the ingest Worker polls them every
-  12 s during service hours with its own key, whether or not anyone is
-  looking, so a rider's request never reaches Swiftly. Advisories are
+  Swiftly vehicle positions (`/vessels`): one poller in the ingest Worker
+  fetches them with its own key, at most every 10 s and only while someone
+  is on the Live boats tab. A rider's request reaches only WhenBoat's API,
+  which tells the poller that positions are wanted (no route, terminal or
+  identifier) and reads what it stored. Advisories are
   written by the owner.
 
 ## Woodstock by WhenBoat
