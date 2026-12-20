@@ -301,6 +301,8 @@ class AppViewModel(
 
     /** The app went to the background: like Apple, it comes back to the commute, not a pair browsed earlier. */
     fun onBackground() {
+        // A show still loading never marks the trip visible once the app is in the background.
+        showJob?.cancel()
         trips.onHide()
         if (settings.value.commutes.isNotEmpty() || settings.value.tripModel) browse.value = null
     }
