@@ -131,7 +131,7 @@ struct LiveBoatsView: View {
     /// Centres a boat picked in the list.
     private func focus(_ v: Vessel) {
         withAnimation(.easeInOut(duration: 0.6)) {
-            position = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), distance: 14_000))
+            position = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), distance: 5_000))
         }
     }
 

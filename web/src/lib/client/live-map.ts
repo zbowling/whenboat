@@ -235,7 +235,7 @@ export async function createBayMap(
       const v = lastVessels.find((x) => x.id === id);
       if (!v) return;
       // A boat the rider picked is their view too.
-      map.easeTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 12), duration: 600 }, { byRider: true });
+      map.easeTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 14), duration: 600 }, { byRider: true });
     },
     refit() {
       map.resize();
