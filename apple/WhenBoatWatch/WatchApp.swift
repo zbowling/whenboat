@@ -202,7 +202,12 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         countdownStore.save(new)
         guard !demo else { return }
         WidgetCenter.shared.reloadAllTimelines()
-        Task { await WatchCountdownAlert.schedule(new, now: now, clock: clock, due: due) }
+        Task {
+            let placed = await WatchCountdownAlert.schedule(new, now: now, clock: clock, due: due)
+            // A refused replacement says so (and the next activation places it again); a result for a countdown
+            // stopped or replaced since is ignored.
+            if let new, countdown == new { alertsOff = !placed }
+        }
     }
 
     /// The alert arrives with the app on screen: the horn through the speaker, and the banner.
@@ -212,9 +217,11 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         guard notification.request.identifier == WatchCountdownAlert.requestId else { return [.banner, .list] }
         // Only for the countdown still running, with its boat not gone (a stop or an end withdraws the request,
         // but one already delivered can still arrive).
+        let id = notification.request.content.userInfo[WatchCountdownAlert.countdownKey] as? String
         let live = await MainActor.run { () -> Bool in
             guard let c = countdown else { return false }
-            return clock.now() < c.departure
+            // This countdown's alert at its current leave-by, not one a replaced or moved countdown left behind.
+            return id == WatchCountdownAlert.alertId(c) && clock.now() < c.departure
         }
         guard live else { return [] }
         Task { @MainActor in await WatchCountdownAlert.sound() }
@@ -495,13 +502,15 @@ struct CountdownControl: View {
     var body: some View {
         if let w = model.countdownWords {
             VStack(alignment: .leading, spacing: 4) {
-                Text(w.confirmation)
-                    .font(.helvetica(13, relativeTo: .footnote).monospacedDigit())
-                    .foregroundStyle(WB.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
                 if model.alertsOff {
                     Text("Notifications are off for WhenBoat, so only the countdown shows.")
                         .font(.helvetica(13, relativeTo: .footnote))
+                        .foregroundStyle(WB.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    // The engine's confirmation, only while no refusal is known.
+                    Text(w.confirmation)
+                        .font(.helvetica(13, relativeTo: .footnote).monospacedDigit())
                         .foregroundStyle(WB.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
