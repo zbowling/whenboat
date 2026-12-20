@@ -60,6 +60,8 @@ export interface LiveBoatsDeps {
   clock: () => "h12" | "h24";
   timeZone: () => string;
   now?: () => number;
+  /** True while the board shows demo data: no position is ever requested then. */
+  demo?: () => boolean;
   /** Called after the tab changes, so the board can pause what only counts while it is on screen. */
   onTab?: (tab: "next" | "live") => void;
 }
@@ -202,6 +204,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): void {
   let inFlight = false;
   async function refresh() {
     if (inFlight || !open || document.hidden) return;
+    if (deps.demo?.()) {
+      doc = null;
+      render();
+      return;
+    }
     inFlight = true;
     try {
       const r = await getJSON<VesselsDoc>(apiUrl(API_BASE, `/v1/regions/${REGION}/vessels`));

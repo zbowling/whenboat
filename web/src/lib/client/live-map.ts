@@ -13,6 +13,16 @@ import { Protocol } from "pmtiles";
 import type { LiveTerminal, Vessel } from "./live-boats";
 
 let protocolAdded = false;
+const LOAD_TIMEOUT_MS = 20_000;
+
+interface TerminalFeatures {
+  type: "FeatureCollection";
+  features: {
+    type: "Feature";
+    properties: { name: string };
+    geometry: { type: "Point"; coordinates: [number, number] };
+  }[];
+}
 
 export interface BayMap {
   update(terminals: readonly LiveTerminal[], vessels: readonly Vessel[]): void;
@@ -52,10 +62,13 @@ export async function createBayMap(
     maplibregl.addProtocol("pmtiles", new Protocol().tile);
     protocolAdded = true;
   }
-  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-  const res = await fetch(`${apiBase}/v1/basemap/style-${dark ? "dark" : "light"}.json`);
-  if (!res.ok) throw new Error(`basemap style: HTTP ${res.status}`);
-  const style = JSON.parse((await res.text()).replaceAll("{api}", apiBase)) as StyleSpecification;
+  const scheme = matchMedia("(prefers-color-scheme: dark)");
+  const loadStyle = async (): Promise<StyleSpecification> => {
+    const res = await fetch(`${apiBase}/v1/basemap/style-${scheme.matches ? "dark" : "light"}.json`);
+    if (!res.ok) throw new Error(`basemap style: HTTP ${res.status}`);
+    return JSON.parse((await res.text()).replaceAll("{api}", apiBase)) as StyleSpecification;
+  };
+  const style = await loadStyle();
 
   const el = document.createElement("div");
   el.className = "bay-map";
@@ -74,13 +87,16 @@ export async function createBayMap(
     cooperativeGestures: true,
   });
   map.touchZoomRotate.disableRotation();
+  // MapLibre's `error` events also report a tile or glyph that failed, which it recovers from:
+  // only a map that never loads (no WebGL, an unreadable style) gives way to the chart.
   try {
     await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new Error("basemap did not load"));
+      }, LOAD_TIMEOUT_MS);
       map.once("load", () => {
+        clearTimeout(timer);
         resolve();
-      });
-      map.once("error", (e) => {
-        reject(e.error instanceof Error ? e.error : new Error("basemap failed to load"));
       });
     });
   } catch (e) {
@@ -91,44 +107,60 @@ export async function createBayMap(
   // The chart stood in until now.
   host.querySelector(":scope > svg")?.remove();
 
-  map.addSource("terminals", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  map.addLayer({
-    id: "terminal-dots",
-    type: "circle",
-    source: "terminals",
-    paint: {
-      "circle-radius": 4,
-      "circle-color": css("--ink2"),
-      "circle-stroke-color": css("--bg"),
-      "circle-stroke-width": 1.5,
-    },
-  });
-  map.addLayer({
-    id: "terminal-labels",
-    type: "symbol",
-    source: "terminals",
-    layout: {
-      "text-field": ["get", "name"],
-      "text-font": ["Noto Sans Medium"],
-      "text-size": 13,
-      "text-variable-anchor": ["left", "right", "top", "bottom"],
-      "text-radial-offset": 0.7,
-    },
-    paint: { "text-color": css("--ink"), "text-halo-color": css("--bg"), "text-halo-width": 1.5 },
+  let terminalData: TerminalFeatures = { type: "FeatureCollection", features: [] };
+  /** Our layers over the basemap, in the page's current colors; again after a theme change replaces the style. */
+  const addOverlays = () => {
+    map.addSource("terminals", { type: "geojson", data: terminalData });
+    map.addLayer({
+      id: "terminal-dots",
+      type: "circle",
+      source: "terminals",
+      paint: {
+        "circle-radius": 4,
+        "circle-color": css("--ink2"),
+        "circle-stroke-color": css("--bg"),
+        "circle-stroke-width": 1.5,
+      },
+    });
+    map.addLayer({
+      id: "terminal-labels",
+      type: "symbol",
+      source: "terminals",
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": ["Noto Sans Medium"],
+        "text-size": 13,
+        "text-variable-anchor": ["left", "right", "top", "bottom"],
+        "text-radial-offset": 0.7,
+      },
+      paint: { "text-color": css("--ink"), "text-halo-color": css("--bg"), "text-halo-width": 1.5 },
+    });
+  };
+  addOverlays();
+  // The page follows the system's light or dark; so does the map.
+  scheme.addEventListener("change", () => {
+    loadStyle()
+      .then((next) => {
+        map.once("style.load", addOverlays);
+        map.setStyle(next, { diff: false });
+      })
+      .catch(() => {
+        // Keeps the current style.
+      });
   });
 
   const markers = new Map<string, { marker: maplibregl.Marker; key: string }>();
   return {
     update(ts, vessels) {
-      const source = map.getSource<GeoJSONSource>("terminals");
-      void source?.setData({
+      terminalData = {
         type: "FeatureCollection",
         features: ts.map((t) => ({
           type: "Feature",
           properties: { name: t.shortName },
           geometry: { type: "Point", coordinates: [t.lon, t.lat] },
         })),
-      });
+      };
+      void map.getSource<GeoJSONSource>("terminals")?.setData(terminalData);
       const seen = new Set<string>();
       for (const v of vessels) {
         seen.add(v.id);
