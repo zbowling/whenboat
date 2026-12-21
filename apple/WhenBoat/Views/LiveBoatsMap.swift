@@ -12,7 +12,7 @@ struct BayMap: View {
     let vessels: [Vessel]
     @Binding var position: MapCameraPosition
     /// Where the rider is, once they asked.
-    var me: CLLocationCoordinate2D?
+    var me: RiderPlace?
     /// A boat tapped on the map: the list shows its entry.
     var onPick: (Vessel) -> Void = { _ in }
 
@@ -44,7 +44,7 @@ struct BayMap: View {
                 }
             }
             if let me {
-                Annotation("", coordinate: me, anchor: .center) {
+                Annotation("", coordinate: CLLocationCoordinate2D(latitude: me.lat, longitude: me.lon), anchor: .center) {
                     Circle().fill(Self.you).frame(width: 13, height: 13)
                         .padding(2.5).background(.white, in: Circle())
                         .padding(9).background(Self.you.opacity(0.2), in: Circle())

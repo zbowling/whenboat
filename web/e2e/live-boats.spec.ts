@@ -468,6 +468,10 @@ test("the pin centers either map on the rider while location is on, and the 2D v
   await page.clock.runFor(1000);
   expect(page.url()).not.toMatch(/#live-boats\/\d/);
   expect(await page.evaluate(() => localStorage.getItem("wb:live-view"))).toBeNull();
+  // A look at 3D and back keeps the way out.
+  await page.locator("#view-bay").click();
+  await page.locator("#view-flat").click();
+  await expect(page.locator("#live-reset")).toBeVisible();
   await page.locator("#live-reset").click();
   await expect(page.locator("#live-reset")).toBeHidden();
   await page.locator('[data-tab="next"]').click();

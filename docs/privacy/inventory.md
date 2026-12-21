@@ -45,7 +45,8 @@ address, sent only when they press the button) and `POST /mcp` above (the
 tool arguments an assistant chooses to send, which can include minutes and
 an instant), no request ever contains commute times, access minutes, place labels,
 addresses, coordinates, or any account or device identifier, and no
-request is made or chosen because of your position. Shared web links carry
+request is made or chosen because of your position, except the 2D Live boats
+map's tiles after a tap on `My location` (below). Shared web links carry
 only `from` and `to` terminal slugs. `Use my location` adds no
 call to the apps: they carry the travel table, and the position never
 leaves memory. On the web board the position never leaves page memory, and

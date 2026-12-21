@@ -151,8 +151,11 @@
     distance.
 - The travel table is **bundled** with the app. It is one region-wide file,
   the same bytes for everyone.
-  - Location adds **no network call**, and no request is ever made or
-    chosen because of where the rider is.
+  - An estimate adds **no network call**, and no request is ever made or
+    chosen because of where the rider is. The one request that is, outside
+    estimates: tapping `My location` on the 2D Live boats map loads the map's
+    tiles for that part of the Bay
+    ([inventory.md](../privacy/inventory.md)). The position is not sent.
   - Fetching the table per tile or per nearby terminal would reveal the
     rider's area, so it is never allowed.
 - No reverse geocoding, maps SDK, MapKit, Geocoder, map tiles or routing
@@ -2469,7 +2472,8 @@ Store labels:
 - **App Store privacy label:** unchanged. Data processed only on the
   device "is not 'collected'" (Apple's privacy details page). This holds
   only while no coordinate, and no request chosen by position, leaves the
-  device.
+  device. The 2D Live boats map's `My location` is the one exception: it
+  asks for tiles some 60 km wide.
 - **Privacy manifests** (the six `PrivacyInfo.xcprivacy` files): unchanged.
   No `NSPrivacyCollectedDataTypePreciseLocation` is added, because
   processing is on-device only. The existing

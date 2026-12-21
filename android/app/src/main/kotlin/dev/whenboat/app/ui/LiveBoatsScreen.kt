@@ -396,9 +396,7 @@ fun LiveBoatsScreen(
     // The rider on the map: there once asked for, moving with the boats, and gone with the screen.
     val placeNow by rememberUpdatedState(locate)
     var me by remember { mutableStateOf<Pair<Double, Double>?>(null) }
-    var moves by remember { mutableStateOf(MapMoves()) }
-    // The 2D map was centered on the rider: no view near them is kept until they pick a boat or the whole bay.
-    var nearMe by remember { mutableStateOf(false) }
+    val moves = remember { MapMoves() }
     LaunchedEffect(polledAt) { if (me != null) placeNow?.invoke()?.let { me = it } }
     LaunchedEffect(me, bay) { me?.let { (lat, lon) -> bay?.showMe(lat, lon, centred = false, animated = false) } ?: bay?.hideMe() }
     DisposableEffect(bay, locate == null) {
@@ -418,8 +416,7 @@ fun LiveBoatsScreen(
                         if (table3d != null) {
                             table3d.showMe(at.first, at.second, centred = true, animated = !reduceMotion)
                         } else {
-                            nearMe = true
-                            moves = moves.copy(toMe = moves.toMe + 1)
+                            moves.toRider()
                         }
                     }
                 }
@@ -456,14 +453,14 @@ fun LiveBoatsScreen(
         } else if (d != null && d.terminals.isNotEmpty()) {
             val full = Modifier.fillMaxSize().then(moved).semantics { contentDescription = mapLabel }
             // The basemap; the plain chart until it loads, or if it can't.
-            BayMap(d.terminals, shown, loadStyle, insets, focus, showEntry, view, { if (!nearMe) onView(it) }, me, moves, full) {
+            BayMap(d.terminals, shown, loadStyle, insets, focus, showEntry, view, { if (!moves.nearMe) onView(it) }, me, moves, full) {
                 BayChart(d.terminals, shown, full.padding(insets))
             }
         }
         val density = LocalDensity.current
         // The 2D map has something to show, and the rider has moved it.
         val mapped = d?.terminals?.isNotEmpty() == true
-        val ownView = view != null || nearMe
+        val ownView = view != null || moves.nearMe
         // They wrap when the list leaves too little room for both.
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp, if (sidebar || bay == null) Alignment.End else Alignment.Start),
@@ -484,8 +481,7 @@ fun LiveBoatsScreen(
                     if (solid != null) {
                         solid.reset(!reduceMotion)
                     } else {
-                        nearMe = false
-                        moves = moves.copy(home = moves.home + 1)
+                        moves.wholeBay()
                         onView(null)
                     }
                 }
@@ -572,7 +568,7 @@ fun LiveBoatsScreen(
                         } else {
                             // A boat past the edge of the 3D map is shown on the 2D one.
                             solid?.flat = true
-                            nearMe = false
+                            moves.nearMe = false
                             focus = BoatFocus(it)
                         }
                     }

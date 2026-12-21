@@ -1,8 +1,13 @@
-import CoreLocation
 import MetalKit
 import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
+
+/// Where the rider is, in degrees.
+struct RiderPlace: Equatable {
+    var lat: Double
+    var lon: Double
+}
 
 /// The 3D Live boats map's state, kept while the tab is: the models once they
 /// have loaded, and the rider's place on the table while they look at the 2D map.
@@ -15,7 +20,7 @@ import WhenBoatUI
     /// The map has shown a live report, so it stays when the feed drops. One that drops while the models load leaves the 2D map.
     private(set) var opened = false
     /// Where the rider is, once they asked, on either map: in memory only.
-    private(set) var me: CLLocationCoordinate2D?
+    private(set) var me: RiderPlace?
     /// The tab is the one on screen.
     var onTab = false
     private var live = false
@@ -53,11 +58,11 @@ import WhenBoatUI
     func shows(_ id: String) -> Bool { scene.boats.contains { $0.id == id } }
 
     /// Shows where the rider is, and centres it if asked.
-    func show(me: CLLocationCoordinate2D?, centred: Bool = false, animated: Bool = false) {
+    func show(me: RiderPlace?, centred: Bool = false, animated: Bool = false) {
         // A fix that lands after the tab has gone is dropped.
         guard me == nil || onTab else { return }
         self.me = me
-        scene.me = me.map { BayPoint(lat: $0.latitude, lon: $0.longitude) }
+        scene.me = me.map { BayPoint(lat: $0.lat, lon: $0.lon) }
         if centred, let place = scene.me { scene.focus(on: place, at: animated ? elapsed() : nil) }
     }
 
