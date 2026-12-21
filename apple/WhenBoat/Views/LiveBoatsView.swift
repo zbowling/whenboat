@@ -113,7 +113,7 @@ struct LiveBoatsView: View {
                                     move(.easeInOut(duration: 0.4)) { position = .region(fit(d)) }
                                 }
                                 .font(.wbAction)
-                                .foregroundStyle(WB.blue)
+                                .foregroundStyle(WB.accent)
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 10)
                                 .background(WB.bg, in: Capsule())
@@ -258,7 +258,7 @@ struct LiveBoatsView: View {
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: 8) {
                 if doc?.isLive == true {
-                    Circle().fill(WB.blue).frame(width: 8, height: 8).accessibilityHidden(true)
+                    Circle().fill(WB.accent).frame(width: 8, height: 8).accessibilityHidden(true)
                 }
                 status.font(.wbNext).foregroundStyle(WB.ink2)
             }
@@ -319,7 +319,7 @@ struct LiveBoatsView: View {
             focus(v)
         } label: {
             BoatRow(vessel: v, line: line)
-                .background(v.id == picked ? WB.blue.opacity(0.12) : .clear)
+                .background(v.id == picked ? WB.accent.opacity(0.12) : .clear)
         }
         .buttonStyle(.plain)
         .id(v.id)
@@ -367,7 +367,7 @@ private struct BoatRow: View {
 
     /// Filled on a sailing; a ring when waiting at its terminal for the next one; grey otherwise.
     @ViewBuilder private var dot: some View {
-        let route = vessel.routeRGB.map(routeColor) ?? WB.blue
+        let route = vessel.routeRGB.map(routeColor) ?? WB.accent
         if vessel.trip != nil {
             Circle().fill(route)
         } else if vessel.nextSailing != nil {
@@ -482,7 +482,7 @@ private struct BoatMark: View {
         // The mark faces east; heading west (bearing 180–360) it's mirrored, then turned to its heading.
         let west = vessel.bearing.map { $0 > 180 && $0 < 360 } ?? false
         let waiting = vessel.trip == nil && vessel.nextSailing != nil
-        let route = vessel.routeRGB.map(routeColor) ?? WB.blue
+        let route = vessel.routeRGB.map(routeColor) ?? WB.accent
         // A light route color (the water shuttle's yellow) gets a dark edge instead of a pale halo.
         let light = vessel.routeRGB.map(isLight) ?? false
         let fill: Color = vessel.trip != nil ? route : waiting ? WB.bg : WB.ink2.opacity(0.75)

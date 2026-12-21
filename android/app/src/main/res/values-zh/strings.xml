@@ -350,7 +350,7 @@
     <string name="live_to_due">开往%1$s · %2$s 抵达</string>
     <string name="live_to">开往%1$s</string>
     <string name="live_idle_at">停靠%1$s</string>
-    <string name="live_idle">未执行航班</string>
+    <string name="live_idle">未执行班次</string>
     <string name="live_knots">%1$d 节</string>
     <string name="live_map_label">海湾地图，显示每艘船的位置</string>
     <string name="live_note">每艘船最后报告的位置。你的答案仍以时刻表为准。</string>

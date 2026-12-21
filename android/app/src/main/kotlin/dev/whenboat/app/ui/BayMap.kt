@@ -62,7 +62,7 @@ private const val ZOOMED_IN = 0.5
 /** How far a pick zooms in from the whole bay, in zoom levels. */
 private const val PICK_ZOOM_IN = 2.5
 
-/** A pick never zooms in past this by itself. */
+/** A default view at least this close is not zoomed into by a pick. */
 private const val PICK_ZOOM_MAX = 14.5
 private const val QUARTER_TURN = 90.0
 private const val HALF_TURN = 180.0
@@ -301,8 +301,8 @@ private fun MapContent(
         val bay = m.getCameraForLatLngBounds(b.build(), pad)?.zoom ?: m.cameraPosition.zoom
         val now = m.cameraPosition.zoom
         m.setPadding(pad[0], pad[1], pad[2], pad[3])
-        // A default view that is already close (two docks) only centres.
-        val zoom = if (now > bay + ZOOMED_IN) now else maxOf(now, minOf(bay + PICK_ZOOM_IN, PICK_ZOOM_MAX))
+        // A default view that is already close (two docks) only centres, wherever the rider has zoomed to.
+        val zoom = if (now > bay + ZOOMED_IN || bay >= PICK_ZOOM_MAX) now else bay + PICK_ZOOM_IN
         picking.value = true
         goal.value = LatLng(v.lat, v.lon) to zoom
         m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(v.lat, v.lon), zoom))

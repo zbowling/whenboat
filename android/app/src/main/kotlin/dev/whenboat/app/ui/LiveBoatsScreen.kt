@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.R
 import dev.whenboat.app.bay.BayAction
+import dev.whenboat.app.data.LiveBoatsScope
 import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselsDoc
@@ -218,9 +219,10 @@ fun LiveBoatsScreen(
     view: BayView?,
     onView: (BayView?) -> Unit,
     modifier: Modifier = Modifier,
-    /** False for a one-route app: its boats are listed with no route headings. */
-    routeHeads: Boolean = true,
+    /** A one-route app's docks and boats: the map and the list show only those, with no route headings. */
+    scope: LiveBoatsScope? = null,
 ) {
+    val routeHeads = scope == null
     var doc by remember { mutableStateOf<VesselsDoc?>(null) }
     var fetchedAt by remember { mutableLongStateOf(0L) }
     var loaded by remember { mutableStateOf(false) }
@@ -256,8 +258,9 @@ fun LiveBoatsScreen(
             idle = stringResource(R.string.live_idle),
             waiting = stringResource(R.string.live_waiting),
         )
-    val d = doc
-    val names = remember(d) { d?.terminals.orEmpty().associate { it.id to it.shortName } }
+    // Every place keeps its name in the list, the scope's docks under the app's own; the map and the list show the scope's.
+    val names = remember(doc, scope) { doc?.terminals.orEmpty().associate { it.id to it.shortName } + scope?.docks.orEmpty() }
+    val d = remember(doc, scope) { doc?.let { scope?.of(it) ?: it } }
     val name: (String?) -> String? = { id -> id?.let { names[it] } }
     val time: (String?) -> String? = { iso -> iso?.let { clockTime(parseInstant(it), timeZone, clock) } }
     val colors = WB.colors

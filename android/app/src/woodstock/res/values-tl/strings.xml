@@ -41,5 +41,5 @@
     <string name="towards_oakland">Papuntang Oakland</string>
     <string name="towards_alameda">Papuntang Alameda</string>
     <!-- Live boats: the button that zooms the map back out, to the two docks. -->
-    <string name="live_reset">Parehong pantalan</string>
+    <string name="live_reset">Parehong daungan</string>
 </resources>

@@ -126,7 +126,7 @@
     <string name="license_ofl_title">SIL Open Font License 1.1</string>
     <string name="license_ofl_covers">Ang font na Arimo, na ginagamit sa lahat ng teksto ng app. Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo).</string>
     <string name="license_bsd2_title">BSD 2-Clause License</string>
-    <string name="license_bsd2_covers">Ang MapLibre Native para sa Android at ang gestures library nito, na gumuguhit ng mapa ng Live na bangka.</string>
+    <string name="license_bsd2_covers">Ang MapLibre Native para sa Android at ang gestures library nito, na gumuguhit ng mapa ng Live na barko.</string>
     <string name="support">Suporta</string>
     <string name="here_section">Mula sa kinaroroonan mo</string>
     <string name="here_toggle">Tantiyahin mula sa aking lokasyon</string>
@@ -334,19 +334,19 @@
     <string name="minutes_short">%1$d min</string>
 
     <!-- The Live boats tab (ui/LiveBoatsScreen.kt). -->
-    <string name="tab_next">Susunod na bangka</string>
-    <string name="tab_live">Live na bangka</string>
-    <string name="live_title">Live na bangka</string>
-    <string name="live_list">Mga bangka</string>
+    <string name="tab_next">Susunod na barko</string>
+    <string name="tab_live">Live na barko</string>
+    <string name="live_title">Live na barko</string>
+    <string name="live_list">Mga barko</string>
     <string name="live_reset">Buong bay</string>
     <string name="live_updated">Live</string>
     <string name="live_updated_seconds">Live · na-update %1$d s ang nakaraan</string>
     <string name="live_updated_at">Live · na-update %1$s</string>
-    <string name="live_unavailable">Hindi available ngayon ang posisyon ng mga bangka.</string>
-    <string name="live_off">Walang posisyon ng bangka para sa rehiyong ito.</string>
+    <string name="live_unavailable">Hindi available ngayon ang posisyon ng mga barko.</string>
+    <string name="live_off">Walang posisyon ng barko para sa rehiyong ito.</string>
     <string name="live_waiting">Nasa %1$s · susunod na biyahe mula rito %2$s papuntang %3$s</string>
     <string name="live_not_in_service">Wala sa serbisyo (%1$d)</string>
-    <string name="live_none">Walang bangkang nag-uulat ngayon.</string>
+    <string name="live_none">Walang barkong nag-uulat ngayon.</string>
     <string name="live_docked_leaves">Nasa %1$s · aalis %2$s papuntang %3$s</string>
     <string name="live_docked_to">Nasa %1$s · papuntang %2$s</string>
     <string name="live_arrived">Dumating sa %1$s</string>
@@ -356,6 +356,6 @@
     <string name="live_idle_at">Nakadaong sa %1$s</string>
     <string name="live_idle">Wala sa biyahe</string>
     <string name="live_knots">%1$d kn</string>
-    <string name="live_map_label">Mapa ng look na may posisyon ng bawat bangka</string>
-    <string name="live_note">Kung saan huling nag-ulat ang bawat bangka. Mula pa rin sa iskedyul ang sagot mo.</string>
+    <string name="live_map_label">Mapa ng look na may posisyon ng bawat barko</string>
+    <string name="live_note">Kung saan huling nag-ulat ang bawat barko. Mula pa rin sa iskedyul ang sagot mo.</string>
 </resources>

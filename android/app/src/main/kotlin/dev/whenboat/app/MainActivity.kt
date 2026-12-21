@@ -410,16 +410,7 @@ private fun Root(vm: AppViewModel) {
                         key(profileKind) {
                             LiveBoatsScreen(
                                 load = {
-                                    val all =
-                                        if (profileKind ==
-                                            ProfileKind.Live
-                                        ) {
-                                            fetchVessels(context.graph.api, BuildConfig.REGION)
-                                        } else {
-                                            null
-                                        }
-                                    // Woodstock: the shuttle and its two docks only.
-                                    all?.let { variantLiveBoats?.of(it) ?: it }
+                                    if (profileKind == ProfileKind.Live) fetchVessels(context.graph.api, BuildConfig.REGION) else null
                                 },
                                 loadStyle = { dark ->
                                     val r = context.graph.api.get("/v1/basemap/style-${if (dark) "dark" else "light"}.json")
@@ -434,7 +425,8 @@ private fun Root(vm: AppViewModel) {
                                 },
                                 view = liveView,
                                 onView = { vm.liveView.value = it },
-                                routeHeads = variantLiveBoats == null,
+                                // Woodstock: the shuttle and its two docks only.
+                                scope = variantLiveBoats,
                             )
                         }
                     } else {
