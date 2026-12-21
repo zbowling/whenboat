@@ -40,6 +40,13 @@ export interface BayMap {
   reset(): void;
 }
 
+/** The 3D map: also stills what moves, and shows the rider's place (null hides it). */
+export interface BayModel extends BayMap {
+  pause(): void;
+  showMe(place: { lat: number; lon: number } | null, centred: boolean): void;
+  showsMe(): boolean;
+}
+
 /** A view of the map the rider chose: where it is centred and how far in. */
 export interface MapView {
   zoom: number;

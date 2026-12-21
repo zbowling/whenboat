@@ -162,7 +162,11 @@ struct LiveBoatsView: View {
         .onChange(of: reduceMotion) { if reduceMotion { bay.change { $0.calm(camera: true) } } }
         .onChange(of: phase) { if phase != .active { bay.change { $0.pause() } } }
         .onChange(of: model.choosesGettingThere) { if !model.choosesGettingThere { bay.show(me: nil) } }
-        .onDisappear { bay.show(me: nil) }
+        .onAppear { bay.onTab = true }
+        .onDisappear {
+            bay.onTab = false
+            bay.show(me: nil)
+        }
         #endif
         .onChange(of: savedView) { _, view in
             // The kept view was removed elsewhere (Settings, Reset): the whole bay again.
@@ -298,7 +302,7 @@ struct LiveBoatsView: View {
     /// Shows the rider on the 3D map. The 2D map has no such button: it would load the map around them.
     private func locate() {
         Task {
-            guard let me = await place(), onScreen, solid else { return }
+            guard let me = await place(), solid else { return }
             bay.show(me: me, centred: true, animated: !reduceMotion)
         }
     }

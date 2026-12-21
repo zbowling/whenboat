@@ -95,7 +95,7 @@
   - the hold;
   - the rider's place on the 3D Live boats map, from its own fix when they
     tap `My location` there, taken again with each poll while it shows
-    (`HereController.onMap`, `HereSession.onMap`);
+    (`HereController.onMap`, `HereSession.onMap`, the web's `place`);
   - the straight-line distance from the fix to FROM on the main screen's
     journey line (`You · 0.6 mi away`,
     [commute-model.md](commute-model.md#the-journey-line)),

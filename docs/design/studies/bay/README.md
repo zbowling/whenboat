@@ -70,8 +70,8 @@ the map never turns a boat.
 
 `Whole bay` frames the outermost terminals with room for the buttons, not
 the whole table. Its button is a map icon beside the choice of map. On
-iPhone, iPad and Android a pin beside it centers the map on the rider while
-location is on (Woodstock too).
+iPhone, iPad, Android and the web board a pin beside it centers the map on
+the rider while location is on (Woodstock too).
 It is in 3D only, since the 2D map would load the map around them. The
 place stays in memory and goes when the tab does.
 

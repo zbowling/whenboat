@@ -146,9 +146,12 @@ class BaySceneTest {
         s.update(emptyList(), listOf(boat("Karl", lat = 37.894, second = 25), boat("Vela", lat = 37.802, second = 15)), 107.5)
         assertEquals(37.891, s.fix(s.boats[0]).lat, 1e-9)
         assertEquals(37.801, s.fix(s.boats[1]).lat, 1e-9)
+        s.tick(115.1)
+        assertTrue(s.moving)
+        assertEquals(37.802, s.fix(s.boats[1]).lat, 0.0)
         s.tick(122.6)
         assertFalse(s.moving)
-        assertEquals(listOf(37.894, 37.802), s.boats.map { s.fix(it).lat })
+        assertEquals(37.894, s.fix(s.boats[0]).lat, 0.0)
     }
 
     @Test

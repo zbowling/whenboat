@@ -14,6 +14,8 @@ import WhenBoatUI
 
     /// The map has shown a live report, so it stays when the feed drops. One that drops while the models load leaves the 2D map.
     private(set) var opened = false
+    /// The tab is the one on screen.
+    var onTab = false
     private var live = false
 
     /// A steady clock in seconds, for the motion.
@@ -50,6 +52,8 @@ import WhenBoatUI
 
     /// Shows where the rider is, and centres it if asked.
     func show(me: BayPoint?, centred: Bool = false, animated: Bool = false) {
+        // A fix that lands after the tab has gone is dropped.
+        guard me == nil || onTab else { return }
         scene.me = me
         if centred, let me { scene.focus(on: me, at: animated ? elapsed() : nil) }
     }

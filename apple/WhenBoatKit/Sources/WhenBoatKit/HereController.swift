@@ -223,7 +223,10 @@ public final class HereController {
     /// kept by the map in memory, and never becomes the answer's.
     public func onMap() async -> HereFix? {
         guard let provider, enabled, permission == .granted(precise: true) else { return nil }
-        return await provider.fix(accuracy: .first(.walk), timeout: Self.fixTimeout)
+        let got = await provider.fix(accuracy: .first(.walk), timeout: Self.fixTimeout)
+        // Turned off or refused while the fix was on its way: dropped.
+        guard enabled, permission == .granted(precise: true) else { return nil }
+        return got
     }
 
     /// Pull to refresh: a new fix.
