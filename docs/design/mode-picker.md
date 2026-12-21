@@ -348,12 +348,13 @@ Bool` (the rule above); `var shownGettingThere: GettingThere` (`.other`
 GettingThere)` (calls `answerGettingThere`, and clears FROM's `ownTime`
   for any way but `.other`).
 - `apple/WhenBoat/Views/ClockScreen.swift`: a small `GettingThereRow` view
-  (the row plus the `Time to {name}` dialog, reading `AppModel`) placed in
-  `ClockBody` under `route(_:)` in both orders, only with `showsJourney &&
+  (the row plus the `Time to {name}` dialog, reading `AppModel`) that
+  `ClockBody` passes to `RouteView` (`modes`), which draws it between the You
+  line and FROM, only with `showsJourney &&
 model.choosesGettingThere`; delete `NotWalkingAction` and its line in
   `ClockFooter`.
-- `apple/Woodstock/Views/WoodstockScreen.swift`: `GettingThereRow` after
-  `DockRoute` in `WoodstockBody`, both orders.
+- `apple/Woodstock/Views/WoodstockScreen.swift`: `GettingThereRow` inside
+  `DockRoute`, between the You line and FROM.
 - `apple/WhenBoat/Views/TimingSettingsSection.swift`: `on` reads
   `model.choosesGettingThere`; `symbol` forwards to
   `TravelModeRow.symbol`.

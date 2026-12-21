@@ -143,12 +143,12 @@ test("the journey line: the link ends it, the one thing on it focus reaches; Dri
     expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest("a")?.id, [x, y])).toBe(
       "directions",
     );
-  // Never over the mode row's capsules under it.
+  // Never over the mode row's 44 px targets under it.
   const walk = (await page.locator('#modes [data-mode="walk"]').boundingBox())!;
   expect(
     await page.evaluate(
       ([x, y]) => document.elementFromPoint(x!, y!)?.closest("button")?.dataset.mode,
-      [walk.x + walk.width / 2, walk.y + 7],
+      [walk.x + walk.width / 2, walk.y + 1],
     ),
   ).toBe("walk");
   // Drive: the mode row's tap is Settings' own write, and the link follows it.

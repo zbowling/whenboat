@@ -250,7 +250,7 @@
 }
 
 /* At the end of the journey line the whole line is the target, 44 px tall:
-   up into the space over the route and 6 px down, to the mode row's capsules. */
+   up into the space over the route and 2 px down, to the mode row's own targets. */
 .you .dir {
   position: static;
 }
@@ -258,8 +258,7 @@
 .you .dir::after {
   content: "";
   position: absolute;
-  z-index: 1; /* over the mode row's empty top edge */
-  inset: calc(100% - max(100%, 38px)) 0 -6px;
+  inset: calc(100% - max(100%, 42px)) 0 -2px;
 }
 
 .you .dir-glyph {

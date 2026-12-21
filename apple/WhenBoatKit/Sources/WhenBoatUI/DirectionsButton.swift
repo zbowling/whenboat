@@ -61,8 +61,6 @@ struct DirectionsAnchorKey: PreferenceKey {
 /// takes the font, scales with it and sits on the text's baseline.
 public enum DirectionsGlyph {
     static let symbol = "arrow.triangle.turn.up.right.diamond"
-    /// How far the whole line's target reaches below it.
-    static let lineReach: CGFloat = 4
 
     static var text: Text { Text(Image(systemName: symbol)) }
 
@@ -124,8 +122,8 @@ extension View {
     /// (nothing without a control or a copy). After this view's own
     /// accessibility element, so the button is its own focus stop.
     /// `wholeLine`: this view is the journey line, and all of it is the
-    /// target, at least 44 pt tall: up over the space above it, and `lineReach`
-    /// below it (to the mode row's capsules).
+    /// target, at least 44 pt tall: up over the space above it, and down to its
+    /// own bottom edge, never over the mode row's targets.
     @ViewBuilder public func directionsButton(_ control: DirectionsControl?, font: Font, wholeLine: Bool = false) -> some View {
         if let control {
             overlayPreferenceValue(DirectionsAnchorKey.self) { anchor in
@@ -133,7 +131,7 @@ extension View {
                     GeometryReader { g in
                         let r = g[anchor]
                         if wholeLine {
-                            let bottom = g.size.height + DirectionsGlyph.lineReach
+                            let bottom = g.size.height
                             let height = max(WB.Metric.tapTarget, bottom)
                             DirectionsButton(
                                 control: control, font: font,
