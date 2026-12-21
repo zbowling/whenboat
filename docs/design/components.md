@@ -29,7 +29,7 @@ light/dark toggle.
   explanation.
 - **Names** use the terminal's short name on editable routes and wrap as
   needed. Keep full names in the picker and for screen readers.
-  Compare the [iPhone route before](studies/commute-screen/iphone-before.png)
+  Compare the [iPhone route before](../screenshots/ios/picked-ferry-light.png)
   and [after](studies/commute-screen/iphone-after.png), and the web board
   [before](studies/commute-screen/web-before.png) and
   [after](studies/commute-screen/web-after.png).

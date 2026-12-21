@@ -29,7 +29,9 @@ import XCTest
         let app = try open()
         keep("bay-whole")
         XCTAssertTrue(app.buttons["3D"].isSelected)
-        row(app, "Woodstock").tap()
+        let boat = row(app, "Woodstock")
+        boat.tap()
+        XCTAssertTrue(boat.wait(for: \.isSelected, toEqual: true, timeout: 5))
         sleep(1)
         keep("bay-picked")
         let bay = app.images["bay-3d"]

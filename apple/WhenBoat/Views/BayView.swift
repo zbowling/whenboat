@@ -136,9 +136,10 @@ struct BayView: View {
             zoomButtons
             if let url = Self.credit {
                 Link(destination: url) { Text(verbatim: "© OpenStreetMap") }
-                    .font(.wbFootnote).foregroundStyle(WB.ink2)
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(WB.bg, in: RoundedRectangle(cornerRadius: 8))
+                    .buttonStyle(.plain)
+                    .font(.wbFootnote).foregroundStyle(.primary)
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .bayControl(in: Capsule())
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -151,12 +152,11 @@ struct BayView: View {
         VStack(spacing: 0) {
             zoomButton("plus", by: 1.6, off: stage.scene.camera.zoom >= BayCamera.maxZoom)
                 .accessibilityLabel(Text("Zoom in"))
-            Rectangle().fill(WB.rule).frame(width: 46, height: 1)
+            Divider().frame(width: 30)
             zoomButton("minus", by: 1 / 1.6, off: stage.scene.camera.zoom <= BayCamera.minZoom)
                 .accessibilityLabel(Text("Zoom out"))
         }
-        .background(WB.bg, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .shadow(color: .black.opacity(0.2), radius: 6, y: 1)
+        .bayControl(in: Capsule())
     }
 
     private func zoomButton(_ symbol: String, by factor: Double, off: Bool) -> some View {
@@ -166,10 +166,9 @@ struct BayView: View {
                 $0.camera.zoom(by: factor)
             }
         } label: {
-            Image(systemName: symbol).font(.system(size: 18, weight: .medium)).foregroundStyle(WB.ink)
+            Image(systemName: symbol).font(.system(size: 18, weight: .medium)).foregroundStyle(.primary)
                 .frame(width: 46, height: 46)
                 .contentShape(Rectangle())
-                .opacity(off ? 0.4 : 1)
         }
         .buttonStyle(.plain)
         .disabled(off)
@@ -240,17 +239,16 @@ struct BayChoice: View {
             button("3D", on: !flat) { flat = false }
         }
         .padding(3)
-        .background(WB.bg, in: Capsule())
-        .shadow(color: .black.opacity(0.2), radius: 6, y: 1)
+        .bayControl(in: Capsule())
     }
 
     private func button(_ name: String, on: Bool, _ choose: @escaping () -> Void) -> some View {
         Button(action: choose) {
             Text(verbatim: name)
                 .font(.wbNext).fontWeight(on ? .semibold : .regular)
-                .foregroundStyle(on ? WB.ink : WB.ink2)
+                .foregroundStyle(on ? WB.bg : Color.primary)
                 .frame(minWidth: 44, minHeight: MapIconButton.size - 6)
-                .background(on ? WB.panel : .clear, in: Capsule())
+                .background(on ? WB.accent : .clear, in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

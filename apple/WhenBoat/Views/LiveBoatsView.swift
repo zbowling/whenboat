@@ -129,7 +129,7 @@ struct LiveBoatsView: View {
                 panel(in: geo.size.height, under: under)
                     .frame(width: sidebar ? Self.sidebarWidth : nil, height: sidebar ? nil : (dragged ?? sheetHeight) + under)
                     .frame(maxHeight: sidebar ? .infinity : nil, alignment: .top)
-                    .background(.regularMaterial, in: edge)
+                    .background(WB.bg, in: edge)
                     .clipShape(edge)
                     .shadow(color: .black.opacity(0.18), radius: 12, y: 2)
                     .padding(sidebar ? 16 : 0)
@@ -518,11 +518,12 @@ extension LiveBoatsView {
             showEntry += 1
             focus(v)
         } label: {
-            BoatRow(vessel: v, line: line)
-                .background(v.id == picked ? WB.accent.opacity(0.12) : .clear)
+            BoatRow(selected: v.id == picked, vessel: v, line: line)
+                .background(v.id == picked ? WB.panel : .clear)
         }
         .buttonStyle(.plain)
         .id(v.id)
+        .accessibilityAddTraits(v.id == picked ? .isSelected : [])
         .accessibilityHint(Text("Shows it on the map"))
     }
 

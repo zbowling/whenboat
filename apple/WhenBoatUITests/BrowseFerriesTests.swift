@@ -37,6 +37,24 @@ final class BrowseFerriesTests: XCTestCase {
         XCTAssertTrue(app.buttons["back-to-next"].waitForNonExistence(timeout: 5))
     }
 
+    func testOnMyWayFollowsThePickedFerry() throws {
+        let app = launch()
+        let go = app.buttons["clock-on-my-way"]
+        let stop = app.buttons["clock-stop-trip"]
+        row(app, "6:05 PM ferry").tap()
+        XCTAssertTrue(app.buttons["back-to-next"].waitForExistence(timeout: 5))
+        XCTAssertTrue(go.waitForExistence(timeout: 5))
+        go.tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        app.buttons["back-to-next"].tap()
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(go.exists)
+        row(app, "6:05 PM ferry").tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        stop.tap()
+        XCTAssertTrue(go.waitForExistence(timeout: 10))
+    }
+
     func testATimetableRowShowsInThePanel() throws {
         let app = launch()
         if app.buttons["full-timetable"].waitForExistence(timeout: 5) { app.buttons["full-timetable"].tap() }

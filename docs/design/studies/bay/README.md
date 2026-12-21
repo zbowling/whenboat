@@ -93,6 +93,15 @@ A nearby marker alone says nothing about boarding, direction or time left.
 
 ## On iPhone, iPad, Mac and Android
 
+On Apple platforms, the boat list has a solid background. A checkmark
+and the selected accessibility trait mark the picked boat. On iOS,
+iPadOS and macOS 26 and up, the controls over the map use Liquid Glass.
+Earlier systems use the page background. Compare the iPhone controls
+[before](../commute-screen/live-before.png) and
+[after](../commute-screen/live-after.png), a
+[picked boat](../commute-screen/live-picked.png) and the
+[Mac sidebar](../commute-screen/live-mac-dark.png).
+
 WhenBoat and Woodstock open Live boats in the same Bay once a live report arrives, with
 the same framing, zoom steps, labels, glide and sizes as the web view. One
 finger pans, a pinch zooms, a twist turns the table and two fingers up or
