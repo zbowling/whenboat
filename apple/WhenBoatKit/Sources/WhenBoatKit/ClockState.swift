@@ -36,6 +36,14 @@ public struct ClockState: Sendable {
     /// `EngineLanguage.current` on every surface, `en` in tests.
     public var lang: String = "en"
 
+    /// The same timing for the sheet's initial values and the answer panel's On my way.
+    public func reminderTiming(sailingId: String, armed: ArmedReminder?, now: Date) -> (access: SheetDefault, margin: Int) {
+        let access = ReminderPlanner.sheetAccessMinutes(
+            board: board, sailingId: sailingId, plan: plan, here: here, armedMinutes: armed?.accessMinutes,
+            now: now, style: style, lang: lang)
+        return (access, armed?.marginMinutes ?? plan.marginMinutes)
+    }
+
     /// The line above FROM (`You · 0.6 mi away · 15 min walk`, nil for
     /// today's route) and what a screen reader hears on FROM. `from` is the
     /// FROM wording the screen speaks (Woodstock's names the dock too);

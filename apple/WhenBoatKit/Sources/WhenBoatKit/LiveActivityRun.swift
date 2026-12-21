@@ -96,6 +96,35 @@ public enum LiveActivityRun {
         }
     }
 
+    /// Stop follows the dated sailing (including both terminals). Its activity
+    /// keeps the original reminder key even after a switch to the next boat.
+    public struct ActiveTrip: Hashable, Sendable {
+        public let activityId: String
+        public let key: String
+        public let sailingId: String
+
+        public init?(activityId: String, key: String, follow: LiveFollow) {
+            guard follow.trip != nil else { return nil }
+            self.activityId = activityId
+            self.key = key
+            self.sailingId = follow.sailingId
+        }
+    }
+
+    /// The panel names one sailing. Ask the engine which boat a tap would
+    /// follow: starting a trip can undo a last-call switch, never a cancellation.
+    public static func offersTrip(
+        _ result: LiveResult, panelSailing: String?, board: DepartureBoard, now: Date, settings: LiveSettings, alert: LiveAlert?
+    ) -> Bool {
+        guard result.status == .show, result.content?.face.onMyWay == true else { return false }
+        guard let panelSailing else { return true }
+        var follow = result.follow
+        if follow.rolls.isEmpty { return follow.sailingId == panelSailing }
+        follow.trip = LiveTrip(startedAt: now, located: false)
+        let trip = LiveContent.make(board: board, follow: follow, now: now, settings: settings, alert: alert)
+        return trip.status == .show && trip.follow.sailingId == panelSailing
+    }
+
     /// What On my way does with the boat's activity. `running` is the
     /// activity already shown for that boat (whether a trip runs on it, and
     /// whether it plans with the tapped minutes); `offered` is the engine's

@@ -10,6 +10,9 @@ public struct RouteView: View {
     let caption: String?
     let from: String
     let to: String
+    private var shortFrom: String?
+    private var shortTo: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
     let onFlip: (() -> Void)?
     let onChooseRoute: (() -> Void)?
     /// The commute model's route: each stop is its own button (a picker
@@ -50,10 +53,13 @@ public struct RouteView: View {
     /// FROM, when there is one, and what FROM is heard as), with the dots
     /// after TO; nil draws neither (the menu-bar popover).
     public init(
-        caption: String?, spokenCaption: String?, from: String, to: String, onFlip: (() -> Void)?, onChooseFrom: @escaping () -> Void,
+        caption: String?, spokenCaption: String?, from: TerminalRef, to: TerminalRef, onFlip: (() -> Void)?,
+        onChooseFrom: @escaping () -> Void,
         onChooseTo: @escaping () -> Void, journey: YouLineResult? = nil, directions: DirectionsControl? = nil, modes: AnyView? = nil
     ) {
-        self.init(caption: caption, from: from, to: to, onFlip: onFlip, onChooseRoute: nil)
+        self.init(caption: caption, from: from.name, to: to.name, onFlip: onFlip, onChooseRoute: nil)
+        self.shortFrom = from.shortName.isEmpty ? nil : from.shortName
+        self.shortTo = to.shortName.isEmpty ? nil : to.shortName
         self.spokenCaption = spokenCaption
         self.onChooseFrom = onChooseFrom
         self.onChooseTo = onChooseTo
@@ -105,7 +111,8 @@ public struct RouteView: View {
 
     /// FROM's name, followed on its first line by the directions glyph's hidden copy (8 pt after it) when the button is there.
     @ViewBuilder private var fromName: some View {
-        let name = StopChevron.name(from).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+        let name = StopChevron.name(shortFrom ?? from).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(
+            horizontal: false, vertical: true)
         if directionsAtFrom != nil {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 name
@@ -116,15 +123,40 @@ public struct RouteView: View {
         }
     }
 
-    /// The FROM dot's top inside the stop buttons: centred on the caption line.
-    private var fromDotTop: CGFloat { max(0, (WB.Metric.tapTarget - stopLine - labelLine) / 2 + labelLine / 2 - 6) }
+    /// Centre the dots on each stop's first line, or the caption above FROM.
+    private var fromDotTop: CGFloat {
+        if caption != nil || typeSize.isAccessibilitySize { return max(0, (WB.Metric.tapTarget - stopLine) / 2 - 6) }
+        return Self.dotInset
+    }
+
+    static let dotInset: CGFloat = (WB.Metric.tapTarget - 12) / 2
+
+    /// Both names start after the wider of the two localized labels.
+    private func stopRow<Name: View>(_ label: LocalizedStringKey, @ViewBuilder name: () -> Name) -> some View {
+        let stacked = typeSize.isAccessibilitySize
+        let layout =
+            stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        return layout {
+            ZStack(alignment: .leading) {
+                if !stacked {
+                    Text("From", bundle: .module).hidden()
+                    Text("To", bundle: .module).hidden()
+                }
+                Text(label, bundle: .module)
+            }
+            .wbLabelStyle().fixedSize()
+            name()
+        }
+    }
 
     private func stopButtons(_ onFrom: @escaping () -> Void, _ onTo: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onFrom) {
                 VStack(alignment: .leading, spacing: 2) {
-                    DotSeparatedText(fromLabel).wbLabelStyle()
-                    fromName
+                    if let caption { DotSeparatedText(caption).wbLabelStyle() }
+                    stopRow("From") { fromName }
                 }
                 .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
                 .contentShape(Rectangle())
@@ -139,9 +171,9 @@ public struct RouteView: View {
             .accessibilityIdentifier("route-from")
             .directionsButton(directionsAtFrom, font: .wbStop)
             Button(action: onTo) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("To", bundle: .module).wbLabelStyle()
-                    StopChevron.name(to).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+                stopRow("To") {
+                    StopChevron.name(shortTo ?? to).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(
+                        horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
                 .contentShape(Rectangle())
@@ -155,7 +187,7 @@ public struct RouteView: View {
         }
         .padding(.leading, 30)
         .overlay(alignment: .leading) {
-            RouteLine(top: fromDotTop, bottom: max(0, stopLine / 2 + 2), continues: continues)
+            RouteLine(top: fromDotTop, bottom: Self.dotInset, continues: continues)
                 .frame(width: 18)
         }
     }

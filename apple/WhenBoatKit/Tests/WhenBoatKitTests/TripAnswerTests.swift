@@ -22,6 +22,19 @@ struct TripAnswerTests {
 
     static func footnote(_ s: ClockState) -> String { s.answer.footnote.compactMap(\.text).joined(separator: " · ") }
 
+    @Test func thePanelAndSheetUseTheArmedTravelTimeAndMargin() throws {
+        let now = try #require(WBTime.parse("2026-12-07T16:48:00-08:00"))
+        let state = try Self.state(DemoData.tripSettings(UserSettings()), from: TripWiring.work, to: TripWiring.home, now: now)
+        let sailing = try #require(state.answer.primary?.sailing)
+        let usual = state.reminderTiming(sailingId: sailing.id, armed: nil, now: now)
+        #expect(usual.access.minutes == state.plan.accessMinutes && usual.margin == state.plan.marginMinutes)
+        var armed = ReminderQueueTests.reminder(sailing.tripId, departs: "17:20", fires: "16:51", minutes: 22)
+        armed.marginMinutes = 7
+        #expect(armed.sailingId == sailing.id)
+        let saved = state.reminderTiming(sailingId: sailing.id, armed: armed, now: now)
+        #expect(saved.access.minutes == 22 && saved.margin == 7)
+    }
+
     /// The footnote is the engine's: the time to the terminal, then the buffer only when there is one.
     @Test func theFootnoteSaysTheTimeAndTheBuffer() throws {
         var s = DemoData.tripSettings(UserSettings())
