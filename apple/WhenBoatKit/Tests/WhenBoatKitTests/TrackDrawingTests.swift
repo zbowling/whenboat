@@ -331,7 +331,7 @@ struct TrackSourceChecks {
         for dir in ["WhenBoat", "Woodstock", "Shared"] {
             for f in Src.swiftFiles(under: dir) where Src.code(try Src.read(f)).contains(".rail(now:") { rails.append(f) }
         }
-        #expect(rails == ["WhenBoat/App/AppModel.swift"])
+        #expect(rails == ["WhenBoat/App/AppModel+Pick.swift"])
     }
 
     /// Spec §10.3: the word `live` must never sit under a moving boat. The

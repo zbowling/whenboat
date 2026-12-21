@@ -467,14 +467,6 @@ final class AppModel {
         pickTrip(TripPair(from: from, to: to))
     }
 
-    /// Back to the trip WhenBoat picks: a transient pair ends.
-    func returnToCommute() {
-        guard transientRoute != nil else { return }
-        transientRoute = nil
-        recompute()
-    }
-    /// Whether the screen shows a pair for a moment (a tapped alert) instead of the rider's trip.
-    var isAwayFromCommute: Bool { transientRoute != nil }
     /// Shows a pair (as the timetable names it now) without persisting
     /// anything (a reminder alternative): never a pick, never a look.
     func show(from: String, to: String) {
