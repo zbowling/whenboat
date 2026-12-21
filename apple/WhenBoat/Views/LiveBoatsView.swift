@@ -5,8 +5,8 @@ import WhenBoatUI
 
 /// The Live boats tab: where the operator's boats are now (`VesselsDoc`), on a
 /// map of the bay that fills the tab, with the list over it (a sidebar on iPad
-/// and the Mac, a sheet along the bottom on iPhone). WhenBoat on iPhone and
-/// iPad opens the miniature Bay (`BayView`), with the 2D map one tap away and
+/// and the Mac, a sheet along the bottom on iPhone). iPhone and iPad open
+/// the miniature Bay (`BayView`), with the 2D map one tap away and
 /// in its place if it can't be drawn. It polls only while the tab is on screen
 /// and the app is active. Positions are shown, never used: the answer still
 /// comes from the timetable.
@@ -31,6 +31,9 @@ struct LiveBoatsView: View {
     init(defaults: UserDefaults, scope: LiveBoatsScope? = nil) {
         _savedView = AppStorage(wrappedValue: "", LiveBoatsList.viewKey, store: defaults)
         self.scope = scope
+        #if os(iOS)
+        _bay = State(initialValue: BayStage(home: scope == nil ? .bay : .estuary))
+        #endif
     }
 
     private let scope: LiveBoatsScope?
@@ -77,8 +80,8 @@ struct LiveBoatsView: View {
     /// The boat whose entry is marked: picked on the map or in the list.
     @State private var picked: String?
 
-    #if os(iOS) && !WOODSTOCK
-    @State private var bay = BayStage()
+    #if os(iOS)
+    @State private var bay: BayStage
     /// The rider chose the 2D map.
     @State private var flat = false
     /// The buttons over the map, in the tab's coordinates.
@@ -109,7 +112,7 @@ struct LiveBoatsView: View {
             let sheetHeight = geo.size.height * (expanded ? 0.8 : 0.42)
             ZStack(alignment: sidebar ? .topLeading : .bottom) {
                 if solid {
-                    #if os(iOS) && !WOODSTOCK
+                    #if os(iOS)
                     miniature(geo, sheet: sheetHeight)
                     #endif
                 } else {
@@ -126,12 +129,12 @@ struct LiveBoatsView: View {
                     .animation(reduceMotion ? nil : .snappy, value: expanded)
             }
             .overlay(alignment: sidebar ? .topTrailing : .topLeading) { mapButtons }
-            #if os(iOS) && !WOODSTOCK
+            #if os(iOS)
             .coordinateSpace(.named(Self.space))
             #endif
         }
         .background(WB.panel)
-        #if os(iOS) && !WOODSTOCK
+        #if os(iOS)
         .onChange(of: doc) { showBoats() }
         .onChange(of: flat) { showBoats() }
         .onChange(of: model.liveBoatsResets) {
@@ -218,7 +221,7 @@ struct LiveBoatsView: View {
             HStack(spacing: 8) { mapButtonPair }
             VStack(alignment: sidebar ? .trailing : .leading, spacing: 8) { mapButtonPair }
         }
-        #if os(iOS) && !WOODSTOCK
+        #if os(iOS)
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }, action: { controls = $0 })
         #endif
         .padding(sidebar ? 16 : 12)
@@ -227,7 +230,7 @@ struct LiveBoatsView: View {
 
     @ViewBuilder private var mapButtonPair: some View {
         if sidebar { wholeBay }
-        #if os(iOS) && !WOODSTOCK
+        #if os(iOS)
         if canBeSolid { BayChoice(flat: $flat) }
         #endif
         if !sidebar { wholeBay }
@@ -236,7 +239,7 @@ struct LiveBoatsView: View {
     @ViewBuilder private var wholeBay: some View {
         if solid || (own && doc.map { !terminals($0).isEmpty } == true) {
             Button(scope == nil ? String(localized: "Whole bay") : String(localized: "Both docks")) {
-                #if os(iOS) && !WOODSTOCK
+                #if os(iOS)
                 if solid {
                     bay.reset(animated: !reduceMotion)
                     return
@@ -257,7 +260,7 @@ struct LiveBoatsView: View {
         }
     }
 
-    #if os(iOS) && !WOODSTOCK
+    #if os(iOS)
     /// The miniature Bay, under the list and the system's bars, framed in what they leave.
     private func miniature(_ geo: GeometryProxy, sheet: CGFloat) -> some View {
         var covered = geo.safeAreaInsets
@@ -274,9 +277,18 @@ struct LiveBoatsView: View {
         .ignoresSafeArea()
     }
 
+    /// The report, with only the scope's docks and boats.
+    private var scoped: VesselsDoc? {
+        doc.map { d in
+            var d = d
+            (d.terminals, d.vessels) = (terminals(d), vessels(d))
+            return d
+        }
+    }
+
     /// The last report's boats, on the miniature Bay.
     private func showBoats() {
-        if !flat { bay.show(doc, picked: picked, animated: !reduceMotion && model.settings.waveMotion) }
+        if !flat { bay.show(scoped, picked: picked, animated: !reduceMotion && model.settings.waveMotion) }
     }
     #endif
 
@@ -330,7 +342,7 @@ struct LiveBoatsView: View {
 
     /// Centres a boat picked in the list.
     private func focus(_ v: Vessel) {
-        #if os(iOS) && !WOODSTOCK
+        #if os(iOS)
         if solid, bay.shows(v.id) {
             // The sheet makes room for the boat it was picked in.
             expanded = false

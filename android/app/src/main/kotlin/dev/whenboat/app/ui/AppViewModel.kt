@@ -21,7 +21,9 @@ import dev.whenboat.app.reminders.ReminderState
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.shortcuts.Shortcuts
+import dev.whenboat.app.ui.bay.BayHome
 import dev.whenboat.app.ui.bay.BayStage
+import dev.whenboat.app.variant.variantLiveBoats
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.GettingThere
@@ -125,8 +127,13 @@ class AppViewModel(
     /** The rider's own view of the Live boats map, kept while the app runs; null is the whole bay. */
     val liveView = MutableStateFlow<BayView?>(null)
 
-    /** The 3D Live boats map, kept the same way; null where the app has only the 2D map. */
-    val liveBay = if (BuildConfig.BAY_3D) BayStage(elapsedMillis = g::elapsedMillis) else null
+    /** The 3D Live boats map, kept the same way; null on Horizon OS, which has only the 2D map. */
+    val liveBay =
+        if (BuildConfig.HORIZON_OS) {
+            null
+        } else {
+            BayStage(if (variantLiveBoats == null) BayHome.Bay else BayHome.Estuary, g::elapsedMillis)
+        }
 
     private var showJob: Job? = null
 

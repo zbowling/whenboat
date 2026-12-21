@@ -618,7 +618,7 @@ positions and a selected model. It never computes a departure answer.
 The release panel, mobile apps, Woodstock apps and web keep their own
 surfaces. Only the Quest study uses the immersive runtime.
 
-WhenBoat on iPhone, iPad and Android opens Live boats in the
+WhenBoat and Woodstock on iPhone, iPad and Android open Live boats in the
 [miniature Bay](design/studies/bay/README.md#on-iphone-ipad-and-android)
 when live reports arrive (`BayView` and `BayTable`; `BayTests`,
 `BaySceneTest`, `BayHandsTest`). 2D is the MapKit or MapLibre map, which
@@ -626,11 +626,13 @@ also takes over when the Bay can't be drawn. Both use one report, one poll
 and the same list. Boats glide between reports unless Reduce Motion
 (Remove animations), Wave motion off or, on Android, Battery Saver says
 not to. The Bay is one image to a screen reader, and the list has every
-boat. Woodstock, the Mac and the Quest panel have the 2D map only.
+boat. Woodstock's opens on its two docks. The Mac and the Quest panel have
+the 2D map only.
 
 The 2D Live boats rows on iPhone, iPad, Mac, Android (including Woodstock
 and the Quest panel) and the web board show [miniatures](design/miniatures.md).
-Woodstock on Apple, watch, widgets and alerts have no Live boats list.
+Woodstock lists its own route's boats. The watch, widgets and alerts have
+no Live boats list.
 The illustration adds no spoken text and never determines trip status.
 
 ## Web

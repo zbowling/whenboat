@@ -18,12 +18,11 @@ It contains:
 | `WoodstockWidgets` | Woodstock's Home Screen and Lock Screen widgets, and the next shuttle's Live Activity (built, switched off: decision 13a in `docs/domain/live-activity.md`) | `WoodstockWidgets/` + `Shared/Widgets/LeaveTimeline.swift`, `WidgetParts.swift`, `CatchLiveActivity.swift`, `Shared/App/LiveActivityAttributes.swift` |
 | `WhenBoatKit` (local package) | all | `WhenBoatKit/Sources/WhenBoatKit` (domain, data, bundled timetable), `WhenBoatUI` (calm v3 tokens + components, and Woodstock's Harbor-night tokens) |
 
-Live boats opens in 3D in WhenBoat on iPhone and iPad
+Live boats opens in 3D in WhenBoat and Woodstock on iPhone and iPad
 ([the miniature Bay](../docs/design/studies/bay/README.md#on-iphone-ipad-and-android)):
 `BayView` and `BayRenderer` (Metal, compiled at run time) draw
 `BayScene` from WhenBoatKit. The models in `WhenBoat/Resources/Bay/`
-(`make assets`) ship in the iOS slice only; the Mac and Woodstock have
-the 2D map. The rules match Android's `ui/bay/` and the web's
+(`make assets`) ship in the iOS apps only; the Mac has the 2D map. The rules match Android's `ui/bay/` and the web's
 `live-model.ts`: change all three.
 
 ## Commands

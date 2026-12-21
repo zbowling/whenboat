@@ -300,7 +300,14 @@ targets:
       - path: WhenBoat/Views/NoticesView.swift
       - path: WhenBoat/Views/ReminderSheet.swift
       - path: WhenBoat/Views/TimetableView.swift
+      # Live boats, in 3D and 2D, with the 3D map's models.
       - path: WhenBoat/Views/LiveBoatsView.swift
+      - path: WhenBoat/Views/LiveBoatsMap.swift
+      - path: WhenBoat/Views/BayView.swift
+      - path: WhenBoat/Views/BayRenderer.swift
+      - path: WhenBoat/Resources/Bay
+        type: folder
+        buildPhase: resources
       - path: WhenBoat/Services/Diagnostics.swift
       - path: WhenBoat/Services/HornPreview.swift
       - path: WhenBoat/Services/TapFeedback.swift

@@ -73,13 +73,15 @@ A nearby marker alone says nothing about boarding, direction or time left.
 
 ## On iPhone, iPad and Android
 
-WhenBoat opens Live boats in the same Bay once a live report arrives, with
+WhenBoat and Woodstock open Live boats in the same Bay once a live report arrives, with
 the same framing, zoom steps, labels, glide and sizes as the web view. One
 finger pans, a pinch zooms, a twist turns the table and two fingers up or
 down tilt it. A pick centres the boat over 0.6 seconds. 2D shows the
 MapKit or MapLibre map, which also takes over when a model can't be read
-or the device can't draw it. Woodstock, the Mac and the Quest panel have
-the 2D map only.
+or the device can't draw it. The Mac and the Quest panel have the 2D map
+only. Woodstock opens on the Oakland Estuary at 24×, with the water
+shuttle's two docks in view, and `Both docks` goes back there
+(`BayHome`).
 
 The models have one vertex format, no textures and one matte material, so
 each app draws them with one shader: Metal on iPhone and iPad, OpenGL ES 3
@@ -94,7 +96,7 @@ something changes and rests otherwise.
 | Part | iPhone and iPad | Android |
 |---|---|---|
 | Camera, boats, glide, labels | `BayCamera`, `BayScene` and `BayLabels` in WhenBoatKit | the same names in `ui/bay/` |
-| Models | `BayMesh` reads `WhenBoat/Resources/Bay/` | `BayMesh` reads `src/whenboat/assets/bay/` |
+| Models | `BayMesh` reads `WhenBoat/Resources/Bay/` | `BayMesh` reads `src/phone/assets/bay/` |
 | Drawing | `BayRenderer` | `BayRenderer` |
 | Screen and gestures | `BayView` | `BayTable` |
 | Tests | `BayTests`, `LiveBoatsTests` | `BaySceneTest`, `BayHandsTest` |

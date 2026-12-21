@@ -282,6 +282,11 @@ fills the screen and is framed clear of the list, the status area and the
 tab bar at the side. Folding it from open to closed kept the picked boat
 centred. Rotation and split screen on the Duo are not covered.
 
+Woodstock was checked with the public vessels response. On an iPhone 17
+and an iPad Pro 13-inch simulator it opened in 3D with both docks and MV
+Woodstock in view. On an API 36 emulator a pick, zoom, `Both docks` and the
+switch to 2D worked. Picking the boat on Apple's Woodstock is not covered.
+
 ## Android
 
 Full detail, with every suite and emulator run:

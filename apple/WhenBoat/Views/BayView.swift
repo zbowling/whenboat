@@ -7,7 +7,7 @@ import WhenBoatUI
 /// The 3D Live boats map's state, kept while the tab is: the models once they
 /// have loaded, and the rider's place on the table while they look at the 2D map.
 @Observable @MainActor final class BayStage {
-    private(set) var scene = BayScene()
+    private(set) var scene: BayScene
     private(set) var renderer: BayRenderer?
     /// The models or Metal are missing: the 2D map takes over.
     private(set) var failed = false
@@ -15,6 +15,8 @@ import WhenBoatUI
     /// The map has shown a live report, so it stays when the feed drops. One that drops while the models load leaves the 2D map.
     private(set) var opened = false
     private var live = false
+
+    init(home: BayHome) { scene = BayScene(home: home) }
 
     /// Changes the scene; the view draws it again.
     func change(_ edit: (inout BayScene) -> Void) { edit(&scene) }

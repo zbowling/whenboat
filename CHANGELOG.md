@@ -37,7 +37,8 @@ shipped alongside.
 - On iPhone, iPad and Android, Live boats opens in the same 3D. Drag to
   move, pinch to zoom, twist to turn and drag two fingers up or down to
   tilt. Tap a ferry or its row to zoom in, `Whole bay` to go back and 2D
-  for the map with exact geography. Woodstock and the Mac keep the 2D map.
+  for the map with exact geography. Woodstock opens on its two docks, and
+  `Both docks` goes back to them. The Mac keeps the 2D map.
 - The Quest debug build opens a tabletop Bay from Live boats. Select a
   ferry in the list to open its model and last reported position.
   [Illustration guide](docs/design/miniatures.md).
