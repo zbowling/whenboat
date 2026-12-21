@@ -230,6 +230,16 @@ extension AppModel {
         #endif
     }
 
+    /// Back to the trip WhenBoat picks: a transient pair ends.
+    func returnToCommute() {
+        guard transientRoute != nil else { return }
+        transientRoute = nil
+        recompute()
+    }
+
+    /// Whether the screen shows a pair for a moment (a tapped alert) instead of the rider's trip.
+    var isAwayFromCommute: Bool { transientRoute != nil }
+
     /// whenboat://board?from=…&to=…, whenboat://commute, whenboat://sailing/<id>?from=…&to=… and
     /// whenboat://remind/<id>?from=…&to=…. A URL only navigates: it never starts a trip or location.
     func open(_ url: URL) {
