@@ -234,11 +234,10 @@ advisory banner").
 - Nothing reads the system clock directly: use `Profile.clock` / injected `Clock`
   (`AppGraph.systemClock` is the provider; `AppGraph.elapsedMillis` the
   monotonic one).
-- No per-second ticking: recompute at `nextTextChange`/`glanceNextChange` only.
-  The one exception is the Live boats status line (`LiveBoatsStatus`), while
-  that tab is on screen
+- No per-second ticking: recompute at `nextTextChange`/`glanceNextChange` only
   (both already include the next terminal-local midnight). Countdowns outside
-  the app are system chronometers.
+  the app are system chronometers. The one exception is the Live boats status
+  line (`LiveBoatsStatus`), while that tab is on screen.
 - The route caption is `:core directionCaption` (or `BROWSING_CAPTION`); the
   commute editor shows `validateCommute` messages and can't save until empty.
 - The commute heads-up is retired: it runs only for a migrated
