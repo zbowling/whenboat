@@ -231,7 +231,7 @@ final class TrackTests: XCTestCase {
     /// that says what the boat is. Turned off, the answer stays the same.
     func testWaveMotionSetting() throws {
         let app = launch("16:48:00", ["-WBOpen", "settings"])
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "the Settings sheet")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "the Settings tab")
         let toggle = app.switches["Wave motion"]
         for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
         XCTAssertTrue(toggle.exists, "the Wave motion switch")
@@ -242,7 +242,7 @@ final class TrackTests: XCTestCase {
         attach(app, "track-8-wave-motion-setting")
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(toggle.value as? String, "0")
-        app.buttons["Done"].tap()
+        app.buttons["Next boat"].tap()
         _ = answer(app, "Leave in 12 minutes.")
         attach(app, "track-8-wave-motion-off")
     }

@@ -141,7 +141,6 @@ private val LinkChevron: ImageVector =
         }.build()
 
 private class WoodstockOpeners {
-    val settings = FocusRequester()
     val timetable = FocusRequester()
 }
 
@@ -169,7 +168,6 @@ fun WoodstockMainScreen(
     val state = ui.main
     ReturnFocus(returnedFrom, onFocusReturned) { screen ->
         when (screen) {
-            Screen.Settings -> openers.settings
             is Screen.Timetable -> openers.timetable.takeIf { state != null && state.hasData }
             else -> null
         }
@@ -197,7 +195,7 @@ fun WoodstockMainScreen(
         ) {
             // At least the screen's height, so the footer sits at the bottom when the content is shorter.
             Column(Modifier.widthIn(max = MAX_COLUMN).fillMaxWidth().heightIn(min = viewport)) {
-                Masthead(gutter, actions.onSettings, openers.settings)
+                Masthead(gutter)
                 Spacer(Modifier.height(MASTHEAD_TO_SWITCH))
                 DirectionSwitch(ui.direction, { actions.onDirection(it.route) }, gutter - Space.panelOutset, stacked = largeText)
                 if (state == null || !state.hasData) {
@@ -309,18 +307,15 @@ private fun LockScreenLink(
     TextLink(stringResource(R.string.show_on_lock_screen), onShow, Modifier.padding(horizontal = gutter).padding(top = 4.dp))
 }
 
-/** The mark, `Woodstock` and `by WhenBoat` (one heading for TalkBack), the settings gear trailing. */
+/** The mark, `Woodstock` and `by WhenBoat` (one heading for TalkBack). */
 @Composable
-private fun Masthead(
-    gutter: Dp,
-    onSettings: () -> Unit,
-    focus: FocusRequester,
-) {
+private fun Masthead(gutter: Dp) {
     val spoken = stringResource(R.string.woodstock_full_name)
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = gutter, end = gutter - 12.dp, top = 12.dp),
+            .padding(start = gutter, end = gutter, top = 12.dp)
+            .heightIn(min = Space.target),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -346,14 +341,6 @@ private fun Masthead(
                 style = fixedSize(WB.type.zoneNote),
                 color = WB.colors.ink2,
                 maxLines = 1,
-            )
-        }
-        IconButton(onClick = onSettings, modifier = Modifier.size(Space.target).focusRequester(focus)) {
-            Icon(
-                WhenBoatIcons.Settings,
-                contentDescription = stringResource(R.string.settings),
-                tint = WB.colors.ink2,
-                modifier = Modifier.size(22.dp),
             )
         }
     }

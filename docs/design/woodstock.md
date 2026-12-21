@@ -228,11 +228,10 @@ shared components stay unchanged:
 - 8 pt, then `Woodstock` in 17 bold `ink`, tracking −0.2 pt.
 - 6 pt, then `by WhenBoat` in 13 regular `ink2`, on the wordmark's first
   baseline.
-- Gear trailing, exactly as WhenBoat's (`gearshape` / `WhenBoatIcons.Settings`,
-  21 pt `ink2`, 44 pt target, labelled `Settings`).
+- Nothing trailing: Settings is a tab, as in WhenBoat.
 - Accessibility: `Woodstock by WhenBoat` is one element with the header
   trait. Caps at Dynamic Type xxxLarge, as WhenBoat's masthead does. At
-  320 pt wide it still fits on one line, about 260 pt with the gear.
+  320 pt wide it still fits on one line.
 
 ### Direction switch
 
@@ -629,8 +628,8 @@ physical device.
 
 ## Live boats
 
-Two tabs under the screen, as in WhenBoat: `Next boat` (everything above)
-and `Live boats`. The tab is WhenBoat's
+Three tabs under the screen, as in WhenBoat: `Next boat` (everything above),
+`Live boats` and `Settings`. The Live boats tab is WhenBoat's
 ([state.md](../state.md)), narrowed to this route:
 
 - On iPhone, iPad and Android the map opens in 3D on the

@@ -69,8 +69,8 @@ final class WoodstockLocationTests: XCTestCase {
     /// but the reach misses it by more than the last boat's 5 minutes.
     func testCantMakeTheLastBoat() throws {
         let app = launch(now: "2026-12-08T19:12:00-08:00", ["-WBFixedLocation", "37773500,-122288900,10"])
-        expect(app, "No more boats today")
-        expect(app, "Can't walk to the 7:16 PM ferry in time")
+        expect(app, "Too late to walk")
+        expect(app, "can't walk there in time")
         attach(app, "location-cant-make-it")
     }
 
@@ -91,7 +91,7 @@ final class WoodstockLocationTests: XCTestCase {
         XCTAssertTrue(app.collectionViews.firstMatch.descendants(matching: .any)["timing-getting-there"].waitForExistence(timeout: 10))
         XCTAssertEqual(scrollTo(app, app.switches["Use my location"]).value as? String, "1")
         attach(app, "location-settings-on")
-        app.buttons["Done"].tap()
+        app.buttons["Next boat"].tap()
         expect(app, "by 5:19 PM for the 5:48 PM ferry")
     }
 

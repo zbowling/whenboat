@@ -6,8 +6,8 @@ import WhenBoatUI
 /// panel, three rows, the timetable link and the footnote.
 struct ClockScreen: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.presentSheet) private var present
     #if os(macOS)
+    @Environment(\.presentSheet) private var present
     @Environment(\.openSettings) private var openSettings
     #endif
     var inPopover = false
@@ -38,20 +38,23 @@ struct ClockScreen: View {
         .refreshable { await model.pullToRefresh() }
     }
 
-    private var settingsButton: some View {
+    /// The Mac's popover has no tabs, so its gear opens the Settings window.
+    @ViewBuilder private var settingsButton: some View {
+        #if os(macOS)
         Button {
-            #if os(macOS)
             if inPopover {
                 MenuBarPopover.openSettingsAlone(openSettings)
-                return
+            } else if let present {
+                present(.settings)
+            } else {
+                model.presentedSheet = .settings
             }
-            #endif
-            if let present { present(.settings) } else { model.presentedSheet = .settings }
         } label: {
             GearIcon()
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Settings")
+        #endif
     }
 }
 
@@ -64,21 +67,10 @@ struct WideClockScreen: View {
         HStack(alignment: .top, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Masthead {
-                        #if !os(macOS)
-                        Button {
-                            model.presentedSheet = .settings
-                        } label: {
-                            GearIcon()
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Settings")
-                        .keyboardShortcut(",", modifiers: .command)
-                        #endif
-                    }
-                    .padding(.leading, WB.Metric.gutter)
-                    .padding(.trailing, WB.Metric.gutter - 4)
-                    .padding(.top, 16)
+                    Masthead {}
+                        .padding(.leading, WB.Metric.gutter)
+                        .padding(.trailing, WB.Metric.gutter - 4)
+                        .padding(.top, 16)
                     ClockBody(rowsLimit: nil, showsRows: false, gutter: WB.Metric.gutter, narrow: false)
                 }
                 .padding(.bottom, 32)

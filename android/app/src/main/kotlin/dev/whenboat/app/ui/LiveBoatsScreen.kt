@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -752,7 +753,7 @@ private fun BayChart(
     }
 }
 
-/** The main screen's two tabs, at the bottom where Android puts them. */
+/** The main screen's tabs, at the bottom where Android puts them. */
 @Composable
 fun MainTabBar(
     selected: Int,
@@ -760,11 +761,18 @@ fun MainTabBar(
 ) {
     val colors = WB.colors
     NavigationBar(containerColor = colors.panel, tonalElevation = 0.dp) {
-        listOf(R.string.tab_next to false, R.string.tab_live to true).forEachIndexed { i, (label, live) ->
+        listOf(R.string.tab_next, R.string.tab_live, R.string.settings).forEachIndexed { i, label ->
             NavigationBarItem(
                 selected = selected == i,
                 onClick = { onSelect(i) },
-                icon = { TabGlyph(live, if (selected == i) colors.blue else colors.ink2) },
+                icon = {
+                    val tint = if (selected == i) colors.blue else colors.ink2
+                    if (i == TAB_SETTINGS) {
+                        Icon(WhenBoatIcons.Settings, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                    } else {
+                        TabGlyph(i == TAB_LIVE, tint)
+                    }
+                },
                 label = { Text(stringResource(label), style = WB.type.footnote.copy(fontWeight = FontWeight.Medium)) },
                 colors =
                     NavigationBarItemDefaults.colors(

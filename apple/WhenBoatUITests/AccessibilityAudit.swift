@@ -340,6 +340,9 @@ enum A11yFindings {
         if ["contrast", "textClipped", "elementDetection"].contains(r.type), r.page > 0, let frame = rect(r.frame), frame.minY < 130 {
             return "scrolled under the sheet's bar or the status bar, behind the scroll edge's blur"
         }
+        if r.type == "contrast", r.screen.contains("settings"), let frame = rect(r.frame), frame.maxY > tabBarTop {
+            return "scrolled under the system's glass tab bar"
+        }
         if r.type == "elementDetection", r.label.isEmpty, r.page > 0 {
             return "the audit names no element; seen only after a scroll, with the route scrolled under the status bar's blur"
         }
@@ -399,6 +402,7 @@ enum A11yFindings {
     static let screen = CGSize(width: 402, height: 874)
     static let statusBarBottom: CGFloat = 54
     static let homeIndicatorTop: CGFloat = 852
+    static let tabBarTop: CGFloat = 790
 
     static func rect(_ s: String) -> CGRect? {
         let n = s.split(whereSeparator: { $0 == "," || $0 == " " || $0 == "x" }).compactMap { Double($0) }

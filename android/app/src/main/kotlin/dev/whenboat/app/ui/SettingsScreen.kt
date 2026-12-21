@@ -127,17 +127,12 @@ fun SettingsScreen(
             // TalkBack says the screen it opened, not just "Back".
             .semantics { paneTitle = pane },
     ) {
-        Row(Modifier.fillMaxWidth().padding(start = Space.gutter - 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = actions.onBack, modifier = Modifier.size(Space.target)) {
-                Icon(WhenBoatIcons.Back, contentDescription = stringResource(R.string.back), tint = WB.colors.blue)
-            }
-        }
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
                 .widthIn(max = MAX_COLUMN)
                 .padding(horizontal = Space.gutter)
-                .padding(bottom = 32.dp),
+                .padding(top = 16.dp, bottom = 32.dp),
         ) {
             Text(stringResource(R.string.settings), Modifier.semantics { heading() }, style = WB.type.title, color = WB.colors.ink)
 

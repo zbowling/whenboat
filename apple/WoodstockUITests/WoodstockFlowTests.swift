@@ -321,7 +321,7 @@ final class WoodstockFlowTests: XCTestCase {
     /// form loads lazily, so each screenful is checked on the way down.
     func testSettingsSayNothingAboutRouteCounts() throws {
         let app = launch(["-WBOpen", "settings"])
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "the Settings sheet")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "the Settings tab")
         let mentions = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "route count"))
         let reset = app.buttons["Reset Woodstock"]
         for _ in 0..<12 {
@@ -337,7 +337,7 @@ final class WoodstockFlowTests: XCTestCase {
     }
 
     /// Settings' `Notifications are off for Woodstock` row follows iOS
-    /// Settings while the sheet stays open: denied in context, turned on from
+    /// Settings while the tab stays open: denied in context, turned on from
     /// the row's own button, then off and on again. Needs Woodstock undecided
     /// (a fresh simulator, apple/scripts/woodstock-acceptance.sh), so its name
     /// runs it before testLeaveAlertWithTheHorn, and it leaves them on.
@@ -367,7 +367,7 @@ final class WoodstockFlowTests: XCTestCase {
         let row = answer(app, containing: "Notifications are off for Woodstock, so your leave alerts can't sound.")
         // Leave alerts sit below Your timing and the location rows, past the
         // first screen: the Form draws a row only once it is scrolled to.
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         for _ in 0..<6 where !(row.exists && app.buttons["Turn on notifications"].isHittable) { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "denied: the row says so")
         attach("permission-0-denied")

@@ -151,7 +151,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testSettings() throws {
         for v in variants {
             let app = launch(v, ["-WBOpen", "settings"])
-            wait(app.buttons["Done"], "Settings")
+            wait(app.navigationBars["Settings"], "Settings")
             audit(app, "settings@\(v.rawValue)", pages: v.largest ? 14 : 6)
             app.terminate()
         }
@@ -161,7 +161,7 @@ final class AccessibilityAuditTests: XCTestCase {
         for v in variants {
             for (id, name) in [("timing-memory", "settings-memory"), ("settings-privacy", "settings-privacy")] {
                 let app = launch(v, ["-WBOpen", "settings"])
-                wait(app.buttons["Done"], "Settings")
+                wait(app.navigationBars["Settings"], "Settings")
                 let link = app.buttons[id]
                 for _ in 0..<14 where !(link.exists && link.isHittable) { app.swipeUp() }
                 link.tap()

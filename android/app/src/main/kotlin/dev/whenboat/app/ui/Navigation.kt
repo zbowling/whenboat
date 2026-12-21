@@ -32,10 +32,6 @@ sealed interface Screen {
     ) : Screen
 
     @Serializable
-    @SerialName("settings")
-    data object Settings : Screen
-
-    @Serializable
     @SerialName("editCommute")
     data class EditCommute(
         val id: String?,

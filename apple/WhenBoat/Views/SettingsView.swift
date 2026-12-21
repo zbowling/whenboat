@@ -5,7 +5,6 @@ import WhenBoatUI
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @State private var confirmReset = false
     /// The Siri tip until the rider closes it, then never again (this device only).
     @AppStorage("siriTipShown") private var siriTip = true
@@ -136,11 +135,6 @@ struct SettingsView: View {
             .wbForm()
             .tint(WB.blue)
             .navigationTitle("Settings")
-            .toolbar {
-                #if os(iOS)
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-                #endif
-            }
             .confirmationDialog("Reset everything on this device?", isPresented: $confirmReset) {
                 Button("Reset", role: .destructive) { model.resetEverything() }
             }

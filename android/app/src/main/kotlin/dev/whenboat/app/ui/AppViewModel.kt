@@ -66,6 +66,7 @@ private const val PREPARE_TIMEOUT_MS = 3_000L
 /** The main screen's tabs ([AppViewModel.mainTab]). */
 const val TAB_NEXT = 0
 const val TAB_LIVE = 1
+const val TAB_SETTINGS = 2
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("TooManyFunctions") // One entry point per screen action, as the screens call them.
@@ -121,7 +122,7 @@ class AppViewModel(
         combine(syncState, g.preparing) { s, p -> s || p }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val editing = MutableStateFlow<CommuteSettings?>(null)
 
-    /** The main screen's tab: [TAB_NEXT] (the answer) or [TAB_LIVE] (Live boats). */
+    /** The main screen's tab: [TAB_NEXT] (the answer), [TAB_LIVE] (Live boats) or [TAB_SETTINGS]. */
     val mainTab = MutableStateFlow(TAB_NEXT)
 
     /** The rider's own view of the Live boats map, kept while the app runs; null is the whole bay. */
@@ -141,11 +142,15 @@ class AppViewModel(
      * Live boats hides the answer, so the trip isn't on screen there (no look is
      * recorded, no realtime poll); back on Next boat it is shown again. A show
      * still loading when the rider leaves again is cancelled, and never marks
-     * the trip visible behind Live boats.
+     * the trip visible behind Live boats. Settings counts as the answer: what it
+     * changes needs a fix and the latest times.
      */
     fun selectTab(tab: Int) {
-        if (mainTab.value == tab) return
+        val from = mainTab.value
+        if (from == tab) return
         mainTab.value = tab
+        // Between the answer and Settings nothing is hidden or shown again.
+        if (from != TAB_LIVE && tab != TAB_LIVE) return
         showJob?.cancel()
         if (tab == TAB_LIVE) {
             trips.onHide()
@@ -154,7 +159,7 @@ class AppViewModel(
                 scope.launch {
                     val p = profile.value
                     if (p.settingsNow().tripModel) trips.onShow(p)
-                    if (mainTab.value != TAB_NEXT) trips.onHide()
+                    if (mainTab.value == TAB_LIVE) trips.onHide()
                 }
         }
     }
@@ -294,10 +299,10 @@ class AppViewModel(
         // The widget's text sizes follow the system font size when it is drawn: coming back
         // from Settings → Font size, redraw it now rather than at its next change.
         WidgetUpdater.updateAll(getApplication())
-        if (p.settingsNow().tripModel && mainTab.value == TAB_NEXT) {
+        if (p.settingsNow().tripModel && mainTab.value != TAB_LIVE) {
             trips.onShow(p)
             // The rider may have opened Live boats while the trips were loading.
-            if (mainTab.value != TAB_NEXT) trips.onHide()
+            if (mainTab.value == TAB_LIVE) trips.onHide()
         }
         coroutineScope {
             // Location: a fix on show when there's no usable band, then one before each band expires.
@@ -309,7 +314,7 @@ class AppViewModel(
                 needsSync = { p.kind == ProfileKind.Live && isStale(p.timetable.snapshot.value, p) },
                 sync = { syncNow().join() },
                 afterRealtime = { g.afterDataChange(p) },
-                answerShown = mainTab.map { it == TAB_NEXT },
+                answerShown = mainTab.map { it != TAB_LIVE },
             ).run()
         }
     }

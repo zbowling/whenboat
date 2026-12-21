@@ -90,7 +90,7 @@ final class WoodstockAccessibilityAuditTests: XCTestCase {
     func testSettings() throws {
         for v in variants {
             let app = launch(v, ["-WBOpen", "settings"])
-            wait(app.buttons["Done"], "Settings")
+            wait(app.navigationBars["Settings"], "Settings")
             audit(app, "ws-settings@\(v.rawValue)", pages: v.largest ? 14 : 6)
             let link = app.buttons["timing-memory"]
             for _ in 0..<14 where !(link.exists && link.isHittable) { app.swipeUp() }

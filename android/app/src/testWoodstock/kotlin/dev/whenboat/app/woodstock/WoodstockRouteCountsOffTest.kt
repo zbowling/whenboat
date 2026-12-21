@@ -42,7 +42,7 @@ class WoodstockRouteCountsOffTest {
                     settings = ShuttleFixture.settings().copy(telemetryEnabled = true),
                     snapshot = ShuttleFixture.withOperatorAttribution(),
                     demoOn = false,
-                    actions = SettingsActions({}, {}, {}, {}, {}, {}, {}),
+                    actions = SettingsActions({}, {}, {}, {}, {}, {}),
                 )
             }
         }

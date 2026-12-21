@@ -70,11 +70,12 @@ class AppViewModelTest {
         val vm = viewModel()
         val snap = app.graph.current.timetable.snapshot.value
         val served = snap.terminals.first { it.destinations.isNotEmpty() }.let { BrowseRoute(it.id, it.destinations.first()) }
-        vm.nav.push(Screen.Settings)
+        val timetable = Screen.Timetable(served.from, served.to, null)
+        vm.nav.push(timetable)
         val bogus: Job? = vm.handleLink(Uri.parse("whenboat://board?from=pier-41&to=${served.to}"))
         assertNotNull(bogus)
         runMainUntil { bogus.isCompleted }
-        assertEquals(listOf(Screen.Main, Screen.Settings), vm.nav.stack.value, "the rider stays where they were")
+        assertEquals(listOf(Screen.Main, timetable), vm.nav.stack.value, "the rider stays where they were")
         // A pair the timetable serves opens it on the main screen.
         val good = vm.handleLink(Uri.parse("whenboat://board?from=${served.from}&to=${served.to}"))!!
         runMainUntil { good.isCompleted }

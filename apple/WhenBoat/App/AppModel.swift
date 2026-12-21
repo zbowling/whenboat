@@ -544,6 +544,8 @@ final class AppModel {
         // The Live boats map opens on the whole bay again.
         defaults.removeObject(forKey: LiveBoatsList.viewKey)
         liveBoatsResets += 1
+        // The ask comes back over the answer.
+        mainTab = .next
         // Every choice back to its default, stored at once: `settings` saves
         // only a change, so the store is written here, never left to the next
         // load (`reloadSettings` on activation, the Mac's popover and window too).

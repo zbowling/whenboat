@@ -43,7 +43,7 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   headlines are 40 sp, capped at 64 dp; route labels stop growing at 20 dp; the
   wordmark is a fixed 17 dp. On API 34+ Android's own non-linear font scaling
   already keeps the number near 100 dp at 200 %.
-- **Main screen:** masthead (mark + `WhenBoat` + gear), the route with the
+- **Main screen:** masthead (mark + `WhenBoat`; Settings is a tab), the route with the
   dashed ferry line (hollow FROM dot, filled TO dot) and the flip button on a
   `panel` circle, the sky answer panel (lead, number + unit, detail with a
   `blue` middle dot, next, ⓘ notes, zone note, the remind action, then the
@@ -1891,8 +1891,8 @@ TelemetryReporterTest (the reporter itself, for later).
 - Settings, Full timetable and the commute editor set a pane title, so
   TalkBack names the screen it opened (and `WhenBoat` on the way back), not
   just "Back".
-- Back from Settings, the timetable or the commute editor, keyboard and D-pad
-  focus returns to the control that opened it (the gear, `Full timetable`,
+- Back from the timetable or the commute editor, keyboard and D-pad
+  focus returns to the control that opened it (`Full timetable`,
   `Set up my commute`, or the commute's row in Settings, or `Add a commute`):
   `Navigator.returnedFrom` and `ReturnFocus`. In touch mode Compose keeps
   focus off buttons (`Focusability.SystemDefined`) and gives apps no public
@@ -2476,7 +2476,7 @@ WoodstockSurfacesTest (over the real graph and bundle:
 `aStoredPairThatIsntTheShuttleStartsOnTowardsOakland`).
 
 **The screen.** Masthead: the mark (`ink`, `sea` dash), `Woodstock`, `by
-WhenBoat` (one heading, `Woodstock by WhenBoat`), the gear. The direction
+WhenBoat` (one heading, `Woodstock by WhenBoat`). The direction
 switch: `Row(selectableGroup())` with `selectable(role = Role.Tab)` halves
 (48 dp), the chosen one a `panel` capsule with a 1.5 dp `ink` outline, bold;
 the other medium `ink2`. Tapping the chosen half does nothing (Compose drops

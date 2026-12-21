@@ -14,7 +14,6 @@ import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
 data class MainActions(
-    val onSettings: () -> Unit = {},
     val onFlip: () -> Unit = {},
     val onRoute: () -> Unit = {},
     val onAnswer: () -> Unit = {},
@@ -45,7 +44,6 @@ data class AdvisoryActions(
 )
 
 data class SettingsActions(
-    val onBack: () -> Unit,
     val onEditCommute: (String?) -> Unit,
     val onMakeDefault: (String) -> Unit,
     val update: ((AppSettings) -> AppSettings) -> Unit,

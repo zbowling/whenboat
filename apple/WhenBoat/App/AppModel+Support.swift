@@ -136,16 +136,26 @@ extension AppModel {
         #endif
     }
 
-    enum MainTab: Hashable { case next, live }
+    enum MainTab: Hashable {
+        case next, live
+        /// iPhone and iPad; the Mac has its Settings window.
+        case settings
+    }
 
     /// Debug launch arguments that act once the first state exists (the debug way, `-WBOpenURL`), and
-    /// `-WBOpen`: a sheet, or `live` for the Live boats tab.
+    /// `-WBOpen`: a sheet, or `live` or `settings` for a tab.
     func applyLaunchOpen() {
         #if DEBUG
         applyDebugWay()
         #endif
         if let open = config.openSheet {
-            if open == "live" { mainTab = .live } else { presentedSheet = Self.sheet(from: open, state: state) }
+            switch open {
+            case "live": mainTab = .live
+            #if os(iOS)
+            case "settings": mainTab = .settings
+            #endif
+            default: presentedSheet = Self.sheet(from: open, state: state)
+            }
         }
         #if DEBUG
         Diagnostics.openURLIfAsked(self)
@@ -159,7 +169,6 @@ extension AppModel {
         #endif
         switch arg {
         case "timetable": return .timetable
-        case "settings": return .settings
         case "route": return .pickFrom
         case "route-to": return .pickTo
         case "notices": return .notices

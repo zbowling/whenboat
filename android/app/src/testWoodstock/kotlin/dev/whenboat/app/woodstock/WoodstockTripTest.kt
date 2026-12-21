@@ -340,7 +340,7 @@ class WoodstockTripTest {
                 settings = byBike,
                 snapshot = snapshot,
                 demoOn = false,
-                actions = SettingsActions({}, {}, {}, {}, {}, {}, {}),
+                actions = SettingsActions({}, {}, {}, {}, {}, {}),
                 location = LocationUi(LocationAccess.Precise, trips = TripSettingsUi(terminals = docks())),
             )
         }
@@ -357,7 +357,7 @@ class WoodstockTripTest {
                 settings = AppSettings.fresh(),
                 snapshot = snapshot,
                 demoOn = false,
-                actions = SettingsActions({}, {}, {}, {}, {}, {}, {}),
+                actions = SettingsActions({}, {}, {}, {}, {}, {}),
                 location = LocationUi(LocationAccess.Denied, trips = TripSettingsUi(terminals = docks())),
             )
         }

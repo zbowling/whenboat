@@ -6,8 +6,9 @@ out; they never compose it.
 
 ## Masthead
 The mark (34 × 17) sits 8 pt from the wordmark "WhenBoat" (17 bold `ink`).
-A gear (21 pt line icon, `ink2`, in a 44 pt target labelled "Settings")
-sits trailing. It caps at Dynamic Type xxxLarge.
+It caps at Dynamic Type xxxLarge. On the web board and in the Mac popover a
+gear (21 pt line icon, `ink2`, in a 44 pt target labelled "Settings") sits
+trailing. The phone and tablet apps have the same gear in the tab bar.
 
 The gear is an **eight-tooth outline gear with a round hub**: SF Symbol
 `gearshape` on Apple, and the same silhouette drawn as one closed path on

@@ -281,7 +281,7 @@ class WoodstockScreenshotTest {
             settings = ShuttleFixture.settings(),
             snapshot = ShuttleFixture.withOperatorAttribution(),
             demoOn = false,
-            actions = SettingsActions({}, {}, {}, {}, {}, {}, {}),
+            actions = SettingsActions({}, {}, {}, {}, {}, {}),
         )
     }
 
