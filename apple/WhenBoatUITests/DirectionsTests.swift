@@ -43,7 +43,7 @@ final class DirectionsTests: XCTestCase {
         button.tap()
         XCTAssertFalse(app.staticTexts["Open directions in"].waitForExistence(timeout: 1), "no sheet with one app")
         opened(app, 1, "appleMaps walking 37.795500,-122.393700")
-        app.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["timing-buffer"].waitForExistence(timeout: 5))
         for _ in 0..<4 { app.swipeUp() }
         XCTAssertFalse(app.descendants(matching: .any)["timing-directions"].exists, "hidden with Apple Maps alone")
@@ -74,7 +74,7 @@ final class DirectionsTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Open directions in"].waitForExistence(timeout: 1), "remembered")
         opened(app, 2, "googleMaps walking")
         // Settings: the row, last in Your timing, shows the choice; Ask next time forgets it.
-        app.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         let row = scrollTo(app, app.descendants(matching: .any)["timing-directions"])
         attach(app, "settings-row")
         expectText(app, "The map app gets only where the boat leaves from and how you're getting there.")
@@ -110,8 +110,11 @@ final class DirectionsTests: XCTestCase {
     }
 
     /// The way is FROM's own (remembered per terminal): Drive chosen at San
-    /// Francisco on the mode row opens Apple Maps driving there; after the
-    /// swap, Alameda Seaplane keeps the default Walk, and its directions walk.
+    /// Francisco on the mode row opens Apple Maps driving there. After the
+    /// swap Alameda Seaplane keeps the default Walk, which has no estimate
+    /// across the water, so there is no button (directions/cases.json
+    /// `hidden`); its Custom time brings one, by transit. Back at San
+    /// Francisco it drives again.
     func testTheWayIsFromsOwn() throws {
         let app = launch(["-WBFixedLocation", Self.demoLocation, "-WBMapApps", "none"])
         let row = app.segmentedControls["getting-there"]
@@ -120,10 +123,18 @@ final class DirectionsTests: XCTestCase {
         directions(app).tap()
         opened(app, 1, "appleMaps driving 37.795500,-122.393700")
         app.buttons["Switch direction"].tap()
+        XCTAssertTrue(app.buttons["directions"].waitForNonExistence(timeout: 5), "no way to walk there from here")
+        row.buttons["Custom time"].tap()
+        app.buttons["20 min"].tap()
         let seaplane = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Directions to Alameda Seaplane'")).firstMatch
-        XCTAssertTrue(seaplane.waitForExistence(timeout: 5), "now from Alameda Seaplane")
+        XCTAssertTrue(seaplane.waitForExistence(timeout: 5), "Custom time keeps the button")
         seaplane.tap()
-        opened(app, 2, "appleMaps walking 37.776400,-122.295900")
+        opened(app, 2, "appleMaps transit 37.776400,-122.295900")
+        app.buttons["Switch direction"].tap()
+        let back = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Directions to San Francisco'")).firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "back at San Francisco")
+        back.tap()
+        opened(app, 3, "appleMaps driving 37.795500,-122.393700")
     }
 
     /// The flip: the button follows the new FROM.

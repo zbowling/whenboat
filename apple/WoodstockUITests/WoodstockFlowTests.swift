@@ -363,7 +363,7 @@ final class WoodstockFlowTests: XCTestCase {
         XCTAssertTrue(answer(app, containing: "Notifications are off for Woodstock, so no alert was set.").waitForExistence(timeout: 10))
         app.buttons["Close"].tap()
 
-        app.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         let row = answer(app, containing: "Notifications are off for Woodstock, so your leave alerts can't sound.")
         // Leave alerts sit below Your timing and the location rows, past the
         // first screen: the Form draws a row only once it is scrolled to.

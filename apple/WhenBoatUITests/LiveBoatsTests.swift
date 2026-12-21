@@ -188,7 +188,7 @@ import XCTest
     /// and the location button centers both maps on the rider.
     func testTheYardAndTheRidersPlace() throws {
         let app = try open(["-WBFixedLocation", "37785000,-122290000,10"])
-        app.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         let use = app.switches["Use my location"]
         for _ in 0..<6 where !(use.exists && use.isHittable) { app.swipeUp() }
         if use.value as? String == "0" { use.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }

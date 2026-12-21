@@ -64,7 +64,7 @@ final class LocationTests: XCTestCase {
         XCTAssertFalse(element(app, "walk from here").exists, "never the walk's figure for a ride")
         attach(app, "bike-footnote")
         app.swipeDown()
-        app.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         // The form's rows, not the mode row's segments behind the sheet.
         let list = app.collectionViews.firstMatch.descendants(matching: .any)
         let bike = scrollTo(app, list.matching(NSPredicate(format: "label == 'Bike'")).firstMatch)
@@ -101,7 +101,7 @@ final class LocationTests: XCTestCase {
         XCTAssertFalse(element(app, "from here").exists, "nothing from here while it's off")
         XCTAssertFalse(modes(app).exists, "no mode row while location is off")
         attach(app, "location-off")
-        app.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         let toggle = scrollTo(app, app.switches["Use my location"])
         XCTAssertEqual(toggle.value as? String, "0", "off")
         // One adjustable, named for what it does, with its minutes as the value.
@@ -170,7 +170,7 @@ final class LocationTests: XCTestCase {
         // Tapping the chosen one changes nothing.
         row.buttons["Drive"].tap()
         XCTAssertTrue(row.buttons["Drive"].isSelected)
-        app.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         let form = app.collectionViews.firstMatch.descendants(matching: .any)
         let drive = scrollTo(app, form.matching(NSPredicate(format: "label == 'Drive'")).firstMatch)
         XCTAssertTrue(drive.isSelected, "Settings shows the row's choice")
@@ -353,7 +353,7 @@ final class LocationTests: XCTestCase {
         expect(app, "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry")
         XCTAssertFalse(element(app, "from here").exists, "no nag, no estimate")
         XCTAssertFalse(element(app, "Location").exists)
-        app.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         let toggle = scrollTo(app, app.switches["Use my location"])
         XCTAssertEqual(toggle.value as? String, "0", "nothing is estimated while iOS refuses")
         expect(app, "Location is off for WhenBoat")
