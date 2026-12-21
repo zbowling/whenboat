@@ -530,7 +530,13 @@ export function boot() {
       if (previous?.show === showSeq && previous.tap === tapSeq && previous.data === data && !announced) {
         // Worded when it is said, in the language of then: it can wait behind a dialog or Live boats.
         const was = previous.choice;
-        const text = () => tripAnnouncement(was, choice, catalog(), uiLang());
+        // The engine knows a near-you trip by its caption, which is in the language of now.
+        const near = choice.caption === tr(uiLang(), "trip.near.caption");
+        const text = () => {
+          const lang = uiLang();
+          const now = near ? { ...choice, caption: tr(lang, "trip.near.caption") } : choice;
+          return tripAnnouncement(was, now, catalog(), lang);
+        };
         if (text() && choice.from && choice.to) {
           announced = true;
           pendingSay = { from: choice.from, to: choice.to, text };
