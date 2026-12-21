@@ -251,8 +251,8 @@ tried on a device).
   checked). WhenBoat sends nothing itself and can't see or control
   that.
 - **Live boats map:** the board loads the 3D models from its own origin
-  when the live view needs them. Every rider gets the same models. The
-  Quest debug build bundles them. For 2D, the board and Android use MapLibre from
+  when the live view needs them. Every rider gets the same models. WhenBoat
+  on iPhone, iPad and Android and the Quest debug build bundle them. For 2D, the board and Android use MapLibre from
   WhenBoat's own API (`/v1/basemap/`: an OpenStreetMap extract of the Bay,
   its styles and glyphs), fetched only while that tab is open; no third
   party is contacted. The iPhone, iPad and Mac apps draw it with Apple Maps

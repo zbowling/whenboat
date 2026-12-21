@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,12 +22,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -58,6 +61,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -69,6 +73,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -80,6 +85,9 @@ import dev.whenboat.app.data.LiveBoatsScope
 import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselsDoc
+import dev.whenboat.app.ui.bay.BayChoice
+import dev.whenboat.app.ui.bay.BayStage
+import dev.whenboat.app.ui.bay.BayTable
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.clockTime
@@ -115,6 +123,7 @@ private val SIDEBAR_WIDTH = 360.dp
 /** The sheet's height as a share of the screen: part open, and opened with its handle. */
 private const val SHEET_PART = 0.42f
 private const val SHEET_OPEN = 0.8f
+private val SHEET_CORNER = 20.dp
 
 /** The words a boat's line is built from (string resources), so the line is testable without them. */
 data class LiveWords(
@@ -221,6 +230,12 @@ fun LiveBoatsScreen(
     modifier: Modifier = Modifier,
     /** A one-route app's docks and boats: the map and the list show only those, with no route headings. */
     only: LiveBoatsScope? = null,
+    /** The miniature Bay, which opens first; null leaves the 2D map alone. */
+    bay: BayStage? = null,
+    /** Animations are off: the 3D camera jumps, and boats don't glide. */
+    reduceMotion: Boolean = false,
+    /** Boats in 3D glide between reports (Wave motion, and not Battery Saver). */
+    glide: Boolean = true,
 ) {
     val routeHeads = only == null
     var doc by remember { mutableStateOf<VesselsDoc?>(null) }
@@ -314,9 +329,17 @@ fun LiveBoatsScreen(
                 }
             }
         }
+    // The miniature Bay from the first live report, unless it can't be drawn; the 2D map otherwise.
+    val table = bay?.takeIf { !it.failed && (d?.status == "live" || it.opened) }
+    val solid = table?.takeIf { !it.flat }
+    LaunchedEffect(d, solid) { bay?.takeIf { !it.flat }?.show(d, picked, animated = glide && !reduceMotion) }
+    // Turning motion off stops what is moving.
+    LaunchedEffect(glide, reduceMotion) { if (!glide || reduceMotion) bay?.calm(camera = reduceMotion) }
     val showEntry: (String) -> Unit = { id ->
         picked = id
-        expanded = true
+        // In 3D the sheet makes room for the boat, which is centred.
+        expanded = solid == null
+        solid?.focus(id, !reduceMotion)
         val i = order.indexOf(id)
         if (i >= 0) scope.launch { listState.animateScrollToItem(i) }
     }
@@ -330,32 +353,47 @@ fun LiveBoatsScreen(
         val shown = if (d?.status == "live") d.vessels else emptyList()
         val insets =
             if (sidebar) PaddingValues(start = SIDEBAR_WIDTH + 16.dp) else PaddingValues(bottom = sheetHeight)
-        if (d != null && d.terminals.isNotEmpty()) {
+        var controls by remember { mutableStateOf(0.dp to 0.dp) }
+        if (solid != null) {
+            // Above the sheet, whose round corners lie over the map's edge.
+            val covered = if (sidebar) 0.dp else sheetHeight - SHEET_CORNER
+            BayTable(
+                solid,
+                sidebar = if (sidebar) SIDEBAR_WIDTH + 16.dp else 0.dp,
+                footer = if (sidebar) 0.dp else SHEET_CORNER,
+                controls = controls,
+                onPick = showEntry,
+                modifier = Modifier.fillMaxSize().padding(bottom = covered),
+            )
+        } else if (d != null && d.terminals.isNotEmpty()) {
             val full = Modifier.fillMaxSize().semantics { contentDescription = mapLabel }
             // The basemap; the plain chart until it loads, or if it can't.
             BayMap(d.terminals, shown, loadStyle, insets, focus, showEntry, view, onView, full) {
                 BayChart(d.terminals, shown, full.padding(insets))
             }
-            // Back to the whole bay, once the rider has their own view.
-            if (view != null) {
-                Text(
-                    stringResource(R.string.live_reset),
-                    style = type.next.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.blue,
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .windowInsetsPadding(WindowInsets.safeDrawing)
-                            .padding(16.dp)
-                            .shadow(6.dp, CircleShape)
-                            .clip(CircleShape)
-                            .background(colors.bg)
-                            .clickable(role = Role.Button) { onView(null) }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                )
-            }
         }
-        val shape = if (sidebar) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        val density = LocalDensity.current
+        // They wrap when the list leaves too little room for both.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, if (sidebar || bay == null) Alignment.End else Alignment.Start),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier
+                    .align(if (sidebar || bay == null) Alignment.TopEnd else Alignment.TopStart)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .widthIn(max = if (sidebar) this@BoxWithConstraints.maxWidth - SIDEBAR_WIDTH - 16.dp else Dp.Infinity)
+                    .onSizeChanged { controls = with(density) { it.width.toDp() to it.height.toDp() } }
+                    .padding(if (sidebar || bay == null) 16.dp else 12.dp),
+        ) {
+            if (!sidebar && table != null) BayChoice(table)
+            // Back to the whole bay: in 2D, once the rider has their own view.
+            if (solid != null || (view != null && d?.terminals?.isNotEmpty() == true)) {
+                WholeBay { if (solid != null) solid.reset(!reduceMotion) else onView(null) }
+            }
+            if (sidebar && table != null) BayChoice(table)
+        }
+        val shape = if (sidebar) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER)
         LazyColumn(
             state = listState,
             modifier =
@@ -410,8 +448,16 @@ fun LiveBoatsScreen(
             if (d?.status == "live") {
                 val (routes, idle) = byRoute(d.vessels)
                 val pick: (Vessel) -> Unit = {
-                    focus = BoatFocus(it)
                     picked = it.id
+                    if (solid != null && solid.shows(it.id)) {
+                        // The sheet makes room for the boat it was picked in.
+                        expanded = false
+                        solid.focus(it.id, !reduceMotion)
+                    } else {
+                        // A boat past the edge of the 3D map is shown on the 2D one.
+                        solid?.flat = true
+                        focus = BoatFocus(it)
+                    }
                 }
                 for (r in routes) {
                     if (routeHeads) item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})", routeColor(r.color)) }
@@ -431,6 +477,25 @@ fun LiveBoatsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun WholeBay(onClick: () -> Unit) {
+    val colors = WB.colors
+    Text(
+        stringResource(R.string.live_reset),
+        style = WB.type.next.copy(fontWeight = FontWeight.SemiBold),
+        color = colors.blue,
+        modifier =
+            Modifier
+                .shadow(6.dp, CircleShape)
+                .clip(CircleShape)
+                .background(colors.bg)
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 48.dp)
+                .wrapContentHeight()
+                .padding(horizontal = 14.dp),
+    )
 }
 
 /** A route's `#RRGGBB` as a color, or null. */

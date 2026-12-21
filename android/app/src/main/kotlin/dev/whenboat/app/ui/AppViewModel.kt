@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.Profile
 import dev.whenboat.app.ProfileKind
 import dev.whenboat.app.StorageErrors
@@ -20,6 +21,7 @@ import dev.whenboat.app.reminders.ReminderState
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.shortcuts.Shortcuts
+import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.GettingThere
@@ -122,6 +124,9 @@ class AppViewModel(
 
     /** The rider's own view of the Live boats map, kept while the app runs; null is the whole bay. */
     val liveView = MutableStateFlow<BayView?>(null)
+
+    /** The 3D Live boats map, kept the same way; null where the app has only the 2D map. */
+    val liveBay = if (BuildConfig.BAY_3D) BayStage(g::elapsedMillis) else null
 
     private var showJob: Job? = null
 

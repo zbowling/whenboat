@@ -251,8 +251,14 @@ export async function createModel(
       const end = Math.max(a + 8, Math.min(x, a + width - 8));
       const dx = end - x,
         dy = b + 10 - y;
-      const clearance = Math.max(0, ...circles.map((c) => c.radius + 3 - Math.hypot(c.x - x, c.y - y)));
-      const gap = Math.min(1, clearance / Math.hypot(dx, dy));
+      const length = Math.max(1, Math.hypot(dx, dy));
+      // Start the line where it leaves a boat that covers its place.
+      const exits = circles.map((c) => {
+        const inside = (c.radius + 3) ** 2 - (x - c.x) ** 2 - (y - c.y) ** 2;
+        const along = ((x - c.x) * dx + (y - c.y) * dy) / length;
+        return inside > 0 ? Math.sqrt(along ** 2 + inside) - along : 0;
+      });
+      const gap = Math.min(1, Math.max(0, ...exits) / length);
       ctx.moveTo(x + dx * gap, y + dy * gap);
       ctx.lineTo(end, b + 10);
       ctx.stroke();

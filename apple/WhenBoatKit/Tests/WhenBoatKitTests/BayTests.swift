@@ -1,0 +1,342 @@
+import Foundation
+import Testing
+
+@testable import WhenBoatKit
+
+/// The tabletop Bay's rules, with the numbers `BaySceneTest` (Android) also checks.
+@Suite struct BayTests {
+    private func boat(
+        _ id: String, lat: Double = 37.89, lon: Double = -122.35, bearing: Double? = 0, state: String = "underway", at second: Int = 0
+    ) -> Vessel {
+        Vessel(
+            id: id, name: id, lat: lat, lon: lon, bearing: bearing, state: state,
+            observedAt: "2026-12-20T16:29:\(second < 10 ? "0" : "")\(second)-08:00")
+    }
+
+    private func scene(_ boats: [Vessel] = [], terminals: [LiveTerminal] = [], width: Double = 400, height: Double = 500) -> BayScene {
+        var s = BayScene()
+        s.camera.width = width
+        s.camera.height = height
+        s.update(terminals: terminals, boats: boats, at: nil)
+        return s
+    }
+
+    private func close(_ a: Double, _ b: Double, _ within: Double = 1e-9) -> Bool { abs(a - b) <= within }
+
+    // MARK: Camera
+
+    @Test func projectionPutsNorthUpAndEastRight() {
+        let p = BayPoint(lat: 37.99, lon: -122.25)
+        #expect(close(p.x, 0.244) && close(p.z, -0.309))
+        var c = BayCamera()
+        c.width = 400
+        c.height = 500
+        c.turn = 0
+        #expect(c.project(BayPoint(0, 0, 0)) == (200, 250))
+        #expect(c.project(p).x > 200)
+        #expect(c.project(p).y < 250)
+        // 0.71 × 500 / 400 is more than 0.82, so the width sets the frame.
+        #expect(close(c.scale, 500 / (2 * 0.8875)))
+    }
+
+    @Test func theListAndTheStatusBarMoveTheCentre() {
+        var c = BayCamera()
+        c.width = 1000
+        c.height = 800
+        c.sidebar = 400
+        c.header = 60
+        let p = c.project(BayPoint(0, 0, 0))
+        #expect(p == (700, 430))
+        // The bars of a phone that opens sit at the side.
+        c.trailing = 80
+        c.footer = 40
+        #expect(c.project(BayPoint(0, 0, 0)) == (660, 410))
+        #expect(close(c.scale, 700 / (2 * 0.71 * 700 / 520)))
+    }
+
+    @Test func groundUndoesProject() {
+        var c = BayCamera()
+        c.width = 400
+        c.height = 500
+        c.zoom = 7
+        c.turn = 0.8
+        c.look(at: BayPoint(0.1, 0, -0.2))
+        let g = c.ground(x: 60, y: 410)
+        let p = c.project(g)
+        #expect(close(p.x, 60) && close(p.y, 410))
+    }
+
+    @Test func aGestureKeepsThePlaceUnderTheFingers() {
+        var c = BayCamera()
+        c.width = 400
+        c.height = 500
+        c.zoom = 5
+        let held = c.ground(x: 120, y: 200)
+        c.zoom(by: 1.5, x: 120, y: 200)
+        c.turn(by: 0.3, x: 120, y: 200)
+        var p = c.project(held)
+        #expect(close(p.x, 120, 1e-6) && close(p.y, 200, 1e-6))
+        c.pan(dx: 15, dy: -25)
+        p = c.project(held)
+        #expect(close(p.x, 135, 1e-6) && close(p.y, 175, 1e-6))
+    }
+
+    @Test func aClockwiseTwistTurnsTheTableClockwise() {
+        var c = BayCamera()
+        c.width = 400
+        c.height = 500
+        c.turn = 0
+        let north = BayPoint(0, 0, -0.3)
+        #expect(close(c.project(north).x, 200))
+        c.turn(by: 0.2, x: 200, y: 250)
+        #expect(c.project(north).x > 200)
+    }
+
+    @Test func limits() {
+        var c = BayCamera()
+        c.width = 400
+        c.height = 500
+        c.zoom(by: 1000)
+        #expect(c.zoom == 96)
+        c.zoom(by: 0.00001)
+        #expect(c.zoom == 0.75)
+        c.tilt(by: 9)
+        #expect(c.tilt == BayCamera.maxTilt)
+        c.tilt(by: -9)
+        #expect(c.tilt == 0)
+        c.pan(dx: -100_000, dy: -100_000)
+        #expect(c.target == BayPoint(0.56, 0, 0.8))
+    }
+
+    // MARK: Boats
+
+    @Test func boatsOffTheTableAreLeftOut() {
+        let s = scene([boat("Karl"), boat("Argo", lon: -122.6), boat("Vela", lat: 38.2)])
+        #expect(s.boats.map(\.id) == ["Karl"])
+    }
+
+    @Test func aBoatGlidesToItsNextReportAndStopsThere() {
+        var s = scene([boat("Karl", bearing: 350)])
+        s.update(terminals: [], boats: [boat("Karl", lat: 37.892, bearing: 10, at: 15)], at: 100)
+        #expect(s.moving)
+        #expect(s.fix(s.boats[0]).lat == 37.89)
+        s.tick(100.6)
+        let half = s.fix(s.boats[0])
+        #expect(close(half.lat, 37.891) && close((half.bearing ?? 90).remainder(dividingBy: 360), 0, 1e-6))
+        s.tick(101.2)
+        #expect(!s.moving)
+        #expect(s.fix(s.boats[0]) == BayScene.Fix(lat: 37.892, lon: -122.35, bearing: 10))
+        s.tick(110)
+        #expect(s.fix(s.boats[0]).lat == 37.892)
+    }
+
+    @Test func onlyAShortStepGlides() {
+        let from = boat("Karl")
+        #expect(BayScene.glides(from: from, to: boat("Karl", lat: 37.892, at: 15)))
+        // The same report again, a drift at the dock, a jump and a gap over a minute.
+        #expect(!BayScene.glides(from: from, to: boat("Karl", lat: 37.892)))
+        #expect(!BayScene.glides(from: from, to: boat("Karl", lat: 37.89001, at: 15)))
+        #expect(!BayScene.glides(from: from, to: boat("Karl", lat: 37.91, at: 15)))
+        var late = boat("Karl", lat: 37.892)
+        late.observedAt = "2026-12-20T16:30:01-08:00"
+        #expect(!BayScene.glides(from: from, to: late))
+        #expect(!BayScene.glides(from: boat("Karl", state: "docked"), to: boat("Karl", lat: 37.892, state: "docked", at: 15)))
+    }
+
+    @Test func withoutMotionOrAfterAPauseABoatIsPlacedAtOnce() {
+        let next = [boat("Karl", lat: 37.892, at: 15)]
+        var still = scene([boat("Karl")])
+        still.update(terminals: [], boats: next, at: nil)
+        #expect(!still.moving && still.fix(still.boats[0]).lat == 37.892)
+        var back = scene([boat("Karl")])
+        back.pause()
+        back.update(terminals: [], boats: next, at: 100)
+        #expect(!back.moving && back.fix(back.boats[0]).lat == 37.892)
+    }
+
+    @Test func turningMotionOffStopsWhatIsMoving() {
+        var s = scene([boat("Karl")])
+        s.pick("Karl")
+        s.update(terminals: [], boats: [boat("Karl", lat: 37.892, at: 15)], at: 100)
+        s.focus(at: 100)
+        s.tick(100.3)
+        s.calm(camera: false)
+        #expect(s.fix(s.boats[0]).lat == 37.892)
+        #expect(s.moving && s.camera.zoom < 16)
+        s.calm(camera: true)
+        #expect(!s.moving && s.camera.zoom == 16)
+    }
+
+    @Test func aBoatPointsWhereItGoes() {
+        let s = scene([boat("Argo", bearing: 90), boat("Karl", bearing: nil)])
+        let i = s.instances()
+        #expect(i.map(\.model) == ["hydrus", "dorado"])
+        #expect(close(i[0].turn, -Double.pi / 2))
+        #expect(close(i[1].turn, s.camera.turn - 1.92))
+    }
+
+    @Test func thePickedBoatIsRingedAndLargerAndNeighborsShrink() {
+        // About 9 m apart, at one dock.
+        var s = scene([boat("Argo"), boat("Karl", lat: 37.89008), boat("Vela", lat: 37.7)])
+        let full = min(0.088, 27 / s.camera.scale)
+        #expect(close(s.instances()[0].scale, full * 0.47))
+        #expect(close(s.instances()[2].scale, full))
+        s.pick("Argo")
+        let i = s.instances()
+        #expect(i.map(\.model) == ["selection", "hydrus", "dorado", "pyxis"])
+        #expect(close(i[1].scale, full * 1.14))
+        #expect(close(i[0].scale, full * 1.14 * 1.32 / 0.056))
+        // Close in, a symbol stops growing.
+        s.camera.zoom = 96
+        #expect(close(s.instances()[3].scale, min(0.088, 120 / s.camera.scale)))
+    }
+
+    @Test func aTapFindsTheNearestBoatWithinAFingertip() {
+        let s = scene([boat("Argo"), boat("Vela", lat: 37.7)])
+        let p = s.camera.project(BayPoint(lat: 37.89, lon: -122.35))
+        #expect(s.boat(x: p.x + 15, y: p.y) == "Argo")
+        #expect(s.boat(x: p.x + 40, y: p.y) == nil)
+    }
+
+    @Test func aPickZoomsInFromTheWholeBayAndKeepsACloserZoom() {
+        var s = scene([boat("Argo", lat: 37.8, lon: -122.3)])
+        s.pick("Argo")
+        s.focus(at: nil)
+        #expect(s.camera.zoom == 16)
+        #expect(s.camera.target == BayPoint(lat: 37.8, lon: -122.3))
+        s.camera.zoom = 40
+        s.focus(at: nil)
+        #expect(s.camera.zoom == 40)
+        s.reset(at: 5)
+        s.tick(5.3)
+        #expect(s.moving && s.camera.zoom < 40)
+        s.tick(5.7)
+        #expect(!s.moving && s.camera.zoom == 1 && s.camera.target == BayPoint(0, 0, 0) && s.camera.width == 400)
+    }
+
+    @Test func aHandStopsTheCameraAndAPollLeavesItAlone() {
+        var s = scene([boat("Argo", lat: 37.8)])
+        s.pick("Argo")
+        s.focus(at: 0)
+        s.tick(0.3)
+        s.grab()
+        let held = s.camera
+        s.tick(2)
+        s.update(terminals: [], boats: [boat("Argo", lat: 37.802, at: 15)], at: 3)
+        #expect(s.camera == held && s.picked == "Argo")
+        s.update(terminals: [], boats: [], at: 4)
+        #expect(s.picked == nil)
+    }
+
+    @Test func detailsAppearOnTheWayIn() {
+        var s = scene()
+        #expect(["bay", "blocks", "buildings", "trees"].filter(s.shows(land:)) == ["bay"])
+        s.camera.zoom = 5
+        #expect(["bay", "blocks", "buildings", "trees"].filter(s.shows(land:)) == ["bay", "blocks", "buildings"])
+    }
+
+    // MARK: Names
+
+    private let terminals = [
+        LiveTerminal(id: "sf-ferry-building", shortName: "San Francisco", lat: 37.7955, lon: -122.3917),
+        LiveTerminal(id: "vallejo", shortName: "Vallejo", lat: 38.1, lon: -122.2625),
+        LiveTerminal(id: "oakland", shortName: "Oakland", lat: 37.7949, lon: -122.2797),
+        LiveTerminal(id: "richmond", shortName: "Richmond", lat: 37.9095, lon: -122.3594),
+        LiveTerminal(id: "main-street-alameda", shortName: "Main Street Alameda", lat: 37.7905, lon: -122.2945),
+    ]
+    private let events = ["oracle-park": "Oracle Park", "pier-48": "Pier 48"]
+
+    private func labels(_ s: BayScene, controls: [BayRect] = []) -> [BayLabel] {
+        s.labels(events: events, controls: controls) { Double($0.count) * 6 }
+    }
+
+    @Test func theWholeBayNamesFourPlaces() {
+        let l = labels(scene(terminals: terminals))
+        #expect(l.map(\.text) == ["San Francisco", "Vallejo", "Oakland", "Richmond"])
+        for (i, a) in l.enumerated() {
+            #expect(a.rect.x > 0 && a.rect.maxX < 400)
+            #expect(!l[(i + 1)...].contains { $0.rect.overlaps(a.rect) })
+        }
+    }
+
+    @Test func aPickedBoatsStopsComeFirstAndNamesStayOffTheControls() {
+        var karl = boat("Karl", lat: 37.793, lon: -122.285)
+        karl.trip = VesselTrip(from: "main-street-alameda", to: "oakland")
+        var s = scene([karl], terminals: terminals)
+        s.pick("Karl")
+        s.focus(at: nil)
+        let l = labels(s)
+        #expect(l.filter { $0.kind == .stop }.map(\.text) == ["Oakland", "Main Street Alameda"])
+        #expect(l.last?.kind == .boat && l.last?.text == "Karl")
+        let all = BayRect(x: 0, y: 0, width: 400, height: 500)
+        #expect(labels(s, controls: [all]).isEmpty)
+        s.camera.trailing = 90
+        s.camera.footer = 60
+        s.focus(at: nil)
+        #expect(labels(s).allSatisfy { $0.rect.maxX <= 310 && $0.rect.maxY <= 440 })
+    }
+
+    @Test func aNamesLineStartsClearOfABoatOverItsPlace() throws {
+        // The boat lies off its dock, towards the name.
+        var s = scene([boat("Karl", lat: 37.7952, lon: -122.2797)], terminals: terminals)
+        s.camera.look(at: BayPoint(lat: 37.7949, lon: -122.2797))
+        s.camera.zoom = 16
+        let karl = try #require(s.instances().first)
+        let c = s.camera.project(karl.position)
+        let radius = max(10, karl.scale * 0.5 * s.camera.scale) + 3
+        let line = try #require(labels(s).first { $0.text == "Oakland" }?.line)
+        #expect(abs(hypot(line[0] - c.x, line[1] - c.y) - radius) < 1e-6)
+    }
+
+    @Test func eventLandingsAreNamedCloseInUnlessTheFeedHasThem() {
+        var s = scene(terminals: terminals)
+        s.camera.look(at: BayPoint(lat: 37.777, lon: -122.3866))
+        s.camera.zoom = 8
+        #expect(!labels(s).contains { $0.kind == .event })
+        s.camera.zoom = 16
+        #expect(labels(s).filter { $0.kind == .event }.map(\.text) == ["Oracle Park", "Pier 48"])
+        s.update(terminals: [LiveTerminal(id: "pier-48", shortName: "Pier 48 Ferry", lat: 37.7751, lon: -122.3865)], boats: [], at: nil)
+        #expect(labels(s).map(\.text) == ["Pier 48 Ferry", "Oracle Park"])
+    }
+
+    // MARK: Models
+
+    private var models: URL {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { root.deleteLastPathComponent() }
+        return root.appendingPathComponent("web/brand/bay")
+    }
+
+    @Test func everyModelReads() throws {
+        let land = try #require(BayMesh.read(Data(contentsOf: models.appendingPathComponent("bay.glb"))))
+        #expect(land.map(\.name) == ["bay", "blocks", "buildings", "trees"])
+        #expect(land[0].vertices.count == 85_015 * BayMesh.floatsPerVertex && land[0].indices.count == 121_725)
+        for hull in ["breeze", "dorado", "ferry", "gemini", "hydrus", "intintoli", "peralta", "pyxis", "woodstock", "selection"] {
+            let mesh = try #require(BayMesh.read(Data(contentsOf: models.appendingPathComponent("\(hull).glb"))))
+            #expect(mesh.map(\.name) == [hull])
+        }
+    }
+
+    @Test func aDamagedModelIsRefused() throws {
+        let good = try Data(contentsOf: models.appendingPathComponent("selection.glb"))
+        #expect(BayMesh.read(Data()) == nil)
+        #expect(BayMesh.read(good.prefix(good.count / 2)) == nil)
+        #expect(BayMesh.read(Data(repeating: 7, count: 200)) == nil)
+        // Counts and offsets past the file, up to the largest an integer holds.
+        let text = String(decoding: good, as: Unicode.ASCII.self)
+        for (field, digits) in [("\"count\":", 960), ("\"byteOffset\":", 11520)] {
+            let old = "\(field)\(digits)"
+            #expect(text.contains(old))
+            var file = good
+            let big = Data("\(field)9223372036854775807".utf8)
+            let at = try #require(file.range(of: Data(old.utf8)))
+            file.replaceSubrange(at, with: big)
+            let grown = UInt32(big.count - old.utf8.count)
+            for i in [8, 12] {
+                let n = file[i..<i + 4].enumerated().reduce(UInt32(0)) { $0 | UInt32($1.element) << (8 * UInt32($1.offset)) } + grown
+                file.replaceSubrange(i..<i + 4, with: (0..<4).map { UInt8(truncatingIfNeeded: n >> (8 * UInt32($0))) })
+            }
+            #expect(BayMesh.read(file) == nil)
+        }
+    }
+}

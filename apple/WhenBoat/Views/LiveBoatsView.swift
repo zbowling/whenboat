@@ -5,7 +5,9 @@ import WhenBoatUI
 
 /// The Live boats tab: where the operator's boats are now (`VesselsDoc`), on a
 /// map of the bay that fills the tab, with the list over it (a sidebar on iPad
-/// and the Mac, a sheet along the bottom on iPhone). It polls only while the tab is on screen
+/// and the Mac, a sheet along the bottom on iPhone). WhenBoat on iPhone and
+/// iPad opens the miniature Bay (`BayView`), with the 2D map one tap away and
+/// in its place if it can't be drawn. It polls only while the tab is on screen
 /// and the app is active. Positions are shown, never used: the answer still
 /// comes from the timetable.
 struct LiveBoatsView: View {
@@ -75,6 +77,21 @@ struct LiveBoatsView: View {
     /// The boat whose entry is marked: picked on the map or in the list.
     @State private var picked: String?
 
+    #if os(iOS) && !WOODSTOCK
+    @State private var bay = BayStage()
+    /// The rider chose the 2D map.
+    @State private var flat = false
+    /// The buttons over the map, in the tab's coordinates.
+    @State private var controls = CGRect.zero
+    nonisolated private static let space = "live-boats"
+    /// There is a miniature Bay to show from the first live report, unless it can't be drawn.
+    private var canBeSolid: Bool { !bay.failed && (doc?.isLive == true || bay.opened) }
+    /// Whether it is the map on screen.
+    private var solid: Bool { canBeSolid && !flat }
+    #else
+    private let solid = false
+    #endif
+
     /// The list's width as a sidebar (iPad, Mac).
     private static let sidebarWidth: CGFloat = 380
 
@@ -91,51 +108,13 @@ struct LiveBoatsView: View {
         GeometryReader { geo in
             let sheetHeight = geo.size.height * (expanded ? 0.8 : 0.42)
             ZStack(alignment: sidebar ? .topLeading : .bottom) {
-                Group {
-                    if let d = doc, !terminals(d).isEmpty {
-                        BayMap(terminals: terminals(d), vessels: d.isLive ? vessels(d) : [], position: $position) { v in
-                            picked = v.id
-                            expanded = true
-                            showEntry += 1
-                        }
-                        .onMapCameraChange(frequency: .onEnd) { context in
-                            cameraDistance = context.camera.distance
-                            if fitted, !own, bayDistance == nil { bayDistance = context.camera.distance }
-                            // The rider's own moves (a gesture, or a boat they picked) are their view, kept for next time.
-                            if position.positionedByUser || picking {
-                                picking = false
-                                own = true
-                                let c = context.camera.centerCoordinate
-                                savedView = "\(c.latitude),\(c.longitude),\(context.camera.distance)"
-                            }
-                        }
-                        .overlay(alignment: .topTrailing) {
-                            // Back to the whole bay, once the rider has their own view.
-                            if own {
-                                Button(scope == nil ? String(localized: "Whole bay") : String(localized: "Both docks")) {
-                                    own = false
-                                    picking = false
-                                    savedView = ""
-                                    move(.easeInOut(duration: 0.4)) { position = .region(fit(d)) }
-                                }
-                                .font(.wbAction)
-                                .foregroundStyle(WB.accent)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 10)
-                                .background(WB.bg, in: Capsule())
-                                .shadow(color: .black.opacity(0.2), radius: 6, y: 1)
-                                .buttonStyle(.plain)
-                                .padding(16)
-                            }
-                        }
-                    } else {
-                        WB.panel
-                    }
+                if solid {
+                    #if os(iOS) && !WOODSTOCK
+                    miniature(geo, sheet: sheetHeight)
+                    #endif
+                } else {
+                    flatMap(sheet: sheetHeight)
                 }
-                // The map fills the area; the bay is fitted to what the list leaves visible.
-                .safeAreaPadding(sidebar ? .leading : .bottom, sidebar ? Self.sidebarWidth + 16 : sheetHeight)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(Text("Map of the bay with each boat’s position"))
 
                 panel
                     .frame(width: sidebar ? Self.sidebarWidth : nil, height: sidebar ? nil : sheetHeight)
@@ -146,8 +125,26 @@ struct LiveBoatsView: View {
                     .padding(sidebar ? 16 : 0)
                     .animation(reduceMotion ? nil : .snappy, value: expanded)
             }
+            .overlay(alignment: sidebar ? .topTrailing : .topLeading) { mapButtons }
+            #if os(iOS) && !WOODSTOCK
+            .coordinateSpace(.named(Self.space))
+            #endif
         }
         .background(WB.panel)
+        #if os(iOS) && !WOODSTOCK
+        .onChange(of: doc) { showBoats() }
+        .onChange(of: flat) { showBoats() }
+        .onChange(of: model.liveBoatsResets) {
+            flat = false
+            bay.reset(animated: false)
+        }
+        // Turning motion off stops what is moving.
+        .onChange(of: reduceMotion || !model.settings.waveMotion) { _, still in
+            if still { bay.change { $0.calm(camera: reduceMotion) } }
+        }
+        .onChange(of: reduceMotion) { if reduceMotion { bay.change { $0.calm(camera: true) } } }
+        .onChange(of: phase) { if phase != .active { bay.change { $0.pause() } } }
+        #endif
         .onChange(of: savedView) { _, view in
             // The kept view was removed elsewhere (Settings, Reset): the whole bay again.
             guard view.isEmpty, own else { return }
@@ -183,6 +180,105 @@ struct LiveBoatsView: View {
             }
         }
     }
+
+    /// The 2D map; the panel's color until there are terminals to fit.
+    private func flatMap(sheet: CGFloat) -> some View {
+        Group {
+            if let d = doc, !terminals(d).isEmpty {
+                BayMap(terminals: terminals(d), vessels: d.isLive ? vessels(d) : [], position: $position) { v in
+                    picked = v.id
+                    expanded = true
+                    showEntry += 1
+                }
+                .onMapCameraChange(frequency: .onEnd) { context in
+                    cameraDistance = context.camera.distance
+                    if fitted, !own, bayDistance == nil { bayDistance = context.camera.distance }
+                    // The rider's own moves (a gesture, or a boat they picked) are their view, kept for next time.
+                    if position.positionedByUser || picking {
+                        picking = false
+                        own = true
+                        let c = context.camera.centerCoordinate
+                        savedView = "\(c.latitude),\(c.longitude),\(context.camera.distance)"
+                    }
+                }
+            } else {
+                WB.panel
+            }
+        }
+        // The map fills the area; the bay is fitted to what the list leaves visible.
+        .safeAreaPadding(sidebar ? .leading : .bottom, sidebar ? Self.sidebarWidth + 16 : sheet)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Map of the bay with each boat’s position"))
+    }
+
+    /// Back to the whole bay (once the rider has their own view of the 2D map), and the choice of map.
+    private var mapButtons: some View {
+        // Stacked when the list leaves too little room for both.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { mapButtonPair }
+            VStack(alignment: sidebar ? .trailing : .leading, spacing: 8) { mapButtonPair }
+        }
+        #if os(iOS) && !WOODSTOCK
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }, action: { controls = $0 })
+        #endif
+        .padding(sidebar ? 16 : 12)
+        .padding(.leading, sidebar ? Self.sidebarWidth + 16 : 0)
+    }
+
+    @ViewBuilder private var mapButtonPair: some View {
+        if sidebar { wholeBay }
+        #if os(iOS) && !WOODSTOCK
+        if canBeSolid { BayChoice(flat: $flat) }
+        #endif
+        if !sidebar { wholeBay }
+    }
+
+    @ViewBuilder private var wholeBay: some View {
+        if solid || (own && doc.map { !terminals($0).isEmpty } == true) {
+            Button(scope == nil ? String(localized: "Whole bay") : String(localized: "Both docks")) {
+                #if os(iOS) && !WOODSTOCK
+                if solid {
+                    bay.reset(animated: !reduceMotion)
+                    return
+                }
+                #endif
+                own = false
+                picking = false
+                savedView = ""
+                if let d = doc { move(.easeInOut(duration: 0.4)) { position = .region(fit(d)) } }
+            }
+            .font(.wbAction)
+            .foregroundStyle(WB.accent)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(WB.bg, in: Capsule())
+            .shadow(color: .black.opacity(0.2), radius: 6, y: 1)
+            .buttonStyle(.plain)
+        }
+    }
+
+    #if os(iOS) && !WOODSTOCK
+    /// The miniature Bay, under the list and the system's bars, framed in what they leave.
+    private func miniature(_ geo: GeometryProxy, sheet: CGFloat) -> some View {
+        var covered = geo.safeAreaInsets
+        if sidebar { covered.leading += Self.sidebarWidth + 16 } else { covered.bottom += sheet }
+        return BayView(
+            stage: bay, covered: covered, controls: controls.offsetBy(dx: geo.safeAreaInsets.leading, dy: geo.safeAreaInsets.top)
+        ) { id in
+            picked = id
+            // The sheet makes room for the boat, unlike in 2D.
+            expanded = false
+            showEntry += 1
+            bay.focus(id, animated: !reduceMotion)
+        }
+        .ignoresSafeArea()
+    }
+
+    /// The last report's boats, on the miniature Bay.
+    private func showBoats() {
+        if !flat { bay.show(doc, picked: picked, animated: !reduceMotion && model.settings.waveMotion) }
+    }
+    #endif
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -234,6 +330,16 @@ struct LiveBoatsView: View {
 
     /// Centres a boat picked in the list.
     private func focus(_ v: Vessel) {
+        #if os(iOS) && !WOODSTOCK
+        if solid, bay.shows(v.id) {
+            // The sheet makes room for the boat it was picked in.
+            expanded = false
+            bay.focus(v.id, animated: !reduceMotion)
+            return
+        }
+        // A boat past the edge of the 3D map is shown on the 2D one.
+        if solid { flat = true }
+        #endif
         // From the whole bay (or near it) a pick zooms in a bit; a rider already zoomed in keeps
         // their zoom and the boat is only centred.
         // Two docks are already a close view: there a pick only centres.
@@ -427,137 +533,5 @@ private struct BoatRow: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// The bay on Apple Maps (muted, no points of interest): terminals as small
-/// labelled dots, boats as WhenBoat's boat with wake tails while moving; a
-/// tap shows the boat's entry in the list. LiveBoatsView fits the
-/// camera to the terminals once; the rider can pan and zoom from there.
-private struct BayMap: View {
-    let terminals: [LiveTerminal]
-    let vessels: [Vessel]
-    @Binding var position: MapCameraPosition
-    /// A boat tapped on the map: the list shows its entry.
-    var onPick: (Vessel) -> Void = { _ in }
-
-    var body: some View {
-        // Pan and zoom only: north stays up, so a boat's mark points along its heading.
-        Map(position: $position, interactionModes: [.pan, .zoom]) {
-            ForEach(terminals, id: \.id) { t in
-                // A yard's boats crowd it, and the map hides a crowded annotation's title: its name is drawn with its dot.
-                let yard = t.kind == "yard"
-                Annotation(yard ? "" : t.shortName, coordinate: CLLocationCoordinate2D(latitude: t.lat, longitude: t.lon), anchor: .top) {
-                    VStack(spacing: 2) {
-                        Circle().fill(WB.ink2).frame(width: 7, height: 7)
-                            .overlay(Circle().stroke(WB.bg, lineWidth: 1.5))
-                        if yard {
-                            Text(verbatim: t.shortName)
-                                .font(.helvetica(fixed: 11, .medium)).foregroundStyle(WB.ink)
-                                .padding(.horizontal, 5).padding(.vertical, 2)
-                                .background(WB.bg.opacity(0.85), in: Capsule())
-                                .offset(y: 12)
-                        }
-                    }
-                    .offset(y: -3.5)
-                }
-            }
-            ForEach(vessels) { v in
-                Annotation(
-                    v.trip != nil && v.state == "underway" ? v.name : "",
-                    coordinate: CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), anchor: .center
-                ) {
-                    Button {
-                        onPick(v)
-                    } label: {
-                        BoatMark(vessel: v)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text(verbatim: v.name))
-                }
-            }
-        }
-        .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll, showsTraffic: false))
-        .mapControlVisibility(.hidden)
-    }
-
-    /// The terminals' bounds with a margin.
-    static func fit(_ terminals: [LiveTerminal], minSpan: Double = 0.02) -> MKCoordinateRegion {
-        let lats = terminals.map(\.lat)
-        let lons = terminals.map(\.lon)
-        let minLat = lats.min() ?? 37.8, maxLat = lats.max() ?? 37.8
-        let minLon = lons.min() ?? -122.4, maxLon = lons.max() ?? -122.4
-        return MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2),
-            span: MKCoordinateSpan(
-                latitudeDelta: max(maxLat - minLat, minSpan) * 1.25, longitudeDelta: max(maxLon - minLon, minSpan) * 1.25))
-    }
-}
-
-/// A boat: an arrow along its bearing while underway, else a dot. Blue on a sailing, grey otherwise.
-private struct BoatMark: View {
-    let vessel: Vessel
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let moving = vessel.state == "underway"
-        // The mark faces east; heading west (bearing 180–360) it's mirrored, then turned to its heading.
-        let west = vessel.bearing.map { $0 > 180 && $0 < 360 } ?? false
-        let waiting = vessel.trip == nil && vessel.nextSailing != nil
-        let route = vessel.routeRGB.map(routeColor) ?? WB.accent
-        // A light route color (the water shuttle's yellow) gets a dark edge instead of a pale halo.
-        let light = vessel.routeRGB.map(isLight) ?? false
-        let fill: Color = vessel.trip != nil ? route : waiting ? WB.bg : WB.ink2.opacity(0.75)
-        // The dark edge is for a light map only; on a dark one the color already stands out.
-        let edge: Color = light && scheme == .light ? WB.ink : WB.bg
-        let tint: Color = waiting ? route : vessel.trip != nil && light && scheme == .light ? WB.ink : fill
-        HStack(spacing: 1) {
-            // Wake tails behind the stern while it moves.
-            VStack(alignment: .trailing, spacing: 2.5) {
-                Capsule().frame(width: 7, height: 1.6)
-                Capsule().frame(width: 5, height: 1.6)
-                Capsule().frame(width: 8, height: 1.6)
-            }
-            .foregroundStyle(tint)
-            .opacity(moving ? 1 : 0)
-            ZStack {
-                // A halo so the boat reads on any part of the map; a waiting boat is outlined in blue.
-                // The halo traces the boat's outline only, and the windows are filled, so nothing shows through.
-                MarkOutline(width: 6).fill(waiting ? route : vessel.trip != nil ? edge : WB.bg)
-                MarkShape(part: .hull).fill(fill)
-                MarkShape(part: .funnel).fill(fill)
-                MarkShape(part: .windows).fill(waiting ? route : Color.black.opacity(0.45))
-            }
-            .frame(width: 32, height: 16)
-        }
-        .scaleEffect(x: west ? -1 : 1, y: 1)
-        // Turned to its heading while it moves: the mark faces east (90°), or west (270°) mirrored, so it's never upside down.
-        .rotationEffect(.degrees(moving ? (vessel.bearing ?? 90) - (west ? 270 : 90) : 0))
-    }
-}
-
-/// 0xRRGGBB as a color.
-private func routeColor(_ rgb: Int) -> Color {
-    Color(red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255)
-}
-
-/// Whether 0xRRGGBB is light (relative luminance above 0.55): it needs a dark edge.
-private func isLight(_ rgb: Int) -> Bool {
-    let lin = { (c: Int) -> Double in
-        let x = Double(c) / 255
-        return x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4)
-    }
-    return 0.2126 * lin((rgb >> 16) & 0xFF) + 0.7152 * lin((rgb >> 8) & 0xFF) + 0.0722 * lin(rgb & 0xFF) > 0.55
-}
-
-/// The hull's and funnel's outline in the mark's 100-unit grid, `width` units wide: the boat's halo.
-private struct MarkOutline: Shape {
-    var width: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        var hull = MarkShape(part: .hull).path(in: rect)
-        hull.addPath(MarkShape(part: .funnel).path(in: rect))
-        let scale = min(rect.width / 100, rect.height / 50)
-        return hull.strokedPath(StrokeStyle(lineWidth: width * scale, lineJoin: .round))
     }
 }

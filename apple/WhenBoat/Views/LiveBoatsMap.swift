@@ -1,0 +1,136 @@
+import MapKit
+import SwiftUI
+import WhenBoatKit
+import WhenBoatUI
+
+/// The bay on Apple Maps (muted, no points of interest): terminals as small
+/// labelled dots, boats as WhenBoat's boat with wake tails while moving; a
+/// tap shows the boat's entry in the list. LiveBoatsView fits the
+/// camera to the terminals once; the rider can pan and zoom from there.
+struct BayMap: View {
+    let terminals: [LiveTerminal]
+    let vessels: [Vessel]
+    @Binding var position: MapCameraPosition
+    /// A boat tapped on the map: the list shows its entry.
+    var onPick: (Vessel) -> Void = { _ in }
+
+    var body: some View {
+        // Pan and zoom only: north stays up, so a boat's mark points along its heading.
+        Map(position: $position, interactionModes: [.pan, .zoom]) {
+            ForEach(terminals, id: \.id) { t in
+                // A yard's boats crowd it, and the map hides a crowded annotation's title: its name is drawn with its dot.
+                let yard = t.kind == "yard"
+                Annotation(yard ? "" : t.shortName, coordinate: CLLocationCoordinate2D(latitude: t.lat, longitude: t.lon), anchor: .top) {
+                    VStack(spacing: 2) {
+                        Circle().fill(WB.ink2).frame(width: 7, height: 7)
+                            .overlay(Circle().stroke(WB.bg, lineWidth: 1.5))
+                        if yard {
+                            Text(verbatim: t.shortName)
+                                .font(.helvetica(fixed: 11, .medium)).foregroundStyle(WB.ink)
+                                .padding(.horizontal, 5).padding(.vertical, 2)
+                                .background(WB.bg.opacity(0.85), in: Capsule())
+                                .offset(y: 12)
+                        }
+                    }
+                    .offset(y: -3.5)
+                }
+            }
+            ForEach(vessels) { v in
+                Annotation(
+                    v.trip != nil && v.state == "underway" ? v.name : "",
+                    coordinate: CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), anchor: .center
+                ) {
+                    Button {
+                        onPick(v)
+                    } label: {
+                        BoatMark(vessel: v)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: v.name))
+                }
+            }
+        }
+        .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll, showsTraffic: false))
+        .mapControlVisibility(.hidden)
+    }
+
+    /// The terminals' bounds with a margin.
+    static func fit(_ terminals: [LiveTerminal], minSpan: Double = 0.02) -> MKCoordinateRegion {
+        let lats = terminals.map(\.lat)
+        let lons = terminals.map(\.lon)
+        let minLat = lats.min() ?? 37.8, maxLat = lats.max() ?? 37.8
+        let minLon = lons.min() ?? -122.4, maxLon = lons.max() ?? -122.4
+        return MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2),
+            span: MKCoordinateSpan(
+                latitudeDelta: max(maxLat - minLat, minSpan) * 1.25, longitudeDelta: max(maxLon - minLon, minSpan) * 1.25))
+    }
+}
+
+/// A boat: an arrow along its bearing while underway, else a dot. Blue on a sailing, grey otherwise.
+private struct BoatMark: View {
+    let vessel: Vessel
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let moving = vessel.state == "underway"
+        // The mark faces east; heading west (bearing 180–360) it's mirrored, then turned to its heading.
+        let west = vessel.bearing.map { $0 > 180 && $0 < 360 } ?? false
+        let waiting = vessel.trip == nil && vessel.nextSailing != nil
+        let route = vessel.routeRGB.map(routeColor) ?? WB.accent
+        // A light route color (the water shuttle's yellow) gets a dark edge instead of a pale halo.
+        let light = vessel.routeRGB.map(isLight) ?? false
+        let fill: Color = vessel.trip != nil ? route : waiting ? WB.bg : WB.ink2.opacity(0.75)
+        // The dark edge is for a light map only; on a dark one the color already stands out.
+        let edge: Color = light && scheme == .light ? WB.ink : WB.bg
+        let tint: Color = waiting ? route : vessel.trip != nil && light && scheme == .light ? WB.ink : fill
+        HStack(spacing: 1) {
+            // Wake tails behind the stern while it moves.
+            VStack(alignment: .trailing, spacing: 2.5) {
+                Capsule().frame(width: 7, height: 1.6)
+                Capsule().frame(width: 5, height: 1.6)
+                Capsule().frame(width: 8, height: 1.6)
+            }
+            .foregroundStyle(tint)
+            .opacity(moving ? 1 : 0)
+            ZStack {
+                // A halo so the boat reads on any part of the map; a waiting boat is outlined in blue.
+                // The halo traces the boat's outline only, and the windows are filled, so nothing shows through.
+                MarkOutline(width: 6).fill(waiting ? route : vessel.trip != nil ? edge : WB.bg)
+                MarkShape(part: .hull).fill(fill)
+                MarkShape(part: .funnel).fill(fill)
+                MarkShape(part: .windows).fill(waiting ? route : Color.black.opacity(0.45))
+            }
+            .frame(width: 32, height: 16)
+        }
+        .scaleEffect(x: west ? -1 : 1, y: 1)
+        // Turned to its heading while it moves: the mark faces east (90°), or west (270°) mirrored, so it's never upside down.
+        .rotationEffect(.degrees(moving ? (vessel.bearing ?? 90) - (west ? 270 : 90) : 0))
+    }
+}
+
+/// 0xRRGGBB as a color.
+func routeColor(_ rgb: Int) -> Color {
+    Color(red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255)
+}
+
+/// Whether 0xRRGGBB is light (relative luminance above 0.55): it needs a dark edge.
+private func isLight(_ rgb: Int) -> Bool {
+    let lin = { (c: Int) -> Double in
+        let x = Double(c) / 255
+        return x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * lin((rgb >> 16) & 0xFF) + 0.7152 * lin((rgb >> 8) & 0xFF) + 0.0722 * lin(rgb & 0xFF) > 0.55
+}
+
+/// The hull's and funnel's outline in the mark's 100-unit grid, `width` units wide: the boat's halo.
+private struct MarkOutline: Shape {
+    var width: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var hull = MarkShape(part: .hull).path(in: rect)
+        hull.addPath(MarkShape(part: .funnel).path(in: rect))
+        let scale = min(rect.width / 100, rect.height / 50)
+        return hull.strokedPath(StrokeStyle(lineWidth: width * scale, lineJoin: .round))
+    }
+}

@@ -1,0 +1,527 @@
+@file:Suppress("MagicNumber") // The illustration's colors, milliseconds and sizes in dp.
+
+// The miniature Bay (docs/design/studies/bay/README.md): the operator's boats as
+// models where they last reported. One finger pans, a pinch zooms, a twist turns
+// the table and two fingers up or down tilt it. A tap picks a boat.
+
+package dev.whenboat.app.ui.bay
+
+import android.app.ActivityManager
+import android.content.Context
+import android.opengl.GLSurfaceView
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.whenboat.app.R
+import dev.whenboat.app.data.VesselsDoc
+import dev.whenboat.app.ui.theme.Arimo
+import dev.whenboat.app.ui.theme.WB
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.abs
+import kotlin.math.atan2
+
+private const val GLES_3 = 0x30000
+private const val ZOOM_STEP = 1.6
+private const val TILT_PER_DP = 0.006
+private const val OFF_ALPHA = 0.4f
+private const val COPYRIGHT = "https://www.openstreetmap.org/copyright"
+
+// The illustration's own colors (docs/design/miniatures.md), the same in light and dark.
+private val Navy = Color(0xFF102C48)
+private val Edge = Color(0xFF092338)
+private val Paper = Color(0xFFF5FBFC)
+private val Event = Color(0xFFFFEFD5)
+private val Yellow = Color(0xFFFFCC42)
+
+/**
+ * The 3D Live boats map's state, kept through tab changes: the models once they
+ * have loaded, the choice of map, and the rider's place on the table.
+ */
+@Suppress("TooManyFunctions") // What the screen can do to the map, one small function each.
+class BayStage(
+    /** A steady clock (`AppGraph.elapsedMillis`), for the motion. */
+    private val elapsedMillis: () -> Long,
+) {
+    internal val scene = BayScene()
+
+    /** Changes with every change to [scene], so what draws it follows. */
+    internal var frame by mutableStateOf(BayFrame.of(scene), neverEqualPolicy())
+        private set
+    internal var meshes by mutableStateOf<List<BayMesh>?>(null)
+        private set
+
+    /** The models or OpenGL ES 3 are missing: the 2D map takes over. */
+    var failed by mutableStateOf(false)
+        internal set
+
+    /** The rider chose the 2D map. */
+    var flat by mutableStateOf(false)
+
+    private var live = false
+
+    /**
+     * The map has shown a live report, so it stays when the feed drops. One that
+     * drops while the models load leaves the 2D map.
+     */
+    var opened by mutableStateOf(false)
+        private set
+
+    internal fun change(edit: BayScene.() -> Unit) {
+        scene.edit()
+        frame = BayFrame.of(scene)
+    }
+
+    /** A poll's boats, gliding from their last reports if [animated]. */
+    fun show(
+        doc: VesselsDoc?,
+        picked: String?,
+        animated: Boolean,
+    ) = change {
+        live = doc?.status == "live"
+        if (live && meshes != null) opened = true
+        update(doc?.terminals.orEmpty(), doc?.takeIf { it.status == "live" }?.vessels.orEmpty(), clock(animated))
+        if (picked != this.picked) pick(picked)
+    }
+
+    /** Picks a boat and centres it. */
+    fun focus(
+        id: String,
+        animated: Boolean,
+    ) = change {
+        pick(id)
+        focus(clock(animated))
+    }
+
+    /** Whether a boat is on the table: the list also has boats past its edge. */
+    fun shows(id: String) = scene.boats.any { it.id == id }
+
+    /** Moves everything on to the present. */
+    internal fun tick() = change { tick(elapsedMillis() / 1000.0) }
+
+    fun calm(camera: Boolean) = change { calm(camera) }
+
+    fun reset(animated: Boolean) = change { reset(clock(animated)) }
+
+    fun pause() = change { pause() }
+
+    /** The whole bay in 3D again, as when the app starts. */
+    fun forget() {
+        flat = false
+        reset(animated = false)
+    }
+
+    suspend fun load(context: Context) {
+        if (meshes != null || failed) return
+        val gl = (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).deviceConfigurationInfo.reqGlEsVersion
+        val read =
+            if (gl < GLES_3) {
+                null
+            } else {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        check(BayRenderer.Configs().available())
+                        context.assets.list("bay").orEmpty().flatMap { file ->
+                            requireNotNull(BayMesh.read(context.assets.open("bay/$file").use { it.readBytes() }))
+                        }
+                    }.getOrNull()?.takeIf(BayFrame::complete)
+                }
+            }
+        if (read == null) failed = true else loaded(read)
+    }
+
+    internal fun loaded(read: List<BayMesh>) {
+        meshes = read
+        if (live) opened = true
+    }
+
+    private fun clock(animated: Boolean) = if (animated) elapsedMillis() / 1000.0 else null
+}
+
+@Composable
+fun BayTable(
+    stage: BayStage,
+    /** What the list covers on the left, and its round corners at the bottom. */
+    sidebar: Dp,
+    footer: Dp,
+    /** The size of the buttons in the top corner: names stay clear of them. */
+    controls: Pair<Dp, Dp>,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current.density
+    LaunchedEffect(stage) { stage.load(context) }
+    LifecycleResumeEffect(stage) { onPauseOrDispose { stage.pause() } }
+    LaunchedEffect(sidebar) { stage.change { camera = camera.copy(sidebar = sidebar.value.toDouble()) } }
+    Box(
+        modifier.background(Edge).onSizeChanged {
+            stage.change { camera = camera.copy(width = (it.width / density).toDouble(), height = (it.height / density).toDouble()) }
+        },
+    ) {
+        val meshes = stage.meshes ?: return@Box
+        val label = stringResource(R.string.live_map_label)
+        val pick by rememberUpdatedState(onPick)
+        val moving by remember(stage) { derivedStateOf { stage.frame.moving } }
+        LaunchedEffect(moving) {
+            while (stage.frame.moving) withFrameNanos { stage.tick() }
+        }
+        BaySurface(stage, meshes)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .semantics {
+                    contentDescription = label
+                    role = Role.Image
+                }.bayHands(stage) { pick(it) },
+        )
+        Names(stage, sidebar, footer, controls)
+        Corner(stage, footer)
+    }
+}
+
+/** The GL view: it draws when the frame changes, and never on its own. */
+@Composable
+private fun BoxScope.BaySurface(
+    stage: BayStage,
+    meshes: List<BayMesh>,
+) {
+    val context = LocalContext.current
+    val renderer = remember(meshes) { BayRenderer(meshes) { stage.failed = true } }
+    val view =
+        remember(renderer) {
+            GLSurfaceView(context).apply {
+                setEGLContextClientVersion(3)
+                setEGLConfigChooser(BayRenderer.Configs())
+                setEGLWindowSurfaceFactory(BayRenderer.Surfaces { stage.failed = true })
+                preserveEGLContextOnPause = true
+                setRenderer(renderer)
+                renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
+            }
+        }
+    LifecycleResumeEffect(view) {
+        view.onResume()
+        onPauseOrDispose { view.onPause() }
+    }
+    val frame = stage.frame
+    SideEffect {
+        renderer.frame = frame
+        view.requestRender()
+    }
+    AndroidView(factory = { view }, modifier = Modifier.matchParentSize())
+}
+
+/** The gestures on the table. */
+internal fun Modifier.bayHands(
+    stage: BayStage,
+    pick: (String) -> Unit,
+) = pointerInput(stage) { awaitEachGesture { hands(stage, pick) } }
+
+/**
+ * One gesture on the table. Two fingers either tilt it (moving up or down
+ * together) or zoom, turn and move it, whichever they do first.
+ */
+private suspend fun AwaitPointerEventScope.hands(
+    stage: BayStage,
+    pick: (String) -> Unit,
+) {
+    val slop = viewConfiguration.touchSlop
+    val first = awaitFirstDown()
+    val two = TwoFingers(slop, density)
+    var travelled = Offset.Zero
+    var tap = true
+    var last = first.uptimeMillis
+    do {
+        val event = awaitPointerEvent()
+        val held = event.changes.filter { it.pressed && it.previousPressed }
+        last = event.changes.first().uptimeMillis
+        if (held.size >= 2) {
+            tap = false
+            two.move(held[0] to held[1])?.let { edit -> move(stage, edit) }
+        } else if (held.size == 1) {
+            val by = held[0].positionChange()
+            travelled += by
+            if (travelled.getDistance() > slop) tap = false
+            if (!tap) move(stage) { it.pan((by.x / density).toDouble(), (by.y / density).toDouble()) }
+        }
+        event.changes.forEach { it.consume() }
+    } while (event.changes.any { it.pressed })
+    if (tap && last - first.uptimeMillis < viewConfiguration.longPressTimeoutMillis) {
+        val at = first.position / density
+        stage.scene.boatAt(at.x.toDouble(), at.y.toDouble())?.let(pick)
+    }
+}
+
+/** What two fingers are doing, decided once they have gone further than a touch wobbles. */
+private class TwoFingers(
+    private val slop: Float,
+    private val density: Float,
+) {
+    private var tilting: Boolean? = null
+    private var spread = 1f
+    private var twisted = 0f
+    private var shifted = Offset.Zero
+
+    /** The camera's change for this step, or null while it could still be either. */
+    fun move(fingers: Fingers): ((BayCamera) -> BayCamera)? {
+        spread *= fingers.spread()
+        twisted += fingers.twist()
+        shifted += fingers.shift()
+        val opened = maxOf(abs(spread - 1), abs(twisted)) * fingers.reach()
+        val apart = opened > slop || (abs(shifted.x) > slop && abs(shifted.x) >= abs(shifted.y))
+        tilting = tilting ?: if (apart) false else true.takeIf { abs(shifted.y) > slop }
+        return when (tilting) {
+            true -> { c -> c.tiltBy(-fingers.shift().y / density * TILT_PER_DP) }
+            false -> { c -> c.follow(fingers, density) }
+            null -> null
+        }
+    }
+}
+
+private fun move(
+    stage: BayStage,
+    edit: (BayCamera) -> BayCamera,
+) = stage.change {
+    grab()
+    camera = edit(camera)
+}
+
+private typealias Fingers = Pair<PointerInputChange, PointerInputChange>
+
+private fun Fingers.middle() = (first.position + second.position) / 2f
+
+private fun Fingers.shift() = middle() - (first.previousPosition + second.previousPosition) / 2f
+
+/** Half the distance between the fingers. */
+private fun Fingers.reach() = (first.position - second.position).getDistance() / 2
+
+private fun Fingers.spread(): Float {
+    val before = (first.previousPosition - second.previousPosition).getDistance()
+    return if (before < 1f) 1f else (first.position - second.position).getDistance() / before
+}
+
+/** How far the fingers turned, clockwise in radians. */
+private fun Fingers.twist(): Float {
+    val a = first.previousPosition - second.previousPosition
+    val b = first.position - second.position
+    return atan2(a.x * b.y - a.y * b.x, a.x * b.x + a.y * b.y)
+}
+
+private fun BayCamera.follow(
+    fingers: Fingers,
+    density: Float,
+): BayCamera {
+    val at = fingers.middle() / density
+    val by = fingers.shift() / density
+    return pan(by.x.toDouble(), by.y.toDouble())
+        .zoomBy(fingers.spread().toDouble(), at.x.toDouble(), at.y.toDouble())
+        .turnBy(fingers.twist().toDouble(), at.x.toDouble(), at.y.toDouble())
+}
+
+/** The names over the map. The list says the same to TalkBack. */
+@Composable
+private fun Names(
+    stage: BayStage,
+    sidebar: Dp,
+    footer: Dp,
+    controls: Pair<Dp, Dp>,
+) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer(cacheSize = 64)
+    // Fixed in size, as map lettering is: they sit among the models.
+    val style = with(density) { TextStyle(fontFamily = Arimo, fontSize = 12.dp.toSp(), fontWeight = FontWeight.SemiBold) }
+    val events =
+        mapOf(
+            "oracle-park" to stringResource(R.string.live_oracle_dock),
+            "pier-48" to stringResource(R.string.live_pier_48_dock),
+        )
+    Canvas(Modifier.fillMaxSize()) {
+        val c = stage.frame.camera
+        val (w, h) = controls
+        val left = if (sidebar > 0.dp) c.width - w.value else 0.0
+        val keep =
+            listOf(
+                BayRect(left, 0.0, w.value.toDouble(), h.value.toDouble()),
+                BayRect(c.width - 68, c.height - footer.value - 151, 68.0, 105.0),
+            )
+        val labels = stage.scene.labels(events, keep) { (measurer.measure(it, style).size.width / this.density).toDouble() }
+        for ((a, b) in labels.mapNotNull { it.line }) drawLine(Navy, a.px(this), b.px(this), 1.dp.toPx())
+        for (l in labels) name(l, measurer, style)
+    }
+}
+
+private fun ScreenPoint.px(scope: DrawScope) = Offset((x * scope.density).toFloat(), (y * scope.density).toFloat())
+
+private fun DrawScope.name(
+    l: BayLabel,
+    measurer: TextMeasurer,
+    style: TextStyle,
+) {
+    val (fill, ink) =
+        when (l.kind) {
+            BayLabel.Kind.Place -> Paper to Navy
+            BayLabel.Kind.Stop -> Navy to Color.White
+            BayLabel.Kind.Event -> Event to Navy
+            BayLabel.Kind.Boat -> Yellow to Navy
+        }
+    val at = ScreenPoint(l.rect.x, l.rect.y).px(this)
+    val size = Size((l.rect.width * density).toFloat(), (l.rect.height * density).toFloat())
+    val round = (if (l.kind == BayLabel.Kind.Boat) 9.dp else 7.dp).toPx()
+    drawRoundRect(fill, at, size, CornerRadius(round))
+    val text = measurer.measure(l.text, style)
+    drawText(text, ink, at + Offset((size.width - text.size.width) / 2, (size.height - text.size.height) / 2))
+}
+
+/** Zoom and the map data's credit, in the bottom corner. */
+@Composable
+private fun BoxScope.Corner(
+    stage: BayStage,
+    footer: Dp,
+) {
+    val colors = WB.colors
+    val uri = LocalUriHandler.current
+    val zoom = stage.frame.camera.zoom
+    Column(
+        horizontalAlignment = Alignment.End,
+        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = footer + 6.dp),
+    ) {
+        Column(Modifier.shadow(6.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(colors.bg)) {
+            ZoomButton("+", stringResource(R.string.live_zoom_in), zoom < BayCamera.MAX_ZOOM) { move(stage) { it.zoomBy(ZOOM_STEP) } }
+            Box(Modifier.size(48.dp, 1.dp).background(colors.rule))
+            ZoomButton("−", stringResource(R.string.live_zoom_out), zoom > BayCamera.MIN_ZOOM) { move(stage) { it.zoomBy(1 / ZOOM_STEP) } }
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.heightIn(min = 48.dp).clickable { uri.openUri(COPYRIGHT) },
+        ) {
+            Text(
+                "© OpenStreetMap",
+                style = WB.type.footnote,
+                color = colors.ink2,
+                modifier =
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(colors.bg)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ZoomButton(
+    sign: String,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier
+                .size(48.dp)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = label },
+    ) {
+        Text(
+            sign,
+            style = WB.type.stopName,
+            color = WB.colors.ink,
+            modifier = Modifier.alpha(if (enabled) 1f else OFF_ALPHA).clearAndSetSemantics {},
+        )
+    }
+}
+
+/** The choice of map: `2D` for exact geography, `3D` for the miniature Bay. */
+@Composable
+fun BayChoice(stage: BayStage) {
+    val colors = WB.colors
+    Row(
+        Modifier
+            .shadow(6.dp, CircleShape)
+            .clip(CircleShape)
+            .background(colors.bg)
+            .padding(3.dp)
+            .selectableGroup(),
+    ) {
+        for ((name, flat) in listOf("2D" to true, "3D" to false)) {
+            val on = stage.flat == flat
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier
+                        .clip(CircleShape)
+                        .background(if (on) colors.panel else Color.Transparent)
+                        .selectable(selected = on, role = Role.RadioButton) { stage.flat = flat }
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .padding(horizontal = 12.dp),
+            ) {
+                Text(
+                    name,
+                    style = WB.type.next.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
+                    color = if (on) colors.ink else colors.ink2,
+                )
+            }
+        }
+    }
+}

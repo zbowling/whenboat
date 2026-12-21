@@ -1,0 +1,144 @@
+@file:Suppress("MagicNumber") // The table's size, projection and limits, shared with BayCamera.swift.
+
+package dev.whenboat.app.ui.bay
+
+import kotlin.math.IEEErem
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.sin
+
+/** A point on the tabletop Bay, in the models' metres: X east, Y up, Z south. */
+internal data class BayPoint(
+    val x: Double,
+    val y: Double,
+    val z: Double,
+) {
+    /** Whether the table reaches it. */
+    val onTable get() = abs(x) <= HALF_WIDTH && abs(z) <= HALF_DEPTH
+
+    fun dot(o: BayPoint) = x * o.x + y * o.y + z * o.z
+
+    companion object {
+        const val HALF_WIDTH = 0.56
+        const val HALF_DEPTH = 0.8
+
+        /** The projection the shoreline was drawn with (docs/design/studies/bay/coast.py). */
+        fun at(
+            lat: Double,
+            lon: Double,
+            height: Double = 0.0,
+        ) = BayPoint((lon + 122.35) * 2.44, height, (37.89 - lat) * 3.09)
+    }
+}
+
+/** A position on the screen, in dp from the top left. */
+internal data class ScreenPoint(
+    val x: Double,
+    val y: Double,
+)
+
+/**
+ * The camera over the tabletop Bay: orthographic, looking at [target], with the
+ * framing and limits of the web board's (web/src/lib/client/live-model.ts).
+ */
+internal data class BayCamera(
+    val target: BayPoint = BayPoint(0.0, 0.0, 0.0),
+    /** The turn around the vertical, in radians. */
+    val turn: Double = HOME_TURN,
+    /** The angle from straight down, in radians. */
+    val tilt: Double = HOME_TILT,
+    val zoom: Double = 1.0,
+    val width: Double = 1.0,
+    val height: Double = 1.0,
+    /** How much of the left the list covers: the target is centred in the rest. */
+    val sidebar: Double = 0.0,
+) {
+    /** Half the height the whole bay is framed in, in metres. */
+    private val top get() = max(0.82, 0.71 * height / max(1.0, width - sidebar))
+
+    /** dp per metre. */
+    val scale get() = height * zoom / (2 * top)
+    val centerX get() = (width + sidebar) / 2
+    val centerY get() = height / 2
+    val right get() = BayPoint(cos(turn), 0.0, -sin(turn))
+    val up get() = BayPoint(-cos(tilt) * sin(turn), sin(tilt), -cos(tilt) * cos(turn))
+
+    /** Towards the viewer. */
+    val back get() = BayPoint(sin(tilt) * sin(turn), cos(tilt), sin(tilt) * cos(turn))
+
+    /** Where a point is on the screen. */
+    fun project(p: BayPoint): ScreenPoint {
+        val d = BayPoint(p.x - target.x, p.y - target.y, p.z - target.z)
+        return ScreenPoint(centerX + d.dot(right) * scale, centerY - d.dot(up) * scale)
+    }
+
+    /** The point of the table's surface under a screen position. */
+    fun ground(
+        x: Double,
+        y: Double,
+    ): BayPoint {
+        val across = (x - centerX) / scale
+        val away = (centerY - y) / scale / cos(tilt)
+        return BayPoint(target.x + across * cos(turn) - away * sin(turn), 0.0, target.z - across * sin(turn) - away * cos(turn))
+    }
+
+    /** Moves the table with a finger. */
+    fun pan(
+        dx: Double,
+        dy: Double,
+    ) = lookAt(ground(centerX - dx, centerY - dy))
+
+    /** Zooms, keeping what is under (x, y) there. */
+    fun zoomBy(
+        factor: Double,
+        x: Double = centerX,
+        y: Double = centerY,
+    ) = holding(x, y, copy(zoom = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)))
+
+    /** Turns the table clockwise by [angle] radians, around what is under (x, y). */
+    fun turnBy(
+        angle: Double,
+        x: Double,
+        y: Double,
+    ) = holding(x, y, copy(turn = (turn + angle).IEEErem(2 * PI)))
+
+    fun tiltBy(angle: Double) = copy(tilt = (tilt + angle).coerceIn(0.0, MAX_TILT))
+
+    /** The whole bay again, in the same viewport. */
+    fun home() = BayCamera(width = width, height = height, sidebar = sidebar)
+
+    /** Centres a point of the surface, no further out than the table's edge. */
+    fun lookAt(p: BayPoint) =
+        copy(
+            target =
+                BayPoint(
+                    p.x.coerceIn(-BayPoint.HALF_WIDTH, BayPoint.HALF_WIDTH),
+                    0.0,
+                    p.z.coerceIn(-BayPoint.HALF_DEPTH, BayPoint.HALF_DEPTH),
+                ),
+        )
+
+    private fun holding(
+        x: Double,
+        y: Double,
+        changed: BayCamera,
+    ): BayCamera {
+        val before = ground(x, y)
+        val after = changed.ground(x, y)
+        return changed.lookAt(BayPoint(target.x + before.x - after.x, 0.0, target.z + before.z - after.z))
+    }
+
+    companion object {
+        const val MIN_ZOOM = 0.75
+        const val MAX_ZOOM = 96.0
+        const val MAX_TILT = PI * 0.46
+
+        /** The whole bay is seen from (0.6, 4, 3.2). */
+        val HOME_TURN = atan2(0.6, 3.2)
+        val HOME_TILT = atan2(hypot(0.6, 3.2), 4.0)
+    }
+}

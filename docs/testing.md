@@ -259,10 +259,28 @@ marker pick, the same row again and Whole bay also worked. On the
 Android phone, polls did not move the scrolled list, and empty,
 unavailable, off and failing feeds showed their messages. Demo mode
 sent no vessels request on either platform. The phone and Woodstock
-APKs carry the nine portraits and no models, Spatial SDK or immersive
-activity, and no release manifest has them. Rotation, split view, the
+APKs carry the nine portraits and no Spatial SDK or immersive activity,
+and no release manifest has them. Rotation, split view, the
 Mac sidebar, reduced motion, a saved zoom across relaunch, a picked
 boat that leaves the feed and physical devices are not covered.
+
+The native Bay was checked on 2026-12-20 with the public vessels response,
+replayed locally. `LiveBoatsTests` passed on an iPhone 17 and an iPad Pro
+13-inch simulator (iOS 27.2): a pick from the list, zoom, pinch, twist, pan,
+Whole bay and both map switches. On an API 36 emulator, at phone and tablet
+sizes, a pick, zoom, pan, Whole bay, the switch to 2D and back, dark mode,
+a return from the Home Screen and a tab change worked. With the replayed
+boats moving, screenshots after a poll showed the picked boat and its ring
+glide and stop while the camera stayed put. With the models removed from
+each app, the 2D map opened with no 2D/3D switch. Pinch, twist and tilt on
+Android are checked by `BayHandsTest`, not on the emulator. Physical
+phones and tablets, frame rate, battery use, VoiceOver, TalkBack, Reduce
+Motion and iPad windows are not covered.
+
+On an iPhone Duo simulator (iOS 27.2), closed, half-open and open, the Bay
+fills the screen and is framed clear of the list, the status area and the
+tab bar at the side. Folding it from open to closed kept the picked boat
+centred. Rotation and split screen on the Duo are not covered.
 
 ## Android
 
