@@ -70,7 +70,7 @@ button is its **last item**, after the last ` · ` part:
 |---|---|---|---|
 | Glyph | SF Symbol `arrow.triangle.turn.up.right.diamond`, the You line's font (13 pt Helvetica, `relativeTo: .footnote`, capped at AX2 like the line), `ink2` | Material Symbols `directions` (outlined), 16 dp, `ink2`, scaled with font scale like the line (`with(LocalDensity)` from the line's sp), drawn as `WhenBoatIcons.Directions` | the same silhouette as inline SVG, `1em` of the line's 13 px font (scales with text), `currentColor` = `--ink2` |
 | Gap after the text | 6 pt | 6 dp | 6 px |
-| Target | the whole line, at least 44 pt tall: up over the space above it and 4 pt down, to the mode row's capsules; the line's layout height doesn't change | the whole line, at least 48 dp tall, up over the space above and 6 dp down, to the mode row's targets | the whole line, 44 px tall, up over the space above and 6 px down; hover turns the line `--ink` |
+| Target | the whole line, at least 44 pt tall: up over the space above it and down to the mode row's targets; the line's layout height doesn't change | the whole line, at least 48 dp tall, up over the space above and 6 dp down, to the mode row's targets | the whole line, 44 px tall, up over the space above and 2 px down, to the mode row's targets; hover turns the line `--ink` |
 | Wrapping | The line breaks only between its ` · ` parts. The glyph is glued to the last part: when the last part wraps, the glyph wraps with it, never alone on a line | same | same (`white-space: nowrap` on last part + glyph) |
 | Opacity | 100 % (the line's text is already `ink2`) | same | same |
 
