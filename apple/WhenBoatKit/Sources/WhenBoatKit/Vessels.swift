@@ -175,12 +175,17 @@ public struct VesselsDoc: Codable, Sendable, Equatable {
 }
 
 public enum VesselsClient {
+    /// Always asks the network: a position kept by the system's cache could be hours old and still say it is live.
+    static func request(base: URL, region: String) -> URLRequest {
+        let url = base.appendingPathComponent("v1/regions/\(region)/vessels")
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        return req
+    }
+
     /// One request; nil when the API can't be reached or answers anything but a document.
     public static func fetch(base: URL, region: String, session: URLSession = .shared) async -> VesselsDoc? {
-        let url = base.appendingPathComponent("v1/regions/\(region)/vessels")
-        var req = URLRequest(url: url, timeoutInterval: 15)
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        guard let (data, response) = try? await session.data(for: req),
+        guard let (data, response) = try? await session.data(for: request(base: base, region: region)),
             (response as? HTTPURLResponse)?.statusCode == 200
         else { return nil }
         return try? JSONDecoder().decode(VesselsDoc.self, from: data)
