@@ -33,21 +33,54 @@ final class LiveActivityScreens: XCTestCase {
         return app
     }
 
+    func testOnMyWayFromTheAnswerPanel() throws {
+        try XCTSkipIf(woodstock, "Woodstock has no trips")
+        let app = launch(["-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBTrackStill", "YES"])
+        let go = app.buttons["clock-on-my-way"]
+        let reminder = app.buttons["remind-me"]
+        XCTAssertTrue(go.waitForExistence(timeout: 15))
+        XCTAssertTrue(reminder.isHittable)
+        XCTAssertEqual(app.buttons["route-to"].label, "To Alameda Seaplane Lagoon Ferry Terminal")
+        attach("on-my-way-panel")
+        go.tap()
+        let stop = app.buttons["clock-stop-trip"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        XCTAssertFalse(go.exists)
+        XCTAssertEqual(reminder.label, "Remind me to leave")
+        attach("on-my-way-stop")
+        stop.tap()
+        XCTAssertTrue(go.waitForExistence(timeout: 10))
+    }
+
+    func testNoPanelTripAtTheTerminalOrForTomorrow() throws {
+        try XCTSkipIf(woodstock, "Woodstock has no trips")
+        for (instant, extra, prefix) in [
+            ("16:48:00", ["-WBFixedLocation", "37795500,-122393700,10"], "Departs in"),
+            ("20:30:00", ["-WBOpenURL", "whenboat://board?from=sf-ferry-building&to=alameda-seaplane"], "No more boats today"),
+        ] {
+            let app = launch(["-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T\(instant)-08:00"] + extra)
+            let panel = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+            XCTAssertTrue(panel.waitForExistence(timeout: 15))
+            XCTAssertFalse(app.buttons["clock-on-my-way"].exists)
+            app.terminate()
+        }
+    }
+
     /// The reminder sheet's `On my way` starts the trip on the Lock Screen; `Stop` ends it.
     func testOnMyWayStartsATrip() throws {
         try XCTSkipIf(woodstock, "Woodstock has no trips (decision 13b)")
         let app = launch(["-WBFixedNow", "2026-12-07T16:58:00-08:00", "-WBOpen", "reminder", "-WBDemoTrip", "onTrack"])
-        let go = app.buttons["On my way"]
+        let go = app.buttons["reminder-on-my-way"]
         if !go.waitForExistence(timeout: 10) { app.swipeUp() }
         XCTAssertTrue(go.waitForExistence(timeout: 5), "On my way offered for the 5:20")
         go.tap()
-        let stop = app.buttons["Stop"]
+        let stop = app.buttons["reminder-stop-trip"]
         // A tap while the sheet still settles can be lost: one more.
         if !stop.waitForExistence(timeout: 5), go.exists { go.tap() }
         XCTAssertTrue(stop.waitForExistence(timeout: 8), "the trip runs")
         attach("on-my-way-sheet")
         stop.tap()
-        XCTAssertTrue(app.buttons["On my way"].waitForExistence(timeout: 8), "Stop ended it")
+        XCTAssertTrue(app.buttons["reminder-on-my-way"].waitForExistence(timeout: 8), "Stop ended it")
     }
 
     /// Woodstock (decision 13a): the next shuttle's `Show on Lock Screen` is
@@ -59,6 +92,7 @@ final class LiveActivityScreens: XCTestCase {
         XCTAssertTrue(app.staticTexts["Leave here in"].waitForExistence(timeout: 10) || app.otherElements.firstMatch.exists)
         sleep(2)
         XCTAssertFalse(app.buttons["Show on Lock Screen"].exists, "not offered while decision 13a waits")
+        XCTAssertFalse(app.buttons["clock-on-my-way"].exists)
         attach("woodstock-no-lock-screen-link")
     }
 

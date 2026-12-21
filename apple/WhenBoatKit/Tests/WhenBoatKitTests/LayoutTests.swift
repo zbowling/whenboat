@@ -218,11 +218,10 @@ struct SheetStopTests {
 
 @Suite("Dots after TO")
 struct FadingDotsLayoutTests {
-    @Test func theLastDotClearsThePanel() {
+    @Test @MainActor func theLastDotClearsThePanel() {
         #expect(FadingDots.reach == 19.5)
-        // WhenBoat: TO's dot sits `stopLine / 2 + 2` (12.5 at the default 21) above the route's bottom.
+        #expect(WB.Metric.panelMargin - (FadingDots.reach - RouteView.dotInset) == 12.5)
         let stopLine: CGFloat = 21
-        #expect(WB.Metric.routeToPanel - (FadingDots.reach - (stopLine / 2 + 2)) == 27)
         // Woodstock's dock route: TO's dot `stopLine / 2 - 6` (4.5) up, 24 above the panel.
         #expect(24 - (FadingDots.reach - (stopLine / 2 - 6)) == 9)
     }

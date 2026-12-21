@@ -35,9 +35,7 @@ struct ReminderSheet: View {
                                 + WBTime.absoluteDate(sailing.serviceDate, lang: s.lang))
                     }
                     .listRowBackground(WB.panel)
-                    let sheetDefault = ReminderPlanner.sheetAccessMinutes(
-                        board: s.board, sailingId: sailingId, plan: s.plan, here: s.here, armedMinutes: armed?.accessMinutes,
-                        now: model.now, style: s.style, lang: s.lang)
+                    let sheetDefault = s.reminderTiming(sailingId: sailingId, armed: armed, now: model.now)
                     Section {
                         // Woodstock names the dock, as its settings do: `Time to Alameda Landing`.
                         // A number keeps its unit on one line (`31 分鐘`); VoiceOver reads the words as they are.
@@ -60,12 +58,12 @@ struct ReminderSheet: View {
                     } footer: {
                         // Why the travel minutes start where they do, while they still do:
                         // `22–38 min walk from here · © OpenStreetMap contributors`.
-                        if !sheetDefault.caption.isEmpty, access == sheetDefault.minutes {
+                        if !sheetDefault.access.caption.isEmpty, access == sheetDefault.access.minutes {
                             Footnote(
                                 Footnote.Content(
-                                    text: sheetDefault.caption.compactMap(\.text).joined(separator: DotSeparatedText.separator),
-                                    spoken: sheetDefault.caption.compactMap(\.spoken).joined(separator: ". "),
-                                    links: Footnote.links(sheetDefault.caption)))
+                                    text: sheetDefault.access.caption.compactMap(\.text).joined(separator: DotSeparatedText.separator),
+                                    spoken: sheetDefault.access.caption.compactMap(\.spoken).joined(separator: ". "),
+                                    links: Footnote.links(sheetDefault.access.caption)))
                         }
                     }
                     .listRowBackground(WB.panel)
@@ -105,7 +103,8 @@ struct ReminderSheet: View {
                             }
                             // The Live Activity on its own, without an alert (iOS, boats within 8 hours).
                             // During a trip the sheet offers only `Stop` (as on Android).
-                            if plan.result == .armed, !model.lockScreenTrips.contains(plan.key),
+                            if plan.result == .armed,
+                                !model.lockScreenTrips.contains(where: { $0.key == plan.key || $0.sailingId == sailingId }),
                                 let departure = WBTime.parse(sailing.scheduledDeparture), model.canShowOnLockScreen(departure: departure)
                             {
                                 if model.lockScreenKeys.contains(plan.key) {
@@ -121,9 +120,10 @@ struct ReminderSheet: View {
                             }
                             #if os(iOS) && !WOODSTOCK
                             // On my way (docs/domain/live-activity.md): the trip on the Lock Screen, a tap only.
-                            if model.lockScreenTrips.contains(plan.key) {
-                                Button("Stop") { model.stopTrip(key: plan.key) }
+                            if let trip = model.lockScreenTrips.first(where: { $0.sailingId == sailingId }) {
+                                Button("Stop") { model.stopTrip(trip) }
                                     .buttonStyle(WBLinkButtonStyle())
+                                    .accessibilityIdentifier("reminder-stop-trip")
                             } else if model.canStartTrip(sailingId: sailingId, access: access, margin: margin) {
                                 Button("On my way") {
                                     working = true
@@ -149,7 +149,9 @@ struct ReminderSheet: View {
                     }
                     .onAppear {
                         if !loaded {
-                            prefill(s, armed: armed)
+                            access = sheetDefault.access.minutes
+                            margin = sheetDefault.margin
+                            sound = armed?.sound ?? model.settings.reminderSound
                             loaded = true
                         }
                     }
@@ -170,24 +172,6 @@ struct ReminderSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
-        }
-    }
-
-    /// The direction's saved values when available; otherwise browsing
-    /// defaults. The travel minutes are the engine's sheet default
-    /// (`ReminderPlanner.sheetAccessMinutes`): the armed alert's, else the plan's.
-    private func prefill(_ s: ClockState, armed: ArmedReminder?) {
-        access =
-            ReminderPlanner.sheetAccessMinutes(
-                board: s.board, sailingId: sailingId, plan: s.plan, here: s.here, armedMinutes: armed?.accessMinutes, now: model.now,
-                style: s.style, lang: s.lang
-            ).minutes
-        if let armed {
-            margin = armed.marginMinutes
-            sound = armed.sound
-        } else {
-            margin = s.plan.marginMinutes
-            sound = model.settings.reminderSound
         }
     }
 }

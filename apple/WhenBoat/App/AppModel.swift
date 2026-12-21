@@ -123,8 +123,8 @@ final class AppModel {
     }
     /// Reminder keys with a Live Activity on the Lock Screen (iOS).
     var lockScreenKeys: Set<String> = []
-    /// Keys whose Live Activity follows a trip the rider started with On my way (WhenBoat, iOS).
-    var lockScreenTrips: Set<String> = []
+    /// Trips and the dated sailing each one follows, including switches to another boat.
+    var lockScreenTrips: Set<LiveActivityRun.ActiveTrip> = []
     /// The last instant the open app looked at the activities (`lookAtLiveActivitiesIfDue`).
     @ObservationIgnored var liveLastLook: Date?
     #if os(iOS) && !WOODSTOCK

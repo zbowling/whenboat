@@ -108,7 +108,7 @@ extension AppModel {
     func liveActivitiesChanged() {
         let keys = LiveActivities.keys
         if keys != lockScreenKeys { lockScreenKeys = keys }
-        let trips = LiveActivities.tripKeys
+        let trips = LiveActivities.trips
         if trips != lockScreenTrips { lockScreenTrips = trips }
     }
 
@@ -202,6 +202,36 @@ enum LeaveAlertCategory {
 }
 
 extension AppModel {
+    /// The panel follows the answer. A tick or another window can change it between display and tap.
+    struct PanelTrip: Equatable {
+        let sailingId: String
+        let from: String
+        let to: String
+        let access: Int
+        let margin: Int
+    }
+
+    func panelTrip(_ s: ClockState) -> PanelTrip? {
+        guard lockScreenTrips.isEmpty, s.answer.offersReminder(quiet: false), let p = s.answer.primary,
+            let key = lockScreenKey(p.sailing.id)
+        else { return nil }
+        let armed = armedReminders.first { $0.key == key }
+        let timing = s.reminderTiming(sailingId: p.sailing.id, armed: armed, now: now)
+        let trip = PanelTrip(
+            sailingId: p.sailing.id, from: s.from.id, to: s.to.id, access: timing.access.minutes, margin: timing.margin)
+        guard liveTrips.canStart(key: key, board: s.board, sailingId: trip.sailingId, access: trip.access, margin: trip.margin, panel: true)
+        else { return nil }
+        return trip
+    }
+
+    func startPanelTrip(_ trip: PanelTrip) async -> Bool {
+        recompute()
+        liveActivitiesChanged()
+        guard let state, panelTrip(state) == trip, let key = lockScreenKey(trip.sailingId) else { return false }
+        return await liveTrips.onMyWay(
+            key: key, board: state.board, sailingId: trip.sailingId, access: trip.access, margin: trip.margin, panel: true)
+    }
+
     /// On my way can be offered for this sailing with these minutes.
     func canStartTrip(sailingId: String, access: Int, margin: Int) -> Bool {
         guard let s = state, let key = lockScreenKey(sailingId) else { return false }
@@ -215,8 +245,8 @@ extension AppModel {
         return await liveTrips.onMyWay(key: key, board: s.board, sailingId: sailingId, access: access, margin: margin)
     }
 
-    func stopTrip(key: String) {
-        Task { await liveTrips.stop(key: key) }
+    func stopTrip(_ trip: LiveActivityRun.ActiveTrip) {
+        Task { await liveTrips.stop(trip) }
     }
 
     /// The leave alert's action: the trip for that alert's boat with its own minutes.
