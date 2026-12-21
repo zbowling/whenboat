@@ -102,6 +102,8 @@ shipped alongside.
 
 ### Changed
 
+- The 3D Live boats map shows Bay Area ridgelines, streets, ferry landings,
+  bridges, ballparks and airport runways.
 - Live boats on a phone: drag the list's handle or title (the handle on
   the web board) to resize it. Moving the map docks the list low,
   scrolling the list opens it, and picking a boat docks it in the middle.

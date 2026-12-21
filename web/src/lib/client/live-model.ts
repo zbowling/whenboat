@@ -544,7 +544,7 @@ export async function createModel(
       if (at && centred) {
         atHome = false;
         // No further out than the table's edge.
-        const to = new Vector3(Math.max(-0.56, Math.min(0.56, at.x)), 0, Math.max(-0.8, Math.min(0.8, at.z)));
+        const to = new Vector3(Math.max(-0.56, Math.min(0.56, at.x)), 0, Math.max(-0.8, Math.min(0.895, at.z)));
         camera.position.add(to.clone().sub(controls.target));
         controls.target.copy(to);
         camera.zoom = Math.min(40, Math.max(16, camera.zoom));

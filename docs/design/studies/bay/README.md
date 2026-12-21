@@ -126,7 +126,9 @@ limit or rule in `live-model.ts` belongs in both apps too.
 
 ## How the scene works
 
-The table is 1.12 by 1.60 metres, centered at 37.89° N, 122.35° W.
+The table is 1.12 by 1.695 metres. Its origin is 37.89° N, 122.35° W.
+It extends 0.8 m north and 0.895 m south to include SFO. The live
+position limits stay at 0.8 m in both directions.
 In metres, east is `2.44 × (longitude + 122.35)` and north is
 `3.09 × (latitude − 37.89)`. Blender uses X east, Y north and Z up.
 The exported glTF puts north along −Z. Three.js keeps that axis.
@@ -182,23 +184,46 @@ See [testing](../../../testing.md) for device coverage.
 
 ## Rebuild the assets
 
-Use Python 3.12 with `pmtiles==3.8.2`, `mapbox-vector-tile==2.3.0`
-and `shapely==2.2.0`. From the repository root, run Blender in a separate
-background process. The script replaces the contents of that process's scene.
+Use Python 3.12, the `pmtiles` CLI and Blender 5.3.1. Run the commands
+from the repository root in a virtual environment. Blender replaces the
+contents of its background scene.
 
 ```sh
+python3 -m pip install pmtiles==3.8.2 mapbox-vector-tile==2.3.0 shapely==2.2.0 \
+  numpy==2.5.5 scipy==1.18.1 triangle==20250106 rasterio==1.5.2
 study=docs/design/studies/bay
 tmp=$(mktemp -d)
 curl -fsSL https://api.whenboat.com/v1/basemap/sfbay-18dbdedd.pmtiles -o "$tmp/bay.pmtiles"
-python3 "$study/coast.py" "$tmp/bay.pmtiles" > "$tmp/land.json"
+pmtiles extract https://build.protomaps.com/20261218.pmtiles "$tmp/shore.pmtiles" \
+  --bbox=-122.53,37.592,-122.18,37.957 --minzoom=15 --maxzoom=15
+for tile in n38w123 n39w123; do
+  curl -fsSL "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/$tile/USGS_1_$tile.tif" -o "$tmp/$tile.tif"
+done
+python3 "$study/coast.py" "$tmp/bay.pmtiles" "$tmp/shore.pmtiles" \
+  "$tmp/n38w123.tif" "$tmp/n39w123.tif" > "$tmp/land.json"
 blender -b --factory-startup --python-exit-code 1 -P "$study/models.py" -- \
   "$tmp/land.json" web/brand/bay
 make assets
 ```
 
-The 3D shore uses the earth and water layers at zoom 13 of WhenBoat's
-Protomaps extract. The model rounds the shoreline and widens the shuttle
-channel so the boats fit. The 2D map keeps its original geography.
-© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
-Bridges and skyline blocks are hand-placed landmarks. See the
-[illustration guide](../../miniatures.md) for lighting and small sizes.
+The model uses Protomaps land use and main roads at zoom 12, shorelines
+at zoom 13 and selected streets and building footprints at zoom 15.
+Mapped heights shape the skyline. Buildings without heights get low
+roofs. The export keeps roofs clear of the hand-built landmarks and
+checks tree crowns against nearby buildings.
+
+The [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services)
+supplies the one arc-second elevation tiles. The model smooths the
+terrain and exaggerates relief above 30 m by 1.65×. It levels the
+waterfronts and widens the shuttle channel to fit the enlarged boats.
+The 2D map keeps its original geography. The apps load the finished
+model without fetching elevation or building tiles.
+
+## Waterfront views
+
+[Oakland and Alameda](oakland.png) · [Treasure Island](treasure-island.png) ·
+[Ferry Building](ferry-building.png) · [Oracle Park](oracle-park.png)
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Elevation data from USGS 3DEP. See the [illustration guide](../../miniatures.md)
+for lighting and small sizes.

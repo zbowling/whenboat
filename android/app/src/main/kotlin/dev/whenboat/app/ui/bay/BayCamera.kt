@@ -18,7 +18,7 @@ internal data class BayPoint(
     val y: Double,
     val z: Double,
 ) {
-    /** Whether the table reaches it. */
+    /** Whether a boat is within the live map. */
     val onTable get() = abs(x) <= HALF_WIDTH && abs(z) <= HALF_DEPTH
 
     fun dot(o: BayPoint) = x * o.x + y * o.y + z * o.z
@@ -26,6 +26,9 @@ internal data class BayPoint(
     companion object {
         const val HALF_WIDTH = 0.56
         const val HALF_DEPTH = 0.8
+
+        // The scenery continues south to SFO beyond the boat markers.
+        const val SOUTH_EDGE = 0.895
 
         /** The projection the shoreline was drawn with (docs/design/studies/bay/coast.py). */
         fun at(
@@ -153,7 +156,7 @@ internal data class BayCamera(
                 BayPoint(
                     p.x.coerceIn(-BayPoint.HALF_WIDTH, BayPoint.HALF_WIDTH),
                     0.0,
-                    p.z.coerceIn(-BayPoint.HALF_DEPTH, BayPoint.HALF_DEPTH),
+                    p.z.coerceIn(-BayPoint.HALF_DEPTH, BayPoint.SOUTH_EDGE),
                 ),
         )
 
