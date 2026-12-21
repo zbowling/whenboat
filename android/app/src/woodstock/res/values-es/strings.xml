@@ -40,4 +40,6 @@
     <string name="trip_note_body">Woodstock ahora elige tu lado por ti, y tus tiempos se conservan como tu tiempo habitual hasta cada muelle.</string>
     <string name="towards_oakland">Hacia Oakland</string>
     <string name="towards_alameda">Hacia Alameda</string>
+    <!-- Live boats: the button that zooms the map back out, to the two docks. -->
+    <string name="live_reset">Ambos muelles</string>
 </resources>

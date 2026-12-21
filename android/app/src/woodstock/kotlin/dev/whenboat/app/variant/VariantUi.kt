@@ -6,6 +6,7 @@ package dev.whenboat.app.variant
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import dev.whenboat.app.R
+import dev.whenboat.app.data.LiveBoatsScope
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.AdvisoryActions
@@ -88,6 +89,13 @@ fun variantTimetable(
 
 /** The reminder sheet's From and To: the dock labels. */
 fun variantStopLabel(t: TerminalRef): String = Docks.label(t.id, t.name)
+
+/** Live boats shows the two docks and the shuttle: MV Woodstock wherever it is, and any boat running in its place. */
+val variantLiveBoats: LiveBoatsScope? =
+    LiveBoatsScope(
+        docks = listOf(Docks.ALAMEDA, Docks.JACK_LONDON).associateWith { Docks.label(it, null) },
+        boatName = "Woodstock",
+    )
 
 /**
  * The board the reminder's words are planned on (the sheet's alert card,

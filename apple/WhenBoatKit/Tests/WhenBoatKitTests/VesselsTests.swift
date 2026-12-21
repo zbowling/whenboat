@@ -70,6 +70,30 @@ import Testing
         #expect(line(waiting) == .waiting(at: "Alameda Main St", time: "5:20", to: "SF Ferry Building"))
     }
 
+    @Test func aScopeKeepsItsDocksItsBoatAndBoatsOnItsRoute() {
+        let scope = LiveBoatsScope(terminals: ["a", "b"], boatName: "Woodstock")
+        var own = boat("stopped", at: nil, trip: nil)
+        own.name = "Woodstock"
+        var crossing = boat("underway", at: nil, trip: trip())
+        crossing.name = "Stand-in"
+        crossing.trip?.from = "a"
+        crossing.trip?.to = "b"
+        var tiedUp = boat("docked", at: "b", trip: nil)
+        tiedUp.name = "At the dock"
+        var other = boat("underway", at: nil, trip: trip())
+        other.name = "Zalophus"
+        other.trip?.from = "a"
+        other.trip?.to = "sf"
+        var elsewhere = boat("docked", at: "sf", trip: nil)
+        elsewhere.name = "Pisces"
+        #expect(scope.boats([own, crossing, tiedUp, other, elsewhere]).map(\.name) == ["Woodstock", "Stand-in", "At the dock"])
+        let all = [
+            LiveTerminal(id: "a", shortName: "A", lat: 0, lon: 0), LiveTerminal(id: "sf", shortName: "SF", lat: 0, lon: 0),
+            LiveTerminal(id: "b", shortName: "B", lat: 0, lon: 0),
+        ]
+        #expect(scope.terminals(all).map(\.id) == ["a", "b"])
+    }
+
     @Test func decodesTheAPIDocument() throws {
         let json = """
             {"apiVersion":1,"region":"sfbay","status":"off","fetchedAt":null,"observedAt":null,

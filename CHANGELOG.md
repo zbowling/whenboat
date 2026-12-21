@@ -48,6 +48,8 @@ shipped alongside.
   list that names each boat's sailing, next stop and speed, from the
   API's new `/vessels` (Swiftly vehicle positions). Positions are shown
   only; every answer still comes from the timetable.
+- Woodstock has the `Live boats` tab too, on iPhone, iPad and Android:
+  the two docks and the shuttle, and nothing else in the bay.
 - Releases from GitHub: publishing a pre-release tagged
   `v<version>-<build>` builds, signs and uploads every app to testers
   (TestFlight, Play alpha, the Mac DMG on the release), and marking it a

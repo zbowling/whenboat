@@ -627,11 +627,34 @@ The icons have been seen on the iPhone 17 simulator's Home Screen
 Android launcher's widget picker on the API 36.1 emulator, not on a
 physical device.
 
+## Live boats
+
+Two tabs under the screen, as in WhenBoat: `Next boat` (everything above)
+and `Live boats`. The tab is WhenBoat's
+([state.md](../state.md)), narrowed to this route:
+
+- The map shows the two docks, under their [dock labels](#dock-labels),
+  and opens fitted to them. The button that zooms back out reads
+  `Both docks`.
+- The list has one kind of row and no route headings. It shows MV Woodstock
+  wherever it reports from, and any other boat that is sailing between the
+  two docks or tied up at one of them with no sailing (a boat running in
+  its place).
+- Picking the boat centres it; the view is already close, so it doesn't
+  zoom in.
+- The same request, timing and attribution line as WhenBoat's tab. No tab
+  bar shows under the first-run ask.
+
+Code: Apple `LiveBoatsView(scope:)` with `Woodstock.liveBoats`
+(`LiveBoatsScope` in `WhenBoatKit/Vessels.swift`); Android
+`variantLiveBoats` in the flavor's `VariantUi.kt` (`LiveBoatsScope` in
+`data/Vessels.kt`).
+
 ## Not in v1
 
 Apple Watch and complications, the Mac app and menu bar, the Live Activity
 and Dynamic Island, the Android live update, the Quick Settings tile,
-Control Center controls, app shortcuts, live boat position (no Swiftly key), a web board, and plan-ahead (more of
+Control Center controls, app shortcuts, a web board, and plan-ahead (more of
 tomorrow in the evening, an open decision for both apps). Don't add
 them through shared code either. Gate WhenBoat-only surfaces off in the
 Woodstock target and flavor.

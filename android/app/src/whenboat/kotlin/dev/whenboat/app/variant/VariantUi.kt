@@ -7,6 +7,7 @@ package dev.whenboat.app.variant
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import dev.whenboat.app.R
+import dev.whenboat.app.data.LiveBoatsScope
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.AdvisoryActions
@@ -92,6 +93,9 @@ fun variantTimetable(
 
 /** A terminal's name on the reminder sheet's From and To rows. */
 fun variantStopLabel(t: TerminalRef): String = t.name
+
+/** Live boats shows every boat in the bay. */
+val variantLiveBoats: LiveBoatsScope? = null
 
 /**
  * The board the reminder's words are planned on (the sheet's alert card,

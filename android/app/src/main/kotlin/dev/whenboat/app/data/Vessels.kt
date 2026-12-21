@@ -62,6 +62,28 @@ data class VesselsDoc(
     val vessels: List<Vessel> = emptyList(),
 )
 
+/** What a one-route app shows of the live boats: its docks, and the boats at or between them. */
+data class LiveBoatsScope(
+    /** The route's terminals, by id, with the app's own names for them. */
+    val docks: Map<String, String>,
+    /** The route's own boat, shown wherever it is. */
+    val boatName: String? = null,
+) {
+    /** The document with only the docks, under the app's names, and the route's boats. */
+    fun of(doc: VesselsDoc): VesselsDoc =
+        doc.copy(
+            terminals = doc.terminals.filter { it.id in docks }.map { it.copy(shortName = docks.getValue(it.id)) },
+            vessels = doc.vessels.filter(::shown),
+        )
+
+    /** The named boat, and any boat sailing between the docks or tied up at one with no trip. */
+    private fun shown(v: Vessel): Boolean {
+        val t = v.trip
+        val onRoute = if (t == null) v.at in docks else t.from in docks && t.to in docks
+        return onRoute || (boatName != null && v.name == boatName)
+    }
+}
+
 /** One request; null when the API can't be reached or answers anything but a document. */
 suspend fun fetchVessels(
     api: WhenBoatApi,

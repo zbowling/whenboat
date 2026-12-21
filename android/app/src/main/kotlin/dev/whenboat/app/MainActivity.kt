@@ -119,6 +119,7 @@ import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.app.ui.tripRows
 import dev.whenboat.app.variant.VariantMainScreen
 import dev.whenboat.app.variant.VariantSettingsScreen
+import dev.whenboat.app.variant.variantLiveBoats
 import dev.whenboat.app.variant.variantStopLabel
 import dev.whenboat.app.variant.variantTimetable
 import dev.whenboat.core.engine.Plan
@@ -409,7 +410,16 @@ private fun Root(vm: AppViewModel) {
                         key(profileKind) {
                             LiveBoatsScreen(
                                 load = {
-                                    if (profileKind == ProfileKind.Live) fetchVessels(context.graph.api, BuildConfig.REGION) else null
+                                    val all =
+                                        if (profileKind ==
+                                            ProfileKind.Live
+                                        ) {
+                                            fetchVessels(context.graph.api, BuildConfig.REGION)
+                                        } else {
+                                            null
+                                        }
+                                    // Woodstock: the shuttle and its two docks only.
+                                    all?.let { variantLiveBoats?.of(it) ?: it }
                                 },
                                 loadStyle = { dark ->
                                     val r = context.graph.api.get("/v1/basemap/style-${if (dark) "dark" else "light"}.json")
@@ -424,6 +434,7 @@ private fun Root(vm: AppViewModel) {
                                 },
                                 view = liveView,
                                 onView = { vm.liveView.value = it },
+                                routeHeads = variantLiveBoats == null,
                             )
                         }
                     } else {

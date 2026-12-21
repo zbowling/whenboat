@@ -112,6 +112,31 @@ public enum LiveBoatsList {
     }
 }
 
+/// What a one-route app shows of the live boats: its docks, and the boats at or between them.
+public struct LiveBoatsScope: Sendable, Equatable {
+    /// The route's terminals, by id.
+    public var terminals: Set<String>
+    /// The route's own boat, shown wherever it is.
+    public var boatName: String?
+
+    public init(terminals: Set<String>, boatName: String? = nil) {
+        self.terminals = terminals
+        self.boatName = boatName
+    }
+
+    public func terminals(_ all: [LiveTerminal]) -> [LiveTerminal] { all.filter { terminals.contains($0.id) } }
+
+    /// The named boat, and any boat sailing between the docks, tied up at one or waiting at one for the route's next sailing.
+    public func boats(_ all: [Vessel]) -> [Vessel] {
+        all.filter { v in
+            if let boatName, v.name == boatName { return true }
+            if let t = v.trip, let from = t.from, let to = t.to { return terminals.contains(from) && terminals.contains(to) }
+            guard let at = v.at, terminals.contains(at) else { return false }
+            return v.trip == nil
+        }
+    }
+}
+
 public struct VesselsDoc: Codable, Sendable, Equatable {
     /// `live`, `unavailable` or `off`.
     public var status: String
