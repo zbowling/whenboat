@@ -1144,7 +1144,8 @@ export function boot() {
       // A trip location just changed is said first, in the same sentence: two writes in one draw
       // would leave a polite region reading only the second, and the rider would never hear the new trip.
       const said = [answer.text.headline, answer.text.detail].join(". ");
-      setText($("live"), liveTrip ? `${liveTrip} ${said}` : said);
+      // Behind Live boats the answer is not on screen, so it is not read out either.
+      if (document.body.dataset.tab !== "live") setText($("live"), liveTrip ? `${liveTrip} ${said}` : said);
       liveTrip = null;
     }
     lastPrimary = id;
@@ -1728,7 +1729,7 @@ export function boot() {
     drawBoard();
     // drawBoard may set it (say) and drawAnswer may have spent it.
     const owed = liveTrip as string | null;
-    if (owed) setText($("live"), owed);
+    if (owed && document.body.dataset.tab !== "live") setText($("live"), owed);
     liveTrip = null;
   }
 
@@ -2398,6 +2399,7 @@ export function boot() {
     tapSeq++;
     foot.refresh();
     render();
+    selectTab.redraw();
   }
   const shortName = (id: string) => {
     const now = resolveId(id) ?? id;
@@ -2415,6 +2417,7 @@ export function boot() {
     applyStatic();
     lastHeadline = "";
     render();
+    selectTab.redraw();
   }
   addEventListener("languagechange", () => {
     if (langChoice === "auto") applyLanguage();
@@ -2816,6 +2819,7 @@ export function boot() {
       setUiLang(resolveLang(langChoice, browserLanguages()));
       applyStatic();
       lastHeadline = "";
+      selectTab.redraw();
     } else if (e.key !== DISMISSED_KEY && e.key !== ALERTS_CACHE_KEY) return;
     // Another tab's change is never a location trigger: this tab takes no fix
     // for it (the next show, tap or route change made here does).

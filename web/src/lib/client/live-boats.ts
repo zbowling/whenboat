@@ -211,14 +211,20 @@ export function byRoute(vessels: readonly Vessel[]): {
  * Selects a tab, as a click on it does; `quiet` leaves out the board's
  * onTab callback (the caller does its own showing).
  */
-export type SelectTab = (tab: "next" | "live", opts?: { quiet?: boolean }) => void;
+export type SelectTab = ((tab: "next" | "live", opts?: { quiet?: boolean }) => void) & {
+  /** Draws the tab again from what it has, in the language and clock of now. */
+  redraw: () => void;
+};
 
 export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-tab]")];
   if (tabs.length === 0)
-    return () => {
-      // No tabs on this page.
-    };
+    return Object.assign(
+      () => {
+        // No tabs on this page.
+      },
+      { redraw: () => undefined },
+    );
   const panel = $("live-boats");
   const board = $("board");
   const status = $("live-status");
@@ -589,9 +595,16 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     setTimeout(() => {
       select("live");
     }, 0);
-  return (tab, opts) => {
-    if (document.body.dataset.tab !== tab) select(tab, false, opts?.quiet === true);
-  };
+  return Object.assign(
+    (tab: "next" | "live", opts?: { quiet?: boolean }) => {
+      if (document.body.dataset.tab !== tab) select(tab, false, opts?.quiet === true);
+    },
+    {
+      redraw: () => {
+        if (document.body.dataset.tab === "live") render();
+      },
+    },
+  );
 }
 
 /** A plain chart of the bay (terminals as dots, boats as arrows along their bearing), until the basemap loads or if it can't. */

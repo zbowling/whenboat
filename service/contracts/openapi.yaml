@@ -282,6 +282,22 @@ paths:
           description: The range starts past the end of the file; `Content-Range` gives its size.
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
+    head:
+      tags: [realtime]
+      summary: A map file's headers
+      description: The headers `GET` would send for the file, `Content-Length` and `ETag` among them, with no body.
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The file's headers.
+        "404":
+          description: No such file.
+        "503":
+          description: The bucket could not be read.
 
   /v1/regions/{region}/vessels:
     get:

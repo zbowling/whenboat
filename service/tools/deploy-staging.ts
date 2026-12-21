@@ -10,8 +10,9 @@ const steps: [string, ...string[]][] = [
   ["npm", "run", "typecheck"],
   ["npm", "run", "lint"],
   ["npx", "vitest", "run", "--project", "unit", "--project", "workers"],
-  ["npx", "wrangler", "deploy", "-c", "wrangler.api.jsonc", "--env", "staging"],
+  // Ingest first: the API binds the poller the ingest Worker exports.
   ["npx", "wrangler", "deploy", "-c", "wrangler.ingest.jsonc", "--env", "staging"],
+  ["npx", "wrangler", "deploy", "-c", "wrangler.api.jsonc", "--env", "staging"],
 ];
 
 console.log("Staging deploy plan (whenboat-api-staging, whenboat-ingest-staging):");

@@ -17,6 +17,12 @@ struct LiveBoatsView: View {
     /// When the last poll finished, success or not: the status's age is read against it, so it moves on every poll.
     @State private var polledAt: Date?
     @State private var inFlight = false
+    #if os(macOS)
+    @State private var windowVisible = false
+    private var onScreen: Bool { phase == .active && windowVisible }
+    #else
+    private var onScreen: Bool { phase == .active }
+    #endif
 
     /// `defaults` is where the app keeps its settings (demo mode has its own), and the map's view with them.
     /// `scope` narrows the map and the list to one route's docks and boats (Woodstock).
@@ -165,8 +171,12 @@ struct LiveBoatsView: View {
             }
             fitted = true
         }
-        .task(id: phase == .active) {
-            guard phase == .active else { return }
+        #if os(macOS)
+        // A minimized or closed window leaves the app active: the window itself says whether the tab is seen.
+        .background(WindowVisibility { windowVisible = $0 })
+        #endif
+        .task(id: onScreen) {
+            guard onScreen else { return }
             while !Task.isCancelled {
                 await load()
                 try? await Task.sleep(for: Self.poll)
@@ -203,7 +213,11 @@ struct LiveBoatsView: View {
                         .padding(.vertical, 20)
                     }
                 }
-                .refreshable { await load() }
+                .refreshable {
+                    // A pull during a poll waits for that poll's answer, then asks again.
+                    while inFlight, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+                    await load()
+                }
                 .onChange(of: showEntry) {
                     guard let id = picked else { return }
                     move(.default) { reader.scrollTo(id, anchor: .center) }
@@ -358,12 +372,18 @@ struct LiveBoatsView: View {
 }
 
 private struct BoatRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let vessel: Vessel
     let line: String
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     /// Half the name's cap height: the dot's centre sits this far above the first line's baseline.
     @ScaledMetric(relativeTo: .body) private var capHalf: CGFloat = 6
+
+    @ViewBuilder private var speed: some View {
+        if vessel.state == "underway", let knots = vessel.speedKnots {
+            Text("\(Int(knots.rounded())) kn").font(.wbNext).foregroundStyle(WB.ink2)
+        }
+    }
 
     /// Filled on a sailing; a ring when waiting at its terminal for the next one; grey otherwise.
     @ViewBuilder private var dot: some View {
@@ -393,11 +413,11 @@ private struct BoatRow: View {
                 }
                 Text(verbatim: line).font(.wbNext).foregroundStyle(WB.ink2)
                     .fixedSize(horizontal: false, vertical: true)
+                // At the largest text sizes the speed goes under the line, which keeps the row's width.
+                if typeSize.isAccessibilitySize { speed }
             }
             Spacer(minLength: 8)
-            if vessel.state == "underway", let knots = vessel.speedKnots {
-                Text("\(Int(knots.rounded())) kn").font(.wbNext).foregroundStyle(WB.ink2)
-            }
+            if !typeSize.isAccessibilitySize { speed }
         }
         .padding(.vertical, 10)
         .padding(.horizontal, WB.Metric.narrowGutter)
@@ -421,7 +441,8 @@ private struct BayMap: View {
     var onPick: (Vessel) -> Void = { _ in }
 
     var body: some View {
-        Map(position: $position) {
+        // Pan and zoom only: north stays up, so a boat's mark points along its heading.
+        Map(position: $position, interactionModes: [.pan, .zoom]) {
             ForEach(terminals, id: \.id) { t in
                 // A yard's boats crowd it, and the map hides a crowded annotation's title: its name is drawn with its dot.
                 let yard = t.kind == "yard"
