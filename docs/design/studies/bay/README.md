@@ -235,6 +235,7 @@ model without fetching elevation or building tiles.
 ## Waterfront views
 
 [Oakland and Alameda](oakland.png) · [Treasure Island](treasure-island.png) ·
+[Embarcadero](embarcadero.png) ([before](embarcadero-before.png)) ·
 [Ferry Building](ferry-building.png) · [Oracle Park](oracle-park.png)
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

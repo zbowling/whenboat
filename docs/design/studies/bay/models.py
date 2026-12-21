@@ -651,16 +651,48 @@ def scale_tower(start,x,y,width,height):
         u,v,z=verts[i]
         verts[i]=(x*.001+(u-x*.001)*width,y*.001+(v-y*.001)*width,.0015+(z-.0015)*height)
 
+@detail("blocks")
+def embarcadero_piers():
+    # The decks are part of the shoreline. Each shed follows its own
+    # pier from the street end to the bay, leaving a path on both sides.
+    for a,b,width,roof in [
+        ((-109.53,-287.32),(-105.35,-284.17),.78,"729696"),
+        ((-116.63,-277.92),(-111.65,-274.22),.90,teal),
+        ((-117.90,-274.85),(-113.45,-271.75),1.23,"758b99"),
+        ((-119.52,-272.71),(-115.06,-269.64),1.03,"829f9d"),
+    ]:
+        start=len(verts)
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        length=math.hypot(dx,dy)
+        block(length/2,0,1.49,length-.08,width-.1,.48,"eadbc0")
+        taper(length/2,0,1.97,length,width,length-.06,.06,.18,roof)
+        with detail("buildings"):
+            for side in (-1,1):
+                for i in range(7):
+                    block((i+.5)*length/7,side*(width-.1)/2,1.62,length*.1,.025,.22,slate)
+            block(length-.04,0,1.55,.025,width*.58,.32,glass)
+            if width>1:
+                block(length/2,0,2.12,length*.82,.19,.09,ice)
+        turn(start,*a,math.atan2(dy,dx))
+
+    # Pier 7 is a narrow open promenade, absent from the simplified shore.
+    start=len(verts)
+    dx,dy=5.55,4.11
+    length=math.hypot(dx,dy)
+    block((length-.21)/2,0,1.38,length-.21,.34,.14,"dcba8c")
+    block(length,0,1.38,.42,.65,.14,"dcba8c")
+    for side in (-1,1):
+        block(length/2,side*.16,1.52,length,.035,.08,cream)
+        for i in range(1,9):
+            x=length*i/8
+            block(x,side*.13,0,.08,.08,1.38,slate)
+    turn(start,-113.99,-282.05,math.atan2(dy,dx))
+
+
 def san_francisco():
     ballpark()
     oyster_point()
-    # Piers along the Embarcadero.
-    for i in range(4):
-        start=len(verts)
-        block(0,0,1.53,5.1,1.4,.39,"d0bd97")
-        block(-.3,0,1.92,3.91,1.12,.95,"e7c894")
-        taper(-.3,0,2.87,4.15,1.24,3.9,.08,.55,teal)
-        turn(start,-114.7-i*2.33,-281.55+i*2.44,.47)
+    embarcadero_piers()
 
     # The plaza on the city side of the Embarcadero.
     start=len(verts)
@@ -697,7 +729,8 @@ def san_francisco():
         tree(-143+4.1*math.cos(t),-270+3.5*math.sin(t))
     taper(-143,-270,1.5,3.33,3.33,2.73,2.73,9.8,cream,10)
     taper(-143,-270,11.3,3.4,3.4,3.5,3.5,.85,white,10)
-    for i in range(8):tree(-117-i*1.65,-284+i*1.72,1.48)
+    tree(-118.75,-282.8,1.48)
+    tree(-120.3,-280.56,1.48)
     ferry_building()
     # The lighthouse and cellhouse on Alcatraz.
     block(-178.7,-195.8,1.49,6.9,2.8,2.2,cream)

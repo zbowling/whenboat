@@ -414,7 +414,7 @@ import Testing
     @Test func everyModelReads() throws {
         let land = try #require(BayMesh.read(Data(contentsOf: models.appendingPathComponent("bay.glb"))))
         #expect(land.map(\.name) == ["bay", "blocks", "buildings", "trees"])
-        #expect(land[0].vertices.count == 119_664 * BayMesh.floatsPerVertex && land[0].indices.count == 261_138)
+        #expect(land[0].vertices.count == 119_376 * BayMesh.floatsPerVertex && land[0].indices.count == 260_706)
         for hull in ["breeze", "dorado", "ferry", "gemini", "hydrus", "intintoli", "peralta", "pyxis", "woodstock", "selection"] {
             let mesh = try #require(BayMesh.read(Data(contentsOf: models.appendingPathComponent("\(hull).glb"))))
             #expect(mesh.map(\.name) == [hull])
