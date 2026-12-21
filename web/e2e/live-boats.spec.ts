@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { openBoard } from "./support/board";
-import { answerFix, NEAR_GATE, seedStorage, serveTravelTable, stubGeolocation, tripStorage } from "./support/geo";
+import {
+  answerFix,
+  NEAR_GATE,
+  queueFixes,
+  seedStorage,
+  serveTravelTable,
+  stubGeolocation,
+  tripStorage,
+} from "./support/geo";
 import { MON, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 
 test("a demo timetable requests neither positions nor model assets", async ({ page }) => {
@@ -420,8 +428,9 @@ test("the pin centers the 3D map on the rider while location is on, and never in
       return false;
     });
   expect(await blue()).toBe(false);
+  // The board may still be waiting for a fix of its own: every one gets an answer.
+  await queueFixes(page, NEAR_GATE, NEAR_GATE, NEAR_GATE);
   await pin.click();
-  await answerFix(page, NEAR_GATE);
   await expect.poll(blue).toBe(true);
   expect(api.urls.some((url) => /37\.8|122\.39/.test(url))).toBe(false);
   await page.locator("#view-flat").click();
