@@ -126,7 +126,7 @@ class TripScreenshotTest {
         dark: Boolean = false,
     ) {
         val state = mainUiState(inputs, null)
-        capture(name, dark) { MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions()) }
+        capture(name, dark) { MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions(onMyWay = {})) }
     }
 
     /** Granted, standing at the Ferry Building's gate at 4:48 PM: the departure, not a leave time. */

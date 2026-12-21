@@ -70,6 +70,8 @@ import dev.whenboat.core.engine.travelBand
 import dev.whenboat.core.model.TravelTable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -114,18 +116,32 @@ class LiveTrips(
     }
 
     private val lock = Mutex()
+    private val followed = MutableStateFlow<String?>(null)
+
+    /** Also follows in-memory changes during a located trip, including a stop from the notification. */
+    val sailing = followed.asStateFlow()
+
     private var running: Running? = null
+        set(value) {
+            field = value
+            followed.value = value?.follow?.sailingId
+        }
     private var stopUpdates: AutoCloseable? = null
     private var demoFixes: Job? = null
 
     /** A trip owns the live notification now. */
     val active: Boolean get() = running != null
 
+    /** The trip has its own channel, which can be blocked even when the app can post. */
+    fun channelEnabled(): Boolean =
+        app.getSystemService(NotificationManager::class.java).getNotificationChannel(Channels.ON_MY_WAY)?.importance !=
+            NotificationManager.IMPORTANCE_NONE
+
     /** The notification the location service must show the moment it starts; null when no trip wants one. */
     fun foregroundNotification(): Notification? = running?.takeIf { it.locating }?.notification
 
     /**
-     * On my way: the reminder sheet's button ([start]), or the countdown's or
+     * On my way: the answer or reminder sheet button ([start]), or the countdown's or
      * the leave alert's notification action ([reminderKey], or neither for the
      * countdown). Only ever called from the visible app: a URL, a widget, the
      * tile, a worker or a receiver never starts one (LiveTripSourceTest).
@@ -136,8 +152,9 @@ class LiveTrips(
         p: Profile,
         start: LiveStart? = null,
         reminderKey: String? = null,
+        fromAnswer: Boolean = false,
     ): Boolean {
-        if (!Variant.onMyWay) return false
+        if (!Variant.onMyWay || active || !channelEnabled()) return false
         // Notifications not allowed (after the ask): the trip could never be shown, so nothing changes. The
         // countdown stays, as on iOS, where On my way isn't offered without Live Activities.
         if (!AndroidNotificationGate(app).notificationsAllowed()) return false
@@ -175,13 +192,15 @@ class LiveTrips(
             start?.mode?.takeIf { !s.tripModel }
                 ?: liveTripMode(s.gettingThereFrom(session.fromId).wire, s.typedTime(session.fromId)?.ownTime == true)
         // Only when the engine offers it: never for a boat that won't sail, or beyond the 90-minute horizon.
-        if (!offersOnMyWay(p, session, mode, now)) return false
+        if (!offersOnMyWay(p, session, mode, now, start?.sailingId.takeIf { fromAnswer })) return false
         val locate = canLocate(p, s, mode)
         val follow = session.liveFollow(trip = null).copy(trip = LiveTrip(now, located = locate))
-        LiveUpdate.cancelCountdown(app, session.notificationId)
         val noted = session.copy(mode = mode.wire, onTrip = true, tripStartedAt = if (locate) null else now.toEpochMilli())
-        p.live.set(noted)
         lock.withLock {
+            // A trip may have started while the answer was asking for notification permission.
+            if (running != null || graph.current !== p || !channelEnabled()) return false
+            LiveUpdate.cancelCountdown(app, session.notificationId)
+            p.live.set(noted)
             close()
             running =
                 Running(
@@ -205,6 +224,7 @@ class LiveTrips(
         session: LiveSession,
         mode: TravelMode,
         now: Instant,
+        expectedSailing: String?,
     ): Boolean {
         val s = p.settingsNow()
         val settings =
@@ -217,8 +237,21 @@ class LiveTrips(
                 graph.engineLanguage(),
             )
         val reminders = p.reminderStore.current().reminders
-        val r = LiveUpdate.evaluate(session, session.liveFollow(trip = null), p.timetable.snapshot.value, reminders, now, settings)
-        return r.status == LiveStatus.Show && r.content?.face?.onMyWay == true
+        val snapshot = p.timetable.snapshot.value
+        val follow = session.liveFollow(trip = null)
+        val r = LiveUpdate.evaluate(session, follow, snapshot, reminders, now, settings)
+        if (r.status != LiveStatus.Show || r.content?.face?.onMyWay != true) return false
+        // Starting a trip can undo a last-call switch, but must never send the answer to a replacement boat.
+        return expectedSailing == null ||
+            LiveUpdate
+                .evaluate(
+                    session,
+                    follow.copy(trip = LiveTrip(now, located = false)),
+                    snapshot,
+                    reminders,
+                    now,
+                    settings,
+                ).let { it.status == LiveStatus.Show && it.follow.sailingId == expectedSailing }
     }
 
     /** A data change, an alarm or the app opening: the trip (if any) looks again. True when a trip owns the notification. */
@@ -277,10 +310,11 @@ class LiveTrips(
     }
 
     /** `Stop` (the notification's action) or the rider swiping it away: location stops and the trip ends. */
-    suspend fun stop() {
-        val p = profileOf(running)
+    suspend fun stop(expectedSailing: String? = null) {
         lock.withLock {
             val r = running ?: return@withLock
+            if (expectedSailing != null && r.follow.sailingId != expectedSailing) return@withLock
+            val p = profileOf(r)
             close()
             TripService.finish(keepNotification = false)
             cancelNotification()
@@ -392,7 +426,7 @@ class LiveTrips(
         return tripGate(
             GateInputs(
                 notificationPosted = nm.activeNotifications.any { it.tag == null && it.id == NOTIFICATION_ID },
-                channelBlocked = nm.getNotificationChannel(Channels.ON_MY_WAY)?.importance == NotificationManager.IMPORTANCE_NONE,
+                channelBlocked = !channelEnabled(),
                 notificationsEnabled = AndroidNotificationGate(app).notificationsAllowed(),
                 located = trip.located && r.locating,
                 stopped = trip.stopped != null,

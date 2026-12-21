@@ -370,6 +370,38 @@ class AccessibilityTest {
     }
 
     @Test
+    fun theTripAndReminderAreSeparateButtons() {
+        val state = mainUiState(UiInputs(Demo.snapshot(), Demo.settings, emptyList(), Demo.now, tz, ClockFormat.H12), null)
+        var active by mutableStateOf(false)
+        var reminders = 0
+        compose.setContent {
+            val actions =
+                MainActions(
+                    onAnswer = { reminders++ },
+                    onMyWay =
+                        if (active) {
+                            null
+                        } else {
+                            { active = true }
+                        },
+                    onStopTrip =
+                        if (active) {
+                            { active = false }
+                        } else {
+                            null
+                        },
+                )
+            WhenBoatTheme(dark = false, highContrast = false) { MainScreen(state, false, true, actions) }
+        }
+        compose.onNodeWithText("On my way").performClick()
+        compose.onNodeWithText("Stop").performClick()
+        assertEquals(0, reminders)
+        compose.onNodeWithText("Remind me to leave").performClick()
+        assertEquals(1, reminders)
+        assertFalse(active)
+    }
+
+    @Test
     fun theFlipButtonNamesTheDirectionItShowsAndTheRouteSaysTheNewOne() {
         main()
         val flip = config("Switch direction")

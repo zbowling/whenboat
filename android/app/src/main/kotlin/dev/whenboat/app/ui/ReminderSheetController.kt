@@ -116,6 +116,21 @@ class ReminderSheetController(
         /** remindTarget picked [sailingId] over the typed one (the tile, `Remind me`): the sheet is never saved. */
         chosenByLocation: Boolean = false,
     ) {
+        sheet.value = defaults(fromId, toId, date, sailingId, loadedSettings, loadedReminders, here, chosenByLocation)
+        readLockScreen()
+    }
+
+    @Suppress("LongParameterList") // Both entry points use the same plan, reminder and location inputs.
+    private fun defaults(
+        fromId: String,
+        toId: String,
+        date: String,
+        sailingId: String,
+        loadedSettings: AppSettings,
+        loadedReminders: List<ArmedReminder>,
+        here: Here?,
+        chosenByLocation: Boolean = false,
+    ): SheetState {
         val existing = loadedReminders.firstOrNull { it.sailingId == sailingId }
         val (plan, mode) = plan(loadedSettings, fromId, toId)
         // The engine's default without location: the armed minutes, else `T` (the boarding line adds none).
@@ -124,21 +139,19 @@ class ReminderSheetController(
                 ?: existing?.accessMinutes
                 ?: plan.accessMinutes
         val located = here?.let { sheetDefault(fromId, toId, date, sailingId, plan, it, existing?.accessMinutes, loadedSettings) }
-        sheet.value =
-            SheetState(
-                fromId = fromId,
-                toId = toId,
-                date = date,
-                sailingId = sailingId,
-                accessMinutes = located?.minutes ?: typed,
-                marginMinutes = existing?.marginMinutes ?: plan.marginMinutes,
-                mode = mode,
-                sound = existing?.sound ?: loadedSettings.reminderSound,
-                caption = located?.caption.orEmpty(),
-                typedAccessMinutes = typed,
-                chosenByLocation = chosenByLocation,
-            )
-        readLockScreen()
+        return SheetState(
+            fromId = fromId,
+            toId = toId,
+            date = date,
+            sailingId = sailingId,
+            accessMinutes = located?.minutes ?: typed,
+            marginMinutes = existing?.marginMinutes ?: plan.marginMinutes,
+            mode = mode,
+            sound = existing?.sound ?: loadedSettings.reminderSound,
+            caption = located?.caption.orEmpty(),
+            typedAccessMinutes = typed,
+            chosenByLocation = chosenByLocation,
+        )
     }
 
     /**
@@ -263,10 +276,7 @@ class ReminderSheetController(
     // ── The live countdown and On my way (docs/domain/live-activity.md) ──
 
     private val lockScreen = MutableStateFlow<String?>(null)
-    private val tripFor = MutableStateFlow<String?>(null)
-
-    /** The sailing a running trip follows, read with [onLockScreen]: the sheet then offers only `Stop`. */
-    val onTrip: StateFlow<String?> = tripFor.asStateFlow()
+    val onTrip: StateFlow<String?> = graph.onTheWay.sailing
 
     private val liveAskDenied = MutableStateFlow(false)
 
@@ -289,7 +299,6 @@ class ReminderSheetController(
                     .current()
                     ?.takeIf { it.dismissAt == null }
             lockScreen.value = session?.takeIf { !it.onTrip }?.picked
-            tripFor.value = session?.takeIf { it.onTrip && graph.onTheWay.active }?.follow?.sailingId
         }
     }
 
@@ -298,7 +307,9 @@ class ReminderSheetController(
     fun liveOffer(st: SheetState): LiveOffer? {
         // Woodstock's countdown (decision 13a) is off, as on iOS.
         if (Variant.current == Variant.Woodstock && !LiveFeatures.WOODSTOCK_COUNTDOWN) return null
-        if (tripFor.value == st.sailingId) return LiveOffer(showing = false, onMyWay = false, onTrip = true)
+        onTrip.value?.let {
+            return if (it == st.sailingId) LiveOffer(showing = false, onMyWay = false, onTrip = true) else null
+        }
         // Notifications not allowed, and the ask can't change that (answered, or below API 33 where there is none):
         // a countdown or a trip could never be seen, so neither is offered, as iOS offers On my way only with Live
         // Activities on. Before the ask both stay, so the tap still asks.
@@ -312,7 +323,7 @@ class ReminderSheetController(
         val sailing = board.sailings.firstOrNull { it.id == st.sailingId } ?: return null
         // Like iOS: a boat leaving within 8 hours.
         if (parseInstant(sailing.scheduledDeparture) > now.plus(LOCK_SCREEN_AHEAD)) return null
-        val face =
+        val result =
             liveContent(
                 board,
                 LiveFollow(st.sailingId),
@@ -325,16 +336,48 @@ class ReminderSheetController(
                     graph.clockFormat(s),
                     graph.engineLanguage(),
                 ),
-            ).content?.face
+            )
         return LiveOffer(
             showing = onLockScreen.value == st.sailingId,
             onMyWay =
-                Variant.onMyWay && face?.onMyWay == true,
+                Variant.onMyWay && graph.onTheWay.channelEnabled() && result.content?.face?.onMyWay == true,
         )
     }
 
     private fun start(st: SheetState): LiveStart =
         LiveStart(st.fromId, st.toId, st.sailingId, st.accessMinutes, st.marginMinutes, liveMode(st, settings.value))
+
+    /** Resolve the displayed answer as if its sheet had opened, without presenting or editing a sheet. */
+    fun answerStart(main: MainUiState?): LiveStart? {
+        val primary = main?.answer?.takeUnless { it.atTerminal }?.primary
+        val route = main?.route
+        if (!Variant.onMyWay || primary == null || route == null) return null
+        val from = route.from.id
+        val to = route.to.id
+        val st =
+            defaults(from, to, primary.sailing.serviceDate, primary.sailingId, settings.value, reminders.value.armed, hereFor(from, to))
+        return start(st).takeIf { liveOffer(st)?.onMyWay == true }
+    }
+
+    /** Recheck the exact boat and minutes after the notification ask. Never silently take a replacement. */
+    fun startAnswerTrip(
+        main: MainUiState?,
+        tapped: LiveStart,
+        refused: () -> Unit,
+    ) {
+        val p = profile.value
+        if (main?.nextChange?.let { p.now() >= it } == true || answerStart(main) != tapped) {
+            refused()
+            return
+        }
+        scope.launch {
+            if (graph.onTheWay.start(p, tapped, fromAnswer = true)) {
+                lockScreen.value = null
+            } else {
+                refused()
+            }
+        }
+    }
 
     fun showOnLockScreen() {
         val st = sheet.value ?: return
@@ -362,10 +405,9 @@ class ReminderSheetController(
     }
 
     /** `Stop` in the sheet during a trip: it ends, location with it. */
-    fun stopTrip() {
+    fun stopTrip(expectedSailing: String? = null) {
         scope.launch {
-            graph.onTheWay.stop()
-            tripFor.value = null
+            graph.onTheWay.stop(expectedSailing)
             lockScreen.value = null
         }
     }
