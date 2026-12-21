@@ -27,14 +27,16 @@ struct BayMap: View {
 
     var body: some View {
         MapReader { proxy in
-            map.onTapGesture { tap in
-                // A boat's own button answers for a tap on it.
-                let onBoat = vessels.contains { v in
-                    let at = proxy.convert(CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), to: .local)
-                    return at.map { hypot($0.x - tap.x, $0.y - tap.y) < Self.reach } ?? false
-                }
-                if !onBoat { onPick(nil) }
-            }
+            // Beside the map's own gestures: on the Mac they keep a plain tap gesture from hearing a click.
+            map.simultaneousGesture(
+                SpatialTapGesture().onEnded { tap in
+                    // A boat's own button answers for a tap on it.
+                    let onBoat = vessels.contains { v in
+                        let at = proxy.convert(CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), to: .local)
+                        return at.map { hypot($0.x - tap.location.x, $0.y - tap.location.y) < Self.reach } ?? false
+                    }
+                    if !onBoat { onPick(nil) }
+                })
         }
     }
 
@@ -240,9 +242,6 @@ struct BoatRow: View {
         }
         .padding(.vertical, 10)
         .padding(.horizontal, WB.Metric.narrowGutter)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(WB.rule).frame(height: 1).padding(.horizontal, WB.Metric.narrowGutter)
-        }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }

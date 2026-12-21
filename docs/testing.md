@@ -276,6 +276,19 @@ and no release manifest has them. Rotation, split view, the
 Mac sidebar, reduced motion, a saved zoom across relaunch, a picked
 boat that leaves the feed and physical devices are not covered.
 
+The Live boats status line and unselect were checked on 2026-12-21 with the
+live feed on an iPhone 17 simulator (iOS 27.2), an Android API 36 phone
+emulator and a Mac window. The age and the countdown moved every second
+through `Updating…` and back to 15. The flash played, and did not with
+Reduce Motion (iPhone), Remove animations or Wave motion off (Android).
+The ✕, the row again, open water in 3D and 2D, `Whole bay` and, on the Mac,
+Escape each unselected the boat. The line wraps at the largest text sizes in
+English and Spanish on both phones. Woodstock's shuttle was not running:
+`Both docks` was checked on Android with a boat added to the feed. Escape on
+an iPad, Wave motion off on the iPhone, the flash settings on the Mac, a
+picked boat in Woodstock on the iPhone, screen readers and physical devices
+are not covered.
+
 The native Bay was checked on 2026-12-20 with the public vessels response,
 replayed locally. `LiveBoatsTests` passed on an iPhone 17 and an iPad Pro
 13-inch simulator (iOS 27.2): a pick from the list, zoom, pinch, twist, pan,
