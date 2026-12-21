@@ -213,8 +213,8 @@ for tile in n38w123 n39w123; do
   curl -fsSL "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/$tile/USGS_1_$tile.tif" -o "$tmp/$tile.tif"
 done
 python3 "$study/coast.py" "$tmp/bay.pmtiles" "$tmp/shore.pmtiles" \
-  "$tmp/n38w123.tif" "$tmp/n39w123.tif" > "$tmp/land.json"
-gzip -9nc "$tmp/land.json" > "$study/land.json.gz"
+  "$tmp/n38w123.tif" "$tmp/n39w123.tif" > "$tmp/land.json" &&
+  gzip -9n "$tmp/land.json" && mv "$tmp/land.json.gz" "$study/"
 ```
 
 The model uses Protomaps land use and main roads at zoom 12, shorelines
