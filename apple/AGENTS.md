@@ -43,6 +43,7 @@ apple/scripts/track-motion.sh        # the track in motion on a running clock (-
 apple/scripts/run-ios.sh             # what `make run-ios` runs: build, then launch in demo mode at the screenshot instant
 apple/scripts/timetable-screenshots.sh # the timetable's own scroll area (TimetableScrollTests) on a new iPad and iPhone, light and dark
 apple/scripts/directions-acceptance.sh # directions to the terminal, both apps: the flows on a new iPhone and iPad (fake installed map apps, nothing opens), then screenshots light/dark/AX5/es/zh-Hant
+apple/scripts/check-localizations.sh # every string the apps show, translated in es, zh-Hant, zh-Hans, tl, fil and vi (xcodebuild -exportLocalizations; CI runs it)
 apple/scripts/accessibility-audit.sh # both apps: performAccessibilityAudit (every type) + label checks on every screen, light/dark, default/AX5, a new iPhone 17 Pro; any issue not filtered as noise (`A11yFindings.notAnIssue`) fails (a real finding that has to wait goes in `A11yFindings.known` as an expected failure)
 ```
 

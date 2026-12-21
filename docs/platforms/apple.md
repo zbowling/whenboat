@@ -2431,8 +2431,10 @@ rest is unreviewed.
   `Text(verbatim:)` for text that is never translated (`From → To` built
   from names). Add the key with all six localizations to every catalog of
   every target that compiles the file; Xcode adds new keys on build but
-  leaves them untranslated (they then show in English). Engine strings
-  never go in these catalogs.
+  leaves them untranslated (they then show in English);
+  `apple/scripts/check-localizations.sh` (CI's `Every string translated`)
+  exports every target's strings with Xcode and fails on any a language
+  lacks. Engine strings never go in these catalogs.
 - **Language row** (Settings, WhenBoat and Woodstock, `LanguageSection.swift`):
   the app keeps no language setting; the system's per-app language is the
   only one. iPhone and iPad: `Language` with the language in use by its own
