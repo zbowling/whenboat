@@ -60,9 +60,6 @@ internal val RAIL_TO_TEXT = RAIL_WIDTH + 12.dp
 /** Between the You line and FROM with no mode row: room for the dotted leg (components.md, the journey line). */
 private val YOU_TO_FROM = 13.dp
 
-/** With the mode row between them: the You line → its 48 dp target. */
-private val YOU_TO_MODES = 1.dp
-
 private val STOP_RADIUS = 6.dp
 private val RING_WIDTH = 2.5.dp
 
@@ -182,7 +179,7 @@ fun JourneyLead(
         Box(Modifier.fillMaxWidth().then(directions?.let { Modifier.onGloballyPositioned(it.lined) } ?: Modifier)) {
             YouLineText(line, marks, Modifier.padding(start = RAIL_TO_TEXT).clearAndSetSemantics {}, directions)
         }
-        Spacer(Modifier.height(if (modes == null) YOU_TO_FROM else YOU_TO_MODES))
+        Spacer(Modifier.height(if (modes == null) YOU_TO_FROM else LINE_REACH))
     }
     modes?.invoke(Modifier.padding(start = RAIL_TO_TEXT - CAPSULE_INSET, bottom = modesToFrom))
 }

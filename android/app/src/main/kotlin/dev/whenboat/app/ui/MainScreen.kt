@@ -355,7 +355,10 @@ private fun Route(
                         // When the caption wraps, each middle dot stays with the word before it (never alone at a line's start).
                         // The commute model's caption is the engine's, and often none: then `FROM` alone.
                         Label(
-                            listOf(state.caption, stringResource(R.string.from)).filter { it.isNotEmpty() }.joinToString(" · ").forWrapping(),
+                            listOf(state.caption, stringResource(R.string.from))
+                                .filter { it.isNotEmpty() }
+                                .joinToString(" · ")
+                                .forWrapping(),
                             Modifier.onGloballyPositioned(marks.from.placed),
                             onTextLayout = marks.from.firstLine,
                         )

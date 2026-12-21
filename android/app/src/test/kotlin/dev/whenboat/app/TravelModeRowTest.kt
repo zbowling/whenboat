@@ -264,7 +264,7 @@ class TravelModeRowTest {
     /**
      * Between the journey line and FROM, right of the dots, each segment at
      * most 64 dp wide. The whole journey line above it opens directions, and
-     * its target stops at the capsules.
+     * its target stops at the segments.
      */
     @Test
     fun theRowSitsBetweenTheJourneyLineAndFrom() {
@@ -275,7 +275,7 @@ class TravelModeRowTest {
         assertTrue(walk.bottom <= route.top, "above FROM: $walk, $route")
         assertTrue(walk.width <= 64.5.dp, "$walk")
         assertTrue(line.height >= 47.5.dp && line.width > walk.width * 4, "the whole line: $line")
-        assertTrue(line.bottom <= walk.top + 5.5.dp, "never over a capsule: $line, $walk")
+        assertTrue(line.bottom <= walk.top + 0.5.dp, "never over a segment: $line, $walk")
         assertTrue(walk.left > line.left + 18.dp, "right of the dots: $walk")
     }
 

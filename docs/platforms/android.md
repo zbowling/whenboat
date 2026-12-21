@@ -1462,7 +1462,7 @@ location off), `TripModelTest` (`theRowShowsOnlyWithLocationInUse`,
 `theRowStaysWhenTheModeChangesNothing`, `anOwnTimeFromShowsBus`),
 `BikeTripTest.theRowShowsBike`, `TripAppTest.theGettingThereRowWritesThroughTheTripController`
 (MainActivity's wiring through the real graph and view model),
-`WoodstockTripTest.theRowSitsUnderTheDockRoute` (16 dp under the dock route),
+`WoodstockTripTest.theRowSitsAboveTheDocks` (8 dp above FROM's dock),
 `WoodstockAccessibilityAuditTest.mainLocationOnRow` and the WhenBoat audit's
 `mainLocationOn` (the row in every look, no new findings);
 goldens `trip_main_getting_there{,_dark,_font_200,_w320,_bus_time}.png` and

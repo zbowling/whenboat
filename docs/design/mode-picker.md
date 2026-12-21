@@ -89,7 +89,7 @@ and stroke widths stay.
 
 | Screen                                                                                                               | Order (top to bottom)                                                                                                                                                   | Spacing                                                                                                                       |
 | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| WhenBoat, iPhone, Android, web phone                                                                                 | masthead, `You` line, **mode row**, FROM and TO, `Not your trip? Tap to change.`, `Back to my commute`, advisory banner, answer panel, rows, `Full timetable`, footnote | `You` line → row target 2 (1 dp on Android), row target → FROM 4 (8 px on the web); route → panel 34, with or without the row |
+| WhenBoat, iPhone, Android, web phone                                                                                 | masthead, `You` line, **mode row**, FROM and TO, `Not your trip? Tap to change.`, `Back to my commute`, advisory banner, answer panel, rows, `Full timetable`, footnote | `You` line → row target 2 (6 dp on Android), row target → FROM 4 (8 px on the web); route → panel 34, with or without the row |
 | WhenBoat, iPad and the web board from 720 px                                                                         | the left column as above; the timetable column is unchanged                                                                                                             | as above                                                                                                                      |
 | Woodstock (iPhone, iPad, Android)                                                                                    | masthead, direction switch, `You` line, **mode row**, the docks, banner, panel, …                                                                                       | row target → FROM's dock 8; route → panel 24                                                                                  |
 | Accessibility text sizes (Apple AX1+; Android's `answerFirst`: an accessibility font scale or a window under 480 dp) | the answer first, then the route with the row in it. Woodstock's direction switch stays on top.                                                                         | as above                                                                                                                      |
@@ -101,7 +101,8 @@ row keeps its place above FROM, with nothing beside it on the rail.
 
 The whole `You` line above it is the directions button's target
 ([directions.md](directions.md#a-at-the-end-of-the-journey-line-when-the-line-shows)),
-down to the capsules' top edge and never over them.
+down to the capsules' top edge and never over them (on Android, down to
+the row's 48 dp targets).
 
 The row never wraps or stacks. Its glyphs scale with text up to Dynamic
 Type xxxLarge (Apple `@ScaledMetric(relativeTo: .body)`, capped like the

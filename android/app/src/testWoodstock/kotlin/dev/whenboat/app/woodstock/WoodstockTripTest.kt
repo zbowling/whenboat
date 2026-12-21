@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -299,11 +298,11 @@ class WoodstockTripTest {
     @Test fun gettingThereDark() = gettingThere("trip_getting_there_dark", dark = true)
 
     /**
-     * The same four choices under the dock route and above the panel, in the engine's words; `Custom time`
+     * The same four choices above the docks, in the engine's words; `Custom time`
      * asks the time to the dock by its label, as Woodstock's Settings rows do.
      */
     @Test
-    fun theRowSitsUnderTheDockRoute() {
+    fun theRowSitsAboveTheDocks() {
         val inputs = scene(aWalkAway)
         val main = mainUiState(inputs, null)
         val ui = woodstockUiState(main, inputs.settings, inputs.snapshot, inputs.now)
@@ -323,9 +322,9 @@ class WoodstockTripTest {
                 .fetchSemanticsNode()
                 .boundsInRoot
         val panel = compose.onNodeWithContentDescription(main.panelSpoken).fetchSemanticsNode().boundsInRoot
-        assertTrue(route.bottom <= row.top && row.bottom <= panel.top, "route $route, row $row, panel $panel")
-        // The dock route → the row is 16 dp, as WhenBoat's (the route block's own bounds end at its last line).
-        assertTrue(with(compose.density) { (row.top - route.bottom).toDp() } >= 16.dp, "route → row ${row.top - route.bottom} px")
+        assertTrue(row.bottom <= route.top && route.bottom <= panel.top, "route $route, row $row, panel $panel")
+        // The row → FROM's name is 8 dp.
+        assertEquals(8f, with(compose.density) { (route.top - row.bottom).toDp().value }, 0.5f, "row → route")
         compose.onNodeWithContentDescription("Custom time").performClick()
         compose.onNodeWithText("Time to Alameda Landing").assertExists()
     }
