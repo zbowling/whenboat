@@ -46,7 +46,7 @@ class PickedBoatTest {
         val picked = mainUiState(inputs(pick(later)), null)
         assertEquals(later, picked.shown())
         assertTrue(picked.answer!!.picked)
-        assertEquals("Leave work by 5:45 · 6:05 ferry", picked.answer!!.text.detail)
+        assertEquals("Leave work by 5:45 · 6:05 ferry", picked.answer.text.detail)
         assertEquals(next.answer, picked.nextAnswer)
         assertFalse(next.answer!!.picked)
     }

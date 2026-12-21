@@ -36,6 +36,7 @@ import dev.whenboat.app.ui.LiveOffer
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.MainTabBar
+import dev.whenboat.app.ui.PickedBoat
 import dev.whenboat.app.ui.ReminderSheetContent
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsScreen
@@ -44,7 +45,6 @@ import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.TAB_SETTINGS
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.TripsInputs
-import dev.whenboat.app.ui.PickedBoat
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.theme.WB

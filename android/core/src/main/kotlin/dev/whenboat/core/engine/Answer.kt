@@ -523,12 +523,35 @@ internal class AnswerContext(
         val todayStatus = board.dates.firstOrNull { it.date == today }?.status ?: DateStatus.Unknown
         val p = primary
         return when {
-            p != null && (loc.ofToday(p) || pickedAt >= 0) -> if (secondsUntil(p.leaveBy, now) < LEAVE_NOW_SECONDS) AnswerState.LeaveNow else AnswerState.Leave
-            coverage == null -> AnswerState.Unverified
-            todayStatus == DateStatus.NoService -> AnswerState.NoServiceToday
-            todayStatus == DateStatus.Service -> AnswerState.NoMoreToday
-            coverage.end <= today -> AnswerState.Expired
-            else -> AnswerState.Unverified
+            p != null && (loc.ofToday(p) || pickedAt >= 0) -> {
+                if (secondsUntil(p.leaveBy, now) <
+                    LEAVE_NOW_SECONDS
+                ) {
+                    AnswerState.LeaveNow
+                } else {
+                    AnswerState.Leave
+                }
+            }
+
+            coverage == null -> {
+                AnswerState.Unverified
+            }
+
+            todayStatus == DateStatus.NoService -> {
+                AnswerState.NoServiceToday
+            }
+
+            todayStatus == DateStatus.Service -> {
+                AnswerState.NoMoreToday
+            }
+
+            coverage.end <= today -> {
+                AnswerState.Expired
+            }
+
+            else -> {
+                AnswerState.Unverified
+            }
         }
     }
 
