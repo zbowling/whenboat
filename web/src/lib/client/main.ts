@@ -1729,7 +1729,7 @@ export function boot() {
     drawBoard();
     // drawBoard may set it (say) and drawAnswer may have spent it.
     const owed = liveTrip as string | null;
-    if (owed && document.body.dataset.tab !== "live") setText($("live"), owed);
+    if (owed) setText($("live"), owed);
     liveTrip = null;
   }
 
@@ -2051,7 +2051,8 @@ export function boot() {
    * dialog is open, and is dropped once it is no longer true. draw() writes it.
    */
   function say(route: Route | null): string | null {
-    if (!pendingSay || document.querySelector("dialog[open]")) return null;
+    // It waits while the board is covered: by a dialog, or by Live boats.
+    if (!pendingSay || document.querySelector("dialog[open]") || document.body.dataset.tab === "live") return null;
     const { from, to, text } = pendingSay;
     pendingSay = null;
     return route?.from === from && route.to === to ? text : null;
@@ -2825,6 +2826,7 @@ export function boot() {
     // for it (the next show, tap or route change made here does).
     here.quiet();
     render();
+    selectTab.redraw();
   });
 
   // A shared link, or a plain `?from&to`, is a pick.

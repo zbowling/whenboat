@@ -216,6 +216,7 @@ struct LiveBoatsView: View {
                 .refreshable {
                     // A pull during a poll waits for that poll's answer, then asks again.
                     while inFlight, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+                    guard !Task.isCancelled else { return }
                     await load()
                 }
                 .onChange(of: showEntry) {
