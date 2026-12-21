@@ -479,3 +479,155 @@ test("the pin centers either map on the rider while location is on, and the 2D v
   await expect(page.locator(".rider-dot")).toHaveCount(0);
   expect(problems).toEqual([]);
 });
+
+const fleet = (observedAt: string) =>
+  ["Argo", "Woodstock"].map((name, i) => ({
+    id: name,
+    name,
+    lat: 37.79,
+    lon: -122.28 - i * 0.05,
+    at: null,
+    trip: null,
+    nextSailing: null,
+    bearing: null,
+    speedKnots: null,
+    state: "stopped" as const,
+    observedAt,
+  }));
+
+test("the status counts up from the report and down to the next one, and flashes when it lands", async ({ page }) => {
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const at = MON + "T16:48:00-08:00";
+  const { problems } = await openBoard(page, { at, mock: { world } });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  let observedAt = at;
+  await page.route("**/vessels", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { status: "live", terminals, vessels: fleet(observedAt), observedAt, attribution: "Demo" },
+    }),
+  );
+  await page.locator('[data-tab="live"]').click();
+  const seconds = async () => {
+    const [ago, next] = await Promise.all(["#live-ago", "#live-next"].map((s) => page.locator(s).textContent()));
+    return {
+      ago: Number(/^Live · updated (\d+) s ago$/.exec(ago ?? "")?.[1]),
+      next: Number(/^Next in (\d+) s$/.exec(next ?? "")?.[1]),
+    };
+  };
+  await expect.poll(async () => (await seconds()).next).toBeGreaterThan(0);
+  const first = await seconds();
+  await page.clock.runFor(4000);
+  const later = await seconds();
+  expect(later.ago - first.ago).toBe(4);
+  expect(first.next - later.next).toBe(4);
+  // It stays in view, under the handle, as the list scrolls.
+  const inView = () =>
+    page.evaluate(() => {
+      const r = document.querySelector("#live-status")!.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("#live-status") !== null;
+    });
+  await page.locator("#live-panel").evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  expect(await page.locator("#live-panel").evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await inView()).toBe(true);
+  // A screen reader isn't told every second.
+  await expect(page.locator("#live-heard")).toHaveText("Live");
+  // The same report again is no news; a newer one flashes.
+  const status = page.locator("#live-status");
+  await status.evaluate((el) => el.classList.remove("fresh"));
+  await page.clock.runFor(12_000);
+  await expect.poll(async () => (await seconds()).next).toBeGreaterThan(5);
+  await expect(status).not.toHaveClass(/fresh/);
+  observedAt = MON + "T16:48:20-08:00";
+  await page.clock.runFor(15_000);
+  await expect(status).toHaveClass(/fresh/);
+  expect(problems).toEqual([]);
+});
+
+test("a picked boat is unselected by its ✕, its row, Escape or open water, in 3D and 2D", async ({ page }) => {
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const observedAt = MON + "T16:48:00-08:00";
+  const { problems } = await openBoard(page, {
+    at: observedAt,
+    mock: {
+      world,
+      vessels: { status: "live", terminals, vessels: fleet(observedAt), observedAt, attribution: "Demo" },
+    },
+  });
+  await page.route("**/basemap/style-*.json", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { version: 8, sources: {}, layers: [] },
+    }),
+  );
+  await page.locator('[data-tab="live"]').click();
+  const scene = page.locator("#live-model canvas[role=img]");
+  await expect(scene).toBeVisible();
+  const argo = page.locator('[data-vessel="Argo"]');
+  const picked = page.locator(".live-boat.picked");
+  const cross = argo.getByRole("button", { name: "Unselect boat" });
+  // The yellow name badge on the 3D map.
+  const badge = () =>
+    page.locator(".bay-labels").evaluate((el: HTMLCanvasElement) => {
+      const { data } = el.getContext("2d")!.getImageData(0, 0, el.width, el.height);
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i] === 255 && data[i + 1] === 204 && data[i + 2] === 66) return true;
+      return false;
+    });
+  const choose = async () => {
+    await argo.click();
+    await expect(picked).toHaveCount(1);
+    await expect(argo).toHaveAttribute("aria-current", "true");
+  };
+  await expect(cross).toBeHidden();
+  await choose();
+  expect(await badge()).toBe(true);
+  await cross.click();
+  await expect(picked).toHaveCount(0);
+  await expect(argo).toBeFocused();
+  await expect(argo).not.toHaveAttribute("aria-current");
+  expect(await badge()).toBe(false);
+  await choose();
+  await argo.click();
+  await expect(picked).toHaveCount(0);
+  await choose();
+  // By keyboard, the ✕ is a button of its own.
+  await argo.press("Tab");
+  await expect(cross).toBeFocused();
+  await cross.press("Enter");
+  await expect(picked).toHaveCount(0);
+  await choose();
+  await argo.press("Escape");
+  await expect(picked).toHaveCount(0);
+  await choose();
+  // A drag keeps it; a tap on open water doesn't.
+  const box = (await scene.boundingBox())!;
+  await page.mouse.move(box.x + 60, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 90, box.y + 220, { steps: 4 });
+  await page.mouse.up();
+  await expect(picked).toHaveCount(1);
+  await page.mouse.click(box.x + 60, box.y + 160);
+  await expect(picked).toHaveCount(0);
+  expect(await badge()).toBe(false);
+  await choose();
+  await page.locator("#live-reset").click();
+  await expect(picked).toHaveCount(0);
+  await page.locator("#view-flat").click();
+  await expect(page.locator("#live-map .maplibregl-canvas")).toBeVisible();
+  // MapLibre draws on the page's stopped clock.
+  await expect(async () => {
+    await page.clock.runFor(200);
+    await expect(page.locator(".map-marker")).toHaveCount(2, { timeout: 100 });
+  }).toPass();
+  await choose();
+  await page.clock.runFor(1000);
+  const map = (await page.locator("#live-map").boundingBox())!;
+  await page.mouse.click(map.x + 40, map.y + 160);
+  await expect(picked).toHaveCount(0);
+  await page.locator('.map-marker[title="Argo"]').click();
+  await expect(picked).toHaveCount(1);
+  expect(problems).toEqual([]);
+});

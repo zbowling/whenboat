@@ -135,8 +135,8 @@ export async function createBayMap(
   terminals: readonly LiveTerminal[],
   label: string,
   insets: Insets,
-  /** A boat clicked on the map: the list shows its entry. */
-  onPick: (id: string) => void,
+  /** A boat clicked on the map: the list shows its entry. Null for a click on no boat. */
+  onPick: (id: string | null) => void,
   /** The view to open on (a shared link's, or the rider's last), or null for the whole bay. */
   start: MapView | null,
   /** The rider moved the map (their view), or went back to the whole bay (null). */
@@ -252,6 +252,10 @@ export async function createBayMap(
   let own = start !== null;
   // Where a picked boat's move is heading, while it is under way.
   let goal: { center: [number, number]; zoom: number } | null = null;
+  // A boat's marker keeps its click to itself.
+  map.on("click", () => {
+    onPick(null);
+  });
   map.on("moveend", (e) => {
     // The pick is over once the map is at the boat or the rider moves it; a move stopped to
     // start its continuation (refit) is neither.

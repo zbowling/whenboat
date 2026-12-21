@@ -47,21 +47,77 @@ body[data-tab="live"] {
   overflow: hidden;
 }
 
+/* In view while the list scrolls, under the handle on a phone. */
 .live-status {
-  margin: 0 0 8px;
+  position: sticky;
+  top: 28px;
+  z-index: 1;
+  margin: 0;
+  padding: 4px 0 8px;
+  background: var(--bg);
   color: var(--ink2);
   font-size: var(--t-next);
 }
 
-.live-status[data-state="live"]::before {
-  content: "";
-  display: inline-block;
+.live-status[data-state="live"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-next {
+  margin-left: auto;
+}
+
+.live-beacon {
+  position: relative;
   width: 8px;
   height: 8px;
-  margin-right: 8px;
   border-radius: 50%;
   background: var(--blue);
-  vertical-align: 1px;
+  /* On the text's middle, not its baseline. */
+  transform: translateY(-1px);
+}
+
+/* Newer positions arrived: two rings leave the beacon and the line lights up, once. */
+.live-status.fresh .live-beacon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--blue);
+  opacity: 0;
+  animation: live-ring 900ms ease-out 2;
+}
+
+.live-status.fresh .live-ago {
+  animation: live-lit 1800ms ease-out;
+}
+
+@keyframes live-ring {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+@keyframes live-lit {
+  from {
+    color: var(--blue);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-status.fresh .live-beacon::after,
+  .live-status.fresh .live-ago {
+    animation: none;
+  }
 }
 
 .live-map {
@@ -105,10 +161,10 @@ body[data-tab="live"] {
 .live-handle {
   position: sticky;
   top: 0;
+  z-index: 1;
   align-self: center;
   width: 100%;
   min-height: 28px;
-  margin-bottom: 4px;
   border: 0;
   background: var(--bg);
   cursor: pointer;
@@ -139,6 +195,10 @@ body[data-tab="live"] {
 
   .live-handle {
     display: none;
+  }
+
+  .live-status {
+    top: 0;
   }
 }
 
@@ -307,6 +367,8 @@ ul.live-boats {
 }
 
 .live-boat {
+  /* Clear of the handle and status line. */
+  scroll-margin-top: 88px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -376,6 +438,35 @@ ul.live-boats {
   color: var(--ink2);
   font-size: var(--t-next);
   font-variant-numeric: tabular-nums;
+}
+
+/* Unselects the picked boat; there only while it is. */
+.live-unselect {
+  display: none;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.live-boat.picked .live-unselect {
+  display: block;
+}
+
+.live-unselect:hover {
+  color: var(--ink);
+}
+
+.live-unselect:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
 }
 
 .live-empty,

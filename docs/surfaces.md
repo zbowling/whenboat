@@ -660,6 +660,14 @@ Both views use one report, one poll and the same floating list. On a
 phone it is the same sheet, dragged by its handle (`live-sheet.ts`). In 3D,
 a tap on a boat or its row centers it and adds a ring. An update leaves
 the camera in place. Returning to 2D keeps the original map and its zoom.
+The status line counts the report's age up and the next request down every
+second, and stays in view as the list scrolls (`drawStatus` in
+`live-boats.ts`). Its dot flashes when a newer
+report lands, unless reduced motion or Wave motion off says not to. A
+screen reader hears only whether positions are live (`#live-heard`). The ✕ on the picked
+row, the row again, a click on open water, Escape and `Whole bay` unselect
+a boat. The apps' status line changes with each report, and they have no
+unselect.
 
 - **Shows:** the route and trip caption (`#caption-text`, `#from`, `#to`,
   `#flip`), the location ask card, the advisory banner (`#advisory`), the
