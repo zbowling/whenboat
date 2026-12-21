@@ -1,8 +1,12 @@
 # Current state of WhenBoat
 
 > **As of 2026-12-20: `main` is 1.2.0, build 8, in TestFlight and Beta
-> App Review; version 1.1.0 is on the App Store** (WhenBoat for iPhone,
-> iPad and Mac, and Woodstock). Android is 1.2.0 on `main` with
+> App Review; version 1.1.0 is on the App Store** (WhenBoat for iPhone
+> and iPad, and Woodstock; the native Mac app's listing is UNVERIFIED,
+> see below). Source for both: App Store Connect on 2026-12-20, which
+> showed each 1.2.0 (8) build as `WAITING_FOR_REVIEW` and refused new
+> 1.1.0 builds for WhenBoat iOS, WhenBoat Mac and Woodstock because that
+> version was already released. Android is 1.2.0 on `main` with
 > `versionCode` 7 (not shipped). This page says what is built,
 > shipped and deployed, and what isn't. It is a snapshot: when you ship,
 > deploy or merge something a rider can see, update the row and the date.
