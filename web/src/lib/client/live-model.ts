@@ -496,11 +496,17 @@ export async function createModel(
     draw();
   }
   let start: [number, number] = [0, 0];
+  // A drag that comes back to its start is still a drag.
+  let dragged = false;
   canvas.addEventListener("pointerdown", (e) => {
     start = [e.clientX, e.clientY];
+    dragged = false;
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 6) dragged = true;
   });
   canvas.addEventListener("click", (e) => {
-    if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 6) return;
+    if (dragged) return;
     const r = canvas.getBoundingClientRect();
     let best = Infinity;
     let hit: string | undefined;
