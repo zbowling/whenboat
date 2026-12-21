@@ -64,6 +64,8 @@ struct LiveBoatsStatus: View {
                     LinearKeyframe(0, duration: 1.8, timingCurve: .easeOut)
                 }
         }
+        // Turning motion off ends a flash.
+        .id(still)
     }
 
     private func words(_ at: Date) -> Text {
