@@ -30,21 +30,18 @@ final class WoodstockLocationTests: XCTestCase {
         attach(app, "location-on")
     }
 
-    /// The mode row (docs/design/mode-picker.md) under the dock route, above
-    /// the panel, with WhenBoat's four choices and labels in Woodstock's
+    /// The mode row (docs/design/mode-picker.md) in the dock route, above
+    /// the FROM dock, with WhenBoat's four choices and labels in Woodstock's
     /// colors; Drive changes the answer at once, and Settings agrees.
-    func testGettingThereRowUnderTheDockRoute() throws {
+    func testGettingThereRowInTheDockRoute() throws {
         let app = launch(["-WBFixedLocation", Self.demoLocation])
         let row = app.segmentedControls["getting-there"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         XCTAssertEqual(row.buttons.allElementsBoundByIndex.map(\.label), ["Walk", "Bike", "Drive", "Custom time"])
         XCTAssertTrue(row.buttons["Walk"].isSelected)
         let route = expect(app, "to Jack London Square").frame
-        XCTAssertGreaterThan(row.frame.minY, route.maxY, "under the dock route")
-        // The route element's frame reaches the last dot after TO (the drawn dots hang below the
-        // dock route's layout): the row starts 8 pt or more past it, as in WhenBoat (at 16 it was 1).
-        XCTAssertGreaterThanOrEqual(row.frame.minY - route.maxY, 8, "the dots after TO clear the row")
-        XCTAssertLessThan(row.frame.maxY, expect(app, "for the 5:48 PM ferry").frame.minY, "above the answer panel")
+        XCTAssertLessThanOrEqual(row.frame.maxY, route.minY + 0.5, "above the docks")
+        XCTAssertLessThan(route.maxY, expect(app, "for the 5:48 PM ferry").frame.minY, "above the answer panel")
         attach(app, "getting-there")
         row.buttons["Drive"].tap()
         let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: row.buttons["Drive"])

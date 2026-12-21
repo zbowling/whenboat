@@ -13,7 +13,7 @@ and the descriptions name what 1.1 adds:
 
 - the apps in Español, 繁體中文, 简体中文, Tagalog and Tiếng Việt, with a
   language setting ([../../localization.md](../../localization.md));
-- **Getting there on the main screen**: a row of icons under the route
+- **Getting there on the main screen**: a row of icons under the `You` line
   (Walk, Bike, Drive, Bus or another way) while location is in use
   ([../../design/mode-picker.md](../../design/mode-picker.md)), remembered
   for each departure terminal (Woodstock: each dock). The copy lists those

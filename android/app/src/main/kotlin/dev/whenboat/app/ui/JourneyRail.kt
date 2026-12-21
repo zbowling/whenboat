@@ -11,8 +11,12 @@ package dev.whenboat.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
@@ -33,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
@@ -40,6 +45,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.capped
@@ -47,6 +53,15 @@ import dev.whenboat.core.engine.YouLine
 
 /** The rail's column: the stop dots' width, with the text 12 dp beyond it. */
 val RAIL_WIDTH = 18.dp
+
+/** The names' edge: where the route's text starts, right of the rail. */
+internal val RAIL_TO_TEXT = RAIL_WIDTH + 12.dp
+
+/** Between the You line and FROM with no mode row: room for the dotted leg (components.md, the journey line). */
+private val YOU_TO_FROM = 13.dp
+
+/** With the mode row between them: the You line → its 48 dp target. */
+private val YOU_TO_MODES = 1.dp
 
 private val STOP_RADIUS = 6.dp
 private val RING_WIDTH = 2.5.dp
@@ -149,6 +164,29 @@ fun YouLineText(
     )
 }
 
+/**
+ * What leads into FROM, over [JourneyRail]: the You line when there is one,
+ * and under it, right of the dots, the mode row ([modes], given its place;
+ * null for none) with [modesToFrom] below it (docs/design/mode-picker.md). The
+ * line is silent here: its words are FROM's spoken value.
+ */
+@Composable
+fun JourneyLead(
+    line: YouLine?,
+    marks: JourneyMarks,
+    directions: DirectionsSpot?,
+    modesToFrom: Dp,
+    modes: (@Composable (Modifier) -> Unit)?,
+) {
+    if (line != null) {
+        Box(Modifier.fillMaxWidth().then(directions?.let { Modifier.onGloballyPositioned(it.lined) } ?: Modifier)) {
+            YouLineText(line, marks, Modifier.padding(start = RAIL_TO_TEXT).clearAndSetSemantics {}, directions)
+        }
+        Spacer(Modifier.height(if (modes == null) YOU_TO_FROM else YOU_TO_MODES))
+    }
+    modes?.invoke(Modifier.padding(start = RAIL_TO_TEXT - CAPSULE_INSET, bottom = modesToFrom))
+}
+
 /** The directions glyph's inline content id in the You line. */
 private const val DIRECTIONS_INLINE = "directions"
 
@@ -188,7 +226,7 @@ private const val DOT = '·'
 private const val WORD_JOINER = "\u2060"
 
 /**
- * The rail beside the route's text: fill the row's height (the row measures
+ * The rail beside the route's text: fill the block's height (it measures
  * at `IntrinsicSize.Min`). [line] is the engine's journey line: with it the
  * You dot, and the dotted leg only when it has a leg; null draws today's
  * route and the fading dots.

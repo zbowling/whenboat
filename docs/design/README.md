@@ -19,8 +19,8 @@ From top to bottom:
    style: a hollow dot for FROM, a filled dot for TO. The FROM label carries
    the direction caption (`EVENING · FROM`). Full terminal names wrap and
    never truncate. A round flip button sits on the right.
-   While location is in use, the `Getting there` **mode row** sits under
-   the route: four glyphs, the current way in a quiet capsule
+   While location is in use, the `Getting there` **mode row** sits
+   between the `You` line and FROM: four glyphs, the current way in a quiet capsule
    ([mode-picker.md](mode-picker.md)).
 3. **Answer panel.** The one soft sky-blue surface on the screen. It holds
    the three levels of attention:
@@ -67,7 +67,7 @@ From top to bottom:
 | [surfaces.md](surfaces.md) | Widgets (small, medium, large, Lock Screen, Mac), Live Activity and Dynamic Island, Apple Watch, Mac menu bar, Android widget, tile and live update, web layouts |
 | [motion-accessibility.md](motion-accessibility.md) | The one transition, reduced motion, Dynamic Type and font scale, VoiceOver and TalkBack, contrast, RTL, keyboard |
 | [history.md](history.md) | v1 printed timetable → v2 "Harbor Signal" (rejected as busy) → v3 calm (chosen) |
-| [mode-picker.md](mode-picker.md) | Getting there on the main screen: one row of mode icons under the route, the same setting as Settings (Apple, Android and the web board) |
+| [mode-picker.md](mode-picker.md) | Getting there on the main screen: one row of mode icons between the `You` line and FROM, the same setting as Settings (Apple, Android and the web board) |
 | [directions.md](directions.md) | Directions to the terminal: a quiet glyph after the journey line or the FROM name that opens the rider's map app (Apple Maps, Google Maps, Waze; Android's maps app; the web's link), the per-app links and modes, the iPhone sheet and Settings row (design spec; built on Apple, Android and the web board) |
 | [track-continuum.md](track-continuum.md) | The track continuum (the stable rail): every boat keeps its time place, a mode switch moves only the buoy, and a tap on any boat or the buoy says why it looks that way (1.1; built in the engines and on every answer panel: Apple, Android and the web board) |
 | [woodstock.md](woodstock.md) | Woodstock by WhenBoat, the water-shuttle variant (study D "Harbor night"): its tokens, masthead, direction switch, dock labels, footer, widgets and icon, and what differs from WhenBoat |

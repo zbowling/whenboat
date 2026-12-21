@@ -144,8 +144,15 @@ final class LocationTests: XCTestCase {
         XCTAssertEqual(row.buttons.allElementsBoundByIndex.map(\.label), ["Walk", "Bike", "Drive", "Custom time"])
         XCTAssertTrue(row.buttons["Walk"].isSelected, "Walk by default")
         XCTAssertGreaterThanOrEqual(row.frame.height, 44, "a whole tap target tall")
-        XCTAssertGreaterThan(row.frame.minY, app.buttons["route-to"].frame.maxY, "under the route")
-        XCTAssertLessThan(row.frame.maxY, expect(app, "Leave in 33 minutes").frame.minY, "above the answer panel")
+        let from = app.buttons["route-from"].frame
+        XCTAssertLessThanOrEqual(row.frame.maxY, from.minY + 0.5, "above FROM")
+        XCTAssertEqual(row.frame.minX + 2, from.minX, accuracy: 3, "right of the dots, on the names' edge")
+        XCTAssertLessThanOrEqual(row.frame.width, 256.5, "four segments of 64 at most")
+        // The whole journey line is the directions target, up to the row's capsules.
+        let line = app.buttons["directions"].frame
+        XCTAssertGreaterThanOrEqual(line.height, 43.5)
+        XCTAssertGreaterThan(line.width, row.frame.width, "the whole line")
+        XCTAssertLessThanOrEqual(line.maxY, row.frame.minY + 4.5, "never over a capsule")
         XCTAssertFalse(element(app, "Not walking").exists, "the row replaced `Not walking?`")
         attach(app, "getting-there")
         row.buttons["Drive"].tap()
@@ -164,8 +171,8 @@ final class LocationTests: XCTestCase {
         let drive = scrollTo(app, form.matching(NSPredicate(format: "label == 'Drive'")).firstMatch)
         XCTAssertTrue(drive.isSelected, "Settings shows the row's choice")
         // Remembered per terminal: Settings names the terminal the choice is for.
-        let from = scrollTo(app, app.descendants(matching: .any)["timing-getting-there-from"])
-        XCTAssertEqual(from.label, "From San Francisco Ferry Building", "the choice is FROM's")
+        let whose = scrollTo(app, app.descendants(matching: .any)["timing-getting-there-from"])
+        XCTAssertEqual(whose.label, "From San Francisco Ferry Building", "the choice is FROM's")
         attach(app, "getting-there-settings")
     }
 
@@ -271,7 +278,7 @@ final class LocationTests: XCTestCase {
         }
     }
 
-    /// At the largest text the row follows the route below the answer panel,
+    /// At the largest text the row moves with the route below the answer panel,
     /// whole: four segments inside the screen, none clipped; its time choice
     /// scrolls to every minute.
     func testGettingThereRowAtTheLargestText() throws {
@@ -282,7 +289,7 @@ final class LocationTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         let panel = expect(app, "Leave in 33 minutes")
         for _ in 0..<8 where !row.buttons["Custom time"].isHittable { app.swipeUp() }
-        XCTAssertGreaterThan(row.frame.minY, app.buttons["route-to"].frame.maxY, "after the route")
+        XCTAssertLessThan(row.frame.minY, app.buttons["route-from"].frame.minY, "above FROM")
         XCTAssertGreaterThan(row.frame.minY, panel.frame.minY, "the answer first")
         let screen = app.windows.firstMatch.frame
         for b in row.buttons.allElementsBoundByIndex {

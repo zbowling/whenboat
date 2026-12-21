@@ -1,9 +1,9 @@
 // Calm v3 main screen (docs/design/README.md): masthead, route with the dashed
 // ferry line, the sky answer panel with its track (the wave, the boats, the
 // buoy and the pier: TrackFoot.kt), up to three rows, "Full timetable" and the
-// footnote. With location in use, the `Getting there` row sits under the route
-// (TravelModeRow.kt). At accessibility font sizes the answer panel comes
-// first, directly under the masthead, and the route and the row follow it.
+// footnote. With location in use, the `Getting there` row sits in the route,
+// between the journey line and FROM (TravelModeRow.kt). At accessibility font sizes the answer panel comes
+// first, directly under the masthead, and the route follows it.
 package dev.whenboat.app.ui
 
 import androidx.compose.animation.AnimatedContent
@@ -190,17 +190,15 @@ private fun MainContent(
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption)
             Spacer(Modifier.height(Space.mastheadToRoute))
             Route(state, gutter, actions)
-            ModeRow(state, gutter, actions)
         } else {
             Spacer(Modifier.height(Space.mastheadToRoute))
             Route(state, gutter, actions)
-            val row = ModeRow(state, gutter, actions)
             if (banner != null) {
                 Spacer(Modifier.height(Space.routeToBanner))
                 AdvisoryBanner(banner, gutter, advisoryActions)
                 Spacer(Modifier.height(Space.bannerToPanel))
             } else {
-                Spacer(Modifier.height(if (row) ROW_TO_PANEL else Space.routeToPanel))
+                Spacer(Modifier.height(Space.routeToPanel))
             }
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption)
         }
@@ -293,28 +291,8 @@ private fun Masthead(gutter: Dp) {
     }
 }
 
-/** The route → the `Getting there` row, and the row → the answer panel (mode-picker.md, Placement). */
-private val ROUTE_TO_ROW = 16.dp
-private val ROW_TO_PANEL = 24.dp
-
-/**
- * The `Getting there` row under the route, the answer panel's width, when
- * location is in use ([MainUiState.gettingThere]); true when it is shown.
- */
-@Composable
-private fun ModeRow(
-    state: MainUiState,
-    gutter: Dp,
-    actions: MainActions,
-): Boolean {
-    val current = state.gettingThere ?: return false
-    Spacer(Modifier.height(ROUTE_TO_ROW))
-    GettingThereRow(current, state.fromName, state.fromMinutes, actions.onGettingThere, actions.onTypedTime, gutter - Space.panelOutset)
-    return true
-}
-
-/** Between the You line and FROM's caption: room for the dotted leg (components.md, the journey line). */
-internal val YOU_TO_FROM = 13.dp
+/** The mode row → FROM's caption (mode-picker.md, Placement). */
+private val MODES_TO_FROM = 4.dp
 
 /** How far the dots fading out after TO may reach into the gap below the route; the route keeps room for the rest. */
 internal val TAIL_OVERHANG = 8.dp
@@ -322,8 +300,9 @@ internal val TAIL_OVERHANG = 8.dp
 /**
  * FROM and TO joined by the dashed ferry line, with the flip button on the
  * right. With the engine's journey line, `You · 0.6 mi away · 15 min walk`
- * above FROM with its dimmed dot and dotted leg; after TO, the dots fading
- * out. One element for TalkBack, whose FROM part is the engine's spokenFrom.
+ * above FROM with its dimmed dot and dotted leg, and with location in use the
+ * `Getting there` row between them; after TO, the dots fading out. The stops
+ * are one element for TalkBack, whose FROM part is the engine's spokenFrom.
  */
 @Composable
 private fun Route(
@@ -345,76 +324,78 @@ private fun Route(
     // The directions button (docs/design/directions.md): ending the journey line, else beside FROM's name.
     val directions = state.directions
     val spot = remember { DirectionsSpot() }
+    val modes: (@Composable (Modifier) -> Unit)? =
+        state.gettingThere?.let { current ->
+            { place ->
+                GettingThereRow(current, state.fromName, state.fromMinutes, actions.onGettingThere, actions.onTypedTime, place)
+            }
+        }
     WithDirections(directions, spot, first = line != null, actions.onDirections) {
-        Row(
-            Modifier
-                .padding(horizontal = gutter)
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Box(Modifier.padding(horizontal = gutter).fillMaxWidth().height(IntrinsicSize.Min)) {
             JourneyRail(marks, line)
-            Column(
-                Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp, end = 8.dp)
-                    .clickable(role = Role.Button, onClickLabel = chooseLabel, onClick = actions.onRoute)
-                    .clearAndSetSemantics {
-                        contentDescription = spoken
-                        role = Role.Button
-                        // A flip (or the automatic change at a window's end) is spoken; the countdown never is.
-                        liveRegion = LiveRegionMode.Polite
-                        onClick(chooseLabel) {
-                            actions.onRoute()
-                            true
+            Column {
+                JourneyLead(line, marks, spot.takeIf { directions != null }, MODES_TO_FROM, modes)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .padding(start = RAIL_TO_TEXT, end = 8.dp)
+                            .clickable(role = Role.Button, onClickLabel = chooseLabel, onClick = actions.onRoute)
+                            .clearAndSetSemantics {
+                                contentDescription = spoken
+                                role = Role.Button
+                                // A flip (or the automatic change at a window's end) is spoken; the countdown never is.
+                                liveRegion = LiveRegionMode.Polite
+                                onClick(chooseLabel) {
+                                    actions.onRoute()
+                                    true
+                                }
+                            },
+                    ) {
+                        // When the caption wraps, each middle dot stays with the word before it (never alone at a line's start).
+                        // The commute model's caption is the engine's, and often none: then `FROM` alone.
+                        Label(
+                            listOf(state.caption, stringResource(R.string.from)).filter { it.isNotEmpty() }.joinToString(" · ").forWrapping(),
+                            Modifier.onGloballyPositioned(marks.from.placed),
+                            onTextLayout = marks.from.firstLine,
+                        )
+                        // Each name ends in the drop-down arrow: the route opens the trip picker.
+                        NameWithDirections(
+                            state.fromName,
+                            WB.type.stopName,
+                            spot.takeIf { directions != null && line == null },
+                            Modifier.padding(top = 2.dp),
+                            arrow = true,
+                        )
+                        Label(stringResource(R.string.to), Modifier.padding(top = 4.dp))
+                        StopName(
+                            state.toName,
+                            Modifier.padding(top = 2.dp).onGloballyPositioned(marks.to.placed),
+                            WB.type.stopName,
+                            arrow = true,
+                            onTextLayout = marks.to.lastLine,
+                        )
+                        if (state.hint) {
+                            Text(
+                                stringResource(R.string.trip_hint),
+                                Modifier.padding(top = 6.dp),
+                                style = WB.type.zoneNote,
+                                color = WB.colors.ink2,
+                            )
+                        } else {
+                            // Room for the dots after TO, less what may reach into the gap below.
+                            Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
                         }
-                    },
-            ) {
-                if (line != null) {
-                    YouLineText(line, marks, Modifier.padding(bottom = YOU_TO_FROM), directions = spot.takeIf { directions != null })
-                }
-                // When the caption wraps, each middle dot stays with the word before it (never alone at a line's start).
-                // The commute model's caption is the engine's, and often none: then `FROM` alone.
-                Label(
-                    listOf(state.caption, stringResource(R.string.from)).filter { it.isNotEmpty() }.joinToString(" · ").forWrapping(),
-                    Modifier.onGloballyPositioned(marks.from.placed),
-                    onTextLayout = marks.from.firstLine,
-                )
-                // Each name ends in the drop-down arrow: the route opens the trip picker.
-                NameWithDirections(
-                    state.fromName,
-                    WB.type.stopName,
-                    spot.takeIf { directions != null && line == null },
-                    Modifier.padding(top = 2.dp),
-                    arrow = true,
-                )
-                Label(stringResource(R.string.to), Modifier.padding(top = 4.dp))
-                StopName(
-                    state.toName,
-                    Modifier.padding(top = 2.dp).onGloballyPositioned(marks.to.placed),
-                    WB.type.stopName,
-                    arrow = true,
-                    onTextLayout = marks.to.lastLine,
-                )
-                if (state.hint) {
-                    Text(
-                        stringResource(R.string.trip_hint),
-                        Modifier.padding(top = 6.dp),
-                        style = WB.type.zoneNote,
-                        color = WB.colors.ink2,
+                    }
+                    // The hint names the direction it shows next; the route above then says the new one.
+                    CircleButton(
+                        WhenBoatIcons.Swap,
+                        stringResource(R.string.switch_direction),
+                        actions.onFlip,
+                        clickLabel = stringResource(R.string.flip_to, state.toName, state.fromName),
                     )
-                } else {
-                    // Room for the dots after TO, less what may reach into the gap below.
-                    Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
                 }
             }
-            // The hint names the direction it shows next; the route above then says the new one.
-            CircleButton(
-                WhenBoatIcons.Swap,
-                stringResource(R.string.switch_direction),
-                actions.onFlip,
-                clickLabel = stringResource(R.string.flip_to, state.toName, state.fromName),
-            )
         }
     }
 }

@@ -1236,17 +1236,13 @@ a simulator.
   mode row answers it (the kit's `askMode` went in 1.1).
 - **The mode row** ([design/mode-picker.md](../design/mode-picker.md),
   iPhone and iPad in both apps). `Getting there`'s four
-  choices as glyphs under the route (the route block, or Woodstock's dock
-  route, → 16 → row → 24 → panel, `GettingThereRow.routeToRow` and
-  `rowToPanel`; Woodstock's dock route → row is 24,
-  `WoodstockBody.routeToRow`, because its TO dot sits 8 pt lower in its
-  frame and the dots after TO hang below it: the last dot clears the row by
-  9 in both apps, `FadingDotsLayoutTests` and `WoodstockLocationTests`; at accessibility sizes after
-  the route, below the panel). `TravelModeRow`
+  choices as glyphs between the `You` line and FROM, right of the dots
+  (`RouteView`'s `modes`; Woodstock's `DockRoute` places the same row with
+  `modeRowPlace`; `YouRow`'s `modesToFrom` runs the dotted leg on past it). `TravelModeRow`
   (WhenBoatUI, iOS and macOS only; `symbol` is Settings' glyph too) draws
-  it: four equal 44 pt segments (five until 1.1) at the panel's margins, the chosen one a
+  it: four equal 44 pt segments (five until 1.1), at most 64 wide, the chosen one a
   `panel` capsule with a 1.5 pt `accent` ring (`blue` | Woodstock `ink`),
-  the others `ink2`, glyphs 20 pt scaling to xxxLarge (`glyphCap`), no
+  the others `ink2`, glyphs 18 pt scaling to xxxLarge (`glyphCap`), no
   labels. VoiceOver hears a segmented `Getting there` picker of the
   engine's labels (`accessibilityRepresentation`, identifier
   `getting-there`). The words are the rider's language: the caller passes
@@ -1282,7 +1278,7 @@ a simulator.
   `LocationTests` (`testGettingThereRow`, `…BusAsksTheTime` (the current
   minutes marked), `…AtAnOwnTimeTerminal`, `…AtTheLargestText` (the time
   choice scrolls to 60), `…SpeaksTheAppsLanguage` (Spanish and Traditional
-  Chinese labels and `Time to`), and the row's absence with location off), `WoodstockLocationTests.testGettingThereRowUnderTheDockRoute`,
+  Chinese labels and `Time to`), and the row's absence with location off), `WoodstockLocationTests.testGettingThereRowInTheDockRoute`,
   `AccessibilityAuditTests.testMainLocationOn` (audits with the row on screen).
 - **Bike** (travel-time.md "Bike", both apps). `Getting there` → `Bike`
   estimates the ride from the travel table's bike layer exactly as walk

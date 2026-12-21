@@ -134,6 +134,23 @@ test("the journey line: the link ends it, the one thing on it focus reaches; Dri
   expect(glyph!.height).toBeCloseTo(13, 0);
   expect(glyph!.x - (words!.x + words!.width)).toBeCloseTo(6, 0);
   expect(text!.height).toBeLessThan(24);
+  // The whole line is the target, 44 px tall: a tap on `You`, and one just above the words, reach the link.
+  const line = (await page.locator("#you").boundingBox())!;
+  for (const [x, y] of [
+    [text!.x + 8, text!.y + text!.height / 2],
+    [text!.x + 60, line.y + line.height - 36],
+  ] as const)
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest("a")?.id, [x, y])).toBe(
+      "directions",
+    );
+  // Never over the mode row's capsules under it.
+  const walk = (await page.locator('#modes [data-mode="walk"]').boundingBox())!;
+  expect(
+    await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x!, y!)?.closest("button")?.dataset.mode,
+      [walk.x + walk.width / 2, walk.y + 7],
+    ),
+  ).toBe("walk");
   // Drive: the mode row's tap is Settings' own write, and the link follows it.
   await page.locator('#modes [data-mode="drive"]').click();
   await expect(link(page)).toHaveAttribute("href", GOOGLE_DRIVE);

@@ -1435,7 +1435,7 @@ kept through `drove`.
   [design/mode-picker.md](../design/mode-picker.md)). Whenever Settings
   shows `Getting there` (location in use: the wish, the grant, Precise
   Location on Apple and Android), the main screen shows the same four
-  choices as glyphs in one row under the route, the current one in a
+  choices as glyphs in one row between the `You` line and FROM, the current one in a
   capsule, each named with the engine's label for assistive technology.
   One tap on `Drive` and the answer becomes the drive estimate at once,
   here and from then on. A tap writes what Settings writes, FROM's own
@@ -1738,7 +1738,7 @@ from here` range goes: a percentage of a range reads as arithmetic.)
   5:00`. `home` and `work` go with the commute settings (owner question 8).
 - Attribution and demo segments are as travel-time.md.
 - The footnote is the engine's string alone. The way of getting there is
-  switched by the mode row under the route
+  switched by the mode row in the route
   ([Getting there](#getting-there)), never by a control beside the
   footnote (`Not walking?` is gone).
 

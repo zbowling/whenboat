@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -75,10 +76,10 @@ import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.AdvisoryBanner
 import dev.whenboat.app.ui.AnswerPanel
 import dev.whenboat.app.ui.DirectionsSpot
-import dev.whenboat.app.ui.DirectionsUi
 import dev.whenboat.app.ui.DotSeparatedText
 import dev.whenboat.app.ui.EmptyPanel
 import dev.whenboat.app.ui.GettingThereRow
+import dev.whenboat.app.ui.JourneyLead
 import dev.whenboat.app.ui.JourneyMarks
 import dev.whenboat.app.ui.JourneyRail
 import dev.whenboat.app.ui.MainActions
@@ -86,6 +87,7 @@ import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.Mark
 import dev.whenboat.app.ui.NameWithDirections
 import dev.whenboat.app.ui.Notice
+import dev.whenboat.app.ui.RAIL_TO_TEXT
 import dev.whenboat.app.ui.ReturnFocus
 import dev.whenboat.app.ui.Rows
 import dev.whenboat.app.ui.SHORT_WINDOW
@@ -96,8 +98,6 @@ import dev.whenboat.app.ui.TextLink
 import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.WhenBoatIcons
 import dev.whenboat.app.ui.WithDirections
-import dev.whenboat.app.ui.YOU_TO_FROM
-import dev.whenboat.app.ui.YouLineText
 import dev.whenboat.app.ui.noServiceToday
 import dev.whenboat.app.ui.rememberTrackCaption
 import dev.whenboat.app.ui.theme.MAX_COLUMN
@@ -111,8 +111,8 @@ private val MASTHEAD_TO_SWITCH = 16.dp
 private val SWITCH_TO_ROUTE = 24.dp
 private val ROUTE_TO_PANEL = 24.dp
 
-/** The dock route → the `Getting there` row, 16 in both orders (as WhenBoat's route → row, and Apple's Woodstock). */
-private val ROUTE_TO_ROW = 16.dp
+/** The `Getting there` row → FROM's name (mode-picker.md, Placement). */
+private val MODES_TO_FROM = 8.dp
 
 /** Between the two stops: room for a ride line (`7 min ride`), which the engine doesn't give. */
 private val BETWEEN_STOPS = 10.dp
@@ -221,12 +221,10 @@ fun WoodstockMainScreen(
                         )
                         LockScreenLink(state, gutter, actions.onShowOnLockScreen)
                         Spacer(Modifier.height(ROUTE_TO_PANEL))
-                        RouteBlock(ui, gutter, actions.onDirections)
-                        ModeRow(ui, gutter, actions)
+                        RouteBlock(ui, gutter, actions)
                     } else {
                         Spacer(Modifier.height(SWITCH_TO_ROUTE))
-                        RouteBlock(ui, gutter, actions.onDirections)
-                        ModeRow(ui, gutter, actions)
+                        RouteBlock(ui, gutter, actions)
                         if (banner != null) {
                             Spacer(Modifier.height(Space.routeToBanner))
                             AdvisoryBanner(banner, gutter, advisoryActions)
@@ -271,24 +269,6 @@ fun WoodstockMainScreen(
             }
         }
     }
-}
-
-/**
- * The `Getting there` row under the dock route, the answer panel's width,
- * when location is in use (mode-picker.md, Woodstock). Its `Time to` dialog
- * is titled with the dock's label (`Time to Alameda Landing`), as Settings'
- * rows are. The row → panel gap is the route's own 24.
- */
-@Composable
-private fun ModeRow(
-    ui: WoodstockUiState,
-    gutter: Dp,
-    actions: MainActions,
-) {
-    val state = ui.main ?: return
-    val current = state.gettingThere ?: return
-    Spacer(Modifier.height(ROUTE_TO_ROW))
-    GettingThereRow(current, ui.fromLabel, state.fromMinutes, actions.onGettingThere, actions.onTypedTime, gutter - Space.panelOutset)
 }
 
 /**
@@ -410,7 +390,9 @@ private fun Half(
  * FROM and TO with their dock labels on the dashed `sea` line, hollow dot at
  * FROM, filled at TO, the dots fading out after TO. With the engine's journey
  * line, `You · 0.3 mi away · 6 min walk` above FROM with its dimmed dot and
- * dotted leg; the ferry dash between the docks stays at full strength. No
+ * dotted leg, and with location in use the `Getting there` row between them
+ * (mode-picker.md, Woodstock; its `Time to` dialog is titled with the dock's
+ * label); the ferry dash between the docks stays at full strength. No
  * captions and no flip. One element for TalkBack with the official names
  * after the labels, FROM in the engine's spokenFrom. It is a polite live
  * region, but after a switch TalkBack 16 says only `selected`; the new route
@@ -420,7 +402,7 @@ private fun Half(
 private fun RouteBlock(
     ui: WoodstockUiState,
     gutter: Dp,
-    onDirections: (DirectionsUi) -> Unit,
+    actions: MainActions,
 ) {
     val stopCenter =
         with(LocalDensity.current) {
@@ -432,39 +414,46 @@ private fun RouteBlock(
     // The directions button (docs/design/directions.md, Woodstock): ending the journey line, else beside FROM's dock.
     val directions = ui.main?.directions
     val spot = remember { DirectionsSpot() }
-    WithDirections(directions, spot, first = line != null, onDirections) {
-        Row(
-            Modifier
-                .padding(horizontal = gutter)
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .clearAndSetSemantics {
-                    contentDescription = ui.spokenRoute
-                    liveRegion = LiveRegionMode.Polite
-                },
-        ) {
-            JourneyRail(marks, line)
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                if (line != null) {
-                    YouLineText(line, marks, Modifier.padding(bottom = YOU_TO_FROM), directions = spot.takeIf { directions != null })
+    val modes: (@Composable (Modifier) -> Unit)? =
+        ui.main?.let { main ->
+            main.gettingThere?.let { current ->
+                { place ->
+                    GettingThereRow(current, ui.fromLabel, main.fromMinutes, actions.onGettingThere, actions.onTypedTime, place)
                 }
-                NameWithDirections(
-                    ui.fromLabel,
-                    WB.type.stopName,
-                    spot.takeIf { directions != null && line == null },
-                    textModifier = Modifier.onGloballyPositioned(marks.from.placed),
-                    onTextLayout = marks.from.firstLine,
-                )
-                Spacer(Modifier.height(BETWEEN_STOPS))
-                Text(
-                    ui.toLabel,
-                    Modifier.onGloballyPositioned(marks.to.placed),
-                    style = WB.type.stopName,
-                    color = WB.colors.ink,
-                    onTextLayout = marks.to.lastLine,
-                )
-                // Room for the dots after TO, less what may reach into the gap below.
-                Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
+            }
+        }
+    WithDirections(directions, spot, first = line != null, actions.onDirections) {
+        Box(Modifier.padding(horizontal = gutter).fillMaxWidth().height(IntrinsicSize.Min)) {
+            JourneyRail(marks, line)
+            Column {
+                JourneyLead(line, marks, spot.takeIf { directions != null }, MODES_TO_FROM, modes)
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = RAIL_TO_TEXT)
+                        .clearAndSetSemantics {
+                            contentDescription = ui.spokenRoute
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                ) {
+                    NameWithDirections(
+                        ui.fromLabel,
+                        WB.type.stopName,
+                        spot.takeIf { directions != null && line == null },
+                        textModifier = Modifier.onGloballyPositioned(marks.from.placed),
+                        onTextLayout = marks.from.firstLine,
+                    )
+                    Spacer(Modifier.height(BETWEEN_STOPS))
+                    Text(
+                        ui.toLabel,
+                        Modifier.onGloballyPositioned(marks.to.placed),
+                        style = WB.type.stopName,
+                        color = WB.colors.ink,
+                        onTextLayout = marks.to.lastLine,
+                    )
+                    // Room for the dots after TO, less what may reach into the gap below.
+                    Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
+                }
             }
         }
     }

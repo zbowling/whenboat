@@ -102,6 +102,10 @@ shipped alongside.
 
 ### Changed
 
+- The walk, bike, drive and custom time buttons sit under the `You` line,
+  smaller and beside the dots, on iPhone, iPad, Android and the web board
+  ([docs/design/mode-picker.md](docs/design/mode-picker.md)).
+- The whole `You` line opens directions, not only the small icon at its end.
 - The 3D Live boats map shows Bay Area ridgelines, streets, ferry landings,
   bridges, ballparks and airport runways.
 - Live boats on a phone: drag the list's handle or title (the handle on

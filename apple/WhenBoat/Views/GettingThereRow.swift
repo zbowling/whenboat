@@ -2,30 +2,25 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// The mode row under the route (docs/design/mode-picker.md): Settings'
+/// The mode row between the journey line and FROM (docs/design/mode-picker.md): Settings'
 /// `Getting there`, one tap away, shown under Settings' own rule
 /// (`AppModel.choosesGettingThere`; the caller checks it). A tap writes what
 /// Settings writes (`AppModel.chooseGettingThere`) and the answer follows at
 /// once. Tapping the chosen way does nothing, except `Custom time`,
 /// which has no estimate: every tap on it asks `Time to {FROM}` with Settings'
 /// choices, the minutes in use checked (closing it keeps them).
-/// WhenBoat and Woodstock (after the dock route).
+/// WhenBoat and Woodstock (in the dock route).
 struct GettingThereRow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.terminalLabels) private var labels
     let state: ClockState
     @State private var asking = false
 
-    /// The route block (or Woodstock's dock route) to the row, and the row to the answer panel.
-    static let routeToRow: CGFloat = 16
-    static let rowToPanel: CGFloat = 24
-
     private var from: String { state.from.id }
 
     var body: some View {
         let options = Pace.gettingThereChoices(model.lang)
         TravelModeRow(options: options, selected: model.shownGettingThere, label: String(localized: "Getting there")) { choose($0) }
-            .padding(.horizontal, WB.Metric.panelMargin)
             .overlay {
                 // `Time to {FROM}` comes from its segment itself: an invisible twin
                 // of each segment (they are equal width) with the popover on that one, so
@@ -48,7 +43,6 @@ struct GettingThereRow: View {
                         }
                     }
                 }
-                .padding(.horizontal, WB.Metric.panelMargin)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
