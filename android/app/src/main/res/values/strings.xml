@@ -431,6 +431,9 @@
     <string name="live_updated">Live</string>
     <string name="live_updated_seconds">Live · updated %1$d s ago</string>
     <string name="live_updated_at">Live · updated %1$s</string>
+    <string name="live_next_update">Next in %1$d s</string>
+    <string name="live_updating">Updating…</string>
+    <string name="live_unselect">Unselect boat</string>
     <string name="live_unavailable">Live boat positions aren’t available right now.</string>
     <string name="live_off">Live boat positions aren’t available for this region.</string>
     <string name="live_waiting">At %1$s · next sailing from here %2$s to %3$s</string>

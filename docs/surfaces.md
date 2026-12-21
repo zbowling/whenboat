@@ -641,7 +641,13 @@ picking a boat docks it part open. The map stays framed above the
 part-open sheet, so it never shifts as the sheet moves. On
 iPhone the sheet runs on under the tab bar at every size. Boats glide steadily between reports unless Reduce Motion
 (Remove animations), Wave motion off or, on Android, Battery Saver says
-not to. The Bay is one image to a screen reader, and the list has every
+not to. The status line counts the report's age up and the next request
+down every second (`LiveBoatsStatus`; `VesselsTests`, `LiveBoatsTest`).
+Its dot and text flash when a newer report lands, unless the same settings
+say not to. The ✕ on the picked row, the row again, a tap on open water
+and `Whole bay` (`Both docks` in Woodstock) unselect a boat, and so does
+Escape on iPad and the Mac.
+The Bay is one image to a screen reader, and the list has every
 boat. Woodstock's opens on its two docks. The Quest panel has
 the 2D map only.
 
@@ -668,8 +674,7 @@ second, and stays in view as the list scrolls (`drawStatus` in
 report lands, unless reduced motion or Wave motion off says not to. A
 screen reader hears only whether positions are live (`#live-heard`). The ✕ on the picked
 row, the row again, a click on open water, Escape and `Whole bay` unselect
-a boat. The apps' status line changes with each report, and they have no
-unselect.
+a boat.
 
 - **Shows:** the route and trip caption (`#caption-text`, `#from`, `#to`,
   `#flip`), the location ask card, the advisory banner (`#advisory`), the

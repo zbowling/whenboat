@@ -353,6 +353,9 @@
     <string name="live_updated">En vivo</string>
     <string name="live_updated_seconds">En vivo · actualizado hace %1$d s</string>
     <string name="live_updated_at">En vivo · actualizado %1$s</string>
+    <string name="live_next_update">Próxima en %1$d s</string>
+    <string name="live_updating">Actualizando…</string>
+    <string name="live_unselect">Dejar de seleccionar el barco</string>
     <string name="live_unavailable">Las posiciones de los barcos no están disponibles ahora.</string>
     <string name="live_off">No hay posiciones de barcos para esta región.</string>
     <string name="live_waiting">En %1$s · próxima salida desde aquí %2$s hacia %3$s</string>

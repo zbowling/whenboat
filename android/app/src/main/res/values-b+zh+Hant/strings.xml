@@ -345,6 +345,9 @@
     <string name="live_updated">即時</string>
     <string name="live_updated_seconds">即時 · %1$d 秒前更新</string>
     <string name="live_updated_at">即時 · %1$s 更新</string>
+    <string name="live_next_update">%1$d 秒後更新</string>
+    <string name="live_updating">更新中…</string>
+    <string name="live_unselect">取消選取船隻</string>
     <string name="live_unavailable">目前無法取得船隻位置。</string>
     <string name="live_off">此地區沒有船隻位置資料。</string>
     <string name="live_waiting">停靠%1$s · 此處下一班 %2$s 開往%3$s</string>

@@ -345,6 +345,9 @@
     <string name="live_updated">Trực tiếp</string>
     <string name="live_updated_seconds">Trực tiếp · cập nhật %1$d giây trước</string>
     <string name="live_updated_at">Trực tiếp · cập nhật lúc %1$s</string>
+    <string name="live_next_update">Lần tới sau %1$d giây</string>
+    <string name="live_updating">Đang cập nhật…</string>
+    <string name="live_unselect">Bỏ chọn phà</string>
     <string name="live_unavailable">Hiện không có vị trí phà.</string>
     <string name="live_off">Khu vực này không có vị trí phà.</string>
     <string name="live_waiting">Ở %1$s · chuyến kế tiếp từ đây %2$s đi %3$s</string>

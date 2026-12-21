@@ -77,7 +77,8 @@ struct RiderPlace: Equatable {
 
 /// The miniature Bay (docs/design/studies/bay/README.md): the operator's boats
 /// as models where they last reported. One finger pans, a pinch zooms, a twist
-/// turns the table and two fingers up or down tilt it. A tap picks a boat.
+/// turns the table and two fingers up or down tilt it. A tap picks a boat,
+/// and a tap on none unselects it.
 struct BayView: View {
     let stage: BayStage
     /// What the list and the system's bars cover on each side. The map is drawn under them and framed in the rest.
@@ -86,7 +87,7 @@ struct BayView: View {
     let cover: CGFloat
     /// The buttons over the map, in its own coordinates: names stay clear of them.
     let controls: CGRect
-    let onPick: (String) -> Void
+    let onPick: (String?) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

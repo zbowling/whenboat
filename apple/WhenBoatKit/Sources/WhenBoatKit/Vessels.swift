@@ -174,6 +174,18 @@ public struct VesselsDoc: Codable, Sendable, Equatable {
     public var isLive: Bool { status == "live" }
 }
 
+/// The Live boats status line's counts, in whole seconds.
+public enum LivePoll {
+    /// How old a report is; never negative.
+    public static func age(of report: Date, at now: Date) -> Int { max(0, Int(now.timeIntervalSince(report))) }
+
+    /// How long until the next poll, rounded up; nil once it is due.
+    public static func wait(until next: Date?, at now: Date) -> Int? {
+        guard let next, next > now else { return nil }
+        return Int(next.timeIntervalSince(now).rounded(.up))
+    }
+}
+
 public enum VesselsClient {
     /// Always asks the network: a position kept by the system's cache could be hours old and still say it is live.
     static func request(base: URL, region: String) -> URLRequest {

@@ -2,7 +2,8 @@
 
 // The miniature Bay (docs/design/studies/bay/README.md): the operator's boats as
 // models where they last reported. One finger pans, a pinch zooms, a twist turns
-// the table and two fingers up or down tilt it. A tap picks a boat.
+// the table and two fingers up or down tilt it. A tap picks a boat,
+// and a tap on none unselects it.
 
 package dev.whenboat.app.ui.bay
 
@@ -160,6 +161,9 @@ class BayStage(
         focus(clock(animated))
     }
 
+    /** No boat is picked any more; the camera stays. */
+    fun unpick() = change { pick(null) }
+
     /** Whether a boat is on the table: the list also has boats past its edge. */
     fun shows(id: String) = scene.boats.any { it.id == id }
 
@@ -232,7 +236,7 @@ fun BayTable(
     cover: Dp,
     /** The size of the buttons in the top corner: names stay clear of them. */
     controls: Pair<Dp, Dp>,
-    onPick: (String) -> Unit,
+    onPick: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -306,10 +310,10 @@ private fun BoxScope.BaySurface(
     AndroidView(factory = { view }, modifier = Modifier.matchParentSize())
 }
 
-/** The gestures on the table. */
+/** The gestures on the table; a tap gives the boat under it, or null. */
 internal fun Modifier.bayHands(
     stage: BayStage,
-    pick: (String) -> Unit,
+    pick: (String?) -> Unit,
 ) = pointerInput(stage) { awaitEachGesture { hands(stage, pick) } }
 
 /**
@@ -318,7 +322,7 @@ internal fun Modifier.bayHands(
  */
 private suspend fun AwaitPointerEventScope.hands(
     stage: BayStage,
-    pick: (String) -> Unit,
+    pick: (String?) -> Unit,
 ) {
     val slop = viewConfiguration.touchSlop
     val first = awaitFirstDown()
@@ -343,7 +347,7 @@ private suspend fun AwaitPointerEventScope.hands(
     } while (event.changes.any { it.pressed })
     if (tap && last - first.uptimeMillis < viewConfiguration.longPressTimeoutMillis) {
         val at = first.position / density
-        stage.scene.boatAt(at.x.toDouble(), at.y.toDouble())?.let(pick)
+        pick(stage.scene.boatAt(at.x.toDouble(), at.y.toDouble()))
     }
 }
 
