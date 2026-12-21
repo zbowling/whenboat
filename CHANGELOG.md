@@ -189,6 +189,8 @@ Landing → Jack London Square`.
 
 - On the 3D Live boats map, the pier sheds north of the Ferry Building
   sit on their piers and leave the Embarcadero clear.
+- On iPhone and iPad, VoiceOver can no longer reach the screen and tabs
+  behind the first-run setup, in WhenBoat and Woodstock.
 - While the last boat of the day is still at the dock, the main screen no
   longer says `No more boats today`. If you might still make it, it says
   `Leave now` and `Might make the 7:30 ferry`. If your way is too slow, it
