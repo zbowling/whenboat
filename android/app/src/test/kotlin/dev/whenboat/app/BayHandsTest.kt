@@ -73,7 +73,7 @@ class BayHandsTest {
         elapsed = 700
         stage.tick()
         assertFalse(stage.scene.moving)
-        assertEquals(1.0, camera.zoom, 0.0)
+        assertEquals(camera.home(), camera)
     }
 
     /** Two fingers around (200, 250), moved in ten steps. */

@@ -356,7 +356,7 @@ class TrackModelTest {
     // ---- A mode switch moves only the buoy ----
 
     /**
-     * The rule: switching Walk, Bike, Drive and Bus or another way
+     * The rule: switching Walk, Bike, Drive and Custom time
      * never makes a boat appear, vanish or move. For the same instant every
      * mode draws the same sailings at the same places; only the buoy, the
      * looks, your boat and the captions differ, and the rail's key (a plan

@@ -335,6 +335,7 @@
     <string name="live_title">Phà trực tiếp</string>
     <string name="live_list">Tàu</string>
     <string name="live_reset">Toàn vịnh</string>
+    <string name="live_locate">Vị trí của tôi</string>
     <string name="live_zoom_in">Phóng to</string>
     <string name="live_zoom_out">Thu nhỏ</string>
     <string name="live_oracle_dock">Oracle Park · Sự kiện đặc biệt</string>

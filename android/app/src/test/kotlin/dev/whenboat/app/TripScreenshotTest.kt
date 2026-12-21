@@ -175,7 +175,7 @@ class TripScreenshotTest {
     @Config(qualifiers = "w320dp-h852dp-xxhdpi")
     fun gettingThereNarrow() = main("trip_main_getting_there_w320", driveAway())
 
-    /** `Bus or another way` with no typed time: Settings' `Time to San Francisco Ferry Building` list, at once. */
+    /** `Custom time` with no typed time: Settings' `Time to San Francisco Ferry Building` list, at once. */
     @Test
     fun gettingThereBusAsksTheTime() {
         val state = mainUiState(TripDemo.inputs(at1648, spot = TripDemo.downtown), null)
@@ -185,7 +185,7 @@ class TripScreenshotTest {
                 highContrast = false,
             ) { MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions()) }
         }
-        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        compose.onNodeWithContentDescription("Custom time").performClick()
         compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/trip_main_getting_there_bus_time.png", roborazziOptions = options)
     }
 

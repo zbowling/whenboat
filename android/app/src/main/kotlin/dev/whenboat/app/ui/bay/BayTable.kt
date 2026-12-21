@@ -27,6 +27,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,9 +76,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.whenboat.app.R
 import dev.whenboat.app.data.VesselsDoc
+import dev.whenboat.app.ui.WhenBoatIcons
 import dev.whenboat.app.ui.theme.Arimo
 import dev.whenboat.app.ui.theme.WB
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -85,9 +89,13 @@ private const val GLES_3 = 0x30000
 private const val ZOOM_STEP = 1.6
 private const val TILT_PER_DP = 0.006
 private const val OFF_ALPHA = 0.4f
+
+/** The location button and the gap under it, in dp. */
+private const val LOCATE_SPACE = 56.0
 private const val COPYRIGHT = "https://www.openstreetmap.org/copyright"
 
 // The illustration's own colors (docs/design/miniatures.md), the same in light and dark.
+private val You = Color(0xFF0A6EF0)
 private val Navy = Color(0xFF102C48)
 private val Edge = Color(0xFF092338)
 private val Paper = Color(0xFFF5FBFC)
@@ -162,6 +170,23 @@ class BayStage(
 
     fun calm(camera: Boolean) = change { calm(camera) }
 
+    /** Shows where the rider is, and centres it if [centred]. The place stays in memory. */
+    fun showMe(
+        lat: Double,
+        lon: Double,
+        centred: Boolean,
+        animated: Boolean,
+    ) = change {
+        val at = BayPoint.at(lat, lon)
+        me = at
+        if (centred) focusOn(at, clock(animated))
+    }
+
+    /** Whether the rider is on the map. */
+    val showsMe get() = scene.me != null
+
+    fun hideMe() = change { me = null }
+
     fun reset(animated: Boolean) = change { reset(clock(animated)) }
 
     fun pause() = change { pause() }
@@ -199,6 +224,9 @@ class BayStage(
     private fun clock(animated: Boolean) = if (animated) elapsedMillis() / 1000.0 else null
 }
 
+/** The wait between the frames of a glide, on top of a frame. */
+private const val GLIDE_FRAME_MS = 16L
+
 @Composable
 fun BayTable(
     stage: BayStage,
@@ -210,6 +238,8 @@ fun BayTable(
     /** The size of the buttons in the top corner: names stay clear of them. */
     controls: Pair<Dp, Dp>,
     onPick: (String) -> Unit,
+    /** Centres the map on the rider; null while location is off, and then there is no button. */
+    onLocate: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -218,13 +248,12 @@ fun BayTable(
     LifecycleResumeEffect(stage) { onPauseOrDispose { stage.pause() } }
     LaunchedEffect(sidebar, footer, cover) {
         stage.change {
-            camera =
-                camera.copy(sidebar = sidebar.value.toDouble(), footer = footer.value.toDouble(), cover = cover.value.toDouble())
+            resize { it.copy(sidebar = sidebar.value.toDouble(), footer = footer.value.toDouble(), cover = cover.value.toDouble()) }
         }
     }
     Box(
         modifier.background(Edge).onSizeChanged {
-            stage.change { camera = camera.copy(width = (it.width / density).toDouble(), height = (it.height / density).toDouble()) }
+            stage.change { resize { c -> c.copy(width = (it.width / density).toDouble(), height = (it.height / density).toDouble()) } }
         },
     ) {
         val meshes = stage.meshes ?: return@Box
@@ -232,7 +261,11 @@ fun BayTable(
         val pick by rememberUpdatedState(onPick)
         val moving by remember(stage) { derivedStateOf { stage.frame.moving } }
         LaunchedEffect(moving) {
-            while (stage.frame.moving) withFrameNanos { stage.tick() }
+            while (stage.frame.moving) {
+                withFrameNanos { stage.tick() }
+                // A glide between reports is slow: half the frames are enough.
+                if (!stage.frame.steering) delay(GLIDE_FRAME_MS)
+            }
         }
         BaySurface(stage, meshes)
         Box(
@@ -243,8 +276,8 @@ fun BayTable(
                     role = Role.Image
                 }.bayHands(stage) { pick(it) },
         )
-        Names(stage, sidebar, cover, controls)
-        Corner(stage, cover)
+        Names(stage, sidebar, cover, controls, if (onLocate == null) 0.0 else LOCATE_SPACE)
+        Corner(stage, cover, onLocate)
     }
 }
 
@@ -394,6 +427,8 @@ private fun Names(
     sidebar: Dp,
     cover: Dp,
     controls: Pair<Dp, Dp>,
+    /** The room the location button takes above the zoom buttons. */
+    extra: Double,
 ) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 64)
@@ -411,10 +446,16 @@ private fun Names(
         val keep =
             listOf(
                 BayRect(left, 0.0, w.value.toDouble(), h.value.toDouble()),
-                BayRect(c.width - 68, c.height - cover.value - 151, 68.0, 105.0),
+                BayRect(c.width - 68, c.height - cover.value - 151 - extra, 68.0, 105.0 + extra),
             )
         val labels = stage.scene.labels(events, keep) { (measurer.measure(it, style).size.width / this.density).toDouble() }
         for ((a, b) in labels.mapNotNull { it.line }) drawLine(Navy, a.px(this), b.px(this), 1.dp.toPx())
+        stage.scene.me?.takeIf { it.onTable }?.let { me ->
+            val at = c.project(me).px(this)
+            drawCircle(You.copy(alpha = 0.2f), 18.dp.toPx(), at)
+            drawCircle(Color.White, 9.dp.toPx(), at)
+            drawCircle(You, 6.5.dp.toPx(), at)
+        }
         for (l in labels) name(l, measurer, style)
     }
 }
@@ -446,6 +487,7 @@ private fun DrawScope.name(
 private fun BoxScope.Corner(
     stage: BayStage,
     cover: Dp,
+    onLocate: (() -> Unit)?,
 ) {
     val colors = WB.colors
     val uri = LocalUriHandler.current
@@ -454,6 +496,19 @@ private fun BoxScope.Corner(
         horizontalAlignment = Alignment.End,
         modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = cover + 6.dp),
     ) {
+        if (onLocate != null) {
+            IconButton(
+                onLocate,
+                Modifier
+                    .padding(bottom = 8.dp)
+                    .shadow(6.dp, RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(colors.bg)
+                    .size(48.dp),
+            ) {
+                Icon(WhenBoatIcons.Locate, stringResource(R.string.live_locate), Modifier.size(24.dp), colors.blue)
+            }
+        }
         Column(Modifier.shadow(6.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(colors.bg)) {
             ZoomButton("+", stringResource(R.string.live_zoom_in), zoom < BayCamera.MAX_ZOOM) { move(stage) { it.zoomBy(ZOOM_STEP) } }
             Box(Modifier.size(48.dp, 1.dp).background(colors.rule))

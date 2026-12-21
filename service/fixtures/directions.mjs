@@ -496,7 +496,7 @@ export function directionsFixtures() {
   });
   const hidden = {
     description:
-      "directionsHidden(gettingThere, location, hereBand) → boolean: whether the main screen leaves out the directions button although the table has FROM. location is the journey line's (journey.ts `youLocation`: off, approximate, old or fresh), hereBand whether that fix gave a band to FROM in the way the answer uses (journey/cases.json `legLabel`'s hereBand). True exactly when location is fresh, hereBand is false and the way (gettingThereFor's value, read as walk when unknown) is walk, bike or drive: the rider is located and nothing says they can get to FROM that way from here (too far, across the water, a toll bridge). Bus or another way keeps the button: it never has an estimate, and the map app plans the trip. With location off, approximate or old the button shows, as before.",
+      "directionsHidden(gettingThere, location, hereBand) → boolean: whether the main screen leaves out the directions button although the table has FROM. location is the journey line's (journey.ts `youLocation`: off, approximate, old or fresh), hereBand whether that fix gave a band to FROM in the way the answer uses (journey/cases.json `legLabel`'s hereBand). True exactly when location is fresh, hereBand is false and the way (gettingThereFor's value, read as walk when unknown) is walk, bike or drive: the rider is located and nothing says they can get to FROM that way from here (too far, across the water, a toll bridge). Custom time keeps the button: it never has an estimate, and the map app plans the trip. With location off, approximate or old the button shows, as before.",
     cases: [
       hide(
         "too-far-walk",
@@ -512,7 +512,7 @@ export function directionsFixtures() {
       hide("drive-with-an-estimate", "A drive estimate: stays.", "drive", "fresh", true, false),
       hide(
         "bus-or-another-way",
-        "Bus or another way: stays, though it has no estimate.",
+        "Custom time: stays, though it has no estimate.",
         "other",
         "fresh",
         false,

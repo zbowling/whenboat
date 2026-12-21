@@ -7,7 +7,9 @@
 package dev.whenboat.app.here
 
 import dev.whenboat.app.variant.variantRoutes
+import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.OffReason
+import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.model.TravelTable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +22,7 @@ import java.time.Instant
 /** A product with one fixed pair (Woodstock): location chooses only between its two docks (`nearerEnd`), as on Apple. */
 private val onlyBetween: Pair<String, String>? = variantRoutes?.firstOrNull()?.let { it.from to it.to }
 
+@Suppress("TooManyFunctions") // One small function for each thing that asks for or forgets a fix.
 class HereSession(
     private val check: LocationAccessCheck,
 ) {
@@ -49,6 +52,12 @@ class HereSession(
 
     /** Loads the table (lazily, once per source) and remembers it for Settings. */
     suspend fun loadTable(source: TravelTableSource): TravelTable? = source.table().also { tableState.value = it }
+
+    /** One fix for the Live boats map, when the rider asks to see themself on it: never kept here. */
+    suspend fun onMap(
+        source: LocationSource,
+        now: () -> Instant,
+    ): Fix? = if (refreshAccess() == LocationAccess.Precise) source.currentFix(TravelMode.Walk, now, FIX_TIMEOUT) else null
 
     /**
      * One fix for [route] (`pending`, then a band, an off reason or `noFix`),

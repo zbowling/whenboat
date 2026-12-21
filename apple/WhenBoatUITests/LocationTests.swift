@@ -53,7 +53,7 @@ final class LocationTests: XCTestCase {
     /// Bike (travel-time.md "Bike"), from the same spot 1.7 km away: the ride
     /// from the demo table's bike layer, in the engine's words, never the
     /// walk's; the mode row shows Bike; and Settings lists Bike second in
-    /// `Getting there`, with `Bus or another way` last.
+    /// `Getting there`, with `Custom time` last.
     func testBikeFromHere() throws {
         let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", Self.demoLocation, "-WBGettingThere", "bike"])
         expect(app, "Leave here by")
@@ -72,10 +72,10 @@ final class LocationTests: XCTestCase {
         XCTAssertTrue(walk.exists, "Walk is listed")
         XCTAssertLessThan(walk.frame.minY, bike.frame.minY, "Bike comes second, after Walk")
         attach(app, "bike-settings")
-        // The last choice, below the fold: `Bus or another way`, after Drive.
-        let other = scrollTo(app, list.matching(NSPredicate(format: "label BEGINSWITH 'Bus or another way'")).firstMatch)
+        // The last choice, below the fold: `Custom time`, after Drive.
+        let other = scrollTo(app, list.matching(NSPredicate(format: "label BEGINSWITH 'Custom time'")).firstMatch)
         let drive = list.matching(NSPredicate(format: "label == 'Drive'")).firstMatch
-        XCTAssertTrue(drive.exists && drive.frame.minY < other.frame.minY, "Bus or another way comes last")
+        XCTAssertTrue(drive.exists && drive.frame.minY < other.frame.minY, "Custom time comes last")
         XCTAssertFalse(element(app, "Bike, bus or another way").exists, "the old label is gone")
         attach(app, "bike-settings-last")
     }
@@ -141,7 +141,7 @@ final class LocationTests: XCTestCase {
         let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", Self.demoLocation])
         let row = modes(app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        XCTAssertEqual(row.buttons.allElementsBoundByIndex.map(\.label), ["Walk", "Bike", "Drive", "Bus or another way"])
+        XCTAssertEqual(row.buttons.allElementsBoundByIndex.map(\.label), ["Walk", "Bike", "Drive", "Custom time"])
         XCTAssertTrue(row.buttons["Walk"].isSelected, "Walk by default")
         XCTAssertGreaterThanOrEqual(row.frame.height, 44, "a whole tap target tall")
         XCTAssertGreaterThan(row.frame.minY, app.buttons["route-to"].frame.maxY, "under the route")
@@ -185,7 +185,7 @@ final class LocationTests: XCTestCase {
         XCTAssertTrue(selected(row.buttons["Drive"]), "San Francisco's own Drive is remembered")
     }
 
-    /// `Bus or another way` has no estimate, so the first tap asks `Time to
+    /// `Custom time` has no estimate, so the first tap asks `Time to
     /// …`: at a terminal with the rider's own minutes (the demo's 15 to San
     /// Francisco) with 15 marked, and again on the next tap; at one without
     /// (Oakland, opened as a link) with the default marked, and `20 min` is
@@ -194,13 +194,13 @@ final class LocationTests: XCTestCase {
         let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", Self.demoLocation])
         let row = modes(app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        row.buttons["Bus or another way"].tap()
+        row.buttons["Custom time"].tap()
         expect(app, "Time to San Francisco Ferry Building")
         XCTAssertTrue(app.buttons["15 min"].isSelected, "the first tap asks, the rider's own minutes marked")
         app.buttons["15 min"].tap()
-        XCTAssertTrue(selected(row.buttons["Bus or another way"]))
+        XCTAssertTrue(selected(row.buttons["Custom time"]))
         expect(app, "15 minutes to the terminal")
-        row.buttons["Bus or another way"].tap()
+        row.buttons["Custom time"].tap()
         expect(app, "Time to San Francisco Ferry Building")
         XCTAssertTrue(app.buttons["15 min"].isSelected, "the rider's own minutes are marked")
         XCTAssertFalse(app.buttons["20 min"].isSelected)
@@ -215,25 +215,25 @@ final class LocationTests: XCTestCase {
         let there = modes(oakland)
         XCTAssertTrue(there.waitForExistence(timeout: 10))
         expect(oakland, "Oakland")
-        there.buttons["Bus or another way"].tap()
+        there.buttons["Custom time"].tap()
         expect(oakland, "Time to Oakland")
         XCTAssertTrue(oakland.buttons["10 min"].isSelected, "no time of its own: the default, marked")
         attach(oakland, "getting-there-bus-time")
         oakland.buttons["20 min"].tap()
-        XCTAssertTrue(there.buttons["Bus or another way"].isSelected)
+        XCTAssertTrue(there.buttons["Custom time"].isSelected)
         expect(oakland, "20 minutes to the terminal")
         attach(oakland, "getting-there-bus-20")
     }
 
     /// A terminal the rider reaches their own way (a migrated bike or bus
-    /// leg, `-WBOwnTime`): the row shows `Bus or another way`, as the journey
+    /// leg, `-WBOwnTime`): the row shows `Custom time`, as the journey
     /// line does, and Walk asks for the estimate there (it clears the own time).
     func testGettingThereRowAtAnOwnTimeTerminal() throws {
         let app = launch(
             now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", Self.demoLocation, "-WBOwnTime", "sf-ferry-building"])
         let row = modes(app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        XCTAssertTrue(row.buttons["Bus or another way"].isSelected, "the engine's other way there")
+        XCTAssertTrue(row.buttons["Custom time"].isSelected, "the engine's other way there")
         expect(app, "15 minutes to the terminal")
         row.buttons["Walk"].tap()
         XCTAssertTrue(selected(row.buttons["Walk"]))
@@ -246,8 +246,8 @@ final class LocationTests: XCTestCase {
     /// from the Bus segment (docs/localization.md).
     func testGettingThereRowSpeaksTheAppsLanguage() throws {
         let cases: [(lang: String, locale: String, labels: [String], timeTo: String, minutes: String)] = [
-            ("es", "es_US", ["A pie", "En bici", "En auto", "En autobús u otro medio"], "Tiempo hasta", "20 min"),
-            ("zh-Hant", "zh_TW", ["步行", "騎車", "開車", "公車或其他方式"], "到 San Francisco Ferry Building", "20 分鐘"),
+            ("es", "es_US", ["A pie", "En bici", "En auto", "Tiempo personalizado"], "Tiempo hasta", "20 min"),
+            ("zh-Hant", "zh_TW", ["步行", "騎車", "開車", "自訂時間"], "到 San Francisco Ferry Building", "20 分鐘"),
         ]
         for c in cases {
             let app = XCUIApplication()
@@ -281,7 +281,7 @@ final class LocationTests: XCTestCase {
         let row = modes(app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         let panel = expect(app, "Leave in 33 minutes")
-        for _ in 0..<8 where !row.buttons["Bus or another way"].isHittable { app.swipeUp() }
+        for _ in 0..<8 where !row.buttons["Custom time"].isHittable { app.swipeUp() }
         XCTAssertGreaterThan(row.frame.minY, app.buttons["route-to"].frame.maxY, "after the route")
         XCTAssertGreaterThan(row.frame.minY, panel.frame.minY, "the answer first")
         let screen = app.windows.firstMatch.frame
@@ -291,7 +291,7 @@ final class LocationTests: XCTestCase {
         }
         attach(app, "getting-there-ax5")
         // The time choice at this size: the title and every minute reachable.
-        let bus = row.buttons["Bus or another way"]
+        let bus = row.buttons["Custom time"]
         bus.tap()
         expect(app, "Time to San Francisco Ferry Building")
         attach(app, "getting-there-bus-ax5")

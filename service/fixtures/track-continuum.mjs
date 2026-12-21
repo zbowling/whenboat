@@ -38,7 +38,7 @@ const commute = (accessMinutes, marginMinutes, mode, parkingMinutes = null) => (
 const WALK = commute(33, 5, "walk");
 const BIKE = commute(11, 5, "bike");
 const DRIVE = commute(14, 5, "drive");
-// Bus or another way: the rider's own minutes to the terminal, no mode of its own.
+// Custom time: the rider's own minutes to the terminal, no mode of its own.
 const BUS = commute(24, 5, null);
 const SHORT_WALK = commute(3, 2, "walk");
 // A long trip by bus or another way (105 + 5): its buoy sits near the window's edge.
@@ -451,7 +451,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "bus-0448",
-      "Bus or another way, 24 + 5 at 4:48: Leave in 3 min for the 5:20; the buoy at 19, its status the plan's `to the terminal` form",
+      "Custom time, 24 + 5 at 4:48: Leave in 3 min for the 5:20; the buoy at 19, its status the plan's `to the terminal` form",
       at(MON, "16:48"),
       railBoard(),
       BUS,
@@ -779,7 +779,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "bus-boarding-no-reach-0430",
-      "Bus or another way at 4:30 (no location): the boarding 4:35 has no reach class, so its caption says only `likely boarding`, heard with `Past your leave time.`",
+      "Custom time at 4:30 (no location): the boarding 4:35 has no reach class, so its caption says only `likely boarding`, heard with `Past your leave time.`",
       at(MON, "16:30"),
       railBoard(),
       BUS,

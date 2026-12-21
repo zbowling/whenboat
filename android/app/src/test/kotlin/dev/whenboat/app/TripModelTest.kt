@@ -270,7 +270,7 @@ class TripModelTest {
         assertEquals(GettingThere.Walk, main(TripDemo.inputs(at0700, settings = seeded)).gettingThere)
     }
 
-    /** A FROM the rider reaches their own way shows `Bus or another way`, as the engine uses it; its typed time rides along. */
+    /** A FROM the rider reaches their own way shows `Custom time`, as the engine uses it; its typed time rides along. */
     @Test
     fun anOwnTimeFromShowsBus() {
         val own = TripDemo.located.copy(terminals = mapOf(TripDemo.SF to TerminalTime(typedMinutes = 12, ownTime = true)))

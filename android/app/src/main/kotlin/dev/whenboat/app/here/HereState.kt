@@ -656,7 +656,7 @@ class HereState private constructor(
      * When the next fix is due for [route] (pace/cases.json `refixAt`): before
      * the band the answer uses expires (beyond the walk table, the drive band
      * whose floor it uses), and before a gate fix with no band goes stale.
-     * `Bus or another way` refreshes only the gate. Null: none is due.
+     * `Custom time` refreshes only the gate. Null: none is due.
      */
     fun tripRefixAt(
         route: HereRoute,

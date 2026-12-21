@@ -108,6 +108,38 @@ import Testing
         #expect(c.target == BayPoint(0.56, 0, 0.8))
     }
 
+    @Test func theWholeBayIsFramedAroundTheTerminals() {
+        for (width, height, footer) in [(393.0, 760.0, 320.0), (320, 520, 220), (834, 1100, 0)] {
+            var s = BayScene()
+            s.resize {
+                $0.width = width
+                $0.height = height
+                $0.footer = footer
+            }
+            #expect(s.camera.zoom > 1 && s.camera.zoom <= 1.65)
+            for place in BayCamera.corners {
+                let p = s.camera.project(place)
+                #expect(p.x >= 27.9 && p.x <= width - 27.9)
+                #expect(p.y >= 71.9 && p.y <= height - footer - 23.9)
+            }
+            // A hand on the map keeps the view when the viewport changes.
+            s.grab()
+            s.camera.zoom = 5
+            s.resize { $0.height += 40 }
+            #expect(s.camera.zoom == 5)
+        }
+    }
+
+    @Test func theRiderIsCentredCloseEnoughToSeeTheStreets() {
+        var s = scene()
+        let me = BayPoint(lat: 37.79, lon: -122.29)
+        s.focus(on: me, at: nil)
+        #expect(s.camera.target == me && s.camera.zoom == 16)
+        s.camera.zoom = 40
+        s.focus(on: me, at: nil)
+        #expect(s.camera.zoom == 40)
+    }
+
     // MARK: Boats
 
     @Test func boatsOffTheTableAreLeftOut() {
@@ -120,14 +152,27 @@ import Testing
         s.update(terminals: [], boats: [boat("Karl", lat: 37.892, bearing: 10, at: 15)], at: 100)
         #expect(s.moving)
         #expect(s.fix(s.boats[0]).lat == 37.89)
-        s.tick(100.6)
-        let half = s.fix(s.boats[0])
-        #expect(close(half.lat, 37.891) && close((half.bearing ?? 90).remainder(dividingBy: 360), 0, 1e-6))
-        s.tick(101.2)
+        s.tick(101.5)
+        // It moves at a steady speed, and turns onto its new course early.
+        #expect(close(s.fix(s.boats[0]).lat, 37.8902) && close(s.fix(s.boats[0]).bearing.remainder(dividingBy: 360), 0, 1e-6))
+        s.tick(107.5)
+        #expect(close(s.fix(s.boats[0]).lat, 37.891) && close(s.fix(s.boats[0]).bearing, 10, 1e-6))
+        s.tick(115)
         #expect(!s.moving)
         #expect(s.fix(s.boats[0]) == BayScene.Fix(lat: 37.892, lon: -122.35, bearing: 10))
-        s.tick(110)
+        s.tick(120)
         #expect(s.fix(s.boats[0]).lat == 37.892)
+    }
+
+    @Test func aNewReportDuringAGlideGoesOnFromWhereTheBoatIsDrawn() {
+        var s = scene([boat("Karl"), boat("Vela", lat: 37.8)])
+        s.update(terminals: [], boats: [boat("Karl", lat: 37.892, at: 15), boat("Vela", lat: 37.802, at: 15)], at: 100)
+        s.tick(107.5)
+        // Karl has a newer report; Vela has not, and finishes its glide.
+        s.update(terminals: [], boats: [boat("Karl", lat: 37.894, at: 25), boat("Vela", lat: 37.802, at: 15)], at: 107.5)
+        #expect(close(s.fix(s.boats[0]).lat, 37.891) && close(s.fix(s.boats[1]).lat, 37.801))
+        s.tick(122.5)
+        #expect(!s.moving && s.fix(s.boats[0]).lat == 37.894 && s.fix(s.boats[1]).lat == 37.802)
     }
 
     @Test func onlyAShortStepGlides() {
@@ -168,11 +213,42 @@ import Testing
     }
 
     @Test func aBoatPointsWhereItGoes() {
-        let s = scene([boat("Argo", bearing: 90), boat("Karl", bearing: nil)])
+        var s = scene([boat("Argo", bearing: 90), boat("Karl", bearing: nil)])
         let i = s.instances()
         #expect(i.map(\.model) == ["hydrus", "dorado"])
         #expect(close(i[0].turn, -Double.pi / 2))
-        #expect(close(i[1].turn, s.camera.turn - 1.92))
+        // With no course and no berth near, east; spinning the map never turns a boat.
+        #expect(close(i[1].turn, -Double.pi / 2))
+        s.camera.turn += 1
+        #expect(s.instances() == i)
+    }
+
+    @Test func aBoatWithNoBearingLiesAlongItsBerthOrTheWayItMoved() {
+        let docks = [LiveTerminal(id: "oakland", shortName: "Oakland", lat: 37.795, lon: -122.28)]
+        func course(_ b: Vessel, last: Vessel? = nil, held: Double? = nil) -> Double {
+            BayCourse.of(b, last: last, held: held, terminals: docks)
+        }
+        var docked = boat("Karl", bearing: nil, state: "docked")
+        docked.at = "oakland"
+        #expect(course(docked) == 26)
+        // It turns as little as it can from the way it came in.
+        #expect(course(docked, held: 100) == 26)
+        #expect(course(docked, held: 200) == 206)
+        // Under way with no bearing: east, by the last two reports; then held while it is still.
+        let last = boat("Karl", lon: -122.351, bearing: nil)
+        #expect(close(course(boat("Karl", bearing: nil, at: 15), last: last, held: 26), 90))
+        #expect(course(boat("Karl", bearing: nil, at: 15), last: boat("Karl"), held: 26) == 26)
+        // Stopped by a dock it isn't reported at.
+        #expect(course(boat("Karl", lat: 37.796, lon: -122.28, bearing: nil, state: "stopped")) == 26)
+    }
+
+    @Test func boatsInNeighboringBerthsAreTrueToSizeCloseIn() {
+        var s = scene([boat("Argo"), boat("Karl", lat: 37.89018)])
+        s.pick("Argo")
+        s.focus(at: nil)
+        #expect(s.camera.zoom == 96)
+        #expect(close(s.instances()[2].scale, 0.00114))
+        #expect(close(s.instances()[1].scale, 0.00114 * 1.14))
     }
 
     @Test func thePickedBoatIsRingedAndLargerAndNeighborsShrink() {
@@ -184,8 +260,8 @@ import Testing
         s.pick("Argo")
         let i = s.instances()
         #expect(i.map(\.model) == ["selection", "hydrus", "dorado", "pyxis"])
-        #expect(close(i[1].scale, full * 1.14))
-        #expect(close(i[0].scale, full * 1.14 * 1.32 / 0.056))
+        #expect(close(i[1].scale, full * 0.47 * 1.14))
+        #expect(close(i[0].scale, full * 0.47 * 1.14 * 1.32 / 0.056))
         // Close in, a symbol stops growing.
         s.camera.zoom = 96
         #expect(close(s.instances()[3].scale, min(0.088, 120 / s.camera.scale)))
@@ -211,7 +287,7 @@ import Testing
         s.tick(5.3)
         #expect(s.moving && s.camera.zoom < 40)
         s.tick(5.7)
-        #expect(!s.moving && s.camera.zoom == 1 && s.camera.target == BayPoint(0, 0, 0) && s.camera.width == 400)
+        #expect(!s.moving && s.camera == s.camera.home() && s.camera.width == 400)
     }
 
     @Test func theEstuaryOpensOnBothDocksAndGoesBackToThem() {

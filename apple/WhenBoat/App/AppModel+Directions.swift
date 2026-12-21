@@ -43,7 +43,7 @@ extension AppModel {
     }
 
     /// The way of getting to `from` as the mode row shows it (`shownGettingThere`):
-    /// `Bus or another way` where the rider reaches it their own way, else its
+    /// `Custom time` where the rider reaches it their own way, else its
     /// own choice, else the default. Directions open the map app in this way.
     func shownGettingThere(from: String) -> GettingThere {
         if settings.terminals[from]?.ownTime == true { return .other }

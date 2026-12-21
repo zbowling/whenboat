@@ -101,7 +101,7 @@ final class DirectionsTests: XCTestCase {
         opened(app, 1, "waze driving https://waze.com/ul?ll=37.795500%2C-122.393700&navigate=yes")
     }
 
-    /// Bus or another way: Apple Maps with transit; Waze isn't offered, so with Waze alone there's no sheet.
+    /// Custom time: Apple Maps with transit; Waze isn't offered, so with Waze alone there's no sheet.
     func testAnotherWayIsTransit() throws {
         let app = launch(["-WBGettingThere", "other", "-WBMapApps", "waze"])
         directions(app).tap()

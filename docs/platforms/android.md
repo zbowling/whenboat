@@ -1385,7 +1385,7 @@ copy to confirm).
 
 **Bike** (`docs/domain/travel-time.md` "Bike"; not run on a device or
 emulator). `Getting there` lists the engine's
-`GettingThere` (Walk, Bike, Drive, Bus or another way; `Walk or drive`
+`GettingThere` (Walk, Bike, Drive, Custom time; `Walk or drive`
 was removed in 1.1, and settings v10
 (`SettingsMigrations.toV10`) turns a stored `auto` into per-terminal
 choices once: **Stored**, above), in
@@ -1399,7 +1399,7 @@ time`, the sheet's cannot line, the trip notification's claims); the trip
 memory's rows use `TravelMode.word` (`13 min bike ride away`). On my way by
 bike reads location in `TripService` exactly as a walk does (high accuracy,
 15 s), with bike's 90 s `maxAge`, and never arrives from the bike band (as a drive: its reach 0 is anything within about 500 m). A terminal
-marked `ownTime` (a migrated bike or bus leg) is `Bus or another way` to the
+marked `ownTime` (a migrated bike or bus leg) is `Custom time` to the
 location side (`tripSide`), as on Apple and the web board: its typed minutes
 answer until `Use WhenBoat's estimate`; before this change Android used the
 estimate there. The location side also looks up the route's other end in
@@ -1430,11 +1430,11 @@ language (`g.label(lang)`, `rememberEngineLanguage()`: `Walk`, `A pie`,
 `步行`). The time list's rows are `R.string.minutes_short` (`20 min`,
 `20 分鐘`); `R.string.trip_not_walking` went from every language folder.
 `GettingThereRow` adds the rules: the current segment does nothing except
-`Bus or another way`, which opens `TypedTimeDialog` (Settings' `Time to
+`Custom time`, which opens `TypedTimeDialog` (Settings' `Time to
 {FROM}` list, 5 to 60 min, Cancel) to change the time; choosing Bus when
 FROM has no typed time of its own (`MainUiState.fromMinutes == null`) writes
 the mode and opens the dialog at once (Cancel keeps the default 10).
-`MainUiState.gettingThere` is `route.trip.setting` (so `Bus or another way`
+`MainUiState.gettingThere` is `route.trip.setting` (so `Custom time`
 for an `ownTime` FROM) while `trips.locationOn` (the rider's wish and a
 precise grant, the rule Settings' `TimingSection` uses), else null: no row
 with location off, denied, not asked, approximate, or before a timetable.
@@ -2160,7 +2160,7 @@ Symbols `directions`, drawn in the house line style), `ink2`, no label.
   terminal's three `pointsE6` lists; `directionsUi` (`DirectionsUi.kt`)
   asks `:core Directions.point` with the way of getting to FROM as the
   mode row shows it (`AppSettings.shownGettingThere`, per terminal since
-  1.1: FROM's own way, else the default; `Bus or another way`, so transit,
+  1.1: FROM's own way, else the default; `Custom time`, so transit,
   at a FROM the rider reaches their own way; an id this build doesn't know
   walks), as on Apple and the web board, and builds the `googleMaps` and `geo` links with `:core Directions.link`.
   No point for FROM (no table yet, a terminal newer than the table): no

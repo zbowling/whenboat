@@ -502,6 +502,7 @@ private fun Root(vm: AppViewModel) {
                                 bay = vm.liveBay.takeIf { profileKind == ProfileKind.Live },
                                 reduceMotion = reduceMotion,
                                 glide = settings.waveMotion && !powerSave,
+                                locate = vm::placeOnMap.takeIf { settings.useLocation && location.access == LocationAccess.Precise },
                             )
                         }
                     } else if (mainTab == TAB_SETTINGS && !asking) {

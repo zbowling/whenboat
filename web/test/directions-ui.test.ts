@@ -91,7 +91,7 @@ describe("directions link: the markup", () => {
     );
   });
 
-  it("Bus or another way: the first gate, by transit", () => {
+  it("Custom time: the first gate, by transit", () => {
     expect(target({ gettingThere: "other", ua: WINDOWS })?.href).toBe(
       "https://www.google.com/maps/dir/?api=1&destination=37.795090%2C-122.279760&travelmode=transit",
     );

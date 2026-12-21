@@ -52,7 +52,7 @@ import kotlin.test.assertTrue
  * radio buttons named with the engine's labels in the app's language, in a
  * selectable group that is no TalkBack stop of its own, the whole 48 dp
  * segment the target; a tap writes what Settings
- * writes and the answer follows at once; `Bus or another way` asks
+ * writes and the answer follows at once; `Custom time` asks
  * `Time to {FROM}` on every tap; an own-time FROM shows Bus and a tap on
  * Walk clears it. On the demo timetable, the demo's synthetic travel table
  * and an injected fix at 4:48 PM on Mon 2026-12-07.
@@ -62,7 +62,7 @@ import kotlin.test.assertTrue
 class TravelModeRowTest {
     @get:Rule val compose = createComposeRule()
 
-    private val labels = listOf("Walk", "Bike", "Drive", "Bus or another way")
+    private val labels = listOf("Walk", "Bike", "Drive", "Custom time")
     private val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
 
     // ── The control ──
@@ -115,7 +115,7 @@ class TravelModeRowTest {
                     radio,
                 ).fetchSemanticsNodes()
                 .map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.single() }
-        assertEquals(listOf("A pie", "En bici", "En auto", "En autobús u otro medio"), names)
+        assertEquals(listOf("A pie", "En bici", "En auto", "Tiempo personalizado"), names)
         assertTalkBackStopsAreTheFourSegments()
     }
 
@@ -130,8 +130,8 @@ class TravelModeRowTest {
                     radio,
                 ).fetchSemanticsNodes()
                 .map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.single() }
-        assertEquals(listOf("步行", "騎車", "開車", "公車或其他方式"), names)
-        compose.onNodeWithContentDescription("公車或其他方式").performClick()
+        assertEquals(listOf("步行", "騎車", "開車", "自訂時間"), names)
+        compose.onNodeWithContentDescription("自訂時間").performClick()
         compose.onNodeWithText("到 San Francisco Ferry Building 的時間").assertExists()
         compose.onNode(hasText("10 分鐘") and isSelectable()).assertIsSelected()
         compose.onAllNodesWithText("min", substring = true).assertCountEquals(0)
@@ -182,7 +182,7 @@ class TravelModeRowTest {
     @Test
     fun busWithoutATypedTimeAsksForOne() {
         val t = row(GettingThere.Walk, null)
-        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        compose.onNodeWithContentDescription("Custom time").performClick()
         assertEquals(listOf(GettingThere.Other), t.chosen)
         compose.onNodeWithText("Time to San Francisco Ferry Building").assertExists()
         listOf(5, 10, 15, 20, 30, 45, 60).forEach { compose.onNode(hasText("$it min") and isSelectable()).assertExists() }
@@ -197,7 +197,7 @@ class TravelModeRowTest {
     @Test
     fun cancelKeepsTheMode() {
         val t = row(GettingThere.Walk, null)
-        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        compose.onNodeWithContentDescription("Custom time").performClick()
         compose.onNodeWithText("Cancel").performClick()
         assertEquals(listOf(GettingThere.Other), t.chosen)
         assertEquals(emptyList(), t.typed)
@@ -206,7 +206,7 @@ class TravelModeRowTest {
     @Test
     fun busWithATypedTimeAsksWithItChosen() {
         val t = row(GettingThere.Walk, 40)
-        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        compose.onNodeWithContentDescription("Custom time").performClick()
         assertEquals(listOf(GettingThere.Other), t.chosen)
         compose.onNode(hasText("40 min") and isSelectable()).assertIsSelected()
     }
@@ -215,7 +215,7 @@ class TravelModeRowTest {
     @Test
     fun theChosenBusChangesTheTime() {
         val t = row(GettingThere.Other, 40)
-        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        compose.onNodeWithContentDescription("Custom time").performClick()
         assertEquals(emptyList(), t.chosen)
         compose.onNode(hasText("40 min") and isSelectable()).assertIsSelected()
         compose.onNodeWithText("15 min").performClick()
@@ -281,11 +281,11 @@ class TravelModeRowTest {
     @Test
     fun busAsksTheTimeAndTheAnswerUsesIt() {
         screen()
-        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        compose.onNodeWithContentDescription("Custom time").performClick()
         compose.onNodeWithText("Time to ${state().fromName}").assertExists()
         compose.onNodeWithText("20 min").performClick()
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Bus or another way").assertIsSelected()
+        compose.onNodeWithContentDescription("Custom time").assertIsSelected()
         assertTrue(state().footnote.startsWith("20 min to the terminal"), state().footnote)
     }
 
@@ -293,7 +293,7 @@ class TravelModeRowTest {
     @Test
     fun walkAtAnOwnTimeFromClearsIt() {
         screen(TripDemo.located.copy(terminals = mapOf(TripDemo.SF to TerminalTime(typedMinutes = 12, ownTime = true))))
-        compose.onNodeWithContentDescription("Bus or another way").assertIsSelected()
+        compose.onNodeWithContentDescription("Custom time").assertIsSelected()
         assertTrue(state().footnote.startsWith("12 min to the terminal"), state().footnote)
         compose.onNodeWithContentDescription("Walk").performClick()
         compose.waitForIdle()

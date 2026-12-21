@@ -415,13 +415,13 @@ advisory banner").
   writes it; never hand-edited); without it, or without the route's
   from-terminal in it, the estimate is `noTable` and no fix is asked for.
   Bike reads the table's optional bike layer (none: `noTable`, the usual
-  time, never a walk or drive figure); a terminal with `ownTime` is `Bus or
-  another way` to the location side (`tripSide`). The main screen's
+  time, never a walk or drive figure); a terminal with `ownTime` is `Custom
+  time` to the location side (`tripSide`). The main screen's
   `Getting there` row (`ui/TravelModeRow.kt`, both flavors, under the route;
   docs/design/mode-picker.md) shows while `MainUiState.gettingThere` is
   non-null (location on and precise, Settings' own rule), writes what
   Settings writes (`choosingGettingThere`, which also clears an own-time
-  FROM) and asks `Time to {FROM}` for `Bus or another way` without a typed
+  FROM) and asks `Time to {FROM}` for `Custom time` without a typed
   time. It replaced `Not walking?` and `GettingTherePicker`. Four choices:
   `Walk or drive` (`auto`) was removed in 1.1. The way of getting there is
   remembered per terminal

@@ -33,7 +33,7 @@ const GETTING_THERE = [
   { id: "bike", label: "Bike", line: null, default: false },
   { id: "drive", label: "Drive", line: null, default: false },
   // Was `Bike, bus or another way` before bike had an estimate; the id is unchanged.
-  { id: "other", label: "Bus or another way", line: "You choose the time.", default: false },
+  { id: "other", label: "Custom time", line: "You choose the time.", default: false },
 ];
 const CONSTANTS = {
   note: "Pinned tuning, all UNVERIFIED. Engines hard-code it; the cases pin each value at its boundary.",
@@ -107,7 +107,7 @@ export function paceFixtures() {
       note: "Open question 1, set A (recommended). Step ids are stored; `percent` scales the estimate; label and line are UI copy. The default is the step a rider who never opens Settings has.",
       steps: PACES,
     },
-    gettingThere: { note: "Open question 6 (recommended: start at walk, never assume a car). label and line are UI copy. `bike` is travel-time.md open question B4 (built as the default: Bike second, its own estimate; `other` relabelled `Bus or another way`, its stored id unchanged). Four explicit choices since 1.1: `Walk or drive` (`auto`) was removed by decision 2026-12-08, and a stored `auto` becomes walk.", options: GETTING_THERE },
+    gettingThere: { note: "Open question 6 (recommended: start at walk, never assume a car). label and line are UI copy. `bike` is travel-time.md open question B4 (built as the default: Bike second, its own estimate; `other` relabelled `Custom time`, its stored id unchanged). Four explicit choices since 1.1: `Walk or drive` (`auto`) was removed by decision 2026-12-08, and a stored `auto` becomes walk.", options: GETTING_THERE },
 
     floor: {
       description:
@@ -184,7 +184,7 @@ export function paceFixtures() {
         { id: "mode-walk-no-bands", note: "Nothing usable.", setting: "walk", walkBand: null, driveBand: null, expect: { mode: "none" } },
         { id: "mode-drive", note: "Drive, whatever the walk.", setting: "drive", walkBand: { hiMinutes: 5 }, driveBand: { hiMinutes: 12 }, expect: { mode: "drive" } },
         { id: "mode-drive-no-drive-band", note: "Drive never falls back to the walk estimate.", setting: "drive", walkBand: { hiMinutes: 5 }, driveBand: null, expect: { mode: "none" } },
-        { id: "mode-other", note: "Bus or another way: the typed time.", setting: "other", walkBand: { hiMinutes: 5 }, driveBand: { hiMinutes: 12 }, expect: { mode: "none" } },
+        { id: "mode-other", note: "Custom time: the typed time.", setting: "other", walkBand: { hiMinutes: 5 }, driveBand: { hiMinutes: 12 }, expect: { mode: "none" } },
         { id: "mode-bike", note: "Bike: the bike band, whatever the walk and the drive.", setting: "bike", walkBand: { hiMinutes: 21 }, driveBand: { hiMinutes: 9 }, bikeBand: { hiMinutes: 9 }, expect: { mode: "bike" } },
         { id: "mode-bike-no-bike-band", note: "Bike with no usable bike band (noTable in a table built before bike, noRoute, stale…): the usual time, never the walk or the drive figure.", setting: "bike", walkBand: { hiMinutes: 21 }, driveBand: { hiMinutes: 9 }, bikeBand: null, expect: { mode: "none" } },
         { id: "mode-walk-ignores-bike", note: "Walk never reads the bike band.", setting: "walk", walkBand: { hiMinutes: 26 }, driveBand: { hiMinutes: 18 }, bikeBand: { hiMinutes: 9 }, expect: { mode: "walk" } },
@@ -204,7 +204,7 @@ export function paceFixtures() {
         { id: "for-own-drive-other-terminal", note: "Walk on the other: Walk at the Ferry Building, whatever Seaplane's choice.", settings: { gettingThere: "walk", terminals: { [S]: { gettingThere: "drive" } } }, terminal: F, expect: "walk" },
         { id: "for-own-walk-under-drive", note: "A terminal's own Walk wins over a default Drive.", settings: { gettingThere: "drive", terminals: { [F]: { gettingThere: "walk" } } }, terminal: F, expect: "walk" },
         { id: "for-own-bike", note: "Bike.", settings: { gettingThere: "walk", terminals: { [F]: { gettingThere: "bike" } } }, terminal: F, expect: "bike" },
-        { id: "for-own-other", note: "Bus or another way.", settings: { gettingThere: "drive", terminals: { [F]: { typedMinutes: 20, ownTime: false, gettingThere: "other" } } }, terminal: F, expect: "other" },
+        { id: "for-own-other", note: "Custom time.", settings: { gettingThere: "drive", terminals: { [F]: { typedMinutes: 20, ownTime: false, gettingThere: "other" } } }, terminal: F, expect: "other" },
         { id: "for-time-but-no-choice", note: "A terminal with a typed time and no choice of its own reads the default.", settings: { gettingThere: "drive", terminals: { [F]: { typedMinutes: 15, ownTime: false } } }, terminal: F, expect: "drive" },
         { id: "for-null-choice", note: "A null choice is no choice: the default.", settings: { gettingThere: "bike", terminals: { [F]: { gettingThere: null } } }, terminal: F, expect: "bike" },
         { id: "for-own-auto-is-walk", note: "A terminal's own `auto` (never written; a crash-safe read) is the walk, not the default Drive.", settings: { gettingThere: "drive", terminals: { [F]: { gettingThere: "auto" } } }, terminal: F, expect: "walk" },
@@ -284,7 +284,7 @@ export function paceFixtures() {
         usual("usual-own-time", "A terminal the rider reaches their own way never uses an estimate.", { settings: settings({ terminals: typed(12, true) }), memory: FIVE }, U(12, "typed")),
         usual("usual-own-time-quick", "At every pace: a typed time is never scaled.", { settings: settings({ terminals: typed(12, true) }), memory: FIVE, pace: "quick" }, U(12, "typed")),
         usual("usual-own-time-unhurried", "At every pace.", { settings: settings({ terminals: typed(12, true) }), memory: FIVE, pace: "unhurried" }, U(12, "typed")),
-        usual("usual-mode-other", "Bus or another way: the typed time.", { settings: settings({ gettingThere: "other", terminals: typed(20) }), memory: FIVE }, U(20, "typed")),
+        usual("usual-mode-other", "Custom time: the typed time.", { settings: settings({ gettingThere: "other", terminals: typed(20) }), memory: FIVE }, U(20, "typed")),
         usual("usual-mode-other-nothing-typed", "Another way and nothing typed: 10.", { settings: settings({ gettingThere: "other" }), memory: FIVE }, U(10, "default")),
         usual("usual-location-off-nothing-typed", "Location off and nothing typed: five dates of the rider's own history are better than 10.", { settings: settings({ locationOn: false }), memory: FIVE }, U(21, "learned", "walk", true)),
         usual("usual-location-off-two-dates", "Location off, nothing typed, two dates (20 and 19): the larger of 10 and 20.", { settings: settings({ locationOn: false }), memory: FIVE.slice(0, 2) }, U(20, "learned", "walk", true)),
@@ -341,7 +341,7 @@ export function paceFixtures() {
         usual("usual-terminal-drive-under-walk-default", "The default is Walk, this terminal's own choice is Drive: only its two drive dates count (12 and 30), so the larger of 10 and 30.", { settings: settings({ terminals: { [F]: { gettingThere: "drive" } } }), memory: MIXED }, U(30, "learned", "drive", true)),
         usual("usual-terminal-walk-under-drive-default", "The default is Drive, this terminal's own choice is Walk: only the three walks count (21, 18, 19), so 21.", { settings: settings({ gettingThere: "drive", terminals: { [F]: { gettingThere: "walk" } } }), memory: MIXED }, U(21, "learned", "walk", true)),
         usual("usual-other-terminals-choice-not-read", "Drive at Seaplane says nothing about the Ferry Building: the default Walk, so the three walks from F count, 21.", { settings: settings({ terminals: { [S]: { gettingThere: "drive" } } }), memory: MIXED }, U(21, "learned", "walk", true)),
-        usual("usual-terminal-other", "This terminal's own choice is Bus or another way: its typed 20, whatever the default and the memory.", { settings: settings({ gettingThere: "drive", terminals: { [F]: { typedMinutes: 20, ownTime: false, gettingThere: "other" } } }), memory: MIXED }, U(20, "typed")),
+        usual("usual-terminal-other", "This terminal's own choice is Custom time: its typed 20, whatever the default and the memory.", { settings: settings({ gettingThere: "drive", terminals: { [F]: { typedMinutes: 20, ownTime: false, gettingThere: "other" } } }), memory: MIXED }, U(20, "typed")),
         usual("usual-terminal-auto-is-walk", "A terminal's own `auto` (never written; a crash-safe read) is the walk, not the default Drive: 21.", { settings: settings({ gettingThere: "drive", terminals: { [F]: { gettingThere: "auto" } } }), memory: MIXED }, U(21, "learned", "walk", true)),
       ],
     },
@@ -358,7 +358,7 @@ export function paceFixtures() {
         { id: "at-a-254-gate", note: "At a gate whose cell has no estimate.", atFrom: true, mode: "walk", band: null, expect: null },
         { id: "beside-the-gate", note: "About 200 m out and not at the gate: the estimate is real and it is kept.", atFrom: false, mode: "walk", band: { hiMinutes: 4, floorMinutes: 4 }, expect: { mode: "walk", hi: 4, floor: 4 } },
         { id: "no-band", note: "The band expired, or location is off.", atFrom: false, mode: "walk", band: null, expect: null },
-        { id: "another-way", note: "Bus or another way: no estimate, whatever band is passed.", atFrom: false, mode: "none", band: { hiMinutes: 21, floorMinutes: 14 }, expect: null },
+        { id: "another-way", note: "Custom time: no estimate, whatever band is passed.", atFrom: false, mode: "none", band: { hiMinutes: 21, floorMinutes: 14 }, expect: null },
       ],
     },
 
@@ -484,7 +484,7 @@ export function paceFixtures() {
 
     usualLine: {
       description:
-        "No leave-by reads this flag: the boarding line is a note that adds no minutes (travel-time.md \"Driver defaults\"), so the flag is kept only for commute-migration's checks. usualTakesLine({ usual: { source, mode }, gettingThere, terminal: { ownTime, drove, gettingThere } | null }) → boolean: (`gettingThere` below is the way of getting to this terminal: terminal.gettingThere when it has one, else the argument, the default; read as gettingThereFor reads it, so an unknown value or `auto` is walk.) whether the usual time takes the from-terminal's boarding-line allowance (travel-time.md `lineMinutes`, drivers only). learned → usual.mode is drive (the estimate it came from was a drive's). typed or default (a carried browse time counts as typed): drove (a migrated drive leg, which had the line) OR (NOT terminal.ownTime AND gettingThere is drive). A rider who has said they drive gets the line on their own number: the conservative reading, so a leave-by is never later than a drive's (open question). `walk`, `bike` and `Bus or another way` never take it unless drove (a rider on a bike stands in no car line). A missing terminal counts as { ownTime: false, drove: false }.",
+        "No leave-by reads this flag: the boarding line is a note that adds no minutes (travel-time.md \"Driver defaults\"), so the flag is kept only for commute-migration's checks. usualTakesLine({ usual: { source, mode }, gettingThere, terminal: { ownTime, drove, gettingThere } | null }) → boolean: (`gettingThere` below is the way of getting to this terminal: terminal.gettingThere when it has one, else the argument, the default; read as gettingThereFor reads it, so an unknown value or `auto` is walk.) whether the usual time takes the from-terminal's boarding-line allowance (travel-time.md `lineMinutes`, drivers only). learned → usual.mode is drive (the estimate it came from was a drive's). typed or default (a carried browse time counts as typed): drove (a migrated drive leg, which had the line) OR (NOT terminal.ownTime AND gettingThere is drive). A rider who has said they drive gets the line on their own number: the conservative reading, so a leave-by is never later than a drive's (open question). `walk`, `bike` and `Custom time` never take it unless drove (a rider on a bike stands in no car line). A missing terminal counts as { ownTime: false, drove: false }.",
       cases: [
         { id: "learned-drive", note: "A learned drive time takes the line.", usual: { source: "learned", mode: "drive", pastDate: true }, gettingThere: "drive", terminal: null, expect: true },
         { id: "learned-walk-under-drive", note: "A learned walk time never does, whatever the setting.", usual: { source: "learned", mode: "walk", pastDate: true }, gettingThere: "drive", terminal: { ownTime: false, drove: true }, expect: false },
@@ -495,7 +495,7 @@ export function paceFixtures() {
         { id: "typed-drive", note: "A typed time under Drive.", usual: { source: "typed", mode: null, pastDate: false }, gettingThere: "drive", terminal: { ownTime: false, drove: false }, expect: true },
         { id: "typed-bike", note: "A typed time under Bike: no line.", usual: { source: "typed", mode: null, pastDate: false }, gettingThere: "bike", terminal: { ownTime: false, drove: false }, expect: false },
         { id: "learned-bike", note: "A learned bike time: no line.", usual: { source: "learned", mode: "bike", pastDate: true }, gettingThere: "bike", terminal: null, expect: false },
-        { id: "typed-other", note: "Bus or another way: the rider's own door-to-gate number, no line.", usual: { source: "typed", mode: null, pastDate: false }, gettingThere: "other", terminal: { ownTime: false, drove: false }, expect: false },
+        { id: "typed-other", note: "Custom time: the rider's own door-to-gate number, no line.", usual: { source: "typed", mode: null, pastDate: false }, gettingThere: "other", terminal: { ownTime: false, drove: false }, expect: false },
         { id: "own-time-under-drive", note: "A terminal the rider reaches their own way (a migrated bike leg) never takes it from the setting.", usual: { source: "typed", mode: null, pastDate: false }, gettingThere: "drive", terminal: { ownTime: true, drove: false }, expect: false },
         { id: "own-time-drove", note: "Unless a drive leg also left from it.", usual: { source: "typed", mode: null, pastDate: false }, gettingThere: "other", terminal: { ownTime: true, drove: true }, expect: true },
         { id: "typed-own-drive-under-walk", note: "The default is Walk, this terminal's own choice is Drive: a typed time takes the line (Seaplane, driven to).", usual: { source: "typed", mode: null, pastDate: false }, gettingThere: "walk", terminal: { ownTime: false, drove: false, gettingThere: "drive" }, expect: true },
@@ -531,7 +531,7 @@ export function paceFixtures() {
         { id: "beyond-the-walk-table", note: "Walk with no walk band and a drive band: the drive floor is what the answer uses, so its band is refreshed (else the floor drops at 90 s and the leave-by moves later).", setting: "walk", walkBand: null, driveBand: { observedAt: at("16:48"), hiMinutes: 18 }, gateFixAt: null, expect: at("16:48:45") },
         { id: "gate-with-no-band", note: "At a gate cell with no band (Oakland, Main Street Alameda): 75 s after the gate fix.", setting: "walk", walkBand: null, driveBand: null, gateFixAt: at("16:48"), expect: at("16:49:15") },
         { id: "gate-and-band-earlier", note: "Both: the earlier.", setting: "walk", walkBand: { observedAt: at("16:47:30"), hiMinutes: 2 }, driveBand: null, gateFixAt: at("16:48"), expect: at("16:48:45") },
-        { id: "other-band-ignored", note: "Bus or another way: no re-fix for a band.", setting: "other", walkBand: { observedAt: at("16:48"), hiMinutes: 21 }, driveBand: { observedAt: at("16:48"), hiMinutes: 9 }, gateFixAt: null, expect: null },
+        { id: "other-band-ignored", note: "Custom time: no re-fix for a band.", setting: "other", walkBand: { observedAt: at("16:48"), hiMinutes: 21 }, driveBand: { observedAt: at("16:48"), hiMinutes: 9 }, gateFixAt: null, expect: null },
         { id: "other-at-the-gate", note: "But at the gate the at-the-terminal answer is kept.", setting: "other", walkBand: null, driveBand: null, gateFixAt: at("16:48"), expect: at("16:49:15") },
         { id: "bike-band", note: "Bike: 45 s after the bike band's fix (maxAge 90 s).", setting: "bike", walkBand: { observedAt: at("16:48"), hiMinutes: 21 }, driveBand: { observedAt: at("16:48"), hiMinutes: 9 }, bikeBand: { observedAt: at("16:48"), hiMinutes: 9 }, gateFixAt: null, expect: at("16:48:45") },
         { id: "bike-without-a-bike-band", note: "Bike with only walk and drive bands: no estimate, no re-fix.", setting: "bike", walkBand: { observedAt: at("16:48"), hiMinutes: 21 }, driveBand: { observedAt: at("16:48"), hiMinutes: 9 }, bikeBand: null, gateFixAt: null, expect: null },
@@ -543,7 +543,7 @@ export function paceFixtures() {
         { id: "too-far-bike", note: "Bike: 45 s.", setting: "bike", walkBand: null, driveBand: null, bikeBand: null, gateFixAt: null, straightAt: at("16:48"), expect: at("16:48:45") },
         { id: "straight-line-drive", note: "Drive with no drive band (a toll bridge) and the straight-line floor: 45 s.", setting: "drive", walkBand: null, driveBand: null, gateFixAt: null, straightAt: at("16:48"), expect: at("16:48:45") },
         { id: "straight-line-and-drive-floor", note: "Walk beyond the walk table with a drive band (45 s) and the straight line (75 s): the earlier.", setting: "walk", walkBand: null, driveBand: { observedAt: at("16:48"), hiMinutes: 18 }, gateFixAt: null, straightAt: at("16:48"), expect: at("16:48:45") },
-        { id: "straight-line-other-ignored", note: "Bus or another way never reads it.", setting: "other", walkBand: null, driveBand: null, gateFixAt: null, straightAt: at("16:48"), expect: null },
+        { id: "straight-line-other-ignored", note: "Custom time never reads it.", setting: "other", walkBand: null, driveBand: null, gateFixAt: null, straightAt: at("16:48"), expect: null },
       ],
     },
 
@@ -652,7 +652,7 @@ export function paceFixtures() {
 
     atFrom: {
       description:
-        "atFrom({ mode, band, atTerminal, from }) → { atFrom, suppressReach }. band is the usable band to FROM or null ({ precise, agrees, loMinutes, reachMinutes }); atTerminal is near/cases.json `atTerminal`'s result for the fix, which is null without a precise grant. atFrom = (band ≠ null AND firm(band) AND ((mode = walk AND band.loMinutes = 0) OR (mode = drive AND band.reachMinutes = 0))) OR atTerminal = from. A bike's band never puts the rider at the gate: its reach 0 is anything within about 500 m in a straight line (the 30 km/h floor, and bike_lo at 25 km/h), and a 250 m bike cell can hold both shores of the Oakland estuary, so a bike is at the terminal only through atTerminal (the walk gates, within 100 m). firm = precise AND agrees: PINNED STRICTER THAN THE SPEC'S `confident` (which today is precise OR agrees), because basis 0 with no leave-by is the least conservative state in the model: two agreeing 150 m fixes whose disc touches the gate are not `at the terminal`. With mode none (Bus or another way) a band never counts; atTerminal still does. suppressReach = atTerminal ≠ null AND atTerminal ≠ from (standing at another terminal while a pick or a trip keeps FROM: no reach classes, and rule 2's non-reach wording).",
+        "atFrom({ mode, band, atTerminal, from }) → { atFrom, suppressReach }. band is the usable band to FROM or null ({ precise, agrees, loMinutes, reachMinutes }); atTerminal is near/cases.json `atTerminal`'s result for the fix, which is null without a precise grant. atFrom = (band ≠ null AND firm(band) AND ((mode = walk AND band.loMinutes = 0) OR (mode = drive AND band.reachMinutes = 0))) OR atTerminal = from. A bike's band never puts the rider at the gate: its reach 0 is anything within about 500 m in a straight line (the 30 km/h floor, and bike_lo at 25 km/h), and a 250 m bike cell can hold both shores of the Oakland estuary, so a bike is at the terminal only through atTerminal (the walk gates, within 100 m). firm = precise AND agrees: PINNED STRICTER THAN THE SPEC'S `confident` (which today is precise OR agrees), because basis 0 with no leave-by is the least conservative state in the model: two agreeing 150 m fixes whose disc touches the gate are not `at the terminal`. With mode none (Custom time) a band never counts; atTerminal still does. suppressReach = atTerminal ≠ null AND atTerminal ≠ from (standing at another terminal while a pick or a trip keeps FROM: no reach classes, and rule 2's non-reach wording).",
       cases: [
         { id: "walk-firm-lo-0", note: "A firm walk band that starts at 0.", mode: "walk", band: { precise: true, agrees: true, loMinutes: 0, reachMinutes: 0 }, atTerminal: null, from: F, expect: { atFrom: true, suppressReach: false } },
         { id: "walk-lo-0-agreeing-but-imprecise", note: "Two agreeing 150 m fixes whose disc touches the gate: confident by today's rule, but not firm, so not at the gate.", mode: "walk", band: { precise: false, agrees: true, loMinutes: 0, reachMinutes: 0 }, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
@@ -666,9 +666,9 @@ export function paceFixtures() {
         { id: "bike-at-the-gate", note: "A bike rider within 100 m of a walk gate (atTerminal says FROM): at the terminal, whatever the band.", mode: "bike", band: { precise: true, agrees: true, loMinutes: 1, reachMinutes: 0 }, atTerminal: F, from: F, expect: { atFrom: true, suppressReach: false } },
         { id: "bike-reach-1", note: "reach 1.", mode: "bike", band: { precise: true, agrees: true, loMinutes: 2, reachMinutes: 1 }, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
         { id: "bike-reach-0-not-firm", note: "Precise, no agreeing previous: not firm.", mode: "bike", band: { precise: true, agrees: false, loMinutes: 1, reachMinutes: 0 }, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
-        { id: "another-way-with-a-zero-band", note: "Bus or another way with a firm zero band still passed in: a band never counts for mode none.", mode: "none", band: { precise: true, agrees: true, loMinutes: 0, reachMinutes: 0 }, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
+        { id: "another-way-with-a-zero-band", note: "Custom time with a firm zero band still passed in: a band never counts for mode none.", mode: "none", band: { precise: true, agrees: true, loMinutes: 0, reachMinutes: 0 }, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
         { id: "at-a-254-gate", note: "No band (noRoute at a 254 gate cell), but atTerminal says FROM.", mode: "walk", band: null, atTerminal: F, from: F, expect: { atFrom: true, suppressReach: false } },
-        { id: "at-the-gate-another-way", note: "Bus or another way has no band; atTerminal still answers.", mode: "none", band: null, atTerminal: F, from: F, expect: { atFrom: true, suppressReach: false } },
+        { id: "at-the-gate-another-way", note: "Custom time has no band; atTerminal still answers.", mode: "none", band: null, atTerminal: F, from: F, expect: { atFrom: true, suppressReach: false } },
         { id: "approximate-grant-is-not-at-the-gate", note: "A 20 m fix on the gate under an approximate or lapsed grant: atTerminal is null (near `approximate-is-null`), and there is no band either.", mode: "walk", band: null, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
         { id: "at-another-terminal", note: "Standing at Oakland while a pick shows San Francisco.", mode: "walk", band: { precise: true, agrees: true, loMinutes: 44, reachMinutes: 26 }, atTerminal: "oakland", from: F, expect: { atFrom: false, suppressReach: true } },
         { id: "nowhere-near", note: "An ordinary band.", mode: "walk", band: { precise: true, agrees: true, loMinutes: 11, reachMinutes: 6 }, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },

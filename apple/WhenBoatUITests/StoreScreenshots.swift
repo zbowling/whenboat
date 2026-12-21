@@ -241,7 +241,7 @@ final class StoreScreenshots: XCTestCase {
     /// Bike, the mode row's second segment (the engine's order in every language).
     private func tapBike(_ app: XCUIApplication) { tapSegment(app, 1) }
 
-    /// The mode row's segment `index` (0 Walk, 1 Bike, 2 Drive, 3 Bus or another way).
+    /// The mode row's segment `index` (0 Walk, 1 Bike, 2 Drive, 3 Custom time).
     private func tapSegment(_ app: XCUIApplication, _ index: Int) {
         let segment = app.segmentedControls["getting-there"].buttons.element(boundBy: index)
         if segment.waitForExistence(timeout: 10) { segment.tap() } else { dump(app, "missing-getting-there") }

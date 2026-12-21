@@ -335,6 +335,7 @@
     <string name="live_title">实时船位</string>
     <string name="live_list">船只</string>
     <string name="live_reset">整个湾区</string>
+    <string name="live_locate">我的位置</string>
     <string name="live_zoom_in">放大</string>
     <string name="live_zoom_out">缩小</string>
     <string name="live_oracle_dock">Oracle Park · 特别活动</string>

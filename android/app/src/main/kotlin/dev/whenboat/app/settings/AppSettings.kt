@@ -305,7 +305,7 @@ fun AppSettings.gettingThereFrom(id: String): GettingThere =
     GettingThere.forTerminal(terminals[id]?.gettingThere, GettingThere.of(gettingThere))
 
 /**
- * The way of getting to [id] as the main screen's mode row shows it: `Bus or another way` where the rider reaches it
+ * The way of getting to [id] as the main screen's mode row shows it: `Custom time` where the rider reaches it
  * their own way (`ownTime`), else [gettingThereFrom]. The location side ([dev.whenboat.app.ui.tripSide]) and
  * directions read it.
  */

@@ -219,6 +219,13 @@ public final class HereController {
         onChange?()
     }
 
+    /// One fix for the Live boats map, when the rider asks to see themself on it. It is
+    /// kept by the map in memory, and never becomes the answer's.
+    public func onMap() async -> HereFix? {
+        guard let provider, enabled, permission == .granted(precise: true) else { return nil }
+        return await provider.fix(accuracy: .first(.walk), timeout: Self.fixTimeout)
+    }
+
     /// Pull to refresh: a new fix.
     public func refresh() {
         guard visible else { return }
@@ -468,7 +475,7 @@ public final class HereController {
         let due: Date
         if findsTerminal, let r = tripRefix {
             // pace/cases.json `refixAt`, shared with Android and the web: the drive floor's band beyond the walk
-            // table, and a gate fix with no band, are refreshed too; `Bus or another way` only at the gate.
+            // table, and a gate fix with no band, are refreshed too; `Custom time` only at the gate.
             let next = Pace.refixAt(
                 setting: r.setting, walkBand: r.walk, driveBand: r.drive, bikeBand: r.bike, gateFixAt: r.gateFixAt,
                 straightAt: r.straightAt)

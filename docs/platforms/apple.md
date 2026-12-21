@@ -1182,7 +1182,7 @@ a simulator.
   `nearHold` can settle between two close terminals). The refresh follows
   `Pace.refixAt` (pace/cases.json): the band the answer uses, the drive
   floor's beyond the walk table, and a gate fix with no band, so the
-  at-the-terminal answer holds; `Bus or another way` refreshes only
+  at-the-terminal answer holds; `Custom time` refreshes only
   the gate.
 - **At the terminal.** `Departs in 31 min`, `You're at the terminal · 5:20
   ferry`, `Then 6:05 ferry · arrives 6:30` (`Pace.atTerminalText`,
@@ -1201,7 +1201,7 @@ a simulator.
   default once, as `SettingsCodec.toV4` takes the blob to schema 4, and any
   other stored value, or a 0 chosen since, is kept; a migrated margin above
   30 is kept and the stepper reaches it), `Getting there` (Walk, Bike,
-  Drive, Bus or another way, each with a quiet SF Symbol in `ink2`:
+  Drive, Custom time, each with a quiet SF Symbol in `ink2`:
   `figure.walk`, `bicycle`, `car`, `slider.horizontal.3`; a UI choice, the words are the
   engine's `Pace.gettingThere`; `Walk or drive` and its
   `arrow.triangle.branch` were removed in 1.1,
@@ -1256,7 +1256,7 @@ a simulator.
   `AppModel.choosesGettingThere` (the wish, the grant and Precise
   Location; never the Mac or the menu-bar popover). `GettingThereRow`
   (`Views/GettingThereRow.swift`, shared with Woodstock) shows
-  `AppModel.shownGettingThere` (`Bus or another way` at a FROM with
+  `AppModel.shownGettingThere` (`Custom time` at a FROM with
   `ownTime`, else FROM's way: its own, else the default) and writes through
   `AppModel.chooseGettingThere` (`UserSettings.setGettingThere(_:from:)`:
   FROM's own way, plus clearing FROM's `ownTime` for any other way, in one
@@ -1267,7 +1267,7 @@ a simulator.
   `LiveActivities.showDue` per alert, On my way's `tripMode`, the intents'
   countdown); Settings' `Getting there` (`TimingSettingsSection`) shows and
   sets `AppModel.settingsGettingThere`, FROM's, with the footer
-  `Pace.gettingThereFrom(name, lang:)` (`From {terminal}`). `Bus or another way` asks `Time to {FROM}` on
+  `Pace.gettingThereFrom(name, lang:)` (`From {terminal}`). `Custom time` asks `Time to {FROM}` on
   every tap: `TypedTimeChoice`, a popover from
   the segment itself (an invisible twin of each segment overlays the
   row, the popover on that one's, `presentationCompactAdaptation(.popover)` on
@@ -2124,7 +2124,7 @@ Activity, the watch or intents (`DirectionsSourceChecks`).
   `DirectionsTarget(terminalId:…)` picks the way's point (`Directions.point`)
   for the way of getting to FROM as the mode row shows it
   (`AppModel.shownGettingThere(from:)`, per terminal since 1.1: FROM's own
-  way, else the default; `Bus or another way`, so transit, at a FROM the
+  way, else the default; `Custom time`, so transit, at a FROM the
   rider reaches their own way). No table or no entry (a terminal newer than the table): no button.
   Since `tt-261205-d59d4878` the table has Treasure
   Island and Tiburon's 21 Main Street too.

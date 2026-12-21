@@ -77,8 +77,8 @@ export interface SettingsDeps {
 
 /**
  * Where `open` puts focus: the note about moved commutes, the `Getting there`
- * choices, or the `Time to {terminal}` select (the mode row's `Bus or another
- * way` with no time of the rider's own: docs/design/mode-picker.md).
+ * choices, or the `Time to {terminal}` select (the mode row's `Custom
+ * time` with no time of the rider's own: docs/design/mode-picker.md).
  */
 export type SettingsFocus = "moved" | "getting-there" | "time";
 

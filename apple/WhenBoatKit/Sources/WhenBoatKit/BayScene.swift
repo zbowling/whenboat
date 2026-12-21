@@ -23,12 +23,15 @@ public struct BayScene: Sendable {
     struct Fix: Equatable {
         var lat: Double
         var lon: Double
-        var bearing: Double?
+        var bearing: Double
     }
 
     /// The layers of the land model that appear on the way in, and the zoom each appears at.
     static let details = ["blocks": 3.0, "buildings": 5.0, "trees": 8.0]
-    static let glideTime = 1.2
+    /// As long as a poll, so a boat under way never stops between reports.
+    static let glideTime = 15.0
+    /// A ferry's length, in the table's metres: 41 m.
+    static let trueLength = 0.00114
     static let moveTime = 0.6
     /// Landings used on event days only. They give riders their bearings, and add no stop to the feed.
     static let eventDocks = [(id: "oracle-park", lat: 37.7785, lon: -122.3866), (id: "pier-48", lat: 37.7751, lon: -122.3865)]
@@ -38,9 +41,17 @@ public struct BayScene: Sendable {
     public private(set) var boats: [Vessel] = []
     public private(set) var picked: String?
 
+    /// Where the rider is, once they asked: on the map only, in memory only.
+    public var me: BayPoint?
+
     public let home: BayHome
+    /// The opening view is on screen, so it is framed again when the viewport changes.
+    private var atHome = true
     private var paused = true
-    private var origins: [String: Vessel] = [:]
+    /// Where each gliding boat set out from: its last report, or where it was drawn when the next came early.
+    private var origins: [String: Fix] = [:]
+    /// The way each boat points (`BayCourse`).
+    private var headings: [String: Double] = [:]
     private var glideStart: Double?
     private var glided = 1.0
     private var move: (from: BayCamera, to: BayCamera, start: Double)?
@@ -51,6 +62,8 @@ public struct BayScene: Sendable {
     }
 
     public var moving: Bool { glideStart != nil || move != nil }
+    /// The camera is on its way somewhere, which needs every frame; a glide is slow enough for fewer.
+    public var steering: Bool { move != nil }
 
     /// A poll's boats. They glide from their last reports from `time`; with none
     /// (Reduce Motion, Wave motion off) they are placed at once, as after a pause.
@@ -62,11 +75,18 @@ public struct BayScene: Sendable {
             paused = false
             return
         }
+        let last = Dictionary(boats.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let drawn = last.mapValues { fix($0) }
+        let gliding = Set(origins.keys)
         settle()
+        for b in shown { headings[b.id] = BayCourse.of(b, last: last[b.id], held: headings[b.id], terminals: terminals) }
         if !paused, let time {
-            let last = Dictionary(boats.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             for b in shown {
-                if let from = last[b.id], Self.glides(from: from, to: b) { origins[b.id] = from }
+                guard let from = last[b.id] else { continue }
+                // One with no newer report finishes the glide it is on.
+                if Self.glides(from: from, to: b) || (gliding.contains(b.id) && from.observedAt == b.observedAt) {
+                    origins[b.id] = drawn[b.id]
+                }
             }
             if !origins.isEmpty {
                 glideStart = time
@@ -98,16 +118,38 @@ public struct BayScene: Sendable {
     public mutating func focus(at time: Double?) {
         guard let boat = boats.first(where: { $0.id == picked }) else { return }
         var to = move?.to ?? camera
-        to.look(at: BayPoint(lat: boat.lat, lon: boat.lon))
-        if to.zoom < 1.7 { to.zoom = 16 }
+        let at = fix(boat)
+        to.look(at: BayPoint(lat: at.lat, lon: at.lon))
+        // Close enough to tell boats in neighboring berths apart.
+        if to.zoom < 1.7 { to.zoom = spacing(boat) < 2.5 * Self.trueLength ? BayCamera.maxZoom : 16 }
+        go(to, at: time)
+    }
+
+    /// Centres a place, with the streets around it in view.
+    public mutating func focus(on place: BayPoint, at time: Double?) {
+        var to = move?.to ?? camera
+        to.look(at: place)
+        to.zoom = min(40, max(16, to.zoom))
         go(to, at: time)
     }
 
     /// The opening view again: the whole bay, or the estuary.
-    public mutating func reset(at time: Double?) { go(camera.home(home), at: time) }
+    public mutating func reset(at time: Double?) {
+        go(camera.home(home), at: time)
+        atHome = true
+    }
 
     /// A hand on the map: the camera is the rider's from here.
-    public mutating func grab() { move = nil }
+    public mutating func grab() {
+        move = nil
+        atHome = false
+    }
+
+    /// The viewport, or what covers it, changed.
+    public mutating func resize(_ edit: (inout BayCamera) -> Void) {
+        edit(&camera)
+        if atHome { land(camera.home(home)) }
+    }
 
     /// Moves everything on to `time`. Returns whether there is more to come.
     @discardableResult public mutating func tick(_ time: Double) -> Bool {
@@ -138,6 +180,7 @@ public struct BayScene: Sendable {
     }
 
     private mutating func go(_ to: BayCamera, at time: Double?) {
+        atHome = false
         if let time { move = (camera, to, time) } else { land(to) }
     }
 
@@ -163,13 +206,14 @@ public struct BayScene: Sendable {
 
     /// Where a boat is drawn: between its last two reports while it glides, never past the last one.
     func fix(_ boat: Vessel) -> Fix {
-        let end = Fix(lat: boat.lat, lon: boat.lon, bearing: boat.bearing)
+        let end = Fix(lat: boat.lat, lon: boat.lon, bearing: headings[boat.id] ?? 90)
         guard glided < 1, let from = origins[boat.id] else { return end }
-        let t = Self.ease(glided)
-        var bearing = end.bearing
-        if let a = from.bearing, let b = end.bearing {
-            bearing = (a + (b - a).remainder(dividingBy: 360) * t + 360).truncatingRemainder(dividingBy: 360)
-        }
+        // At a steady speed: easing in and out at every report would look like stopping.
+        let t = glided
+        let a = from.bearing
+        // It has turned by a fifth of the way, as a boat follows its bow.
+        let turned = (end.bearing - a).remainder(dividingBy: 360) * Self.ease(min(1, t * 5))
+        let bearing = (a + turned + 360).truncatingRemainder(dividingBy: 360)
         return Fix(lat: from.lat + (end.lat - from.lat) * t, lon: from.lon + (end.lon - from.lon) * t, bearing: bearing)
     }
 
@@ -179,17 +223,20 @@ public struct BayScene: Sendable {
     /// How long a boat is drawn, in metres. Boats are symbols: they grow with the zoom until one fits its channel.
     private func length(_ boat: Vessel) -> Double {
         let full = min(0.088, min(120, 14 + 13 * camera.zoom.squareRoot()) / camera.scale)
-        if boat.id == picked { return full * 1.14 }
-        // Close neighbors shrink towards their own reports.
+        // Close neighbors shrink towards their own reports: to half size from afar, and to true size close in, side by side.
+        let least = max(Self.trueLength, full * 0.47 * min(1, 8 / camera.zoom))
+        return max(least, min(full, spacing(boat))) * (boat.id == picked ? 1.14 : 1)
+    }
+
+    /// How far the nearest other boat is, in the table's metres.
+    private func spacing(_ boat: Vessel) -> Double {
         let here = BayPoint(lat: boat.lat, lon: boat.lon)
-        let spacing =
-            boats.filter { $0.id != boat.id }
+        return boats.filter { $0.id != boat.id }
             .map { other in
                 let there = BayPoint(lat: other.lat, lon: other.lon)
                 return hypot(here.x - there.x, here.z - there.z)
             }
             .min() ?? .infinity
-        return max(full * 0.47, min(full, spacing))
     }
 
     /// The boats, and the ring around the picked one.
@@ -204,12 +251,10 @@ public struct BayScene: Sendable {
                         model: "selection", position: BayPoint(lat: fix.lat, lon: fix.lon, height: 0.00165), scale: size * 1.32 / 0.056,
                         turn: 0))
             }
-            // With no course, the broadside faces the viewer from every side.
-            let turn = fix.bearing.flatMap { $0.isFinite ? -$0 * .pi / 180 : nil } ?? camera.turn - 1.92
             out.append(
                 Instance(
                     model: boat.hull, position: BayPoint(lat: fix.lat, lon: fix.lon, height: 0.00165 + size * 0.036), scale: size,
-                    turn: turn))
+                    turn: -fix.bearing * .pi / 180))
         }
         return out
     }

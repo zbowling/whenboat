@@ -50,7 +50,7 @@
     ]
   },
   "gettingThere": {
-    "note": "Open question 6 (recommended: start at walk, never assume a car). label and line are UI copy. `bike` is travel-time.md open question B4 (built as the default: Bike second, its own estimate; `other` relabelled `Bus or another way`, its stored id unchanged). Four explicit choices since 1.1: `Walk or drive` (`auto`) was removed by decision 2026-12-08, and a stored `auto` becomes walk.",
+    "note": "Open question 6 (recommended: start at walk, never assume a car). label and line are UI copy. `bike` is travel-time.md open question B4 (built as the default: Bike second, its own estimate; `other` relabelled `Custom time`, its stored id unchanged). Four explicit choices since 1.1: `Walk or drive` (`auto`) was removed by decision 2026-12-08, and a stored `auto` becomes walk.",
     "options": [
       {
         "id": "walk",
@@ -72,7 +72,7 @@
       },
       {
         "id": "other",
-        "label": "Bus or another way",
+        "label": "Custom time",
         "line": "You choose the time.",
         "default": false
       }
@@ -695,7 +695,7 @@
       },
       {
         "id": "mode-other",
-        "note": "Bus or another way: the typed time.",
+        "note": "Custom time: the typed time.",
         "setting": "other",
         "walkBand": {
           "hiMinutes": 5
@@ -879,7 +879,7 @@
       },
       {
         "id": "for-own-other",
-        "note": "Bus or another way.",
+        "note": "Custom time.",
         "settings": {
           "gettingThere": "drive",
           "terminals": {
@@ -3170,7 +3170,7 @@
       },
       {
         "id": "usual-mode-other",
-        "note": "Bus or another way: the typed time.",
+        "note": "Custom time: the typed time.",
         "terminal": "sf-ferry-building",
         "settings": {
           "locationOn": true,
@@ -5998,7 +5998,7 @@
       },
       {
         "id": "usual-terminal-other",
-        "note": "This terminal's own choice is Bus or another way: its typed 20, whatever the default and the memory.",
+        "note": "This terminal's own choice is Custom time: its typed 20, whatever the default and the memory.",
         "terminal": "sf-ferry-building",
         "settings": {
           "locationOn": true,
@@ -6323,7 +6323,7 @@
       },
       {
         "id": "another-way",
-        "note": "Bus or another way: no estimate, whatever band is passed.",
+        "note": "Custom time: no estimate, whatever band is passed.",
         "atFrom": false,
         "mode": "none",
         "band": {
@@ -8713,7 +8713,7 @@
     ]
   },
   "usualLine": {
-    "description": "No leave-by reads this flag: the boarding line is a note that adds no minutes (travel-time.md \"Driver defaults\"), so the flag is kept only for commute-migration's checks. usualTakesLine({ usual: { source, mode }, gettingThere, terminal: { ownTime, drove, gettingThere } | null }) → boolean: (`gettingThere` below is the way of getting to this terminal: terminal.gettingThere when it has one, else the argument, the default; read as gettingThereFor reads it, so an unknown value or `auto` is walk.) whether the usual time takes the from-terminal's boarding-line allowance (travel-time.md `lineMinutes`, drivers only). learned → usual.mode is drive (the estimate it came from was a drive's). typed or default (a carried browse time counts as typed): drove (a migrated drive leg, which had the line) OR (NOT terminal.ownTime AND gettingThere is drive). A rider who has said they drive gets the line on their own number: the conservative reading, so a leave-by is never later than a drive's (open question). `walk`, `bike` and `Bus or another way` never take it unless drove (a rider on a bike stands in no car line). A missing terminal counts as { ownTime: false, drove: false }.",
+    "description": "No leave-by reads this flag: the boarding line is a note that adds no minutes (travel-time.md \"Driver defaults\"), so the flag is kept only for commute-migration's checks. usualTakesLine({ usual: { source, mode }, gettingThere, terminal: { ownTime, drove, gettingThere } | null }) → boolean: (`gettingThere` below is the way of getting to this terminal: terminal.gettingThere when it has one, else the argument, the default; read as gettingThereFor reads it, so an unknown value or `auto` is walk.) whether the usual time takes the from-terminal's boarding-line allowance (travel-time.md `lineMinutes`, drivers only). learned → usual.mode is drive (the estimate it came from was a drive's). typed or default (a carried browse time counts as typed): drove (a migrated drive leg, which had the line) OR (NOT terminal.ownTime AND gettingThere is drive). A rider who has said they drive gets the line on their own number: the conservative reading, so a leave-by is never later than a drive's (open question). `walk`, `bike` and `Custom time` never take it unless drove (a rider on a bike stands in no car line). A missing terminal counts as { ownTime: false, drove: false }.",
     "cases": [
       {
         "id": "learned-drive",
@@ -8840,7 +8840,7 @@
       },
       {
         "id": "typed-other",
-        "note": "Bus or another way: the rider's own door-to-gate number, no line.",
+        "note": "Custom time: the rider's own door-to-gate number, no line.",
         "usual": {
           "source": "typed",
           "mode": null,
@@ -9182,7 +9182,7 @@
       },
       {
         "id": "other-band-ignored",
-        "note": "Bus or another way: no re-fix for a band.",
+        "note": "Custom time: no re-fix for a band.",
         "setting": "other",
         "walkBand": {
           "observedAt": "2026-12-07T16:48:00-08:00",
@@ -9332,7 +9332,7 @@
       },
       {
         "id": "straight-line-other-ignored",
-        "note": "Bus or another way never reads it.",
+        "note": "Custom time never reads it.",
         "setting": "other",
         "walkBand": null,
         "driveBand": null,
@@ -10599,7 +10599,7 @@
     ]
   },
   "atFrom": {
-    "description": "atFrom({ mode, band, atTerminal, from }) → { atFrom, suppressReach }. band is the usable band to FROM or null ({ precise, agrees, loMinutes, reachMinutes }); atTerminal is near/cases.json `atTerminal`'s result for the fix, which is null without a precise grant. atFrom = (band ≠ null AND firm(band) AND ((mode = walk AND band.loMinutes = 0) OR (mode = drive AND band.reachMinutes = 0))) OR atTerminal = from. A bike's band never puts the rider at the gate: its reach 0 is anything within about 500 m in a straight line (the 30 km/h floor, and bike_lo at 25 km/h), and a 250 m bike cell can hold both shores of the Oakland estuary, so a bike is at the terminal only through atTerminal (the walk gates, within 100 m). firm = precise AND agrees: PINNED STRICTER THAN THE SPEC'S `confident` (which today is precise OR agrees), because basis 0 with no leave-by is the least conservative state in the model: two agreeing 150 m fixes whose disc touches the gate are not `at the terminal`. With mode none (Bus or another way) a band never counts; atTerminal still does. suppressReach = atTerminal ≠ null AND atTerminal ≠ from (standing at another terminal while a pick or a trip keeps FROM: no reach classes, and rule 2's non-reach wording).",
+    "description": "atFrom({ mode, band, atTerminal, from }) → { atFrom, suppressReach }. band is the usable band to FROM or null ({ precise, agrees, loMinutes, reachMinutes }); atTerminal is near/cases.json `atTerminal`'s result for the fix, which is null without a precise grant. atFrom = (band ≠ null AND firm(band) AND ((mode = walk AND band.loMinutes = 0) OR (mode = drive AND band.reachMinutes = 0))) OR atTerminal = from. A bike's band never puts the rider at the gate: its reach 0 is anything within about 500 m in a straight line (the 30 km/h floor, and bike_lo at 25 km/h), and a 250 m bike cell can hold both shores of the Oakland estuary, so a bike is at the terminal only through atTerminal (the walk gates, within 100 m). firm = precise AND agrees: PINNED STRICTER THAN THE SPEC'S `confident` (which today is precise OR agrees), because basis 0 with no leave-by is the least conservative state in the model: two agreeing 150 m fixes whose disc touches the gate are not `at the terminal`. With mode none (Custom time) a band never counts; atTerminal still does. suppressReach = atTerminal ≠ null AND atTerminal ≠ from (standing at another terminal while a pick or a trip keeps FROM: no reach classes, and rule 2's non-reach wording).",
     "cases": [
       {
         "id": "walk-firm-lo-0",
@@ -10807,7 +10807,7 @@
       },
       {
         "id": "another-way-with-a-zero-band",
-        "note": "Bus or another way with a firm zero band still passed in: a band never counts for mode none.",
+        "note": "Custom time with a firm zero band still passed in: a band never counts for mode none.",
         "mode": "none",
         "band": {
           "precise": true,
@@ -10836,7 +10836,7 @@
       },
       {
         "id": "at-the-gate-another-way",
-        "note": "Bus or another way has no band; atTerminal still answers.",
+        "note": "Custom time has no band; atTerminal still answers.",
         "mode": "none",
         "band": null,
         "atTerminal": "sf-ferry-building",

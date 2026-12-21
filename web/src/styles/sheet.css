@@ -497,7 +497,7 @@ dialog.sheet::backdrop {
 }
 
 /* ---------- Your timing (commute-model.md, "Settings") ---------- */
-/* A choice with a line under its label: the pace steps, `Bus or another way`. */
+/* A choice with a line under its label: the pace steps, `Custom time`. */
 .sheet fieldset.stack .choice.lined {
   align-items: flex-start;
   padding-block: 10px;

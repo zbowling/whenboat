@@ -98,6 +98,9 @@ private fun lineIcon(
         }.build()
 
 object WhenBoatIcons {
+    /** A heading arrow, as Apple's `location`: centers the map on the rider. */
+    val Locate = lineIcon("locate", listOf("M20.5 3.5L3.8 10.6l7 2.6 2.6 7Z"), width = 1.8f)
+
     /**
      * An eight-tooth outline gear (the same silhouette as Apple's `gearshape`
      * and the web board's). A circle with rays reads as a sun, i.e. a theme
@@ -199,7 +202,7 @@ object WhenBoatIcons {
     /** A car, as `car`. */
     val Car = lineIcon("car", ModeGlyphs.CAR, width = 1.6f)
 
-    /** Three sliders, as `slider.horizontal.3`: Bus or another way, in the rider's own minutes. */
+    /** Three sliders, as `slider.horizontal.3`: Custom time, in the rider's own minutes. */
     val Sliders = lineIcon("sliders", ModeGlyphs.SLIDERS, width = 1.6f)
 
     /**

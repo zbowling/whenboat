@@ -204,7 +204,7 @@ Activity's content is in `live/cases.json`, below) and the widgets.
 estimated way of getting there, like walk and drive. The cases are built on
 its default decisions B1 to B6. `travel` `lookup` has `transit-not-estimated`
 and `other-not-estimated` (no `bike-not-estimated`), and `pace`
-`gettingThere` has `bike` and labels `other` `Bus or another way` (the
+`gettingThere` has `bike` and labels `other` `Custom time` (the
 stored id stays `other`).
 
 - `travel`: `constants.bike`; the synthetic t-dock gains `bikeBoardingMinutes`

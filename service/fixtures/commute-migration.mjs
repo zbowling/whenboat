@@ -114,7 +114,7 @@ export function migrationFixtures() {
         way("drive-stays-default", "A stored Drive is the default, as it was: nothing per terminal.", { gettingThere: "drive", terminals: { [S]: t(25, false, true) }, memory: DRIVE_ONE_SIDE_WEEK }, { gettingThere: "drive", choices: {} }),
         way("walk-stays-default", "A stored Walk with a drove terminal and drives in the memory: unchanged (the rider chose Walk; drove still keeps the line).", { gettingThere: "walk", terminals: { [S]: t(25, false, true) }, memory: DRIVE_ONE_SIDE_WEEK }, { gettingThere: "walk", choices: {} }),
         way("bike-stays-default", "Bike: unchanged.", { gettingThere: "bike", terminals: {}, memory: DRIVE_ONE_SIDE_WEEK }, { gettingThere: "bike", choices: {} }),
-        way("other-stays-default", "Bus or another way: unchanged.", { gettingThere: "other", terminals: { [F]: t(20) }, memory: [] }, { gettingThere: "other", choices: {} }),
+        way("other-stays-default", "Custom time: unchanged.", { gettingThere: "other", terminals: { [F]: t(20) }, memory: [] }, { gettingThere: "other", choices: {} }),
       ],
     },
     notLater: {

@@ -47,6 +47,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -264,6 +265,8 @@ fun LiveBoatsScreen(
     reduceMotion: Boolean = false,
     /** Boats in 3D glide between reports (Wave motion, and not Battery Saver). */
     glide: Boolean = true,
+    /** Takes a fix for the 3D map's own button (latitude, longitude); null while location is off. */
+    locate: (suspend () -> Pair<Double, Double>?)? = null,
 ) {
     val routeHeads = only == null
     var doc by remember { mutableStateOf<VesselsDoc?>(null) }
@@ -388,6 +391,17 @@ fun LiveBoatsScreen(
                 }
             }
         }
+    // The rider on the 3D map: there once asked for, moving with the boats, and gone with the screen. The 2D map
+    // has no such button: it would load the map around them.
+    val placeNow by rememberUpdatedState(locate)
+    LaunchedEffect(polledAt, solid) {
+        if (solid?.showsMe == true) placeNow?.invoke()?.let { (lat, lon) -> solid.showMe(lat, lon, centred = false, animated = false) }
+    }
+    DisposableEffect(bay, locate == null) { onDispose { bay?.hideMe() } }
+    val onLocate: (() -> Unit)? =
+        locate?.let {
+            { scope.launch { it()?.let { (lat, lon) -> solid?.showMe(lat, lon, centred = true, animated = !reduceMotion) } } }
+        }
     val mapLabel = stringResource(R.string.live_map_label)
     val listLabel = stringResource(R.string.live_list)
 
@@ -414,6 +428,7 @@ fun LiveBoatsScreen(
                 cover = if (sidebar) 0.dp else dragged ?: sheetHeight,
                 controls = controls,
                 onPick = showEntry,
+                onLocate = onLocate,
                 modifier = Modifier.fillMaxSize().then(moved),
             )
         } else if (d != null && d.terminals.isNotEmpty()) {
@@ -559,7 +574,7 @@ private fun WholeBay(onClick: () -> Unit) {
                 .clip(CircleShape)
                 .background(colors.bg)
                 .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = 48.dp)
+                .heightIn(min = 54.dp)
                 .wrapContentHeight()
                 .padding(horizontal = 14.dp),
     )

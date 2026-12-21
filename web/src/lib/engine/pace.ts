@@ -57,7 +57,7 @@ export const GETTING_THERE: readonly {
   { id: "walk", label: "Walk", line: null, default: true },
   { id: "bike", label: "Bike", line: null, default: false },
   { id: "drive", label: "Drive", line: null, default: false },
-  { id: "other", label: "Bus or another way", line: "You choose the time.", default: false },
+  { id: "other", label: "Custom time", line: "You choose the time.", default: false },
 ];
 
 /** Pinned tuning (the fixtures' `constants`). */
@@ -209,8 +209,8 @@ export const gettingThereFrom = (terminalName: string, lang: Lang = "en"): strin
 
 /**
  * Which estimate to use. Each setting reads its own band and never another:
- * walk the walk (however long), bike the bike, drive the drive, `Bus or
- * another way` none. A setting this build doesn't know is the walk: WhenBoat
+ * walk the walk (however long), bike the bike, drive the drive, `Custom
+ * time` none. A setting this build doesn't know is the walk: WhenBoat
  * never assumes a car.
  */
 export function chooseMode(args: {
@@ -482,7 +482,7 @@ const REFIX_LEAD_MS = 45_000;
  * When the next one-shot fix is due while the screen stays visible
  * (pace/cases.json `refixAt`): before the band the answer uses expires
  * (beyond the walk table, the drive band whose floor it uses), and before a
- * gate fix with no band goes stale. Bus or another way refreshes only the
+ * gate fix with no band goes stale. Custom time refreshes only the
  * gate; Bike refreshes its own band only (no walk or drive band stands in).
  * A fix with no band in the setting's way but a straight line (too far, or
  * the straight-line floor: `straightAt`) is refreshed before it stops

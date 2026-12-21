@@ -244,7 +244,7 @@
     "gettingThere.walk.label": "Đi bộ",
     "gettingThere.bike.label": "Đạp xe",
     "gettingThere.drive.label": "Lái xe",
-    "gettingThere.other.label": "Xe buýt hoặc cách khác",
+    "gettingThere.other.label": "Thời gian tùy chỉnh",
     "gettingThere.other.line": "Bạn tự chọn thời gian.",
     "gettingThere.from": "Từ {terminal}",
     "directions.label": "Chỉ đường đến {terminal}",

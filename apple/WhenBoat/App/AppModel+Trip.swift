@@ -530,7 +530,7 @@ extension AppModel {
         recompute()
     }
 
-    /// The way the mode row shows: `Bus or another way` at a FROM the rider
+    /// The way the mode row shows: `Custom time` at a FROM the rider
     /// reaches their own way (the engine treats it as `other` whatever the
     /// setting says, and the journey line says so), else the way of getting to
     /// FROM (its own choice, else the default).
@@ -553,7 +553,7 @@ extension AppModel {
     }
 
     /// A tap in the mode row: Settings' write for the trip's FROM, and at a
-    /// FROM the rider reaches their own way any way but `Bus or another way`
+    /// FROM the rider reaches their own way any way but `Custom time`
     /// also clears it (Settings' `Use WhenBoat's estimate`): asking for an
     /// estimate here means one.
     func chooseGettingThere(_ way: GettingThere) {

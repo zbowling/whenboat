@@ -213,7 +213,7 @@ class BikeTripTest {
      */
     @Test
     fun theRowShowsBike() {
-        assertEquals(listOf("Walk", "Bike", "Drive", "Bus or another way"), GettingThere.entries.map { it.label })
+        assertEquals(listOf("Walk", "Bike", "Drive", "Custom time"), GettingThere.entries.map { it.label })
         val m = main(TripDemo.inputs(at1648, settings = bike, spot = TripDemo.downtown))
         assertEquals(GettingThere.Bike, m.gettingThere)
         compose.setContent {

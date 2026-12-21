@@ -93,6 +93,9 @@
   - the previous band;
   - the current band;
   - the hold;
+  - the rider's place on the 3D Live boats map, from its own fix when they
+    tap `My location` there, taken again with each poll while it shows
+    (`HereController.onMap`, `HereSession.onMap`);
   - the straight-line distance from the fix to FROM on the main screen's
     journey line (`You · 0.6 mi away`,
     [commute-model.md](commute-model.md#the-journey-line)),
@@ -1454,7 +1457,7 @@ today`:
   at 9:00 a rider at home may still plan the 5:20 from the office.
 - The journey line keeps `You · 7.1 mi away` with no leg, and the
   directions button goes ([directions.md](../design/directions.md#when-theres-no-button)).
-- Drive and `Bus or another way` never say too far.
+- Drive and `Custom time` never say too far.
 
 ### The straight-line floor (every estimated way)
 
@@ -1503,8 +1506,8 @@ The value is `{ v: 1, terminal, way: walk | bike, takenAt }`.
   flag.
 - **Read** by `tooFarFromFlag(flag, terminal, mode, now)`, where `terminal`
   is the surface's FROM and `mode` the way it follows for that terminal
-  (the terminal's own way, else the default; none for Drive and `Bus or
-  another way`). It gives `plan.tooFar = { mode, until: takenAt + 10 min,
+  (the terminal's own way, else the default; none for Drive and `Custom
+  time`). It gives `plan.tooFar = { mode, until: takenAt + 10 min,
   demo: none }` only when the version is 1, the flag names this terminal and
   this way, `takenAt` is not more than 5 s ahead of now, and `now <
   until`: a flag exactly 10 minutes old is stale. Anything else gives the
@@ -1743,7 +1746,7 @@ web bundle and the shipped table must both equal the region config.
     drive's.
   - **No lock-up option in v1.** A rider who locks the bike at the terminal
     and walks on has a walk to the gate the table doesn't know; they pick
-    `Bus or another way` and type their minutes (question B1b).
+    `Custom time` and type their minutes (question B1b).
 - **B2. Routing: GraphHopper's own bike model.** The realistic profile
   `bike` is the built-in `bike.json` plus `no_private_bike.json` and
   `no_ferry.json`: it keeps one-ways and bike access, pushes where OSM says
@@ -1766,7 +1769,7 @@ web bundle and the shipped table must both equal the region config.
 - **B4. Bike is a choice wherever the rider says how they get there.**
   `Getting there` gains **`Bike`** (SF Symbol `bicycle`, Material
   `directions_bike`), listed second, after `Walk`; `Bike, bus or another
-  way` becomes **`Bus or another way`** (its stored id, `other`, is
+  way` becomes **`Custom time`** (its stored id, `other`, is
   unchanged). A rider whose saved commute rode a bike **keeps their own
   minutes**: migration already marks that terminal `ownTime`
   ([commute-model.md section 8](commute-model.md#8-migration-from-todays-commutes)),
@@ -2061,7 +2064,7 @@ Hand-written, additive (no walk or drive expectation changed):
   `t-dock-bike`; `lookup` `bike-*` (16) plus `transit-not-estimated` and
   `other-not-estimated` in place of `bike-not-estimated`; `labels` `bike`,
   `bike-equal-bounds`, `bike-one-minute`, `bike-lo-zero`, `held-bike`.
-- `pace`: `gettingThere` (Bike; `Bus or another way`), and bike cases in
+- `pace`: `gettingThere` (Bike; `Custom time`), and bike cases in
   `floor`, `mode`, `usual`, `lookEstimate`, `usualLine`, `rowTravel`,
   `refixAt`, `footnote` and `atFrom`.
 - `near`: `tables.directionWithBike` and four cases: direction never reads a
@@ -2105,8 +2108,8 @@ Hand-written, additive (no walk or drive expectation changed):
   (by 1.2; the first table's 1.5 read as walking pace)?
 - **B3.** An optional layer inside `apiVersion` 1 (built), not a new table
   file or version path.
-- **B4.** `Bike` second in `Getting there`, `other` relabelled `Bus or
-  another way` (built). **B4b:** should choosing Bike also clear `ownTime`
+- **B4.** `Bike` second in `Getting there`, `other` relabelled `Custom
+  time` (built). **B4b:** should choosing Bike also clear `ownTime`
   at terminals whose migrated leg was a bike (built: no; the row's `Use
   WhenBoat's estimate` does)?
 - **B5.** Bike in Woodstock (built: one list).
@@ -2287,7 +2290,7 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
 - **Browsing.**
   - Uses the new `Getting there when browsing` mode (Walk or Drive). There
     is no browsing mode today, only `browseAccessMinutes`. (As built since
-    1.1: `Getting there` is Walk, Bike, Drive or `Bus or another way`,
+    1.1: `Getting there` is Walk, Bike, Drive or `Custom time`,
     remembered per departure terminal; commute-model.md "Getting there".)
   - `ownMinutes` is false, so a usable band sets the basis to
     `max(T, band.hi)`.
@@ -2388,8 +2391,8 @@ before Leave alerts (Woodstock: after "Your timing"):
 - Toggle `Estimate from my location`. It's the **only** thing that can
   raise an OS prompt.
 - `Getting there when browsing`: Walk / Drive (WhenBoat). In Woodstock it's
-  `Getting there`. (As built since 1.1: Walk, Bike, Drive or `Bus or
-  another way`, remembered per departure terminal; commute-model.md
+  `Getting there`. (As built since 1.1: Walk, Bike, Drive or `Custom
+  time`, remembered per departure terminal; commute-model.md
   "Getting there".)
 - With Drive: no parking stepper. Browsing by car takes the terminal's
   usual value from the table on all three platforms

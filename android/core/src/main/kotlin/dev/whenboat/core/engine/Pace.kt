@@ -90,7 +90,7 @@ enum class GettingThere(
     Walk("walk", "Walk", null),
     Bike("bike", "Bike", null),
     Drive("drive", "Drive", null),
-    Other("other", "Bus or another way", "You choose the time."),
+    Other("other", "Custom time", "You choose the time."),
     ;
 
     val isDefault: Boolean get() = this == DEFAULT

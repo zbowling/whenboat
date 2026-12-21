@@ -385,9 +385,9 @@ test("a mode switch moves only the buoy (600 ms); no boat moves; the light hops;
   expect(await capShown(page)).toBe(0);
 
   // Every way the row offers: no boat moves, and the foot keeps its height.
-  for (const name of ["Bike", "Bus or another way", "Walk"]) {
+  for (const name of ["Bike", "Custom time", "Walk"]) {
     await mode(page, name).click();
-    if (name === "Bus or another way") await page.keyboard.press("Escape");
+    if (name === "Custom time") await page.keyboard.press("Escape");
     await page.clock.runFor(1500);
     expect(await bows(page), name).toEqual(before);
     expect(await seaHeight(page), name).toBe(height);

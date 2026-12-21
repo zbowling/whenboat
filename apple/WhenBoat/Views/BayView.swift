@@ -48,6 +48,12 @@ import WhenBoatUI
     /// Whether a boat is on the table: the list also has boats past its edge.
     func shows(_ id: String) -> Bool { scene.boats.contains { $0.id == id } }
 
+    /// Shows where the rider is, and centres it if asked.
+    func show(me: BayPoint?, centred: Bool = false, animated: Bool = false) {
+        scene.me = me
+        if centred, let me { scene.focus(on: me, at: animated ? elapsed() : nil) }
+    }
+
     func reset(animated: Bool) { scene.reset(at: animated ? elapsed() : nil) }
 
     func load() async {
@@ -68,6 +74,8 @@ struct BayView: View {
     let cover: CGFloat
     /// The buttons over the map, in its own coordinates: names stay clear of them.
     let controls: CGRect
+    /// Centres the map on the rider; nil while location is off, and then there is no button.
+    let locate: (() -> Void)?
     let onPick: (String) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -98,21 +106,24 @@ struct BayView: View {
 
     private func fit(_ size: CGSize?) {
         stage.change {
-            if let size {
-                $0.camera.width = size.width
-                $0.camera.height = size.height
+            $0.resize {
+                if let size {
+                    $0.width = size.width
+                    $0.height = size.height
+                }
+                $0.sidebar = covered.leading
+                $0.header = covered.top
+                $0.trailing = covered.trailing
+                $0.footer = covered.bottom
+                $0.cover = cover
             }
-            $0.camera.sidebar = covered.leading
-            $0.camera.header = covered.top
-            $0.camera.trailing = covered.trailing
-            $0.camera.footer = covered.bottom
-            $0.camera.cover = cover
         }
     }
 
     /// Zoom and the map data's credit, above the list.
     private var corner: some View {
         VStack(alignment: .trailing, spacing: 2) {
+            if let locate { locateButton(locate) }
             zoomButtons
             if let url = Self.credit {
                 Link(destination: url) { Text(verbatim: "© OpenStreetMap") }
@@ -125,6 +136,20 @@ struct BayView: View {
         }
         .padding(.trailing, covered.trailing + 12)
         .padding(.bottom, cover)
+    }
+
+    private func locateButton(_ act: @escaping () -> Void) -> some View {
+        Button(action: act) {
+            Image(systemName: "location").font(.system(size: 18, weight: .medium)).foregroundStyle(WB.accent)
+                .frame(width: 46, height: 46)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(WB.bg, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .shadow(color: .black.opacity(0.2), radius: 6, y: 1)
+        .padding(.bottom, 8)
+        .accessibilityLabel(Text("My location"))
+        .accessibilityIdentifier("bay-locate")
     }
 
     private var zoomButtons: some View {
@@ -161,8 +186,9 @@ struct BayView: View {
         let events = [
             "oracle-park": String(localized: "Oracle Park · Special events"), "pier-48": String(localized: "Pier 48 · Special events"),
         ]
+        let extra = locate == nil ? 0.0 : 56
         let zoom = BayRect(
-            x: scene.camera.width - covered.trailing - 68, y: scene.camera.height - cover - 151, width: 68, height: 105)
+            x: scene.camera.width - covered.trailing - 68, y: scene.camera.height - cover - 151 - extra, width: 68, height: 105 + extra)
         let buttons = BayRect(x: controls.minX - 4, y: controls.minY - 4, width: controls.width + 8, height: controls.height + 8)
         return Canvas { context, _ in
             let fonts = context
@@ -178,6 +204,13 @@ struct BayView: View {
                 }
             }
             context.stroke(lines, with: .color(Self.navy), lineWidth: 1)
+            if let me = scene.me, me.onTable {
+                let p = scene.camera.project(me)
+                let dot = { (r: Double) in Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)) }
+                context.fill(dot(18), with: .color(Self.you.opacity(0.2)))
+                context.fill(dot(9), with: .color(.white))
+                context.fill(dot(6.5), with: .color(Self.you))
+            }
             for l in labels {
                 let look = Self.look(l.kind)
                 let rect = CGRect(x: l.rect.x, y: l.rect.y, width: l.rect.width, height: l.rect.height)
@@ -189,6 +222,7 @@ struct BayView: View {
         .accessibilityHidden(true)
     }
 
+    private static let you = Color(red: 10 / 255, green: 110 / 255, blue: 240 / 255)
     private static let navy = Color(red: 16 / 255, green: 44 / 255, blue: 72 / 255)
 
     private static func look(_ kind: BayLabel.Kind) -> (fill: Color, ink: Color) {
@@ -200,6 +234,9 @@ struct BayView: View {
         }
     }
 }
+
+/// How tall every button over the map is.
+enum MapButton { static let height: CGFloat = 50 }
 
 /// The choice of map: `2D` for exact geography, `3D` for the miniature Bay.
 struct BayChoice: View {
@@ -220,7 +257,7 @@ struct BayChoice: View {
             Text(verbatim: name)
                 .font(.wbNext).fontWeight(on ? .semibold : .regular)
                 .foregroundStyle(on ? WB.ink : WB.ink2)
-                .frame(minWidth: 44, minHeight: 44)
+                .frame(minWidth: 44, minHeight: MapButton.height - 6)
                 .background(on ? WB.panel : .clear, in: Capsule())
                 .contentShape(Capsule())
         }
@@ -265,6 +302,8 @@ private struct BayCanvas: UIViewRepresentable {
         var onPick: (String) -> Void
         private var pinch: UIPinchGestureRecognizer?
         private var twist: UIRotationGestureRecognizer?
+        /// When a finger last moved the map.
+        private var touched = 0.0
         private var pinching = (at: CGPoint.zero, touches: 0)
 
         init(_ stage: BayStage, _ renderer: BayRenderer, _ onPick: @escaping (String) -> Void) {
@@ -299,10 +338,15 @@ private struct BayCanvas: UIViewRepresentable {
 
         func draw(in view: MTKView) {
             if stage.scene.moving { stage.tick() }
+            // A glide between reports is slow: 30 frames a second are enough, unless a hand or a move needs more.
+            let smooth = stage.scene.steering || CACurrentMediaTime() - touched < 0.5
+            let rate = smooth ? 60 : 30
+            if view.preferredFramesPerSecond != rate { view.preferredFramesPerSecond = rate }
             renderer.draw(stage.scene, in: view)
         }
 
         private func camera(_ edit: (inout BayCamera) -> Void) {
+            touched = CACurrentMediaTime()
             stage.change {
                 $0.grab()
                 edit(&$0.camera)

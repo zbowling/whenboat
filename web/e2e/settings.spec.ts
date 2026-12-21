@@ -130,18 +130,11 @@ test("with location on: the pace and Getting there; another way of getting there
   const getting = settings.getByRole("group", { name: "Getting there" });
   // WhenBoat never assumes a car: a new rider walks.
   await expect(getting.getByRole("radio", { name: "Walk", exact: true })).toBeChecked();
-  expect(await getting.locator(".choice-label").allTextContents()).toEqual([
-    "Walk",
-    "Bike",
-    "Drive",
-    "Bus or another way",
-  ]);
+  expect(await getting.locator(".choice-label").allTextContents()).toEqual(["Walk", "Bike", "Drive", "Custom time"]);
   // An estimate is in use, so there is no typed time to show.
   await expect(settings.locator("#s-time")).toBeHidden();
-  await getting.getByRole("radio", { name: "Bus or another way" }).check();
-  await expect(getting.getByRole("radio", { name: "Bus or another way" })).toHaveAccessibleDescription(
-    "You choose the time.",
-  );
+  await getting.getByRole("radio", { name: "Custom time" }).check();
+  await expect(getting.getByRole("radio", { name: "Custom time" })).toHaveAccessibleDescription("You choose the time.");
   await expect(settings.getByLabel("Time to San Francisco Ferry Building")).toHaveValue("10");
   // Remembered for the trip's FROM only (the line under the question names it); the default stays Walk.
   await expect(getting.locator("#s-getting-from")).toHaveText("From San Francisco Ferry Building");

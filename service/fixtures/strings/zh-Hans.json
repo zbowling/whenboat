@@ -244,7 +244,7 @@
     "gettingThere.walk.label": "步行",
     "gettingThere.bike.label": "骑车",
     "gettingThere.drive.label": "开车",
-    "gettingThere.other.label": "公交或其他方式",
+    "gettingThere.other.label": "自定义时间",
     "gettingThere.other.line": "时间由你决定。",
     "gettingThere.from": "从 {terminal} 出发",
     "directions.label": "前往 {terminal} 的路线",

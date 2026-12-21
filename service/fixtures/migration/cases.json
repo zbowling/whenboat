@@ -839,7 +839,7 @@
       },
       {
         "id": "other-stays-default",
-        "note": "Bus or another way: unchanged.",
+        "note": "Custom time: unchanged.",
         "gettingThere": "other",
         "terminals": {
           "sf-ferry-building": {

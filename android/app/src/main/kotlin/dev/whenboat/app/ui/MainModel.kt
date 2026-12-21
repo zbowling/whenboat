@@ -211,11 +211,11 @@ data class MainUiState(
     /**
      * The `Getting there` row under the route (docs/design/mode-picker.md):
      * shown exactly when Settings shows `Getting there` (location in use,
-     * precise), else null. The choice the answer uses: `Bus or another way`
+     * precise), else null. The choice the answer uses: `Custom time`
      * for a FROM the rider reaches their own way, else the setting.
      */
     val gettingThere: GettingThere? = null,
-    /** FROM's typed time (`Time to …`), null when it has none of its own: the row's `Bus or another way` asks for one. */
+    /** FROM's typed time (`Time to …`), null when it has none of its own: the row's `Custom time` asks for one. */
     val fromMinutes: Int? = null,
     /** The estimate from here a look may remember (hi and floor minutes and a mode: never where). */
     val est: TripEstimate? = null,

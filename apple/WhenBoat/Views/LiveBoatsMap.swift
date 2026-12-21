@@ -152,3 +152,61 @@ struct SheetHandle: View {
         .accessibilityIdentifier("live-handle")
     }
 }
+
+struct BoatRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let vessel: Vessel
+    let line: String
+
+    /// Half the name's cap height: the dot's centre sits this far above the first line's baseline.
+    @ScaledMetric(relativeTo: .body) private var capHalf: CGFloat = 6
+
+    @ViewBuilder private var speed: some View {
+        if vessel.state == "underway", let knots = vessel.speedKnots {
+            Text("\(Int(knots.rounded())) kn").font(.wbNext).foregroundStyle(WB.ink2)
+        }
+    }
+
+    /// Filled on a sailing; a ring when waiting at its terminal for the next one; grey otherwise.
+    @ViewBuilder private var dot: some View {
+        let route = vessel.routeRGB.map(routeColor) ?? WB.accent
+        if vessel.trip != nil {
+            Circle().fill(route)
+        } else if vessel.nextSailing != nil {
+            Circle().strokeBorder(route, lineWidth: 2)
+        } else {
+            Circle().fill(WB.rule)
+        }
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            if !typeSize.isAccessibilitySize {
+                Image("fleet_\(vessel.hull)").resizable().scaledToFit()
+                    .frame(width: 64, height: 42)
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                // Beside the name's first line, also when a long name wraps.
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    dot.frame(width: 10, height: 10).accessibilityHidden(true)
+                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + capHalf }
+                    Text(verbatim: vessel.name).font(.wbStop).fontWeight(.semibold).foregroundStyle(WB.ink)
+                }
+                Text(verbatim: line).font(.wbNext).foregroundStyle(WB.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                // At the largest text sizes the speed goes under the line, which keeps the row's width.
+                if typeSize.isAccessibilitySize { speed }
+            }
+            Spacer(minLength: 8)
+            if !typeSize.isAccessibilitySize { speed }
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, WB.Metric.narrowGutter)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(WB.rule).frame(height: 1).padding(.horizontal, WB.Metric.narrowGutter)
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}

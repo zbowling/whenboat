@@ -41,7 +41,7 @@ reminders and every engine string are unchanged.
 | Mac | Apple Maps only, no picker, no Settings row. |
 | Android | One tap: the Google Maps link in a non-browser app; else a `geo:` pin in any maps app; else the Google link in a browser. No chooser, nothing stored. |
 | Web board | One link: Apple Maps on Apple devices, Google Maps elsewhere (from the user agent, in the page); switchable in Settings (stored in `wb:prefs`). |
-| Modes | The FROM terminal's way, as the main screen's mode row shows it ([The way](#the-way-froms-own)): Walk → walking, Bike → cycling, Drive → driving, Bus or another way → transit. A leftover `auto` (`Walk or drive`, removed in 1.1 and migrated) or any unknown id → walking. |
+| Modes | The FROM terminal's way, as the main screen's mode row shows it ([The way](#the-way-froms-own)): Walk → walking, Bike → cycling, Drive → driving, Custom time → transit. A leftover `auto` (`Walk or drive`, removed in 1.1 and migrated) or any unknown id → walking. |
 | Turn-by-turn? | No: a **route preview** from where the map app finds you. No `dir_action=navigate`. (Waze's `navigate=yes` is its only directions form.) |
 | Scope | The main screen only. Not widgets, the Live Activity, the watch, Siri, notifications, the reminder sheet or the timetable. |
 | Privacy | Nothing goes to WhenBoat. Privacy page and inventory lines; store labels unchanged ([Privacy](#privacy)). |
@@ -109,7 +109,7 @@ The Mac menu-bar popover has **no** button (glance surface).
 - A fresh fix that gives no estimate in the rider's way (walk, bike or
   drive): too far, across the water, a toll bridge. Nothing says the rider
   can get there that way from here, so there's no button
-  (directions/cases.json `hidden`). `Bus or another way` keeps it, and so
+  (directions/cases.json `hidden`). `Custom time` keeps it, and so
   does location off, approximate or a fix too old to count.
 - Demo mode: the button shows and works (the synthetic table's points).
 - No trip on screen (setup, no service, an expired timetable): it follows
@@ -123,7 +123,7 @@ The way of getting there is remembered per terminal (1.1,
 one the main screen's mode row shows for it, on every platform:
 
 1. FROM is a terminal the rider reaches their own way (`ownTime`, a
-   migrated bike or bus leg): `other` (Bus or another way), so transit,
+   migrated bike or bus leg): `other` (Custom time), so transit,
    whatever its stored way says. The mode row, the journey line and the
    footnote say the same.
 2. Else FROM's own choice (`terminals[from].gettingThere`).
@@ -136,7 +136,7 @@ the engine functions below. A swap reads the new FROM's way.
 |---|---|---|
 | Apple (iPhone, iPad, Mac, Woodstock) | `AppModel.shownGettingThere(from:)` | UI `DirectionsTests.testTheWayIsFromsOwn` |
 | Android (both flavors) | `AppSettings.shownGettingThere(id)` (also the location side's `tripSide`) | `DirectionsTest.theWayIsFromsOwn` |
-| Web board | `settingFor(from)` (prefs.ts `terminalSide`) | `web/e2e/directions.spec.ts` ("the way is FROM's own …", "… Bus or another way: transit …") |
+| Web board | `settingFor(from)` (prefs.ts `terminalSide`) | `web/e2e/directions.spec.ts` ("the way is FROM's own …", "… Custom time: transit …") |
 
 Where the map app can't route that way it isn't offered or routes the
 closest it can: Waze is offered only for Drive; Apple Maps cycles from iOS
@@ -179,7 +179,7 @@ when the app can't route that way.
 | Walk (`walk`) | `walking` | `Walking` | `walking` | `walking` | not offered |
 | Bike (`bike`) | `cycling` | `Cycling` (iOS 14+, macOS 11+) | `cycling` | `bicycling` | not offered |
 | Drive (`drive`) | `driving` | `Driving` | `driving` | `driving` | `navigate=yes` |
-| Bus or another way (`other`) | `transit` | `Transit` | `transit` | `transit` | not offered |
+| Custom time (`other`) | `transit` | `Transit` | `transit` | `transit` | not offered |
 | leftover `auto`, unknown | `walking` | `Walking` | `walking` | `walking` | not offered |
 
 | `app` | Used by | What opens |

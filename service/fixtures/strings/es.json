@@ -244,7 +244,7 @@
     "gettingThere.walk.label": "A pie",
     "gettingThere.bike.label": "En bici",
     "gettingThere.drive.label": "En auto",
-    "gettingThere.other.label": "En autobús u otro medio",
+    "gettingThere.other.label": "Tiempo personalizado",
     "gettingThere.other.line": "Tú eliges el tiempo.",
     "gettingThere.from": "Desde {terminal}",
     "directions.label": "Cómo llegar a {terminal}",
