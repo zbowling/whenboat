@@ -148,7 +148,7 @@ private fun BayScene.above(place: Place): Boolean {
     return if (south || north) north == (cos(camera.turn) >= 0) else place.id != "south-san-francisco"
 }
 
-private fun BayScene.inView(p: ScreenPoint) = p.x in camera.sidebar..camera.width && p.y in 0.0..camera.height
+private fun BayScene.inView(p: ScreenPoint) = p.x in camera.sidebar..camera.width && p.y in 0.0..camera.height - camera.cover
 
 /** Where the name of a place in view fits, nearest first on its own side of the water. */
 private fun BayScene.spot(
@@ -166,7 +166,7 @@ private fun BayScene.spot(
         .asSequence()
         .flatMap { dy -> across.asSequence().map { dx -> BayRect(p.x + dx, p.y + dy, width, LABEL_HEIGHT) } }
         .firstOrNull { r ->
-            r.x > 4 && r.right < camera.width - 4 && r.y > 4 && r.bottom < camera.height - 27 && avoid.none(r::overlaps)
+            r.x > 4 && r.right < camera.width - 4 && r.y > 4 && r.bottom < camera.height - camera.cover - 27 && avoid.none(r::overlaps)
         }
 }
 
@@ -186,6 +186,8 @@ private fun BayScene.boatLabel(
         p.x - width / 2 to p.y + r + 6,
         p.x - r - width - 6 to p.y - 11,
     ).map { (x, y) -> BayRect(x, y, width, BOAT_LABEL_HEIGHT) }
-        .firstOrNull { it.x > 0 && it.right < camera.width && it.y > 0 && it.bottom < camera.height && avoid.none(it::overlaps) }
-        ?.let { BayLabel(boat.name, BayLabel.Kind.Boat, it, null) }
+        .firstOrNull {
+            it.x > 0 && it.right < camera.width && it.y > 0 && it.bottom < camera.height - camera.cover &&
+                avoid.none(it::overlaps)
+        }?.let { BayLabel(boat.name, BayLabel.Kind.Boat, it, null) }
 }

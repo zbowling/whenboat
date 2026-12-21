@@ -23,7 +23,7 @@ const urls = import.meta.glob<string>("../../../brand/bay/*.glb", { eager: true,
 export async function createModel(
   host: HTMLElement,
   sheet: HTMLElement,
-  insets: () => { left: number; bottom: number },
+  insets: () => { left: number; bottom: number; cover: number },
   hull: (name: string) => string,
   pick: (id: string) => void,
   picked: () => string | null,
@@ -86,6 +86,12 @@ export async function createModel(
   controls.mouseButtons.RIGHT = MOUSE.ROTATE;
   controls.touches.ONE = TOUCH.PAN;
   controls.touches.TWO = TOUCH.DOLLY_ROTATE;
+  // OrbitControls measures a pan against the whole canvas, but the camera frames what the sheet leaves.
+  const hands = controls as unknown as { _pan: (dx: number, dy: number) => void };
+  const pan = hands._pan.bind(controls);
+  hands._pan = (dx, dy) => {
+    pan(dx, (dy * canvas.clientHeight) / (canvas.clientHeight - footer));
+  };
   controls.update();
   controls.saveState();
 
@@ -116,13 +122,21 @@ export async function createModel(
   };
   const stage = h("div", { class: "bay-stage" }, canvas, labels, zoom, credit);
   host.replaceChildren(stage);
-  let sidebar = 0;
+  // What the list covers on the left, below when part open (the map is framed above that), and below now.
+  let sidebar = 0,
+    footer = 0,
+    cover = 0;
   function refit() {
     if (!host.clientHeight) return;
     const pad = insets();
+    const framed = sidebar === pad.left && footer === pad.bottom;
     sidebar = pad.left;
-    stage.style.bottom = String(Math.min(host.clientHeight - 1, pad.bottom)) + "px";
-    resize();
+    footer = Math.min(host.clientHeight - 1, pad.bottom);
+    cover = pad.cover;
+    stage.style.setProperty("--cover", `${String(cover)}px`);
+    // The canvas keeps its size as the sheet moves.
+    if (framed && canvas.clientHeight) drawLabels();
+    else resize();
   }
   const layout = new ResizeObserver(refit);
   layout.observe(sheet);
@@ -155,7 +169,7 @@ export async function createModel(
         y = ((1 - p.y) * height) / 2;
       const radius = Math.max(
         10,
-        (m.scale.x * (m.name === "selection" ? 0.028 : 0.5) * height * camera.zoom) / (2 * camera.top),
+        (m.scale.x * (m.name === "selection" ? 0.028 : 0.5) * (height - footer) * camera.zoom) / (2 * camera.top),
       );
       return { x, y, radius };
     });
@@ -166,7 +180,8 @@ export async function createModel(
       bottom: y + radius,
     }));
     if (sidebar) avoid.push({ x: 0, y: 0, right: sidebar + 5, bottom: height });
-    avoid.push({ x: w - 68, y: height - 151, right: w, bottom: height - 46 });
+    avoid.push({ x: w - 68, y: height - cover - 151, right: w, bottom: height - cover - 46 });
+    if (cover) avoid.push({ x: 0, y: height - cover, right: w, bottom: height });
     const bounds = canvas.getBoundingClientRect();
     const tools = host.parentElement?.querySelector(".live-controls")?.getBoundingClientRect();
     if (tools)
@@ -185,7 +200,7 @@ export async function createModel(
       const width = ctx.measureText(selected.name).width + 18;
       const center = ((1 + pos.x) * w) / 2,
         middle = ((1 - pos.y) * height) / 2;
-      const r = (ring.scale.x * 0.028 * height * camera.zoom) / (2 * camera.top);
+      const r = (ring.scale.x * 0.028 * (height - footer) * camera.zoom) / (2 * camera.top);
       const positions: [number, number][] = [
         [center - width / 2, middle - r - 30],
         [center + r + 6, middle - 11],
@@ -197,7 +212,7 @@ export async function createModel(
           a > 0 &&
           a + width < w &&
           b > 0 &&
-          b + 22 < height &&
+          b + 22 < height - cover &&
           !avoid.some((rect) => a < rect.right && a + width > rect.x && b < rect.bottom && b + 22 > rect.y),
       );
       if (spot) {
@@ -219,7 +234,7 @@ export async function createModel(
       const point = new Vector3((t.lon + 122.35) * 2.44, 0.002, (37.89 - t.lat) * 3.09).project(camera);
       const x = ((point.x + 1) * w) / 2,
         y = ((1 - point.y) * height) / 2;
-      if (x < sidebar || x > w || y < 0 || y > height) continue;
+      if (x < sidebar || x > w || y < 0 || y > height - cover) continue;
       const width = ctx.measureText(t.shortName).width + 14;
       // Keep Alameda and Oakland labels on opposite banks as the table turns.
       const southBank = id === "alameda-bohol-circle" || id === "main-street-alameda";
@@ -239,7 +254,7 @@ export async function createModel(
             a > 4 &&
             a + width < w - 4 &&
             b > 4 &&
-            b + 20 < height - 27 &&
+            b + 20 < height - cover - 27 &&
             !avoid.some((r) => a < r.right && a + width > r.x && b < r.bottom && b + 20 > r.y),
         );
       if (!placed) continue;
@@ -304,7 +319,7 @@ export async function createModel(
     closer.disabled = camera.zoom >= controls.maxZoom;
     farther.disabled = camera.zoom <= controls.minZoom;
     // Size in CSS pixels. The fleet grows with the zoom, so a close view shows the cabin and rails.
-    const unit = (camera.top - camera.bottom) / (camera.zoom * canvas.clientHeight);
+    const unit = (camera.top - camera.bottom) / (camera.zoom * (canvas.clientHeight - footer));
     const length = Math.min(0.088, unit * Math.min(120, 14 + 13 * Math.sqrt(camera.zoom)));
     const azimuth = controls.getAzimuthalAngle();
     for (const marker of fleet.children) {
@@ -334,12 +349,12 @@ export async function createModel(
     renderer.setSize(w, height, false);
     labels.width = canvas.width;
     labels.height = canvas.height;
-    camera.top = Math.max(0.82, (0.71 * height) / Math.max(1, w - sidebar));
+    camera.top = Math.max(0.82, (0.71 * (height - footer)) / Math.max(1, w - sidebar));
     camera.bottom = -camera.top;
-    camera.right = (camera.top * w) / height;
+    camera.right = (camera.top * w) / (height - footer);
     camera.left = -camera.right;
     // Draw under the floating list while framing picks in the uncovered area.
-    camera.setViewOffset(w, height, -sidebar / 2, 0, w, height);
+    camera.setViewOffset(w, height - footer, -sidebar / 2, 0, w, height);
     draw();
   }
   const observer = new ResizeObserver(resize);
@@ -414,7 +429,7 @@ export async function createModel(
       if (
         marker.name !== "selection" &&
         d < best &&
-        d < Math.max(22, (marker.scale.x * r.height * camera.zoom) / (4 * camera.top))
+        d < Math.max(22, (marker.scale.x * (r.height - footer) * camera.zoom) / (4 * camera.top))
       ) {
         best = d;
         hit = String(marker.userData.id);

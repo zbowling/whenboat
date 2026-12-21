@@ -202,9 +202,11 @@ class BayStage(
 @Composable
 fun BayTable(
     stage: BayStage,
-    /** What the list covers on the left, and its round corners at the bottom. */
+    /** What the list covers on the left, or at the bottom when it is part open: the map is framed in the rest. */
     sidebar: Dp,
     footer: Dp,
+    /** How far up the list reaches now. The map stays still as it moves. */
+    cover: Dp,
     /** The size of the buttons in the top corner: names stay clear of them. */
     controls: Pair<Dp, Dp>,
     onPick: (String) -> Unit,
@@ -214,7 +216,12 @@ fun BayTable(
     val density = LocalDensity.current.density
     LaunchedEffect(stage) { stage.load(context) }
     LifecycleResumeEffect(stage) { onPauseOrDispose { stage.pause() } }
-    LaunchedEffect(sidebar) { stage.change { camera = camera.copy(sidebar = sidebar.value.toDouble()) } }
+    LaunchedEffect(sidebar, footer, cover) {
+        stage.change {
+            camera =
+                camera.copy(sidebar = sidebar.value.toDouble(), footer = footer.value.toDouble(), cover = cover.value.toDouble())
+        }
+    }
     Box(
         modifier.background(Edge).onSizeChanged {
             stage.change { camera = camera.copy(width = (it.width / density).toDouble(), height = (it.height / density).toDouble()) }
@@ -236,8 +243,8 @@ fun BayTable(
                     role = Role.Image
                 }.bayHands(stage) { pick(it) },
         )
-        Names(stage, sidebar, footer, controls)
-        Corner(stage, footer)
+        Names(stage, sidebar, cover, controls)
+        Corner(stage, cover)
     }
 }
 
@@ -385,7 +392,7 @@ private fun BayCamera.follow(
 private fun Names(
     stage: BayStage,
     sidebar: Dp,
-    footer: Dp,
+    cover: Dp,
     controls: Pair<Dp, Dp>,
 ) {
     val density = LocalDensity.current
@@ -404,7 +411,7 @@ private fun Names(
         val keep =
             listOf(
                 BayRect(left, 0.0, w.value.toDouble(), h.value.toDouble()),
-                BayRect(c.width - 68, c.height - footer.value - 151, 68.0, 105.0),
+                BayRect(c.width - 68, c.height - cover.value - 151, 68.0, 105.0),
             )
         val labels = stage.scene.labels(events, keep) { (measurer.measure(it, style).size.width / this.density).toDouble() }
         for ((a, b) in labels.mapNotNull { it.line }) drawLine(Navy, a.px(this), b.px(this), 1.dp.toPx())
@@ -438,14 +445,14 @@ private fun DrawScope.name(
 @Composable
 private fun BoxScope.Corner(
     stage: BayStage,
-    footer: Dp,
+    cover: Dp,
 ) {
     val colors = WB.colors
     val uri = LocalUriHandler.current
     val zoom = stage.frame.camera.zoom
     Column(
         horizontalAlignment = Alignment.End,
-        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = footer + 6.dp),
+        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = cover + 6.dp),
     ) {
         Column(Modifier.shadow(6.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(colors.bg)) {
             ZoomButton("+", stringResource(R.string.live_zoom_in), zoom < BayCamera.MAX_ZOOM) { move(stage) { it.zoomBy(ZOOM_STEP) } }

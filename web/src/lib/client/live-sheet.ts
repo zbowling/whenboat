@@ -18,6 +18,44 @@ export const nearest = (share: number): SheetStop =>
 /** How far a pointer moves before a press on the handle is a drag, in px. */
 const SLOP = 6;
 
+/** Calls `moved` when the rider starts to move a map in `el`: a drag, a pinch or the wheel. */
+export function onMapMoved(el: HTMLElement, moved: () => void): void {
+  let from: { x: number; y: number } | null = null;
+  const on = (type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel", f: (e: PointerEvent) => void) => {
+    // Captured, since the maps keep these events to themselves.
+    el.addEventListener(type, f, { capture: true });
+  };
+  on("pointerdown", (e) => (from = { x: e.clientX, y: e.clientY }));
+  on("pointermove", (e) => {
+    if (!from || Math.hypot(e.clientX - from.x, e.clientY - from.y) <= SLOP) return;
+    from = null;
+    moved();
+  });
+  on("pointerup", () => (from = null));
+  on("pointercancel", () => (from = null));
+  el.addEventListener("wheel", moved, { capture: true, passive: true });
+}
+
+/** Calls `browsed` when the rider scrolls `sheet` down its list. */
+export function onBrowse(sheet: HTMLElement, browsed: () => void): void {
+  let from = 0;
+  sheet.addEventListener("touchstart", () => (from = sheet.scrollTop), { passive: true });
+  sheet.addEventListener(
+    "touchmove",
+    () => {
+      if (sheet.scrollTop > from + SLOP) browsed();
+    },
+    { passive: true },
+  );
+  sheet.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.deltaY > 0 && sheet.scrollHeight > sheet.clientHeight) browsed();
+    },
+    { passive: true },
+  );
+}
+
 export function dragSheet(
   handle: HTMLElement,
   sheet: HTMLElement,

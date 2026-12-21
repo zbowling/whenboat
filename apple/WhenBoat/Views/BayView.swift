@@ -64,6 +64,8 @@ struct BayView: View {
     let stage: BayStage
     /// What the list and the system's bars cover on each side. The map is drawn under them and framed in the rest.
     let covered: EdgeInsets
+    /// How far up the list reaches now; the map stays framed for `covered` as the list moves.
+    let cover: CGFloat
     /// The buttons over the map, in its own coordinates: names stay clear of them.
     let controls: CGRect
     let onPick: (String) -> Void
@@ -73,7 +75,7 @@ struct BayView: View {
     private static let credit = URL(string: "https://www.openstreetmap.org/copyright")
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
+        ZStack {
             if let renderer = stage.renderer {
                 BayCanvas(stage: stage, scene: stage.scene, renderer: renderer, onPick: onPick)
                     .accessibilityElement()
@@ -81,25 +83,15 @@ struct BayView: View {
                     .accessibilityAddTraits(.isImage)
                     .accessibilityIdentifier("bay-3d")
                 names
-                VStack(alignment: .trailing, spacing: 2) {
-                    zoomButtons
-                    if let url = Self.credit {
-                        Link(destination: url) { Text(verbatim: "© OpenStreetMap") }
-                            .font(.wbFootnote).foregroundStyle(WB.ink2)
-                            .padding(.horizontal, 8).padding(.vertical, 4)
-                            .background(WB.bg, in: RoundedRectangle(cornerRadius: 8))
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                }
-                .padding(.trailing, covered.trailing + 12)
-                .padding(.bottom, covered.bottom)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // An overlay, so a tall list never makes the map taller than the screen.
+        .overlay(alignment: .bottomTrailing) { if stage.renderer != nil { corner } }
         .background(Color(red: 9 / 255, green: 35 / 255, blue: 56 / 255))
         .onGeometryChange(for: CGSize.self, of: \.size) { fit($0) }
         .onChange(of: covered) { fit(nil) }
+        .onChange(of: cover) { fit(nil) }
         .task { await stage.load() }
         .onDisappear { stage.change { $0.pause() } }
     }
@@ -114,7 +106,25 @@ struct BayView: View {
             $0.camera.header = covered.top
             $0.camera.trailing = covered.trailing
             $0.camera.footer = covered.bottom
+            $0.camera.cover = cover
         }
+    }
+
+    /// Zoom and the map data's credit, above the list.
+    private var corner: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            zoomButtons
+            if let url = Self.credit {
+                Link(destination: url) { Text(verbatim: "© OpenStreetMap") }
+                    .font(.wbFootnote).foregroundStyle(WB.ink2)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(WB.bg, in: RoundedRectangle(cornerRadius: 8))
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+        }
+        .padding(.trailing, covered.trailing + 12)
+        .padding(.bottom, cover)
     }
 
     private var zoomButtons: some View {
@@ -152,7 +162,7 @@ struct BayView: View {
             "oracle-park": String(localized: "Oracle Park · Special events"), "pier-48": String(localized: "Pier 48 · Special events"),
         ]
         let zoom = BayRect(
-            x: scene.camera.width - covered.trailing - 68, y: scene.camera.height - covered.bottom - 151, width: 68, height: 105)
+            x: scene.camera.width - covered.trailing - 68, y: scene.camera.height - cover - 151, width: 68, height: 105)
         let buttons = BayRect(x: controls.minX - 4, y: controls.minY - 4, width: controls.width + 8, height: controls.height + 8)
         return Canvas { context, _ in
             let fonts = context

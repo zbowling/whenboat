@@ -134,3 +134,21 @@ private struct MarkOutline: Shape {
         return hull.strokedPath(StrokeStyle(lineWidth: width * scale, lineJoin: .round))
     }
 }
+
+/// The sheet's handle on a phone: a tap opens it, or takes it back to part open.
+struct SheetHandle: View {
+    let stop: SheetStop
+    let tap: () -> Void
+
+    var body: some View {
+        Button(action: tap) {
+            Capsule().fill(WB.ink2).frame(width: 40, height: 5)
+                .frame(maxWidth: .infinity, minHeight: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Boats"))
+        .accessibilityValue(stop == .open ? Text("Expanded") : Text("Collapsed"))
+        .accessibilityIdentifier("live-handle")
+    }
+}

@@ -78,6 +78,8 @@ struct LiveBoatsView: View {
     /// The phone's sheet: where it rests, and its height while a finger drags it.
     @State private var stop = SheetStop.part
     @State private var dragged: CGFloat?
+    /// A finger is scrolling the list.
+    @State private var browsing = false
     /// The boat whose entry is marked: picked on the map or in the list.
     @State private var picked: String?
 
@@ -110,16 +112,21 @@ struct LiveBoatsView: View {
 
     var body: some View {
         GeometryReader { geo in
-            // The map keeps to the resting height, so a drag moves only the sheet.
             let sheetHeight = geo.size.height * stop.share
+            // The map is always framed above the part-open sheet, so it stays still as the sheet moves.
+            let framed = geo.size.height * SheetStop.part.share
             ZStack(alignment: sidebar ? .topLeading : .bottom) {
-                if solid {
-                    #if os(iOS)
-                    miniature(geo, sheet: sheetHeight)
-                    #endif
-                } else {
-                    flatMap(sheet: sheetHeight)
+                Group {
+                    if solid {
+                        #if os(iOS)
+                        miniature(geo, framed: framed, sheet: sheetHeight)
+                        #endif
+                    } else {
+                        flatMap(sheet: framed)
+                    }
                 }
+                // Moving the map takes the sheet out of the way.
+                .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { _ in rest(.low) }, including: sidebar ? .subviews : .all)
 
                 panel(in: geo.size.height)
                     .frame(width: sidebar ? Self.sidebarWidth : nil, height: sidebar ? nil : dragged ?? sheetHeight)
@@ -128,7 +135,6 @@ struct LiveBoatsView: View {
                     .clipShape(RoundedRectangle(cornerRadius: sidebar ? 16 : 20, style: .continuous))
                     .shadow(color: .black.opacity(0.18), radius: 12, y: 2)
                     .padding(sidebar ? 16 : 0)
-                    .animation(reduceMotion ? nil : .snappy, value: stop)
             }
             .overlay(alignment: sidebar ? .topTrailing : .topLeading) { mapButtons }
             #if os(iOS)
@@ -192,8 +198,7 @@ struct LiveBoatsView: View {
             if let d = doc, !terminals(d).isEmpty {
                 BayMap(terminals: terminals(d), vessels: d.isLive ? vessels(d) : [], position: $position) { v in
                     picked = v.id
-                    // The sheet stays the size the rider gave it, unless there is no room for the entry.
-                    if stop == .low { stop = .part }
+                    rest(.part)
                     showEntry += 1
                 }
                 .onMapCameraChange(frequency: .onEnd) { context in
@@ -265,15 +270,15 @@ struct LiveBoatsView: View {
 
     #if os(iOS)
     /// The miniature Bay, under the list and the system's bars, framed in what they leave.
-    private func miniature(_ geo: GeometryProxy, sheet: CGFloat) -> some View {
+    private func miniature(_ geo: GeometryProxy, framed: CGFloat, sheet: CGFloat) -> some View {
         var covered = geo.safeAreaInsets
-        if sidebar { covered.leading += Self.sidebarWidth + 16 } else { covered.bottom += sheet }
+        if sidebar { covered.leading += Self.sidebarWidth + 16 } else { covered.bottom += framed }
         return BayView(
-            stage: bay, covered: covered, controls: controls.offsetBy(dx: geo.safeAreaInsets.leading, dy: geo.safeAreaInsets.top)
+            stage: bay, covered: covered, cover: geo.safeAreaInsets.bottom + (sidebar ? 0 : sheet),
+            controls: controls.offsetBy(dx: geo.safeAreaInsets.leading, dy: geo.safeAreaInsets.top)
         ) { id in
             picked = id
-            // Room for both the boat and its entry.
-            stop = .part
+            rest(.part)
             showEntry += 1
             bay.focus(id, animated: !reduceMotion)
         }
@@ -302,11 +307,19 @@ struct LiveBoatsView: View {
                 dragged = SheetStop.height(from: stop, dragged: drag.translation.height, in: height)
             }
             .onEnded { drag in
-                withAnimation(reduceMotion ? nil : .snappy) {
+                withAnimation(settle) {
                     stop = .nearest(to: stop.share - drag.predictedEndTranslation.height / height)
                     dragged = nil
                 }
             }
+    }
+
+    private var settle: Animation? { reduceMotion ? nil : .snappy }
+
+    /// Moves the phone's sheet to a stop.
+    private func rest(_ at: SheetStop) {
+        guard !sidebar, stop != at else { return }
+        withAnimation(settle) { stop = at }
     }
 
     private func panel(in height: CGFloat) -> some View {
@@ -326,6 +339,14 @@ struct LiveBoatsView: View {
                         .padding(.vertical, 20)
                     }
                 }
+                // Browsing the list opens it.
+                .onScrollPhaseChange { _, phase in browsing = phase == .interacting }
+                .onScrollGeometryChange(
+                    for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top },
+                    action: { from, to in
+                        if browsing, to > from, to > 8 { rest(.open) }
+                    }
+                )
                 .refreshable {
                     // A pull during a poll waits for that poll's answer, then asks again.
                     while inFlight, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
@@ -344,7 +365,7 @@ struct LiveBoatsView: View {
     private var top: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !sidebar {
-                SheetHandle(stop: $stop)
+                SheetHandle(stop: stop) { rest(stop.tapped) }
             }
             header
         }
@@ -358,10 +379,13 @@ struct LiveBoatsView: View {
 
     /// Centres a boat picked in the list.
     private func focus(_ v: Vessel) {
+        if !sidebar {
+            // Room for both the boat and its entry.
+            rest(.part)
+            showEntry += 1
+        }
         #if os(iOS)
         if solid, bay.shows(v.id) {
-            // The sheet makes room for the boat it was picked in.
-            if stop == .open { stop = .part }
             bay.focus(v.id, animated: !reduceMotion)
             return
         }
@@ -400,6 +424,9 @@ struct LiveBoatsView: View {
         loaded = true
     }
 
+}
+
+extension LiveBoatsView {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Live boats")
@@ -563,24 +590,5 @@ private struct BoatRow: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// The sheet's handle on a phone: a tap opens it, or takes it back to part open.
-private struct SheetHandle: View {
-    @Binding var stop: SheetStop
-
-    var body: some View {
-        Button {
-            stop = stop.tapped
-        } label: {
-            Capsule().fill(WB.ink2).frame(width: 40, height: 5)
-                .frame(maxWidth: .infinity, minHeight: 24)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Boats"))
-        .accessibilityValue(stop == .open ? Text("Expanded") : Text("Collapsed"))
-        .accessibilityIdentifier("live-handle")
     }
 }

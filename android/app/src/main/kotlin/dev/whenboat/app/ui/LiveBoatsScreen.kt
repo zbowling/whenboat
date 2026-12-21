@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +68,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -221,6 +228,22 @@ private fun underwayLine(
     else -> w.to.format(to)
 }
 
+/** Calls [moved] when a finger starts to move what is under it, and leaves the gesture to it. */
+private fun Modifier.onMapMoved(moved: () -> Unit) =
+    pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val finger = event.changes.firstOrNull { it.id == down.id }
+                if (finger != null && (finger.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                    moved()
+                    break
+                }
+            } while (event.changes.any { it.pressed })
+        }
+    }
+
 @Composable
 fun LiveBoatsScreen(
     load: suspend () -> VesselsDoc?,
@@ -339,42 +362,61 @@ fun LiveBoatsScreen(
     LaunchedEffect(d, solid) { bay?.takeIf { !it.flat }?.show(d, picked, animated = glide && !reduceMotion) }
     // Turning motion off stops what is moving.
     LaunchedEffect(glide, reduceMotion) { if (!glide || reduceMotion) bay?.calm(camera = reduceMotion) }
-    val showEntry: (String) -> Unit = { id ->
+    // A picked boat docks the sheet part open, with room for both the boat and its entry.
+    val dock: (String) -> Unit = { id ->
         picked = id
-        // In 3D there is room for the boat, which is centred; in 2D the sheet stays the size the rider gave it.
-        if (solid != null || stop == SheetStop.Low) stop = SheetStop.Part
-        solid?.focus(id, !reduceMotion)
+        stop = SheetStop.Part
         val i = order.indexOf(id)
         if (i >= 0) scope.launch { listState.animateScrollToItem(i) }
     }
+    val showEntry: (String) -> Unit = { id ->
+        dock(id)
+        solid?.focus(id, !reduceMotion)
+    }
+    // Browsing the list opens it.
+    val browsing =
+        remember {
+            object : NestedScrollConnection {
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    if (consumed.y < 0 && source == NestedScrollSource.UserInput) stop = SheetStop.Open
+                    return Offset.Zero
+                }
+            }
+        }
     val mapLabel = stringResource(R.string.live_map_label)
     val listLabel = stringResource(R.string.live_list)
 
     // The map fills the screen; the list floats over it: a sidebar on a wide screen, a sheet along the bottom on a phone.
     BoxWithConstraints(modifier.fillMaxSize().background(colors.panel)) {
         val sidebar = maxWidth >= SIDEBAR_FROM
-        // The map keeps to the resting height, so a drag moves only the sheet.
         val sheetHeight = maxHeight * stop.share
+        // The map is always framed above the part-open sheet, so it stays still as the sheet moves.
+        val framed = maxHeight * SheetStop.Part.share
+        // Moving the map takes the sheet out of the way.
+        val moved = if (sidebar) Modifier else Modifier.onMapMoved { stop = SheetStop.Low }
         var dragged by remember { mutableStateOf<Dp?>(null) }
         val tall = maxHeight
         val rest by rememberUpdatedState(sheetHeight)
         val shown = if (d?.status == "live") d.vessels else emptyList()
         val insets =
-            if (sidebar) PaddingValues(start = SIDEBAR_WIDTH + 16.dp) else PaddingValues(bottom = sheetHeight)
+            if (sidebar) PaddingValues(start = SIDEBAR_WIDTH + 16.dp) else PaddingValues(bottom = framed)
         var controls by remember { mutableStateOf(0.dp to 0.dp) }
         if (solid != null) {
-            // Above the sheet, whose round corners lie over the map's edge.
-            val covered = if (sidebar) 0.dp else sheetHeight - SHEET_CORNER
             BayTable(
                 solid,
                 sidebar = if (sidebar) SIDEBAR_WIDTH + 16.dp else 0.dp,
-                footer = if (sidebar) 0.dp else SHEET_CORNER,
+                footer = if (sidebar) 0.dp else framed,
+                cover = if (sidebar) 0.dp else sheetHeight,
                 controls = controls,
                 onPick = showEntry,
-                modifier = Modifier.fillMaxSize().padding(bottom = covered),
+                modifier = Modifier.fillMaxSize().then(moved),
             )
         } else if (d != null && d.terminals.isNotEmpty()) {
-            val full = Modifier.fillMaxSize().semantics { contentDescription = mapLabel }
+            val full = Modifier.fillMaxSize().then(moved).semantics { contentDescription = mapLabel }
             // The basemap; the plain chart until it loads, or if it can't.
             BayMap(d.terminals, shown, loadStyle, insets, focus, showEntry, view, onView, full) {
                 BayChart(d.terminals, shown, full.padding(insets))
@@ -462,7 +504,8 @@ fun LiveBoatsScreen(
                     Text(status, style = type.next, color = colors.ink2)
                 }
             }
-            LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f)) {
+            val browse = if (sidebar) Modifier else Modifier.nestedScroll(browsing)
+            LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f).then(browse)) {
                 // Always there, so a boat's place in the list is its place in `order`.
                 item {
                     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -472,10 +515,8 @@ fun LiveBoatsScreen(
                 if (d?.status == "live") {
                     val (routes, idle) = byRoute(d.vessels)
                     val pick: (Vessel) -> Unit = {
-                        picked = it.id
+                        if (sidebar) picked = it.id else dock(it.id)
                         if (solid != null && solid.shows(it.id)) {
-                            // The sheet makes room for the boat it was picked in.
-                            if (stop == SheetStop.Open) stop = SheetStop.Part
                             solid.focus(it.id, !reduceMotion)
                         } else {
                             // A boat past the edge of the 3D map is shown on the 2D one.

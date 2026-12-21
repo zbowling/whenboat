@@ -9,7 +9,7 @@ import { apiUrl, getJSON } from "./api";
 import { $, h, setText, show } from "./dom";
 import { ui } from "./i18n";
 import type { BayMap, MapView } from "./live-map";
-import { dragSheet, type SheetStop } from "./live-sheet";
+import { dragSheet, onBrowse, onMapMoved, SHARE, type SheetStop } from "./live-sheet";
 
 const hulls = new Map<string, string>();
 for (const [model, names] of Object.entries({
@@ -231,19 +231,29 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   const status = $("live-status");
   const list = $("live-list");
   const map = $("live-map");
+  const model = $("live-model");
   const credit = $("live-credit");
   const sheet = $("live-panel");
   const handle = $("live-handle");
   const now = deps.now ?? Date.now;
   const wide = matchMedia("(min-width: 720px)");
 
-  /** Where the list covers the map: the sidebar's width on the left, or the sheet's height below. */
+  /**
+   * Where the list covers the map: the sidebar's width on the left, or below, the sheet's height part
+   * open. The map stays framed above that, so it is still as the sheet moves; `cover` is its height now.
+   */
   const insets = () => {
     const area = panel.getBoundingClientRect();
     const r = sheet.getBoundingClientRect();
     return wide.matches
-      ? { top: 0, right: 0, bottom: 0, left: Math.max(0, r.right - area.left) }
-      : { top: 0, right: 0, bottom: Math.max(0, area.bottom - r.top), left: 0 };
+      ? { top: 0, right: 0, bottom: 0, left: Math.max(0, r.right - area.left), cover: 0 }
+      : {
+          top: 0,
+          right: 0,
+          bottom: Math.round(Math.min(SHARE.part * area.height, sheet.scrollHeight)),
+          left: 0,
+          cover: Math.max(0, area.bottom - r.top),
+        };
   };
 
   /** The area starts below the header, and below the tabs where they sit under it (a phone). */
@@ -266,10 +276,22 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     handle.setAttribute("aria-expanded", String(at === "open"));
   };
   dragSheet(handle, sheet, panel, () => stop, rest);
-  // The list changed size (the sheet opened, with or without an animation, or the feed came live):
-  // the map is fitted and centred in what it now leaves visible.
+  // Moving the map takes the sheet out of the way, and browsing the list opens it.
+  const phone = (at: SheetStop) => () => {
+    if (!wide.matches && stop !== at) rest(at);
+  };
+  onMapMoved(map, phone("low"));
+  onMapMoved(model, phone("low"));
+  onBrowse(sheet, phone("open"));
+  // The list covers another part of the map (the feed came live, or it became a sidebar): the map is
+  // fitted and centred in what is left.
+  let framed = "";
   new ResizeObserver(() => {
-    if (open) bay?.refit();
+    const { left, bottom } = insets();
+    const now = `${String(left)},${String(bottom)}`;
+    if (!open || now === framed) return;
+    framed = now;
+    bay?.refit();
   }).observe(sheet);
   // The rider's view of the map lives in the link (`#live-boats/13.2/37.7950/-122.3000`), so it can
   // be shared, bookmarked and reloaded, and in this browser (`wb:live-view`) for the next visit
@@ -277,7 +299,6 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   const resetBtn = $("live-reset", HTMLButtonElement);
   let resetAsked = false;
   const views = $("live-views");
-  const model = $("live-model");
   const flat = $("view-flat", HTMLButtonElement);
   const three = $("view-bay", HTMLButtonElement);
   let table: (BayMap & { pause(): void }) | undefined;
@@ -312,8 +333,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     picked = id;
     const row = list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(id)}"]`);
     if (!row) return;
-    // In 2D the sheet stays the size the rider gave it, unless there is no room for the entry.
-    if (!wide.matches && (!model.hidden || stop === "low")) rest("part");
+    phone("part")();
     for (const r of list.querySelectorAll(".live-boat.picked")) r.classList.remove("picked");
     row.classList.add("picked");
     row.scrollIntoView({
@@ -329,7 +349,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     picked = row.dataset.vessel;
     for (const r of list.querySelectorAll(".live-boat.picked")) r.classList.remove("picked");
     row.classList.add("picked");
-    if (!model.hidden && !wide.matches && stop === "open") rest("part");
+    if (!wide.matches) {
+      // Room for both the boat and its entry.
+      rest("part");
+      row.scrollIntoView({ block: "nearest" });
+    }
     activeMap()?.focus(row.dataset.vessel);
     return true;
   };
