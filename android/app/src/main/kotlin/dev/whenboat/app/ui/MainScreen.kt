@@ -22,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -210,10 +212,10 @@ private fun MainContent(
                 Spacer(Modifier.height(16.dp))
             }
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption)
-            Spacer(Modifier.height(Space.mastheadToRoute))
+            Spacer(Modifier.height(16.dp))
             Route(state, gutter, actions)
         } else {
-            Spacer(Modifier.height(Space.mastheadToRoute))
+            Spacer(Modifier.height(16.dp))
             Route(state, gutter, actions)
             if (banner != null) {
                 Spacer(Modifier.height(Space.routeToBanner))
@@ -374,32 +376,7 @@ private fun Route(
                                 }
                             },
                     ) {
-                        // When the caption wraps, each middle dot stays with the word before it (never alone at a line's start).
-                        // The commute model's caption is the engine's, and often none: then `FROM` alone.
-                        Label(
-                            listOf(state.caption, stringResource(R.string.from))
-                                .filter { it.isNotEmpty() }
-                                .joinToString(" · ")
-                                .forWrapping(),
-                            Modifier.onGloballyPositioned(marks.from.placed),
-                            onTextLayout = marks.from.firstLine,
-                        )
-                        // Each name ends in the drop-down arrow: the route opens the trip picker.
-                        NameWithDirections(
-                            state.fromName,
-                            WB.type.stopName,
-                            spot.takeIf { directions != null && line == null },
-                            Modifier.padding(top = 2.dp),
-                            arrow = true,
-                        )
-                        Label(stringResource(R.string.to), Modifier.padding(top = 4.dp))
-                        StopName(
-                            state.toName,
-                            Modifier.padding(top = 2.dp).onGloballyPositioned(marks.to.placed),
-                            WB.type.stopName,
-                            arrow = true,
-                            onTextLayout = marks.to.lastLine,
-                        )
+                        RouteStops(state, marks, spot.takeIf { directions != null && line == null })
                         if (state.hint) {
                             Text(
                                 stringResource(R.string.trip_hint),
@@ -423,6 +400,82 @@ private fun Route(
             }
         }
     }
+}
+
+/** The caption stands above the two stops. Only the displayed names use the catalog's short forms. */
+@Composable
+private fun RouteStops(
+    state: MainUiState,
+    marks: JourneyMarks,
+    spot: DirectionsSpot?,
+) {
+    if (state.caption.isNotEmpty()) Label(state.caption.forWrapping(), Modifier.padding(bottom = 4.dp))
+    val from = stringResource(R.string.from)
+    val to = stringResource(R.string.to)
+    val type = capped(WB.type.routeLabel, WB.type.routeLabelMax)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val column =
+        with(density) {
+            maxOf(measurer.measure(from.uppercase(), type).size.width, measurer.measure(to.uppercase(), type).size.width).toDp() + 8.dp
+        }
+    val stacked = density.fontScale >= ACCESSIBILITY_FONT_SCALE
+    val top =
+        with(density) {
+            (
+                WB.type.stopName.lineHeight
+                    .toDp() - type.lineHeight.toDp()
+            ) / 2
+        }
+
+    @Composable
+    fun Stop(
+        label: String,
+        name: String,
+        mark: RailMark,
+        first: Boolean,
+    ) {
+        @Composable
+        fun Name() =
+            NameWithDirections(
+                name,
+                WB.type.stopName,
+                spot.takeIf { first },
+                textModifier = Modifier.onGloballyPositioned(mark.placed),
+                arrow = true,
+                onTextLayout = if (first) mark.firstLine else mark.lastLine,
+            )
+        if (stacked) {
+            Label(label)
+            Name()
+        } else {
+            Row {
+                Label(label, Modifier.width(column).padding(top = top))
+                Name()
+            }
+        }
+    }
+    Stop(
+        from,
+        state.route
+            ?.from
+            ?.shortName
+            .orEmpty()
+            .ifBlank { state.fromName },
+        marks.from,
+        true,
+    )
+    Spacer(Modifier.height(10.dp))
+    Stop(
+        to,
+        state.route
+            ?.to
+            ?.shortName
+            .orEmpty()
+            .ifBlank { state.toName },
+        marks.to,
+        false,
+    )
 }
 
 /** The engine's `noServiceToday`: the pair has no trips today (`No boats today`, the next boat on another day). */
@@ -520,7 +573,8 @@ internal fun AnswerPanel(
                 }
             }
             val remindable = state.remindable()
-            if (remindable) RemindAction(state.reminderAt, state.reminderDelivery, actions.onAnswer)
+            val hasActions = remindable || actions.onStopTrip != null
+            if (hasActions) AnswerActions(state.reminderAt, state.reminderDelivery, actions, remindable)
             val picked = state.answer?.picked == true
             if (picked) {
                 TextLink(
@@ -534,7 +588,7 @@ internal fun AnswerPanel(
             val waveTop =
                 when {
                     state.quiet() -> QUIET_TO_WAVE - BOAT_RISE
-                    remindable || picked -> 4.dp
+                    hasActions || picked -> 4.dp
                     else -> 20.dp
                 }
             Spacer(Modifier.height(waveTop))
@@ -583,10 +637,11 @@ private fun AnswerText(
  * `battery use restricted` when Android holds it until the app is opened.
  */
 @Composable
-private fun RemindAction(
+private fun AnswerActions(
     reminderAt: String?,
     delivery: ReminderDelivery,
-    onClick: () -> Unit,
+    actions: MainActions,
+    remindable: Boolean,
 ) {
     val text =
         when {
@@ -596,13 +651,35 @@ private fun RemindAction(
             delivery == ReminderDelivery.About -> timedString(R.string.reminder_set_short_inexact, reminderAt)
             else -> stringResource(R.string.reminder_set_short, reminderAt)
         }.keepNumbersWhole()
-    TextLink(
-        text,
-        onClick,
+    FlowRow(
         Modifier.padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = 4.dp),
-        style = WB.type.remind,
-        icon = reminderIcon(reminderAt != null, delivery) ?: WhenBoatIcons.Bell,
-    )
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val trip = actions.onStopTrip ?: actions.onMyWay
+        if (trip != null) {
+            Box(
+                Modifier
+                    .sizeIn(minWidth = Space.target, minHeight = Space.target)
+                    .clickable(role = Role.Button, onClick = trip)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(if (actions.onStopTrip != null) R.string.stop else R.string.on_my_way),
+                    Modifier.background(WB.colors.blue, WB.shapes.button).padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = WB.type.remind,
+                    color = WB.colors.bg,
+                )
+            }
+        }
+        if (!remindable) return@FlowRow
+        TextLink(
+            text,
+            actions.onAnswer,
+            style = WB.type.remind,
+            icon = reminderIcon(reminderAt != null, delivery) ?: WhenBoatIcons.Bell,
+        )
+    }
 }
 
 /**

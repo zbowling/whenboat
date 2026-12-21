@@ -427,7 +427,7 @@ object Space {
     val panelPaddingTop = 24.dp
     val panelPaddingSides = 22.dp
     val mastheadToRoute = 30.dp
-    val routeToPanel = 34.dp
+    val routeToPanel = 20.dp
 
     /** An advisory banner between the route and the panel (docs/domain/advisories.md, as on the web board): 28 to its text. */
     val routeToBanner = 16.dp

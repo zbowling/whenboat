@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 /**
  * Where a trip and its location can start (docs/domain/live-activity.md,
  * "Starting a trip", "Consequences"), as source checks: only a rider's tap in
- * the visible app (the reminder sheet, or a notification action through the
+ * the visible app (the answer, reminder sheet or a notification action through the
  * non-exported OnMyWay alias), never a link, a receiver, a worker, the tile,
  * a widget or a shortcut; the location service only from the trip controller,
  * and it never asks to be restarted.
@@ -21,7 +21,7 @@ class LiveTripSourceTest {
     private val all by lazy { kotlin("main/kotlin") + kotlin("debug/kotlin") + kotlin("whenboat/kotlin") + kotlin("woodstock/kotlin") }
 
     @Test
-    fun onlyTheSheetAndTheAliasStartATrip() {
+    fun onlyTheAnswerSheetAndAliasStartATrip() {
         val callers = all.filter { "onTheWay.start(" in it.readText() }.map { it.name }.sorted()
         assertEquals(listOf("AppViewModel.kt", "ReminderSheetController.kt"), callers)
         // The view model's caller is the alias's handler; MainActivity reaches it only for that component.

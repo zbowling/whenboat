@@ -254,7 +254,10 @@ advisory banner").
   countdown's `follow` is one file under `noBackupFilesDir`, never with a
   `cannot` roll or anything else from location. The horn takes the
   countdown's place and gains `On my way`; dismissed, the countdown comes
-  back. A trip starts only from a tap in the visible app (the sheet, or the
+  back. The answer panel uses the reminder sheet's defaults for `On my way`
+  and rechecks the sailing and minutes after the notification ask. The route
+  shows short names and keeps full names for TalkBack and the picker.
+  A trip starts only from a tap in the visible app (the answer, sheet or
   non-exported `.OnMyWay` alias from a notification action), never a link
   (`LiveTripSourceTest`); its location runs only in `TripService` while the
   gate (`TripGate`) holds, and nothing restores a trip with location after
