@@ -625,8 +625,8 @@ Reset goes back to `Next boat`, where the first run shows. On Android,
 Back on another tab returns to `Next boat`. The Mac has two tabs and its
 own Settings window; its popover and the web board keep the gear.
 
-WhenBoat and Woodstock on iPhone, iPad and Android open Live boats in the
-[miniature Bay](design/studies/bay/README.md#on-iphone-ipad-and-android)
+WhenBoat (iPhone, iPad, Mac, Android) and Woodstock open Live boats in the
+[miniature Bay](design/studies/bay/README.md#on-iphone-ipad-mac-and-android)
 when live reports arrive (`BayView` and `BayTable`; `BayTests`,
 `BaySceneTest`, `BayHandsTest`). 2D is the MapKit or MapLibre map, which
 also takes over when the Bay can't be drawn. Both use one report, one poll
@@ -640,7 +640,7 @@ part-open sheet, so it never shifts as the sheet moves. On
 iPhone the sheet runs on under the tab bar at every size. Boats glide steadily between reports unless Reduce Motion
 (Remove animations), Wave motion off or, on Android, Battery Saver says
 not to. The Bay is one image to a screen reader, and the list has every
-boat. Woodstock's opens on its two docks. The Mac and the Quest panel have
+boat. Woodstock's opens on its two docks. The Quest panel has
 the 2D map only.
 
 The 2D Live boats rows on iPhone, iPad, Mac, Android (including Woodstock

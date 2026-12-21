@@ -31,9 +31,7 @@ struct LiveBoatsView: View {
     init(defaults: UserDefaults, scope: LiveBoatsScope? = nil) {
         _savedView = AppStorage(wrappedValue: "", LiveBoatsList.viewKey, store: defaults)
         self.scope = scope
-        #if os(iOS)
         _bay = State(initialValue: BayStage(home: scope == nil ? .bay : .estuary))
-        #endif
     }
 
     private let scope: LiveBoatsScope?
@@ -85,7 +83,6 @@ struct LiveBoatsView: View {
     /// The boat whose entry is marked: picked on the map or in the list.
     @State private var picked: String?
 
-    #if os(iOS)
     @State private var bay: BayStage
     /// The rider chose the 2D map.
     @State private var flat = false
@@ -96,9 +93,6 @@ struct LiveBoatsView: View {
     private var canBeSolid: Bool { !bay.failed && (doc?.isLive == true || bay.opened) }
     /// Whether it is the map on screen.
     private var solid: Bool { canBeSolid && !flat }
-    #else
-    private let solid = false
-    #endif
 
     /// The list's width as a sidebar (iPad, Mac).
     private static let sidebarWidth: CGFloat = 380
@@ -120,9 +114,7 @@ struct LiveBoatsView: View {
             ZStack(alignment: sidebar ? .topLeading : .bottom) {
                 Group {
                     if solid {
-                        #if os(iOS)
                         miniature(geo, framed: framed, sheet: dragged ?? sheetHeight)
-                        #endif
                     } else {
                         flatMap(sheet: framed)
                     }
@@ -142,13 +134,10 @@ struct LiveBoatsView: View {
                     .padding(.bottom, -under)
             }
             .overlay(alignment: sidebar ? .topTrailing : .topLeading) { mapButtons }
-            #if os(iOS)
             .coordinateSpace(.named(Self.space))
-            #endif
         }
         .background(WB.panel)
         .onChange(of: dragging) { if !dragging, dragged != nil { withAnimation(settle) { dragged = nil } } }
-        #if os(iOS)
         .onChange(of: doc) { showBoats() }
         .onChange(of: flat) { showBoats() }
         .onChange(of: model.liveBoatsResets) {
@@ -167,7 +156,6 @@ struct LiveBoatsView: View {
             bay.onTab = false
             bay.show(me: nil)
         }
-        #endif
         .onChange(of: savedView) { _, view in
             // The kept view was removed elsewhere (Settings, Reset): the whole bay again.
             guard view.isEmpty, own else { return }
@@ -199,10 +187,8 @@ struct LiveBoatsView: View {
             guard onScreen else { return }
             while !Task.isCancelled {
                 await load()
-                #if os(iOS)
                 // Once shown, the rider moves with the boats.
                 if bay.scene.me != nil, solid, let me = await place() { bay.show(me: me) }
-                #endif
                 try? await Task.sleep(for: Self.poll)
             }
         }
@@ -245,35 +231,27 @@ struct LiveBoatsView: View {
             HStack(spacing: 8) { mapButtonPair }
             VStack(alignment: sidebar ? .trailing : .leading, spacing: 8) { mapButtonPair }
         }
-        #if os(iOS)
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }, action: { controls = $0 })
-        #endif
         .padding(sidebar ? 16 : 12)
         .padding(.leading, sidebar ? Self.sidebarWidth + 16 : 0)
     }
 
     @ViewBuilder private var mapButtonPair: some View {
-        #if os(iOS)
         if canBeSolid { BayChoice(flat: $flat) }
-        #endif
         wholeBay
-        #if os(iOS)
         // On the 3D map only: the 2D one would load the map around the rider.
         if solid, model.choosesGettingThere {
             MapIconButton(symbol: "mappin", label: Text("My location"), action: locate).accessibilityIdentifier("bay-locate")
         }
-        #endif
     }
 
     @ViewBuilder private var wholeBay: some View {
         if solid || (own && doc.map { !terminals($0).isEmpty } == true) {
             MapIconButton(symbol: "map", label: scope == nil ? Text("Whole bay") : Text("Both docks")) {
-                #if os(iOS)
                 if solid {
                     bay.reset(animated: !reduceMotion)
                     return
                 }
-                #endif
                 own = false
                 picking = false
                 savedView = ""
@@ -282,7 +260,6 @@ struct LiveBoatsView: View {
         }
     }
 
-    #if os(iOS)
     /// The miniature Bay, under the list and the system's bars, framed in what they leave.
     private func miniature(_ geo: GeometryProxy, framed: CGFloat, sheet: CGFloat) -> some View {
         var covered = geo.safeAreaInsets
@@ -324,7 +301,6 @@ struct LiveBoatsView: View {
     private func showBoats() {
         if !flat { bay.show(scoped, picked: picked, animated: !reduceMotion && model.settings.waveMotion) }
     }
-    #endif
 
     /// Dragging the sheet's top resizes it: it follows the finger, then rests at the nearest stop.
     private func resize(in height: CGFloat) -> some Gesture {
@@ -420,14 +396,12 @@ struct LiveBoatsView: View {
             rest(.part)
             showEntry += 1
         }
-        #if os(iOS)
         if solid, bay.shows(v.id) {
             bay.focus(v.id, animated: !reduceMotion)
             return
         }
         // A boat past the edge of the 3D map is shown on the 2D one.
         if solid { flat = true }
-        #endif
         // From the whole bay (or near it) a pick zooms in a bit; a rider already zoomed in keeps
         // their zoom and the boat is only centred.
         // Two docks are already a close view: there a pick only centres.

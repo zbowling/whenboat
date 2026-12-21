@@ -24,7 +24,7 @@ cross-platform recipe is
 
 Live boats opens in 3D in the `whenboat` and `woodstock` flavors
 (`ui/bay/`, models in `src/phone/assets/bay/`), drawn with OpenGL ES 3
-([the miniature Bay](../docs/design/studies/bay/README.md#on-iphone-ipad-and-android)).
+([the miniature Bay](../docs/design/studies/bay/README.md#on-iphone-ipad-mac-and-android)).
 Its rules match `BayScene.swift` and the web's `live-model.ts`: change all three.
 
 Only `questDebug` includes the [tabletop Bay](../docs/design/studies/bay/README.md).

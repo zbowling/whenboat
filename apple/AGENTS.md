@@ -19,10 +19,10 @@ It contains:
 | `WhenBoatKit` (local package) | all | `WhenBoatKit/Sources/WhenBoatKit` (domain, data, bundled timetable), `WhenBoatUI` (calm v3 tokens + components, and Woodstock's Harbor-night tokens) |
 
 Live boats opens in 3D in WhenBoat and Woodstock on iPhone and iPad
-([the miniature Bay](../docs/design/studies/bay/README.md#on-iphone-ipad-and-android)):
+([the miniature Bay](../docs/design/studies/bay/README.md#on-iphone-ipad-mac-and-android)):
 `BayView` and `BayRenderer` (Metal, compiled at run time) draw
 `BayScene` from WhenBoatKit. The models in `WhenBoat/Resources/Bay/`
-(`make assets`) ship in the iOS apps only; the Mac has the 2D map. The rules match Android's `ui/bay/` and the web's
+(`make assets`) ship in the iOS and Mac apps. The rules match Android's `ui/bay/` and the web's
 `live-model.ts`: change all three.
 
 ## Commands

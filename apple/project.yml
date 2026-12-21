@@ -41,11 +41,10 @@ targets:
       - path: WhenBoat
         excludes:
           - Resources/Bay
-      # The 3D Live boats models (from web/brand/bay by `make assets`): iPhone and iPad only.
+      # The 3D Live boats models (from web/brand/bay by `make assets`).
       - path: WhenBoat/Resources/Bay
         type: folder
         buildPhase: resources
-        destinationFilters: [iOS]
       # Shared with the widget extension: config, reminders, Live Activity, intents it needs.
       - path: Shared/App
     dependencies:
@@ -120,6 +119,9 @@ targets:
         excludes:
           - Resources/Bay
           - Resources/Info.plist
+      - path: WhenBoat/Resources/Bay
+        type: folder
+        buildPhase: resources
       - path: Shared/App
       - path: WhenBoatDirect
         excludes:
@@ -304,6 +306,7 @@ targets:
       - path: WhenBoat/Views/LiveBoatsView.swift
       - path: WhenBoat/Views/LiveBoatsMap.swift
       - path: WhenBoat/Views/BayView.swift
+      - path: WhenBoat/Views/BayCanvas.swift
       - path: WhenBoat/Views/BayRenderer.swift
       - path: WhenBoat/Resources/Bay
         type: folder
