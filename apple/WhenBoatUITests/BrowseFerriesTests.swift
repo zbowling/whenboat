@@ -63,6 +63,23 @@ final class BrowseFerriesTests: XCTestCase {
         XCTAssertTrue(go.waitForExistence(timeout: 10))
     }
 
+    /// At San Francisco's gate the panel counts to the picked boat's departure,
+    /// with the way back and no reminder: there is no leave time to be reminded of.
+    func testAtTheTerminalALaterRowShowsInThePanelAndBack() throws {
+        let app = launch(["-WBFixedLocation", "37795500,-122393700,10"])
+        expect(app, "Departs in 32 minutes.")
+        XCTAssertFalse(app.buttons["back-to-next"].exists)
+        row(app, "6:05 PM ferry").tap()
+        expect(app, "Departs in 1 hour 17 minutes.")
+        XCTAssertTrue(app.buttons["back-to-next"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Close"].exists, "no reminder sheet")
+        XCTAssertFalse(app.buttons["Remind me to leave"].exists, "no reminder link")
+        attach(app, "browse-at-terminal")
+        app.buttons["back-to-next"].tap()
+        expect(app, "Departs in 32 minutes.")
+        XCTAssertTrue(app.buttons["back-to-next"].waitForNonExistence(timeout: 5))
+    }
+
     func testATimetableRowShowsInThePanel() throws {
         let app = launch()
         if app.buttons["full-timetable"].waitForExistence(timeout: 5) { app.buttons["full-timetable"].tap() }
