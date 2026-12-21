@@ -2063,9 +2063,11 @@ them plainly closer.
   action, the activity's button), plus a **main-screen `On my way`** in
   WhenBoat under the answer whenever a trip could run (the target departs
   today within 90 minutes, before its departure).
-- **Its target** is pinned in the answer as `onMyWayTarget`: the rule-2
-  sailing when its reach class is `tight`, else the primary
-  (`on-my-way-targets-rule-2`, `on-my-way-targets-primary`).
+- **Built target.** The panel starts a trip for the primary sailing it
+  shows. The rider can check the departure time before tapping. A sailing
+  mentioned only in a note cannot take its place.
+- **Proposed alternative.** An engine field `onMyWayTarget` could pick
+  the rule-2 sailing when its reach class is `tight`, else the primary.
 - A trip pins FROM and TO ([precedence](#precedence) rule 1), and a trip
   that runs is recorded in the trip memory like a pick.
 - Automatic detection ("you seem to be walking to the terminal") is
@@ -2601,7 +2603,7 @@ existing fixture keeps passing while platforms move one at a time.
 | departed row (**built**) | `departedRow(board, now, clock)`, the answer's `departed` | `Engine.departedRow(…)` | `departedRow(…)` |
 | break | `breakAfter(board, sailing)`; the answer's `text.next` | `Engine.breakAfter(_:_:)` | `breakAfter(board, sailing)` |
 | at the terminal | the answer's state `atTerminal`; `here` gains `atTerminal` | the same | the same |
-| On my way | the answer's `onMyWayTarget` | the same | the same |
+| On my way on the answer panel | — | primary sailing on iPhone and iPad | primary sailing |
 | on the way | live-activity.md's `liveContent`, with the `You have` forms and `spare` | `LiveContent.make` | `liveContent` |
 | journey line (**built**) | `distanceUnits`, `hereDistance`, `legLabel`, `youLocation`, `youLine` in `journey.ts`; `journeyCrowMm` in `near.ts` | `Journey.distanceUnits(region:)`, `.hereDistance(crowMm:units:)`, `.legLabel(basis:ownWay:hereBand:accessTo:)`, `.youLocation(grant:fix:mode:now:)`, `.crowMm(table:terminal:fix:)`, `.youLine(…)` | `distanceUnits`, `hereDistance`, `legLabel`, `youLocation`, `youLine(YouLineInput)` in `Journey.kt`; `crowMm` in `Near.kt` |
 

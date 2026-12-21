@@ -159,7 +159,7 @@ test("a terminal the rider reached by bike keeps its own time, until `Use WhenBo
     at: "2026-12-07T06:31:00-08:00",
   });
   // The fix is still on its way: the trip is the remembered morning one.
-  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane");
   // 12 + 5 before the 7:00: the rider's own time for this terminal.
   await expect(detail(page)).toHaveText("Leave by 6:43 · 7:00 ferry");
   // 7:00 is in Seaplane's line window: the footnote's note, and no minutes for it.
@@ -216,7 +216,7 @@ test("a migrated morning drive from Alameda Seaplane: one typed time, the boardi
     },
     at: "2026-12-07T06:31:00-08:00",
   });
-  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane");
   await expect(headline(page)).toHaveText("Leave here in 9 min");
   await expect(detail(page)).toHaveText("Leave by 6:40 · 7:00 ferry");
   await expect(foot(page)).toHaveText(

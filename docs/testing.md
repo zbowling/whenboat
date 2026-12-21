@@ -130,6 +130,11 @@ Swift 167, Kotlin `:core` 597. 67 scenarios now.
 
 ## Apple
 
+The iPhone simulator checks that the answer panel starts and stops a Live
+Activity, hides `On my way` at the terminal and omits it for tomorrow's
+boat. The [device checks](domain/live-activity.md#probes-still-to-run)
+cover background location and the Lock Screen.
+
 | Check | Where | Result |
 |---|---|---|
 | Directions to the terminal in 1.1 (build 6), rebased onto the per-terminal way of getting there (docs/design/directions.md, "The way: FROM's own"): fixtures `directions/` in all three engines; Apple UI `DirectionsTests` (with `testTheWayIsFromsOwn`: Drive chosen at San Francisco opens Apple Maps driving, Alameda Seaplane after the swap walks) and `WoodstockDirectionsTests`; Android `DirectionsTest.theWayIsFromsOwn` (FROM's own Drive, the default Bike, another terminal's Drive ignored, an own-way FROM is transit) and the re-recorded `directions_*` and `trip_*` goldens of both flavors; web e2e `directions.spec.ts` (per terminal, own way is transit) and `row-tap.spec.ts` "the directions link and the rows never take each other's taps" in the `e2e` (Chromium) and `webkit` (mobile WebKit) projects | `verify.sh fixtures service web android apple` (all ok; service's workerd step failed once under load beside the web build and passed alone), 2026-12-09; `DirectionsTests` 6 of 6 and `WoodstockDirectionsTests` 2 of 2 on a new iPhone 17 Pro simulator (iOS 27.2) | ✅ Web screenshots regenerated (`docs/screenshots/web/`). Found: WebKit (Playwright's, and Safari) hands a `maps.apple.com` link to the Maps app instead of a tab, so the row-tap check opens Google Maps' link. **Not verified:** a real Google Maps or Waze install, Android's maps app on a device, the iPad flows and screenshots (`apple/scripts/directions-acceptance.sh` not run in full) |

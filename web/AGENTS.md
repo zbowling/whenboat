@@ -214,6 +214,10 @@ may be long at this time`). A window adds no minutes. Never add or word
 
 ## Layout
 
+- On the board, `main.ts` shows short terminal names in the route.
+  The native selects keep the full names. In `board.css`, captions and
+  narrow layouts put the labels above the names.
+
 - `src/pages/` — `index.astro` (board), legal/help `.md` pages, `apps`, `404`.
 - `src/lib/engine/` — shared leave-time engine (pure). `computeAnswer`
   also returns the spoken sentence, the footnote segments and the row

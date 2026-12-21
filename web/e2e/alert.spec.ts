@@ -205,7 +205,7 @@ test("changing the viewed route keeps the armed alert, and it still fires", asyn
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
   await armFor520(page);
   await page.locator("#to").selectOption("oakland");
-  await expect(page.locator("#to-name")).toHaveText("Oakland Ferry Terminal");
+  await expect(page.locator("#to-name")).toHaveText("Oakland");
   await expect(page.locator("#armed-line")).toHaveText(
     "Alert at 5:00 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane. Edit alert",
   );
@@ -248,13 +248,13 @@ test("tapping the notification shows that sailing without persisting the route",
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
   await armFor520(page);
   await page.locator("#to").selectOption("oakland"); // the rider browses elsewhere
-  await expect(page.locator("#to-name")).toHaveText("Oakland Ferry Terminal");
+  await expect(page.locator("#to-name")).toHaveText("Oakland");
   const savedRoute = await page.evaluate(() => localStorage.getItem("wb:route"));
   await page.clock.runFor("01:30:00");
   await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
   await page.evaluate(() => window.__noteObjs[0]?.onclick?.());
-  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-  await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
+  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane");
+  await expect(page.locator("#from-name")).toHaveText("San Francisco");
   expect(await page.evaluate(() => localStorage.getItem("wb:route"))).toBe(savedRoute);
   // Opening an alert's sailing is a pick: it wins until it lapses, and the stored last trip is untouched.
   await expect(page.locator("#caption-text")).toBeEmpty();
@@ -268,7 +268,7 @@ test("beside the answer, tapping the notification puts its day at the top of the
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
   await armFor520(page);
   await page.locator("#to").selectOption("oakland");
-  await expect(page.locator("#to-name")).toHaveText("Oakland Ferry Terminal");
+  await expect(page.locator("#to-name")).toHaveText("Oakland");
   // The rider scrolls the Oakland list down.
   const list = page.locator("#tt-days");
   await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: "instant" }));

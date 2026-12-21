@@ -14,17 +14,16 @@
   min-width: 0;
 }
 
-/* Spacing, top to bottom: masthead → route 30, route → panel 34,
-   panel → rows 14, rows → link 16. */
 .route-block {
   order: 1;
-  margin-top: 30px;
+  margin-top: 10px;
+  container-type: inline-size;
 }
 
 .answer,
 .noscript {
   order: 2;
-  margin-top: 34px;
+  margin-top: 16px;
 }
 
 /* The advisory banner comes before the panel in the DOM and shares its
@@ -49,6 +48,9 @@
 .route {
   /* Added to the You leg's length by the mode row between You and FROM. */
   --you-to-from: 0px;
+  /* Dot centres measured from the nearest end of the rail. */
+  --from-center: calc(var(--t-label) * 0.6);
+  --to-center: calc(var(--t-stop) * 0.625);
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) 44px;
   column-gap: 12px;
@@ -73,13 +75,13 @@
 /* FROM: hollow ring centred on the label line; TO: filled, centred on the
    last line of the TO name. */
 .line .dot.from {
-  top: calc(var(--t-label) * 0.6 - 6px);
+  top: calc(var(--from-center) - 6px);
   border: 2.5px solid var(--blue);
   background: var(--bg);
 }
 
 .line .dot.to {
-  bottom: calc(var(--t-stop) * 0.625 - 6px);
+  bottom: calc(var(--to-center) - 6px);
   background: var(--blue);
 }
 
@@ -87,8 +89,8 @@
   position: absolute;
   inset-inline-start: 8px;
   width: 2px;
-  top: calc(var(--t-label) * 0.6 + 9px);
-  bottom: calc(var(--t-stop) * 0.625 + 9px);
+  top: calc(var(--from-center) + 9px);
+  bottom: calc(var(--to-center) + 9px);
   background: repeating-linear-gradient(to bottom, var(--blue) 0 5px, transparent 5px 9px);
   opacity: 0.55;
 }
@@ -99,7 +101,7 @@
 .line .after {
   position: absolute;
   inset-inline-start: 7.5px;
-  top: calc(100% - var(--t-stop) * 0.625 + 6px + 4px);
+  top: calc(100% - var(--to-center) + 10px);
   width: 3px;
 }
 
@@ -162,7 +164,7 @@
   inset-inline-start: 8px;
   width: 2px;
   top: calc(0.65em + 7px);
-  bottom: calc(-12px - var(--you-to-from) - var(--t-label) * 0.6);
+  bottom: calc(-12px - var(--you-to-from) - var(--from-center));
   background: radial-gradient(circle closest-side, var(--ink2) 98%, transparent) top / 2px 5px repeat-y;
   opacity: 0.6;
 }
@@ -277,33 +279,30 @@
    is out of flow (it covers the stop), so the link still follows it in the
    tab order. A CSS box can't shrink to a wrapped name's first line, so on
    the web the glyph ends the name rather than its first line. */
-.stop.from-stop {
+.from-value {
+  min-width: 0;
   font-size: var(--t-stop);
   line-height: 1.25;
   /* No break between the name's last word, its chevron and the glyph. */
   white-space: nowrap;
 }
 
-.stop.from-stop > .lbl {
-  white-space: normal;
-}
-
-.stop.from-stop > .name {
+.stop .from-value > .name {
   display: inline;
 }
 
 /* The name's words still wrap: each break falls inside the words before the
    last one, or at the space after them (moved into them, where it may break;
    the name's own space between them then collapses away). */
-.stop.from-stop > .name .nm {
+.from-value > .name .nm {
   white-space: normal;
 }
 
-.stop.from-stop > .name .nm:not(:empty)::after {
+.from-value > .name .nm:not(:empty)::after {
   content: " ";
 }
 
-.stop.from-stop > .dir {
+.from-value > .dir {
   --dir-gap: 8px;
 }
 
@@ -388,6 +387,37 @@
   border-radius: 4px;
 }
 
+/* Two aligned, independently editable stops. Let longer captions and
+   large type keep the stacked labels and all the width for names. */
+@container (min-width: 19em) {
+  .route:has(#caption-text:empty):not(:has(.placeholder)) {
+    --from-center: max(22px, var(--t-stop) * 0.625);
+    --to-center: var(--from-center);
+
+    & .stops {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      column-gap: 12px;
+    }
+
+    & .stop {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: baseline;
+      font-size: var(--t-stop);
+      line-height: 1.25;
+      padding-block: max(0px, 22px - 0.625em);
+      margin-top: 0;
+    }
+
+    & select {
+      inset: 0;
+      height: 100%;
+    }
+  }
+}
+
 /* Hover and press: a `panel` wash behind the stop, a little wider than its
    text, and never a resting surface (the answer panel is the one surface). */
 .stop:has(select) {
@@ -397,7 +427,7 @@
 .stop:has(select)::before {
   content: "";
   position: absolute;
-  inset: -4px -8px;
+  inset: 0 -8px;
   z-index: -1;
   border-radius: 10px;
   background: var(--panel);
