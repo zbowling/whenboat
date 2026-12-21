@@ -503,3 +503,34 @@ extension ArmedReminder {
             accessMinutes: 15, marginMinutes: 5, sound: .horn, timeZone: "America/Los_Angeles")
     }
 }
+
+extension LiveActivityRunTests {
+    @Test func thePanelChecksTheBoatATripWouldFollow() throws {
+        let settings = LiveSettings(
+            accessMinutes: 15, marginMinutes: 5, mode: .walk, pace: "usual", variant: .whenboat, noun: "ferry",
+            deviceZone: "America/Los_Angeles", style: .h12)
+        for (name, expected) in [("countdown-at-last-call", true), ("countdown-cancelled", false)] {
+            let c = try #require(LiveFixture.cases("countdown").first { $0["id"] as? String == name })
+            let input = c["input"] as! [String: Any]
+            let board = Fixtures.decode(DepartureBoard.self, (LiveFixture.doc["boards"] as! [String: Any])[input["board"] as! String]!)
+            let now = try #require(Fixtures.date(input["now"]))
+            let result = Self.run(c, .h12)
+            #expect(result.content?.face.onMyWay == true)
+            #expect(result.follow.sailingId != result.follow.picked)
+            let offered = LiveActivityRun.offersTrip(
+                result, panelSailing: result.follow.picked, board: board, now: now, settings: settings, alert: nil)
+            #expect(offered == expected)
+        }
+    }
+
+    @Test func stopFollowsTheCurrentSailingAndKeepsTheActivityIdentity() throws {
+        var follow = LiveFollow(picked: "first", sailingId: "second")
+        #expect(LiveActivityRun.ActiveTrip(activityId: "A", key: "original", follow: follow) == nil)
+        follow.trip = LiveTrip(startedAt: Self.gateNow, located: false)
+        let trip = try #require(LiveActivityRun.ActiveTrip(activityId: "A", key: "original", follow: follow))
+        #expect(trip.sailingId == "second" && trip.key == "original")
+        #expect(trip != LiveActivityRun.ActiveTrip(activityId: "B", key: "original", follow: follow))
+        follow.sailingId = "third"
+        #expect(trip != LiveActivityRun.ActiveTrip(activityId: "A", key: "original", follow: follow))
+    }
+}

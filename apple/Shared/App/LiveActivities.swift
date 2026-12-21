@@ -42,8 +42,9 @@ enum LiveActivities {
 
     static var keys: Set<String> { Set(running.map(\.attributes.key)) }
 
-    /// Keys whose activity follows a trip the rider started with On my way.
-    static var tripKeys: Set<String> { Set(running.filter { $0.content.state.follow.trip != nil }.map(\.attributes.key)) }
+    static var trips: Set<LiveActivityRun.ActiveTrip> {
+        Set(running.compactMap { LiveActivityRun.ActiveTrip(activityId: $0.id, key: $0.attributes.key, follow: $0.content.state.follow) })
+    }
 
     static func activity(_ key: String) -> Running? { running.first { $0.attributes.key == key } }
 

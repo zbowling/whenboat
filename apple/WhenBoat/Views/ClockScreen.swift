@@ -115,10 +115,10 @@ struct ClockBody: View {
                 if typeSize.isAccessibilitySize {
                     ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, 16)
                     ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? 16 : 12)
-                    route(s).padding(.top, WB.Metric.routeToPanel)
+                    route(s).padding(.top, WB.Metric.panelMargin)
                 } else {
-                    let toPanel = WB.Metric.routeToPanel
-                    route(s).padding(.top, WB.Metric.mastheadToRoute)
+                    let toPanel = WB.Metric.panelMargin
+                    route(s).padding(.top, WB.Metric.panelMargin)
                     ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, toPanel - 8)
                     ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? toPanel : 12)
                 }
@@ -136,7 +136,7 @@ struct ClockBody: View {
     private func route(_ s: ClockState) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             RouteView(
-                caption: s.caption, spokenCaption: s.spokenCaption, from: s.from.name, to: s.to.name,
+                caption: s.caption, spokenCaption: s.spokenCaption, from: s.from, to: s.to,
                 onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) },
                 journey: showsJourney ? s.youLine() : nil,
                 // Directions to FROM (docs/design/directions.md): the main screen's, never the menu-bar popover's.
@@ -219,9 +219,15 @@ struct ClockPanel: View {
         let track = trackInput(s)
         Group {
             // Woodstock (a fixed pair) is quiet on a day with no trips; WhenBoat offers the next boat's every day.
-            if let p = s.answer.primary, s.answer.offersReminder(quiet: model.config.fixedPair != nil) {
+            let remind = s.answer.offersReminder(quiet: model.config.fixedPair != nil)
+            if let p = s.answer.primary, remind || model.lockScreenTrips.contains(where: { $0.sailingId == p.sailing.id }) {
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
+                    #if os(iOS) && !WOODSTOCK
+                    ClockActions(state: s, sailing: p.sailing, reminder: remind ? remindAction(s, p.sailing) : nil)
+                        .padding(.top, 4)
+                    #else
                     remindAction(s, p.sailing).padding(.top, 4)
+                    #endif
                     #if WOODSTOCK && os(iOS)
                     // The next shuttle's, whichever boat the panel shows.
                     if let next = model.state, let sailing = next.answer.primary?.sailing {
@@ -325,6 +331,62 @@ struct ClockPanel: View {
         .accessibilityIdentifier("remind-me")
     }
 }
+
+#if os(iOS) && !WOODSTOCK
+private struct ClockActions<Reminder: View>: View {
+    @Environment(AppModel.self) private var model
+    @State private var working = false
+    @State private var failed = false
+    let state: ClockState
+    let sailing: Sailing
+    let reminder: Reminder?
+
+    var body: some View {
+        Group {
+            if let trip = model.lockScreenTrips.first(where: { $0.sailingId == sailing.id }) {
+                actions {
+                    Button("Stop") { model.stopTrip(trip) }
+                        .accessibilityIdentifier("clock-stop-trip")
+                }
+            } else if let trip = model.panelTrip(state) {
+                actions {
+                    Button("On my way") {
+                        working = true
+                        Task {
+                            failed = await !model.startPanelTrip(trip)
+                            working = false
+                        }
+                    }
+                    .disabled(working)
+                    .accessibilityIdentifier("clock-on-my-way")
+                }
+            } else {
+                reminder
+            }
+        }
+        .alert("On my way", isPresented: $failed) {
+            Button("Close", role: .cancel) {}
+        } message: {
+            Text("Try again")
+        }
+    }
+
+    private func actions(@ViewBuilder _ trip: () -> some View) -> some View {
+        let button = trip().buttonStyle(WBPrimaryButtonStyle()).fixedSize(horizontal: false, vertical: true)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) {
+                button.fixedSize()
+                reminder.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                button
+                reminder
+            }
+        }
+        .padding(.top, 8)
+    }
+}
+#endif
 
 /// Under the answer panel: notices, up to `rowsLimit` rows, `Full timetable`
 /// (with a chevron in Woodstock) and the footnote (nil: the caller places it,

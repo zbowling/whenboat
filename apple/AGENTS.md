@@ -248,7 +248,7 @@ its flows).
   (`LivePaletteTests`; spec "Colors").
   `LiveActivities` (Shared) never sees location: On my way is
   `LiveTripController` (WhenBoat only, app process), started only by a
-  rider's tap in the reminder sheet or on the leave alert's `On my way`
+  rider's tap on the answer panel, in the reminder sheet or on the leave alert's `On my way`
   action, never by a URL, intent, widget or background task
   (`noURLOrIntentStartsATrip`). Its location is a `CLBackgroundActivitySession`
   + `liveUpdates` in `CoreLocationProvider` (`#if !WOODSTOCK`), behind
