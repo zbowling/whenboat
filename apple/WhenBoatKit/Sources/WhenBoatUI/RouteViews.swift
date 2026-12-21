@@ -30,6 +30,9 @@ public struct RouteView: View {
     /// You line when it shows, else after FROM's name. Nil: none (the
     /// menu-bar popover, a terminal the travel table lacks).
     var directions: DirectionsControl?
+    /// The mode row (docs/design/mode-picker.md), between the You line and
+    /// FROM, right of the dots: the leg it chooses. Nil: none.
+    var modes: AnyView?
     @ScaledMetric(relativeTo: .caption2) private var labelLine: CGFloat = 13
     @ScaledMetric(relativeTo: .body) private var stopLine: CGFloat = 21
 
@@ -48,7 +51,7 @@ public struct RouteView: View {
     /// after TO; nil draws neither (the menu-bar popover).
     public init(
         caption: String?, spokenCaption: String?, from: String, to: String, onFlip: (() -> Void)?, onChooseFrom: @escaping () -> Void,
-        onChooseTo: @escaping () -> Void, journey: YouLineResult? = nil, directions: DirectionsControl? = nil
+        onChooseTo: @escaping () -> Void, journey: YouLineResult? = nil, directions: DirectionsControl? = nil, modes: AnyView? = nil
     ) {
         self.init(caption: caption, from: from, to: to, onFlip: onFlip, onChooseRoute: nil)
         self.spokenCaption = spokenCaption
@@ -58,6 +61,7 @@ public struct RouteView: View {
         self.spokenFrom = journey?.spokenFrom
         self.continues = journey != nil
         self.directions = directions
+        self.modes = modes
     }
 
     public var body: some View {
@@ -66,13 +70,17 @@ public struct RouteView: View {
         VStack(alignment: .leading, spacing: 0) {
             if onChooseFrom != nil, let you {
                 // Above FROM, so its 44 pt target wins the few points it reaches into FROM's row.
-                YouRow(line: you, toFromDot: fromDotTop, directions: directions != nil)
-                    .directionsButton(directions, font: .wbZone)
+                YouRow(line: you, toFromDot: fromDotTop, directions: directions != nil, modesToFrom: modes == nil ? nil : Self.modesToFrom)
+                    .directionsButton(directions, font: .wbZone, wholeLine: true)
                     .zIndex(1)
             }
+            if let modes { modes.modeRowPlace(toFrom: Self.modesToFrom) }
             stopsAndFlip
         }
     }
+
+    /// The mode row to the FROM button, whose words sit a few points inside its 44 pt.
+    static let modesToFrom: CGFloat = 4
 
     private var stopsAndFlip: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -280,8 +288,7 @@ public struct FadingDots: View {
     static let gap: CGFloat = 4.5
     static let opacities: [Double] = [0.45, 0.25, 0.10]
     /// From the TO dot's bottom edge to the last dot's: 19.5 pt. Drawn outside
-    /// the route's frame, so whatever follows the route leaves room for it
-    /// (the mode row's `routeToRow`, Woodstock's too).
+    /// the route's frame, so whatever follows the route leaves room for it.
     static var reach: CGFloat { gap + CGFloat(opacities.count) * size + CGFloat(opacities.count - 1) * (pitch - size) }
 
     public init() {}
@@ -308,16 +315,24 @@ public struct YouRow: View {
     let toFromDot: CGFloat
     /// The line ends in the directions glyph's hidden copy (`directionsButton` draws the button).
     var directions = false
+    /// With the mode row between this row and FROM: the gap under that row. The leg runs on past it.
+    var modesToFrom: CGFloat?
     @ScaledMetric(relativeTo: .footnote) private var firstLine: CGFloat = 16
     /// Between this row and the FROM row.
-    @ScaledMetric(relativeTo: .footnote) private var gap: CGFloat = 10
+    @ScaledMetric(relativeTo: .footnote) private var fromGap: CGFloat = 10
+    /// Between this row and the mode row's 44 pt target.
+    static let toModes: CGFloat = 2
+    private var gap: CGFloat { modesToFrom == nil ? fromGap : Self.toModes }
+    /// From this row's gap to the FROM row: the mode row and the gap under it.
+    private var modesSpan: CGFloat { modesToFrom.map { WB.Metric.tapTarget + $0 } ?? 0 }
     static let dot: CGFloat = 8
     static let column: CGFloat = 18
 
-    public init(line: YouLine, toFromDot: CGFloat, directions: Bool = false) {
+    public init(line: YouLine, toFromDot: CGFloat, directions: Bool = false, modesToFrom: CGFloat? = nil) {
         self.line = line
         self.toFromDot = toFromDot
         self.directions = directions
+        self.modesToFrom = modesToFrom
     }
 
     public var body: some View {
@@ -337,7 +352,7 @@ public struct YouRow: View {
                         .frame(width: Self.dot, height: Self.dot)
                         .position(x: mid, y: centre)
                     if line.leg != nil {
-                        LegPath(from: centre + Self.dot / 2 + 3, to: g.size.height + gap + toFromDot - 3, x: mid)
+                        LegPath(from: centre + Self.dot / 2 + 3, to: g.size.height + gap + modesSpan + toFromDot - 3, x: mid)
                             .stroke(WB.ink2.opacity(0.6), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.5, 4]))
                     }
                 }
@@ -345,6 +360,21 @@ public struct YouRow: View {
             }
             .padding(.bottom, gap)
             .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// The mode row's place in a route block: its capsules start on the names'
+    /// edge, right of the dots, `toFrom` above the FROM row.
+    public func modeRowPlace(toFrom: CGFloat) -> some View {
+        #if os(watchOS)
+        let inset: CGFloat = 0
+        #else
+        let inset = TravelModeRow.capsuleInset
+        #endif
+        return frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 30 - inset)
+            .padding(.bottom, toFrom)
     }
 }
 

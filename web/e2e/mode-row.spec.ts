@@ -1,4 +1,4 @@
-// The mode row under the route (docs/design/mode-picker.md): Settings'
+// The mode row between the journey line and FROM (docs/design/mode-picker.md): Settings'
 // `Getting there` as four glyphs on the board, shown exactly when Settings
 // shows it. The browser's location is the stub (support/geo.ts) and the
 // travel table the fixtures' synthetic one, at the mock's 16:48 Monday, San
@@ -14,6 +14,8 @@ import { answerFix, FAR_SHORE, seedStorage, serveTravelTable, stubGeolocation, t
 
 const ROUTE = { from: "sf-ferry-building", to: "alameda-seaplane" };
 const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
+/** travel/cases.json `gate-one-cell`: on gate A, so at the terminal. */
+const AT_GATE_A = { kind: "fix", latitude: 37.7975, longitude: -122.3957, accuracy: 20 } as const;
 const LABELS = GETTING_THERE.map((g) => g.label);
 
 const row = (page: Page) => page.getByRole("toolbar", { name: "Getting there" });
@@ -64,50 +66,54 @@ test("hidden when the browser refuses location", async ({ page }) => {
   await expect(page.locator("#s-getting")).toBeHidden();
 });
 
-test("four segments named by the engine, Walk pressed, under the route and above the panel", async ({ page }) => {
+test("four segments named by the engine, Walk pressed, between the journey line and FROM", async ({ page }) => {
   await walking(page);
   await expect(row(page)).toBeVisible();
   await expect(row(page).getByRole("button")).toHaveText(LABELS);
   for (const name of LABELS) await expect(seg(page, name)).toHaveAccessibleName(name);
   expect(await pressed(page)).toEqual(["Walk"]);
   expect(await tabStops(page)).toEqual(["Walk"]);
-  // The glyphs are hidden; the segments are 44 px tall and span the panel's width.
+  // The glyphs are hidden; the segments are 44 px tall, right of the You leg, on the names' edge.
   await expect(row(page).locator("svg[aria-hidden='true']")).toHaveCount(4);
   const box = await page.evaluate(() => {
-    const r = document.getElementById("modes")!.getBoundingClientRect();
-    const a = document.getElementById("answer")!.getBoundingClientRect();
-    const route = document.querySelector(".route")!.getBoundingClientRect();
-    const heights = [...document.querySelectorAll("#modes button")].map((b) => b.getBoundingClientRect().height);
-    return { r, a, route, heights };
+    const rect = (q: string) => document.querySelector(q)!.getBoundingClientRect();
+    return {
+      row: rect("#modes"),
+      you: rect("#you-text"),
+      leg: rect(".you-leg"),
+      ring: rect(".line .dot.from"),
+      label: rect("#from-stop .lbl"),
+      name: rect("#from-name"),
+      last: rect("#modes button:last-child"),
+      flip: rect("#flip"),
+      heights: [...document.querySelectorAll("#modes button")].map((b) => b.getBoundingClientRect().height),
+    };
   });
   expect(box.heights).toEqual([44, 44, 44, 44]);
-  expect(box.r.left).toBeCloseTo(box.a.left, 0);
-  expect(box.r.right).toBeCloseTo(box.a.right, 0);
-  expect(box.r.top).toBeGreaterThan(box.route.bottom);
-  // Row → panel 24.
-  expect(Math.round(box.a.top - box.r.bottom)).toBe(24);
+  expect(box.row.top).toBeGreaterThanOrEqual(box.you.bottom);
+  expect(box.row.bottom).toBeLessThanOrEqual(box.label.top);
+  expect(box.row.left).toBeGreaterThan(box.leg.right);
+  // The capsule, 2 px inside its segment, starts where the names do.
+  expect(box.row.left + 2).toBeCloseTo(box.name.left, 0);
+  expect(box.last.right).toBeLessThanOrEqual(box.flip.right);
+  // The dotted leg passes the row and still ends in the FROM ring.
+  expect(box.leg.bottom).toBeGreaterThanOrEqual(box.ring.top);
+  expect(box.leg.bottom).toBeLessThanOrEqual(box.ring.bottom);
   // `Not walking?` is gone: the row answers it.
   await expect(page.locator("#not-walking")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Not walking/ })).toHaveCount(0);
 });
 
-test("route → row 16; with no note under the route, the dots after TO clear the Walk capsule", async ({ page }) => {
+test("at the terminal there is no journey line: the row stays, above FROM", async ({ page }) => {
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
-  // The hint has had its visits: nothing sits between the route and the row.
-  await seedStorage(page, { ...tripStorage({ route: ROUTE }), "wb:hint": { visits: 3, done: true } });
+  await seedStorage(page, tripStorage({ route: ROUTE }));
   await openBoard(page);
-  await answerFix(page, FAR_SHORE);
+  await answerFix(page, AT_GATE_A);
+  await expect(page.locator("#you")).toBeHidden();
   await expect(row(page)).toBeVisible();
-  await expect(page.locator("#trip-hint")).toBeHidden();
-  const m = await page.evaluate(() => {
-    const route = document.querySelector(".route")!.getBoundingClientRect();
-    const dot = [...document.querySelectorAll(".line .after span")].at(-1)!.getBoundingClientRect();
-    const walk = document.querySelector("#modes button")!.getBoundingClientRect();
-    return { route: route.bottom, dot: dot.bottom, row: walk.top };
-  });
-  expect(Math.round(m.row - m.route)).toBe(16);
-  expect(m.row - m.dot).toBeGreaterThanOrEqual(1);
+  const [modes, label] = await Promise.all([row(page).boundingBox(), page.locator("#from-stop .lbl").boundingBox()]);
+  expect(modes!.y + modes!.height).toBeLessThanOrEqual(label!.y);
 });
 
 test("a tap writes Settings' choice and the answer follows at once; Settings shows it", async ({ page }) => {
@@ -249,8 +255,8 @@ test("keyboard: one tab stop; arrows, Home and End move focus and never choose; 
   page,
 }) => {
   await walking(page);
-  // From the flip, Tab lands on the chosen segment.
-  await page.locator("#flip").focus();
+  // From the directions link that ends the journey line, Tab lands on the chosen segment.
+  await page.locator("#directions").focus();
   await page.keyboard.press("Tab");
   await expect(seg(page, "Walk")).toBeFocused();
   await page.keyboard.press("ArrowRight");
@@ -282,10 +288,10 @@ test("keyboard: one tab stop; arrows, Home and End move focus and never choose; 
   expect(await pressed(page)).toEqual(["Bike"]);
   // Tab leaves the row in one step.
   await page.keyboard.press("Tab");
-  await expect(page.locator("#modes button:focus")).toHaveCount(0);
+  await expect(page.locator("#from")).toBeFocused();
 });
 
-test("320 px: four 44 px segments across the panel, no horizontal scroll", async ({ page }) => {
+test("320 px: four 44 px segments, no horizontal scroll", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await walking(page);
   const m = await page.evaluate(() => ({
@@ -304,7 +310,7 @@ test("320 px: four 44 px segments across the panel, no horizontal scroll", async
   }
 });
 
-test("largest text: the row follows the route below the answer, whole", async ({ page }) => {
+test("largest text: the row moves with the route below the answer, whole", async ({ page }) => {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
   await walking(page);
@@ -312,13 +318,15 @@ test("largest text: the row follows the route below the answer, whole", async ({
     const top = (id: string) => document.getElementById(id)!.getBoundingClientRect().top;
     return {
       answer: top("answer"),
-      route: document.querySelector(".route")!.getBoundingClientRect().bottom,
+      route: document.querySelector(".route")!.getBoundingClientRect().top,
       row: top("modes"),
+      from: document.querySelector("#from-stop .lbl")!.getBoundingClientRect().top,
       scroll: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     };
   });
   expect(m.answer).toBeLessThan(m.route);
   expect(m.row).toBeGreaterThan(m.route);
+  expect(m.row).toBeLessThan(m.from);
   expect(m.scroll).toBe(true);
 });
 

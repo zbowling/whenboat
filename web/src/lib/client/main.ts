@@ -2119,8 +2119,8 @@ export function boot() {
   const modesEl = $("modes");
   const modeBtns = [...modesEl.querySelectorAll<HTMLButtonElement>("button[data-mode]")];
   /**
-   * The mode row under the route (docs/design/mode-picker.md): shown exactly
-   * when Settings shows `Getting there` (`locationInUse`), with a trip on
+   * The mode row between the journey line and FROM (docs/design/mode-picker.md):
+   * shown exactly when Settings shows `Getting there` (`locationInUse`), with a trip on
    * screen. The pressed segment is the setting FROM uses: `other` where the
    * rider reaches FROM their own way, as the journey line and footnote say.
    * One tab stop: the focused segment while focus is in the row, else the

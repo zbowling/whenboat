@@ -417,7 +417,7 @@ advisory banner").
   Bike reads the table's optional bike layer (none: `noTable`, the usual
   time, never a walk or drive figure); a terminal with `ownTime` is `Custom
   time` to the location side (`tripSide`). The main screen's
-  `Getting there` row (`ui/TravelModeRow.kt`, both flavors, under the route;
+  `Getting there` row (`ui/TravelModeRow.kt`, both flavors, between the journey line and FROM;
   docs/design/mode-picker.md) shows while `MainUiState.gettingThere` is
   non-null (location on and precise, Settings' own rule), writes what
   Settings writes (`choosingGettingThere`, which also clears an own-time

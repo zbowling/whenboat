@@ -11,20 +11,26 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.gettingThereFrom
+import dev.whenboat.app.ui.DIRECTIONS_TAG
 import dev.whenboat.app.ui.GettingThereRow
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
@@ -164,7 +170,7 @@ class TravelModeRowTest {
         val t = Taps()
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
-                GettingThereRow(current, fromName, fromMinutes, { t.chosen += it }, { t.typed += it }, 16.dp)
+                GettingThereRow(current, fromName, fromMinutes, { t.chosen += it }, { t.typed += it })
             }
         }
         return t
@@ -253,6 +259,24 @@ class TravelModeRowTest {
                 )
             }
         }
+    }
+
+    /**
+     * Between the journey line and FROM, right of the dots, each segment at
+     * most 64 dp wide. The whole journey line above it opens directions, and
+     * its target stops at the capsules.
+     */
+    @Test
+    fun theRowSitsBetweenTheJourneyLineAndFrom() {
+        screen()
+        val line = compose.onNodeWithTag(DIRECTIONS_TAG).getUnclippedBoundsInRoot()
+        val walk = compose.onNodeWithContentDescription("Walk").getUnclippedBoundsInRoot()
+        val route = compose.onNode(hasContentDescription("From San Francisco Ferry Building", substring = true)).getUnclippedBoundsInRoot()
+        assertTrue(walk.bottom <= route.top, "above FROM: $walk, $route")
+        assertTrue(walk.width <= 64.5.dp, "$walk")
+        assertTrue(line.height >= 47.5.dp && line.width > walk.width * 4, "the whole line: $line")
+        assertTrue(line.bottom <= walk.top + 5.5.dp, "never over a capsule: $line, $walk")
+        assertTrue(walk.left > line.left + 18.dp, "right of the dots: $walk")
     }
 
     /** Walk by default; Drive moves the selection and the answer follows (`… drive from here`); Settings agrees. */

@@ -99,13 +99,6 @@ struct WoodstockBody: View {
     static let mastheadToSwitch: CGFloat = 16
     static let switchToRoute: CGFloat = 24
     static let routeToPanel: CGFloat = 24
-    /// The dock route to the mode row: WhenBoat's 16 plus 8. The dots after
-    /// TO hang below the route's frame from TO's dot, which sits `stopLine /
-    /// 2 − 6` above the dock route's bottom where WhenBoat's sits `stopLine /
-    /// 2 + 2` above its 44 pt TO button's: 8 pt lower at every text size. So
-    /// the last dot clears a chosen segment's ring by WhenBoat's 9 pt (at 16
-    /// it was 1), as on Android (WoodstockLocationTests checks it).
-    static let routeToRow: CGFloat = GettingThereRow.routeToRow + 8
     /// A day the pair has no boats: 30 between the panel's words and the
     /// wave (the study's `.quiet .wave { margin-top: 30px }`).
     static let quietWaveGap: CGFloat = 30
@@ -123,18 +116,12 @@ struct WoodstockBody: View {
             .padding(.top, Self.mastheadToSwitch)
         if let s = model.state {
             let waveGap = Self.isQuiet(s) ? Self.quietWaveGap : nil
-            // The mode row follows the dock route in both orders (docs/design/mode-picker.md); the switch stays on top.
-            let modes = model.choosesGettingThere
             if typeSize.isAccessibilitySize {
                 ClockAdvisory(gutter: gutter).padding(.top, 16)
                 ClockPanel(state: s, narrow: narrow, waveGap: waveGap).padding(.top, hasBanner ? 12 : 16)
                 DockRoute(state: s).padding(.horizontal, gutter).padding(.top, WB.Metric.routeToPanel)
-                if modes { GettingThereRow(state: s).padding(.top, Self.routeToRow) }
             } else {
                 DockRoute(state: s).padding(.horizontal, gutter).padding(.top, Self.switchToRoute)
-                // The dock route to the row leaves the dots after TO WhenBoat's clearance (`routeToRow`),
-                // and the row to the panel is `routeToPanel`, 24, as WhenBoat's.
-                if modes { GettingThereRow(state: s).padding(.top, Self.routeToRow) }
                 ClockAdvisory(gutter: gutter).padding(.top, Self.routeToPanel - 8)
                 ClockPanel(state: s, narrow: narrow, waveGap: waveGap).padding(.top, hasBanner ? 12 : Self.routeToPanel)
             }
@@ -260,6 +247,8 @@ struct DockRoute: View {
     @Environment(AppModel.self) private var model
     @Environment(\.terminalLabels) private var labels
     @ScaledMetric(relativeTo: .body) private var stopLine: CGFloat = 21
+    /// The mode row to FROM's name.
+    static let modesToFrom: CGFloat = 8
 
     var body: some View {
         // The journey line (woodstock.md): the engine's line above FROM, heard as the route's FROM part.
@@ -269,7 +258,14 @@ struct DockRoute: View {
         let directions = model.directionsControl(state)
         let atFrom = directions != nil && you.line == nil
         VStack(alignment: .leading, spacing: 0) {
-            if let line = you.line { YouRow(line: line, toFromDot: dotTop, directions: directions != nil) }
+            let modes = model.choosesGettingThere
+            if let line = you.line {
+                YouRow(line: line, toFromDot: dotTop, directions: directions != nil, modesToFrom: modes ? Self.modesToFrom : nil)
+                    .directionsButton(directions, font: .wbZone, wholeLine: true)
+                    .zIndex(1)
+            }
+            // The mode row (docs/design/mode-picker.md), as in WhenBoat's route.
+            if modes { GettingThereRow(state: state).modeRowPlace(toFrom: Self.modesToFrom) }
             VStack(alignment: .leading, spacing: 10) {
                 stop(state.from.label(labels), glyph: atFrom)
                 stop(state.to.label(labels))
@@ -280,11 +276,11 @@ struct DockRoute: View {
                 // The ferry dash stays at full strength, so it never reads as the dotted walk leg.
                 RouteLine(top: dotTop, bottom: dotTop, continues: true).frame(width: 18)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(you.spokenFrom), to \(Woodstock.spoken(state.to))")
+            // Its own focus stop, after the route's one element.
+            .directionsButton(atFrom ? directions : nil, font: .wbStop)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(you.spokenFrom), to \(Woodstock.spoken(state.to))")
-        // Its own focus stop, after the route's one element.
-        .directionsButton(directions, font: atFrom ? .wbStop : .wbZone)
         .background(alignment: .topLeading) { DirectionsOpenedMarker() }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }

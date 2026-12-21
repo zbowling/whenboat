@@ -1447,11 +1447,10 @@ Settings' `TimingSection` makes the same write for the first of
 `TripSettingsUi.terminals`, the trip's FROM, keeping `ownTime`, and shows
 `GettingThere.fromLabel` (`From {terminal}`) under the choices); `onTypedTime` →
 `AppViewModel.typeTimeToFrom` → `TripController.typedMinutes`
-(`withTypedMinutes`, Settings' `Time to` write). Placement: WhenBoat under the route (16 dp), then 24 dp to the panel
-(a banner goes between them with its usual spacing); Woodstock under the
-dock route (16 dp, as Apple's Woodstock). At accessibility sizes
-(`answerFirst`) the row follows the route below the panel (16 dp, both
-products). The time dialog's state is the row's own
+(`withTypedMinutes`, Settings' `Time to` write). Placement: between the `You` line and
+FROM, right of the rail (`JourneyLead` in `JourneyRail.kt`, both products);
+at accessibility sizes (`answerFirst`) it moves with the route below the
+panel. The time dialog's state is the row's own
 (`rememberSaveable`), so unlike the old picker it does not pause the track's
 ambient or hold the trip announcement while open. Tests:
 `TravelModeRowTest` (semantics, no TalkBack stop but the four segments,

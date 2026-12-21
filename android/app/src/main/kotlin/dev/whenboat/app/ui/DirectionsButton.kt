@@ -2,7 +2,8 @@
 // "Where the button sits"; both flavors). The glyph is drawn inside the
 // route, which is one element for TalkBack (its semantics are cleared and
 // set), so the glyph itself is decoration. The button is a separate 48 dp
-// target laid over the glyph, a sibling of the route: it is the one thing
+// target laid over the glyph (on the journey line, over the whole line), a
+// sibling of the route: it is the one thing
 // on the journey line focus lands on, and it never grows the line or the
 // row. Calm: `ink2`, no label, no chip, no motion.
 package dev.whenboat.app.ui
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -29,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -57,6 +61,10 @@ const val DIRECTIONS_TAG = "directions"
 private const val LINE_GLYPH_RATIO = 16f / 13f
 private val LINE_GAP = 6.dp
 
+/** How far the whole line's target reaches below it, and its pressed shape. */
+private val LINE_REACH = 6.dp
+private val LINE_SHAPE = RoundedCornerShape(10.dp)
+
 /** Placement B: 20 dp beside the stop name's 17 sp, scaled with it, 8 dp after the name's first line. */
 private const val NAME_GLYPH_RATIO = 20f / 17f
 private val NAME_GAP = 8.dp
@@ -71,11 +79,22 @@ class DirectionsSpot {
     private var anchor: LayoutCoordinates? = null
     private var glyph: LayoutCoordinates? = null
 
+    private var line: LayoutCoordinates? = null
+
     var centre by mutableStateOf<Offset?>(null)
+        private set
+
+    /** The whole journey line, in the same box; null with no line on screen. */
+    var lineBounds by mutableStateOf<Rect?>(null)
         private set
 
     val anchored: (LayoutCoordinates) -> Unit = {
         anchor = it
+        update()
+    }
+
+    val lined: (LayoutCoordinates) -> Unit = {
+        line = it
         update()
     }
 
@@ -89,6 +108,9 @@ class DirectionsSpot {
         val g = glyph?.takeIf { it.isAttached } ?: return
         val c = a.localPositionOf(g, Offset(g.size.width / 2f, g.size.height / 2f))
         if (c != centre) centre = c
+        val l = line?.takeIf { it.isAttached }
+        val b = l?.let { Rect(a.localPositionOf(it, Offset.Zero), Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        if (b != lineBounds) lineBounds = b
     }
 }
 
@@ -193,7 +215,7 @@ fun WithDirections(
     ) {
         content()
         val centre = spot.centre
-        if (directions != null && centre != null) DirectionsTarget(directions, centre, first, onOpen)
+        if (directions != null && centre != null) DirectionsTarget(directions, centre, spot.lineBounds.takeIf { first }, onOpen)
     }
 }
 
@@ -201,19 +223,33 @@ fun WithDirections(
 private fun DirectionsTarget(
     ui: DirectionsUi,
     centre: Offset,
-    first: Boolean,
+    line: Rect?,
     onOpen: (DirectionsUi) -> Unit,
 ) {
-    val half = with(LocalDensity.current) { (Space.target / 2).toPx() }
+    val place =
+        with(LocalDensity.current) {
+            if (line == null) {
+                val half = (Space.target / 2).toPx()
+                Modifier
+                    .offset { IntOffset((centre.x - half).roundToInt(), (centre.y - half).roundToInt()) }
+                    .size(Space.target)
+                    .clip(CircleShape)
+            } else {
+                // The whole line, at least 48 dp tall: down to the mode row's capsules, and up over the space above.
+                val bottom = line.bottom + LINE_REACH.toPx()
+                val height = maxOf(Space.target.toPx(), bottom - line.top)
+                Modifier
+                    .offset { IntOffset(line.left.roundToInt(), (bottom - height).roundToInt()) }
+                    .size(line.width.toDp(), height.toDp())
+                    .clip(LINE_SHAPE)
+            }
+        }
     Box(
-        Modifier
-            .offset { IntOffset((centre.x - half).roundToInt(), (centre.y - half).roundToInt()) }
-            .size(Space.target)
-            .clip(CircleShape)
+        place
             .clickable(role = Role.Button, onClickLabel = ui.action) { onOpen(ui) }
             .semantics {
                 contentDescription = ui.label
-                traversalIndex = if (first) -1f else 1f
+                traversalIndex = if (line != null) -1f else 1f
             }.testTag(DIRECTIONS_TAG),
     )
 }

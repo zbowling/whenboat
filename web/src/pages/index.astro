@@ -146,6 +146,48 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
           <span id="you-heard" hidden></span>
           <!-- The directions link's hint (aria-describedby), heard after its name. -->
           <span id="directions-hint" hidden></span>
+          <!-- The mode row (docs/design/mode-picker.md): one tap sets Settings'
+               `Getting there`, shown exactly when Settings shows it (main.ts,
+               `locationInUse`), between the journey line and FROM: the leg it
+               chooses. Four glyphs, named by the engine's labels; one
+               tab stop, the arrow keys move focus and never choose. -->
+          <div
+            class="modes"
+            id="modes"
+            role="toolbar"
+            aria-label={enText("settings.gettingThere")}
+            data-i18n-aria-label="settings.gettingThere"
+            hidden
+          >
+            {GETTING_THERE.map((g) => (
+              <button
+                type="button"
+                class="mode"
+                data-mode={g.id}
+                aria-pressed={g.default ? "true" : "false"}
+                tabindex={g.default ? 0 : -1}
+              >
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width={GLYPHS[g.id].width}
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  {GLYPHS[g.id].paths.map((d) => (
+                    <path d={d} />
+                  ))}
+                </svg>
+                <span class="vh" data-i18n={`engine:gettingThere.${g.id}.label`}>
+                  {g.label}
+                </span>
+              </button>
+            ))}
+          </div>
           <span class="line" aria-hidden="true">
             <span class="dot from"></span>
             <span class="dash"></span>
@@ -331,47 +373,6 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
             {enText("board.movedOpen")}
           </button>
         </p>
-        <!-- The mode row (docs/design/mode-picker.md): one tap sets Settings'
-             `Getting there`, shown exactly when Settings shows it (main.ts,
-             `locationInUse`). Four glyphs, named by the engine's labels; one
-             tab stop, the arrow keys move focus and never choose. -->
-        <div
-          class="modes"
-          id="modes"
-          role="toolbar"
-          aria-label={enText("settings.gettingThere")}
-          data-i18n-aria-label="settings.gettingThere"
-          hidden
-        >
-          {GETTING_THERE.map((g) => (
-            <button
-              type="button"
-              class="mode"
-              data-mode={g.id}
-              aria-pressed={g.default ? "true" : "false"}
-              tabindex={g.default ? 0 : -1}
-            >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width={GLYPHS[g.id].width}
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                {GLYPHS[g.id].paths.map((d) => (
-                  <path d={d} />
-                ))}
-              </svg>
-              <span class="vh" data-i18n={`engine:gettingThere.${g.id}.label`}>
-                {g.label}
-              </span>
-            </button>
-          ))}
-        </div>
       </div>
 
       <!-- One advisory banner (WhenBoat advisory or operator alert) for the

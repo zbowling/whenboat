@@ -333,7 +333,7 @@ How they were made, and what to know:
   against the app's Tue Dec 8). `golden-gate-larkspur-main` is an optional
   swap for iPhone `04`; its status bar shows the location arrow.
 - **For the owner, the next build after 4:** the main screen gains the
-  `Getting there` mode row under the route whenever location is in use
+  `Getting there` mode row in the route whenever location is in use
   (precise), and `Not walking?` is gone
   ([../design/mode-picker.md](../design/mode-picker.md)). Shots taken
   without location in use are unchanged. Any main-screen shot taken with

@@ -3,8 +3,8 @@ import WhenBoatKit
 
 #if !os(watchOS)  // The watch has no segmented picker and no location.
 /// The mode row (docs/design/mode-picker.md): Settings' `Getting there`
-/// choices as four glyphs across the answer panel's width, in the engine's
-/// order. No track, border or surface of its own; the chosen one sits in a
+/// choices as four glyphs in the engine's order, each segment at most 64 pt
+/// wide, between the journey line and FROM (`RouteView`'s `modes`). No track, border or surface of its own; the chosen one sits in a
 /// `panel` capsule with a 1.5 pt `accent` ring and an `accent` glyph (the
 /// chosen half of Woodstock's direction switch, at icon size), the others are
 /// `ink2`. No labels on screen: the words are Settings', and VoiceOver hears
@@ -23,9 +23,14 @@ public struct TravelModeRow: View {
     /// The glyph scales with text up to xxxLarge, while each segment stays a
     /// 44 pt target, so all four fit at 320 with room for a fifth. (A `.dynamicTypeSize` cap on
     /// the row wouldn't reach this metric: it reads the caller's size.)
-    @ScaledMetric(relativeTo: .body) private var glyph: CGFloat = 20
-    /// 20 pt at xxxLarge: body's 17 → 23 (Apple's Dynamic Type table).
-    static let glyphCap: CGFloat = 20 * 23 / 17
+    @ScaledMetric(relativeTo: .body) private var glyph: CGFloat = 18
+    /// 18 pt at xxxLarge: body's 17 → 23 (Apple's Dynamic Type table).
+    static let glyphCap: CGFloat = 18 * 23 / 17
+    /// A segment's widest.
+    static let segmentWidth: CGFloat = 64
+    /// The capsule's inset from its segment's sides, and from the target's top and bottom.
+    public static let capsuleInset: CGFloat = 2
+    static let capsuleSlack: CGFloat = 4
 
     public init(
         options: [GettingThereOption], selected: GettingThere, label: String, onChoose: @escaping (GettingThere) -> Void
@@ -40,7 +45,7 @@ public struct TravelModeRow: View {
         HStack(spacing: 0) {
             ForEach(options, id: \.id) { segment($0) }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: Self.segmentWidth * CGFloat(options.count))
         .frame(height: WB.Metric.tapTarget)
         .accessibilityRepresentation {
             // An explicit closure, not `set: onChoose` (the direction switch's IRGen note).
@@ -64,8 +69,10 @@ public struct TravelModeRow: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background {
                     if on {
-                        Capsule().fill(WB.panel).padding(.horizontal, 2)
-                        Capsule().strokeBorder(WB.accent, lineWidth: 1.5).padding(.horizontal, 2)
+                        Capsule().fill(WB.panel)
+                            .overlay { Capsule().strokeBorder(WB.accent, lineWidth: 1.5) }
+                            .padding(.horizontal, Self.capsuleInset)
+                            .padding(.vertical, Self.capsuleSlack)
                     }
                 }
                 .contentShape(Rectangle())

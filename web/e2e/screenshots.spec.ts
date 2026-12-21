@@ -651,9 +651,9 @@ test.describe("journey: a metric region", () => {
 });
 
 // ---------- The mode row (docs/design/mode-picker.md) ----------
-// `Getting there` under the route, with the journey line's fix (`26 min
+// `Getting there` between the journey line and FROM, with the line's fix (`26 min
 // walk`): light with Walk, dark after a tap on Bike, 320 px, the largest
-// text (the row follows the route below the answer) and the desktop board.
+// text (the row moves with the route below the answer) and the desktop board.
 const modes = (page: Page) => page.getByRole("toolbar", { name: "Getting there" });
 
 test("getting there: light and dark", async ({ page }) => {
@@ -680,8 +680,7 @@ test("getting there: largest text", async ({ page }) => {
   await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
   await journey(page);
   await expect(modes(page)).toBeVisible();
-  // The answer comes first at this size: the route block alone, the row under the route.
-  // The row overhangs the block by the panel's inset: clip around both.
+  // The answer comes first at this size: the route block alone.
   const b = (await page.locator(".route-block").boundingBox())!;
   await page.screenshot({
     path: `${OUT}getting-there-large-text.png`,

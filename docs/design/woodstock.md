@@ -189,8 +189,9 @@ Top to bottom, as in the study:
 
 1. [Masthead](#masthead)
 2. [Direction switch](#direction-switch)
-3. [Route block](#route-block): FROM, ride line, TO
-4. The `Getting there` mode row, while location is in use
+3. [Route block](#route-block): the `You` line, the mode row, FROM, ride
+   line, TO
+4. In the route block, the `Getting there` mode row, while location is in use
    ([mode-picker.md](mode-picker.md#woodstock): the same row as WhenBoat's,
    in Woodstock's roles: the chosen capsule `panel` with an `ink` ring and
    glyph, the others `ink2`; on iPhone, iPad and Android)
@@ -205,13 +206,9 @@ answer panel down keeps [tokens.md](tokens.md#space-and-shape)'s, so the
 shared components stay unchanged:
 
 - Masthead as WhenBoat's (44 tall). Masthead → switch 16, switch → route
-  24, route → panel 24 (WhenBoat's route → panel is 34). With the mode
-  row on screen: route → row 16 (24 on Apple, whose dock route's dots after
-  TO hang 8 pt lower), row → panel 24, as WhenBoat's: the last dot clears
-  the row by about 9 on Apple and Android alike. A banner sits between
-  the route (or the row) and the
-  panel with WhenBoat's spacing. At accessibility text sizes the switch
-  stays on top, and the dock route and the row follow the panel.
+  24, route → panel 24 (WhenBoat's route → panel is 34). The mode row is inside the route block, 8 above
+  FROM's dock. A banner sits between the route and the panel with WhenBoat's spacing. At accessibility text sizes the switch
+  stays on top, and the dock route, with the row in it, follows the panel.
 - The switch has the panel's 16 pt side margins, so it lines up with the
   panel's edges. The route block uses the 24 pt gutter (16 at widths
   ≤ 360).

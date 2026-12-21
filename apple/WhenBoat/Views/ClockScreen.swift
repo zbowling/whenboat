@@ -110,17 +110,13 @@ struct ClockBody: View {
     var body: some View {
         if let s = model.state {
             VStack(alignment: .leading, spacing: 0) {
-                // The mode row follows the route in both orders (docs/design/mode-picker.md).
-                let modes = showsJourney && model.choosesGettingThere
                 if typeSize.isAccessibilitySize {
                     ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, 16)
                     ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? 16 : 12)
                     route(s).padding(.top, WB.Metric.routeToPanel)
-                    if modes { GettingThereRow(state: s).padding(.top, GettingThereRow.routeToRow) }
                 } else {
-                    let toPanel = modes ? GettingThereRow.rowToPanel : WB.Metric.routeToPanel
+                    let toPanel = WB.Metric.routeToPanel
                     route(s).padding(.top, WB.Metric.mastheadToRoute)
-                    if modes { GettingThereRow(state: s).padding(.top, GettingThereRow.routeToRow) }
                     ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, toPanel - 8)
                     ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? toPanel : 12)
                 }
@@ -142,7 +138,8 @@ struct ClockBody: View {
                 onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) },
                 journey: showsJourney ? s.youLine() : nil,
                 // Directions to FROM (docs/design/directions.md): the main screen's, never the menu-bar popover's.
-                directions: showsJourney ? model.directionsControl(s) : nil
+                directions: showsJourney ? model.directionsControl(s) : nil,
+                modes: showsJourney && model.choosesGettingThere ? AnyView(GettingThereRow(state: s)) : nil
             )
             .background(alignment: .topLeading) { DirectionsOpenedMarker() }
             // One quiet line under a trip the app picked, until the rider's first pick or the third visit

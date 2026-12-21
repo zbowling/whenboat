@@ -1,5 +1,6 @@
 // The `Getting there` row on the main screen (docs/design/mode-picker.md):
-// four icon segments under the route, one per choice in the engine's order,
+// four icon segments between the journey line and FROM (JourneyLead in
+// JourneyRail.kt places them), one per choice in the engine's order,
 // the current one in a quiet capsule. It writes the same stored setting as
 // Settings' `Getting there` and is shown under the same rule (location in
 // use, precise). `Custom time` asks for the time on every tap, with
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -36,7 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.R
 import dev.whenboat.app.ui.theme.Space
@@ -46,16 +47,20 @@ import dev.whenboat.core.engine.PaceTuning
 
 private val CAPSULE = RoundedCornerShape(percent = 50)
 
-/** The selected capsule's inset from its segment's sides, and its ring. */
-private val CAPSULE_INSET = 2.dp
+/** The selected capsule's inset from its segment's sides and from the target's top and bottom, and its ring. */
+internal val CAPSULE_INSET = 2.dp
+internal val CAPSULE_SLACK = 5.dp
+
+/** A segment's widest. */
+private val SEGMENT_WIDTH = 64.dp
 private val RING = 1.5.dp
 
 /**
  * The glyph, in dp, in the row's heavier line (WhenBoatIcons' `…Bold`): the
- * visual size and weight of Apple's 20 pt SF Symbols in its row. It does not
+ * visual size and weight of Apple's 18 pt SF Symbols in its row. It does not
  * follow the font scale, so all four fit at 320 dp, inside 48 dp targets.
  */
-private val GLYPH = 31.dp
+private val GLYPH = 28.dp
 
 /**
  * The four segments, [current] in a `panel` capsule with an accent ring and
@@ -75,7 +80,7 @@ internal fun TravelModeRow(
     modifier: Modifier = Modifier,
 ) {
     val lang = rememberEngineLanguage()
-    Row(modifier.fillMaxWidth().selectableGroup()) {
+    Row(modifier.widthIn(max = SEGMENT_WIDTH * GettingThere.entries.size).fillMaxWidth().selectableGroup()) {
         GettingThere.entries.forEach { g ->
             val selected = g == current
             val label = g.label(lang)
@@ -92,7 +97,7 @@ internal fun TravelModeRow(
                     Box(
                         Modifier
                             .matchParentSize()
-                            .padding(horizontal = CAPSULE_INSET)
+                            .padding(horizontal = CAPSULE_INSET, vertical = CAPSULE_SLACK)
                             .background(WB.colors.panel, CAPSULE)
                             .border(RING, WB.colors.blue, CAPSULE),
                     )
@@ -137,8 +142,7 @@ internal fun TypedTimeDialog(
 }
 
 /**
- * The row as both main screens place it, [inset] from each side (the answer
- * panel's), with its time dialog. [current] is the choice as the answer uses
+ * The row as both main screens show it, with its time dialog. [current] is the choice as the answer uses
  * it (`Custom time` for a FROM reached the rider's own way);
  * [fromName] titles the dialog (Woodstock: the dock's label); [fromMinutes]
  * is FROM's typed time, null when it has none of its own.
@@ -155,7 +159,7 @@ internal fun GettingThereRow(
     fromMinutes: Int?,
     onChoose: (GettingThere) -> Unit,
     onTypedTime: (Int) -> Unit,
-    inset: Dp,
+    modifier: Modifier = Modifier,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
     TravelModeRow(
@@ -164,7 +168,7 @@ internal fun GettingThereRow(
             if (g != current) onChoose(g)
             if (g == GettingThere.Other) asking = true
         },
-        Modifier.padding(horizontal = inset),
+        modifier,
     )
     if (asking) {
         TypedTimeDialog(

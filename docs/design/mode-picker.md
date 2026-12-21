@@ -4,11 +4,10 @@
 > web board; WhenBoat and Woodstock; in every language): [platforms/apple.md](../platforms/apple.md),
 > [platforms/android.md](../platforms/android.md),
 > [platforms/web.md](../platforms/web.md#the-mode-row-getting-there-on-the-board).
-> As built: route → row is 16, except Apple Woodstock's dock route → row,
-> 24 (its dots after TO hang 8 pt lower), so the last dot clears the row by
-> 9 in both apps on Apple and Android (the web board's by about 3 px);
+> As built: the row sits between the `You` line and FROM, right of the
+> dots, because it chooses that leg of the trip;
 > Apple's `Time to {FROM}` is a popover from that segment with the
-> current minutes checked; Android's glyphs are 31 dp in a heavier
+> current minutes checked; Android's glyphs are 28 dp in a heavier
 > line, to match Apple's SF Symbols in size and weight;
 > Android's row has no group name of its own (see
 > [Accessibility](#accessibility)). It changes no engine rule and no fixture: the row writes
@@ -44,42 +43,39 @@ changes in place.
 
 ## What it is
 
-One row of four icon segments **across the screen, directly under the
-route**, one per `Getting there` choice, in the engine's order. The
+One row of four small icon segments **between the `You` line and FROM, right
+of the dots**, one per `Getting there` choice, in the engine's order. The
 current choice sits in a quiet capsule. Tap another and the answer, the
 journey line, the rows and the footnote update at once.
 
 ```
-  •  You · 2.1 mi away · 13 min bike ride
+  •  You · 2.1 mi away · 13 min bike ride ⟡
+  ┊    walk   (bike)   car   sliders             ← the mode row (glyphs)
   ┊
   ○  EVENING · FROM                          (↕)
   │  San Francisco Ferry Building
   ●  TO
   ·  Alameda Seaplane Lagoon
   ·
- ┌──────────────────────────────────────────────┐
- │    walk       (bike)        car      sliders   │   ← the mode row (glyphs)
- └──────────────────────────────────────────────┘
  ╭──────────────────────────────────────────────╮
  │ Leave in                                     │   ← the answer panel
  │ 12 min                                       │
 ```
 
-(The box around the row is for the sketch only: the row has no track, no
-border and no surface of its own.)
+The row has no track, no border and no surface of its own.
 
 ### The control
 
-| Part | Value |
-|---|---|
-| Segments | Four (five until 1.1), equal width, spanning the answer panel's width (`panelMargin` 16 pt / 16 dp / `--panel-inset` from each edge), so the row's edges line up with the panel's. No track, no dividers. A fifth or sixth mode later still fits at 320 (48 each). |
-| Height | 44 pt on Apple, 48 dp on Android, 44 px on the web. Each whole segment is the tap target (at 320 wide a segment is about 72 × 44; 57 with five). |
-| Glyph | The Settings glyph for each choice, so the two can never differ: Apple SF Symbols `figure.walk`, `bicycle`, `car`, `slider.horizontal.3` (`TravelModeRow.symbol`); Android `WhenBoatIcons.Walk`, `Bike`, `Car`, `Sliders` (`gettingThereGlyph`; the row draws the same paths in a heavier line, `WhenBoatIcons.WalkBold` … `SlidersBold`: 2.1 for the walker, 1.9 for the car and sliders and 1.5 for the bicycle, in 24-grid units, so each reads with the weight of the SF Symbol beside it); the web draws the Android line icons' own paths inline (24 × 24 viewBox, `stroke="currentColor"`, as the gear is drawn). Size 20 pt / 31 dp / 22 px, centred. |
-| Unselected | Glyph `ink2`. No fill, no stroke. |
-| Selected | A capsule inset 2 pt from the segment's sides, filled `panel`, with a 1.5 pt inside stroke in the accent role, and the glyph in the accent role. WhenBoat's accent is `blue` (Apple `WB.accent`, Android `WB.colors.blue`, web `--accent`); Woodstock's is `ink`, through the same role tokens. This is the selected half of Woodstock's direction switch ([woodstock.md](woodstock.md#direction-switch)) at icon size: no new token, no new shape. |
-| Labels | None on screen. The words are Settings' (with their lines), and the journey line and footnote already say the mode in use (`13 min bike ride`, `18 min drive from here`, `15 min to the terminal`). No tooltips: on iOS `.help` becomes a spoken hint that repeats the name, and a web `title` repeats it too. |
-| Motion | None. The capsule moves at once (no sliding pill, as the direction switch). If the answer switches to another sailing it cross-fades as always (200 ms; none with Reduce Motion). No haptics. |
-| Pressed, hover, focus | The platform's own pressed highlight. Web hover turns an unselected glyph `ink`. Keyboard focus draws the platform focus ring (web: `:focus-visible`, 2 px `--accent` outline, offset 2). |
+| Part                  | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Segments              | Four (five until 1.1), equal width, at most 64 each, on the names' edge (the first capsule starts where the names do). No track, no dividers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Height                | 44 pt on Apple, 48 dp on Android, 44 px on the web. Each whole segment is the tap target (at 320 wide a segment is about 62 × 44); the capsule is drawn 36 tall (38 dp on Android).                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Glyph                 | The Settings glyph for each choice, so the two can never differ: Apple SF Symbols `figure.walk`, `bicycle`, `car`, `slider.horizontal.3` (`TravelModeRow.symbol`); Android `WhenBoatIcons.Walk`, `Bike`, `Car`, `Sliders` (`gettingThereGlyph`; the row draws the same paths in a heavier line, `WhenBoatIcons.WalkBold` … `SlidersBold`: 2.1 for the walker, 1.9 for the car and sliders and 1.5 for the bicycle, in 24-grid units, so each reads with the weight of the SF Symbol beside it); the web draws the Android line icons' own paths inline (24 × 24 viewBox, `stroke="currentColor"`, as the gear is drawn). Size 18 pt / 28 dp / 20 px, centred. |
+| Unselected            | Glyph `ink2`. No fill, no stroke.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Selected              | A capsule inset 2 pt from the segment's sides, filled `panel`, with a 1.5 pt inside stroke in the accent role, and the glyph in the accent role. WhenBoat's accent is `blue` (Apple `WB.accent`, Android `WB.colors.blue`, web `--accent`); Woodstock's is `ink`, through the same role tokens. This is the selected half of Woodstock's direction switch ([woodstock.md](woodstock.md#direction-switch)) at icon size: no new token, no new shape.                                                                                                                                                                                                           |
+| Labels                | None on screen. The words are Settings' (with their lines), and the journey line and footnote already say the mode in use (`13 min bike ride`, `18 min drive from here`, `15 min to the terminal`). No tooltips: on iOS `.help` becomes a spoken hint that repeats the name, and a web `title` repeats it too.                                                                                                                                                                                                                                                                                                                                                |
+| Motion                | None. The capsule moves at once (no sliding pill, as the direction switch). If the answer switches to another sailing it cross-fades as always (200 ms; none with Reduce Motion). No haptics.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Pressed, hover, focus | The platform's own pressed highlight. Web hover turns an unselected glyph `ink`. Keyboard focus draws the platform focus ring (web: `:focus-visible`, 2 px `--accent` outline, offset 2).                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 Contrast, from [tokens.md](tokens.md#color) and
 [woodstock.md](woodstock.md#tokens): unselected glyph `ink2` on `bg` 5.4:1
@@ -91,21 +87,21 @@ and stroke widths stay.
 
 ### Placement and spacing
 
-| Screen | Order (top to bottom) | Spacing |
-|---|---|---|
-| WhenBoat, iPhone, Android, web phone | masthead, route (with the You line, `Not your trip? Tap to change.`, `Back to my commute`), **mode row**, advisory banner, answer panel, rows, `Full timetable`, footnote | route block → row 16, row → panel 24 (was route → panel 34); a banner sits between the row and the panel with today's banner spacing |
-| WhenBoat, iPad and the web board from 720 px | the left column as above; the timetable column is unchanged | as above |
-| Woodstock (iPhone, iPad, Android) | masthead, direction switch, dock route, **mode row**, banner, panel, … | dock route → row 16 on Android, 24 on Apple (`WoodstockBody.routeToRow`: the dock route's TO dot sits 8 pt lower in its frame than WhenBoat's, so its dots after TO hang 8 pt further out), row → panel 24. In both apps on Apple and Android the last dot after TO clears a chosen segment's ring by about 9 (`FadingDotsLayoutTests`, `WoodstockLocationTests`). |
-| Accessibility text sizes (Apple AX1+; Android's `answerFirst`: an accessibility font scale or a window under 480 dp) | the answer first, then the route, **then the row**, exactly as the route moves today. Woodstock's direction switch stays on top (it decides what the answer is); the row follows the dock route below the panel. | row under the route, 16 |
+| Screen                                                                                                               | Order (top to bottom)                                                                                                                                                   | Spacing                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| WhenBoat, iPhone, Android, web phone                                                                                 | masthead, `You` line, **mode row**, FROM and TO, `Not your trip? Tap to change.`, `Back to my commute`, advisory banner, answer panel, rows, `Full timetable`, footnote | `You` line → row target 2 (1 dp on Android), row target → FROM 4 (8 px on the web); route → panel 34, with or without the row |
+| WhenBoat, iPad and the web board from 720 px                                                                         | the left column as above; the timetable column is unchanged                                                                                                             | as above                                                                                                                      |
+| Woodstock (iPhone, iPad, Android)                                                                                    | masthead, direction switch, `You` line, **mode row**, the docks, banner, panel, …                                                                                       | row target → FROM's dock 8; route → panel 24                                                                                  |
+| Accessibility text sizes (Apple AX1+; Android's `answerFirst`: an accessibility font scale or a window under 480 dp) | the answer first, then the route with the row in it. Woodstock's direction switch stays on top.                                                                         | as above                                                                                                                      |
 
-Why under the route: it's where every maps app puts the mode choice, under
-from and to, and it reads as the first leg of the journey line just above
-it (`You · … · 13 min bike ride`). Above the route it would stack against
-Woodstock's direction switch into a block of controls; below the panel it
-would fall under the fold. The cost is about 44 pt above the panel: at
-393 × 852 with the You line and the first-trip hint, the third row stays
-on screen and `Full timetable` may move below the fold (not measured;
-nothing else is shrunk to make room).
+Why there: the row chooses how the rider covers the leg from `You` to
+FROM, so it sits on that leg. The dotted leg runs on past it, from the You
+dot to the FROM dot. With no `You` line (at the terminal, a stale fix) the
+row keeps its place above FROM, with nothing beside it on the rail.
+
+The whole `You` line above it is the directions button's target
+([directions.md](directions.md#a-at-the-end-of-the-journey-line-when-the-line-shows)),
+down to the capsules' top edge and never over them.
 
 The row never wraps or stacks. Its glyphs scale with text up to Dynamic
 Type xxxLarge (Apple `@ScaledMetric(relativeTo: .body)`, capped like the
@@ -120,11 +116,11 @@ fits.
 is the rider's wish and the grant, with Precise Location on Apple and
 Android.
 
-| Platform | The one test (shared with Settings, never copied) |
-|---|---|
-| Apple | `model.locationOn && model.location.permission == .granted(precise: true)`, as `AppModel.choosesGettingThere`, which the row and `TimingSettingsSection` both read |
-| Android | `settings.useLocation && location.access == LocationAccess.Precise` (`TimingSection`'s `located`); `MainUiState.gettingThere` is non-null exactly then |
-| Web | `on && !denied && deps.location.granted()`, the exported `locationInUse(…)` in `settings-ui.ts` that the row and `showTiming` both call |
+| Platform | The one test (shared with Settings, never copied)                                                                                                                  |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Apple    | `model.locationOn && model.location.permission == .granted(precise: true)`, as `AppModel.choosesGettingThere`, which the row and `TimingSettingsSection` both read |
+| Android  | `settings.useLocation && location.access == LocationAccess.Precise` (`TimingSection`'s `located`); `MainUiState.gettingThere` is non-null exactly then             |
+| Web      | `on && !denied && deps.location.granted()`, the exported `locationInUse(…)` in `settings-ui.ts` that the row and `showTiming` both call                            |
 
 So it is **hidden** with location off, denied, not yet asked or approximate
 (the rider's typed `Time to the terminal` is the whole answer there, and
@@ -147,11 +143,11 @@ next estimate and which remembered dates count towards `Your usual`.
 **One source of truth.** A tap writes the same stored fields as Settings,
 through the same function, and nothing else:
 
-| Platform | Call |
-|---|---|
-| Apple | `AppModel.chooseGettingThere(_:)` → `UserSettings.setGettingThere(_:from:)` (`terminals[FROM].gettingThere`, `gettingThereAsked = true`); Settings' picker calls `answerGettingThere(_:)`, the same write |
-| Android | `TripController.gettingThere(choice, from)` → `AppSettings.choosingGettingThere(choice, from)` (the same write, then `afterDataChange`); Settings' radios call it too |
-| Web | `setWay(from, way)` in `main.ts` (`terminals[FROM].gettingThere`, `gettingThereAsked: true`); Settings' radios call it through `deps.setWay` |
+| Platform | Call                                                                                                                                                                                                      |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apple    | `AppModel.chooseGettingThere(_:)` → `UserSettings.setGettingThere(_:from:)` (`terminals[FROM].gettingThere`, `gettingThereAsked = true`); Settings' picker calls `answerGettingThere(_:)`, the same write |
+| Android  | `TripController.gettingThere(choice, from)` → `AppSettings.choosingGettingThere(choice, from)` (the same write, then `afterDataChange`); Settings' radios call it too                                     |
+| Web      | `setWay(from, way)` in `main.ts` (`terminals[FROM].gettingThere`, `gettingThereAsked: true`); Settings' radios call it through `deps.setWay`                                                              |
 
 Each write is **for the trip's FROM only**: the default
 (`gettingThere`) and every other terminal's choice stay as they were. With
@@ -168,14 +164,14 @@ with the settings"). Armed reminders keep their saved minutes. No new
 location request, permission, stored key or network call.
 
 - **Tapping the selected segment does nothing**, except `Custom
-  time` (below).
+time` (below).
 - **A terminal the rider reaches their own way** (`terminals[FROM].ownTime`,
   a migrated bike or bus leg): the engine already treats FROM as `other`
   whatever the setting says, so the row shows `Custom time`
   selected there, matching the journey line (`15 min to the terminal`).
   Tapping any other segment there writes the setting **and** clears FROM's
   `ownTime`, the two writes Settings' `Getting there` and `Use WhenBoat's
-  estimate` make. The rider asked for an estimate here; giving one is what
+estimate` make. The rider asked for an estimate here; giving one is what
   the tap means.
 - **`Custom time` has no estimate:** the answer uses the rider's own
   `Time to {FROM}`. Every tap on it, the first one too, opens **the same
@@ -188,7 +184,7 @@ location request, permission, stored key or network call.
   (`10 min to the terminal`). The glyph is three sliders, not a bus: the
   choice is the rider's own time, however they travel.
   - Apple (as built): a popover from the segment itself titled `Time
-    to {name}`, one row per `{n} min` with the current minutes checked; a
+to {name}`, one row per `{n} min` with the current minutes checked; a
     tap outside closes it (iOS 27 draws a `confirmationDialog` as a
     popover too, with no Cancel and no way to mark the current value).
   - Android: an `AlertDialog` with radio rows (`GettingTherePicker`'s
@@ -205,12 +201,11 @@ location request, permission, stored key or network call.
 
 ## Accessibility
 
-- **One group** after the route and before the advisory and the panel in
-  focus order (FROM, TO, swap, then the row); at accessibility sizes after
-  the route, which follows the panel. On Apple and the web it is named
+- **One group** before FROM in focus order (directions, the row, FROM, TO,
+  swap), at every text size. On Apple and the web it is named
   `Getting there` (the Settings section's own label). Android's has no
   name: a named `Row` is a fifth TalkBack stop that says only `Getting
-  there`, and Compose has no group name that isn't one, so the
+there`, and Compose has no group name that isn't one, so the
   `selectableGroup` carries the four radio buttons alone, as Woodstock's
   direction switch does. Reading order follows the layout direction;
   glyphs are not mirrored in right-to-left layouts.
@@ -227,14 +222,14 @@ location request, permission, stored key or network call.
     representation replaces them).
   - Android: `Row(Modifier.selectableGroup())`, unnamed (above); each
     segment `Modifier.selectable(selected, role = Role.RadioButton,
-    onClick)` with `contentDescription` = the label and a 48 dp minimum.
+onClick)` with `contentDescription` = the label and a 48 dp minimum.
     TalkBack: "Walk, radio button, selected".
   - Web: `<div role="toolbar" aria-label="Getting there">` holding four
     `<button type="button" aria-pressed>` named by a visually hidden span
     with the label. One tab stop (roving `tabindex`: the pressed one is
     0); Left/Right (and Home/End) move focus without choosing; Enter or
     Space chooses. Arrow keys must never choose, so passing over `Custom
-    time` never opens Settings.
+time` never opens Settings.
 - **No announcement** after a tap: the selected state changes under focus,
   and the new answer is one swipe away in the panel, as after a flip.
 - **Targets:** 44 pt / 48 dp / 44 px, the whole segment.
@@ -252,7 +247,7 @@ location request, permission, stored key or network call.
 The same row, the same four choices (Woodstock's `Getting there` offers
 WhenBoat's set, [woodstock.md](woodstock.md#settings)), drawn in its
 roles: the selected capsule `panel` with an `ink` ring and an `ink`
-glyph, unselected `ink2`. Placed under the dock route. The `Custom
+glyph, unselected `ink2`. Placed between the `You` line and the FROM dock. The `Custom
 time` time choice is titled with the dock's label (`Time to Alameda
 Landing`), as Woodstock's Settings rows are. Its shuttle riders decide on
 the spot, so a one-tap mode fits them at least as well as commuters.
@@ -320,12 +315,12 @@ San Francisco side.
 speaks exists today (Settings' `From {terminal}` line, added with the
 per-terminal choice, is the engine's `gettingThere.from`):
 
-| What | Apple | Android | Web |
-|---|---|---|---|
-| Group name `Getting there` | `TimingSettingsSection` | none on the row (Settings' `R.string.trip_getting_there` only) | `SettingsDialog.astro` legend, `settings.gettingThere` (the row's `aria-label` in `index.astro`, with `data-i18n-aria-label`) |
-| Mode names | `Pace.gettingThere[].label` (engine) | `GettingThere.label` (engine) | `GETTING_THERE[].label` (engine, rendered at build time; `data-i18n="engine:gettingThere.{id}.label"` as Settings' radios) |
-| `Time to {name}` | `TimingSettingsSection.typedRow` | `R.string.trip_time_to` | `settings-ui.ts` time label |
-| `{n} min`, `Cancel` | `TimingSettingsSection.typedRow`, existing `Cancel` | `R.string.minutes_short` (Settings' `TimeToRow` and the row's `TypedTimeDialog` alike), `R.string.cancel` | the Settings select's options |
+| What                       | Apple                                               | Android                                                                                                   | Web                                                                                                                           |
+| -------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Group name `Getting there` | `TimingSettingsSection`                             | none on the row (Settings' `R.string.trip_getting_there` only)                                            | `SettingsDialog.astro` legend, `settings.gettingThere` (the row's `aria-label` in `index.astro`, with `data-i18n-aria-label`) |
+| Mode names                 | `Pace.gettingThere[].label` (engine)                | `GettingThere.label` (engine)                                                                             | `GETTING_THERE[].label` (engine, rendered at build time; `data-i18n="engine:gettingThere.{id}.label"` as Settings' radios)    |
+| `Time to {name}`           | `TimingSettingsSection.typedRow`                    | `R.string.trip_time_to`                                                                                   | `settings-ui.ts` time label                                                                                                   |
+| `{n} min`, `Cancel`        | `TimingSettingsSection.typedRow`, existing `Cancel` | `R.string.minutes_short` (Settings' `TimeToRow` and the row's `TypedTimeDialog` alike), `R.string.cancel` | the Settings select's options                                                                                                 |
 
 **Removed:** `Not walking?` and its spoken form `Not walking? Change how
 you get there.` (Apple `NotWalkingAction` in `ClockScreen.swift`; Android
@@ -343,18 +338,18 @@ catalog on all three platforms, not translated.
   drawn row (`TravelModeRow(options:selected:label:onChoose:)`: the
   engine's choices and the group's name in the rider's language), its segmented
   `accessibilityRepresentation`, and `static func symbol(_ way:
-  GettingThere) -> String` (moved here from `TimingSettingsSection`). A
+GettingThere) -> String` (moved here from `TimingSettingsSection`). A
   package source, so no XcodeGen change and Woodstock gets it through the
   package.
 - `apple/WhenBoat/App/AppModel+Trip.swift`: `var choosesGettingThere:
-  Bool` (the rule above); `var shownGettingThere: GettingThere` (`.other`
+Bool` (the rule above); `var shownGettingThere: GettingThere` (`.other`
   when FROM's `ownTime`, else the setting); `func chooseGettingThere(_ way:
-  GettingThere)` (calls `answerGettingThere`, and clears FROM's `ownTime`
+GettingThere)` (calls `answerGettingThere`, and clears FROM's `ownTime`
   for any way but `.other`).
 - `apple/WhenBoat/Views/ClockScreen.swift`: a small `GettingThereRow` view
   (the row plus the `Time to {name}` dialog, reading `AppModel`) placed in
   `ClockBody` under `route(_:)` in both orders, only with `showsJourney &&
-  model.choosesGettingThere`; delete `NotWalkingAction` and its line in
+model.choosesGettingThere`; delete `NotWalkingAction` and its line in
   `ClockFooter`.
 - `apple/Woodstock/Views/WoodstockScreen.swift`: `GettingThereRow` after
   `DockRoute` in `WoodstockBody`, both orders.
@@ -368,8 +363,8 @@ catalog on all three platforms, not translated.
 
 - **New** `android/app/src/main/kotlin/dev/whenboat/app/ui/TravelModeRow.kt`:
   `TravelModeRow(current, onChoose)`, `TypedTimeDialog(name, minutes,
-  onChoose, onDismiss)` and `GettingThereRow(current, fromName,
-  fromMinutes, onChoose, onTypedTime, inset)`, the two as both main
+onChoose, onDismiss)` and `GettingThereRow(current, fromName,
+fromMinutes, onChoose, onTypedTime, inset)`, the two as both main
   screens place them (in `main`, so both flavors have it).
 - `android/app/src/main/kotlin/dev/whenboat/app/ui/MainModel.kt`:
   `MainUiState.gettingThere: GettingThere?` (null: hidden; `Other` for an
@@ -402,7 +397,7 @@ catalog on all three platforms, not translated.
 - `web/src/lib/client/main.ts`: show and fill the row in `render` under
   `locationInUse`; `aria-pressed` and roving `tabindex`; a click calls
   `setPrefs` (and `setTerminal` to clear an own-time FROM); `Custom
-  time` without a typed time calls `settings.open("time")`; remove the
+time` without a typed time calls `settings.open("time")`; remove the
   `notWalking` handler.
 - `web/src/lib/client/settings-ui.ts`: export `locationInUse`; add the
   `"time"` focus.
@@ -422,11 +417,11 @@ shows the same choice; `Custom time` with no typed time opens
 terminal`; an own-time FROM shows Bus selected and `Walk` clears it;
 `Not walking?` is gone.
 
-| Platform | Tests | Screenshots (open every one) |
-|---|---|---|
-| Apple | `apple/WhenBoatUITests/LocationTests.swift`: replace the `not-walking` checks; add `testGettingThereRow` (the cases above, through `app.segmentedControls["Getting there"]`), `testGettingThereRowBusAsksTheTime`, `testGettingThereRowAtTheLargestText` (AX5: after the panel, nothing clipped). `AccessibilityAuditTests.testMainLocationOn` waits for the row instead of `not-walking`. `apple/WoodstockUITests/WoodstockLocationTests.swift`: the row under the dock route with Woodstock's labels. | `apple/scripts/location-acceptance.sh` → `docs/screenshots/ios/getting-there-{light,dark,ax5,bus-time}.png`, `docs/screenshots/ipad/getting-there.png`; `apple/scripts/woodstock-acceptance.sh` → `docs/screenshots/woodstock/ios/getting-there-{light,dark}.png` |
-| Android | **New** `app/src/test/…/TravelModeRowTest.kt` (semantics: group, four radio buttons, selected, 48 dp; clicks reach `onGettingThere`; Bus without a typed time shows the dialog). `TripModelTest` / `JourneyModelTest`: `gettingThere` is null off, denied, approximate; the setting when precise; `Other` for an own-time FROM. Update `BikeTripTest` (its `Not walking?` check). `AccessibilityAuditTest` and `wsTest/WoodstockAccessibilityAuditTest` with the row on screen. `wsTest/WoodstockHereTest`: the row in Woodstock. | Roborazzi: `HereScreenshotTest` adds the row in light, dark, font scale 2.0 and a 320 dp width; `wsTest/WoodstockHereScreenshotTest` light and dark; re-record `recordRoborazziWhenboatDebug` and `…WoodstockDebug`; copies to `docs/screenshots/android/getting-there-*.png` and `docs/screenshots/woodstock/android/getting-there-*.png` |
-| Web | **New** `web/e2e/mode-row.spec.ts` (with Playwright's granted geolocation at the demo location: the cases above; arrow keys move focus without choosing; Enter chooses; Bus opens Settings focused on the time select; no horizontal overflow at 320). Update `web/e2e/location.spec.ts` and `commute.spec.ts` (their `#not-walking` steps). `a11y.spec.ts`: an axe pass with the row shown, light and dark. | `web/e2e/screenshots.spec.ts` → `docs/screenshots/web/getting-there-{light,dark,320,large-text,desktop}.png` |
+| Platform | Tests                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Screenshots (open every one)                                                                                                                                                                                                                                                                                                               |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Apple    | `apple/WhenBoatUITests/LocationTests.swift`: replace the `not-walking` checks; add `testGettingThereRow` (the cases above, through `app.segmentedControls["Getting there"]`), `testGettingThereRowBusAsksTheTime`, `testGettingThereRowAtTheLargestText` (AX5: after the panel, nothing clipped). `AccessibilityAuditTests.testMainLocationOn` waits for the row instead of `not-walking`. `apple/WoodstockUITests/WoodstockLocationTests.swift`: the row under the dock route with Woodstock's labels.                           | `apple/scripts/location-acceptance.sh` → `docs/screenshots/ios/getting-there-{light,dark,ax5,bus-time}.png`, `docs/screenshots/ipad/getting-there.png`; `apple/scripts/woodstock-acceptance.sh` → `docs/screenshots/woodstock/ios/getting-there-{light,dark}.png`                                                                          |
+| Android  | **New** `app/src/test/…/TravelModeRowTest.kt` (semantics: group, four radio buttons, selected, 48 dp; clicks reach `onGettingThere`; Bus without a typed time shows the dialog). `TripModelTest` / `JourneyModelTest`: `gettingThere` is null off, denied, approximate; the setting when precise; `Other` for an own-time FROM. Update `BikeTripTest` (its `Not walking?` check). `AccessibilityAuditTest` and `wsTest/WoodstockAccessibilityAuditTest` with the row on screen. `wsTest/WoodstockHereTest`: the row in Woodstock. | Roborazzi: `HereScreenshotTest` adds the row in light, dark, font scale 2.0 and a 320 dp width; `wsTest/WoodstockHereScreenshotTest` light and dark; re-record `recordRoborazziWhenboatDebug` and `…WoodstockDebug`; copies to `docs/screenshots/android/getting-there-*.png` and `docs/screenshots/woodstock/android/getting-there-*.png` |
+| Web      | **New** `web/e2e/mode-row.spec.ts` (with Playwright's granted geolocation at the demo location: the cases above; arrow keys move focus without choosing; Enter chooses; Bus opens Settings focused on the time select; no horizontal overflow at 320). Update `web/e2e/location.spec.ts` and `commute.spec.ts` (their `#not-walking` steps). `a11y.spec.ts`: an axe pass with the row shown, light and dark.                                                                                                                      | `web/e2e/screenshots.spec.ts` → `docs/screenshots/web/getting-there-{light,dark,320,large-text,desktop}.png`                                                                                                                                                                                                                               |
 
 Verify each product with `whenboat-verify` (`apple`, `android`, `web`).
 `make test-contracts` needs no change: no fixture moves.

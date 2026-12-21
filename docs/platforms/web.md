@@ -1139,7 +1139,7 @@ Built from [design/mode-picker.md](../design/mode-picker.md);
 not checked beyond headless Chromium (VoiceOver, TalkBack, Safari and
 Firefox not tried).
 
-- **What.** `#modes` in `index.astro`, the last thing in `.route-block`:
+- **What.** `#modes` in `index.astro`, in `.route` between `#you` and the stops:
   a `role="toolbar"` named `Getting there` with four (five until 1.1)
   `<button aria-pressed>`, one per `GETTING_THERE` choice in the engine's
   order, each named by a visually hidden span with the engine's label
@@ -1150,7 +1150,7 @@ Firefox not tried).
   (`data-i18n`, the engine catalog's `A pie`, `步行`, …), so a language
   change renames the row at once with the rest of the page. The
   glyphs are Android's `WhenBoatIcons` line icons (Walk, Bike, Car, Sliders;
-  the fork went with `Walk or drive`), the same paths and stroke widths, inline at 22 px and
+  the fork went with `Walk or drive`), the same paths and stroke widths, inline at 20 px and
   `aria-hidden`; `GLYPHS` in `index.astro` is keyed by `GettingThere`, so a
   new choice fails `astro check` until it has one.
 - **When.** Exactly when Settings shows `Getting there`:
@@ -1181,24 +1181,23 @@ time`: every tap on it, the first one too, opens Settings with focus on `Time to
   focus is in the row. Left/Right (mirrored under `dir="rtl"`), Home and
   End move focus and never choose; Enter or Space (the button's own)
   chooses. Nothing is announced after a tap.
-- **Look** (`board.css` `.modes`): four equal columns across the answer
-  panel's width (its inset), 44 px tall, no track or dividers. Unselected
+- **Look** (`board.css` `.modes`): four equal columns of at most 64 px, on the names'
+  edge, 44 px tall (the capsule 36), no track or dividers. Unselected
   glyphs `ink2` (`ink` on hover); the chosen one is a capsule 2 px in from
   the segment's sides in `panel` with a 1.5 px inset ring and the glyph in
   `--accent`. No motion. Forced colours: `ButtonText`, the chosen in
-  `Highlight` with a 2 px border. Route block → row 16, as the spec and
-  the apps (with no note under the route, the last dot fading out after TO
-  clears the `Walk` capsule's rounded ring by about 3 px), row → panel 24, a banner between them keeps its own 28/16. At large text
+  `Highlight` with a 2 px border. `You` line → row 2, row → FROM 8; `--you-to-from` lengthens the You leg by
+  the row, so it still ends in the FROM ring. At large text
   (the `17em` query) the row moves with the route below the answer; the
   glyphs follow page zoom, not the text size.
 - **Tests.** `e2e/mode-row.spec.ts` (hidden off and denied; four segments
-  in the engine's order, Walk pressed, 44 px, the panel's edges, row →
-  panel 24; a tap changes the footnote and Settings agrees both ways; Bus
+  in the engine's order, Walk pressed, 44 px, between the `You` line and FROM on the
+  names' edge, the leg still reaching the FROM ring; a tap changes the footnote and Settings agrees both ways; Bus
   with no time opens `Time to San Francisco Ferry Building`, `20` gives
   `20 min to the terminal`, Escape keeps 10, a typed time opens with it chosen; an
   own-time FROM shows Bus and `Walk` clears it; the keyboard; 320 px with
-  no horizontal scroll; the largest text; route → row 16 with the dots
-  after TO clear of the capsule; every language names the row and its
+  no horizontal scroll; the largest text; at the terminal, with no `You` line,
+  the row stays above FROM; every language names the row and its
   segments in Settings' and the engine's words, and a language chosen with
   the row on screen renames it). `test/mode-row.test.ts`
   (`locationInUse`). `e2e/a11y.spec.ts` runs axe with the row on screen,

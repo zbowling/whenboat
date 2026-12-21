@@ -7,7 +7,8 @@ import WhenBoatKit
 // in draws a hidden copy of the glyph (`DirectionsGlyph.placeholder`), so
 // the line wraps and aligns exactly as it would with the glyph in it; the
 // button is drawn over that copy (`directionsButton`), outside the text's
-// accessibility element, with a 44 pt target that doesn't grow the line.
+// accessibility element, with a 44 pt target that doesn't grow the line. On
+// the journey line the whole line is the target.
 
 /// What the route block needs for the button: the words, the tap, and the
 /// `Open directions in` sheet while it is asked for. Built by the app from
@@ -60,6 +61,8 @@ struct DirectionsAnchorKey: PreferenceKey {
 /// takes the font, scales with it and sits on the text's baseline.
 public enum DirectionsGlyph {
     static let symbol = "arrow.triangle.turn.up.right.diamond"
+    /// How far the whole line's target reaches below it.
+    static let lineReach: CGFloat = 4
 
     static var text: Text { Text(Image(systemName: symbol)) }
 
@@ -70,18 +73,31 @@ public enum DirectionsGlyph {
 }
 
 /// The button over the glyph's hidden copy: the glyph in `font` and `ink2`,
-/// a 44 × 44 pt target centred on it.
+/// a 44 × 44 pt target centred on it, or `line`'s.
 struct DirectionsButton: View {
+    /// The target over a whole journey line, and the glyph's centre in it.
+    struct Line {
+        var size: CGSize
+        var glyph: CGPoint
+    }
+
     let control: DirectionsControl
     let font: Font
+    var line: Line?
 
     var body: some View {
         Button(action: control.tap) {
-            DirectionsGlyph.text
-                .font(font)
-                .foregroundStyle(WB.ink2)
-                .frame(width: WB.Metric.tapTarget, height: WB.Metric.tapTarget)
-                .contentShape(Rectangle())
+            let glyph = DirectionsGlyph.text.font(font).foregroundStyle(WB.ink2)
+            if let line {
+                Color.clear
+                    .frame(width: line.size.width, height: line.size.height)
+                    .overlay { glyph.fixedSize().position(line.glyph) }
+                    .contentShape(Rectangle())
+            } else {
+                glyph
+                    .frame(width: WB.Metric.tapTarget, height: WB.Metric.tapTarget)
+                    .contentShape(Rectangle())
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(control.label)
@@ -107,13 +123,28 @@ extension View {
     /// Draws `control`'s button over the glyph's hidden copy in this view
     /// (nothing without a control or a copy). After this view's own
     /// accessibility element, so the button is its own focus stop.
-    @ViewBuilder public func directionsButton(_ control: DirectionsControl?, font: Font) -> some View {
+    /// `wholeLine`: this view is the journey line, and all of it is the
+    /// target, at least 44 pt tall: up over the space above it, and `lineReach`
+    /// below it (to the mode row's capsules).
+    @ViewBuilder public func directionsButton(_ control: DirectionsControl?, font: Font, wholeLine: Bool = false) -> some View {
         if let control {
             overlayPreferenceValue(DirectionsAnchorKey.self) { anchor in
                 if let anchor {
                     GeometryReader { g in
                         let r = g[anchor]
-                        DirectionsButton(control: control, font: font).position(x: r.midX, y: r.midY)
+                        if wholeLine {
+                            let bottom = g.size.height + DirectionsGlyph.lineReach
+                            let height = max(WB.Metric.tapTarget, bottom)
+                            DirectionsButton(
+                                control: control, font: font,
+                                line: .init(
+                                    size: CGSize(width: g.size.width, height: height),
+                                    glyph: CGPoint(x: r.midX, y: r.midY - (bottom - height)))
+                            )
+                            .position(x: g.size.width / 2, y: bottom - height / 2)
+                        } else {
+                            DirectionsButton(control: control, font: font).position(x: r.midX, y: r.midY)
+                        }
                     }
                 }
             }
