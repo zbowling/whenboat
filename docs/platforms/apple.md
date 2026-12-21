@@ -2434,7 +2434,9 @@ rest is unreviewed.
   leaves them untranslated (they then show in English);
   `apple/scripts/check-localizations.sh` (CI's `Every string translated`)
   exports every target's strings with Xcode and fails on any a language
-  lacks. Engine strings never go in these catalogs.
+  lacks. Xcode exports only the first phrase of each App Shortcut, so a new
+  alternate phrase missing from `AppShortcuts.xcstrings` isn't caught.
+  Engine strings never go in these catalogs.
 - **Language row** (Settings, WhenBoat and Woodstock, `LanguageSection.swift`):
   the app keeps no language setting; the system's per-app language is the
   only one. iPhone and iPad: `Language` with the language in use by its own

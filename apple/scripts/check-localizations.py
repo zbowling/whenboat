@@ -8,8 +8,9 @@ apps' languages. The export runs the compiler's own string extraction over
 every target, so a key that one target's sources use but its catalog lacks
 shows up here untranslated, even when another target's catalog has it.
 
-Skipped: strings marked not to translate, and strings with no letters
-(`%@ · %@`, `·`), which read the same in every language.
+Skipped: strings marked not to translate, strings with no letters
+(`%@ · %@`, `·`), which read the same in every language, and the bundle
+names (WhenBoat, Woodstock), which stay as they are.
 
     apple/scripts/check-localizations.py <export dir>
 """
@@ -20,6 +21,7 @@ from pathlib import Path
 
 LANGUAGES = ["es", "zh-Hant", "zh-Hans", "tl", "fil", "vi"]
 DONE = {"translated", "final", "signed-off"}
+BUNDLE_NAMES = {"CFBundleName", "CFBundleDisplayName"}
 NS = {"x": "urn:oasis:names:tc:xliff:document:1.2"}
 
 
@@ -32,11 +34,14 @@ def problems(xliff: Path) -> list[str]:
         for unit in file.iter(f"{{{NS['x']}}}trans-unit"):
             if unit.get("translate") == "no":
                 continue
+            if original.endswith("InfoPlist.xcstrings") and unit.get("id") in BUNDLE_NAMES:
+                continue
             source = unit.findtext("x:source", default="", namespaces=NS)
             if not any(c.isalpha() for c in source):
                 continue
             target = unit.find("x:target", NS)
-            if target is None or not (target.text or "").strip():
+            # An App Shortcut phrase's translation sits in <mrk> children.
+            if target is None or not "".join(target.itertext()).strip():
                 out.append(f"{original} [{lang}] no translation: {source!r}")
             elif target.get("state", "translated") not in DONE:
                 out.append(f"{original} [{lang}] {target.get('state')}: {source!r}")
