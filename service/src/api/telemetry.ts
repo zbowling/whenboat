@@ -98,7 +98,14 @@ export function dataPoints(batch: TelemetryBatch, geo: Geo | null, precision: Ge
 
 export async function handleTelemetry(
   request: Request,
-  opts: { sink: TelemetrySink | null; geo: Geo | null; precision: GeoPrecision; regions: string[] },
+  opts: {
+    sink: TelemetrySink | null;
+    geo: Geo | null;
+    precision: GeoPrecision;
+    regions: string[];
+    /** The API's rate limit: throws its 429 once the client is over its allowance. Asked only for a valid batch. */
+    admit?: () => Promise<void>;
+  },
 ): Promise<Response> {
   const accepted = () => new Response(null, { status: 204, headers: CORS_HEADERS });
   if (request.headers.get("Sec-GPC") === "1") {
@@ -122,6 +129,7 @@ export async function handleTelemetry(
     throw badRequest("body is not valid JSON");
   }
   const batch = parseBatch(raw, new Set(opts.regions.filter((r) => regionById(r))));
+  await opts.admit?.();
   if (opts.sink) for (const p of dataPoints(batch, opts.geo, opts.precision)) opts.sink.writeDataPoint(p);
   return accepted();
 }

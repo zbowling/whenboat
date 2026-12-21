@@ -97,10 +97,8 @@ describe("whenboat-api in workerd", () => {
 
   it("keeps a basemap range in the Cache API and answers it as a 206 again", async () => {
     const key = "basemap/sfbay-feedc0de.pmtiles";
-    await env.DATA.put(
-      key,
-      Uint8Array.from({ length: 64 }, (_, i) => i),
-    );
+    const bytes = Uint8Array.from({ length: 64 }, (_, i) => i);
+    await env.DATA.put(key, bytes);
     const first = await api(`/${key.replace("basemap/", "v1/basemap/")}`, { headers: { Range: "bytes=8-15" } });
     expect(first.status).toBe(206);
     await first.arrayBuffer();
