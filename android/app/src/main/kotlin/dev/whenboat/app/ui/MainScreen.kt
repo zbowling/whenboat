@@ -167,7 +167,12 @@ internal fun ScrollToPicked(
     state: MainUiState?,
     reduceMotion: Boolean,
 ) {
-    val picked = state?.answer?.takeIf { it.picked }?.primary?.sailingId
+    val picked =
+        state
+            ?.answer
+            ?.takeIf { it.picked }
+            ?.primary
+            ?.sailingId
     LaunchedEffect(picked) {
         if (picked == null) return@LaunchedEffect
         if (reduceMotion) scroll.scrollTo(0) else scroll.animateScrollTo(0)
