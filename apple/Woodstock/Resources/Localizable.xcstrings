@@ -6365,13 +6365,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mga bangka"
+            "value" : "Mga barko"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mga bangka"
+            "value" : "Mga barko"
           }
         },
         "vi" : {
@@ -6570,13 +6570,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Walang posisyon ng bangka para sa rehiyong ito."
+            "value" : "Walang posisyon ng barko para sa rehiyong ito."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Walang posisyon ng bangka para sa rehiyong ito."
+            "value" : "Walang posisyon ng barko para sa rehiyong ito."
           }
         },
         "vi" : {
@@ -6611,13 +6611,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hindi available ngayon ang posisyon ng mga bangka."
+            "value" : "Hindi available ngayon ang posisyon ng mga barko."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hindi available ngayon ang posisyon ng mga bangka."
+            "value" : "Hindi available ngayon ang posisyon ng mga barko."
           }
         },
         "vi" : {
@@ -6652,13 +6652,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Live na bangka"
+            "value" : "Live na barko"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Live na bangka"
+            "value" : "Live na barko"
           }
         },
         "vi" : {
@@ -6775,13 +6775,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mapa ng look na may posisyon ng bawat bangka"
+            "value" : "Mapa ng look na may posisyon ng bawat barko"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mapa ng look na may posisyon ng bawat bangka"
+            "value" : "Mapa ng look na may posisyon ng bawat barko"
           }
         },
         "vi" : {
@@ -6816,13 +6816,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Susunod na bangka"
+            "value" : "Susunod na barko"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Susunod na bangka"
+            "value" : "Susunod na barko"
           }
         },
         "vi" : {
@@ -6857,13 +6857,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Walang bangkang nag-uulat ngayon."
+            "value" : "Walang barkong nag-uulat ngayon."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Walang bangkang nag-uulat ngayon."
+            "value" : "Walang barkong nag-uulat ngayon."
           }
         },
         "vi" : {
@@ -6957,13 +6957,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未执行航班"
+            "value" : "未执行班次"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未執行航班"
+            "value" : "未執行班次"
           }
         }
       }
@@ -7144,13 +7144,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kung saan huling nag-ulat ang bawat bangka. Mula pa rin sa iskedyul ang sagot mo."
+            "value" : "Kung saan huling nag-ulat ang bawat barko. Mula pa rin sa iskedyul ang sagot mo."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kung saan huling nag-ulat ang bawat bangka. Mula pa rin sa iskedyul ang sagot mo."
+            "value" : "Kung saan huling nag-ulat ang bawat barko. Mula pa rin sa iskedyul ang sagot mo."
           }
         },
         "vi" : {
@@ -7185,13 +7185,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parehong pantalan"
+            "value" : "Parehong daungan"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parehong pantalan"
+            "value" : "Parehong daungan"
           }
         },
         "vi" : {
