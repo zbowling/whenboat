@@ -171,6 +171,8 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- On the 3D Live boats map, the pier sheds north of the Ferry Building
+  sit on their piers and leave the Embarcadero clear.
 - While the last boat of the day is still at the dock, the main screen no
   longer says `No more boats today`. If you might still make it, it says
   `Leave now` and `Might make the 7:30 ferry`. If your way is too slow, it
