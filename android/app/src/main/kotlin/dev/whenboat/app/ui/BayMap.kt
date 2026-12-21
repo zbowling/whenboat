@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -95,11 +97,32 @@ data class BayView(
     val zoom: Double,
 )
 
-/** The camera moves the caller asks for: each count goes up to ask again. */
-data class MapMoves(
-    val toMe: Int = 0,
-    val home: Int = 0,
-)
+/** The camera moves the caller asks for. It outlives the map, so one asked for while the map loads still runs. */
+@Stable
+class MapMoves {
+    /** Each count goes up to ask again: to the rider, and back to the whole bay. */
+    var toMe by mutableIntStateOf(0)
+        private set
+    var home by mutableIntStateOf(0)
+        private set
+
+    /** The map was centered on the rider: no view near them is kept until they pick a boat or the whole bay. */
+    var nearMe by mutableStateOf(false)
+
+    /** The last [toMe] the map has run. */
+    internal var centred = 0
+
+    fun toRider() {
+        nearMe = true
+        toMe++
+    }
+
+    fun wholeBay() {
+        nearMe = false
+        centred = toMe
+        home++
+    }
+}
 
 /** Loads a basemap style (the JSON with `{api}` resolved), or null when it can't be fetched. */
 typealias StyleLoader = suspend (dark: Boolean) -> String?
@@ -296,7 +319,7 @@ private fun MapContent(
             goal.value = to
             return@LaunchedEffect
         }
-        if (saved != null) {
+        if (saved != null || moves.nearMe) {
             val c = m.cameraPosition
             m.setPadding(pad[0], pad[1], pad[2], pad[3])
             c.target?.let { m.moveCamera(CameraUpdateFactory.newLatLngZoom(it, c.zoom)) }
@@ -309,11 +332,10 @@ private fun MapContent(
     }
     // The rider, on their tap: no closer than RIDER_ZOOM, so the tiles asked for tell only which part of the Bay
     // they are in. Never reported as the rider's view, which is saved.
-    val centred = remember { mutableStateOf(moves.toMe) }
     LaunchedEffect(moves.toMe, map) {
         val m = map ?: return@LaunchedEffect
-        if (centred.value == moves.toMe || me == null) return@LaunchedEffect
-        centred.value = moves.toMe
+        if (moves.centred == moves.toMe || me == null) return@LaunchedEffect
+        moves.centred = moves.toMe
         picking.value = false
         goal.value = null
         m.setPadding(pad[0], pad[1], pad[2], pad[3])

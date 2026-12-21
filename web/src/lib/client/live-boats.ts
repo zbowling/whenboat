@@ -310,6 +310,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   };
   /** Where the rider is, once they asked: shown on whichever map is up. */
   let me: Place | null = null;
+  /** The 2D map was centred on the rider: not a view to keep, but `Whole bay` leads back from it. */
+  let nearMe = false;
   /** Goes up whenever the rider is taken off the map: a fix asked for before that is dropped when it lands. */
   let visit = 0;
   const hideMe = () => {
@@ -326,7 +328,10 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       me = at;
       activeMap()?.showMe(at, centred);
       // The way back from the rider's place.
-      if (centred) show(resetBtn, true);
+      if (centred) {
+        nearMe = model.hidden;
+        show(resetBtn, true);
+      }
     });
   };
   pin.addEventListener("click", () => {
@@ -344,6 +349,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
 
   const keepView = (view: MapView | null) => {
     customView = view;
+    nearMe = false;
     show(resetBtn, !model.hidden || view !== null);
     saveView(view);
     if (open && model.hidden) history.replaceState(history.state, "", viewHash(view));
@@ -437,7 +443,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (!on) table?.pause();
     if (open) history.replaceState(history.state, "", viewHash(on ? null : customView));
     show(model, on);
-    show(resetBtn, on || customView !== null);
+    show(resetBtn, on || customView !== null || nearMe);
     drawPin();
     if (me) activeMap()?.showMe(me, false);
     flat.setAttribute("aria-pressed", String(!on));

@@ -289,13 +289,16 @@ struct LiveBoatsView: View {
             own = true
             nearMe = true
             picking = false
-            move(.easeInOut(duration: 0.6)) { position = .camera(MapCamera(centerCoordinate: me, distance: BayMap.riderDistance)) }
+            move(.easeInOut(duration: 0.6)) {
+                position = .camera(
+                    MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: me.lat, longitude: me.lon), distance: BayMap.riderDistance)
+                )
+            }
         }
     }
 
-    private func place() async -> CLLocationCoordinate2D? {
-        await model.location.onMap()
-            .map { CLLocationCoordinate2D(latitude: Double($0.latE6) / 1e6, longitude: Double($0.lonE6) / 1e6) }
+    private func place() async -> RiderPlace? {
+        await model.location.onMap().map { RiderPlace(lat: Double($0.latE6) / 1e6, lon: Double($0.lonE6) / 1e6) }
     }
 
     /// The report, with only the scope's docks and boats.
