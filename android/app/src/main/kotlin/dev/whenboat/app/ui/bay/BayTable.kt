@@ -254,6 +254,7 @@ private fun BoxScope.BaySurface(
             GLSurfaceView(context).apply {
                 setEGLContextClientVersion(3)
                 setEGLConfigChooser(BayRenderer.Configs())
+                setEGLContextFactory(BayRenderer.Contexts { stage.failed = true })
                 setEGLWindowSurfaceFactory(BayRenderer.Surfaces { stage.failed = true })
                 preserveEGLContextOnPause = true
                 setRenderer(renderer)
