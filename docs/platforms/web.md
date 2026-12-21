@@ -1029,7 +1029,7 @@ from here`, `… at your pace`, `… from where you were at 4:48` while a
   another terminal. A coarse fix, a timeout or a missing table gives no
   estimate and no comment: the usual time and its footnote. The way of
   getting there is chosen on the board itself, in [the mode
-  row](#the-mode-row-getting-there-on-the-board) under the route;
+  row](#the-mode-row-getting-there-on-the-board) in the route;
   `Not walking?` is gone (and the engine's `askMode` with `Walk or drive`
   in 1.1).
 - **Reminder sheet.** The travel minutes start at the engine's
@@ -1119,7 +1119,8 @@ leg into the FROM ring, and three blue dots fading out after TO.
   removed with the line. Focus order and targets are otherwise unchanged.
 - **Layout:** `.you` is the route grid's first row (spanning the line and
   stops columns with its own 18 px | 1fr grid); the stops, line and swap
-  are row 2 (row 3 for the swap at very large text). The leg runs from
+  are row 3 (row 4 for the swap at very large text), and the mode row is
+  row 2. The leg runs from
   under the You dot to the FROM ring's centre, which is drawn over it. The
   fading dots hang below the TO dot in the empty line column. Static, so
   Reduce Motion changes nothing.
