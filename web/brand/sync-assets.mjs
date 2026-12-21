@@ -426,10 +426,13 @@ for (const model of [...fleet, "bay", "dot", "selection"]) {
 for (const hull of fleet) {
   const master = join(brand, "fleet", hull + ".png");
   const filename = "fleet_" + hull + ".png";
-  const catalog = join(dirname(appleIcons), "fleet_" + hull + ".imageset");
   copy(master, join(pub, "fleet", filename));
   copy(master, join(res, "drawable-nodpi", filename));
-  copy(master, join(catalog, filename));
-  const images = [{ idiom: "universal", filename }];
-  write(join(catalog, "Contents.json"), JSON.stringify({ images, info: { version: 1, author: "xcode" } }, null, 2) + "\n");
+  // Woodstock's Live boats lists any boat on its route, so its catalog has them all too.
+  for (const assets of [dirname(appleIcons), woodstockCatalog]) {
+    const catalog = join(assets, "fleet_" + hull + ".imageset");
+    copy(master, join(catalog, filename));
+    const images = [{ idiom: "universal", filename }];
+    write(join(catalog, "Contents.json"), JSON.stringify({ images, info: { version: 1, author: "xcode" } }, null, 2) + "\n");
+  }
 }
