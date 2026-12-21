@@ -199,19 +199,19 @@ object WhenBoatIcons {
     /** A car, as `car`. */
     val Car = lineIcon("car", ModeGlyphs.CAR, width = 1.6f)
 
-    /** A bus, as `bus`: Bus or another way. */
-    val Bus = lineIcon("bus", ModeGlyphs.BUS, width = 1.6f)
+    /** Three sliders, as `slider.horizontal.3`: Bus or another way, in the rider's own minutes. */
+    val Sliders = lineIcon("sliders", ModeGlyphs.SLIDERS, width = 1.6f)
 
     /**
      * The same four for the main screen's mode row (docs/design/mode-picker.md),
      * each in the line that, at the row's larger size, reads with the weight of
-     * Apple's SF Symbol beside it: the solid walker, car and bus heavier, the
+     * Apple's SF Symbol beside it: the solid walker, car and sliders heavier, the
      * open bicycle lighter. The settings list keeps the set's line.
      */
     val WalkBold = lineIcon("walkBold", ModeGlyphs.WALK, width = 2.1f)
     val BikeBold = lineIcon("bikeBold", ModeGlyphs.BIKE, width = 1.5f)
     val CarBold = lineIcon("carBold", ModeGlyphs.CAR, width = 1.9f)
-    val BusBold = lineIcon("busBold", ModeGlyphs.BUS, width = 1.9f)
+    val SlidersBold = lineIcon("slidersBold", ModeGlyphs.SLIDERS, width = 1.9f)
 }
 
 /** The `Getting there` glyphs' paths on the 24-unit grid, shared by the settings list's and the mode row's lines. */
@@ -241,12 +241,14 @@ private object ModeGlyphs {
             "M6 17v2.5M18 17v2.5",
             "M6.8 14.8h1.2M16 14.8h1.2",
         )
-    val BUS =
+    val SLIDERS =
         listOf(
-            "M5.5 6.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v11h-13Z",
-            "M5.5 11.5h13",
-            "M7.5 17.5v2.5M16.5 17.5v2.5",
-            "M8.5 14.5h.1M15.4 14.5h.1",
+            "M3 6h9.8M17.2 6H21",
+            "M17.2 6a2.2 2.2 0 1 1-4.4 0a2.2 2.2 0 1 1 4.4 0Z",
+            "M3 12h3.3M10.7 12H21",
+            "M10.7 12a2.2 2.2 0 1 1-4.4 0a2.2 2.2 0 1 1 4.4 0Z",
+            "M3 18h8.3M15.7 18H21",
+            "M15.7 18a2.2 2.2 0 1 1-4.4 0a2.2 2.2 0 1 1 4.4 0Z",
         )
 }
 

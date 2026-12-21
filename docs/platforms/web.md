@@ -1149,7 +1149,7 @@ Firefox not tried).
   `前往方式`, …) and each span is `engine:gettingThere.{id}.label`
   (`data-i18n`, the engine catalog's `A pie`, `步行`, …), so a language
   change renames the row at once with the rest of the page. The
-  glyphs are Android's `WhenBoatIcons` line icons (Walk, Bike, Car, Bus;
+  glyphs are Android's `WhenBoatIcons` line icons (Walk, Bike, Car, Sliders;
   the fork went with `Walk or drive`), the same paths and stroke widths, inline at 22 px and
   `aria-hidden`; `GLYPHS` in `index.astro` is keyed by `GettingThere`, so a
   new choice fails `astro check` until it has one.
@@ -1175,9 +1175,8 @@ way, true)` through `setPrefs` (`terminals[FROM].gettingThere`,
   Settings' `Use WhenBoat's estimate` makes; the typed minutes stay).
   Settings' radios keep it (`setWay(FROM, way, false)`), as Apple's
   `clearsOwnTime: false` and Android's `clearOwnTime = false` do. The chosen segment does nothing, except `Bus or
-another way`: with no time of FROM's own (typed or carried over), or
-  tapped again, it opens Settings with focus on `Time to {FROM}`
-  (`settings.open("time")`); closing it keeps the default 10.
+another way`: every tap on it, the first one too, opens Settings with focus on `Time to {FROM}`
+  (`settings.open("time")`); closing it keeps the time as it was.
 - **Keyboard.** One tab stop: the pressed segment, or the focused one while
   focus is in the row. Left/Right (mirrored under `dir="rtl"`), Home and
   End move focus and never choose; Enter or Space (the button's own)
@@ -1196,7 +1195,7 @@ another way`: with no time of FROM's own (typed or carried over), or
   in the engine's order, Walk pressed, 44 px, the panel's edges, row →
   panel 24; a tap changes the footnote and Settings agrees both ways; Bus
   with no time opens `Time to San Francisco Ferry Building`, `20` gives
-  `20 min to the terminal`, Escape keeps 10, a typed time opens nothing; an
+  `20 min to the terminal`, Escape keeps 10, a typed time opens with it chosen; an
   own-time FROM shows Bus and `Walk` clears it; the keyboard; 320 px with
   no horizontal scroll; the largest text; route → row 16 with the dots
   after TO clear of the capsule; every language names the row and its

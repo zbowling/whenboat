@@ -83,7 +83,7 @@ public struct TravelModeRow: View {
         case .walk: "figure.walk"
         case .bike: "bicycle"
         case .drive: "car"
-        case .other: "bus"
+        case .other: "slider.horizontal.3"
         }
     }
 }

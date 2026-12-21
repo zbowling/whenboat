@@ -1202,7 +1202,7 @@ a simulator.
   other stored value, or a 0 chosen since, is kept; a migrated margin above
   30 is kept and the stepper reaches it), `Getting there` (Walk, Bike,
   Drive, Bus or another way, each with a quiet SF Symbol in `ink2`:
-  `figure.walk`, `bicycle`, `car`, `bus`; a UI choice, the words are the
+  `figure.walk`, `bicycle`, `car`, `slider.horizontal.3`; a UI choice, the words are the
   engine's `Pace.gettingThere`; `Walk or drive` and its
   `arrow.triangle.branch` were removed in 1.1,
   and `SettingsCodec` schema 6 (`toV6`) turns a stored `auto` into
@@ -1267,10 +1267,10 @@ a simulator.
   `LiveActivities.showDue` per alert, On my way's `tripMode`, the intents'
   countdown); Settings' `Getting there` (`TimingSettingsSection`) shows and
   sets `AppModel.settingsGettingThere`, FROM's, with the footer
-  `Pace.gettingThereFrom(name, lang:)` (`From {terminal}`). `Bus or another way` asks `Time to {FROM}` when FROM has no
-  typed minutes, or when tapped again: `TypedTimeChoice`, a popover from
-  the Bus segment itself (an invisible twin of each segment overlays the
-  row, the popover on Bus's, `presentationCompactAdaptation(.popover)` on
+  `Pace.gettingThereFrom(name, lang:)` (`From {terminal}`). `Bus or another way` asks `Time to {FROM}` on
+  every tap: `TypedTimeChoice`, a popover from
+  the segment itself (an invisible twin of each segment overlays the
+  row, the popover on that one's, `presentationCompactAdaptation(.popover)` on
   iPhone too) with Settings' `typedChoices`, the current minutes checked
   and heard as selected (as Android's radio rows), scrolling at the
   largest text sizes. Choosing writes `typedMinutes` and closes it; a tap

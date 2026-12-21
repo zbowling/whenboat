@@ -196,11 +196,15 @@ test("Bus or another way, dismissed: the mode stays with the default 10", async 
   expect(await pressed(page)).toEqual(["Bus or another way"]);
 });
 
-test("Bus or another way with a time already typed for FROM: no dialog", async ({ page }) => {
+test("Bus or another way with a time already typed for FROM asks on the first tap, that time chosen", async ({
+  page,
+}) => {
   await walking(page, { terminals: { "sf-ferry-building": { typedMinutes: 15, ownTime: false } } });
   await seg(page, "Bus or another way").click();
-  await expect(foot(page)).toHaveText("15 min to the terminal · Demo timetable");
+  await expect(settings(page).getByLabel("Time to San Francisco Ferry Building")).toHaveValue("15");
+  await page.keyboard.press("Escape");
   await expect(settings(page)).toBeHidden();
+  await expect(foot(page)).toHaveText("15 min to the terminal · Demo timetable");
 });
 
 test("a terminal the rider reaches their own way shows Bus; Walk clears it and estimates", async ({ page }) => {

@@ -9,6 +9,7 @@ import { apiUrl, getJSON } from "./api";
 import { $, h, setText, show } from "./dom";
 import { ui } from "./i18n";
 import type { BayMap, MapView } from "./live-map";
+import { dragSheet, type SheetStop } from "./live-sheet";
 
 const hulls = new Map<string, string>();
 for (const [model, names] of Object.entries({
@@ -256,11 +257,15 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     place();
     bay?.refit();
   });
-  handle.addEventListener("click", () => {
-    const opening = sheet.dataset.open !== "true";
-    sheet.dataset.open = String(opening);
-    handle.setAttribute("aria-expanded", String(opening));
-  });
+  let stop: SheetStop = "part";
+  /** Rests the sheet at a stop (live.css has each one's height). */
+  const rest = (at: SheetStop) => {
+    stop = at;
+    sheet.dataset.open = String(at === "open");
+    sheet.dataset.low = String(at === "low");
+    handle.setAttribute("aria-expanded", String(at === "open"));
+  };
+  dragSheet(handle, sheet, panel, () => stop, rest);
   // The list changed size (the sheet opened, with or without an animation, or the feed came live):
   // the map is fitted and centred in what it now leaves visible.
   new ResizeObserver(() => {
@@ -307,10 +312,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     picked = id;
     const row = list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(id)}"]`);
     if (!row) return;
-    if (!wide.matches) {
-      sheet.dataset.open = String(model.hidden);
-      handle.setAttribute("aria-expanded", String(model.hidden));
-    }
+    // In 2D the sheet stays the size the rider gave it, unless there is no room for the entry.
+    if (!wide.matches && (!model.hidden || stop === "low")) rest("part");
     for (const r of list.querySelectorAll(".live-boat.picked")) r.classList.remove("picked");
     row.classList.add("picked");
     row.scrollIntoView({
@@ -326,10 +329,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     picked = row.dataset.vessel;
     for (const r of list.querySelectorAll(".live-boat.picked")) r.classList.remove("picked");
     row.classList.add("picked");
-    if (!model.hidden && !wide.matches) {
-      sheet.dataset.open = "false";
-      handle.setAttribute("aria-expanded", "false");
-    }
+    if (!model.hidden && !wide.matches && stop === "open") rest("part");
     activeMap()?.focus(row.dataset.vessel);
     return true;
   };

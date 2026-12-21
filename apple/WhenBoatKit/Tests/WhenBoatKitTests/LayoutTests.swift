@@ -196,6 +196,26 @@ struct JSONMembersTests {
 
 /// The dots after TO and the mode row under the route (docs/design/mode-picker.md):
 /// the dots hang below the route's frame, so the row's 16 pt has to clear them.
+@Suite("Live boats sheet")
+struct SheetStopTests {
+    @Test func aDragFollowsTheFingerBetweenTheStops() {
+        #expect(SheetStop.height(from: .part, dragged: -100, in: 1000) == 520)
+        #expect(SheetStop.height(from: .part, dragged: 900, in: 1000) == 200)
+        #expect(SheetStop.height(from: .part, dragged: -900, in: 1000) == 800)
+    }
+
+    @Test func aDragRestsAtTheNearestStop() {
+        #expect(SheetStop.nearest(to: -0.5) == .low)
+        #expect(SheetStop.nearest(to: 0.25) == .low)
+        #expect(SheetStop.nearest(to: 0.5) == .part)
+        #expect(SheetStop.nearest(to: 1.4) == .open)
+    }
+
+    @Test func aTapOpensThenGoesBackToPartOpen() {
+        #expect(SheetStop.allCases.map(\.tapped) == [.part, .open, .part])
+    }
+}
+
 @Suite("Dots after TO")
 struct FadingDotsLayoutTests {
     @Test func theLastDotClearsTheModeRowByNinePoints() {

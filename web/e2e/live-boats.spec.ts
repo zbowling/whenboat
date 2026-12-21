@@ -338,6 +338,29 @@ test("the 3D map follows the keyboard, language and expanded phone sheet", async
     .toBe(true);
   await page.locator('[data-vessel="0"]').click();
   await expect(page.locator("#live-handle")).toHaveAttribute("aria-expanded", "false");
+  // The handle drags the sheet up and down; it follows the pointer, then rests at the nearest stop.
+  const sheetShare = () =>
+    page.evaluate(
+      () =>
+        document.querySelector("#live-panel")!.getBoundingClientRect().height /
+        document.querySelector("#live-boats")!.getBoundingClientRect().height,
+    );
+  const drag = async (dy: number) => {
+    const box = (await page.locator("#live-handle").boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + dy, { steps: 5 });
+    await page.mouse.up();
+  };
+  await expect.poll(sheetShare).toBeCloseTo(0.42, 1);
+  await drag(300);
+  await expect.poll(sheetShare).toBeCloseTo(0.2, 1);
+  await drag(-500);
+  await expect.poll(sheetShare).toBeGreaterThan(0.6);
+  await expect(page.locator("#live-handle")).toHaveAttribute("aria-expanded", "true");
+  await page.locator("#live-handle").click();
+  await expect(page.locator("#live-handle")).toHaveAttribute("aria-expanded", "false");
   await labels.evaluate((el: HTMLCanvasElement) => {
     const ctx = el.getContext("2d")!;
     const paint = ctx.fillText.bind(ctx);

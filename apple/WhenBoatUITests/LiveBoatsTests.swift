@@ -51,4 +51,30 @@ import XCTest
         app.buttons["3D"].tap()
         XCTAssertTrue(bay.waitForExistence(timeout: 5))
     }
+
+    /// The Live boats sheet follows a drag on its top and rests at a stop;
+    /// a tap on the handle opens it, then takes it back to part open.
+    func testLiveBoatsSheetDrags() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-WBDemo", "YES", "-WBOpen", "live"]
+        app.launch()
+        let handle = app.buttons["live-handle"]
+        XCTAssertTrue(handle.waitForExistence(timeout: 10))
+        let part = handle.frame.midY
+        func drag(_ dy: CGFloat) {
+            let from = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            _ = app.wait(for: .unknown, timeout: 1)
+        }
+        drag(150)
+        keep("live-boats-sheet-low")
+        XCTAssertGreaterThan(handle.frame.midY, part + 80)
+        drag(-450)
+        keep("live-boats-sheet-open")
+        XCTAssertLessThan(handle.frame.midY, part - 150)
+        handle.tap()
+        _ = app.wait(for: .unknown, timeout: 1)
+        XCTAssertEqual(handle.frame.midY, part, accuracy: 2)
+        keep("live-boats-sheet-part")
+    }
 }

@@ -7,9 +7,8 @@ import WhenBoatUI
 /// (`AppModel.choosesGettingThere`; the caller checks it). A tap writes what
 /// Settings writes (`AppModel.chooseGettingThere`) and the answer follows at
 /// once. Tapping the chosen way does nothing, except `Bus or another way`,
-/// which has no estimate: chosen at a FROM with no time of the rider's own,
-/// or tapped again, it asks `Time to {FROM}` with Settings' choices, so a
-/// 40-minute bus ride never quietly becomes the default 10 (closing it keeps it).
+/// which has no estimate: every tap on it asks `Time to {FROM}` with Settings'
+/// choices, the minutes in use checked (closing it keeps them).
 /// WhenBoat and Woodstock (after the dock route).
 struct GettingThereRow: View {
     @Environment(AppModel.self) private var model
@@ -28,8 +27,8 @@ struct GettingThereRow: View {
         TravelModeRow(options: options, selected: model.shownGettingThere, label: String(localized: "Getting there")) { choose($0) }
             .padding(.horizontal, WB.Metric.panelMargin)
             .overlay {
-                // `Time to {FROM}` comes from the Bus segment itself: an invisible twin
-                // of each segment (they are equal width) with the popover on Bus's, so
+                // `Time to {FROM}` comes from its segment itself: an invisible twin
+                // of each segment (they are equal width) with the popover on that one, so
                 // its arrow points at the segment that asked.
                 HStack(spacing: 0) {
                     ForEach(options, id: \.id) { option in
@@ -56,17 +55,14 @@ struct GettingThereRow: View {
     }
 
     private func choose(_ way: GettingThere) {
-        let shown = model.shownGettingThere
-        if way != shown { model.chooseGettingThere(way) }
-        guard way == .other else { return }
-        // Tapped again, or chosen where the rider has no minutes of their own.
-        if way == shown || model.settings.typedTime(from)?.typedMinutes == nil { asking = true }
+        if way != model.shownGettingThere { model.chooseGettingThere(way) }
+        if way == .other { asking = true }
     }
 }
 
 /// The mode row's `Time to {FROM}`: Settings' minutes (5 to 60, and the
 /// rider's own number), the current one checked and heard as selected, as
-/// Android's radio rows mark it. A popover from the Bus segment, on iPhone
+/// Android's radio rows mark it. A popover from the segment, on iPhone
 /// too; choosing writes and closes it, and a tap outside closes it with the
 /// mode kept and the time unchanged (the default 10 if there was none).
 struct TypedTimeChoice: View {

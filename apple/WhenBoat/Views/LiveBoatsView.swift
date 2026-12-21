@@ -75,8 +75,9 @@ struct LiveBoatsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Counts taps on the map's boats: each one scrolls to the entry, the marked boat again included.
     @State private var showEntry = 0
-    /// The phone's sheet: part open over the map, or most of the way up.
-    @State private var expanded = false
+    /// The phone's sheet: where it rests, and its height while a finger drags it.
+    @State private var stop = SheetStop.part
+    @State private var dragged: CGFloat?
     /// The boat whose entry is marked: picked on the map or in the list.
     @State private var picked: String?
 
@@ -109,7 +110,8 @@ struct LiveBoatsView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let sheetHeight = geo.size.height * (expanded ? 0.8 : 0.42)
+            // The map keeps to the resting height, so a drag moves only the sheet.
+            let sheetHeight = geo.size.height * stop.share
             ZStack(alignment: sidebar ? .topLeading : .bottom) {
                 if solid {
                     #if os(iOS)
@@ -119,14 +121,14 @@ struct LiveBoatsView: View {
                     flatMap(sheet: sheetHeight)
                 }
 
-                panel
-                    .frame(width: sidebar ? Self.sidebarWidth : nil, height: sidebar ? nil : sheetHeight)
+                panel(in: geo.size.height)
+                    .frame(width: sidebar ? Self.sidebarWidth : nil, height: sidebar ? nil : dragged ?? sheetHeight)
                     .frame(maxHeight: sidebar ? .infinity : nil, alignment: .top)
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: sidebar ? 16 : 20, style: .continuous))
                     .clipShape(RoundedRectangle(cornerRadius: sidebar ? 16 : 20, style: .continuous))
                     .shadow(color: .black.opacity(0.18), radius: 12, y: 2)
                     .padding(sidebar ? 16 : 0)
-                    .animation(reduceMotion ? nil : .snappy, value: expanded)
+                    .animation(reduceMotion ? nil : .snappy, value: stop)
             }
             .overlay(alignment: sidebar ? .topTrailing : .topLeading) { mapButtons }
             #if os(iOS)
@@ -190,7 +192,8 @@ struct LiveBoatsView: View {
             if let d = doc, !terminals(d).isEmpty {
                 BayMap(terminals: terminals(d), vessels: d.isLive ? vessels(d) : [], position: $position) { v in
                     picked = v.id
-                    expanded = true
+                    // The sheet stays the size the rider gave it, unless there is no room for the entry.
+                    if stop == .low { stop = .part }
                     showEntry += 1
                 }
                 .onMapCameraChange(frequency: .onEnd) { context in
@@ -269,8 +272,8 @@ struct LiveBoatsView: View {
             stage: bay, covered: covered, controls: controls.offsetBy(dx: geo.safeAreaInsets.leading, dy: geo.safeAreaInsets.top)
         ) { id in
             picked = id
-            // The sheet makes room for the boat, unlike in 2D.
-            expanded = false
+            // Room for both the boat and its entry.
+            stop = .part
             showEntry += 1
             bay.focus(id, animated: !reduceMotion)
         }
@@ -292,21 +295,23 @@ struct LiveBoatsView: View {
     }
     #endif
 
-    private var panel: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !sidebar {
-                Button {
-                    expanded.toggle()
-                } label: {
-                    Capsule().fill(WB.rule).frame(width: 40, height: 5)
-                        .frame(maxWidth: .infinity, minHeight: 24)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Boats"))
-                .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
+    /// Dragging the sheet's top resizes it: it follows the finger, then rests at the nearest stop.
+    private func resize(in height: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 6, coordinateSpace: .global)
+            .onChanged { drag in
+                dragged = SheetStop.height(from: stop, dragged: drag.translation.height, in: height)
             }
-            header
+            .onEnded { drag in
+                withAnimation(reduceMotion ? nil : .snappy) {
+                    stop = .nearest(to: stop.share - drag.predictedEndTranslation.height / height)
+                    dragged = nil
+                }
+            }
+    }
+
+    private func panel(in height: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            top.highPriorityGesture(resize(in: height), including: sidebar ? .subviews : .all)
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
@@ -335,6 +340,17 @@ struct LiveBoatsView: View {
         }
     }
 
+    /// The handle and the title: what a finger drags to resize the sheet.
+    private var top: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !sidebar {
+                SheetHandle(stop: $stop)
+            }
+            header
+        }
+        .contentShape(Rectangle())
+    }
+
     /// Moves the map or the list: at once with Reduce Motion, to the same place.
     private func move(_ animation: Animation, _ change: () -> Void) {
         if reduceMotion { change() } else { withAnimation(animation, change) }
@@ -345,7 +361,7 @@ struct LiveBoatsView: View {
         #if os(iOS)
         if solid, bay.shows(v.id) {
             // The sheet makes room for the boat it was picked in.
-            expanded = false
+            if stop == .open { stop = .part }
             bay.focus(v.id, animated: !reduceMotion)
             return
         }
@@ -547,5 +563,24 @@ private struct BoatRow: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The sheet's handle on a phone: a tap opens it, or takes it back to part open.
+private struct SheetHandle: View {
+    @Binding var stop: SheetStop
+
+    var body: some View {
+        Button {
+            stop = stop.tapped
+        } label: {
+            Capsule().fill(WB.ink2).frame(width: 40, height: 5)
+                .frame(maxWidth: .infinity, minHeight: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Boats"))
+        .accessibilityValue(stop == .open ? Text("Expanded") : Text("Collapsed"))
+        .accessibilityIdentifier("live-handle")
     }
 }
