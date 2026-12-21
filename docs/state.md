@@ -1,13 +1,11 @@
 # Current state of WhenBoat
 
-> **As of 2026-12-20: `main` is 1.2.0, build 8, in TestFlight and Beta
-> App Review; version 1.1.0 is on the App Store** (WhenBoat for iPhone
-> and iPad, and Woodstock; the native Mac app's listing is UNVERIFIED,
-> see below). Source for both: App Store Connect on 2026-12-20, which
-> showed each 1.2.0 (8) build as `WAITING_FOR_REVIEW` and refused new
-> 1.1.0 builds for WhenBoat iOS, WhenBoat Mac and Woodstock because that
-> version was already released. Android is 1.2.0 on `main` with
-> `versionCode` 7 (not shipped). This page says what is built,
+> **As of 2026-12-21: `main` is 1.2.0, build 11, in TestFlight for the
+> Team group; build 8 is in the Public beta; version 1.1.0 is on the App
+> Store** (WhenBoat for iPhone and iPad, and Woodstock; the native Mac
+> app's listing is UNVERIFIED, see below). Source: App Store Connect on
+> 2026-12-21 for the builds, on 2026-12-20 for 1.1.0. Android is 1.2.0 on
+> `main` with `versionCode` 11 (not shipped). This page says what is built,
 > shipped and deployed, and what isn't. It is a snapshot: when you ship,
 > deploy or merge something a rider can see, update the row and the date.
 > Facts the repo can't show are marked UNVERIFIED with their source.
@@ -19,10 +17,10 @@
 
 | Product | Platforms | How riders get it | Status |
 |---|---|---|---|
-| **WhenBoat** | iPhone, iPad, Mac (window + menu bar), Apple Watch | The App Store since 2026-12-08 (<https://apps.apple.com/app/whenboat/id6843750387>; on that day the listing showed the iPad app on Mac, "Not verified for macOS", so the native Mac app's App Store status is UNVERIFIED), and the TestFlight public beta ([release/testflight.md](release/testflight.md)) | 1.1.0 on the App Store; 1.2.0 (8) in TestFlight (Beta App Review from 2026-12-20) |
+| **WhenBoat** | iPhone, iPad, Mac (window + menu bar), Apple Watch | The App Store since 2026-12-08 (<https://apps.apple.com/app/whenboat/id6843750387>; on that day the listing showed the iPad app on Mac, "Not verified for macOS", so the native Mac app's App Store status is UNVERIFIED), and the TestFlight public beta ([release/testflight.md](release/testflight.md)) | 1.1.0 on the App Store; 1.2.0 (11) in TestFlight for Team, 1.2.0 (8) in the Public beta |
 | **WhenBoat for Mac, direct download** | Mac | A notarized DMG from `downloads.whenboat.com`, updated by Sparkle ([release/mac-direct.md](release/mac-direct.md)) | The `WhenBoatDirect` target and `mac-direct.sh` exist; no DMG built or published yet |
 | **Woodstock by WhenBoat** | iPhone, iPad | The App Store since 2026-12-08 (<https://apps.apple.com/app/woodstock-by-whenboat/id6843750368>), and the TestFlight public beta | Same builds as WhenBoat |
-| **WhenBoat** and **Woodstock** for Android | Android 10+ phones | Google Play closed testing | Build 4 (`versionCode` 4): closed testing approved 2026-12-08, in production review (above). `main` is 1.2.0, `versionCode` 7 (not shipped). Bundles with `versionCode` 3 were built on 2026-12-07 from a release branch whose bump never reached `main` |
+| **WhenBoat** and **Woodstock** for Android | Android 10+ phones | Google Play closed testing | Build 4 (`versionCode` 4): closed testing approved 2026-12-08, in production review (above). `main` is 1.2.0, `versionCode` 11 (not shipped). Bundles with `versionCode` 3 were built on 2026-12-07 from a release branch whose bump never reached `main` |
 | **WhenBoat** for Meta Horizon OS | Quest headsets, Meta VR Glasses (2D panel) | Not distributed: debug APK from CI or `:app:assembleQuestDebug` | Runs on Meta Spatial Simulator 210 (checked 2026-12-12); not run on a headset or glasses yet ([design/horizon-os.md](design/horizon-os.md)) |
 | Store releases (App Store, Play) | — | — | WhenBoat and Woodstock went live on the App Store on 2026-12-08 (both listings load; the build each one carries isn't recorded here). How: [release/ship-a-build.md](release/ship-a-build.md). Google Play: both listings load (checked 2026-12-12). Store links: whenboat.com's `web/site/lib/stores.ts` (words in `web/site/i18n/strings/<lang>.ts`, `stores`) shows Apple's and Google's badges for both apps ([marketing/site.md](marketing/site.md#store-links)); the board's `web/src/data/store-links.json` has both links. Deployed 2026-12-12 (above) |
 | **Departure board** | any browser | <https://whenboat.app> | Live; last deployed 2026-12-12 from `d9b1efc` (above) |
@@ -211,6 +209,7 @@ additions needed a redeploy; whether that happened is UNVERIFIED.
 | after 1.1 (5), on `main` | 2026-12-08 | The automatic `Walk or drive` way of getting there removed everywhere, so `Getting there` is four explicit choices (Walk, Bike, Drive, Bus or another way) in Settings and the main screen's row, on iPhone, iPad, Android and the web board, WhenBoat and Woodstock; fixtures first (`pace/cases.json`, `migration/cases.json`, the engine strings in six languages), and the engines' `askMode` and the 25-minute line went with it. **Remembered per terminal** (a rider may drive to Alameda Seaplane and walk on the San Francisco side): `terminals[id].gettingThere`, with the app-wide choice as the default for a terminal with none; the row and Settings set the trip's FROM's only, Settings names it (`From {terminal}`, a new engine string in six languages), and every reader (answer, journey line, estimate, line, `Your usual`, `refixAt`, On my way, widgets, Live Activity, watch, web board) reads the FROM's way (pace/cases.json `gettingThereFor`). A stored `auto` becomes per-terminal choices once: Drive at every terminal the rider drove to (`drove`, or a drive in the trip memory), the default walk (Apple settings schema 6, Android v10, web `wb:prefs` 9; migration/cases.json `gettingThere` and `notLater`). A smarter version is an idea: [ideas.md](ideas.md#smart-getting-there-removed-in-11-to-come-back-smarter). Also: `Near you` as the engine's `nearYou` (row above); the web board's row tap through one click handler; Spanish wording from its first native review ([localization.md](localization.md)) |
 | 1.1 (6) | 2026-12-09 (Apple 1.1.0 build 6, Android 1.1.0 `versionCode` 6; not shipped) | Directions to the terminal: one quiet glyph ending the journey line or after FROM's name opens the rider's map app (Apple Maps, Google Maps, Waze; Android's maps app; the web board's link) with the FROM terminal's point in FROM's own way of getting there (the mode row's: walk, bike, drive, transit for Bus or another way), on iPhone, iPad, the Mac window, Android and the web board, in WhenBoat and Woodstock and every language; iPhone and iPad ask `Open directions in` and remember it (Settings → Your timing → `Directions open in`, also on the web) ([design/directions.md](design/directions.md)) |
 | 1.2 (8) | 2026-12-20 (Apple 1.2.0 build 8, from `77972f0`; Android not shipped) | Live boats: where the Bay Ferry boats are now, on a map and in a list (WhenBoat on iPhone, iPad and Mac); a small boat beside the leave time on the watch complications and the Lock Screen accessories (WhenBoat and Woodstock) |
+| 1.2 (11) | 2026-12-21 (Apple 1.2.0 build 11, from `edebe3e`, and the Mac DMG; Android not shipped) | Since build 8: Live boats in 3D on iPhone, iPad, Mac and Android, WhenBoat and Woodstock, with the Bay's hills, streets, buildings and landmarks; the location pin on both maps (not on the Mac); a list that drags to resize; Settings as a tab; `Custom time`; the watch countdown |
 
 Every TestFlight build ships three products: WhenBoat for iOS (with the
 watch app), WhenBoat for macOS, and Woodstock for iOS.
