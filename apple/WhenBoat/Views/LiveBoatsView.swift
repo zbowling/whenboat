@@ -531,6 +531,9 @@ extension LiveBoatsView {
                 .accessibilityIdentifier("live-unselect")
             }
         }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(WB.rule).frame(height: 1).padding(.horizontal, WB.Metric.narrowGutter)
+        }
         .background(marked ? WB.panel : .clear)
         .id(v.id)
     }

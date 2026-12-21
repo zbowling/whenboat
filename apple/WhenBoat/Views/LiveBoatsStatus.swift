@@ -55,6 +55,8 @@ struct LiveBoatsStatus: View {
         HStack(spacing: 8) {
             LiveDot(flashes: flashes)
             words(at)
+                // Wraps at the largest text sizes.
+                .fixedSize(horizontal: false, vertical: true)
                 .keyframeAnimator(initialValue: 0.0, trigger: flashes) { text, lit in
                     text.foregroundStyle(WB.ink2.mix(with: WB.accent, by: lit))
                 } keyframes: { _ in

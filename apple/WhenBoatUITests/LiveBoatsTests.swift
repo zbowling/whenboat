@@ -25,13 +25,22 @@ import XCTest
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
     }
 
+    /// The name of the first boat listed under way, else of the first listed.
+    private func boat(_ app: XCUIApplication) -> String {
+        let rows = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS ', '"))
+        let moving = rows.matching(NSPredicate(format: "label ENDSWITH ' kn'")).firstMatch
+        let row = moving.exists ? moving : rows.firstMatch
+        return String(row.label.prefix { $0 != "," })
+    }
+
     func testPickZoomAndSwitchMaps() throws {
         let app = try open()
+        let name = boat(app)
         keep("bay-whole")
         XCTAssertTrue(app.buttons["3D"].isSelected)
-        let boat = row(app, "Woodstock")
-        boat.tap()
-        XCTAssertTrue(boat.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        let entry = row(app, name + ",")
+        entry.tap()
+        XCTAssertTrue(entry.wait(for: \.isSelected, toEqual: true, timeout: 5))
         sleep(1)
         keep("bay-picked")
         let unselect = app.buttons["live-unselect"]
@@ -39,11 +48,11 @@ import XCTest
         unselect.tap()
         XCTAssertTrue(unselect.waitForNonExistence(timeout: 3))
         keep("bay-unselected")
-        row(app, "Woodstock").tap()
+        row(app, name + ",").tap()
         XCTAssertTrue(unselect.waitForExistence(timeout: 3))
-        row(app, "Woodstock").tap()
+        row(app, name + ",").tap()
         XCTAssertTrue(unselect.waitForNonExistence(timeout: 3), "the row again unselects its boat")
-        row(app, "Woodstock").tap()
+        row(app, name + ",").tap()
         let bay = app.images["bay-3d"]
         app.buttons["Zoom in"].tap()
         keep("bay-closer")
@@ -62,6 +71,53 @@ import XCTest
         keep("map-2d")
         app.buttons["3D"].tap()
         XCTAssertTrue(bay.waitForExistence(timeout: 5))
+    }
+
+    /// On both maps a tap on a boat picks it, a tap on open water unselects
+    /// it, and so does `Whole bay`.
+    func testTapsOnTheMaps() throws {
+        let app = try open()
+        let name = boat(app)
+        let unselect = app.buttons["live-unselect"]
+        func at(_ p: CGPoint) -> XCUICoordinate {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y))
+        }
+
+        // The 3D map centers a picked boat; its left edge, halfway down, is clear of it.
+        row(app, name + ",").tap()
+        XCTAssertTrue(unselect.waitForExistence(timeout: 3))
+        sleep(1)
+        let sheet = app.buttons["live-handle"].frame
+        at(CGPoint(x: sheet.width * 0.12, y: sheet.minY * 0.75)).tap()
+        XCTAssertTrue(unselect.waitForNonExistence(timeout: 3), "a tap on open water unselects")
+        keep("bay-water-tapped")
+        row(app, name + ",").tap()
+        XCTAssertTrue(unselect.waitForExistence(timeout: 3))
+        app.buttons["Whole bay"].tap()
+        XCTAssertTrue(unselect.waitForNonExistence(timeout: 3), "Whole bay unselects")
+
+        app.buttons["2D"].tap()
+        sleep(3)
+        // On the map a boat's label is its name alone.
+        let names = Set(app.scrollViews.buttons.allElementsBoundByIndex.map { String($0.label.prefix { $0 != "," }) })
+        let marks = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", names)).allElementsBoundByIndex
+            .map { ($0.label, $0.frame) }
+        if marks.isEmpty { add(XCTAttachment(string: app.debugDescription)) }
+        let area = CGRect(x: 30, y: 180, width: sheet.width - 60, height: sheet.minY - 220)
+        let middle = { (f: CGRect) in CGPoint(x: f.midX, y: f.midY) }
+        let mark = try XCTUnwrap(marks.first { $0.0 == name && area.contains(middle($0.1)) } ?? marks.first { area.contains(middle($0.1)) })
+        at(middle(mark.1)).tap()
+        XCTAssertTrue(unselect.waitForExistence(timeout: 3), "a tap on a boat picks it")
+        sleep(2)
+        XCTAssertTrue(unselect.exists, "and it stays picked")
+        keep("map-2d-picked")
+        let spots = stride(from: area.minY, to: area.maxY, by: 20).flatMap { y in
+            stride(from: area.minX, to: area.maxX, by: 20).map { CGPoint(x: $0, y: y) }
+        }
+        let water = try XCTUnwrap(spots.first { p in marks.allSatisfy { hypot($0.1.midX - p.x, $0.1.midY - p.y) > 70 } })
+        at(water).tap()
+        XCTAssertTrue(unselect.waitForNonExistence(timeout: 3), "a tap on none unselects on the 2D map too")
+        keep("map-2d-water-tapped")
     }
 
     /// The Live boats sheet follows a drag on its top and rests at a stop;
@@ -94,6 +150,7 @@ import XCTest
     /// and browsing the list opens it, on both maps.
     func testTheSheetFollowsWhatTheRiderDoes() throws {
         let app = try open()
+        let name = boat(app)
         let handle = app.buttons["live-handle"]
         func top() -> CGFloat {
             sleep(1)
@@ -118,9 +175,11 @@ import XCTest
             XCTAssertLessThan(top(), part - 150, "browsing the list opens it")
             opened.append(handle.frame.midY)
             keep(flat ? "sheet-2d-browsed" : "sheet-3d-browsed")
-            row(app, "Woodstock").tap()
+            row(app, name + ",").tap()
             XCTAssertEqual(top(), part, accuracy: 2, "a picked boat docks it part open")
             keep(flat ? "sheet-2d-picked" : "sheet-3d-picked")
+            // The row again would unselect it, so the next round starts with no boat picked.
+            app.buttons["live-unselect"].tap()
         }
         XCTAssertEqual(opened[0], opened[1], accuracy: 2, "the same height over both maps")
     }
