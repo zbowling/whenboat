@@ -261,10 +261,11 @@ test("first paint has the route pickers in the static HTML", async ({ request })
 
 test("without JavaScript: an explanation and each operator's official schedule link", async ({ page }) => {
   // Chromium's javaScriptEnabled:false still parses <noscript> as if scripting were on,
-  // so render the page the way a no-JS browser parses it: scripts gone, noscript unwrapped.
+  // so render the page the way a no-JS browser parses it: no script loads (none is inline), noscript unwrapped.
+  await page.route("**/*", (route) => (route.request().resourceType() === "script" ? route.abort() : route.fallback()));
   await page.route("**/", async (route) => {
     const res = await route.fetch();
-    const html = (await res.text()).replace(/<script\b[^>]*><\/script>/g, "").replace(/<\/?noscript>/g, "");
+    const html = (await res.text()).replace(/<\/?noscript>/g, "");
     await route.fulfill({ response: res, body: html });
   });
   await page.goto("/");
