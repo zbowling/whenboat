@@ -16,7 +16,16 @@ import WhenBoatUI
     private(set) var opened = false
     private var live = false
 
-    init(home: BayHome) { scene = BayScene(home: home) }
+    /// A steady clock in seconds, for the motion.
+    private let elapsed: () -> Double
+
+    init(home: BayHome, elapsed: @escaping () -> Double = CACurrentMediaTime) {
+        scene = BayScene(home: home)
+        self.elapsed = elapsed
+    }
+
+    /// Moves everything on to the present.
+    func tick() { scene.tick(elapsed()) }
 
     /// Changes the scene; the view draws it again.
     func change(_ edit: (inout BayScene) -> Void) { edit(&scene) }
@@ -26,20 +35,20 @@ import WhenBoatUI
         let boats = doc.map { $0.isLive ? $0.vessels : [] } ?? []
         live = doc?.isLive == true
         if live, renderer != nil { opened = true }
-        scene.update(terminals: doc?.terminals ?? [], boats: boats, at: animated ? CACurrentMediaTime() : nil)
+        scene.update(terminals: doc?.terminals ?? [], boats: boats, at: animated ? elapsed() : nil)
         if scene.picked != picked { scene.pick(picked) }
     }
 
     /// Picks a boat and centres it.
     func focus(_ id: String, animated: Bool) {
         scene.pick(id)
-        scene.focus(at: animated ? CACurrentMediaTime() : nil)
+        scene.focus(at: animated ? elapsed() : nil)
     }
 
     /// Whether a boat is on the table: the list also has boats past its edge.
     func shows(_ id: String) -> Bool { scene.boats.contains { $0.id == id } }
 
-    func reset(animated: Bool) { scene.reset(at: animated ? CACurrentMediaTime() : nil) }
+    func reset(animated: Bool) { scene.reset(at: animated ? elapsed() : nil) }
 
     func load() async {
         guard renderer == nil, !failed else { return }
@@ -279,7 +288,7 @@ private struct BayCanvas: UIViewRepresentable {
         func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
         func draw(in view: MTKView) {
-            if stage.scene.moving { stage.change { $0.tick(CACurrentMediaTime()) } }
+            if stage.scene.moving { stage.tick() }
             renderer.draw(stage.scene, in: view)
         }
 
