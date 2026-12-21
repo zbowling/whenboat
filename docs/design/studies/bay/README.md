@@ -22,7 +22,7 @@ the Android app. Open an immersive activity with an explicit intent. Back
 sends a pending intent to Home for the panel, as in Meta's
 [hybrid sample](https://github.com/meta-quest/Meta-Spatial-SDK-Samples/tree/main/HybridSample).
 Only `questDebug` packages the Spatial SDK. It bundles the same Bay models
-as the [phone and tablet apps](#on-iphone-ipad-and-android), and `dot.glb`,
+as the [phone and tablet apps](#on-iphone-ipad-mac-and-android), and `dot.glb`,
 which those apps leave out. The scene uses
 built-in components and local GLBs. It needs no scene editor, physics,
 account, rider location or additional backend.
@@ -89,20 +89,22 @@ side of the Bay it is on, then name its next reported stop. Check where
 two boats share a dock and where several terminals share a waterfront.
 A nearby marker alone says nothing about boarding, direction or time left.
 
-## On iPhone, iPad and Android
+## On iPhone, iPad, Mac and Android
 
 WhenBoat and Woodstock open Live boats in the same Bay once a live report arrives, with
 the same framing, zoom steps, labels, glide and sizes as the web view. One
 finger pans, a pinch zooms, a twist turns the table and two fingers up or
 down tilt it. A pick centres the boat over 0.6 seconds. 2D shows the
 MapKit or MapLibre map, which also takes over when a model can't be read
-or the device can't draw it. The Mac and the Quest panel have the 2D map
-only. Woodstock opens on the Oakland Estuary at 24×, with the water
+or the device can't draw it. The Quest panel has the 2D map only. On the
+Mac a drag or a two-finger scroll pans, a pinch or the mouse wheel zooms, a
+twist turns the table, and a drag with the right button or Shift turns and
+tilts it (`BayCanvas`); the app has no location there, so no pin. Woodstock opens on the Oakland Estuary at 24×, with the water
 shuttle's two docks in view, and `Both docks` goes back there
 (`BayHome`).
 
 The models have one vertex format, no textures and one matte material, so
-each app draws them with one shader: Metal on iPhone and iPad, OpenGL ES 3
+each app draws them with one shader: Metal on iPhone, iPad and Mac, OpenGL ES 3
 on Android. It repeats the web view's lights. The view draws when
 something changes and rests otherwise.
 

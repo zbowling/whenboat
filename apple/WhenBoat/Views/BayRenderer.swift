@@ -1,4 +1,3 @@
-#if os(iOS)
 import MetalKit
 import WhenBoatKit
 
@@ -188,4 +187,3 @@ import WhenBoatKit
         }
         """
 }
-#endif

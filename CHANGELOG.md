@@ -38,7 +38,9 @@ shipped alongside.
   move, pinch to zoom, twist to turn and drag two fingers up or down to
   tilt. Tap a ferry or its row to zoom in, `Whole bay` to go back and 2D
   for the map with exact geography. Woodstock opens on its two docks, and
-  `Both docks` goes back to them. The Mac keeps the 2D map.
+  `Both docks` goes back to them. The Mac has it
+  too: drag or scroll to move, pinch or use the wheel to zoom, and drag with
+  the right button to turn and tilt.
 - The Quest debug build opens a tabletop Bay from Live boats. Select a
   ferry in the list to open its model and last reported position.
   [Illustration guide](docs/design/miniatures.md).
