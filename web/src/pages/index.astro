@@ -402,6 +402,9 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
           </div>
           <div class="answer-actions">
             <button type="button" class="textbtn remind" id="remind-answer" aria-haspopup="dialog" hidden></button>
+            <button type="button" class="textbtn" id="back-to-next" data-i18n="answer.backToNext" hidden>
+              {enText("answer.backToNext")}
+            </button>
             <p class="armed-line" id="armed-line" tabindex="-1" hidden></p>
           </div>
         </div>

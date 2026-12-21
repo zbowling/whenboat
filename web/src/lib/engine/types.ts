@@ -250,6 +250,8 @@ export interface Answer {
    * departure, so every surface that keys on the state keeps working.
    */
   atTerminal?: boolean;
+  /** The answer is about the sailing the rider picked, not the next boat (leave-time.md "A picked sailing"). */
+  picked?: boolean;
   /** One sentence for screen readers: the answer with day periods (`spokenAnswer`). */
   spoken: string;
   /** The footnote's segments, from the engine (the operator segment is a placeholder). */

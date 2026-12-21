@@ -26,8 +26,9 @@ internal fun heardAnswer(
     clock: ClockFormat,
     here: Here? = null,
     lang: String = ENGLISH,
+    picked: String? = null,
 ): HeardAnswer {
-    val ctx = AnswerContext(board, now, plan, clock, here, heard = true, lang = lang)
+    val ctx = AnswerContext(board, now, plan, clock, here, heard = true, lang = lang, picked = picked)
     val state = ctx.state()
     val lines = ctx.lines(state)
     val p = ctx.primary?.takeIf { state == AnswerState.Leave || state == AnswerState.LeaveNow }
@@ -74,7 +75,8 @@ fun spokenAnswer(
     here: Here? = null,
     lang: String = ENGLISH,
 ): String {
-    val heard = heardAnswer(board, now, plan, clock, here, lang)
+    val picked = answer.primary?.sailingId?.takeIf { answer.picked }
+    val heard = heardAnswer(board, now, plan, clock, here, lang, picked)
     val p = answer.primary
     val notes = heard.text.notes.map { said(lang, it) }
     val leaveLine = heard.leaveLine

@@ -1,0 +1,89 @@
+// A tap on a later boat shows it in the panel (docs/domain/leave-time.md "A
+// picked sailing"): when to leave for it, the four ways there one tap away,
+// and its reminder behind the panel's own link. Nothing opens by itself.
+import { expect, type Page, test } from "@playwright/test";
+import { headline, openBoard } from "./support/board";
+import { COMMUTE_PREFS } from "./support/mock-data";
+
+const row = (page: Page, time: string) =>
+  page.locator("#rows tbody tr").filter({ has: page.locator("td.t", { hasText: new RegExp(`^${time}`) }) });
+const back = (page: Page) => page.locator("#back-to-next");
+const detail = (page: Page) => page.locator("#detail");
+
+test("a later boat shows in the panel, and the rows stay where they are", async ({ page }) => {
+  const { problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
+  const times = page.locator("#rows td.t");
+  const before = await times.allInnerTexts();
+  const first = (await detail(page).innerText()).trim();
+  const later = before[1]!.trim();
+  await expect(back(page)).toBeHidden();
+
+  await row(page, later).locator("td.l").click();
+  await expect(detail(page)).toContainText(`${later} ferry`);
+  await expect(headline(page)).toHaveText(/^Leave here in \d/);
+  await expect(page.locator("#reminder")).toBeHidden();
+  await expect(row(page, later)).toHaveClass(/sel/);
+  expect(await times.allInnerTexts()).toEqual(before);
+
+  // The reminder is the panel's own, for the boat it shows.
+  await page.locator("#remind-answer").click();
+  await expect(page.locator("#r-sailing")).toContainText(`${later} PM`);
+  await page.keyboard.press("Escape");
+
+  // The way back, by the link and by the next boat's own row.
+  await back(page).click();
+  await expect(detail(page)).toHaveText(first);
+  await expect(back(page)).toBeHidden();
+  await row(page, later).locator("td.t").click();
+  await expect(back(page)).toBeVisible();
+  await row(page, before[0]!.trim()).locator("td.t").click();
+  await expect(detail(page)).toHaveText(first);
+  expect(problems).toEqual([]);
+});
+
+test("the ways there switch the boat in the panel, not the panel's boat", async ({ page }) => {
+  await openBoard(page);
+  const later = (await page.locator("#rows td.t").nth(2).innerText()).trim();
+  await row(page, later).locator("td.t").click();
+  await expect(detail(page)).toContainText(`${later} ferry`);
+  const ways = page.locator("#modes:visible [role=radio], #modes:visible button");
+  for (let i = 0; i < Math.min(3, await ways.count()); i++) {
+    await ways.nth(i).click();
+    await expect(detail(page)).toContainText(`${later} ferry`);
+  }
+});
+
+test("the boat goes with the trip, and after five minutes away", async ({ page }) => {
+  await openBoard(page);
+  const later = (await page.locator("#rows td.t").nth(1).innerText()).trim();
+  const hide = (hidden: boolean) =>
+    page.evaluate((h) => {
+      Object.defineProperty(document, "visibilityState", { value: h ? "hidden" : "visible", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+
+  await row(page, later).locator("td.t").click();
+  await hide(true);
+  await page.clock.runFor(60_000);
+  await hide(false);
+  await expect(back(page)).toBeVisible();
+  await hide(true);
+  await page.clock.runFor(5 * 60_000);
+  await hide(false);
+  await expect(back(page)).toBeHidden();
+
+  await page.locator("#rows .row-btn[data-show]").first().click();
+  await expect(back(page)).toBeVisible();
+  await page.locator("#flip").click();
+  await expect(back(page)).toBeHidden();
+});
+
+test("a timetable row brings the panel back into view with its boat", async ({ page }) => {
+  await openBoard(page);
+  // The mock has no boats on Tuesday.
+  const wednesday = page.locator('#tt-days [data-date="2026-12-09"] tr:has(.row-btn[data-show])').first();
+  const time = (await wednesday.locator("td.t").innerText()).trim();
+  await wednesday.locator("td.l").click();
+  await expect(detail(page)).toContainText(`Wed ${time} PM ferry · leave by`);
+  await expect(headline(page)).toBeInViewport();
+});

@@ -290,9 +290,10 @@ internal fun gateAnswer(
     zoneNamer: ZoneNamer,
     here: Here?,
     lang: String = ENGLISH,
+    picked: String? = null,
 ): Answer? {
     val bare = plan.copy(accessMinutes = 0, marginMinutes = 0, line = null, paced = null)
-    val ctx = AnswerContext(board, now, bare, clock, lang = lang)
+    val ctx = AnswerContext(board, now, bare, clock, lang = lang, picked = picked)
     val p = ctx.primary?.takeIf { ctx.loc.departsToday(it) } ?: return null
     val then = ctx.second?.takeIf { it.sailing.serviceDate == p.sailing.serviceDate }
     val next =
@@ -363,5 +364,6 @@ internal fun gateAnswer(
             ),
         spoken = spoken,
         atTerminal = true,
+        picked = ctx.isPicked,
     )
 }

@@ -167,6 +167,7 @@ test("a cancelled sailing removes its alert and offers later sailings as one-tap
   await expect(headline(page)).toHaveText("Leave here in 1 hr 30 min");
   // Arm the 7:00 PM (15 + 5 → alert at 6:40 PM).
   await page.locator('#rows tr[data-sailing-row*=":A4:"]').getByRole("button").click();
+  await page.locator("#remind-answer").click();
   await page.locator("#r-arm").click();
   await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 6:40 PM");
   await page.keyboard.press("Escape");

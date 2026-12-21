@@ -491,6 +491,12 @@ export function computeAnswer(args: {
   here?: Here | null;
   /** The language of every string (docs/localization.md); `en` when absent. */
   lang?: Lang;
+  /**
+   * The sailing the rider picked from the rows (leave-time.md "A picked
+   * sailing"): the answer is about it while it can still be caught, else
+   * about the next boat as without a pick.
+   */
+  picked?: string | null;
 }): Answer {
   const { board, now, plan, deviceTimeZone, clock } = args;
   const lang = args.lang ?? "en";
@@ -501,8 +507,9 @@ export function computeAnswer(args: {
   const hb = hereBasis(board, now, plan, here);
   const all = evaluateAll(board, now, plan, hb);
   const options = catchableOf(all, now);
-  let primary = options[0] ?? null;
-  let second = options[1] ?? null;
+  const pickedAt = args.picked ? options.findIndex((e) => e.sailing.id === args.picked) : -1;
+  let primary = options[Math.max(pickedAt, 0)] ?? null;
+  let second = options[Math.max(pickedAt, 0) + 1] ?? null;
   const coverage = board.schedule.coverage;
   const todayStatus = board.dates.find((d) => d.date === today)?.status ?? "unknown";
 
@@ -510,7 +517,7 @@ export function computeAnswer(args: {
   let state: AnswerState;
   const primaryIsToday =
     primary !== null && (localDate(primary.effectiveDeparture, tz) === today || primary.sailing.serviceDate === today);
-  if (primary && primaryIsToday) {
+  if (primary && (primaryIsToday || pickedAt >= 0)) {
     state = secondsUntil(primary.leaveBy, now) < 60 ? "leaveNow" : "leave";
   } else if (coverage === null) {
     state = "unverified";
@@ -536,6 +543,8 @@ export function computeAnswer(args: {
     primary = null;
     second = null;
   }
+  /** The rider's pick, when the answer without it would be another one. */
+  const picked = !tooFar && (pickedAt > 0 || (pickedAt === 0 && !primaryIsToday));
   const leaving = state === "leave" || state === "leaveNow";
   const commute = plan.commute ?? null;
   /** The at-the-terminal answer: the rider is at the gate and the answer is today's next boat. */
@@ -571,7 +580,7 @@ export function computeAnswer(args: {
   // minutes, but this one hasn't left. The answer talks about it, never `No more boats today`. The most recent
   // one that departs today or is on today's service, even when a boat of tomorrow's has a later leave time.
   const chance = state === "noMoreToday" ? (inPort.find(ofToday) ?? null) : null;
-  const missed = leaving ? lastMissed : chance;
+  const missed = leaving ? (picked ? null : lastMissed) : chance;
   const missedReach = missed ? reachOf(missed) : null;
   // The rider's other ways that would catch it: named only beside a reach class, never at a terminal.
   const usableWays =
@@ -589,8 +598,8 @@ export function computeAnswer(args: {
   const notesWith = (t: (ms: number) => string): string[] => {
     const notes: string[] = [];
     const p = primary!;
-    // 1. Cancellations / skipped stops between now and the answer.
-    if (leaving) {
+    // 1. Cancellations / skipped stops between now and the answer (a picked sailing's rows say so themselves).
+    if (leaving && !picked) {
       for (const e of all) {
         if (e.sailing.status === "scheduled") continue;
         if (e.scheduled > now && e.scheduled < p.scheduled) {
@@ -644,6 +653,9 @@ export function computeAnswer(args: {
     return notes;
   };
 
+  /** A picked sailing of another day: `Tomorrow 7:10 AM ferry · leave by 6:50 AM`. */
+  const pickedDay = picked && !ofToday(primary!) ? pickedDetail(primary!, today, tz, clock, lang) : null;
+
   /** Detail and next lines, with times written by `t`. */
   const linesWith = (t: (ms: number) => string): { detail: string; next: string | null } => {
     if (tooFar)
@@ -651,11 +663,13 @@ export function computeAnswer(args: {
     if (leaving) {
       const p = primary!;
       return {
-        detail: tr(lang, `answer.detail.${who}`, {
-          leave: t(p.leaveBy),
-          ferry: vehicle(lang, "ferry", "time", t(p.scheduled)),
-          place,
-        }),
+        detail:
+          pickedDay ??
+          tr(lang, `answer.detail.${who}`, {
+            leave: t(p.leaveBy),
+            ferry: vehicle(lang, "ferry", "time", t(p.scheduled)),
+            place,
+          }),
         next:
           second?.sailing.serviceDate === p.sailing.serviceDate
             ? tr(lang, "answer.nextOption", { time: t(second.leaveBy) })
@@ -781,11 +795,13 @@ export function computeAnswer(args: {
     const p = primary!;
     parts = [
       headlineWords(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock, lang, true),
-      tr(lang, `answer.spoken.${who}`, {
-        leave: heard(p.leaveBy),
-        ferry: vehicle(lang, "ferry", "theTime", heard(p.scheduled)),
-        place,
-      }),
+      pickedDay
+        ? said(pickedDay)
+        : tr(lang, `answer.spoken.${who}`, {
+            leave: heard(p.leaveBy),
+            ferry: vehicle(lang, "ferry", "theTime", heard(p.scheduled)),
+            place,
+          }),
       second?.sailing.serviceDate === p.sailing.serviceDate
         ? tr(lang, "answer.spoken.nextOption", { time: heard(second.leaveBy) })
         : tr(lang, "answer.lastBoat"),
@@ -938,6 +954,7 @@ export function computeAnswer(args: {
     state,
     timeZone: tz,
     ...(gate ? { atTerminal: true } : {}),
+    ...(picked ? { picked: true } : {}),
     primary: primary
       ? {
           sailingId: primary.sailing.id,
@@ -998,12 +1015,22 @@ export function departedRow(board: DepartureBoard, now: number, clock: Clock, la
  * in 12-hour time, and the leave-by day when that differs from the departure day.
  */
 export function nextDetail(p: Evaluated, today: string, tz: string, clock: Clock, lang: Lang = "en"): string {
+  return tr(lang, "answer.nextDetail", dayParts(p, today, tz, clock, lang));
+}
+
+/** `Tomorrow 7:10 AM ferry · leave by 6:50 AM`: a picked sailing of another day, labelled as `nextDetail` labels it. */
+function pickedDetail(p: Evaluated, today: string, tz: string, clock: Clock, lang: Lang): string {
+  const { ferry, leave } = dayParts(p, today, tz, clock, lang);
+  return tr(lang, "live.dayCaption", { ferry: ferry.charAt(0).toUpperCase() + ferry.slice(1), leave });
+}
+
+function dayParts(p: Evaluated, today: string, tz: string, clock: Clock, lang: Lang) {
   const depDay = localDate(p.scheduled, tz);
   const leaveDay = localDate(p.leaveBy, tz);
-  return tr(lang, "answer.nextDetail", {
+  return {
     ferry: dayVehicle("ferry", fullTime(p.scheduled, tz, clock, lang), depDay, today, lang),
     leave: dayTime(fullTime(p.leaveBy, tz, clock, lang), leaveDay === depDay ? null : leaveDay, today, lang),
-  });
+  };
 }
 
 /**

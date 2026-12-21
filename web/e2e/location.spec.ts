@@ -516,6 +516,7 @@ test("the reminder sheet starts at the from-here minutes for a boat within 90 mi
   await sheet.locator("[data-close]").first().click();
   // An estimate above the usual time holds for every boat today (never a later leave-by): the 7:00 too.
   await page.locator("#rows [data-sailing-row]").nth(2).locator("button").click();
+  await page.locator("#remind-answer").click();
   await expect(sheet.locator("#r-sailing")).toContainText("7:00 PM");
   await expect(sheet.locator("#r-access")).toHaveValue("59");
   await expect(sheet.locator("#r-fire-time")).toHaveText("6:01 PM");

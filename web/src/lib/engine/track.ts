@@ -575,6 +575,8 @@ export function continuum(args: {
   const evaluated = new Map<string, Evaluated>();
   let beyond = false;
   let nextSet = false;
+  // A picked boat beyond W takes the one place there, so the answer's boat is always on the rail.
+  const primaryBeyond = primary !== null && raw(timing(primary).dockAt) >= W;
   for (const e of all.filter((x) => x.usable && now < x.retainUntil + linger).sort(byDeparture)) {
     const t = timing(e);
     let role: RailRole;
@@ -589,13 +591,14 @@ export function continuum(args: {
       const r = raw(t.dockAt);
       if (r >= W) {
         // Only the first boat at or beyond W is listed, parked at the rail's start.
-        if (beyond) continue;
+        if (beyond || (primaryBeyond && role !== "primary")) continue;
         beyond = true;
         if (role === "later") role = "parked";
       }
       minutes = Math.min(W, Math.max(0, r));
     }
-    const next = (role === "later" || role === "parked") && !nextSet;
+    // The next option leaves after the answer's boat (before a picked one there can be others).
+    const next = (role === "later" || role === "parked") && !nextSet && primary !== null && byDeparture(e, primary) > 0;
     if (next) nextSet = true;
     evaluated.set(e.sailing.id, e);
     boats.push({

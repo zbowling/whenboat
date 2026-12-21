@@ -202,6 +202,8 @@ const CLOSEST = "__closest";
 export const LOOK_AFTER_MS = 10_000;
 /** The first frame's wait for the first fix before the caption shows (commute-model.md). */
 export const FIRST_FRAME_MS = 1_000;
+/** A boat tapped in the rows stays in the panel while the page is away for less than this (leave-time.md "A picked sailing"). */
+export const BROWSE_AWAY_MS = 5 * 60_000;
 
 /**
  * How long a sync may take before the timetable built into the site answers
@@ -356,6 +358,15 @@ export function boot() {
   });
   /** The main screen's `here` and its route, as last drawn: only then can it set the reminder sheet's default. */
   let shownHere: { from: string; to: string; here: Here } | null = null;
+  /**
+   * The sailing the rider tapped in the rows, for this trip only and in page
+   * memory only (leave-time.md "A picked sailing"). It goes with a change of
+   * trip, once its boat has left, and after BROWSE_AWAY_MS out of sight.
+   */
+  let browsed: { route: string; id: string } | null = null;
+  let hiddenAt: number | null = null;
+  /** The panel says it's too far from here: no boat has a leave time to show. */
+  let panelTooFar = false;
   /** The trip as last drawn: its plan (the reminder sheet's default for that pair) and what location gave it. */
   let shownTrip: { from: string; to: string; plan: Plan; trip: TripHere } | null = null;
 
@@ -1099,6 +1110,7 @@ export function boot() {
         : null;
     const canRemind = primaryId !== null;
     show(remind, canRemind);
+    show($("back-to-next"), answer.picked === true);
     const t = (ms: number) => fullTime(ms, board.timeZone, clock(), uiLang());
     // The answer's own button edits an alert on the answer's sailing.
     const onAnswer = canRemind && alert?.state === "armed" && alert.sailingId === primaryId;
@@ -1167,6 +1179,10 @@ export function boot() {
     lastPrimary = id;
   }
 
+  const isBrowsed = (r: { sailingId: string }) => browsed?.id === r.sailingId;
+  /** Whether a tap on the row shows its boat in the panel: it can still be caught, and the panel isn't about it. */
+  const canShow = (r: RowVM) => r.kind === "catchable" && !r.isAnswer && !panelTooFar;
+
   /**
    * One row: time | row words | bell. In the full timetable `connection` is
    * the row's connection line (timetables only, never the main rows): a row
@@ -1228,22 +1244,26 @@ export function boot() {
     );
     const tdB = h("td", { class: "b" });
     if (button) {
-      // The whole row is the button (→ reminder sheet); the bell shows only once set.
+      // The whole row is the button; the bell shows only once a reminder is set.
       // Heard with the engine's spoken row words (`leave by 5:00 PM`, `leave now, might make it`),
-      // then in the timetable the connection's heard line, then the reminder state.
+      // then in the timetable the connection's heard line, then what a tap does.
       const set = armed && alert ? fullTime(alert.fireAt, tz(), clock(), uiLang()) : null;
-      // `5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM. Remind me to leave`.
+      // `6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM. Show this ferry`.
       const sailing = vehicle(uiLang(), "ferry", "time", r.spoken.dep);
       const said = arr
         ? ui("row.buttonArrives", { sailing, words: r.spoken.label, arrival: arr })
         : ui("row.button", { sailing, words: r.spoken.label });
-      const label = conn
+      const full = conn ? ui("row.withConnection", { said, connection: conn.spoken }) : said;
+      // A tap shows the boat in the panel. The boat the panel already shows, or one with nothing to
+      // show (past its leave time, too far), opens its reminder sheet instead.
+      const shows = canShow(r);
+      const label = shows
         ? set
-          ? ui("row.connReminderSet", { said, connection: conn.spoken, time: set })
-          : ui("row.connRemind", { said, connection: conn.spoken })
+          ? ui("row.showReminderSet", { said: full, time: set })
+          : ui("row.show", { said: full })
         : set
-          ? ui("row.reminderSet", { said, time: set })
-          : ui("row.remind", { said });
+          ? ui("row.reminderSet", { said: full, time: set })
+          : ui("row.remind", { said: full });
       const btn = h(
         "button",
         {
@@ -1252,7 +1272,7 @@ export function boot() {
           "data-sailing": r.sailingId,
           "data-armed": armed,
           "aria-label": label,
-          "aria-haspopup": "dialog",
+          ...(shows ? { "data-show": true } : { "aria-haspopup": "dialog" }),
         },
         armed ? bellIcon(true) : null,
       );
@@ -1409,6 +1429,8 @@ export function boot() {
     rows: RowVM[],
     now: number,
     lines: ReadonlyMap<string, ConnectionLine>,
+    /** The next boat, which the list keeps centred: a tap on a row never moves the list. */
+    nextBoat: string | null,
   ) {
     setText($("tt-sub"), `${board.from.shortName} → ${board.to.shortName}`);
     const days = $("tt-days");
@@ -1448,7 +1470,14 @@ export function boot() {
     // to it.
     const day = selectedDate;
     selectedDate = null;
-    if (!ttScroll.update(`${board.from.id}|${board.to.id}`, centerTarget(rows), day) && day)
+    if (
+      !ttScroll.update(
+        `${board.from.id}|${board.to.id}`,
+        centerTarget(rows.map((r) => ({ ...r, isAnswer: r.sailingId === nextBoat && r.kind !== "departed" }))),
+        day,
+      ) &&
+      day
+    )
       days.querySelector<HTMLElement>(`[data-date="${CSS.escape(day)}"] .tt-h`)?.scrollIntoView({ block: "start" });
   }
 
@@ -1823,15 +1852,22 @@ export function boot() {
     const located = trip.here;
     shownHere = located ? { from: route.from, to: route.to, here: located } : null;
     shownTrip = { from: route.from, to: route.to, plan: trip.plan, trip };
-    const answer = computeAnswer({
-      board,
-      now,
-      plan: pc.plan,
-      deviceTimeZone: deviceTz,
-      clock: ck,
-      here: located,
-      lang: uiLang(),
-    });
+    const answering = (picked: string | null) =>
+      computeAnswer({
+        board,
+        now,
+        plan: pc.plan,
+        deviceTimeZone: deviceTz,
+        clock: ck,
+        here: located,
+        lang: uiLang(),
+        picked,
+      });
+    // The next boat's answer decides which rows show; the panel answers for the boat the rider tapped, if any.
+    const nextAnswer = answering(null);
+    if (browsed && (browsed.route !== `${route.from}|${route.to}` || !nextAnswer.rows.some(isBrowsed))) browsed = null;
+    const answer = browsed ? answering(browsed.id) : nextAnswer;
+    panelTooFar = answer.state === "tooFar";
     const rows = rowsFor(board, now, pc.plan, ck, answer, located, uiLang());
 
     const extra: string[] = [];
@@ -1873,7 +1909,7 @@ export function boot() {
     replaceRows(
       $("rows-body"),
       // The boat you're on, if any, one quiet row above the upcoming ones.
-      [departedRow(rows, answer), ...upcoming(rows, answer)].flatMap((r) =>
+      [departedRow(rows, answer), ...upcoming(rows, nextAnswer)].flatMap((r) =>
         r ? [rowEl(r, { timetable: false })] : [],
       ),
     );
@@ -1888,19 +1924,20 @@ export function boot() {
       ck,
       uiLang(),
     );
-    drawTimetable(board, rows, now, lines);
+    drawTimetable(board, rows, now, lines, nextAnswer.primary?.sailingId ?? null);
     drawFoot(board, answer, now);
     drawLocation();
     drawYou({ trip, answer, from, settingFor: settingFor(route.from) }, route.from);
     maybeTelemetry(route, board.timeZone, now);
     // The track's own instants too: boarding starts, a boat docks or sails off.
     targets.push(nextChange(answer, rows, now, board.timeZone), progress.nextChange, rail.nextChange);
+    if (answer.picked) targets.push(nextChange(nextAnswer, rows, now, board.timeZone));
     // An at-the-terminal answer from a fix at the gate lasts as long as that fix is fresh.
     targets.push(trip.atTerminalUntil);
     // The journey line goes when the fix it measured from stops counting (never a countdown in between).
     if (trip.journey.until !== null) targets.push(trip.journey.until + 1);
     // And the moment this trip has been on screen long enough to be remembered.
-    if (choice) targets.push(noteLook(now, route, choice, answer, trip));
+    if (choice) targets.push(noteLook(now, route, choice, nextAnswer, trip));
     else actNow = null; // an action on the default pair never carries over to a later trip
     schedule(now, targets);
     // Only now, after drawing: a fix for a new trigger, and the one re-fix timer.
@@ -2649,6 +2686,24 @@ export function boot() {
       render();
     });
 
+  /** Tapped in the rows or the timetable: the panel answers for that boat (`null`: the next one again). */
+  const showSailing = (id: string | null) => {
+    const r = current(Date.now()).route;
+    browsed = r && id ? { route: `${r.from}|${r.to}`, id } : null;
+    render();
+    // On a phone the timetable is under the answer: bring the panel back into view.
+    const panel = $("answer");
+    if (panel.getBoundingClientRect().top < 0)
+      panel.scrollIntoView({
+        block: "start",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      });
+  };
+  $("back-to-next").addEventListener("click", () => {
+    showSailing(null);
+    // The link is gone: keep the keyboard in the panel.
+    $("remind-answer").focus({ preventScroll: true });
+  });
   const openSheetFor = (sailingId: string, from?: TerminalRef, to?: TerminalRef) => {
     const r = current(Date.now()).route;
     const f = from ?? (r ? ref(r.from) : null);
@@ -2701,6 +2756,10 @@ export function boot() {
     list.addEventListener("click", (e) => {
       const btn = e.target instanceof Element ? rowButton(e.target, list) : null;
       if (!btn?.dataset.sailing) return;
+      if (btn.dataset.show !== undefined) {
+        showSailing(btn.dataset.sailing);
+        return;
+      }
       const focused = document.activeElement === btn;
       // A tap on the row doesn't focus the button: in Safari a scripted
       // focus matches :focus-visible, so the ring would stay around the row
@@ -2782,11 +2841,15 @@ export function boot() {
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
+      // Back after a while, the first thing to see is the next boat.
+      if (hiddenAt !== null && Date.now() - hiddenAt >= BROWSE_AWAY_MS) browsed = null;
+      hiddenAt = null;
       // Behind Live boats the board isn't seen: no visit, only a render for alert deadlines.
       if (document.body.dataset.tab === "live") render();
       else showAgain();
       void syncAdvisories(); // if the last attempt was a minute or more ago
     } else {
+      hiddenAt = Date.now();
       clearTimeout(pollTimer);
       clearTimeout(advTimer);
       here.hidden(); // a pending fix's answer is dropped; no re-fix timer while hidden

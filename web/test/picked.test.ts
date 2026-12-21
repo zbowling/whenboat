@@ -1,0 +1,55 @@
+// A sailing picked from the rows (docs/domain/leave-time.md "A picked sailing"), against picked/cases.json.
+import { describe, expect, it } from "vitest";
+import { computeAnswer, nextTextChange } from "../src/lib/engine/answer";
+import { parseInstant } from "../src/lib/engine/time";
+import { continuum } from "../src/lib/engine/track";
+import type { Here } from "../src/lib/engine/travel";
+import { loadJSON, scenarioPlan } from "./fixtures";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
+type Json = any;
+const cases = loadJSON<Json>("picked/cases.json").cases;
+const band = (b: Json) => b && { ...b, observedAt: parseInstant(b.observedAt) };
+const hereIn = (h: Json): Here | null =>
+  h && { ...h, band: band(h.band), other: band(h.other), held: h.held && { ...h.held, band: band(h.held.band) } };
+
+describe("a picked sailing", () => {
+  for (const c of cases) {
+    for (const clock of ["h12", "h24"] as const) {
+      it(`${c.id} [${clock}]`, () => {
+        const sc = loadJSON<Json>(`scenarios/${c.scenario}.json`);
+        const e = c.like ? { ...sc.expect, picked: false } : c.expect;
+        const now = parseInstant(c.now ?? sc.now);
+        const [board, plan, here] = [sc.board, scenarioPlan(sc), hereIn(sc.here)];
+        const a = computeAnswer({
+          board,
+          now,
+          plan,
+          deviceTimeZone: sc.deviceTimeZone,
+          clock,
+          here,
+          picked: c.picked,
+        });
+        const at = (p: Json) => p && { ...p, leaveBy: parseInstant(p.leaveBy) };
+        expect(a.picked ?? false).toBe(e.picked);
+        expect(a.state).toBe(e.state);
+        const p = a.primary;
+        expect(p && { sailingId: p.sailingId, leaveBy: p.leaveBy, secondsRemaining: p.secondsRemaining }).toEqual(
+          at(e.primary),
+        );
+        expect(a.next && { sailingId: a.next.sailingId, leaveBy: a.next.leaveBy }).toEqual(at(e.next));
+        expect(a.text).toEqual(e.text[clock]);
+        expect(a.spoken).toBe(e.spoken[clock]);
+        // The countdown's next step is the picked boat's own.
+        expect(nextTextChange(a, now)).toBeGreaterThan(now);
+        if (c.rail) {
+          const rail = continuum({ answer: a, board, plan, now, clock, here });
+          expect(rail.boats.find((b) => b.role === "primary")?.sailingId ?? null).toBe(c.rail.lit);
+          expect(rail.boats.find((b) => b.next)?.sailingId ?? null).toBe(c.rail.next);
+          if (c.rail.listed)
+            expect(rail.boats.filter((b) => b.role !== "departed").map((b) => b.sailingId)).toEqual(c.rail.listed);
+        }
+      });
+    }
+  }
+});

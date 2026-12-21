@@ -330,6 +330,9 @@ private class RailBuilder(
     private val linger = Duration.ofMinutes(TRACK_LINGER_MINUTES.toLong())
     private var beyond = false
 
+    /** A picked boat beyond W takes the one place there, so the answer's boat is always on the rail. */
+    private val primaryBeyond = primary != null && grid.raw(timing(primary).dockAt) >= window
+
     /** The role, or null when the sailing isn't listed (not today's, or catchable with no primary). */
     private fun roleOf(
         e: Evaluated,
@@ -353,7 +356,7 @@ private class RailBuilder(
     ): RailRole? =
         when {
             role == null || role == RailRole.Departed || grid.raw(t.dockAt) < window -> role
-            beyond -> null
+            beyond || (primaryBeyond && role != RailRole.Primary) -> null
             else -> role.also { beyond = true }.let { if (it == RailRole.Later) RailRole.Parked else it }
         }
 
@@ -378,10 +381,16 @@ private class RailBuilder(
 
     private val listed: List<Evaluated> = loc.all.filter { it.usable && now < it.retainUntil.plus(linger) }.sortedWith(catchableOrder)
 
-    /** Departure order; the first later or parked boat is the next option. */
+    /** Whether [b] can be the next option: it leaves after the answer's boat (before a picked one there can be others). */
+    private fun afterPrimary(b: RailBoat): Boolean {
+        val e = listed.first { it.sailing.id == b.sailingId }
+        return (b.role == RailRole.Later || b.role == RailRole.Parked) && primary != null && catchableOrder.compare(e, primary) > 0
+    }
+
+    /** Departure order; the first later or parked boat after the answer's is the next option. */
     val boats: List<RailBoat> =
         listed.mapNotNull(::boat).let { list ->
-            val first = list.indexOfFirst { it.role == RailRole.Later || it.role == RailRole.Parked }
+            val first = list.indexOfFirst(::afterPrimary)
             list.mapIndexed { i, b -> if (i == first) b.copy(next = true) else b }
         }
 
