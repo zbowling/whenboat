@@ -250,7 +250,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       : {
           top: 0,
           right: 0,
-          bottom: Math.round(Math.min(SHARE.part * area.height, sheet.scrollHeight)),
+          bottom: Math.round(SHARE.part * area.height),
           left: 0,
           cover: Math.max(0, area.bottom - r.top),
         };

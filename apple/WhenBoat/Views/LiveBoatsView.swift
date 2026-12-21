@@ -78,6 +78,8 @@ struct LiveBoatsView: View {
     /// The phone's sheet: where it rests, and its height while a finger drags it.
     @State private var stop = SheetStop.part
     @State private var dragged: CGFloat?
+    /// True while that finger is down: it goes back by itself, even when the system cancels the drag.
+    @GestureState private var dragging = false
     /// A finger is scrolling the list.
     @State private var browsing = false
     /// The boat whose entry is marked: picked on the map or in the list.
@@ -119,7 +121,7 @@ struct LiveBoatsView: View {
                 Group {
                     if solid {
                         #if os(iOS)
-                        miniature(geo, framed: framed, sheet: sheetHeight)
+                        miniature(geo, framed: framed, sheet: dragged ?? sheetHeight)
                         #endif
                     } else {
                         flatMap(sheet: framed)
@@ -142,6 +144,7 @@ struct LiveBoatsView: View {
             #endif
         }
         .background(WB.panel)
+        .onChange(of: dragging) { if !dragging, dragged != nil { withAnimation(settle) { dragged = nil } } }
         #if os(iOS)
         .onChange(of: doc) { showBoats() }
         .onChange(of: flat) { showBoats() }
@@ -303,6 +306,7 @@ struct LiveBoatsView: View {
     /// Dragging the sheet's top resizes it: it follows the finger, then rests at the nearest stop.
     private func resize(in height: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 6, coordinateSpace: .global)
+            .updating($dragging) { _, down, _ in down = true }
             .onChanged { drag in
                 dragged = SheetStop.height(from: stop, dragged: drag.translation.height, in: height)
             }

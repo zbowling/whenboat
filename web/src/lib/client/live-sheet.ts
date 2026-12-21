@@ -95,6 +95,7 @@ export function dragSheet(
   });
   handle.addEventListener("pointercancel", () => {
     end(false);
+    dragged = false;
   });
   handle.addEventListener("click", () => {
     if (!dragged) rest(tapped(stop()));
