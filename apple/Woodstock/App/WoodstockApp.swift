@@ -49,7 +49,7 @@ struct WoodstockRootView: View {
 
     var body: some View {
         @Bindable var model = model
-        // Two tabs, as in WhenBoat: the answer, and where the shuttle is now.
+        // The tabs, as in WhenBoat: the answer, where the shuttle is now, and Settings.
         TabView(selection: $model.mainTab) {
             Tab("Next boat", systemImage: "clock", value: AppModel.MainTab.next) {
                 if size == .regular { WideWoodstockScreen() } else { WoodstockScreen() }
@@ -57,6 +57,7 @@ struct WoodstockRootView: View {
             Tab("Live boats", systemImage: "location.north", value: AppModel.MainTab.live) {
                 LiveBoatsView(defaults: model.defaults, scope: Woodstock.liveBoats)
             }
+            Tab("Settings", systemImage: "gearshape", value: AppModel.MainTab.settings) { WoodstockSettingsView() }
         }
         // Under the first run nothing can be tapped or read.
         .allowsHitTesting(model.setupStage == .none)
@@ -78,11 +79,10 @@ struct WoodstockRootView: View {
             Group {
                 switch sheet {
                 case .timetable: TimetableView(showsClose: true)
-                case .settings: WoodstockSettingsView()
                 case .reminder(let id): ReminderSheet(sailingId: id)
                 case .notices: NoticesView()
-                case .route, .pickFrom, .pickTo:
-                    // WhenBoat's terminal picker: Woodstock has its switch.
+                case .route, .pickFrom, .pickTo, .settings:
+                    // WhenBoat's terminal picker (Woodstock has its switch) and the Mac's Settings.
                     Color.clear.onAppear { model.presentedSheet = nil }
                 }
             }
@@ -100,6 +100,9 @@ struct WoodstockCommands: Commands {
         CommandGroup(after: .newItem) {
             Button("Refresh Timetable") { Task { await model.refresh() } }.keyboardShortcut("r")
             Button("Full Timetable") { model.presentedSheet = .timetable }.keyboardShortcut("t")
+        }
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings") { model.mainTab = .settings }.keyboardShortcut(",")
         }
     }
 }

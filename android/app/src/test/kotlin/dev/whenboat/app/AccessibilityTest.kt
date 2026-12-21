@@ -403,19 +403,20 @@ class AccessibilityTest {
     }
 
     private val settingsActions =
-        SettingsActions(onBack = {}, onEditCommute = {}, onMakeDefault = {}, update = {}, onSyncNow = {}, onReset = {}, onDemo = {})
+        SettingsActions(onEditCommute = {}, onMakeDefault = {}, update = {}, onSyncNow = {}, onReset = {}, onDemo = {})
 
     @Test
     fun eachScreenNamesItselfForTalkBack() {
         val snap = Demo.snapshot()
         val inputs = UiInputs(snap, Demo.settings, emptyList(), Demo.now, tz, ClockFormat.H12)
         val timetable = timetableUiState(inputs, "sf-ferry-building", "alameda-seaplane", null)
-        var screen by mutableStateOf<Screen>(Screen.Main)
+        // Settings is a tab, not a screen of its own: null here.
+        var screen by mutableStateOf<Screen?>(Screen.Main)
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
                 when (screen) {
                     Screen.Main -> MainScreen(mainUiState(inputs, null), false, true, MainActions())
-                    Screen.Settings -> SettingsScreen(Demo.settings, snap, Demo.now, ClockFormat.H12, true, false, settingsActions)
+                    null -> SettingsScreen(Demo.settings, snap, Demo.now, ClockFormat.H12, true, false, settingsActions)
                     is Screen.Timetable -> TimetableScreen(timetable, onBack = {}, onRow = { _, _ -> })
                     is Screen.EditCommute -> Unit
                 }
@@ -424,7 +425,7 @@ class AccessibilityTest {
         val titles =
             listOf(
                 Screen.Main to "WhenBoat",
-                Screen.Settings to "Settings",
+                null to "Settings",
                 Screen.Timetable("sf-ferry-building", "alameda-seaplane", null) to "Timetable",
             )
         for ((s, title) in titles) {
@@ -436,7 +437,7 @@ class AccessibilityTest {
     }
 
     /**
-     * Back from Settings, the commute editor or the timetable, keyboard and
+     * Back from the commute editor or the timetable, keyboard and
      * D-pad focus lands on the control that opened that screen, not at the
      * top. Clicks go through the semantics action, as a keyboard's Enter does,
      * so the test stays in keyboard input mode.
@@ -447,6 +448,7 @@ class AccessibilityTest {
         val main = mainUiState(UiInputs(snap, Demo.settings, emptyList(), Demo.now, tz, ClockFormat.H12), null)
         val nav = Navigator()
         val commute = Demo.settings.commutes.single()
+        var settingsTab by mutableStateOf(true)
         compose.setContent {
             val stack by nav.stack.collectAsState()
             val returned by nav.returnedFrom.collectAsState()
@@ -455,31 +457,30 @@ class AccessibilityTest {
             WhenBoatTheme(dark = false, highContrast = false) {
                 when (stack.last()) {
                     Screen.Main -> {
-                        MainScreen(
-                            main,
-                            false,
-                            true,
-                            MainActions(
-                                onSettings = { nav.push(Screen.Settings) },
-                                onTimetable = { nav.push(Screen.Timetable("sf-ferry-building", "alameda-seaplane", null)) },
-                            ),
-                            returnedFrom = returned,
-                            onFocusReturned = nav::focusReturned,
-                        )
-                    }
-
-                    Screen.Settings -> {
-                        SettingsScreen(
-                            Demo.settings,
-                            snap,
-                            Demo.now,
-                            ClockFormat.H12,
-                            true,
-                            false,
-                            settingsActions.copy(onBack = { nav.pop() }, onEditCommute = { nav.push(Screen.EditCommute(it)) }),
-                            returnedFrom = returned,
-                            onFocusReturned = nav::focusReturned,
-                        )
+                        if (settingsTab) {
+                            SettingsScreen(
+                                Demo.settings,
+                                snap,
+                                Demo.now,
+                                ClockFormat.H12,
+                                true,
+                                false,
+                                settingsActions.copy(onEditCommute = { nav.push(Screen.EditCommute(it)) }),
+                                returnedFrom = returned,
+                                onFocusReturned = nav::focusReturned,
+                            )
+                        } else {
+                            MainScreen(
+                                main,
+                                false,
+                                true,
+                                MainActions(
+                                    onTimetable = { nav.push(Screen.Timetable("sf-ferry-building", "alameda-seaplane", null)) },
+                                ),
+                                returnedFrom = returned,
+                                onFocusReturned = nav::focusReturned,
+                            )
+                        }
                     }
 
                     // Stand-ins: only the way back matters here.
@@ -491,16 +492,13 @@ class AccessibilityTest {
         }
 
         fun open(node: SemanticsNodeInteraction) = node.performSemanticsAction(SemanticsActions.OnClick)
-        val gear = compose.onNode(hasContentDescription("Settings"))
-        open(gear)
         open(compose.onNodeWithText(commute.name))
         compose.runOnIdle { nav.pop() }
         compose.onNodeWithText(commute.name).assertIsFocused()
         open(compose.onNodeWithText("Add a commute"))
         compose.runOnIdle { nav.pop() }
         compose.onNodeWithText("Add a commute").assertIsFocused()
-        compose.runOnIdle { nav.pop() }
-        gear.assertIsFocused()
+        compose.runOnIdle { settingsTab = false }
         open(compose.onNodeWithText("Full timetable"))
         compose.runOnIdle { nav.pop() }
         compose.onNodeWithText("Full timetable").assertIsFocused()

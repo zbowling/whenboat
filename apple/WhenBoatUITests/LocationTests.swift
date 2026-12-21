@@ -127,7 +127,7 @@ final class LocationTests: XCTestCase {
         XCTAssertEqual(scrollTo(app, app.switches["Use my location"]).value as? String, "1")
         XCTAssertFalse(element(app, "Location is off").exists, "granted: no status row")
         attach(app, "location-settings-on")
-        app.buttons["Done"].tap()
+        app.buttons["Next boat"].tap()
         expect(app, "by 5:21 PM for the 6:05 PM ferry")
         XCTAssertTrue(modes(app).waitForExistence(timeout: 5), "the mode row arrives with location")
     }
@@ -262,12 +262,11 @@ final class LocationTests: XCTestCase {
             attach(app, "getting-there-\(c.lang)")
             let bus = row.buttons[c.labels[3]]
             bus.tap()
-            XCTAssertTrue(selected(bus), c.lang)
-            bus.tap()
             expect(app, c.timeTo)
             attach(app, "getting-there-bus-\(c.lang)")
             app.buttons[c.minutes].tap()
             XCTAssertFalse(app.buttons[c.minutes].waitForExistence(timeout: 2), "the choice closes")
+            XCTAssertTrue(selected(bus), c.lang)
             app.terminate()
         }
     }
@@ -281,10 +280,10 @@ final class LocationTests: XCTestCase {
             ["-WBFixedLocation", Self.demoLocation, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let row = modes(app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        let panelTop = expect(app, "Leave in 33 minutes").frame.minY
+        let panel = expect(app, "Leave in 33 minutes")
         for _ in 0..<8 where !row.buttons["Bus or another way"].isHittable { app.swipeUp() }
         XCTAssertGreaterThan(row.frame.minY, app.buttons["route-to"].frame.maxY, "after the route")
-        XCTAssertGreaterThan(row.frame.minY, panelTop, "the answer first")
+        XCTAssertGreaterThan(row.frame.minY, panel.frame.minY, "the answer first")
         let screen = app.windows.firstMatch.frame
         for b in row.buttons.allElementsBoundByIndex {
             XCTAssertTrue(b.isHittable, "\(b.label) can be tapped")
@@ -293,8 +292,6 @@ final class LocationTests: XCTestCase {
         attach(app, "getting-there-ax5")
         // The time choice at this size: the title and every minute reachable.
         let bus = row.buttons["Bus or another way"]
-        bus.tap()
-        XCTAssertTrue(selected(bus))
         bus.tap()
         expect(app, "Time to San Francisco Ferry Building")
         attach(app, "getting-there-bus-ax5")
@@ -352,8 +349,9 @@ final class LocationTests: XCTestCase {
         XCTAssertTrue(app.buttons["Open Settings"].exists)
         attach(app, "location-denied")
         // The picker's `Closest to me` opens the same place as `Open Settings`: iOS won't ask again.
-        app.buttons["Done"].tap()
-        app.buttons["route-from"].tap()
+        app.buttons["Next boat"].tap()
+        // On the name: the directions button sits near the row's middle.
+        app.buttons["route-from"].coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.6)).tap()
         let closest = app.buttons["pick-closest"]
         XCTAssertTrue(closest.waitForExistence(timeout: 5))
         closest.tap()

@@ -569,30 +569,30 @@ final class SettingsResetTests: XCTestCase {
 
     private func openSettings() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBOpen", "settings"]
+        app.launchArguments = ["-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBSetup", "done", "-WBOpen", "settings"]
         app.launch()
         return app
     }
 
     func testResetPutsEveryChoiceBackAndThereAreNoRouteCounts() throws {
         var app = openSettings()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "the Settings sheet")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "the Settings tab")
         expectNoRouteCounts(app)
-        resetEverything(app)
+        app = resetEverything(app)
 
         var margin = marginStepper(app, minutes: 5)
         scroll(app, to: margin, up: false)
         margin.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Increment")).firstMatch.tap()
         XCTAssertTrue(marginStepper(app, minutes: 6).waitForExistence(timeout: 5), "arrive 6 min early")
 
-        resetEverything(app)
+        app = resetEverything(app)
         margin = marginStepper(app, minutes: 5)
         scroll(app, to: margin, up: false)
         XCTAssertTrue(margin.exists, "back to the default 5 min after Reset")
 
         app.terminate()
         app = openSettings()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
         XCTAssertTrue(marginStepper(app, minutes: 5).waitForExistence(timeout: 5), "the next launch finds the default")
         expectNoRouteCounts(app)
 
@@ -630,7 +630,8 @@ final class SettingsResetTests: XCTestCase {
         XCTAssertFalse(app.switches["Share anonymous route counts"].exists, "no route counts switch")
     }
 
-    private func resetEverything(_ app: XCUIApplication) {
+    /// Reset goes back to the first run, over the tabs: Settings again on the next launch.
+    private func resetEverything(_ app: XCUIApplication) -> XCUIApplication {
         let reset = app.buttons["Reset WhenBoat"]
         scroll(app, to: reset, up: true)
         reset.tap()
@@ -638,6 +639,8 @@ final class SettingsResetTests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "the confirmation")
         confirm.tap()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        app.terminate()
+        return openSettings()
     }
 
     /// Swipes the Settings form (lazily loaded) until `element` is on screen.

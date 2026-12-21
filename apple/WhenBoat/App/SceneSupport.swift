@@ -8,7 +8,8 @@ import SwiftUI
 /// polled only then). iPhone and iPad follow the app-wide phase, so an iPad
 /// window closing while another stays open doesn't stop polling. The Mac
 /// follows the window itself: the app stays active when its window closes in
-/// menu-bar mode. On the Live boats tab the answer isn't on screen.
+/// menu-bar mode. On the Live boats tab the answer isn't on screen. Settings
+/// counts as the answer: what it changes needs a fix and the latest times.
 struct AnswerVisibility: ViewModifier {
     let model: AppModel
     let phase: ScenePhase
@@ -17,7 +18,7 @@ struct AnswerVisibility: ViewModifier {
     #endif
 
     private func update(_ shown: Bool, _ tab: AppModel.MainTab) {
-        model.setVisible(AppModel.sceneSurface, shown && tab == .next)
+        model.setVisible(AppModel.sceneSurface, shown && tab != .live)
     }
 
     func body(content: Content) -> some View {

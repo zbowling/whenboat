@@ -98,6 +98,9 @@ struct RootView: View {
             Tab("Live boats", systemImage: "location.north", value: AppModel.MainTab.live) {
                 LiveBoatsView(defaults: model.defaults)
             }
+            #if os(iOS)
+            Tab("Settings", systemImage: "gearshape", value: AppModel.MainTab.settings) { SettingsView() }
+            #endif
         }
         // Under the first run nothing can be tapped or read.
         .allowsHitTesting(model.setupStage == .none)
@@ -143,6 +146,11 @@ struct WhenBoatCommands: Commands {
             Button("Switch Direction") { model.flipDirection() }.keyboardShortcut("d")
             Button("Full Timetable") { model.presentedSheet = .timetable }.keyboardShortcut("t")
         }
+        #if os(iOS)
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings") { model.mainTab = .settings }.keyboardShortcut(",")
+        }
+        #endif
         #if DIRECT_DISTRIBUTION
         CommandGroup(after: .appInfo) {
             Button("Check for Updates…") { Updates.shared.checkForUpdates() }

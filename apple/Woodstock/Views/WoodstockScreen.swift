@@ -52,7 +52,7 @@ struct WideWoodstockScreen: View {
         HStack(alignment: .top, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    WoodstockMasthead(settingsShortcut: true)
+                    WoodstockMasthead()
                         .padding(.leading, WB.Metric.gutter)
                         .padding(.trailing, WB.Metric.gutter - 4)
                         .padding(.top, 16)
@@ -75,22 +75,10 @@ struct WideWoodstockScreen: View {
     }
 }
 
-/// The mark, `Woodstock` `by WhenBoat` (one heading), and the gear.
+/// The mark and `Woodstock` `by WhenBoat` (one heading).
 struct WoodstockMasthead: View {
-    @Environment(AppModel.self) private var model
-    var settingsShortcut = false
-
     var body: some View {
-        Masthead(name: Woodstock.name, byline: Woodstock.byline) {
-            Button {
-                model.presentedSheet = .settings
-            } label: {
-                GearIcon()
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Settings")
-            .keyboardShortcut(settingsShortcut ? KeyboardShortcut(",", modifiers: .command) : nil)
-        }
+        Masthead(name: Woodstock.name, byline: Woodstock.byline) {}
     }
 }
 

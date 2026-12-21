@@ -332,7 +332,7 @@ class AccessibilityAuditTest {
                     ClockFormat.H12,
                     true,
                     false,
-                    SettingsActions({}, {}, {}, {}, {}, {}, {}),
+                    SettingsActions({}, {}, {}, {}, {}, {}),
                 )
             },
         )
@@ -351,7 +351,7 @@ class AccessibilityAuditTest {
                     ClockFormat.H12,
                     false,
                     false,
-                    SettingsActions({}, {}, {}, {}, {}, {}, {}),
+                    SettingsActions({}, {}, {}, {}, {}, {}),
                     location = LocationUi(LocationAccess.Precise, trips = TripSettingsUi(terminals = ends)),
                 )
             },

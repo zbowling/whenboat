@@ -35,11 +35,13 @@ import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.LiveOffer
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
+import dev.whenboat.app.ui.MainTabBar
 import dev.whenboat.app.ui.ReminderSheetContent
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsScreen
 import dev.whenboat.app.ui.SheetState
 import dev.whenboat.app.ui.SheetView
+import dev.whenboat.app.ui.TAB_SETTINGS
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.TripsInputs
 import dev.whenboat.app.ui.UiInputs
@@ -346,9 +348,14 @@ class ScreenshotTest {
                 clock = ClockFormat.H12,
                 demoOn = true,
                 syncing = false,
-                actions = SettingsActions({}, {}, {}, {}, {}, {}, {}),
+                actions = SettingsActions({}, {}, {}, {}, {}, {}),
             )
         }
+
+    /** The three tabs, Settings chosen. */
+    @Config(qualifiers = "w393dp-h120dp-xxhdpi")
+    @Test
+    fun tabBar() = screen("tab_bar") { MainTabBar(TAB_SETTINGS) {} }
 
     /** The commute editor: quiet day toggles, radio rows, times in the rider's clock format. */
     @Config(qualifiers = "w393dp-h2400dp-xxhdpi")

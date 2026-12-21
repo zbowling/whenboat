@@ -12,8 +12,9 @@ touch: your boat riding a single wave.
 
 From top to bottom:
 
-1. **Masthead.** The mark and the wordmark "WhenBoat" on the left,
-   a settings gear on the right. Nothing else.
+1. **Masthead.** The mark and the wordmark "WhenBoat" on the left.
+   Nothing else in the phone and tablet apps, where Settings is a tab; the
+   web board and the Mac popover have a settings gear on the right.
 2. **Route.** Two stops joined by a dashed ferry line, in the transit-map
    style: a hollow dot for FROM, a filled dot for TO. The FROM label carries
    the direction caption (`EVENING · FROM`). Full terminal names wrap and

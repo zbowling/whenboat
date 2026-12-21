@@ -618,6 +618,13 @@ positions and a selected model. It never computes a departure answer.
 The release panel, mobile apps, Woodstock apps and web keep their own
 surfaces. Only the Quest study uses the immersive runtime.
 
+WhenBoat and Woodstock have three tabs on iPhone, iPad and Android: `Next
+boat`, `Live boats` and `Settings` (`AppModel.MainTab`, `MainTabBar`).
+Settings has no gear or sheet there, and ⌘, opens the tab on an iPad.
+Reset goes back to `Next boat`, where the first run shows. On Android,
+Back on another tab returns to `Next boat`. The Mac has two tabs and its
+own Settings window; its popover and the web board keep the gear.
+
 WhenBoat and Woodstock on iPhone, iPad and Android open Live boats in the
 [miniature Bay](design/studies/bay/README.md#on-iphone-ipad-and-android)
 when live reports arrive (`BayView` and `BayTable`; `BayTests`,

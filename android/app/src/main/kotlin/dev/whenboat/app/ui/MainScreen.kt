@@ -99,7 +99,6 @@ private const val QUIET_START_MS = 1_500L
 
 /** The controls that open another screen: back from it, focus returns to the one that opened it. */
 internal class Openers {
-    val settings = FocusRequester()
     val timetable = FocusRequester()
     val setup = FocusRequester()
 }
@@ -131,7 +130,6 @@ fun MainScreen(
         // The links are there only once there's data; "Set up my commute" only without a commute.
         val links = state != null && state.hasData
         when {
-            screen == Screen.Settings -> openers.settings
             screen is Screen.Timetable -> openers.timetable.takeIf { links && !beside }
             screen is Screen.EditCommute -> openers.setup.takeIf { state != null && state.hasData && !state.hasCommute }
             else -> null
@@ -175,7 +173,7 @@ private fun MainContent(
     // The rail's caption (track-continuum.md §5): the panel shows it, the rows echo it.
     val caption = rememberTrackCaption()
     Column {
-        Masthead(gutter, actions.onSettings, openers.settings)
+        Masthead(gutter)
         if (state == null || !state.hasData) {
             Spacer(Modifier.height(Space.mastheadToRoute))
             EmptyPanel(syncing, gutter, actions.onRetry)
@@ -272,17 +270,14 @@ fun detailWithDot(
     }
 }
 
-/** The mark and the wordmark on the leading side, the settings gear trailing. Nothing else. */
+/** The mark and the wordmark. Nothing else. */
 @Composable
-private fun Masthead(
-    gutter: Dp,
-    onSettings: () -> Unit,
-    focus: FocusRequester,
-) {
+private fun Masthead(gutter: Dp) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = gutter, end = gutter - 12.dp, top = 12.dp),
+            .padding(start = gutter, end = gutter, top = 12.dp)
+            .heightIn(min = Space.target),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Mark(width = 34.dp)
@@ -295,14 +290,6 @@ private fun Masthead(
             style = fixedSize(WB.type.wordmark),
             color = WB.colors.ink,
         )
-        IconButton(onClick = onSettings, modifier = Modifier.size(Space.target).focusRequester(focus)) {
-            Icon(
-                WhenBoatIcons.Settings,
-                contentDescription = stringResource(R.string.settings),
-                tint = WB.colors.ink2,
-                modifier = Modifier.size(22.dp),
-            )
-        }
     }
 }
 

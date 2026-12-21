@@ -97,6 +97,8 @@ import dev.whenboat.app.ui.SetupUi
 import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.SplashPlayer
 import dev.whenboat.app.ui.TAB_LIVE
+import dev.whenboat.app.ui.TAB_NEXT
+import dev.whenboat.app.ui.TAB_SETTINGS
 import dev.whenboat.app.ui.TerminalChoice
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.TimetableUiState
@@ -388,10 +390,79 @@ private fun Root(vm: AppViewModel) {
         state
     }
 
+    val settingsTab: @Composable () -> Unit = {
+        VariantSettingsScreen(
+            settings = settings,
+            snapshot = snapshot,
+            now = remember(profile, clockTick, snapshot) { profile.now() },
+            clock = clock,
+            demoOn = profile.kind == ProfileKind.Demo,
+            syncing = syncing,
+            actions =
+                SettingsActions(
+                    onEditCommute = vm::openEditor,
+                    onMakeDefault = { id -> vm.editor.update { it.copy(defaultCommuteId = id) } },
+                    update = vm.editor::update,
+                    onSyncNow = vm::syncNow,
+                    onReset = {
+                        // Below Android 13 nothing remakes the screen when Reset undoes a language pick: do it here.
+                        val remake =
+                            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
+                                AppLocales.chosen(context) != AppLanguage.System
+                        vm.editor.resetAll {
+                            // The Live boats map opens on the whole bay again.
+                            vm.liveView.value = null
+                            vm.liveBay?.forget()
+                            // The ask comes back over the answer.
+                            vm.selectTab(TAB_NEXT)
+                            if (remake) (context as? Activity)?.recreate()
+                        }
+                    },
+                    onDemo = vm.editor::setDemo,
+                    onLocation = onLocation,
+                    onRefreshLocation = { vm.here.refreshAccess() },
+                    onForgetTrips = vm.trips::forget,
+                ),
+            returnedFrom = returnedFrom,
+            onFocusReturned = vm.nav::focusReturned,
+            location =
+                if (settings.tripModel) {
+                    val resources = LocalResources.current
+                    val lang = rememberEngineLanguage()
+                    // The day `Today` heads: the injected clock's, in the terminals' zone, read again on each clock tick.
+                    val today =
+                        remember(profile, snapshot, clockTick) {
+                            profile.now().atZone(java.time.ZoneId.of(snapshot.timeZone)).toLocalDate()
+                        }
+                    location.copy(
+                        trips =
+                            TripSettingsUi(
+                                rows =
+                                    remember(tripMemory, snapshot, clock, today, lang) {
+                                        listOfNotNull(pickRow(tripMemory.pick, snapshot, clock, resources, lang)) +
+                                            tripRows(tripMemory.memory, snapshot, clock, resources, today, lang)
+                                    },
+                                effect = main?.paceEffect,
+                                // One `Time to …` row, for the terminal on screen; Woodstock times each of its two docks.
+                                terminals =
+                                    listOfNotNull(
+                                        main?.route?.from,
+                                        main?.route?.to.takeIf { Variant.current == Variant.Woodstock },
+                                    ).map { TerminalChoice(it.id, variantStopLabel(it.ref())) },
+                            ),
+                    )
+                } else {
+                    location
+                },
+        )
+    }
+
     when (val screen = stack.last()) {
         Screen.Main -> {
-            // Two tabs: the answer (Next boat) and where the boats are now (Live boats).
+            // The tabs: the answer (Next boat), where the boats are now (Live boats) and Settings.
             val mainTab by vm.mainTab.collectAsStateWithLifecycle()
+            BackHandler(enabled = mainTab != TAB_NEXT) { vm.selectTab(TAB_NEXT) }
+            val asking = settings.tripModel && setup != SetupUi.None
             val liveView by vm.liveView.collectAsStateWithLifecycle()
             val profileKind =
                 vm.profile
@@ -401,7 +472,7 @@ private fun Root(vm: AppViewModel) {
                 containerColor = WB.colors.bg,
                 // No tabs while the first-run ask is up: it is answered before anything else.
                 bottomBar = {
-                    if (!(settings.tripModel && setup != SetupUi.None)) MainTabBar(selected = mainTab, onSelect = vm::selectTab)
+                    if (!asking) MainTabBar(selected = mainTab, onSelect = vm::selectTab)
                 },
             ) { pad ->
                 Box(Modifier.padding(pad).consumeWindowInsets(pad)) {
@@ -433,6 +504,8 @@ private fun Root(vm: AppViewModel) {
                                 glide = settings.waveMotion && !powerSave,
                             )
                         }
+                    } else if (mainTab == TAB_SETTINGS && !asking) {
+                        settingsTab()
                     } else {
                         shownAdvisory = main?.advisory
                         // The track's ambient (motion spec §7): Wave motion on, not Battery Saver, and nothing
@@ -482,7 +555,6 @@ private fun Root(vm: AppViewModel) {
                                         advisoryActions = advisoryActions,
                                         actions =
                                             MainActions(
-                                                onSettings = { vm.nav.push(Screen.Settings) },
                                                 onFlip = vm::flipDirection,
                                                 onRoute = { routePicker = true },
                                                 onAnswer = {
@@ -531,72 +603,6 @@ private fun Root(vm: AppViewModel) {
                 onBack = { vm.nav.pop() },
                 onRow = { day, id -> vm.sheets.open(screen.from, screen.to, day, id) },
                 advisoryActions = advisoryActions,
-            )
-        }
-
-        Screen.Settings -> {
-            VariantSettingsScreen(
-                settings = settings,
-                snapshot = snapshot,
-                now = remember(profile, clockTick, snapshot) { profile.now() },
-                clock = clock,
-                demoOn = profile.kind == ProfileKind.Demo,
-                syncing = syncing,
-                actions =
-                    SettingsActions(
-                        onBack = { vm.nav.pop() },
-                        onEditCommute = vm::openEditor,
-                        onMakeDefault = { id -> vm.editor.update { it.copy(defaultCommuteId = id) } },
-                        update = vm.editor::update,
-                        onSyncNow = vm::syncNow,
-                        onReset = {
-                            // Below Android 13 nothing remakes the screen when Reset undoes a language pick: do it here.
-                            val remake =
-                                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
-                                    AppLocales.chosen(context) != AppLanguage.System
-                            vm.editor.resetAll {
-                                // The Live boats map opens on the whole bay again.
-                                vm.liveView.value = null
-                                vm.liveBay?.forget()
-                                if (remake) (context as? Activity)?.recreate()
-                            }
-                        },
-                        onDemo = vm.editor::setDemo,
-                        onLocation = onLocation,
-                        onRefreshLocation = { vm.here.refreshAccess() },
-                        onForgetTrips = vm.trips::forget,
-                    ),
-                returnedFrom = returnedFrom,
-                onFocusReturned = vm.nav::focusReturned,
-                location =
-                    if (settings.tripModel) {
-                        val resources = LocalResources.current
-                        val lang = rememberEngineLanguage()
-                        // The day `Today` heads: the injected clock's, in the terminals' zone, read again on each clock tick.
-                        val today =
-                            remember(profile, snapshot, clockTick) {
-                                profile.now().atZone(java.time.ZoneId.of(snapshot.timeZone)).toLocalDate()
-                            }
-                        location.copy(
-                            trips =
-                                TripSettingsUi(
-                                    rows =
-                                        remember(tripMemory, snapshot, clock, today, lang) {
-                                            listOfNotNull(pickRow(tripMemory.pick, snapshot, clock, resources, lang)) +
-                                                tripRows(tripMemory.memory, snapshot, clock, resources, today, lang)
-                                        },
-                                    effect = main?.paceEffect,
-                                    // One `Time to …` row, for the terminal on screen; Woodstock times each of its two docks.
-                                    terminals =
-                                        listOfNotNull(
-                                            main?.route?.from,
-                                            main?.route?.to.takeIf { Variant.current == Variant.Woodstock },
-                                        ).map { TerminalChoice(it.id, variantStopLabel(it.ref())) },
-                                ),
-                        )
-                    } else {
-                        location
-                    },
             )
         }
 

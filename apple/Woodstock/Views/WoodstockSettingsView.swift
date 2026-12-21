@@ -10,7 +10,6 @@ import WhenBoatUI
 /// follows the system.
 struct WoodstockSettingsView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.terminalLabels) private var labels
     @Environment(\.scenePhase) private var phase
     @State private var confirmReset = false
@@ -111,9 +110,6 @@ struct WoodstockSettingsView: View {
             .wbForm()
             .tint(WB.accent)
             .navigationTitle("Settings")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
             .confirmationDialog("Reset everything on this device?", isPresented: $confirmReset) {
                 Button("Reset", role: .destructive) { model.resetEverything() }
             }

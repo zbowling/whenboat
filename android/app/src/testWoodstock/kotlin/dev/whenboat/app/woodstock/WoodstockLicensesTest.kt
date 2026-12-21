@@ -37,7 +37,7 @@ class WoodstockLicensesTest {
                     settings = ShuttleFixture.settings(),
                     snapshot = ShuttleFixture.withOperatorAttribution(),
                     demoOn = false,
-                    actions = SettingsActions({}, {}, {}, {}, {}, {}, {}),
+                    actions = SettingsActions({}, {}, {}, {}, {}, {}),
                 )
             }
         }

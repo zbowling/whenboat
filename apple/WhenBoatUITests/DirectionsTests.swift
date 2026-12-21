@@ -85,7 +85,7 @@ final class DirectionsTests: XCTestCase {
         XCTAssertTrue(ask.waitForExistence(timeout: 5))
         attach(app, "settings-menu")
         ask.tap()
-        app.buttons["Done"].firstMatch.tap()
+        app.buttons["Next boat"].tap()
         button.tap()
         _ = expectSheet(app, ["Apple Maps", "Google Maps"])
         opened(app, 2, "googleMaps")

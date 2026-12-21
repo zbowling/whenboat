@@ -46,7 +46,7 @@ class RouteCountsOffTest {
                     clock = ClockFormat.H12,
                     demoOn = true,
                     syncing = false,
-                    actions = SettingsActions({}, {}, {}, {}, {}, {}, {}),
+                    actions = SettingsActions({}, {}, {}, {}, {}, {}),
                 )
             }
         }

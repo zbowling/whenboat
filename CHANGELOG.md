@@ -104,6 +104,8 @@ shipped alongside.
   the web board) to resize it. Moving the map docks the list low,
   scrolling the list opens it, and picking a boat docks it in the middle.
   The handle is easier to see.
+- Settings is a tab beside `Next boat` and `Live boats` on iPhone, iPad
+  and Android, in WhenBoat and Woodstock, in place of the gear at the top.
 - `Bus or another way` shows three sliders instead of a bus, and asks for
   your time on the first tap, even when one is already saved.
 - Apple Watch complications and the iPhone Lock Screen widgets show a

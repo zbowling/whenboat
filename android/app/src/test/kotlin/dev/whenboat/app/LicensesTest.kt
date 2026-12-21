@@ -116,7 +116,7 @@ class LicensesTest {
                         ClockFormat.H12,
                         true,
                         false,
-                        SettingsActions({}, {}, {}, {}, {}, {}, {}),
+                        SettingsActions({}, {}, {}, {}, {}, {}),
                     )
                 }
             }
