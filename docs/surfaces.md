@@ -203,9 +203,9 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
   only while the answer is a leave time and no countdown runs) or `Start
   countdown` under the watch app's answer follows the answer's boat. Every
   complication then counts down with the system timer: rectangular is the
-  boat and `Leave in 12:34` over `5:20 ferry · Alameda Seaplane`, circular a
+  boat and `Leave here in 12:34` over `5:20 ferry · Alameda Seaplane`, circular a
   ring draining from the start to leave-by with the boat and `12:34` inside,
-  corner `12:34` under `Leave in`, inline `Leave in 12:34 · 5:20 ferry`.
+  corner `12:34` under `Leave here in`, inline `Leave here in 12:34 · 5:20 ferry`.
   From leave-by until the boat leaves they say `Leave now`, then the usual
   `Leave 5:00` comes back. The app shows the confirmation (`Boat horn set
   for 4:57 PM`) and `Stop countdown`. A fresh [too-far flag](domain/travel-time.md#the-too-far-flag)

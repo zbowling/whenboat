@@ -56,7 +56,7 @@ const es: Strings = {
       },
       {
         h: "Sal cuando te diga.",
-        html: 'WhenBoat hace los cálculos con el horario y lleva la cuenta regresiva hasta el momento de salir: <span class="str">Sal en 12 min</span>. Debajo, <span class="str">Sal del trabajo a más tardar a las 5:00 · inicio de viaje a las 5:20</span> explica por qué, y <span class="str">Otra opción: sal a las 5:45</span> está ahí por si lo pierdes.',
+        html: 'WhenBoat hace los cálculos con el horario y lleva la cuenta regresiva hasta el momento de salir: <span class="str">Sal de aquí en 12 min</span>. Debajo, <span class="str">Sal del trabajo a más tardar a las 5:00 · inicio de viaje a las 5:20</span> explica por qué, y <span class="str">Otra opción: sal a las 5:45</span> está ahí por si lo pierdes.',
       },
     ],
     remembers:
@@ -154,7 +154,7 @@ const es: Strings = {
     ossH: "Código abierto, para que revises nuestro trabajo.",
     ossHtml: [
       "El código de WhenBoat es público. Lee exactamente cómo calcula tu hora de salida y comprueba tú mismo que tus viajes nunca salen de tu teléfono.",
-      'Las reglas viven en un conjunto de casos de prueba escritos a mano que pasan las versiones de iPhone, Android y web, así que <span class="str">Sal en 12 min</span> significa lo mismo en todas partes. Cada app es nativa: Swift, Kotlin y TypeScript. Para ayudar, empieza por las reglas y luego elige una plataforma.',
+      'Las reglas viven en un conjunto de casos de prueba escritos a mano que pasan las versiones de iPhone, Android y web, así que <span class="str">Sal de aquí en 12 min</span> significa lo mismo en todas partes. Cada app es nativa: Swift, Kotlin y TypeScript. Para ayudar, empieza por las reglas y luego elige una plataforma.',
     ],
     ossLink: "Ver el código",
 

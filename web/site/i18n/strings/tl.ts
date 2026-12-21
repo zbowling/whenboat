@@ -56,7 +56,7 @@ const tl: Strings = {
       },
       {
         h: "Umalis kapag sinabi nito.",
-        html: 'Ang WhenBoat ang nagkukuwenta ng iskedyul at nagco-countdown hanggang sa oras na kailangan mo nang umalis: <span class="str">Umalis sa loob ng 12 min</span>. Sa ilalim, sinasabi ng <span class="str">Umalis sa trabaho bago mag-5:00 · 5:20 na ferry</span> kung bakit, at nandiyan ang <span class="str">Susunod na opsyon: umalis bago mag-5:45</span> kung maiwan ka.',
+        html: 'Ang WhenBoat ang nagkukuwenta ng iskedyul at nagco-countdown hanggang sa oras na kailangan mo nang umalis: <span class="str">Umalis dito sa loob ng 12 min</span>. Sa ilalim, sinasabi ng <span class="str">Umalis sa trabaho bago mag-5:00 · 5:20 na ferry</span> kung bakit, at nandiyan ang <span class="str">Susunod na opsyon: umalis bago mag-5:45</span> kung maiwan ka.',
       },
     ],
     remembers:
@@ -152,7 +152,7 @@ const tl: Strings = {
     ossH: "Open source, para masuri mo ang gawa namin.",
     ossHtml: [
       "Pampubliko ang code ng WhenBoat. Basahin kung paano eksaktong kinukuwenta nito ang oras ng pag-alis mo, at tingnan mismo na hindi kailanman umaalis sa phone mo ang mga biyahe mo.",
-      'Nasa isang set ng mga test case na mano-manong isinulat ang mga patakaran, at pumapasa rito ang mga bersyon sa iPhone, Android at web, kaya pareho ang ibig sabihin ng <span class="str">Umalis sa loob ng 12 min</span> kahit saan. Native ang bawat app: Swift, Kotlin at TypeScript. Para tumulong, magsimula sa mga patakaran, tapos pumili ng platform.',
+      'Nasa isang set ng mga test case na mano-manong isinulat ang mga patakaran, at pumapasa rito ang mga bersyon sa iPhone, Android at web, kaya pareho ang ibig sabihin ng <span class="str">Umalis dito sa loob ng 12 min</span> kahit saan. Native ang bawat app: Swift, Kotlin at TypeScript. Para tumulong, magsimula sa mga patakaran, tapos pumili ng platform.',
     ],
     ossLink: "Tingnan ang code",
 

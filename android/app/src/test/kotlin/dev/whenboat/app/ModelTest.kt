@@ -53,7 +53,7 @@ class ModelTest {
         val s = mainUiState(UiInputs(snap, Demo.settings, listOf(Demo.reminder), Demo.now, tz, ClockFormat.H12), null)
         assertEquals("EVENING · AUTOMATIC", s.caption)
         assertEquals("San Francisco Ferry Building", s.fromName)
-        assertEquals("Leave in 12 min", s.answer!!.text.headline)
+        assertEquals("Leave here in 12 min", s.answer!!.text.headline)
         assertEquals("Leave work by 5:00 · 5:20 ferry", s.answer!!.text.detail)
         assertEquals("Next option: leave 5:45", s.answer!!.text.next)
         assertEquals(listOf("5:20", "6:05", "7:00"), s.rows.map { it.departs })
@@ -61,9 +61,9 @@ class ModelTest {
         assertEquals("5:00 PM", s.rows.first().reminderAt)
         assertEquals("Walk 15 min + 5 min margin · Demo timetable", s.footnote)
         // The design's three levels, laid out from the engine's headline without rewording it.
-        assertEquals(Countdown("Leave in", listOf(Quantity("12", "min"))), s.countdown)
+        assertEquals(Countdown("Leave here in", listOf(Quantity("12", "min"))), s.countdown)
         assertEquals("5:00 PM", s.reminderAt)
-        assertEquals("Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.", s.spoken)
+        assertEquals("Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.", s.spoken)
         assertTrue(s.demo)
         // Only one wake-up is scheduled: the next minute boundary.
         assertEquals(Demo.now.plusMillis(1), s.nextChange)
@@ -175,9 +175,9 @@ class ModelTest {
 
     @Test
     fun countdownLayoutKeepsTheEngineWordsExactly() {
-        assertEquals(Countdown("Leave in", listOf(Quantity("1", "hr"), Quantity("15", "min"))), countdown("Leave in 1 hr 15 min"))
-        assertEquals(Countdown("Leave in", listOf(Quantity("2", "hr"))), countdown("Leave in 2 hr"))
-        for (h in listOf("Leave in 12 min", "Leave in 1 hr 15 min", "Leave in 2 hr")) assertEquals(h, countdown(h)!!.text)
+        assertEquals(Countdown("Leave here in", listOf(Quantity("1", "hr"), Quantity("15", "min"))), countdown("Leave here in 1 hr 15 min"))
+        assertEquals(Countdown("Leave here in", listOf(Quantity("2", "hr"))), countdown("Leave here in 2 hr"))
+        for (h in listOf("Leave here in 12 min", "Leave here in 1 hr 15 min", "Leave here in 2 hr")) assertEquals(h, countdown(h)!!.text)
         // Not a number plus a unit: one 40 sp headline line.
         for (h in listOf(
             "Leave now",
@@ -648,10 +648,10 @@ class ModelTest {
                 "交通 31 分钟 + 缓冲 2 分钟" to "交通 31${nbsp}分${wj}钟 + 缓冲 2${nbsp}分${wj}钟",
                 "交通 1 小時 5 分鐘後開船" to "交通 1${nbsp}小${wj}時 5${nbsp}分${wj}鐘後開船",
                 "Trayecto a la terminal: 31 min" to "Trayecto a la terminal: 31${nbsp}min",
-                "Sal en 1 h 5 min" to "Sal en 1${nbsp}h 5${nbsp}min",
+                "Sal de aquí en 1 h 5 min" to "Sal de aquí en 1${nbsp}h 5${nbsp}min",
                 "Thời gian đến bến: 31 phút" to "Thời gian đến bến: 31${nbsp}phút",
                 "Rời đi sau 1 giờ" to "Rời đi sau 1${nbsp}giờ",
-                "Umalis sa loob ng 1 oras" to "Umalis sa loob ng 1${nbsp}oras",
+                "Umalis dito sa loob ng 1 oras" to "Umalis dito sa loob ng 1${nbsp}oras",
                 "5 minuto bago" to "5${nbsp}minuto bago",
                 "0.6 mi away" to "0.6${nbsp}mi away",
                 "2 hours, 3 miles, 4 hombres" to "2 hours, 3 miles, 4 hombres",

@@ -24,7 +24,7 @@ From top to bottom:
    ([mode-picker.md](mode-picker.md)).
 3. **Answer panel.** The one soft sky-blue surface on the screen. It holds
    the three levels of attention:
-   - `Leave in` (small, blue)
+   - `Leave here in` (small, blue)
    - `12 min` (huge: the number is the biggest thing anywhere)
    - `Leave work by 5:00 · 5:20 ferry`, then `Next option: leave 5:45`
 

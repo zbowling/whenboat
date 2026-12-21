@@ -293,8 +293,8 @@ fun headlineFor(
 ): String = headlineWords(seconds, leaveBy, timeZone, clock, lang, spoken = false)
 
 /**
- * The headline (`Leave in 12 min`, `Leave in 1 hr 15 min`, `Leave now`,
- * `Leave at 6:50`) or, [spoken], in words (`Leave in 12 minutes`, `Leave at
+ * The headline (`Leave here in 12 min`, `Leave here in 1 hr 15 min`, `Leave now`,
+ * `Leave at 6:50`) or, [spoken], in words (`Leave here in 12 minutes`, `Leave at
  * 6:50 AM`).
  */
 @Suppress("LongParameterList") // headlineFor's inputs, and whether it is heard.

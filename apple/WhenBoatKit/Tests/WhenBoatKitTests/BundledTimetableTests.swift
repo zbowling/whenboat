@@ -136,11 +136,11 @@ struct BundledTimetableTests {
 @Suite("Headline layout")
 struct HeadlinePartsTests {
     @Test func splitsCountdownsAndLeaveAtTimes() {
-        #expect(HeadlineParts(headline: "Leave in 12 min")?.lead == "Leave in")
-        #expect(HeadlineParts(headline: "Leave in 12 min")?.figures == [.init(number: "12", unit: "min")])
+        #expect(HeadlineParts(headline: "Leave here in 12 min")?.lead == "Leave here in")
+        #expect(HeadlineParts(headline: "Leave here in 12 min")?.figures == [.init(number: "12", unit: "min")])
         #expect(
-            HeadlineParts(headline: "Leave in 1 hr 15 min")?.figures == [.init(number: "1", unit: "hr"), .init(number: "15", unit: "min")])
-        #expect(HeadlineParts(headline: "Leave in 2 hr")?.figures == [.init(number: "2", unit: "hr")])
+            HeadlineParts(headline: "Leave here in 1 hr 15 min")?.figures == [.init(number: "1", unit: "hr"), .init(number: "15", unit: "min")])
+        #expect(HeadlineParts(headline: "Leave here in 2 hr")?.figures == [.init(number: "2", unit: "hr")])
         #expect(HeadlineParts(headline: "Leave at 18:50")?.figures == [.init(number: "18:50", unit: nil)])
         #expect(HeadlineParts(headline: "Leave now") == nil)
         #expect(HeadlineParts(headline: "No more boats today") == nil)
@@ -150,36 +150,36 @@ struct HeadlinePartsTests {
     /// The split is read from the catalog in the answer's language, as
     /// Android's `countdownLayout` and the web's `headlineLayout` do: before,
     /// only the English words split and every translated panel drew
-    /// `Sal en 11 min` as one small line.
+    /// `Sal de aquí en 11 min` as one small line.
     @Test func splitsEveryLanguageFromTheCatalog() {
-        let es = HeadlineParts(headline: "Sal en 11 min", lang: "es")
-        #expect(es?.lead == "Sal en")
+        let es = HeadlineParts(headline: "Sal de aquí en 11 min", lang: "es")
+        #expect(es?.lead == "Sal de aquí en")
         #expect(es?.figures == [.init(number: "11", unit: "min")])
         #expect(
-            HeadlineParts(headline: "Sal en 1 h 15 min", lang: "es")?.figures == [
+            HeadlineParts(headline: "Sal de aquí en 1 h 15 min", lang: "es")?.figures == [
                 .init(number: "1", unit: "h"), .init(number: "15", unit: "min"),
             ])
         #expect(HeadlineParts(headline: "Sal a las 18:50", lang: "es")?.lead == "Sal a las")
         #expect(HeadlineParts(headline: "Sal a la 1:20", lang: "es")?.figures == [.init(number: "1:20", unit: nil)])
-        #expect(HeadlineParts(headline: "Umalis sa loob ng 11 min", lang: "tl")?.lead == "Umalis sa loob ng")
-        #expect(HeadlineParts(headline: "Umalis sa loob ng 2 oras", lang: "tl")?.figures == [.init(number: "2", unit: "oras")])
-        #expect(HeadlineParts(headline: "Đi sau 11 phút", lang: "vi")?.lead == "Đi sau")
+        #expect(HeadlineParts(headline: "Umalis dito sa loob ng 11 min", lang: "tl")?.lead == "Umalis dito sa loob ng")
+        #expect(HeadlineParts(headline: "Umalis dito sa loob ng 2 oras", lang: "tl")?.figures == [.init(number: "2", unit: "oras")])
+        #expect(HeadlineParts(headline: "Đi từ đây sau 11 phút", lang: "vi")?.lead == "Đi từ đây sau")
         #expect(
-            HeadlineParts(headline: "Đi sau 1 giờ 5 phút", lang: "vi")?.figures == [
+            HeadlineParts(headline: "Đi từ đây sau 1 giờ 5 phút", lang: "vi")?.figures == [
                 .init(number: "1", unit: "giờ"), .init(number: "5", unit: "phút"),
             ])
         #expect(HeadlineParts(headline: "Đi lúc 18:50", lang: "vi")?.lead == "Đi lúc")
         // Chinese puts the number first: one line, as on Android and the web.
-        #expect(HeadlineParts(headline: "11 分鐘後出發", lang: "zh-Hant") == nil)
-        #expect(HeadlineParts(headline: "1 小時 15 分鐘後出發", lang: "zh-Hant") == nil)
+        #expect(HeadlineParts(headline: "11 分鐘後從這裡出發", lang: "zh-Hant") == nil)
+        #expect(HeadlineParts(headline: "1 小時 15 分鐘後從這裡出發", lang: "zh-Hant") == nil)
         #expect(HeadlineParts(headline: "18:50 出發", lang: "zh-Hant") == nil)
-        #expect(HeadlineParts(headline: "11 分钟后出发", lang: "zh-Hans") == nil)
+        #expect(HeadlineParts(headline: "11 分钟后从这里出发", lang: "zh-Hans") == nil)
         #expect(HeadlineParts(headline: "18:50 出发", lang: "zh-Hans") == nil)
         // Another language's words, and one-line states, never split.
-        #expect(HeadlineParts(headline: "Leave in 12 min", lang: "es") == nil)
-        #expect(HeadlineParts(headline: "Sal en 12 min") == nil)
+        #expect(HeadlineParts(headline: "Leave here in 12 min", lang: "es") == nil)
+        #expect(HeadlineParts(headline: "Sal de aquí en 12 min") == nil)
         #expect(HeadlineParts(headline: "Sal ahora", lang: "es") == nil)
-        #expect(HeadlineParts(headline: "Leave in 12 min", lang: "xx") == nil)
+        #expect(HeadlineParts(headline: "Leave here in 12 min", lang: "xx") == nil)
     }
 
     /// Every countdown and leave-at headline the engine words, in every
@@ -216,9 +216,9 @@ struct HeadlinePartsTests {
         settings.defaultCommuteId = DemoData.commute.id
         let state = try #require(
             ClockState.make(settings: settings, store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone, lang: "es"))
-        #expect(state.answer.text.headline == "Sal en 12 min")
+        #expect(state.answer.text.headline == "Sal de aquí en 12 min")
         let parts = try #require(state.answer.text.headlineParts(lang: state.lang))
-        #expect(parts.lead == "Sal en")
+        #expect(parts.lead == "Sal de aquí en")
         #expect(parts.figures == [.init(number: "12", unit: "min")])
         #expect(state.answer.text.headlineParts(lang: "en") == nil)
     }
@@ -233,7 +233,7 @@ struct HeadlinePartsTests {
         if let parts = HeadlineParts(headline: headline) {
             #expect(parts.joined == headline)
         } else {
-            #expect(!headline.hasPrefix("Leave in") && !headline.hasPrefix("Leave at"))
+            #expect(!headline.hasPrefix("Leave here in") && !headline.hasPrefix("Leave at"))
         }
     }
 }

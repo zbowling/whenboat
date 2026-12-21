@@ -58,7 +58,7 @@ journey line, the rows and the footnote update at once.
   ·  Alameda Seaplane Lagoon
   ·
  ╭──────────────────────────────────────────────╮
- │ Leave in                                     │   ← the answer panel
+ │ Leave here in                                     │   ← the answer panel
  │ 12 min                                       │
 ```
 

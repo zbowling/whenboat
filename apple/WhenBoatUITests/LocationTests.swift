@@ -34,7 +34,7 @@ final class LocationTests: XCTestCase {
     /// "Without an estimate"), so only what both share is asserted.
     func testLocationOnLeavesFromHere() throws {
         let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", Self.demoLocation])
-        expect(app, "Leave in 33 minutes. Leave")
+        expect(app, "Leave here in 33 minutes. Leave")
         expect(app, "by 5:21 PM for the 6:05 PM ferry. Next option: leave at 6:16 PM. Might make the 5:20 PM ferry if you leave now")
         XCTAssertTrue(modes(app).waitForExistence(timeout: 5), "the way to change how you get there")
         attach(app, "location-on")
@@ -96,7 +96,7 @@ final class LocationTests: XCTestCase {
     /// screen leaves from here.
     func testOffByDefaultThenOn() throws {
         let app = launch(now: "2026-12-07T16:48:00-08:00", [])
-        expect(app, "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry")
+        expect(app, "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry")
         expect(app, "15 minutes to the terminal, plus 5 minutes early")
         XCTAssertFalse(element(app, "from here").exists, "nothing from here while it's off")
         XCTAssertFalse(modes(app).exists, "no mode row while location is off")
@@ -291,7 +291,7 @@ final class LocationTests: XCTestCase {
             ["-WBFixedLocation", Self.demoLocation, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let row = modes(app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        let panel = expect(app, "Leave in 33 minutes")
+        let panel = expect(app, "Leave here in 33 minutes")
         for _ in 0..<8 where !row.buttons["Custom time"].isHittable { app.swipeUp() }
         XCTAssertLessThan(row.frame.minY, app.buttons["route-from"].frame.minY, "above FROM")
         XCTAssertGreaterThan(row.frame.minY, panel.frame.minY, "the answer first")
@@ -350,7 +350,7 @@ final class LocationTests: XCTestCase {
     /// screen never nags and keeps the typed time's answer.
     func testDeniedShowsTheStatusRowOnly() throws {
         let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", "denied"])
-        expect(app, "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry")
+        expect(app, "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry")
         XCTAssertFalse(element(app, "from here").exists, "no nag, no estimate")
         XCTAssertFalse(element(app, "Location").exists)
         app.buttons["Settings"].tap()

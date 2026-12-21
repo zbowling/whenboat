@@ -1,6 +1,6 @@
 # WhenBoat web
 
-The public site and a real departure board: "Leave in 12 min", from the
+The public site and a real departure board: "Leave here in 12 min", from the
 official timetable, offline once loaded. Astro (static), no UI framework,
 deployed to Cloudflare Workers Static Assets.
 

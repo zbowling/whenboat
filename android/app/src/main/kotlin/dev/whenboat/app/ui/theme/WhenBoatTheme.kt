@@ -68,7 +68,7 @@ data class Tokens(
     /** Row hairlines. */
     val rule: Color,
     val dark: Boolean,
-    /** `Leave in`. */
+    /** `Leave here in`. */
     val lead: Color = blue,
     /** The middle dot in the answer's detail (`Leave by 5:16 · 5:26 ferry`). */
     val dot: Color = blue,
@@ -301,7 +301,7 @@ data class WhenBoatType(
     val unit: TextStyle,
     /** `Leave now`, `No more boats today`, `Timetable expired`… Capped by [headlineMax]. */
     val headline: TextStyle,
-    /** `Leave in`, in `blue`. */
+    /** `Leave here in`, in `blue`. */
     val lead: TextStyle,
     val detail: TextStyle,
     /** `Next option: leave 5:45`, in `ink2`. */

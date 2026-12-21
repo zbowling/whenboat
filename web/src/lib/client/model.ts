@@ -486,7 +486,7 @@ export function statusLine(
 
 /**
  * How the engine's headline is laid out in the answer panel, without changing
- * a word of it: `Leave in` / `Leave at` (at the terminal, `Departs in` /
+ * a word of it: `Leave here in` / `Leave at` (at the terminal, `Departs in` /
  * `Departs at`) becomes the small blue lead and the
  * rest the big figure ("12 min", "1 hr 15 min", "6:50"); any other headline
  * ("Leave now", "No more boats today", "Timetable expired") is one line.
@@ -496,9 +496,9 @@ export function headlineLayout(
   lang: Lang = "en",
 ): { lead: string | null; figure: string | null; line: string | null } {
   // English names its leads; another language's lead is the words before the
-  // first number (`Sal en` / `12 min`), and a headline that starts with its
-  // number (`12 分鐘後出發`) is one line.
-  const m = lang === "en" ? /^((?:Leave|Departs) (?:in|at)) (\S.*)$/.exec(s) : /^(\D*\D) (\d.*)$/.exec(s);
+  // first number (`Sal de aquí en` / `12 min`), and a headline that starts with its
+  // number (`12 分鐘後從這裡出發`) is one line.
+  const m = lang === "en" ? /^((?:Leave(?: here)?|Departs) (?:in|at)) (\S.*)$/.exec(s) : /^(\D*\D) (\d.*)$/.exec(s);
   return m ? { lead: m[1] ?? null, figure: m[2] ?? null, line: null } : { lead: null, figure: null, line: s };
 }
 

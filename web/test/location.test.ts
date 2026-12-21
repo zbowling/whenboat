@@ -409,7 +409,10 @@ describe("the location session: when a fix is taken", () => {
     expect(h.here?.status).toBe("band");
     expect(h.here?.band).toMatchObject({ loMinutes: 12, hiMinutes: 30, reachMinutes: 7, confident: true });
     // T 10 < 12–30: one fix isn't firm, so max(10, 30) = 30, + 5 early before the 5:20.
-    expect(h.answer().text).toMatchObject({ headline: "Leave in 5 min", detail: "Leave here by 4:45 · 5:20 ferry" });
+    expect(h.answer().text).toMatchObject({
+      headline: "Leave here in 5 min",
+      detail: "Leave here by 4:45 · 5:20 ferry",
+    });
     h.session.hidden();
     h.session.shown();
     h.draw();

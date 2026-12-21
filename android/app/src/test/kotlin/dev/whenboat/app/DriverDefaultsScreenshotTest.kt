@@ -82,7 +82,7 @@ class DriverDefaultsScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
     }
 
-    /** 6:31, before the 7:00: `Leave in 8 min`, and the footnote's note that the boarding line may be long. */
+    /** 6:31, before the 7:00: `Leave here in 8 min`, and the footnote's note that the boarding line may be long. */
     @Test fun mainLine() = main("driver_main_line", dark = false)
 
     @Test fun mainLineDark() = main("driver_main_line_dark", dark = true)

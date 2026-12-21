@@ -261,7 +261,7 @@ struct TimeTests {
             board: Fixtures.decode(DepartureBoard.self, sc["board"]!), now: try #require(Fixtures.date(sc["now"])),
             plan: Fixtures.scenarioPlan(sc), deviceTimeZone: "America/Los_Angeles", style: .h12)
         // The engine's spoken answer (Kotlin's wording): the place word, as on screen.
-        #expect(a.spoken == "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.")
+        #expect(a.spoken == "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.")
         let now = try #require(Fixtures.date(sc["now"]))
         let change = Engine.nextTextChange(a, now: now)
         #expect(abs(change.timeIntervalSince(WBTime.parse("2026-12-07T16:48:00-08:00")!) - 0.001) < 0.0001)

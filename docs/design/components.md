@@ -113,7 +113,7 @@ Spec, rules and files:
   after a tap.
 
 ## Answer panel
-- **Leave states:** lead `Leave in`, then the number with its unit (`12`
+- **Leave states:** lead `Leave here in`, then the number with its unit (`12`
   `min`, `1` `hr` `15` `min`), then the detail and the next line. `Leave
   now` replaces lead + number as one 40 pt bold line.
 - **Other states** (`No more boats today`, `No boats today`, `Timetable

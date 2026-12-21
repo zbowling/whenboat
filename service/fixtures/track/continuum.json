@@ -1174,7 +1174,7 @@
   "cases": [
     {
       "id": "drive-0448",
-      "title": "Drive 14 + 5 at 4:48: Leave in 13 min for the 5:20 (leave by 5:01). The grid is at 4:48, so the 5:20 (dockAt 5:10) is 22 minutes out, the 6:05 67 (next), and the 7:00 (raw 122) is parked at W = 120; the 7:45 waits. The buoy at 19 − 10 = 9",
+      "title": "Drive 14 + 5 at 4:48: Leave here in 13 min for the 5:20 (leave by 5:01). The grid is at 4:48, so the 5:20 (dockAt 5:10) is 22 minutes out, the 6:05 67 (next), and the 7:00 (raw 122) is parked at W = 120; the 7:45 waits. The buoy at 19 − 10 = 9",
       "now": "2026-12-07T16:48:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -1325,8 +1325,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 13 min",
-            "h24": "Leave in 13 min"
+            "h12": "Leave here in 13 min",
+            "h24": "Leave here in 13 min"
           }
         },
         "rail": {
@@ -1598,7 +1598,7 @@
     },
     {
       "id": "walk-0448",
-      "title": "Walk 33 + 5 at 4:48: the 5:20's leave-by (4:42) has passed, so it is dashed at its own time (22) and the buoy (28) is drawn in front of it; the 6:05 is your boat (leave by 5:27, Leave in 39 min) and the parked 7:00 is the next option",
+      "title": "Walk 33 + 5 at 4:48: the 5:20's leave-by (4:42) has passed, so it is dashed at its own time (22) and the buoy (28) is drawn in front of it; the 6:05 is your boat (leave by 5:27, Leave here in 39 min) and the parked 7:00 is the next option",
       "now": "2026-12-07T16:48:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -1749,8 +1749,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 39 min",
-            "h24": "Leave in 39 min"
+            "h12": "Leave here in 39 min",
+            "h24": "Leave here in 39 min"
           }
         },
         "rail": {
@@ -2016,7 +2016,7 @@
     },
     {
       "id": "bike-0448",
-      "title": "Bike 11 + 5 at 4:48: Leave in 16 min for the 5:20. M = 6: lin(6) + 6 is past xBerth − 8 at 288, 308 and 358, so the buoy clamps there (227, 247, 297)",
+      "title": "Bike 11 + 5 at 4:48: Leave here in 16 min for the 5:20. M = 6: lin(6) + 6 is past xBerth − 8 at 288, 308 and 358, so the buoy clamps there (227, 247, 297)",
       "now": "2026-12-07T16:48:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -2167,8 +2167,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 16 min",
-            "h24": "Leave in 16 min"
+            "h12": "Leave here in 16 min",
+            "h24": "Leave here in 16 min"
           }
         },
         "rail": {
@@ -2434,7 +2434,7 @@
     },
     {
       "id": "bus-0448",
-      "title": "Custom time, 24 + 5 at 4:48: Leave in 3 min for the 5:20; the buoy at 19, its status the plan's `to the terminal` form",
+      "title": "Custom time, 24 + 5 at 4:48: Leave here in 3 min for the 5:20; the buoy at 19, its status the plan's `to the terminal` form",
       "now": "2026-12-07T16:48:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -2585,8 +2585,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 3 min",
-            "h24": "Leave in 3 min"
+            "h12": "Leave here in 3 min",
+            "h24": "Leave here in 3 min"
           }
         },
         "rail": {
@@ -3852,8 +3852,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 26 min",
-            "h24": "Leave in 26 min"
+            "h12": "Leave here in 26 min",
+            "h24": "Leave here in 26 min"
           }
         },
         "rail": {
@@ -4179,8 +4179,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 25 min",
-            "h24": "Leave in 25 min"
+            "h12": "Leave here in 25 min",
+            "h24": "Leave here in 25 min"
           }
         },
         "rail": {
@@ -4511,7 +4511,7 @@
     },
     {
       "id": "drive-departed-last-ms",
-      "title": "4:36:59.999, the last instant of the linger (4:35 + 2 min, exclusive). Leave in 24 min: the grid is at 4:37, so the 5:20 is 33 out. The next change is the linger's end, 4:37:00.000, a millisecond before the grid's step",
+      "title": "4:36:59.999, the last instant of the linger (4:35 + 2 min, exclusive). Leave here in 24 min: the grid is at 4:37, so the 5:20 is 33 out. The next change is the linger's end, 4:37:00.000, a millisecond before the grid's step",
       "now": "2026-12-07T16:36:59.999-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -4662,8 +4662,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 24 min",
-            "h24": "Leave in 24 min"
+            "h12": "Leave here in 24 min",
+            "h24": "Leave here in 24 min"
           }
         },
         "rail": {
@@ -4948,8 +4948,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 24 min",
-            "h24": "Leave in 24 min"
+            "h12": "Leave here in 24 min",
+            "h24": "Leave here in 24 min"
           }
         },
         "rail": {
@@ -5058,7 +5058,7 @@
     },
     {
       "id": "walk-boarding-cannot-0430",
-      "title": "Walk at 4:30 with a confident band reaching 33 min (4:30 + 33 = 5:03 > 4:35): the 4:35 is past its leave-by, at the pier and likely boarding, and its reach is `cannot`. Leave in 12 min for the 5:20 (40 out)",
+      "title": "Walk at 4:30 with a confident band reaching 33 min (4:30 + 33 = 5:03 > 4:35): the 4:35 is past its leave-by, at the pier and likely boarding, and its reach is `cannot`. Leave here in 12 min for the 5:20 (40 out)",
       "now": "2026-12-07T16:30:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -5226,8 +5226,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 12 min",
-            "h24": "Leave in 12 min"
+            "h12": "Leave here in 12 min",
+            "h24": "Leave here in 12 min"
           }
         },
         "rail": {
@@ -5609,8 +5609,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 44 min",
-            "h24": "Leave in 44 min"
+            "h12": "Leave here in 44 min",
+            "h24": "Leave here in 44 min"
           }
         },
         "rail": {
@@ -5883,8 +5883,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 21 min",
-            "h24": "Leave in 21 min"
+            "h12": "Leave here in 21 min",
+            "h24": "Leave here in 21 min"
           }
         },
         "rail": {
@@ -6018,7 +6018,7 @@
     },
     {
       "id": "walk-tight-0444",
-      "title": "Walk at 4:44, a band reaching 33 min (5:17 ≤ 5:20): the 5:20 is past its leave-by (4:42) and `tight`. Leave in 43 min for the 6:05",
+      "title": "Walk at 4:44, a band reaching 33 min (5:17 ≤ 5:20): the 5:20 is past its leave-by (4:42) and `tight`. Leave here in 43 min for the 6:05",
       "now": "2026-12-07T16:44:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -6186,8 +6186,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 43 min",
-            "h24": "Leave in 43 min"
+            "h12": "Leave here in 43 min",
+            "h24": "Leave here in 43 min"
           }
         },
         "rail": {
@@ -6464,8 +6464,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 39 min",
-            "h24": "Leave in 39 min"
+            "h12": "Leave here in 39 min",
+            "h24": "Leave here in 39 min"
           }
         },
         "rail": {
@@ -6731,7 +6731,7 @@
     },
     {
       "id": "bike-cannot-0506",
-      "title": "Bike 11 + 5 at 5:06 with a confident bike band reaching 15 min (5:06 + 15 = 5:21 > 5:20): the 5:20's leave-by (5:04) has passed and its reach is `cannot`, `can't bike there in time`. The 6:05 is your boat (leave by 5:49, Leave in 43 min), the 7:00 (104) the next option, the 7:45 parked",
+      "title": "Bike 11 + 5 at 5:06 with a confident bike band reaching 15 min (5:06 + 15 = 5:21 > 5:20): the 5:20's leave-by (5:04) has passed and its reach is `cannot`, `can't bike there in time`. The 6:05 is your boat (leave by 5:49, Leave here in 43 min), the 7:00 (104) the next option, the 7:45 parked",
       "now": "2026-12-07T17:06:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -6899,8 +6899,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 43 min",
-            "h24": "Leave in 43 min"
+            "h12": "Leave here in 43 min",
+            "h24": "Leave here in 43 min"
           }
         },
         "rail": {
@@ -7034,7 +7034,7 @@
     },
     {
       "id": "drive-cannot-0503",
-      "title": "Drive 14 + 5 at 5:03 with a confident drive band reaching 18 min (5:21 > 5:20): the 5:20's leave-by (5:01) has passed, `can't drive there in time`. The 6:05 is your boat (leave by 5:46, Leave in 43 min)",
+      "title": "Drive 14 + 5 at 5:03 with a confident drive band reaching 18 min (5:21 > 5:20): the 5:20's leave-by (5:01) has passed, `can't drive there in time`. The 6:05 is your boat (leave by 5:46, Leave here in 43 min)",
       "now": "2026-12-07T17:03:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -7202,8 +7202,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 43 min",
-            "h24": "Leave in 43 min"
+            "h12": "Leave here in 43 min",
+            "h24": "Leave here in 43 min"
           }
         },
         "rail": {
@@ -7337,7 +7337,7 @@
     },
     {
       "id": "bike-boarding-cannot-0512",
-      "title": "Bike at 5:12, the bike band reaching 9 min (5:21 > 5:20): the 5:20 is at the pier, likely boarding, past its leave-by (5:04): `likely boarding · can't bike there in time`. The 6:05 is your boat (Leave in 37 min)",
+      "title": "Bike at 5:12, the bike band reaching 9 min (5:21 > 5:20): the 5:20 is at the pier, likely boarding, past its leave-by (5:04): `likely boarding · can't bike there in time`. The 6:05 is your boat (Leave here in 37 min)",
       "now": "2026-12-07T17:12:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -7505,8 +7505,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 37 min",
-            "h24": "Leave in 37 min"
+            "h12": "Leave here in 37 min",
+            "h24": "Leave here in 37 min"
           }
         },
         "rail": {
@@ -7640,7 +7640,7 @@
     },
     {
       "id": "drive-boarding-cannot-0512",
-      "title": "Drive at 5:12, the drive band reaching 9 min: the boarding 5:20 says `likely boarding · can't drive there in time`. The 6:05 is your boat (leave by 5:46, Leave in 34 min)",
+      "title": "Drive at 5:12, the drive band reaching 9 min: the boarding 5:20 says `likely boarding · can't drive there in time`. The 6:05 is your boat (leave by 5:46, Leave here in 34 min)",
       "now": "2026-12-07T17:12:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -7808,8 +7808,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 34 min",
-            "h24": "Leave in 34 min"
+            "h12": "Leave here in 34 min",
+            "h24": "Leave here in 34 min"
           }
         },
         "rail": {
@@ -8094,8 +8094,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 3 min",
-            "h24": "Leave in 3 min"
+            "h12": "Leave here in 3 min",
+            "h24": "Leave here in 3 min"
           }
         },
         "rail": {
@@ -8479,8 +8479,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 14 min",
-            "h24": "Leave in 14 min"
+            "h12": "Leave here in 14 min",
+            "h24": "Leave here in 14 min"
           }
         },
         "rail": {
@@ -8757,8 +8757,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 11 min",
-            "h24": "Leave in 11 min"
+            "h12": "Leave here in 11 min",
+            "h24": "Leave here in 11 min"
           }
         },
         "rail": {
@@ -8867,7 +8867,7 @@
     },
     {
       "id": "line-past-0452",
-      "title": "The same drive at 4:52, the minute a line once pushed the 5:20 past its leave time (4:51). The window adds nothing, so the 5:20 is still your boat (leave by 4:59, Leave in 7 min), 18 minutes out, in front of the buoy at 11; the 6:05 is the next option and the 7:45, parked, waits at W",
+      "title": "The same drive at 4:52, the minute a line once pushed the 5:20 past its leave time (4:51). The window adds nothing, so the 5:20 is still your boat (leave by 4:59, Leave here in 7 min), 18 minutes out, in front of the buoy at 11; the 6:05 is the next option and the 7:45, parked, waits at W",
       "now": "2026-12-07T16:52:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -9035,8 +9035,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 7 min",
-            "h24": "Leave in 7 min"
+            "h12": "Leave here in 7 min",
+            "h24": "Leave here in 7 min"
           }
         },
         "rail": {
@@ -9443,8 +9443,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 9 min",
-            "h24": "Leave in 9 min"
+            "h12": "Leave here in 9 min",
+            "h24": "Leave here in 9 min"
           }
         },
         "rail": {
@@ -9972,8 +9972,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 13 min",
-            "h24": "Leave in 13 min"
+            "h12": "Leave here in 13 min",
+            "h24": "Leave here in 13 min"
           }
         },
         "rail": {
@@ -10228,7 +10228,7 @@
     },
     {
       "id": "dense-walk-0430",
-      "title": "Every 15 min, Walk at 4:30 (the review's case: a mode switch used to change which boats were drawn). The 4:35 boards at the berth; the 4:50 (10 out), 5:05 (25) and 5:20 (40, your boat, Leave in 12 min) are hulls 52.2 pt apart at 288; the 4:35 is 34.8 pt from the 4:50, so it gives way as a dashed ring (center 232, 50.8 pt from the 4:50); the 5:35 is parked, 34.8 pt from the 5:20, and waits as a bead at the rail's start (center 16). At 358 (4.88 pt/min) every gap is 48.8 pt or more: all hulls",
+      "title": "Every 15 min, Walk at 4:30 (the review's case: a mode switch used to change which boats were drawn). The 4:35 boards at the berth; the 4:50 (10 out), 5:05 (25) and 5:20 (40, your boat, Leave here in 12 min) are hulls 52.2 pt apart at 288; the 4:35 is 34.8 pt from the 4:50, so it gives way as a dashed ring (center 232, 50.8 pt from the 4:50); the 5:35 is parked, 34.8 pt from the 5:20, and waits as a bead at the rail's start (center 16). At 358 (4.88 pt/min) every gap is 48.8 pt or more: all hulls",
       "now": "2026-12-07T16:30:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -10501,8 +10501,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 12 min",
-            "h24": "Leave in 12 min"
+            "h12": "Leave here in 12 min",
+            "h24": "Leave here in 12 min"
           }
         },
         "rail": {
@@ -10757,7 +10757,7 @@
     },
     {
       "id": "dense-bike-0430",
-      "title": "The same instant by bike: the 4:50 is your boat (leave by 4:34, Leave in 4 min) and the buoy at 6 (lin(6) + 6 = 220.12 at 288, 281.72 at 358, short of the clamp). Every boat keeps its place and is drawn the same way as by Walk: the 4:35 still a ring and the 5:35 still the bead at the start at 288; only looks and words change",
+      "title": "The same instant by bike: the 4:50 is your boat (leave by 4:34, Leave here in 4 min) and the buoy at 6 (lin(6) + 6 = 220.12 at 288, 281.72 at 358, short of the clamp). Every boat keeps its place and is drawn the same way as by Walk: the 4:35 still a ring and the 5:35 still the bead at the start at 288; only looks and words change",
       "now": "2026-12-07T16:30:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -11030,8 +11030,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 4 min",
-            "h24": "Leave in 4 min"
+            "h12": "Leave here in 4 min",
+            "h24": "Leave here in 4 min"
           }
         },
         "rail": {
@@ -11433,8 +11433,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 13 min",
-            "h24": "Leave in 13 min"
+            "h12": "Leave here in 13 min",
+            "h24": "Leave here in 13 min"
           }
         },
         "rail": {
@@ -11648,7 +11648,7 @@
     },
     {
       "id": "close-routes-walk-0448",
-      "title": "The same instant on foot: the 5:20's leave-by (4:42) has passed, so the 5:28 is your boat (leave by 4:50, Leave in 2 min). The 5:20 is what crowding by time made it, a dashed ring at its bow (center 200.1 / 257.27, 27.6 / 32.27 pt from the 5:28), under the buoy (200.4 / 254.07). Every other glyph is as by car: only the boat lit in one mode and not the other changes how it is drawn, on the same bow",
+      "title": "The same instant on foot: the 5:20's leave-by (4:42) has passed, so the 5:28 is your boat (leave by 4:50, Leave here in 2 min). The 5:20 is what crowding by time made it, a dashed ring at its bow (center 200.1 / 257.27, 27.6 / 32.27 pt from the 5:28), under the buoy (200.4 / 254.07). Every other glyph is as by car: only the boat lit in one mode and not the other changes how it is drawn, on the same bow",
       "now": "2026-12-07T16:48:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -11795,8 +11795,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 2 min",
-            "h24": "Leave in 2 min"
+            "h12": "Leave here in 2 min",
+            "h24": "Leave here in 2 min"
           }
         },
         "rail": {
@@ -12143,8 +12143,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 16 min",
-            "h24": "Leave in 16 min"
+            "h12": "Leave here in 16 min",
+            "h24": "Leave here in 16 min"
           }
         },
         "rail": {
@@ -12468,8 +12468,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 13 min",
-            "h24": "Leave in 13 min"
+            "h12": "Leave here in 13 min",
+            "h24": "Leave here in 13 min"
           }
         },
         "rail": {
@@ -12729,8 +12729,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 13 min",
-            "h24": "Leave in 13 min"
+            "h12": "Leave here in 13 min",
+            "h24": "Leave here in 13 min"
           }
         },
         "rail": {
@@ -13203,8 +13203,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 13 min",
-            "h24": "Leave in 13 min"
+            "h12": "Leave here in 13 min",
+            "h24": "Leave here in 13 min"
           }
         },
         "rail": {

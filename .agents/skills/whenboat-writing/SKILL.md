@@ -26,7 +26,7 @@ in a hurry. Put the point first, in plain words, and say it once.
    format, and write each entry for riders.
 5. **`UNVERIFIED` lives in two places.** Gaps go in `docs/testing.md` or
    `docs/state.md`. Anywhere else, state what was checked, or link the gap.
-6. **UI copy comes from the engine.** Never rephrase "Leave in 12 min" and
+6. **UI copy comes from the engine.** Never rephrase "Leave here in 12 min" and
    friends ([docs/domain/leave-time.md](../../../docs/domain/leave-time.md)).
    When docs quote engine strings, they quote them verbatim in backticks.
 7. **Repo hygiene still applies:** no AI attribution, no absolute local

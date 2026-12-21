@@ -239,7 +239,7 @@ class TrackModelTest {
     fun boardingIsSpokenInThePanelAndTheRestingLabelHasNoTime() {
         val s = main("2026-12-07T17:12:00-08:00")
         assertEquals(
-            "Leave in 33 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. " +
+            "Leave here in 33 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. " +
                 "Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding.",
             s.panelSpoken,
         )

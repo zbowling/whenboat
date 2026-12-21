@@ -256,7 +256,7 @@ WhenBoat independent vessel awareness without 511 or Swiftly:
 
 From a real morning: a rider driving to Alameda Seaplane
 for the 7:25 AM boat set off 29 minutes before departure; the app's plan
-at that moment worked out to 17 minutes door to boat ("Leave in 12 min").
+at that moment worked out to 17 minutes door to boat ("Leave here in 12 min").
 The rider's own judgment was that the app's time was far too late: it has
 to cover finding a parking space, the walk from the lot and standing in the
 boarding line, not only the drive.

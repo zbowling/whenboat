@@ -1,6 +1,6 @@
 {
   "id": "line-near-no-hold",
-  "title": "The same minute with location on and nothing held: the basis is the typed 16, so the 7:25 (leave by 7:04) is still the answer, Leave in 7 min, and the 9:00 is the next option at 9:00 − 21 = 8:39; the note is there",
+  "title": "The same minute with location on and nothing held: the basis is the typed 16, so the 7:25 (leave by 7:04) is still the answer, Leave here in 7 min, and the 9:00 is the next option at 9:00 − 21 = 8:39; the note is there",
   "now": "2026-12-07T06:57:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {
@@ -136,21 +136,21 @@
         "notes": [],
         "zoneNote": null,
         "next": "Next option: leave 8:39",
-        "headline": "Leave in 7 min",
+        "headline": "Leave here in 7 min",
         "detail": "Leave home by 7:04 · 7:25 ferry"
       },
       "h24": {
         "notes": [],
         "zoneNote": null,
         "next": "Next option: leave 08:39",
-        "headline": "Leave in 7 min",
+        "headline": "Leave here in 7 min",
         "detail": "Leave home by 07:04 · 07:25 ferry"
       }
     },
     "nextChange": "2026-12-07T06:57:00.001-08:00",
     "spoken": {
-      "h12": "Leave in 7 minutes. Leave home by 7:04 AM for the 7:25 AM ferry. Next option: leave at 8:39 AM.",
-      "h24": "Leave in 7 minutes. Leave home by 07:04 for the 07:25 ferry. Next option: leave at 08:39."
+      "h12": "Leave here in 7 minutes. Leave home by 7:04 AM for the 7:25 AM ferry. Next option: leave at 8:39 AM.",
+      "h24": "Leave here in 7 minutes. Leave home by 07:04 for the 07:25 ferry. Next option: leave at 08:39."
     },
     "footnoteSegments": {
       "h12": [

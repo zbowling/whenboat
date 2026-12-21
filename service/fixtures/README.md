@@ -36,7 +36,7 @@ relative path.
 Must-know cases:
 
 - `evening-12-min`: the 17:20 sailing with a 15-minute walk and a 5-minute
-  margin gives a 17:00 leave-by, so at 16:48 the answer is "Leave in 12 min".
+  margin gives a 17:00 leave-by, so at 16:48 the answer is "Leave here in 12 min".
 - `evening-delay-keeps-leave-time`: a predicted 17:28 still yields 17:00.
 - `evening-cancelled-selects-next`: cancelling the 17:20 selects the 18:05.
 - `leave-now-25-seconds`, `deadline-*`: the exact second on both sides of

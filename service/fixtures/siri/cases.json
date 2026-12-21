@@ -49,12 +49,12 @@
         "also": null,
         "expect": {
           "h12": {
-            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
-            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes."
+            "full": "San Francisco to Alameda Seaplane. Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave here in 12 minutes."
           },
           "h24": {
-            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
-            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes."
+            "full": "San Francisco to Alameda Seaplane. Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave here in 12 minutes."
           }
         }
       },
@@ -97,12 +97,12 @@
         "also": null,
         "expect": {
           "h12": {
-            "full": "San Francisco to Alameda Seaplane. Leave in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. 5:20 PM ferry cancelled.",
-            "supporting": "San Francisco to Alameda Seaplane. Leave in 57 minutes."
+            "full": "San Francisco to Alameda Seaplane. Leave here in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. 5:20 PM ferry cancelled.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave here in 57 minutes."
           },
           "h24": {
-            "full": "San Francisco to Alameda Seaplane. Leave in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. 17:20 ferry cancelled.",
-            "supporting": "San Francisco to Alameda Seaplane. Leave in 57 minutes."
+            "full": "San Francisco to Alameda Seaplane. Leave here in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. 17:20 ferry cancelled.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave here in 57 minutes."
           }
         }
       },
@@ -145,12 +145,12 @@
         "also": null,
         "expect": {
           "h12": {
-            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Times in Pacific Time.",
-            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes."
+            "full": "San Francisco to Alameda Seaplane. Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Times in Pacific Time.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave here in 12 minutes."
           },
           "h24": {
-            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Times in Pacific Time.",
-            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes."
+            "full": "San Francisco to Alameda Seaplane. Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Times in Pacific Time.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave here in 12 minutes."
           }
         }
       },
@@ -179,12 +179,12 @@
         "also": "Boats from San Francisco also go to Oakland and Vallejo.",
         "expect": {
           "h12": {
-            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Boats from San Francisco also go to Oakland and Vallejo.",
-            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Boats from San Francisco also go to Oakland and Vallejo."
+            "full": "San Francisco to Alameda Seaplane. Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Boats from San Francisco also go to Oakland and Vallejo.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave here in 12 minutes. Boats from San Francisco also go to Oakland and Vallejo."
           },
           "h24": {
-            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Boats from San Francisco also go to Oakland and Vallejo.",
-            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Boats from San Francisco also go to Oakland and Vallejo."
+            "full": "San Francisco to Alameda Seaplane. Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Boats from San Francisco also go to Oakland and Vallejo.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave here in 12 minutes. Boats from San Francisco also go to Oakland and Vallejo."
           }
         }
       },
@@ -196,12 +196,12 @@
         "also": "Boats from San Francisco also go to Oakland and Vallejo.",
         "expect": {
           "h12": {
-            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Boats from San Francisco also go to Oakland and Vallejo. Demo timetable.",
-            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Boats from San Francisco also go to Oakland and Vallejo. Demo timetable."
+            "full": "San Francisco to Alameda Seaplane. Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Boats from San Francisco also go to Oakland and Vallejo. Demo timetable.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave here in 12 minutes. Boats from San Francisco also go to Oakland and Vallejo. Demo timetable."
           },
           "h24": {
-            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Boats from San Francisco also go to Oakland and Vallejo. Demo timetable.",
-            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Boats from San Francisco also go to Oakland and Vallejo. Demo timetable."
+            "full": "San Francisco to Alameda Seaplane. Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Boats from San Francisco also go to Oakland and Vallejo. Demo timetable.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave here in 12 minutes. Boats from San Francisco also go to Oakland and Vallejo. Demo timetable."
           }
         }
       }
@@ -1789,12 +1789,12 @@
         "demo": false,
         "expect": {
           "h12": {
-            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM.",
-            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes."
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes."
           },
           "h24": {
-            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49.",
-            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes."
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes."
           }
         }
       },
@@ -1809,12 +1809,12 @@
         "demo": false,
         "expect": {
           "h12": {
-            "full": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM. Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM.",
-            "supporting": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes."
+            "full": "Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM. Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM.",
+            "supporting": "Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes."
           },
           "h24": {
-            "full": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49. Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38.",
-            "supporting": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes."
+            "full": "Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49. Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38.",
+            "supporting": "Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes."
           }
         }
       },
@@ -1829,12 +1829,12 @@
         "demo": false,
         "expect": {
           "h12": {
-            "full": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM.",
-            "supporting": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes."
+            "full": "Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM.",
+            "supporting": "Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes."
           },
           "h24": {
-            "full": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49.",
-            "supporting": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes."
+            "full": "Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49.",
+            "supporting": "Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes."
           }
         }
       },
@@ -1849,12 +1849,12 @@
         "demo": false,
         "expect": {
           "h12": {
-            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM.",
-            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes."
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes."
           },
           "h24": {
-            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38.",
-            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes."
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes."
           }
         }
       },
@@ -1869,12 +1869,12 @@
         "demo": false,
         "expect": {
           "h12": {
-            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM.",
-            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes."
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes."
           },
           "h24": {
-            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49.",
-            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes."
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes."
           }
         }
       },
@@ -1889,12 +1889,12 @@
         "demo": true,
         "expect": {
           "h12": {
-            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM. Demo timetable.",
-            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Demo timetable."
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM. Demo timetable.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Demo timetable."
           },
           "h24": {
-            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49. Demo timetable.",
-            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Demo timetable."
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49. Demo timetable.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave here in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 17 minutes. Demo timetable."
           }
         }
       },
@@ -1910,12 +1910,12 @@
         "demo": false,
         "expect": {
           "h12": {
-            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave now. Leave by 6:00 PM for the 6:10 PM ferry. Last boat of the day. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 11 minutes. Leave by 6:11 PM for the 6:21 PM ferry. Last boat of the day.",
-            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave now. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 11 minutes."
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave now. Leave by 6:00 PM for the 6:10 PM ferry. Last boat of the day. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 11 minutes. Leave by 6:11 PM for the 6:21 PM ferry. Last boat of the day.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave now. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 11 minutes."
           },
           "h24": {
-            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave now. Leave by 18:00 for the 18:10 ferry. Last boat of the day. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 11 minutes. Leave by 18:11 for the 18:21 ferry. Last boat of the day.",
-            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave now. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 11 minutes."
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave now. Leave by 18:00 for the 18:10 ferry. Last boat of the day. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 11 minutes. Leave by 18:11 for the 18:21 ferry. Last boat of the day.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave now. Jack London Water Shuttle to Alameda Bohol Circle. Leave here in 11 minutes."
           }
         }
       }

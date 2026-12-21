@@ -135,8 +135,8 @@ export function headlineFor(seconds: number, leaveBy: number, tz: string, clock:
 }
 
 /**
- * The headline (`Leave in 12 min`, `Leave in 1 hr 15 min`, `Leave now`,
- * `Leave at 6:50`) or, `spoken`, in words (`Leave in 12 minutes`, `Leave at
+ * The headline (`Leave here in 12 min`, `Leave here in 1 hr 15 min`, `Leave now`,
+ * `Leave at 6:50`) or, `spoken`, in words (`Leave here in 12 minutes`, `Leave at
  * 6:50 AM`).
  */
 function headlineWords(seconds: number, leaveBy: number, tz: string, clock: Clock, lang: Lang, spoken: boolean) {

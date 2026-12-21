@@ -29,7 +29,7 @@ final class WoodstockFlowTests: XCTestCase {
             app.otherElements[
                 "From Alameda Landing, Alameda Bohol Circle Dock, to Jack London Square, Jack London Square Water Shuttle Dock"
             ].exists, "the route speaks the dock labels and the official names")
-        XCTAssertTrue(answer(app, containing: "Leave in 12 minutes. Leave by 5:16 PM for the 5:26 PM ferry").exists)
+        XCTAssertTrue(answer(app, containing: "Leave here in 12 minutes. Leave by 5:16 PM for the 5:26 PM ferry").exists)
         XCTAssertEqual(rows(app).count, 3, "three rows on a day with boats")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remind'")).firstMatch.exists, "the remind action")
         XCTAssertTrue(app.staticTexts["Woodstock by WhenBoat"].exists, "the masthead is one heading")

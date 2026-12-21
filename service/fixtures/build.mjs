@@ -169,8 +169,8 @@ const EVENING = commutePlan(15, 5, "work");
 const BROWSE_15 = browsePlan(15, 5);
 
 const canonicalText = {
-  h12: { headline: "Leave in 12 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:45", notes: [], zoneNote: null },
-  h24: { headline: "Leave in 12 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Next option: leave 17:45", notes: [], zoneNote: null },
+  h12: { headline: "Leave here in 12 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:45", notes: [], zoneNote: null },
+  h24: { headline: "Leave here in 12 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Next option: leave 17:45", notes: [], zoneNote: null },
 };
 const primary1720 = { sailingId: id(MON, "T1720"), leaveBy: at(MON, "17:00") };
 const next1805 = { sailingId: id(MON, "T1805"), leaveBy: at(MON, "17:45") };
@@ -210,8 +210,8 @@ const scenarios = [
       missed: null,
       estimate: "fresh",
       text: textBoth(
-        { headline: "Leave in 12 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:45", notes: ["Estimated 5:28 departure · still leave by 5:00"] },
-        { headline: "Leave in 12 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Next option: leave 17:45", notes: ["Estimated 17:28 departure · still leave by 17:00"] },
+        { headline: "Leave here in 12 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:45", notes: ["Estimated 5:28 departure · still leave by 5:00"] },
+        { headline: "Leave here in 12 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Next option: leave 17:45", notes: ["Estimated 17:28 departure · still leave by 17:00"] },
       ),
     },
   },
@@ -228,8 +228,8 @@ const scenarios = [
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 57 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40", notes: ["5:20 ferry cancelled"] },
-        { headline: "Leave in 57 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40", notes: ["17:20 ferry cancelled"] },
+        { headline: "Leave here in 57 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40", notes: ["5:20 ferry cancelled"] },
+        { headline: "Leave here in 57 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40", notes: ["17:20 ferry cancelled"] },
       ),
     },
   },
@@ -260,7 +260,7 @@ const scenarios = [
       next: next1805,
       missed: null,
       estimate: "none",
-      text: { h12: { ...canonicalText.h12, headline: "Leave in 1 min" }, h24: { ...canonicalText.h24, headline: "Leave in 1 min" } },
+      text: { h12: { ...canonicalText.h12, headline: "Leave here in 1 min" }, h24: { ...canonicalText.h24, headline: "Leave here in 1 min" } },
     },
   },
   {
@@ -306,8 +306,8 @@ const scenarios = [
       missed: { sailingId: id(MON, "T1720") },
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 44 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40", notes: ["Past your usual leave time for the 5:20 ferry"] },
-        { headline: "Leave in 44 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40", notes: ["Past your usual leave time for the 17:20 ferry"] },
+        { headline: "Leave here in 44 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40", notes: ["Past your usual leave time for the 5:20 ferry"] },
+        { headline: "Leave here in 44 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40", notes: ["Past your usual leave time for the 17:20 ferry"] },
       ),
     },
   },
@@ -324,8 +324,8 @@ const scenarios = [
       missed: null,
       estimate: "fresh",
       text: textBoth(
-        { headline: "Leave in 9 min", detail: "Leave work by 4:57 · 5:20 ferry", next: "Next option: leave 5:45", notes: ["Estimated 5:17 departure · leave by 4:57"] },
-        { headline: "Leave in 9 min", detail: "Leave work by 16:57 · 17:20 ferry", next: "Next option: leave 17:45", notes: ["Estimated 17:17 departure · leave by 16:57"] },
+        { headline: "Leave here in 9 min", detail: "Leave work by 4:57 · 5:20 ferry", next: "Next option: leave 5:45", notes: ["Estimated 5:17 departure · leave by 4:57"] },
+        { headline: "Leave here in 9 min", detail: "Leave work by 16:57 · 17:20 ferry", next: "Next option: leave 17:45", notes: ["Estimated 17:17 departure · leave by 16:57"] },
       ),
     },
   },
@@ -342,8 +342,8 @@ const scenarios = [
       missed: null,
       estimate: "stale",
       text: textBoth(
-        { headline: "Leave in 12 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:45", notes: ["Estimate of 5:15 is 28 min old · using timetable"] },
-        { headline: "Leave in 12 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Next option: leave 17:45", notes: ["Estimate of 17:15 is 28 min old · using timetable"] },
+        { headline: "Leave here in 12 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:45", notes: ["Estimate of 5:15 is 28 min old · using timetable"] },
+        { headline: "Leave here in 12 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Next option: leave 17:45", notes: ["Estimate of 17:15 is 28 min old · using timetable"] },
       ),
     },
   },
@@ -360,8 +360,8 @@ const scenarios = [
       missed: { sailingId: id(MON, "T1720") },
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 40 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40", notes: ["Past your usual leave time for the 5:20 ferry · est. 5:28"] },
-        { headline: "Leave in 40 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40", notes: ["Past your usual leave time for the 17:20 ferry · est. 17:28"] },
+        { headline: "Leave here in 40 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40", notes: ["Past your usual leave time for the 5:20 ferry · est. 5:28"] },
+        { headline: "Leave here in 40 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40", notes: ["Past your usual leave time for the 17:20 ferry · est. 17:28"] },
       ),
     },
   },
@@ -378,8 +378,8 @@ const scenarios = [
       missed: { sailingId: id(MON, "T1720") },
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 40 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40", notes: ["Past your usual leave time for the 5:20 ferry"] },
-        { headline: "Leave in 40 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40", notes: ["Past your usual leave time for the 17:20 ferry"] },
+        { headline: "Leave here in 40 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40", notes: ["Past your usual leave time for the 5:20 ferry"] },
+        { headline: "Leave here in 40 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40", notes: ["Past your usual leave time for the 17:20 ferry"] },
       ),
     },
   },
@@ -396,8 +396,8 @@ const scenarios = [
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 57 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40", notes: ["5:20 ferry skips this stop"] },
-        { headline: "Leave in 57 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40", notes: ["17:20 ferry skips this stop"] },
+        { headline: "Leave here in 57 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40", notes: ["5:20 ferry skips this stop"] },
+        { headline: "Leave here in 57 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40", notes: ["17:20 ferry skips this stop"] },
       ),
     },
   },
@@ -414,8 +414,8 @@ const scenarios = [
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 57 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40" },
-        { headline: "Leave in 57 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40" },
+        { headline: "Leave here in 57 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40" },
+        { headline: "Leave here in 57 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40" },
       ),
     },
   },
@@ -432,8 +432,8 @@ const scenarios = [
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 57 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40" },
-        { headline: "Leave in 57 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40" },
+        { headline: "Leave here in 57 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40" },
+        { headline: "Leave here in 57 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40" },
       ),
     },
   },
@@ -450,8 +450,8 @@ const scenarios = [
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 1 hr 15 min", detail: "Leave work by 4:15 · 4:35 ferry", next: "Next option: leave 5:00" },
-        { headline: "Leave in 1 hr 15 min", detail: "Leave work by 16:15 · 16:35 ferry", next: "Next option: leave 17:00" },
+        { headline: "Leave here in 1 hr 15 min", detail: "Leave work by 4:15 · 4:35 ferry", next: "Next option: leave 5:00" },
+        { headline: "Leave here in 1 hr 15 min", detail: "Leave work by 16:15 · 16:35 ferry", next: "Next option: leave 17:00" },
       ),
     },
   },
@@ -486,8 +486,8 @@ const scenarios = [
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 12 min", detail: "Leave by 5:00 · 5:20 ferry", next: "Next option: leave 5:45" },
-        { headline: "Leave in 12 min", detail: "Leave by 17:00 · 17:20 ferry", next: "Next option: leave 17:45" },
+        { headline: "Leave here in 12 min", detail: "Leave by 5:00 · 5:20 ferry", next: "Next option: leave 5:45" },
+        { headline: "Leave here in 12 min", detail: "Leave by 17:00 · 17:20 ferry", next: "Next option: leave 17:45" },
       ),
     },
   },
@@ -520,8 +520,8 @@ const scenarios = [
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 20 min", detail: "Leave work by 7:50 · 8:10 ferry", next: "Last boat of the day" },
-        { headline: "Leave in 20 min", detail: "Leave work by 19:50 · 20:10 ferry", next: "Last boat of the day" },
+        { headline: "Leave here in 20 min", detail: "Leave work by 7:50 · 8:10 ferry", next: "Last boat of the day" },
+        { headline: "Leave here in 20 min", detail: "Leave work by 19:50 · 20:10 ferry", next: "Last boat of the day" },
       ),
     },
   },
@@ -707,8 +707,8 @@ const scenarios = [
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 5 min", detail: "Leave work by 12:10 · 12:30 ferry", next: "Last boat of the day" },
-        { headline: "Leave in 5 min", detail: "Leave work by 00:10 · 00:30 ferry", next: "Last boat of the day" },
+        { headline: "Leave here in 5 min", detail: "Leave work by 12:10 · 12:30 ferry", next: "Last boat of the day" },
+        { headline: "Leave here in 5 min", detail: "Leave work by 00:10 · 00:30 ferry", next: "Last boat of the day" },
       ),
     },
   },
@@ -732,8 +732,8 @@ const scenarios = [
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 10 min", detail: "Leave work by 3:00 · 3:20 ferry", next: "Last boat of the day" },
-        { headline: "Leave in 10 min", detail: "Leave work by 03:00 · 03:20 ferry", next: "Last boat of the day" },
+        { headline: "Leave here in 10 min", detail: "Leave work by 3:00 · 3:20 ferry", next: "Last boat of the day" },
+        { headline: "Leave here in 10 min", detail: "Leave work by 03:00 · 03:20 ferry", next: "Last boat of the day" },
       ),
     },
   },
@@ -908,8 +908,8 @@ const NEXT_CHANGE = {
 // unchanged (docs/domain/travel-time.md "Build order" step 2), with Kotlin's
 // core/engine/Speech.kt as the reference wording. Written by hand.
 //
-// spokenAnswer, leave states: the headline in words (`Leave in 12 minutes`,
-// `Leave in 1 minute`, `Leave in 1 hour 15 minutes`, `Leave in 2 hours`,
+// spokenAnswer, leave states: the headline in words (`Leave here in 12 minutes`,
+// `Leave here in 1 minute`, `Leave here in 1 hour 15 minutes`, `Leave here in 2 hours`,
 // `Leave now`, `Leave at 6:50 AM`); `{Leave {place} by | Leave by} {leave-by}
 // for the {departure} ferry`; `Next option: leave at {t}` or `Last boat of the
 // day`; the notes with ` · ` → `, `; the zone note. Other states: the
@@ -919,79 +919,79 @@ const NEXT_CHANGE = {
 // ---------------------------------------------------------------------------
 const sp = (h12, h24 = h12) => ({ h12, h24 });
 const SPOKEN_1720 = sp(
-  "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
-  "Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
+  "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+  "Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
 );
 const SPOKEN_NOW_1720 = sp(
   "Leave now. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
   "Leave now. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
 );
 const SPOKEN_57 = sp(
-  "Leave in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
-  "Leave in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
+  "Leave here in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+  "Leave here in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
 );
 const SPOKEN = {
   "evening-12-min": SPOKEN_1720,
   "evening-delay-keeps-leave-time": sp(
-    "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Estimated 5:28 PM departure, still leave by 5:00 PM.",
-    "Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Estimated 17:28 departure, still leave by 17:00.",
+    "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Estimated 5:28 PM departure, still leave by 5:00 PM.",
+    "Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Estimated 17:28 departure, still leave by 17:00.",
   ),
   "evening-cancelled-selects-next": sp(
-    "Leave in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. 5:20 PM ferry cancelled.",
-    "Leave in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. 17:20 ferry cancelled.",
+    "Leave here in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. 5:20 PM ferry cancelled.",
+    "Leave here in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. 17:20 ferry cancelled.",
   ),
   "leave-now-25-seconds": SPOKEN_NOW_1720,
   "deadline-60-seconds": sp(
-    "Leave in 1 minute. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
-    "Leave in 1 minute. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
+    "Leave here in 1 minute. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+    "Leave here in 1 minute. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
   ),
   "deadline-59-seconds": SPOKEN_NOW_1720,
   "deadline-exact-second": SPOKEN_NOW_1720,
   "deadline-one-second-after": sp(
-    "Leave in 44 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry.",
-    "Leave in 44 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry.",
+    "Leave here in 44 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry.",
+    "Leave here in 44 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry.",
   ),
   "early-departure-moves-deadline": sp(
-    "Leave in 9 minutes. Leave work by 4:57 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Estimated 5:17 PM departure, leave by 4:57 PM.",
-    "Leave in 9 minutes. Leave work by 16:57 for the 17:20 ferry. Next option: leave at 17:45. Estimated 17:17 departure, leave by 16:57.",
+    "Leave here in 9 minutes. Leave work by 4:57 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Estimated 5:17 PM departure, leave by 4:57 PM.",
+    "Leave here in 9 minutes. Leave work by 16:57 for the 17:20 ferry. Next option: leave at 17:45. Estimated 17:17 departure, leave by 16:57.",
   ),
   "stale-estimate-ignored": sp(
-    "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Estimate of 5:15 PM is 28 min old, using timetable.",
-    "Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Estimate of 17:15 is 28 min old, using timetable.",
+    "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Estimate of 5:15 PM is 28 min old, using timetable.",
+    "Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Estimate of 17:15 is 28 min old, using timetable.",
   ),
   "missed-with-delay-estimate": sp(
-    "Leave in 40 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry, est. 5:28 PM.",
-    "Leave in 40 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry, est. 17:28.",
+    "Leave here in 40 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry, est. 5:28 PM.",
+    "Leave here in 40 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry, est. 17:28.",
   ),
   "delay-cleared": sp(
-    "Leave in 40 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry.",
-    "Leave in 40 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry.",
+    "Leave here in 40 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry.",
+    "Leave here in 40 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry.",
   ),
   "skipped-stop": sp(
-    "Leave in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. 5:20 PM ferry skips this stop.",
-    "Leave in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. 17:20 ferry skips this stop.",
+    "Leave here in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. 5:20 PM ferry skips this stop.",
+    "Leave here in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. 17:20 ferry skips this stop.",
   ),
   "no-drop-off-at-destination": SPOKEN_57,
   "no-boarding-here": SPOKEN_57,
   "hours-away": sp(
-    "Leave in 1 hour 15 minutes. Leave work by 4:15 PM for the 4:35 PM ferry. Next option: leave at 5:00 PM.",
-    "Leave in 1 hour 15 minutes. Leave work by 16:15 for the 16:35 ferry. Next option: leave at 17:00.",
+    "Leave here in 1 hour 15 minutes. Leave work by 4:15 PM for the 4:35 PM ferry. Next option: leave at 5:00 PM.",
+    "Leave here in 1 hour 15 minutes. Leave work by 16:15 for the 16:35 ferry. Next option: leave at 17:00.",
   ),
   "far-away-absolute": sp(
     "Leave at 6:50 AM. Leave by 6:50 AM for the 7:10 AM ferry. Next option: leave at 8:20 AM.",
     "Leave at 06:50. Leave by 06:50 for the 07:10 ferry. Next option: leave at 08:20.",
   ),
   "browsing-without-commute": sp(
-    "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
-    "Leave in 12 minutes. Leave by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
+    "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+    "Leave here in 12 minutes. Leave by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
   ),
   "device-in-another-time-zone": sp(
-    "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Times in Pacific Time.",
-    "Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Times in Pacific Time.",
+    "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Times in Pacific Time.",
+    "Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Times in Pacific Time.",
   ),
   "last-boat-of-the-day": sp(
-    "Leave in 20 minutes. Leave work by 7:50 PM for the 8:10 PM ferry. Last boat of the day.",
-    "Leave in 20 minutes. Leave work by 19:50 for the 20:10 ferry. Last boat of the day.",
+    "Leave here in 20 minutes. Leave work by 7:50 PM for the 8:10 PM ferry. Last boat of the day.",
+    "Leave here in 20 minutes. Leave work by 19:50 for the 20:10 ferry. Last boat of the day.",
   ),
   "no-more-boats-today": sp(
     "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today was 8:10 PM.",
@@ -1010,12 +1010,12 @@ const SPOKEN = {
     "Timetable unverified. Next: tomorrow 07:10 ferry, leave by 06:50.",
   ),
   "after-midnight-gtfs-over-24h": sp(
-    "Leave in 5 minutes. Leave work by 12:10 AM for the 12:30 AM ferry. Last boat of the day.",
-    "Leave in 5 minutes. Leave work by 00:10 for the 00:30 ferry. Last boat of the day.",
+    "Leave here in 5 minutes. Leave work by 12:10 AM for the 12:30 AM ferry. Last boat of the day.",
+    "Leave here in 5 minutes. Leave work by 00:10 for the 00:30 ferry. Last boat of the day.",
   ),
   "dst-spring-forward": sp(
-    "Leave in 10 minutes. Leave work by 3:00 AM for the 3:20 AM ferry. Last boat of the day.",
-    "Leave in 10 minutes. Leave work by 03:00 for the 03:20 ferry. Last boat of the day.",
+    "Leave here in 10 minutes. Leave work by 3:00 AM for the 3:20 AM ferry. Last boat of the day.",
+    "Leave here in 10 minutes. Leave work by 03:00 for the 03:20 ferry. Last boat of the day.",
   ),
   "no-verified-timetable-after-no-service-day": sp(
     "No more boats today. No verified timetable after Tue Dec 8. Last boat today was 8:10 PM.",
@@ -1033,8 +1033,8 @@ const SPOKEN = {
     "Past your leave time. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today leaves at 17:20, est. 17:10.",
   ),
   "expired-early-estimate-last-boat-catchable-again": sp(
-    "Leave in 4 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Last boat of the day. Estimate of 5:10 PM is 10 min old, using timetable.",
-    "Leave in 4 minutes. Leave work by 17:00 for the 17:20 ferry. Last boat of the day. Estimate of 17:10 is 10 min old, using timetable.",
+    "Leave here in 4 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Last boat of the day. Estimate of 5:10 PM is 10 min old, using timetable.",
+    "Leave here in 4 minutes. Leave work by 17:00 for the 17:20 ferry. Last boat of the day. Estimate of 17:10 is 10 min old, using timetable.",
   ),
   "expiring-early-estimate-on-the-next-boat": sp(
     "Leave at 4:15 PM. Leave work by 4:15 PM for the 4:35 PM ferry. Next option: leave at 4:55 PM.",
@@ -2605,7 +2605,7 @@ scenarios.push(
   },
   {
     id: "expired-early-estimate-last-boat-catchable-again",
-    title: "At 4:55:01 the 5:10 estimate is 601 s old, so stale: the 5:20 is back on its timetable deadline of 5:00, and the answer says Leave in 4 min",
+    title: "At 4:55:01 the 5:10 estimate is 601 s old, so stale: the 5:20 is back on its timetable deadline of 5:00, and the answer says Leave here in 4 min",
     now: at(MON, "16:55:01"),
     board: lastBoat1720(EARLY_1710),
     plan: EVENING,
@@ -2616,8 +2616,8 @@ scenarios.push(
       missed: null,
       estimate: "stale",
       text: textBoth(
-        { headline: "Leave in 4 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Last boat of the day", notes: ["Estimate of 5:10 is 10 min old · using timetable"] },
-        { headline: "Leave in 4 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Last boat of the day", notes: ["Estimate of 17:10 is 10 min old · using timetable"] },
+        { headline: "Leave here in 4 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Last boat of the day", notes: ["Estimate of 5:10 is 10 min old · using timetable"] },
+        { headline: "Leave here in 4 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Last boat of the day", notes: ["Estimate of 17:10 is 10 min old · using timetable"] },
       ),
     },
   },
@@ -2701,12 +2701,12 @@ const FARTHER = {
   missed: null,
   estimate: "none",
   text: textBoth(
-    { headline: "Leave in 14 min", detail: "Leave here by 4:54 · 5:20 ferry", next: "Next option: leave 5:39" },
-    { headline: "Leave in 14 min", detail: "Leave here by 16:54 · 17:20 ferry", next: "Next option: leave 17:39" },
+    { headline: "Leave here in 14 min", detail: "Leave here by 4:54 · 5:20 ferry", next: "Next option: leave 5:39" },
+    { headline: "Leave here in 14 min", detail: "Leave here by 16:54 · 17:20 ferry", next: "Next option: leave 17:39" },
   ),
   spoken: sp(
-    "Leave in 14 minutes. Leave here by 4:54 PM for the 5:20 PM ferry. Next option: leave at 5:39 PM.",
-    "Leave in 14 minutes. Leave here by 16:54 for the 17:20 ferry. Next option: leave at 17:39.",
+    "Leave here in 14 minutes. Leave here by 4:54 PM for the 5:20 PM ferry. Next option: leave at 5:39 PM.",
+    "Leave here in 14 minutes. Leave here by 16:54 for the 17:20 ferry. Next option: leave at 17:39.",
   ),
   rows: ROWS_26(leaveRow(T1720, "4:54", "16:54", "4:54 PM")),
 };
@@ -2737,10 +2737,10 @@ const after1720 = (secondsRemaining, [headline, heardHeadline], notes12, notes24
     `${heardHeadline}. Leave here by 17:39 for the 18:05 ferry. Next option: leave at 18:34. ${heard24}`,
   ),
 });
-const IN_41 = ["Leave in 41 min", "Leave in 41 minutes"];
-const IN_24 = ["Leave in 24 min", "Leave in 24 minutes"];
-const IN_23 = ["Leave in 23 min", "Leave in 23 minutes"];
-const IN_29 = ["Leave in 29 min", "Leave in 29 minutes"];
+const IN_41 = ["Leave here in 41 min", "Leave here in 41 minutes"];
+const IN_24 = ["Leave here in 24 min", "Leave here in 24 minutes"];
+const IN_23 = ["Leave here in 23 min", "Leave here in 23 minutes"];
+const IN_29 = ["Leave here in 29 min", "Leave here in 29 minutes"];
 const MIGHT = ["Might make the 5:20 ferry if you leave now"];
 const MIGHT_24 = ["Might make the 17:20 ferry if you leave now"];
 const MIGHT_HEARD = "Might make the 5:20 PM ferry if you leave now.";
@@ -2826,12 +2826,12 @@ const BROWSE_1640_TYPED = {
   missed: null,
   estimate: "none",
   text: textBoth(
-    { headline: "Leave in 25 min", detail: "Leave by 5:05 · 5:20 ferry", next: "Next option: leave 5:50" },
-    { headline: "Leave in 25 min", detail: "Leave by 17:05 · 17:20 ferry", next: "Next option: leave 17:50" },
+    { headline: "Leave here in 25 min", detail: "Leave by 5:05 · 5:20 ferry", next: "Next option: leave 5:50" },
+    { headline: "Leave here in 25 min", detail: "Leave by 17:05 · 17:20 ferry", next: "Next option: leave 17:50" },
   ),
   spoken: sp(
-    "Leave in 25 minutes. Leave by 5:05 PM for the 5:20 PM ferry. Next option: leave at 5:50 PM.",
-    "Leave in 25 minutes. Leave by 17:05 for the 17:20 ferry. Next option: leave at 17:50.",
+    "Leave here in 25 minutes. Leave by 5:05 PM for the 5:20 PM ferry. Next option: leave at 5:50 PM.",
+    "Leave here in 25 minutes. Leave by 17:05 for the 17:20 ferry. Next option: leave at 17:50.",
   ),
   ...footnote(PLAN_TERMINAL_10, OPERATOR_SEG),
   rows: rowList(...MON_ROWS_15_FROM_1720, ...TUE_ROWS_15),
@@ -2958,12 +2958,12 @@ scenarios.push(
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 17 min", detail: "Leave by 5:05 · 5:20 ferry", next: "Next option: leave 5:50" },
-        { headline: "Leave in 17 min", detail: "Leave by 17:05 · 17:20 ferry", next: "Next option: leave 17:50" },
+        { headline: "Leave here in 17 min", detail: "Leave by 5:05 · 5:20 ferry", next: "Next option: leave 5:50" },
+        { headline: "Leave here in 17 min", detail: "Leave by 17:05 · 17:20 ferry", next: "Next option: leave 17:50" },
       ),
       spoken: sp(
-        "Leave in 17 minutes. Leave by 5:05 PM for the 5:20 PM ferry. Next option: leave at 5:50 PM.",
-        "Leave in 17 minutes. Leave by 17:05 for the 17:20 ferry. Next option: leave at 17:50.",
+        "Leave here in 17 minutes. Leave by 5:05 PM for the 5:20 PM ferry. Next option: leave at 5:50 PM.",
+        "Leave here in 17 minutes. Leave by 17:05 for the 17:20 ferry. Next option: leave at 17:50.",
       ),
       ...footnote(PLAN_TERMINAL_10, OPERATOR_SEG),
       rows: rowList(...MON_ROWS_15_FROM_1720, ...TUE_ROWS_15),
@@ -2983,12 +2983,12 @@ scenarios.push(
       missed: { sailingId: T1635 },
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 7 min", detail: "Leave here by 4:37 · 5:20 ferry", next: "Next option: leave 5:22", notes: ["Can't walk to the 4:35 ferry in time"] },
-        { headline: "Leave in 7 min", detail: "Leave here by 16:37 · 17:20 ferry", next: "Next option: leave 17:22", notes: ["Can't walk to the 16:35 ferry in time"] },
+        { headline: "Leave here in 7 min", detail: "Leave here by 4:37 · 5:20 ferry", next: "Next option: leave 5:22", notes: ["Can't walk to the 4:35 ferry in time"] },
+        { headline: "Leave here in 7 min", detail: "Leave here by 16:37 · 17:20 ferry", next: "Next option: leave 17:22", notes: ["Can't walk to the 16:35 ferry in time"] },
       ),
       spoken: sp(
-        "Leave in 7 minutes. Leave here by 4:37 PM for the 5:20 PM ferry. Next option: leave at 5:22 PM. Can't walk to the 4:35 PM ferry in time.",
-        "Leave in 7 minutes. Leave here by 16:37 for the 17:20 ferry. Next option: leave at 17:22. Can't walk to the 16:35 ferry in time.",
+        "Leave here in 7 minutes. Leave here by 4:37 PM for the 5:20 PM ferry. Next option: leave at 5:22 PM. Can't walk to the 4:35 PM ferry in time.",
+        "Leave here in 7 minutes. Leave here by 16:37 for the 17:20 ferry. Next option: leave at 17:22. Can't walk to the 16:35 ferry in time.",
       ),
       ...footnote(seg("plan", "22–38 min walk from here + 5 min margin", "22 to 38 minutes' walk from here, plus 5 minutes' margin"), OPERATOR_SEG, OSM_SEG),
       rows: rowList(
@@ -3015,12 +3015,12 @@ scenarios.push(
       missed: { sailingId: T1635 },
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 30 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:45", notes: ["Can't walk to the 4:35 ferry in time"] },
-        { headline: "Leave in 30 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Next option: leave 17:45", notes: ["Can't walk to the 16:35 ferry in time"] },
+        { headline: "Leave here in 30 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:45", notes: ["Can't walk to the 4:35 ferry in time"] },
+        { headline: "Leave here in 30 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Next option: leave 17:45", notes: ["Can't walk to the 16:35 ferry in time"] },
       ),
       spoken: sp(
-        "Leave in 30 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Can't walk to the 4:35 PM ferry in time.",
-        "Leave in 30 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Can't walk to the 16:35 ferry in time.",
+        "Leave here in 30 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Can't walk to the 4:35 PM ferry in time.",
+        "Leave here in 30 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Can't walk to the 16:35 ferry in time.",
       ),
       ...footnote(PLAN_WALK_15, HERE_SEG("11–21 min walk from here", "11 to 21 minutes' walk from here"), OPERATOR_SEG, OSM_SEG),
       rows: rowList(CANNOT_WALK_ROW(T1635), leaveRow(T1720, "5:00", "17:00", "5:00 PM"), ...MON_ROWS_20_FROM_1805, ...TUE_ROWS_20),
@@ -3074,12 +3074,12 @@ scenarios.push(
       ...FARTHER,
       primary: { sailingId: T1720, leaveBy: at(MON, "16:54"), secondsRemaining: 660 },
       text: textBoth(
-        { headline: "Leave in 11 min", detail: "Leave here by 4:54 · 5:20 ferry", next: "Next option: leave 5:39" },
-        { headline: "Leave in 11 min", detail: "Leave here by 16:54 · 17:20 ferry", next: "Next option: leave 17:39" },
+        { headline: "Leave here in 11 min", detail: "Leave here by 4:54 · 5:20 ferry", next: "Next option: leave 5:39" },
+        { headline: "Leave here in 11 min", detail: "Leave here by 16:54 · 17:20 ferry", next: "Next option: leave 17:39" },
       ),
       spoken: sp(
-        "Leave in 11 minutes. Leave here by 4:54 PM for the 5:20 PM ferry. Next option: leave at 5:39 PM.",
-        "Leave in 11 minutes. Leave here by 16:54 for the 17:20 ferry. Next option: leave at 17:39.",
+        "Leave here in 11 minutes. Leave here by 4:54 PM for the 5:20 PM ferry. Next option: leave at 5:39 PM.",
+        "Leave here in 11 minutes. Leave here by 16:54 for the 17:20 ferry. Next option: leave at 17:39.",
       ),
       ...footnote(
         seg(
@@ -3166,12 +3166,12 @@ scenarios.push(
       missed: null,
       estimate: "fresh",
       text: textBoth(
-        { headline: "Leave in 7 min", detail: "Leave here by 11:32 · 12:05 ferry", next: "Last boat of the day", notes: ["Estimated 11:58 departure · leave by 11:32"] },
-        { headline: "Leave in 7 min", detail: "Leave here by 23:32 · 00:05 ferry", next: "Last boat of the day", notes: ["Estimated 23:58 departure · leave by 23:32"] },
+        { headline: "Leave here in 7 min", detail: "Leave here by 11:32 · 12:05 ferry", next: "Last boat of the day", notes: ["Estimated 11:58 departure · leave by 11:32"] },
+        { headline: "Leave here in 7 min", detail: "Leave here by 23:32 · 00:05 ferry", next: "Last boat of the day", notes: ["Estimated 23:58 departure · leave by 23:32"] },
       ),
       spoken: sp(
-        "Leave in 7 minutes. Leave here by 11:32 PM for the 12:05 AM ferry. Last boat of the day. Estimated 11:58 PM departure, leave by 11:32 PM.",
-        "Leave in 7 minutes. Leave here by 23:32 for the 00:05 ferry. Last boat of the day. Estimated 23:58 departure, leave by 23:32.",
+        "Leave here in 7 minutes. Leave here by 11:32 PM for the 12:05 AM ferry. Last boat of the day. Estimated 11:58 PM departure, leave by 11:32 PM.",
+        "Leave here in 7 minutes. Leave here by 23:32 for the 00:05 ferry. Last boat of the day. Estimated 23:58 departure, leave by 23:32.",
       ),
       ...FROM_HERE_11_21,
       rows: rowList(leaveRow(T0005, "11:32", "23:32", "11:32 PM")),
@@ -3191,12 +3191,12 @@ scenarios.push(
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 1 hr 15 min", detail: "Leave by 4:20 · 4:35 ferry", next: "Next option: leave 5:05" },
-        { headline: "Leave in 1 hr 15 min", detail: "Leave by 16:20 · 16:35 ferry", next: "Next option: leave 17:05" },
+        { headline: "Leave here in 1 hr 15 min", detail: "Leave by 4:20 · 4:35 ferry", next: "Next option: leave 5:05" },
+        { headline: "Leave here in 1 hr 15 min", detail: "Leave by 16:20 · 16:35 ferry", next: "Next option: leave 17:05" },
       ),
       spoken: sp(
-        "Leave in 1 hour 15 minutes. Leave by 4:20 PM for the 4:35 PM ferry. Next option: leave at 5:05 PM.",
-        "Leave in 1 hour 15 minutes. Leave by 16:20 for the 16:35 ferry. Next option: leave at 17:05.",
+        "Leave here in 1 hour 15 minutes. Leave by 4:20 PM for the 4:35 PM ferry. Next option: leave at 5:05 PM.",
+        "Leave here in 1 hour 15 minutes. Leave by 16:20 for the 16:35 ferry. Next option: leave at 17:05.",
       ),
       ...footnote(PLAN_TERMINAL_10, OPERATOR_SEG),
       rows: rowList(leaveRow(T1635, "4:20", "16:20", "4:20 PM"), ...MON_ROWS_15_FROM_1720, ...TUE_ROWS_15),
@@ -3523,12 +3523,12 @@ scenarios.push(
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 6 min", detail: "Leave here by 5:06 · 5:26 ferry", next: "Next option: leave 5:28" },
-        { headline: "Leave in 6 min", detail: "Leave here by 17:06 · 17:26 ferry", next: "Next option: leave 17:28" },
+        { headline: "Leave here in 6 min", detail: "Leave here by 5:06 · 5:26 ferry", next: "Next option: leave 5:28" },
+        { headline: "Leave here in 6 min", detail: "Leave here by 17:06 · 17:26 ferry", next: "Next option: leave 17:28" },
       ),
       spoken: sp(
-        "Leave in 6 minutes. Leave here by 5:06 PM for the 5:26 PM ferry. Next option: leave at 5:28 PM.",
-        "Leave in 6 minutes. Leave here by 17:06 for the 17:26 ferry. Next option: leave at 17:28.",
+        "Leave here in 6 minutes. Leave here by 5:06 PM for the 5:26 PM ferry. Next option: leave at 5:28 PM.",
+        "Leave here in 6 minutes. Leave here by 17:06 for the 17:26 ferry. Next option: leave at 17:28.",
       ),
       ...footnote(seg("plan", "10–18 min walk from here + 2 min margin", "10 to 18 minutes' walk from here, plus 2 minutes' margin"), OPERATOR_SEG, OSM_SEG),
       rows: rowList(
@@ -3556,12 +3556,12 @@ scenarios.push(
       missed: { sailingId: shuttleId(JLWS, BOHOL, "A1748") },
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 10 min", detail: "Leave here by 5:20 · 6:10 ferry", next: "Next option: leave 5:42", notes: ["Past your leave time for the 5:48 ferry"] },
-        { headline: "Leave in 10 min", detail: "Leave here by 17:20 · 18:10 ferry", next: "Next option: leave 17:42", notes: ["Past your leave time for the 17:48 ferry"] },
+        { headline: "Leave here in 10 min", detail: "Leave here by 5:20 · 6:10 ferry", next: "Next option: leave 5:42", notes: ["Past your leave time for the 5:48 ferry"] },
+        { headline: "Leave here in 10 min", detail: "Leave here by 17:20 · 18:10 ferry", next: "Next option: leave 17:42", notes: ["Past your leave time for the 17:48 ferry"] },
       ),
       spoken: sp(
-        "Leave in 10 minutes. Leave here by 5:20 PM for the 6:10 PM ferry. Next option: leave at 5:42 PM. Past your leave time for the 5:48 PM ferry.",
-        "Leave in 10 minutes. Leave here by 17:20 for the 18:10 ferry. Next option: leave at 17:42. Past your leave time for the 17:48 ferry.",
+        "Leave here in 10 minutes. Leave here by 5:20 PM for the 6:10 PM ferry. Next option: leave at 5:42 PM. Past your leave time for the 5:48 PM ferry.",
+        "Leave here in 10 minutes. Leave here by 17:20 for the 18:10 ferry. Next option: leave at 17:42. Past your leave time for the 17:48 ferry.",
       ),
       ...footnote(seg("plan", "30–48 min walk from here + 2 min margin", "30 to 48 minutes' walk from here, plus 2 minutes' margin"), OPERATOR_SEG, OSM_SEG),
       rows: rowList(
@@ -3587,7 +3587,7 @@ scenarios.push(
 // the departure and the arrival only, and the detail is the hint. Board R: a
 // weekday evening, San Francisco → Alameda Seaplane, every boat arriving 25
 // minutes after it leaves; the usual time 9 + a 5-minute margin, so the usual
-// answer at 8:22 PM is `Leave in 29 min · Leave by 8:51 · 9:05 ferry`, the
+// answer at 8:22 PM is `Leave here in 29 min · Leave by 8:51 · 9:05 ferry`, the
 // leave time a rider at Littlejohn Park in Alameda can't walk to.
 // ---------------------------------------------------------------------------
 const PLAN_TERMINAL_9 = seg("plan", "9 min to the terminal + 5 min margin", "9 minutes to the terminal, plus 5 minutes' margin");
@@ -3687,12 +3687,12 @@ scenarios.push(
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 1 hr 16 min", detail: "Leave by 7:21 · 7:35 ferry", next: "Next option: leave 8:51" },
-        { headline: "Leave in 1 hr 16 min", detail: "Leave by 19:21 · 19:35 ferry", next: "Next option: leave 20:51" },
+        { headline: "Leave here in 1 hr 16 min", detail: "Leave by 7:21 · 7:35 ferry", next: "Next option: leave 8:51" },
+        { headline: "Leave here in 1 hr 16 min", detail: "Leave by 19:21 · 19:35 ferry", next: "Next option: leave 20:51" },
       ),
       spoken: sp(
-        "Leave in 1 hour 16 minutes. Leave by 7:21 PM for the 7:35 PM ferry. Next option: leave at 8:51 PM.",
-        "Leave in 1 hour 16 minutes. Leave by 19:21 for the 19:35 ferry. Next option: leave at 20:51.",
+        "Leave here in 1 hour 16 minutes. Leave by 7:21 PM for the 7:35 PM ferry. Next option: leave at 8:51 PM.",
+        "Leave here in 1 hour 16 minutes. Leave by 19:21 for the 19:35 ferry. Next option: leave at 20:51.",
       ),
       ...footnote(PLAN_TERMINAL_9, OPERATOR_SEG),
       rows: rowList(
@@ -3718,12 +3718,12 @@ scenarios.push(
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 29 min", detail: "Leave by 8:51 · 9:05 ferry", next: "Next option: leave 10:21" },
-        { headline: "Leave in 29 min", detail: "Leave by 20:51 · 21:05 ferry", next: "Next option: leave 22:21" },
+        { headline: "Leave here in 29 min", detail: "Leave by 8:51 · 9:05 ferry", next: "Next option: leave 10:21" },
+        { headline: "Leave here in 29 min", detail: "Leave by 20:51 · 21:05 ferry", next: "Next option: leave 22:21" },
       ),
       spoken: sp(
-        "Leave in 29 minutes. Leave by 8:51 PM for the 9:05 PM ferry. Next option: leave at 10:21 PM.",
-        "Leave in 29 minutes. Leave by 20:51 for the 21:05 ferry. Next option: leave at 22:21.",
+        "Leave here in 29 minutes. Leave by 8:51 PM for the 9:05 PM ferry. Next option: leave at 10:21 PM.",
+        "Leave here in 29 minutes. Leave by 20:51 for the 21:05 ferry. Next option: leave at 22:21.",
       ),
       ...footnote(PLAN_TERMINAL_9, OPERATOR_SEG),
       rows: rowList(leaveRow(R2105, "8:51", "20:51", "8:51 PM"), leaveRow(R2235, "10:21", "22:21", "10:21 PM"), TUE_0710_ON_14),
@@ -3789,12 +3789,12 @@ scenarios.push(
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 24 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40" },
-        { headline: "Leave in 24 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40" },
+        { headline: "Leave here in 24 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40" },
+        { headline: "Leave here in 24 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40" },
       ),
       spoken: sp(
-        "Leave in 24 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
-        "Leave in 24 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
+        "Leave here in 24 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+        "Leave here in 24 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
       ),
       rows: rowList(...MON_ROWS_20_FROM_1805, ...TUE_ROWS_20),
     },
@@ -3812,12 +3812,12 @@ scenarios.push(
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 23 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40" },
-        { headline: "Leave in 23 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40" },
+        { headline: "Leave here in 23 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40" },
+        { headline: "Leave here in 23 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40" },
       ),
       spoken: sp(
-        "Leave in 23 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
-        "Leave in 23 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
+        "Leave here in 23 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+        "Leave here in 23 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
       ),
       rows: rowList(...MON_ROWS_20_FROM_1805, ...TUE_ROWS_20),
     },
@@ -3835,12 +3835,12 @@ scenarios.push(
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 12 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:15" },
-        { headline: "Leave in 12 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Next option: leave 17:15" },
+        { headline: "Leave here in 12 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:15" },
+        { headline: "Leave here in 12 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Next option: leave 17:15" },
       ),
       spoken: sp(
-        "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:15 PM.",
-        "Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:15.",
+        "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:15 PM.",
+        "Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:15.",
       ),
       rows: rowList(
         leaveRow(V1720, "5:00", "17:00", "5:00 PM"),
@@ -7207,8 +7207,8 @@ const tkPast1720Boarding = (reach, heard12, heard24) =>
     boats: [tkBoat(T1720, "pastLeave", "boarding", 0, TK_1720, { noted: true, reach }), tkBoat(T1805, "primary", "approaching", 40, TK_1805)],
     boarding: TKB_1720,
     panelSpoken: sp(
-      `Leave in 24 minutes. Leave here by 5:39 PM for the 6:05 PM ferry. Next option: leave at 6:34 PM. ${heard12} The 5:20 PM ferry is likely boarding.`,
-      `Leave in 24 minutes. Leave here by 17:39 for the 18:05 ferry. Next option: leave at 18:34. ${heard24} The 17:20 ferry is likely boarding.`,
+      `Leave here in 24 minutes. Leave here by 5:39 PM for the 6:05 PM ferry. Next option: leave at 6:34 PM. ${heard12} The 5:20 PM ferry is likely boarding.`,
+      `Leave here in 24 minutes. Leave here by 17:39 for the 18:05 ferry. Next option: leave at 18:34. ${heard24} The 17:20 ferry is likely boarding.`,
     ),
     nextChange: at(MON, "17:15:00.001"),
   });
@@ -7221,7 +7221,7 @@ const TRACK_SCENARIOS = {
   "evening-12-min": TK_EVENING,
   "evening-cancelled-selects-next": TK_1805_PARKED,
   "leave-now-25-seconds": TK_ON_THE_BUOY,
-  // Leave in 1 min: the grid is at 4:59, so the 5:20 is one step before the buoy (11) and the 6:05 at 56.
+  // Leave here in 1 min: the grid is at 4:59, so the 5:20 is one step before the buoy (11) and the 6:05 at 56.
   "deadline-60-seconds": tkTrack({
     mark: 10,
     boats: [tkBoat(T1720, "primary", "approaching", 11, TK_1720), tkBoat(T1805, "next", "approaching", 56, TK_1805)],
@@ -7244,7 +7244,7 @@ const TRACK_SCENARIOS = {
   "skipped-stop": TK_1805_PARKED,
   "no-drop-off-at-destination": TK_1805_PARKED,
   "no-boarding-here": TK_1805_PARKED,
-  // Leave in 1 hr 15 min: the 4:35 is parked (raw 85) and starts moving at 3:25:00.001 (4:25 − 60 min).
+  // Leave here in 1 hr 15 min: the 4:35 is parked (raw 85) and starts moving at 3:25:00.001 (4:25 − 60 min).
   "hours-away": tkTrack({ mark: 10, boats: [tkBoat(T1635, "primary", "approaching", 60, TK_1635)], nextChange: at(MON, "15:25:00.001") }),
   "far-away-absolute": tkTrack({
     mark: 10,
@@ -7319,8 +7319,8 @@ const TRACK_SCENARIOS = {
     boats: [tkBoat(T1635, "pastLeave", "boarding", 0, TK_1635, { noted: true, reach: "cannot" }), tkBoat(T1720, "primary", "approaching", 40, TK_1720)],
     boarding: TKB_1635,
     panelSpoken: sp(
-      "Leave in 7 minutes. Leave here by 4:37 PM for the 5:20 PM ferry. Next option: leave at 5:22 PM. Can't walk to the 4:35 PM ferry in time. The 4:35 PM ferry is likely boarding.",
-      "Leave in 7 minutes. Leave here by 16:37 for the 17:20 ferry. Next option: leave at 17:22. Can't walk to the 16:35 ferry in time. The 16:35 ferry is likely boarding.",
+      "Leave here in 7 minutes. Leave here by 4:37 PM for the 5:20 PM ferry. Next option: leave at 5:22 PM. Can't walk to the 4:35 PM ferry in time. The 4:35 PM ferry is likely boarding.",
+      "Leave here in 7 minutes. Leave here by 16:37 for the 17:20 ferry. Next option: leave at 17:22. Can't walk to the 16:35 ferry in time. The 16:35 ferry is likely boarding.",
     ),
     nextChange: at(MON, "16:30:00.001"),
   }),
@@ -7329,8 +7329,8 @@ const TRACK_SCENARIOS = {
     boats: [tkBoat(T1635, "pastLeave", "boarding", 0, TK_1635, { noted: true, reach: "cannot" }), tkBoat(T1720, "primary", "approaching", 40, TK_1720)],
     boarding: TKB_1635,
     panelSpoken: sp(
-      "Leave in 30 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Can't walk to the 4:35 PM ferry in time. The 4:35 PM ferry is likely boarding.",
-      "Leave in 30 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Can't walk to the 16:35 ferry in time. The 16:35 ferry is likely boarding.",
+      "Leave here in 30 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Can't walk to the 4:35 PM ferry in time. The 4:35 PM ferry is likely boarding.",
+      "Leave here in 30 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Can't walk to the 16:35 ferry in time. The 16:35 ferry is likely boarding.",
     ),
     nextChange: at(MON, "16:30:00.001"),
   }),
@@ -7344,8 +7344,8 @@ const TRACK_SCENARIOS = {
     boats: [tkBoat(T1720, "pastLeave", "boarding", 0, TK_1720, { noted: true }), tkBoat(T1805, "primary", "approaching", 45, TK_1805)],
     boarding: TKB_1720,
     panelSpoken: sp(
-      "Leave in 29 minutes. Leave here by 5:39 PM for the 6:05 PM ferry. Next option: leave at 6:34 PM. Past your leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding.",
-      "Leave in 29 minutes. Leave here by 17:39 for the 18:05 ferry. Next option: leave at 18:34. Past your leave time for the 17:20 ferry. The 17:20 ferry is likely boarding.",
+      "Leave here in 29 minutes. Leave here by 5:39 PM for the 6:05 PM ferry. Next option: leave at 6:34 PM. Past your leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding.",
+      "Leave here in 29 minutes. Leave here by 17:39 for the 18:05 ferry. Next option: leave at 18:34. Past your leave time for the 17:20 ferry. The 17:20 ferry is likely boarding.",
     ),
     nextChange: at(MON, "17:10:00.001"),
   }),
@@ -8009,12 +8009,12 @@ advisories.cases.push({
 // The answers on those boards. The answer rules don't change: a pair's board
 // already carries the pair's coverage and dates.
 const LARKSPUR_TEXT = textBoth(
-  { headline: "Leave in 17 min", detail: "Leave work by 5:08 · 5:28 ferry", next: "Next option: leave 5:18" },
-  { headline: "Leave in 17 min", detail: "Leave work by 17:08 · 17:28 ferry", next: "Next option: leave 17:18" },
+  { headline: "Leave here in 17 min", detail: "Leave work by 5:08 · 5:28 ferry", next: "Next option: leave 5:18" },
+  { headline: "Leave here in 17 min", detail: "Leave work by 17:08 · 17:28 ferry", next: "Next option: leave 17:18" },
 );
 const LARKSPUR_SPOKEN = sp(
-  "Leave in 17 minutes. Leave work by 5:08 PM for the 5:28 PM ferry. Next option: leave at 5:18 PM.",
-  "Leave in 17 minutes. Leave work by 17:08 for the 17:28 ferry. Next option: leave at 17:18.",
+  "Leave here in 17 minutes. Leave work by 5:08 PM for the 5:28 PM ferry. Next option: leave at 5:18 PM.",
+  "Leave here in 17 minutes. Leave work by 17:08 for the 17:28 ferry. Next option: leave at 17:18.",
 );
 const larkspurAnswer = (d) => ({
   state: "leave",
@@ -8037,7 +8037,7 @@ const larkspurTrack = (d) =>
 scenarios.push(
   {
     id: "second-operator-larkspur-17-min",
-    title: "San Francisco → Larkspur on the second operator's timetable: at 4:51 PM, Leave in 17 min for the 5:28; the next option is the 5:38 by way of Tiburon, in departure order",
+    title: "San Francisco → Larkspur on the second operator's timetable: at 4:51 PM, Leave here in 17 min for the 5:28; the next option is the 5:38 by way of Tiburon, in departure order",
     now: at(MON, "16:51"),
     board: asOf(larkspurMonday, at(MON, "16:51")),
     plan: EVENING,
@@ -8194,19 +8194,19 @@ const at0656 = (leave, seconds, minutes, next, segs) => ({
   missed: null,
   estimate: "none",
   text: textBoth(
-    { headline: `Leave in ${minutes} min`, detail: `Leave home by ${leave.slice(1)} · 7:25 ferry`, next: `Next option: leave ${next.slice(1)}` },
-    { headline: `Leave in ${minutes} min`, detail: `Leave home by ${leave} · 07:25 ferry`, next: `Next option: leave ${next}` },
+    { headline: `Leave here in ${minutes} min`, detail: `Leave home by ${leave.slice(1)} · 7:25 ferry`, next: `Next option: leave ${next.slice(1)}` },
+    { headline: `Leave here in ${minutes} min`, detail: `Leave home by ${leave} · 07:25 ferry`, next: `Next option: leave ${next}` },
   ),
   spoken: sp(
-    `Leave in ${minutes} minutes. Leave home by ${leave.slice(1)} AM for the 7:25 AM ferry. Next option: leave at ${next.slice(1)} AM.`,
-    `Leave in ${minutes} minutes. Leave home by ${leave} for the 07:25 ferry. Next option: leave at ${next}.`,
+    `Leave here in ${minutes} minutes. Leave home by ${leave.slice(1)} AM for the 7:25 AM ferry. Next option: leave at ${next.slice(1)} AM.`,
+    `Leave here in ${minutes} minutes. Leave home by ${leave} for the 07:25 ferry. Next option: leave at ${next}.`,
   ),
   ...footnote(...segs),
 });
 scenarios.push(
   {
     id: "line-real-trip-beta2",
-    title: "The real trip as beta 2 answered it (no line window on the plan): at 6:56, Drive 6 + 6 parking + 5 margin says Leave in 12 min for the 7:25",
+    title: "The real trip as beta 2 answered it (no line window on the plan): at 6:56, Drive 6 + 6 parking + 5 margin says Leave here in 12 min for the 7:25",
     now: at(MON, "06:56"),
     board: morningBoard(),
     plan: DRIVE_BETA2,
@@ -8217,7 +8217,7 @@ scenarios.push(
   },
   {
     id: "line-real-trip",
-    title: "The real trip: Drive 12 + 3 parking + 5 margin is 20 minutes, so at 6:56 the 7:25 says Leave in 9 min. The line window adds no minutes to any row; the 7:25 is in it, so the footnote says the line may be long",
+    title: "The real trip: Drive 12 + 3 parking + 5 margin is 20 minutes, so at 6:56 the 7:25 says Leave here in 9 min. The line window adds no minutes to any row; the 7:25 is in it, so the footnote says the line may be long",
     now: at(MON, "06:56"),
     board: morningBoard(),
     plan: DRIVE_20,
@@ -8237,7 +8237,7 @@ scenarios.push(
   },
   {
     id: "line-rider-parking-kept",
-    title: "Beta 2's own plan at a terminal with a line window: the rider's 6 min parking stays theirs and the line adds nothing, so at 6:56 the 7:25 still says Leave in 12 min, with the note",
+    title: "Beta 2's own plan at a terminal with a line window: the rider's 6 min parking stays theirs and the line adds nothing, so at 6:56 the 7:25 still says Leave here in 12 min, with the note",
     now: at(MON, "06:56"),
     board: morningBoard(),
     plan: withLine(DRIVE_BETA2),
@@ -8260,12 +8260,12 @@ scenarios.push(
       missed: { sailingId: M0815 },
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 1 hr 44 min", detail: "Leave home by 9:39 · 10:00 ferry", next: "Last boat of the day", notes: ["Past your usual leave time for the 8:15 ferry"] },
-        { headline: "Leave in 1 hr 44 min", detail: "Leave home by 09:39 · 10:00 ferry", next: "Last boat of the day", notes: ["Past your usual leave time for the 08:15 ferry"] },
+        { headline: "Leave here in 1 hr 44 min", detail: "Leave home by 9:39 · 10:00 ferry", next: "Last boat of the day", notes: ["Past your usual leave time for the 8:15 ferry"] },
+        { headline: "Leave here in 1 hr 44 min", detail: "Leave home by 09:39 · 10:00 ferry", next: "Last boat of the day", notes: ["Past your usual leave time for the 08:15 ferry"] },
       ),
       spoken: sp(
-        "Leave in 1 hour 44 minutes. Leave home by 9:39 AM for the 10:00 AM ferry. Last boat of the day. Past your usual leave time for the 8:15 AM ferry.",
-        "Leave in 1 hour 44 minutes. Leave home by 09:39 for the 10:00 ferry. Last boat of the day. Past your usual leave time for the 08:15 ferry.",
+        "Leave here in 1 hour 44 minutes. Leave home by 9:39 AM for the 10:00 AM ferry. Last boat of the day. Past your usual leave time for the 8:15 AM ferry.",
+        "Leave here in 1 hour 44 minutes. Leave home by 09:39 for the 10:00 ferry. Last boat of the day. Past your usual leave time for the 08:15 ferry.",
       ),
       ...footnote(PLAN_DRIVE_4_12, OPERATOR_SEG),
       rows: rowList(
@@ -8277,7 +8277,7 @@ scenarios.push(
   },
   {
     id: "line-own-total-note",
-    title: "A drive whose 20 minutes already include parking and the walk to the gate: 25 minutes, Leave in 4 min, and the note (any way of getting there)",
+    title: "A drive whose 20 minutes already include parking and the walk to the gate: 25 minutes, Leave here in 4 min, and the note (any way of getting there)",
     now: at(MON, "06:56"),
     board: morningBoard(),
     plan: withLine(commutePlan(20, 5, "home", "drive")),
@@ -8285,7 +8285,7 @@ scenarios.push(
   },
   {
     id: "line-walker-note",
-    title: "A walker at the same terminal and hour: 15 + 5 as always, Leave in 9 min, and the note (a walker stands in the same line)",
+    title: "A walker at the same terminal and hour: 15 + 5 as always, Leave here in 9 min, and the note (a walker stands in the same line)",
     now: at(MON, "06:56"),
     board: morningBoard(),
     plan: withLine(commutePlan(15, 5, "home")),
@@ -8305,12 +8305,12 @@ scenarios.push(
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 19 min", detail: "Leave here by 6:59 · 7:25 ferry", next: "Next option: leave 7:49" },
-        { headline: "Leave in 19 min", detail: "Leave here by 06:59 · 07:25 ferry", next: "Next option: leave 07:49" },
+        { headline: "Leave here in 19 min", detail: "Leave here by 6:59 · 7:25 ferry", next: "Next option: leave 7:49" },
+        { headline: "Leave here in 19 min", detail: "Leave here by 06:59 · 07:25 ferry", next: "Next option: leave 07:49" },
       ),
       spoken: sp(
-        "Leave in 19 minutes. Leave here by 6:59 AM for the 7:25 AM ferry. Next option: leave at 7:49 AM.",
-        "Leave in 19 minutes. Leave here by 06:59 for the 07:25 ferry. Next option: leave at 07:49.",
+        "Leave here in 19 minutes. Leave here by 6:59 AM for the 7:25 AM ferry. Next option: leave at 7:49 AM.",
+        "Leave here in 19 minutes. Leave here by 06:59 for the 07:25 ferry. Next option: leave at 07:49.",
       ),
       ...footnote(
         seg("plan", "11–21 min drive from here + 5 min margin", "11 to 21 minutes' drive from here, plus 5 minutes' margin"),
@@ -8396,7 +8396,7 @@ scenarios.push(
     board: lateBoard(),
     plan: commutePlan(16, 5, "home", "drive", 12),
     here: HERE_DRIVE_40,
-    expect: heldAt40("8:15", "08:15", 4680, "Leave in 1 hr 18 min", "Leave in 1 hour 18 minutes", [PLAN_HERE_30_40, OPERATOR_SEG, OSM_SEG]),
+    expect: heldAt40("8:15", "08:15", 4680, "Leave here in 1 hr 18 min", "Leave here in 1 hour 18 minutes", [PLAN_HERE_30_40, OPERATOR_SEG, OSM_SEG]),
   },
   {
     id: "line-near-hold-never-later",
@@ -8405,11 +8405,11 @@ scenarios.push(
     board: lateBoard(),
     plan: DRIVE_21,
     here: HERE_DRIVE_40,
-    expect: heldAt40("8:15", "08:15", 4680, "Leave in 1 hr 18 min", "Leave in 1 hour 18 minutes", [PLAN_HERE_30_40, LINE_SEG, OPERATOR_SEG, OSM_SEG]),
+    expect: heldAt40("8:15", "08:15", 4680, "Leave here in 1 hr 18 min", "Leave here in 1 hour 18 minutes", [PLAN_HERE_30_40, LINE_SEG, OPERATOR_SEG, OSM_SEG]),
   },
   {
     id: "line-near-no-hold",
-    title: "The same minute with location on and nothing held: the basis is the typed 16, so the 7:25 (leave by 7:04) is still the answer, Leave in 7 min, and the 9:00 is the next option at 9:00 − 21 = 8:39; the note is there",
+    title: "The same minute with location on and nothing held: the basis is the typed 16, so the 7:25 (leave by 7:04) is still the answer, Leave here in 7 min, and the 9:00 is the next option at 9:00 − 21 = 8:39; the note is there",
     now: at(MON, "06:57"),
     board: lateBoard(),
     plan: DRIVE_21,
@@ -8421,12 +8421,12 @@ scenarios.push(
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Leave in 7 min", detail: "Leave home by 7:04 · 7:25 ferry", next: "Next option: leave 8:39" },
-        { headline: "Leave in 7 min", detail: "Leave home by 07:04 · 07:25 ferry", next: "Next option: leave 08:39" },
+        { headline: "Leave here in 7 min", detail: "Leave home by 7:04 · 7:25 ferry", next: "Next option: leave 8:39" },
+        { headline: "Leave here in 7 min", detail: "Leave home by 07:04 · 07:25 ferry", next: "Next option: leave 08:39" },
       ),
       spoken: sp(
-        "Leave in 7 minutes. Leave home by 7:04 AM for the 7:25 AM ferry. Next option: leave at 8:39 AM.",
-        "Leave in 7 minutes. Leave home by 07:04 for the 07:25 ferry. Next option: leave at 08:39.",
+        "Leave here in 7 minutes. Leave home by 7:04 AM for the 7:25 AM ferry. Next option: leave at 8:39 AM.",
+        "Leave here in 7 minutes. Leave home by 07:04 for the 07:25 ferry. Next option: leave at 08:39.",
       ),
       ...footnote(PLAN_DRIVE_4_12, LINE_SEG, OPERATOR_SEG),
       rows: rowList(leaveRow(M0725, "7:04", "07:04", "7:04 AM", ARR_0725), leaveRow(M0900, "8:39", "08:39", "8:39 AM", ARR_0900)),
@@ -8445,19 +8445,19 @@ const windowTypedPlan = (segs) => ({
   missed: null,
   estimate: "none",
   text: textBoth(
-    { headline: "Leave in 14 min", detail: "Leave home by 6:50 · 7:25 ferry", next: "Next option: leave 7:40" },
-    { headline: "Leave in 14 min", detail: "Leave home by 06:50 · 07:25 ferry", next: "Next option: leave 07:40" },
+    { headline: "Leave here in 14 min", detail: "Leave home by 6:50 · 7:25 ferry", next: "Next option: leave 7:40" },
+    { headline: "Leave here in 14 min", detail: "Leave home by 06:50 · 07:25 ferry", next: "Next option: leave 07:40" },
   ),
   spoken: sp(
-    "Leave in 14 minutes. Leave home by 6:50 AM for the 7:25 AM ferry. Next option: leave at 7:40 AM.",
-    "Leave in 14 minutes. Leave home by 06:50 for the 07:25 ferry. Next option: leave at 07:40.",
+    "Leave here in 14 minutes. Leave home by 6:50 AM for the 7:25 AM ferry. Next option: leave at 7:40 AM.",
+    "Leave here in 14 minutes. Leave home by 06:50 for the 07:25 ferry. Next option: leave at 07:40.",
   ),
   ...footnote(...segs),
 });
 scenarios.push(
   {
     id: "line-window-typed-plan",
-    title: "A 35-minute drive plan with the line window: at 6:36 it says Leave in 14 min for the 7:25, as without the window, with the note; the track's window is the typed plan's 60",
+    title: "A 35-minute drive plan with the line window: at 6:36 it says Leave here in 14 min for the 7:25, as without the window, with the note; the track's window is the typed plan's 60",
     now: at(MON, "06:36"),
     board: morningBoard(),
     plan: withLine(DRIVE_35),
@@ -8465,7 +8465,7 @@ scenarios.push(
   },
   {
     id: "line-window-typed-plan-no-line",
-    title: "The same plan with no line window, for comparison: leave by 6:50, Leave in 14 min, the same window, no note",
+    title: "The same plan with no line window, for comparison: leave by 6:50, Leave here in 14 min, the same window, no note",
     now: at(MON, "06:36"),
     board: morningBoard(),
     plan: DRIVE_35,
@@ -8754,8 +8754,8 @@ const shuttleTrackBoard = () =>
   });
 const tkCase = (id, title, now, boardValue, plan, expect, extra = {}) => ({ id, title, now, deviceTimeZone: PT, plan, here: null, board: boardValue, ...extra, expect });
 const SPOKEN_PAST_1720_35 = sp(
-  "Leave in 35 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry.",
-  "Leave in 35 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry.",
+  "Leave here in 35 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry.",
+  "Leave here in 35 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry.",
 );
 // The 8:10 has left: no more boats today.
 const NO_MORE_2010 = sp(
@@ -8781,24 +8781,24 @@ const headwayBoats = (m1735) => [
   tkBoat(T1805, "primary", "approaching", 39, TK_1805),
 ];
 const SPOKEN_HEADWAY_29 = sp(
-  "Leave in 29 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:35 PM ferry.",
-  "Leave in 29 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:35 ferry.",
+  "Leave here in 29 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:35 PM ferry.",
+  "Leave here in 29 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:35 ferry.",
 );
 const SPOKEN_HEADWAY_27 = sp(
-  "Leave in 27 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:35 PM ferry.",
-  "Leave in 27 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:35 ferry.",
+  "Leave here in 27 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:35 PM ferry.",
+  "Leave here in 27 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:35 ferry.",
 );
 const SPOKEN_PAST_1720_25 = sp(
-  "Leave in 25 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry.",
-  "Leave in 25 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry.",
+  "Leave here in 25 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry.",
+  "Leave here in 25 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry.",
 );
 const SPOKEN_1805_24 = sp(
-  "Leave in 24 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
-  "Leave in 24 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
+  "Leave here in 24 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+  "Leave here in 24 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
 );
 const SPOKEN_1805_23 = sp(
-  "Leave in 23 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
-  "Leave in 23 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
+  "Leave here in 23 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+  "Leave here in 23 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
 );
 const PANEL_HEADWAY_29 = sp(
   `${SPOKEN_HEADWAY_29.h12} The 5:20 PM ferry is likely boarding.`,
@@ -8808,7 +8808,7 @@ const PANEL_HEADWAY_29 = sp(
 const trackCases = [
   tkCase("boarding-starts", "5:10:00, walk 15 + 5: you're past your leave time for the 5:20, which reaches the pier now and is likely boarding; the 6:05 is 45 steps out", at(MON, "17:10"), baseBoard(), EVENING, {
     state: "leave",
-    headline: both("Leave in 35 min"),
+    headline: both("Leave here in 35 min"),
     spoken: SPOKEN_PAST_1720_35,
     nextTextChange: at(MON, "17:10:00.001"),
     track: tkTrack({
@@ -8816,8 +8816,8 @@ const trackCases = [
       boats: [tkBoat(T1720, "pastLeave", "boarding", 0, TK_1720, { noted: true }), tkBoat(T1805, "primary", "approaching", 45, TK_1805)],
       boarding: TKB_1720,
       panelSpoken: sp(
-        "Leave in 35 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding.",
-        "Leave in 35 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry. The 17:20 ferry is likely boarding.",
+        "Leave here in 35 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding.",
+        "Leave here in 35 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry. The 17:20 ferry is likely boarding.",
       ),
       nextChange: at(MON, "17:10:00.001"),
     }),
@@ -8830,7 +8830,7 @@ const trackCases = [
     EVENING,
     {
       state: "leave",
-      headline: both("Leave in 35 min"),
+      headline: both("Leave here in 35 min"),
       spoken: sp(`${SPOKEN_PAST_1720_35.h12} Times in Pacific Time.`, `${SPOKEN_PAST_1720_35.h24} Times in Pacific Time.`),
       nextTextChange: at(MON, "17:10:00.001"),
       track: tkTrack({
@@ -8838,8 +8838,8 @@ const trackCases = [
         boats: [tkBoat(T1720, "pastLeave", "boarding", 0, TK_1720, { noted: true }), tkBoat(T1805, "primary", "approaching", 45, TK_1805)],
         boarding: TKB_1720,
         panelSpoken: sp(
-          "Leave in 35 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding. Times in Pacific Time.",
-          "Leave in 35 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry. The 17:20 ferry is likely boarding. Times in Pacific Time.",
+          "Leave here in 35 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding. Times in Pacific Time.",
+          "Leave here in 35 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry. The 17:20 ferry is likely boarding. Times in Pacific Time.",
         ),
         nextChange: at(MON, "17:10:00.001"),
       }),
@@ -8848,7 +8848,7 @@ const trackCases = [
   ),
   tkCase("boarding-one-second-before", "5:09:59: the 5:20 is at the pier (0) but not yet boarding, so no label; the track changes at 5:10:00.000, a millisecond before the headline's minute", at(MON, "17:09:59"), baseBoard(), EVENING, {
     state: "leave",
-    headline: both("Leave in 35 min"),
+    headline: both("Leave here in 35 min"),
     spoken: SPOKEN_PAST_1720_35,
     nextTextChange: at(MON, "17:10:00.001"),
     track: tkTrack({
@@ -8859,20 +8859,20 @@ const trackCases = [
   }),
   tkCase("boarding-ends-at-departure", "5:20:00 exactly: the 5:20 has departed, so it isn't one of the boats and no note names it; it lingers (departing, until 5:22) and the 6:05 is the primary at once, 35 steps out", at(MON, "17:20"), baseBoard(), EVENING, {
     state: "leave",
-    headline: both("Leave in 25 min"),
+    headline: both("Leave here in 25 min"),
     spoken: sp(
-      "Leave in 25 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
-      "Leave in 25 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
+      "Leave here in 25 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+      "Leave here in 25 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
     ),
     nextTextChange: at(MON, "17:20:00.001"),
     track: tkTrack({ mark: 10, boats: [tkBoat(T1805, "primary", "approaching", 35, TK_1805)], departing: [TKG_1720], nextChange: at(MON, "17:20:00.001") }),
   }),
   tkCase("boarding-short-walk-primary", "A 3 + 2 walk at 5:12: the boat you're catching is likely boarding; the buoy is at the pier (0, hidden), and the 6:05 is 43 steps out", at(MON, "17:12"), baseBoard(), SHORT_WALK, {
     state: "leave",
-    headline: both("Leave in 3 min"),
+    headline: both("Leave here in 3 min"),
     spoken: sp(
-      "Leave in 3 minutes. Leave by 5:15 PM for the 5:20 PM ferry. Next option: leave at 6:00 PM.",
-      "Leave in 3 minutes. Leave by 17:15 for the 17:20 ferry. Next option: leave at 18:00.",
+      "Leave here in 3 minutes. Leave by 5:15 PM for the 5:20 PM ferry. Next option: leave at 6:00 PM.",
+      "Leave here in 3 minutes. Leave by 17:15 for the 17:20 ferry. Next option: leave at 18:00.",
     ),
     nextTextChange: at(MON, "17:12:00.001"),
     track: tkTrack({
@@ -8880,8 +8880,8 @@ const trackCases = [
       boats: [tkBoat(T1720, "primary", "boarding", 0, TK_1720), tkBoat(T1805, "next", "approaching", 43, TK_1805)],
       boarding: TKB_1720,
       panelSpoken: sp(
-        "Leave in 3 minutes. Leave by 5:15 PM for the 5:20 PM ferry. Next option: leave at 6:00 PM. The 5:20 PM ferry is likely boarding.",
-        "Leave in 3 minutes. Leave by 17:15 for the 17:20 ferry. Next option: leave at 18:00. The 17:20 ferry is likely boarding.",
+        "Leave here in 3 minutes. Leave by 5:15 PM for the 5:20 PM ferry. Next option: leave at 6:00 PM. The 5:20 PM ferry is likely boarding.",
+        "Leave here in 3 minutes. Leave by 17:15 for the 17:20 ferry. Next option: leave at 18:00. The 17:20 ferry is likely boarding.",
       ),
       nextChange: at(MON, "17:12:00.001"),
     }),
@@ -8907,10 +8907,10 @@ const trackCases = [
   }),
   tkCase("track-long-trip-window", "A 60 + 10 drive: W = ceil10(70 + 20) = 90, the buoy at 60; the 4:35 (past your leave time) is 55 steps out, and the 5:20 is parked at 90 until 3:40:00.001", at(MON, "15:30"), baseBoard(), LONG_DRIVE, {
     state: "leave",
-    headline: both("Leave in 40 min"),
+    headline: both("Leave here in 40 min"),
     spoken: sp(
-      "Leave in 40 minutes. Leave work by 4:10 PM for the 5:20 PM ferry. Next option: leave at 4:55 PM. Past your usual leave time for the 4:35 PM ferry.",
-      "Leave in 40 minutes. Leave work by 16:10 for the 17:20 ferry. Next option: leave at 16:55. Past your usual leave time for the 16:35 ferry.",
+      "Leave here in 40 minutes. Leave work by 4:10 PM for the 5:20 PM ferry. Next option: leave at 4:55 PM. Past your usual leave time for the 4:35 PM ferry.",
+      "Leave here in 40 minutes. Leave work by 16:10 for the 17:20 ferry. Next option: leave at 16:55. Past your usual leave time for the 16:35 ferry.",
     ),
     nextTextChange: at(MON, "15:30:00.001"),
     track: tkTrack({
@@ -8931,10 +8931,10 @@ const trackCases = [
     LONG_DRIVE,
     {
       state: "leave",
-      headline: both("Leave in 44 min"),
+      headline: both("Leave here in 44 min"),
       spoken: sp(
-        "Leave in 44 minutes. Leave work by 4:55 PM for the 6:05 PM ferry. Next option: leave at 5:50 PM. Past your usual leave time for the 5:20 PM ferry.",
-        "Leave in 44 minutes. Leave work by 16:55 for the 18:05 ferry. Next option: leave at 17:50. Past your usual leave time for the 17:20 ferry.",
+        "Leave here in 44 minutes. Leave work by 4:55 PM for the 6:05 PM ferry. Next option: leave at 5:50 PM. Past your usual leave time for the 5:20 PM ferry.",
+        "Leave here in 44 minutes. Leave work by 16:55 for the 18:05 ferry. Next option: leave at 17:50. Past your usual leave time for the 17:20 ferry.",
       ),
       nextTextChange: at(MON, "16:11:00.001"),
       track: tkTrack({
@@ -8949,12 +8949,12 @@ const trackCases = [
       }),
     },
   ),
-  tkCase("track-close-headway", "A 5:35 added: at 5:12 the 5:20 (past your leave time) is boarding at the pier and the 5:35 (Leave in 3 min) is 13 steps out", at(MON, "17:12"), headwayBoard(), EVENING, {
+  tkCase("track-close-headway", "A 5:35 added: at 5:12 the 5:20 (past your leave time) is boarding at the pier and the 5:35 (Leave here in 3 min) is 13 steps out", at(MON, "17:12"), headwayBoard(), EVENING, {
     state: "leave",
-    headline: both("Leave in 3 min"),
+    headline: both("Leave here in 3 min"),
     spoken: sp(
-      "Leave in 3 minutes. Leave work by 5:15 PM for the 5:35 PM ferry. Next option: leave at 5:45 PM. Past your usual leave time for the 5:20 PM ferry.",
-      "Leave in 3 minutes. Leave work by 17:15 for the 17:35 ferry. Next option: leave at 17:45. Past your usual leave time for the 17:20 ferry.",
+      "Leave here in 3 minutes. Leave work by 5:15 PM for the 5:35 PM ferry. Next option: leave at 5:45 PM. Past your usual leave time for the 5:20 PM ferry.",
+      "Leave here in 3 minutes. Leave work by 17:15 for the 17:35 ferry. Next option: leave at 17:45. Past your usual leave time for the 17:20 ferry.",
     ),
     nextTextChange: at(MON, "17:12:00.001"),
     track: tkTrack({
@@ -8966,8 +8966,8 @@ const trackCases = [
       ],
       boarding: TKB_1720,
       panelSpoken: sp(
-        "Leave in 3 minutes. Leave work by 5:15 PM for the 5:35 PM ferry. Next option: leave at 5:45 PM. Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding.",
-        "Leave in 3 minutes. Leave work by 17:15 for the 17:35 ferry. Next option: leave at 17:45. Past your usual leave time for the 17:20 ferry. The 17:20 ferry is likely boarding.",
+        "Leave here in 3 minutes. Leave work by 5:15 PM for the 5:35 PM ferry. Next option: leave at 5:45 PM. Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding.",
+        "Leave here in 3 minutes. Leave work by 17:15 for the 17:35 ferry. Next option: leave at 17:45. Past your usual leave time for the 17:20 ferry. The 17:20 ferry is likely boarding.",
       ),
       nextChange: at(MON, "17:12:00.001"),
     }),
@@ -8980,7 +8980,7 @@ const trackCases = [
     EVENING,
     {
       state: "leave",
-      headline: both("Leave in 29 min"),
+      headline: both("Leave here in 29 min"),
       spoken: SPOKEN_HEADWAY_29,
       nextTextChange: at(MON, "17:16:00.001"),
       track: tkTrack({ mark: 10, boats: headwayBoats(9), boarding: TKB_1720, panelSpoken: PANEL_HEADWAY_29, nextChange: at(MON, "17:16:00.001") }),
@@ -8988,7 +8988,7 @@ const trackCases = [
   ),
   tkCase("track-close-headway-boarding", "5:16:00 on the same board: the same boats, the 5:20 still boarding", at(MON, "17:16"), headwayBoard(), EVENING, {
     state: "leave",
-    headline: both("Leave in 29 min"),
+    headline: both("Leave here in 29 min"),
     spoken: SPOKEN_HEADWAY_29,
     nextTextChange: at(MON, "17:16:00.001"),
     track: tkTrack({ mark: 10, boats: headwayBoats(9), boarding: TKB_1720, panelSpoken: PANEL_HEADWAY_29, nextChange: at(MON, "17:16:00.001") }),
@@ -9001,7 +9001,7 @@ const trackCases = [
     EVENING,
     {
       state: "leave",
-      headline: both("Leave in 27 min"),
+      headline: both("Leave here in 27 min"),
       spoken: SPOKEN_HEADWAY_27,
       nextTextChange: at(MON, "17:18:00.001"),
       track: tkTrack({
@@ -9079,10 +9079,10 @@ const trackCases = [
     EVENING_DRIVE,
     {
       state: "leave",
-      headline: both("Leave in 14 min"),
+      headline: both("Leave here in 14 min"),
       spoken: sp(
-        "Leave in 14 minutes. Leave here by 4:50 PM for the 6:05 PM ferry. Next option: leave at 5:45 PM. Can't drive to the 5:20 PM ferry in time.",
-        "Leave in 14 minutes. Leave here by 16:50 for the 18:05 ferry. Next option: leave at 17:45. Can't drive to the 17:20 ferry in time.",
+        "Leave here in 14 minutes. Leave here by 4:50 PM for the 6:05 PM ferry. Next option: leave at 5:45 PM. Can't drive to the 5:20 PM ferry in time.",
+        "Leave here in 14 minutes. Leave here by 16:50 for the 18:05 ferry. Next option: leave at 17:45. Can't drive to the 17:20 ferry in time.",
       ),
       nextTextChange: at(MON, "16:36:00.001"),
       track: tkTrack({
@@ -9101,10 +9101,10 @@ const trackCases = [
     EVENING,
     {
       state: "leave",
-      headline: both("Leave in 12 min"),
+      headline: both("Leave here in 12 min"),
       spoken: sp(
-        "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Timetable coverage unknown.",
-        "Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Timetable coverage unknown.",
+        "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Timetable coverage unknown.",
+        "Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Timetable coverage unknown.",
       ),
       nextTextChange: at(MON, "16:48:00.001"),
       track: TK_REST,
@@ -9121,10 +9121,10 @@ const trackCases = [
     SHORT_WALK,
     {
       state: "leave",
-      headline: both("Leave in 3 min"),
+      headline: both("Leave here in 3 min"),
       spoken: sp(
-        "Leave in 3 minutes. Leave by 5:15 PM for the 5:20 PM ferry. Next option: leave at 6:20 PM.",
-        "Leave in 3 minutes. Leave by 17:15 for the 17:20 ferry. Next option: leave at 18:20.",
+        "Leave here in 3 minutes. Leave by 5:15 PM for the 5:20 PM ferry. Next option: leave at 6:20 PM.",
+        "Leave here in 3 minutes. Leave by 17:15 for the 17:20 ferry. Next option: leave at 18:20.",
       ),
       nextTextChange: at(MON, "17:12:00.001"),
       track: tkTrack({
@@ -9132,8 +9132,8 @@ const trackCases = [
         boats: [tkBoat(T1720, "primary", "boarding", 0, TK_1720)],
         boarding: TKB_1720,
         panelSpoken: sp(
-          "Leave in 3 minutes. Leave by 5:15 PM for the 5:20 PM ferry. Next option: leave at 6:20 PM. The 5:20 PM ferry is likely boarding.",
-          "Leave in 3 minutes. Leave by 17:15 for the 17:20 ferry. Next option: leave at 18:20. The 17:20 ferry is likely boarding.",
+          "Leave here in 3 minutes. Leave by 5:15 PM for the 5:20 PM ferry. Next option: leave at 6:20 PM. The 5:20 PM ferry is likely boarding.",
+          "Leave here in 3 minutes. Leave by 17:15 for the 17:20 ferry. Next option: leave at 18:20. The 17:20 ferry is likely boarding.",
         ),
         nextChange: at(MON, "17:15:00.001"),
       }),
@@ -9147,10 +9147,10 @@ const trackCases = [
     WOODSTOCK_DOCK,
     {
       state: "leave",
-      headline: both("Leave in 16 min"),
+      headline: both("Leave here in 16 min"),
       spoken: sp(
-        "Leave in 16 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM.",
-        "Leave in 16 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38.",
+        "Leave here in 16 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM.",
+        "Leave here in 16 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38.",
       ),
       nextTextChange: at(TUE, "17:00:00.001"),
       track: tkTrack({
@@ -9167,7 +9167,7 @@ const trackCases = [
   // The lingering departed boat (spec §17.2): a timetable fact, TRACK_LINGER_MINUTES = 2 after departsAt.
   tkCase("linger-one-second-before-departure", "5:19:59: the 5:20 is still boarding at the pier and nothing lingers; it leaves the boats at 5:20:00.000", at(MON, "17:19:59"), baseBoard(), EVENING, {
     state: "leave",
-    headline: both("Leave in 25 min"),
+    headline: both("Leave here in 25 min"),
     spoken: SPOKEN_PAST_1720_25,
     // The answer's own refresh is the headline's minute (5:45 − 25 min + 1 ms); the track changes a millisecond sooner.
     nextTextChange: at(MON, "17:20:00.001"),
@@ -9181,20 +9181,20 @@ const trackCases = [
   }),
   tkCase("linger-one-minute-after", "5:21:00: the 5:20 left a minute ago and lingers until 5:22; the 6:05 is the primary, 34 steps out; nothing is said about the 5:20", at(MON, "17:21"), baseBoard(), EVENING, {
     state: "leave",
-    headline: both("Leave in 24 min"),
+    headline: both("Leave here in 24 min"),
     spoken: SPOKEN_1805_24,
     nextTextChange: at(MON, "17:21:00.001"),
     track: tkTrack({ mark: 10, boats: [tkBoat(T1805, "primary", "approaching", 34, TK_1805)], departing: [TKG_1720], nextChange: at(MON, "17:21:00.001") }),
   }),
   tkCase(
     "linger-last-millisecond",
-    "5:21:59.999: the last instant of the linger. The headline's grid is at 5:22 (Leave in 23 min, the 6:05 at 33) and its next step is 5:22:00.001, so the track's next change is the linger's end, 5:22:00.000",
+    "5:21:59.999: the last instant of the linger. The headline's grid is at 5:22 (Leave here in 23 min, the 6:05 at 33) and its next step is 5:22:00.001, so the track's next change is the linger's end, 5:22:00.000",
     at(MON, "17:21:59.999"),
     baseBoard(),
     EVENING,
     {
       state: "leave",
-      headline: both("Leave in 23 min"),
+      headline: both("Leave here in 23 min"),
       spoken: SPOKEN_1805_23,
       nextTextChange: at(MON, "17:22:00.001"),
       track: tkTrack({ mark: 10, boats: [tkBoat(T1805, "primary", "approaching", 33, TK_1805)], departing: [TKG_1720], nextChange: at(MON, "17:22:00.000") }),
@@ -9202,17 +9202,17 @@ const trackCases = [
   ),
   tkCase("linger-ends", "5:22:00 exactly: lingerUntil is exclusive, so nothing lingers; the track is the 6:05 alone", at(MON, "17:22"), baseBoard(), EVENING, {
     state: "leave",
-    headline: both("Leave in 23 min"),
+    headline: both("Leave here in 23 min"),
     spoken: SPOKEN_1805_23,
     nextTextChange: at(MON, "17:22:00.001"),
     track: tkTrack({ mark: 10, boats: [tkBoat(T1805, "primary", "approaching", 33, TK_1805)], nextChange: at(MON, "17:22:00.001") }),
   }),
   tkCase("linger-after", "5:23:00: a minute after the linger ended; nothing of the 5:20 is left on the track", at(MON, "17:23"), baseBoard(), EVENING, {
     state: "leave",
-    headline: both("Leave in 22 min"),
+    headline: both("Leave here in 22 min"),
     spoken: sp(
-      "Leave in 22 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
-      "Leave in 22 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
+      "Leave here in 22 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+      "Leave here in 22 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
     ),
     nextTextChange: at(MON, "17:23:00.001"),
     track: tkTrack({ mark: 10, boats: [tkBoat(T1805, "primary", "approaching", 32, TK_1805)], nextChange: at(MON, "17:23:00.001") }),
@@ -9225,10 +9225,10 @@ const trackCases = [
     EVENING,
     {
       state: "leave",
-      headline: both("Leave in 24 min"),
+      headline: both("Leave here in 24 min"),
       spoken: sp(
-        "Leave in 24 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:35 PM ferry.",
-        "Leave in 24 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:35 ferry.",
+        "Leave here in 24 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:35 PM ferry.",
+        "Leave here in 24 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:35 ferry.",
       ),
       nextTextChange: at(MON, "17:21:00.001"),
       track: tkTrack({
@@ -9262,7 +9262,7 @@ const trackCases = [
     EVENING,
     {
       state: "leave",
-      headline: both("Leave in 24 min"),
+      headline: both("Leave here in 24 min"),
       spoken: SPOKEN_1805_24,
       nextTextChange: at(MON, "17:21:00.001"),
       track: tkTrack({ mark: 10, boats: [tkBoat(T1805, "primary", "approaching", 34, TK_1805)], nextChange: at(MON, "17:21:00.001") }),
@@ -9276,7 +9276,7 @@ const trackCases = [
     EVENING,
     {
       state: "leave",
-      headline: both("Leave in 24 min"),
+      headline: both("Leave here in 24 min"),
       spoken: sp(`${SPOKEN_1805_24.h12} Timetable coverage unknown.`, `${SPOKEN_1805_24.h24} Timetable coverage unknown.`),
       nextTextChange: at(MON, "17:21:00.001"),
       track: TK_REST,
@@ -9290,10 +9290,10 @@ const trackCases = [
     WOODSTOCK_DOCK,
     {
       state: "leave",
-      headline: both("Leave in 11 min"),
+      headline: both("Leave here in 11 min"),
       spoken: sp(
-        "Leave in 11 minutes. Leave by 5:38 PM for the 5:48 PM ferry. Next option: leave at 6:00 PM.",
-        "Leave in 11 minutes. Leave by 17:38 for the 17:48 ferry. Next option: leave at 18:00.",
+        "Leave here in 11 minutes. Leave by 5:38 PM for the 5:48 PM ferry. Next option: leave at 6:00 PM.",
+        "Leave here in 11 minutes. Leave by 17:38 for the 17:48 ferry. Next option: leave at 18:00.",
       ),
       nextTextChange: at(TUE, "17:27:00.001"),
       track: tkTrack({
@@ -9317,10 +9317,10 @@ const trackCases = [
     DRIVE_21,
     {
       state: "leave",
-      headline: both("Leave in 1 hr 44 min"),
+      headline: both("Leave here in 1 hr 44 min"),
       spoken: sp(
-        "Leave in 1 hour 44 minutes. Leave home by 9:39 AM for the 10:00 AM ferry. Last boat of the day. Past your usual leave time for the 8:15 AM ferry.",
-        "Leave in 1 hour 44 minutes. Leave home by 09:39 for the 10:00 ferry. Last boat of the day. Past your usual leave time for the 08:15 ferry.",
+        "Leave here in 1 hour 44 minutes. Leave home by 9:39 AM for the 10:00 AM ferry. Last boat of the day. Past your usual leave time for the 8:15 AM ferry.",
+        "Leave here in 1 hour 44 minutes. Leave home by 09:39 for the 10:00 ferry. Last boat of the day. Past your usual leave time for the 08:15 ferry.",
       ),
       nextTextChange: at(MON, "07:55:00.001"),
       track: tkTrack({
@@ -9459,7 +9459,7 @@ emit("scenarios/index.json", {
     tooFar:
       "tooFar is null, or { mode (walk | bike), until, demo { table, location } }: a fresh, accurate fix says the route's from-terminal is out of that way's reach (travel/cases.json `straight` tooFar), and until is that fix's observedAt + maxAge + 1 ms (docs/domain/travel-time.md \"Too far from here\"). It applies when now < until and the typed answer's boat (the usual time's) departs today within the 90-minute horizon (near), never at the terminal: so a straight-line floor that leaves no boat catchable today still says too far. Then: state `tooFar`; primary, next and missed null; estimate none; headline `Too far to walk from here` or `Too far to bike from here`; detail the hint `Pick another way to the terminal, or switch direction` (`to the dock` with accessTo dock); next null; no notes; the zone note as always. Spoken: the headline, the hint, the zone note. Rows: each of today's usable sailings in port has no leave time: status its arrival words (`arrives 9:30`, heard `arrives at 9:30 PM`) and arrival null (an empty status when it has none); the others as always. Footnote: no plan, here or line segment; the operator placeholder, the attribution, and the demo markers from tooFar.demo (location first). nextChange adds until. Not near yet while the fix still counts: the answer is unchanged, and the instant the typed answer's boat comes near (its effective departure − 90 min) is added when it is before until.",
     spoken:
-      "Kotlin's core/engine/Speech.kt. Leave states: the headline in words (`Leave in 12 minutes`, `Leave in 1 minute`, `Leave in 1 hour 15 minutes`, `Leave in 2 hours`, `Leave now`, `Leave at 6:50 AM`); `{Leave here by | Leave {place} by | Leave by} {leave-by} for the {departure} ferry`; `Next option: leave at {t}` or `Last boat of the day`; the notes; the zone note. Other states: the headline, the detail, the next line, the notes, the zone note. Every time carries its day period in 12 h (`5:20 PM`; 24 h `17:20`), and ` · ` becomes `, `. Parts are joined with `. ` and end with `.`.",
+      "Kotlin's core/engine/Speech.kt. Leave states: the headline in words (`Leave here in 12 minutes`, `Leave here in 1 minute`, `Leave here in 1 hour 15 minutes`, `Leave here in 2 hours`, `Leave now`, `Leave at 6:50 AM`); `{Leave here by | Leave {place} by | Leave by} {leave-by} for the {departure} ferry`; `Next option: leave at {t}` or `Last boat of the day`; the notes; the zone note. Other states: the headline, the detail, the next line, the notes, the zone note. Every time carries its day period in 12 h (`5:20 PM`; 24 h `17:20`), and ` · ` becomes `, `. Parts are joined with `. ` and end with `.`.",
     footnote:
       "plan: when the answer's primary uses a from-here basis (near, basis > T, and it departs today), `{held label} + {margin} min margin`, the held label reading `from here` when the held band is the current usable band and `from where you were at {time}` otherwise; else the typed plan, `{Walk|Bike|Drive|Transit|Other} {minutes} min[ + {parking} min parking] + {margin} min margin` for a commute window (minutes = accessMinutes − parkingMinutes) or `{accessMinutes} min to the {terminal|dock} + {margin} min margin` (labels footnotePlans). here, at most one: the current band's bare label when the plan is typed and a reach class is shown; `no estimate from here` when near, here.status is off for an attempt that gave nothing (any offReason but denied, approximate and notEstimated) and no hold is in effect. Then the operator placeholder. The attribution `© OpenStreetMap contributors` (https://www.openstreetmap.org/copyright) if and only if a band label is shown. Then `Demo location` (here.demo.location and a location segment is shown) and `Demo travel times` (here.demo.table and a band label is shown). Spoken: `{n} to {m} minutes' walk from here, plus 5 minutes' margin`, `Walk 15 minutes, plus 5 minutes' margin`, `No estimate from here`, `Copyright OpenStreetMap contributors`.",
     rows: "For each sailing still in port, in order: `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at {to.shortName}`; with location, a reach class: `leave now · might make it` (heard `leave now, might make it`), `can't walk there in time`, `can't drive there in time`, `can't bike there in time`; `past leave time` when its leave-by has passed; else `leave {leave-by}` (heard `leave by {leave-by with day period}`). Today's sailings use the from-here basis while near; other days use T. Each row also has arrival and arrivalSpoken (docs/domain/commute-model.md section 4): labels arrivalLabel in row style (`arrives 5:45`, heard `arrives at 5:45 PM`), from the timetable's scheduledArrival only; null on `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at …` and `can't … there in time`. How a surface joins status and arrival (` · `) is layout.",

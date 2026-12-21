@@ -9,7 +9,7 @@ const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
 
 test("switching to Español in Settings translates the answer, the page and Settings at once", async ({ page }) => {
   const { problems, api } = await openBoard(page, { path: LINK });
-  await expect(headline(page)).toHaveText("Leave in 17 min");
+  await expect(headline(page)).toHaveText("Leave here in 17 min");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   const before = api.urls.length;
 
@@ -36,8 +36,8 @@ test("switching to Español in Settings translates the answer, the page and Sett
   await settings.getByRole("button", { name: "Listo" }).click();
 
   // The engine's answer in Spanish (`a las`, the hour's article), and the page's own words.
-  await expect(headline(page)).toHaveText("Sal en 17 min");
-  await expect(page.locator("#headline .lead")).toHaveText("Sal en");
+  await expect(headline(page)).toHaveText("Sal de aquí en 17 min");
+  await expect(page.locator("#headline .lead")).toHaveText("Sal de aquí en");
   await expect(detail(page)).toHaveText("Sal a más tardar a las 5:05 · inicio de viaje a las 5:20");
   await expect(page.locator("#share")).toHaveText("Copiar enlace a esta ruta");
   await expect(page.locator("#open-settings")).toHaveAttribute("aria-label", "Ajustes");
@@ -70,7 +70,7 @@ test.describe("a browser that prefers Traditional Chinese", () => {
   test("answers in Traditional Chinese with no setting, and Settings names it Automatic", async ({ page }) => {
     const { problems } = await openBoard(page, { path: LINK });
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant");
-    await expect(headline(page)).toHaveText("17 分鐘後出發");
+    await expect(headline(page)).toHaveText("17 分鐘後從這裡出發");
     await expect(detail(page)).toHaveText("5:05 前出發 · 5:20 的渡輪");
     await page.locator("#open-settings").click();
     await expect(page.locator("#s-lang")).toHaveValue("auto");

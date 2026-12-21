@@ -569,7 +569,7 @@ Activity, controls, App Shortcuts, live boat position.
   Android: on commute days only, one per commute window, 10 minutes before
   the leave-by of the first boat catchable once the window opens (never
   before the window opens, and only inside it). The text is the engine's
-  answer at that instant (`Leave in 10 min` / `Leave work by 4:15 · 4:35
+  answer at that instant (`Leave here in 10 min` / `Leave work by 4:15 · 4:35
   ferry`). It is quiet (no sound, `.passive`) and is skipped for a sailing
   that has a one-off reminder. Turning it on asks for notification
   permission in context. `HeadsUpPlanner` (pure, `WhenBoatKit`) plans it.
@@ -838,7 +838,7 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   the app is in front (`showDue`; one the rider swiped away never comes
   back). A running activity with the same minutes keeps its follow state;
   other minutes replace it. It is never automatic.
-- **The countdown (layer 1).** The engine's phases: `Leave in` to leave-by
+- **The countdown (layer 1).** The engine's phases: `Leave here in` to leave-by
   (never later than a leave-by it or the alert with the same minutes already
   showed), `Leave now` until last call, then the next-boat switch (the next
   boat's countdown, with `5:20 ferry departs in` and its own timer until the
@@ -1002,7 +1002,7 @@ request, with no intent types, so Woodstock compiles it alone.
 
 | Intent | What it does | Where it runs |
 |---|---|---|
-| `WhenToLeaveIntent` | For the trip the app would show (the decision file): the answer dialog (`San Francisco to Alameda Seaplane. Leave in 12 minutes. …`) and `AnswerSnippet` (the engine's route line, the answer in the panel's type, the wave and the boat) | app |
+| `WhenToLeaveIntent` | For the trip the app would show (the decision file): the answer dialog (`San Francisco to Alameda Seaplane. Leave here in 12 minutes. …`) and `AnswerSnippet` (the engine's route line, the answer in the panel's type, the wave and the boat) | app |
 | `NextFerriesIntent` (optional From and To `TerminalEntity`) | Neither: the trip's rows (`FerriesSnippet`), heard as `{route}. 5:20 PM ferry, leave by 5:00 PM. …` (three rows). Both: that pair's rows. One (the "Next ferry from ‹terminal›" phrase): `terminalChoice` picks the other end and the answer dialog adds `Boats from San Francisco also go to …`, heard and read with or without the snippet (`AnswerSnippet`). The same terminal twice, a pair no boat joins or a terminal the timetable no longer lists (`Voice.terminalGone`) is said, with no card repeating the sentence; never the rider's own trip (the old fallback) | app |
 | `RemindMeToLeaveIntent` (optional `SailingEntity`) | Arms the leave alert for the next catchable boat (or the chosen ferry) with the rider's usual time and buffer for that terminal (`TripSurface.plan`), shows the Live Activity, and says `Voice.reminded` (`San Francisco to Alameda Seaplane. Boat horn set for 6:40 AM.`) only after the OS accepted it; no boat: the answer dialog; permission off: `Voice.notificationsOff` | app process on iOS (`LiveActivityIntent`), also from the control; on the Mac it opens the app (`openAppWhenRun`), so the Mac control never arms from the widget extension |
 | `CancelReminderIntent` | "Cancel my boat alert": `Voice.cancelChoice` picks the next armed alert still ahead and Siri asks its `ask` first (`requestConfirmation`, `Remove the leave alert for the 5:20 PM ferry from … to …?`); after a yes, the scheduler's `remove(key:)` (as `Remove reminder`), its countdown ended, then `Leave alert removed for the 5:20 PM ferry from … to … .` and how many remain, or `No leave alert is set.` | app process on iOS (`LiveActivityIntent`) |
@@ -1612,12 +1612,12 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
   number. Settings and setup are native grouped forms with Helvetica, a
   `blue` tint and 13 pt footers.
 - The leave headline is cut for layout by `HeadlineParts` (WhenBoatKit):
-  `Leave in` / `12` `min`, `1` `hr` `15` `min`, `Leave at` / `6:50`. The
+  `Leave here in` / `12` `min`, `1` `hr` `15` `min`, `Leave at` / `6:50`. The
   split is read back from the catalog's templates in the answer's language
   (`answer.leaveInMin`, `leaveInHr`, `leaveInHrMin`, `leaveAt`), as
-  Android's `countdownLayout` and the web's `headlineLayout` do: `Sal en` /
-  `11` `min`, `Đi sau` / `2` `giờ`, `Sal a las` / `6:50`; Chinese puts the
-  number first (`11 分鐘後出發`) and stays one line. The panel passes
+  Android's `countdownLayout` and the web's `headlineLayout` do: `Sal de aquí en` /
+  `11` `min`, `Đi từ đây sau` / `2` `giờ`, `Sal a las` / `6:50`; Chinese puts the
+  number first (`11 分鐘後從這裡出發`) and stays one line. The panel passes
   `ClockState.lang` (`AnswerPanel`/`AnswerText` `lang:`). Joining the
   pieces gives the engine's string back exactly (tested against every
   fixture headline and every language's templates, `HeadlinePartsTests`).
@@ -1662,7 +1662,7 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
   (`driveParkingMinutes`), and the minutes still include it. The editor
   can change or clear it afterwards (Commute setup).
 - The Mac menu bar's and Siri's `WhenToLeaveIntent` say the engine's
-  spoken answer (`Answer.spoken`, Kotlin's `Speech.kt` wording): `Leave in
+  spoken answer (`Answer.spoken`, Kotlin's `Speech.kt` wording): `Leave here in
   12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option:
   leave at 5:45 PM.` The app's answer panel, which draws the track, says
   the track's `panelSpoken`: the same words, plus `The 5:20 PM ferry is
@@ -2829,8 +2829,8 @@ simulator, iOS 27.2, demo mode, h12, deleted after the run) photographs
 each state on the Lock Screen, then the Dynamic Island compact and
 expanded (`LiveActivityScreens.testLiveActivityState`), into
 `apple/build/live-activity-screenshots/<state>/` (not committed):
-`countdown` (16:48: `Leave in 12:00`, `Arrives 5:45`), `leave-now`
-(evaluated at 17:01), `next-boat-switch` (17:04: `Leave in 41:00` for the
+`countdown` (16:48: `Leave here in 12:00`, `Arrives 5:45`), `leave-now`
+(evaluated at 17:01), `next-boat-switch` (17:04: `Leave here in 41:00` for the
 6:05 with `5:20 ferry departs in 16:00` and a filled `On my way`),
 `on-my-way` (a trip without location: `You have` to 5:15, `If you miss it:
 6:05 ferry · arrives 6:30`), the scripted trips `on-track`, `might-make`,
@@ -2878,7 +2878,7 @@ simulator (iOS 27.2), status bar pinned to each shot's time. Demo mode
 with an injected `Demo location` on the synthetic table (so every
 band-derived footnote ends `Demo location · Demo travel times`), unless
 noted. `docs/screenshots/ios/`: `location-on` and `location-on-footnote`
-(4:48 PM, the demo commute's 15 min walk from work, 1.7 km away: `Leave in
+(4:48 PM, the demo commute's 15 min walk from work, 1.7 km away: `Leave here in
 33 min`, `Leave here by 5:21 · 6:05 ferry`, `Might make the 5:20 ferry if
 you leave now`, the 5:20 row `leave now · might make it`, the footnote
 `17–39 min walk from here + 5 min margin · Demo timetable · © OpenStreetMap

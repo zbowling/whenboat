@@ -26,7 +26,7 @@ When to leave for your ferry. One clear answer, offline, no account.
 
 WhenBoat answers one question for your usual ferry: when do you need to leave?
 
-"Leave in 12 min." Under that: when to leave work and which sailing that
+"Leave here in 12 min." Under that: when to leave work and which sailing that
 gets you, plus the next option if you miss it. WhenBoat counts the minutes
 it takes you to reach the terminal and the boarding margin you want, so the
 time it shows is when to walk out the door, not when the boat departs.

@@ -69,12 +69,12 @@ WhenBoat on iPhone already counts down to leave-by on the Lock Screen and
 in the Dynamic Island, and Android already has the same countdown as an
 ongoing notification ([What's built](#whats-built-today)). This page turns
 that countdown into one engine-built **content object** with two layers.
-**Layer 1, the countdown, needs no location**: `Leave in 11:47` to
+**Layer 1, the countdown, needs no location**: `Leave here in 11:47` to
 leave-by (never later than a leave-by the activity or the alert already
 showed), then `Leave now` until **last call**, a minute before the
 rider's own minutes would only just reach the boat. A rider who hasn't
 said they're on the way by then gets the "next boat" moment: the activity
-follows the next sailing (`Leave in 41:00`, `Arrives 6:30`) and keeps the
+follows the next sailing (`Leave here in 41:00`, `Arrives 6:30`) and keeps the
 old one named with its own departure timer (`5:20 ferry departs in
 16:00`) until it leaves. When the rider taps **On my way**, the headline
 becomes the time they have to get there, `You have 12:00`, with the
@@ -108,7 +108,7 @@ and [design/surfaces.md](../design/surfaces.md)):
   `apple/Shared/Widgets/CatchLiveActivity.swift`), and the text in
   `CatchGlance` (WhenBoatKit `Glance.swift`). It starts when a leave alert
   is armed or from **Show on Lock Screen** in the reminder sheet, for a
-  boat leaving within 8 hours. It shows the route, `Leave in` and a system
+  boat leaving within 8 hours. It shows the route, `Leave here in` and a system
   timer to leave-by, and `Leave by 5:00 · 5:20 ferry`. Its stale date is
   leave-by, after which it says `Time to leave`; a departed boat ends it at
   the next refresh. Local updates only (`pushType: nil`).
@@ -134,7 +134,7 @@ and [design/surfaces.md](../design/surfaces.md)):
   ActivityKit by `LiveActivityMoment.offset`; Android maps through
   `wallTime`. Both stay.
 - **Pinned today:** only the `live` line and route (`glance/cases.json`
-  `live`, 4 cases). `Time to leave`, `Leave in` and the cancelled phase are
+  `live`, 4 cases). `Time to leave`, `Leave here in` and the cancelled phase are
   composed in `CatchGlance` and are not pinned.
 - **Typed only.** Neither surface ever takes the location state
   (`HereChecksTests.typedOnlySurfacesNeverTakeTheLocationState`,
@@ -288,13 +288,13 @@ Canonical example: SF → Alameda Seaplane, the 5:20 (arrives 5:45), plan
 
 | Time | Phase | Rider sees (app running; h12) | iOS when the app doesn't run again |
 |---|---|---|---|
-| 4:48 | `leave` | `Leave in` **12:00** (timer to 5:00) · `Arrives 5:45` · `Leave by 5:00 · 5:20 ferry` · `Then 6:05 ferry · leave by 5:45` | the same; posted with `staleAt` 5:00 |
+| 4:48 | `leave` | `Leave here in` **12:00** (timer to 5:00) · `Arrives 5:45` · `Leave by 5:00 · 5:20 ferry` · `Then 6:05 ferry · leave by 5:45` | the same; posted with `staleAt` 5:00 |
 | 5:00:00 | `leaveNow` | **`Leave now`** · `Arrives 5:45` · the same two lines; the leave alert sounds, with **On my way** | the 4:48 post's fallback: `Departs in` **20:00** · `Leave by 5:00 · 5:20 ferry` · `Then 6:05 ferry` (no arrival) |
 | 5:01, rider taps **On my way** | `onTheWay` | `You have` **14:00** (to 5:15) · `Arrives 5:45` · `Be there by 5:15 · 5:20 ferry` · `If you miss it: 6:05 ferry · arrives 6:30` | the tap runs the app; this post's fallback is `Departs in` from 5:15 |
 | 5:10 | `onTheWay` | plus `Likely boarding` at the dock | `Likely boarding` needs an app run (it's content) |
 | 5:15 | `onTheWay` | `Departs in` **5:00** (to 5:20); the rest unchanged | fallback: `Departs in` **5:00** · `Be there by 5:15 · 5:20 ferry` · `Then 6:05 ferry` |
 | 5:20:00 | ended | `5:20 ferry` · `Arrives 5:45` · `Then 6:05 ferry · arrives 6:30`, until 5:45 | the fallback stays (`Departs in 0:00`) until an app run (a background refresh is asked for at 5:20) or iOS ends it at 8 hours |
-| or 5:04:00, no tap | **the next-boat switch** | `Leave in` **41:00** (to 5:45) · `Arrives 6:30` · `Leave by 5:45 · 6:05 ferry` · `5:20 ferry departs in` **16:00** (until 5:20, then `Then 7:00 ferry · leave by 6:40`) | when the app posted `Leave now` (the rider opened the leave alert), its fallback **is** the switch: `Departs in` **1:01:00** · `Leave by 5:45 · 6:05 ferry` · `5:20 ferry departs in` **16:00**; otherwise the 4:48 fallback continues |
+| or 5:04:00, no tap | **the next-boat switch** | `Leave here in` **41:00** (to 5:45) · `Arrives 6:30` · `Leave by 5:45 · 6:05 ferry` · `5:20 ferry departs in` **16:00** (until 5:20, then `Then 7:00 ferry · leave by 6:40`) | when the app posted `Leave now` (the rider opened the leave alert), its fallback **is** the switch: `Departs in` **1:01:00** · `Leave by 5:45 · 6:05 ferry` · `5:20 ferry departs in` **16:00**; otherwise the 4:48 fallback continues |
 
 So the sequence is countdown → `Leave now` → (on the way) → `Likely
 boarding` → departed, or, for a rider who hasn't said they're on the way
@@ -702,7 +702,7 @@ LiveContent = {
   claim:  "none" | "onTrack" | "close" | "cannot" | "arrived",
   sailingId, ferry: Line,                 // "5:20 ferry": the followed boat (scheduled time), for the watch
   route:  Line,                           // "San Francisco → Alameda Seaplane"
-  big:    { headline: Line } | { lead: Line, target },        // "Leave now" | "Leave in" → leaveBy
+  big:    { headline: Line } | { lead: Line, target },        // "Leave now" | "Leave here in" → leaveBy
   arrival: { line: Line, at } | null,     // "Arrives 5:45"
   lines:  [Line | null, Line | null],     // the two lines under the big row, in the order every surface draws them
   boarding: Line | null,                  // "Likely boarding"
@@ -749,7 +749,7 @@ Line = { text, spoken, timer?: { target }, plain?: Line }    // a timed line: te
 
   | Phase | Big row |
   |---|---|
-  | `leave` | `Leave in` → `leaveBy` |
+  | `leave` | `Leave here in` → `leaveBy` |
   | `leaveNow` | headline `Leave now` |
   | `pastLastCall` | headline `No more boats today` |
   | `onTheWay` before `beThereBy` | `You have` → `beThereBy` |
@@ -834,7 +834,7 @@ Line = { text, spoken, timer?: { target }, plain?: Line }    // a timed line: te
   inside `(start, end)`; others are dropped.
 - **`staleAt`:** the earliest instant at which the content could claim
   more than the timetable supports, from:
-  - `leave`: `leaveBy` (the `Leave in` timer);
+  - `leave`: `leaveBy` (the `Leave here in` timer);
   - `leaveNow`: `lastCall`;
   - a trip before `beThereBy`: `beThereBy` (the `You have` timer);
   - a claim line, the `cannot` note, `You're at the terminal`, or an
@@ -850,7 +850,7 @@ Line = { text, spoken, timer?: { target }, plain?: Line }    // a timed line: te
   limit:
   - its only timers count to a deadline or a departure and stop at `0:00`,
     which reads "no time left" or "departing": `Departs in`, `You have`,
-    and an old-boat line. Never `Leave in` (a frozen `Leave in 0:00` would
+    and an old-boat line. Never `Leave here in` (a frozen `Leave here in 0:00` would
     tell a rider to leave for a boat that may be out of reach), never
     `Leave now` or `Now`;
   - no claim, no note, no `You're at the terminal`, no arrival, no
@@ -898,11 +898,11 @@ Line = { text, spoken, timer?: { target }, plain?: Line }    // a timed line: te
 
 ### Engine text and OS timers (invariant 2)
 
-Invariant 2 says UI code never rephrases "Leave in 12 min" and friends.
+Invariant 2 says UI code never rephrases "Leave here in 12 min" and friends.
 This surface keeps it:
 
 - **Engine text, pinned:** every word and every clock time: the leads
-  (`Leave in`, `You have`, `Departs in`, `5:20 ferry departs in`), the
+  (`Leave here in`, `You have`, `Departs in`, `5:20 ferry departs in`), the
   headlines, captions, arrival, lines, claims, boarding label, compact
   `Now`, the glyph choice, the watch short form, the tags, the alert, the
   fallback, and every spoken sentence.
@@ -913,7 +913,7 @@ This surface keeps it:
   The OS draws `11:47`; it never writes a word. The continuous fill is
   part of the same exemption: the motion draft steps the in-app boat in
   whole minutes, but a Live Activity can't redraw per minute. The engine's
-  minute wording (`Leave in 12 min`) isn't used on this surface, so
+  minute wording (`Leave here in 12 min`) isn't used on this surface, so
   nothing is rephrased. [surfaces.md](../design/surfaces.md) already
   allows exactly this: "Only system-driven timers count down."
 - **Why not engine minutes:** they'd need an update every minute, which
@@ -943,7 +943,7 @@ owner decides) or `shuttle` (Woodstock, if decided). Examples use the 5:20
 | Field | h12 display | h24 display | Spoken (h12) | Status |
 |---|---|---|---|---|
 | route | `San Francisco → Alameda Seaplane` | same | `San Francisco to Alameda Seaplane` | display existing (`live`); spoken new |
-| lead | `Leave in` | same | `Leave in` | existing constant, now pinned |
+| lead | `Leave here in` | same | `Leave here in` | existing constant, now pinned |
 | lead | `You have` | same | `You have` | new; the same word as commute-model.md's `You have 14 min` |
 | lead | `Departs in` | same | `Departs in` | new |
 | old-boat line | `5:20 ferry departs in` + timer | `17:20 ferry departs in` + timer | lead `The 5:20 PM ferry departs in` (VoiceOver adds the timer) | new; plain forms existing |
@@ -1208,7 +1208,7 @@ updating it by id. The horn alert keeps its own (null tag, reminder id).
 | small icon | `compact.glyph` (`ic_stat_whenboat`, and new buoy and dock status icons from `make assets`); the chip shows it |
 | title | the headline, else `lines[0]` (plain) |
 | text | the arrival (unless `lines[1]` already says it), then the remaining line (plain), joined with ` · ` |
-| subText (header) | the tags, then the big row's lead (`Leave in`, `You have`, `Departs in`) |
+| subText (header) | the tags, then the big row's lead (`Leave here in`, `You have`, `Departs in`) |
 | `when` + chronometer, counting down | the big row's target, else `compact.timer.target`, else none (`leaveNow`: the chip shows `Now`) |
 | `setShortCriticalText` | `Now` in `leaveNow` only (it replaces the chip's timer) |
 | `ProgressStyle` segments | countdown `start → leaveBy → boardingFrom`; trip `start → beThereBy → P`; boundaries sorted, marks strictly inside, minutes as lengths (≤ 10 segments) |
@@ -1281,7 +1281,7 @@ own owner decision, split in two:
   from the main screen: `Show on Lock Screen` under the answer (the next
   shuttle); its alerts never start it, on both platforms.
   Reminders stay secondary. It always shows **the next shuttle and the one
-  after**: `Leave in 6:00` · `Arrives 5:33` · `Leave by 5:16 · 5:26 ferry`
+  after**: `Leave here in 6:00` · `Arrives 5:33` · `Leave by 5:16 · 5:26 ferry`
   · `Then 5:48 ferry · leave by 5:38`.
   - **Missing one is calm.** At last call it moves to the next shuttle
     with no note and no old-boat line. The `Then …` line moves up one.
@@ -1360,7 +1360,7 @@ verified board brings it back (never a rosier face).
   call, so it is no longer used for these.
 - **Without exact alarms** (`canScheduleExactAlarms()` false), Android
   never posts content whose truth ends before `endAt`: it posts the
-  `fallback` instead of `Leave in`, `Leave now`, `You have` or a claim,
+  `fallback` instead of `Leave here in`, `Leave now`, `You have` or a claim,
   and a trip starts without location. The reminder sheet's existing
   "Allow on-time alerts" row explains it. This changes today's countdown,
   which shows a chronometer to leave-by whatever the alarm permission.
@@ -1597,29 +1597,29 @@ no claim and a `dock` compact to its `P`.
 
 | id | now · input | expect (h12; h24 swaps times) |
 |---|---|---|
-| `countdown` | 16:48:00 | `leave`; `Leave in` → 17:00; `Arrives 5:45`; lines `Leave by 5:00 · 5:20 ferry` / `Then 6:05 ferry · leave by 5:45`; `ferry` `5:20 ferry`; compact mark → 17:00; `offers.onMyWay` true; bar 16:10 → 17:10, marks leaveBy 17:00; `staleAt` and `nextChangeAt` 17:00:00.000; `endAt` 17:20; fb: `Departs in` → 17:20 · [`Leave by 5:00 · 5:20 ferry` \| `Then 6:05 ferry`]; spoken `Leave by 5:00 PM for the 5:20 PM ferry. Arrives at 5:45 PM. Then the 6:05 PM ferry, leave by 5:45 PM. Demo timetable.` (h24 `Leave by 17:00 for the 17:20 ferry. Arrives at 17:45. Then the 18:05 ferry, leave by 17:45. Demo timetable.`) |
+| `countdown` | 16:48:00 | `leave`; `Leave here in` → 17:00; `Arrives 5:45`; lines `Leave by 5:00 · 5:20 ferry` / `Then 6:05 ferry · leave by 5:45`; `ferry` `5:20 ferry`; compact mark → 17:00; `offers.onMyWay` true; bar 16:10 → 17:10, marks leaveBy 17:00; `staleAt` and `nextChangeAt` 17:00:00.000; `endAt` 17:20; fb: `Departs in` → 17:20 · [`Leave by 5:00 · 5:20 ferry` \| `Then 6:05 ferry`]; spoken `Leave by 5:00 PM for the 5:20 PM ferry. Arrives at 5:45 PM. Then the 6:05 PM ferry, leave by 5:45 PM. Demo timetable.` (h24 `Leave by 17:00 for the 17:20 ferry. Arrives at 17:45. Then the 18:05 ferry, leave by 17:45. Demo timetable.`) |
 | `countdown-one-second-before-leave-by` | 16:59:59 | as `countdown` |
 | `countdown-at-leave-by` | 17:00:00 | `leaveNow`; headline `Leave now`; `Arrives 5:45`; lines as `countdown`; compact text `Now`; `staleAt` and `nextChangeAt` 17:04:00.000; fb (the switch): `Departs in` → 18:05 · [`Leave by 5:45 · 6:05 ferry` \| `5:20 ferry departs in` → 17:20]; spoken `Leave now for the 5:20 PM ferry. Arrives at 5:45 PM. Then the 6:05 PM ferry, leave by 5:45 PM. Demo timetable.` |
 | `countdown-just-before-last-call` | 17:03:59.999 | as `countdown-at-leave-by` |
-| `countdown-at-last-call` | 17:04:00.000 | **the switch:** roll `{5:20 → 6:05, lastCall}`; `leave` for 6:05; `Leave in` → 17:45; `Arrives 6:30`; lines `Leave by 5:45 · 6:05 ferry` / `5:20 ferry departs in` → 17:20 (plain `Past your leave time for the 5:20 ferry`); bar 16:55 → 17:55, marks leaveBy 17:45; `staleAt` 17:45:00.000; `nextChangeAt` 17:20:00.000 (the old line goes); `endAt` 18:05; fb: `Departs in` → 18:05 · [`Leave by 5:45 · 6:05 ferry` \| `5:20 ferry departs in` → 17:20]; spoken `Leave by 5:45 PM for the 6:05 PM ferry. Arrives at 6:30 PM. Past your leave time for the 5:20 PM ferry. Demo timetable.` |
+| `countdown-at-last-call` | 17:04:00.000 | **the switch:** roll `{5:20 → 6:05, lastCall}`; `leave` for 6:05; `Leave here in` → 17:45; `Arrives 6:30`; lines `Leave by 5:45 · 6:05 ferry` / `5:20 ferry departs in` → 17:20 (plain `Past your leave time for the 5:20 ferry`); bar 16:55 → 17:55, marks leaveBy 17:45; `staleAt` 17:45:00.000; `nextChangeAt` 17:20:00.000 (the old line goes); `endAt` 18:05; fb: `Departs in` → 18:05 · [`Leave by 5:45 · 6:05 ferry` \| `5:20 ferry departs in` → 17:20]; spoken `Leave by 5:45 PM for the 6:05 PM ferry. Arrives at 6:30 PM. Past your leave time for the 5:20 PM ferry. Demo timetable.` |
 | `countdown-next-boat-latched` | 17:05:00 · the follow `countdown-at-last-call` returned | the same content; `follow.rolls` unchanged (no second roll) |
 | `countdown-next-boat-old-one-gone` | 17:20:00 · that follow | lines `Leave by 5:45 · 6:05 ferry` / `Then 7:00 ferry · leave by 6:40`; `nextChangeAt` 17:45:00.000 |
-| `countdown-boarding-short-walk` | plan 3 + 2 · 17:09:59, then 17:10:00 | `leave` (`Leave in` → 17:15; `lastCall` 17:16); bar 16:10 → 17:10 with **no** leaveBy mark (17:15 is past the end); boarding null, then `Likely boarding` (spoken adds `The 5:20 PM ferry is likely boarding.`); next `Then 6:05 ferry · leave by 6:00`; `nextChangeAt` 17:10:00.000, then 17:15:00.000 |
+| `countdown-boarding-short-walk` | plan 3 + 2 · 17:09:59, then 17:10:00 | `leave` (`Leave here in` → 17:15; `lastCall` 17:16); bar 16:10 → 17:10 with **no** leaveBy mark (17:15 is past the end); boarding null, then `Likely boarding` (spoken adds `The 5:20 PM ferry is likely boarding.`); next `Then 6:05 ferry · leave by 6:00`; `nextChangeAt` 17:10:00.000, then 17:15:00.000 |
 | `countdown-last-boat` | follow 8:10 · 19:53:59.999, 19:54:00.000, 20:09:59, 20:10:00 | 19:53:59.999 `leaveNow`, next `Last boat of the day`, fb `Departs in` → 20:10 · [`Leave by 7:50 · 8:10 ferry` \| `Last boat of the day`]. 19:54:00 `pastLastCall`: headline `No more boats today`; arrival null; lines `Next: tomorrow 7:10 AM ferry · leave by 6:50 AM` / `8:10 ferry departs in` → 20:10 (plain `Past your leave time for the 8:10 ferry`); compact dock → 20:10; `staleAt` Tue 00:00:00.000; `nextChangeAt` 20:00:00.000; fb `Departs in` → 20:10 · [`Leave by 7:50 · 8:10 ferry` \| `Last boat of the day`]. 20:09:59 the same plus `Likely boarding`. 20:10:00 `ended`: `status` end; headline `No more boats today`; lines `Next: tomorrow 7:10 AM ferry · leave by 6:50 AM` / null; no compact; `dismissAt` 20:35 |
 | `countdown-cancelled` | 16:48 · 5:20 cancelled | roll `{5:20 → 6:05, cancelled}`; lines `Leave by 5:45 · 6:05 ferry` / `5:20 ferry cancelled` (spoken `5:20 PM ferry cancelled`); `Arrives 6:30`; `nextChangeAt` 17:20:00.000 |
 | `countdown-skips` | 16:48 · 5:20 skips the stop; then boarding none; then alighting none | the same with `5:20 ferry skips this stop`, `5:20 ferry · no boarding here`, `5:20 ferry · no drop-off at Alameda Seaplane` |
 | `countdown-cancelled-last-boat` | 19:30 · follow 8:10, cancelled | no roll; headline `No more boats today`; lines `Next: tomorrow 7:10 AM ferry · leave by 6:50 AM` / `8:10 ferry cancelled`; arrival null; compact mark, no timer; `endAt` 20:10; at 20:10 `status` end, `dismissAt` 20:10 |
-| `countdown-earlier-estimate` | 16:48 · `early1717()` (17:17, seen 16:45) | `Leave in` → 16:57; caption `Leave by 4:57 · 5:20 ferry`; `P` 17:17, `lastCall` 17:01, `boardingFrom` 17:07, `beThereBy` 17:12, `endAt` 17:20; `Arrives 5:45` (the timetable's); `follow.boats` 5:20 floor 16:57; bar 16:07 → 17:07; `staleAt` 16:57:00.000; `nextChangeAt` 16:55:01.000 (the estimate goes stale) |
-| `countdown-earlier-estimate-expires` | 16:55:01 · the follow above; the estimate is stale | **still** `Leave in` → 16:57 and `Leave by 4:57 · 5:20 ferry`; `P` 17:17, `lastCall` 17:01; `nextChangeAt` 16:57:00.000 |
+| `countdown-earlier-estimate` | 16:48 · `early1717()` (17:17, seen 16:45) | `Leave here in` → 16:57; caption `Leave by 4:57 · 5:20 ferry`; `P` 17:17, `lastCall` 17:01, `boardingFrom` 17:07, `beThereBy` 17:12, `endAt` 17:20; `Arrives 5:45` (the timetable's); `follow.boats` 5:20 floor 16:57; bar 16:07 → 17:07; `staleAt` 16:57:00.000; `nextChangeAt` 16:55:01.000 (the estimate goes stale) |
+| `countdown-earlier-estimate-expires` | 16:55:01 · the follow above; the estimate is stale | **still** `Leave here in` → 16:57 and `Leave by 4:57 · 5:20 ferry`; `P` 17:17, `lastCall` 17:01; `nextChangeAt` 16:57:00.000 |
 | `countdown-alert-moved-earlier` | 16:58 · B0, no floor; alert `{5:20, fireAt 16:57, 15, 5}` | `leaveNow` (16:57 ≤ 16:58 < 17:01); caption `Leave by 4:57 · 5:20 ferry`; `staleAt` 17:01:00.000 |
 | `countdown-alert-other-minutes` | 16:48 · alert `{5:20, fireAt 16:50, 20, 10}` | as `countdown`: an alert with other minutes sets no floor |
 | `countdown-estimate-expiry-no-unroll` | 17:01:00, then 17:02:01 · `early1717At(16:52)` | 17:01:00: roll `{5:20 → 6:05, lastCall}` (last call 17:01), old line `5:20 ferry departs in` → 17:17. 17:02:01 with the returned follow and the estimate stale: still the 6:05 (latched); old line → 17:17 (the floor's `P`) until `endAt` 17:20 |
 | `countdown-delay` | 16:48 · 5:20 fresh 17:28, seen 16:46 (the `live` case's board) | as `countdown` except arrival null (a fresh later estimate), `endAt` 17:28, `nextChangeAt` 16:56:01.000 |
-| `countdown-many-rolls` | B15 · 17:20:00 · follow `{picked 5:20}` | two rolls in one call, `{5:20 → 5:35, lastCall}`, `{5:35 → 5:50, lastCall}`; `leave` for 5:50; `Leave in` → 17:30; `Arrives 6:15`; lines `Leave by 5:30 · 5:50 ferry` / `5:35 ferry departs in` → 17:35 (plain `Past your leave time for the 5:35 ferry`) |
+| `countdown-many-rolls` | B15 · 17:20:00 · follow `{picked 5:20}` | two rolls in one call, `{5:20 → 5:35, lastCall}`, `{5:35 → 5:50, lastCall}`; `leave` for 5:50; `Leave here in` → 17:30; `Arrives 6:15`; lines `Leave by 5:30 · 5:50 ferry` / `5:35 ferry departs in` → 17:35 (plain `Past your leave time for the 5:35 ferry`) |
 | `countdown-not-synthetic` | 16:48 · B0 with `synthetic: false` | as `countdown` with `tags` [] and no `Demo timetable.` |
 | `countdown-other-zone` | 16:48 · device zone America/New_York | `tags` `Demo timetable`, `Times in Pacific Time`; spoken ends `Demo timetable. Times in Pacific Time.` |
-| `countdown-dst-fallback-day` | BD · 01:10 PDT (08:10Z) · follow 1:20 | `leaveBy` 09:00Z; `Leave in` → 09:00Z (50:00, not −10:00); caption `Leave by 1:00 · 1:20 ferry`; `Arrives 1:45`; spoken `Leave by 1:00 AM for the 1:20 AM ferry. Arrives at 1:45 AM. …` |
-| `countdown-tomorrow-morning` | Mon 23:30 · follow Tue 7:10 (an armed alert's boat) | `leave`; `Leave in` → Tue 06:50; caption `Tomorrow 7:10 AM ferry · leave by 6:50 AM`; arrival null until midnight; next `Then 8:40 AM ferry · leave by 8:20 AM`; `staleAt` and `nextChangeAt` Tue 00:00:00.000; fb `Departs in` → 07:10 · [`Leave by 6:50 · 7:10 ferry` \| `Then 8:40 ferry`] |
+| `countdown-dst-fallback-day` | BD · 01:10 PDT (08:10Z) · follow 1:20 | `leaveBy` 09:00Z; `Leave here in` → 09:00Z (50:00, not −10:00); caption `Leave by 1:00 · 1:20 ferry`; `Arrives 1:45`; spoken `Leave by 1:00 AM for the 1:20 AM ferry. Arrives at 1:45 AM. …` |
+| `countdown-tomorrow-morning` | Mon 23:30 · follow Tue 7:10 (an armed alert's boat) | `leave`; `Leave here in` → Tue 06:50; caption `Tomorrow 7:10 AM ferry · leave by 6:50 AM`; arrival null until midnight; next `Then 8:40 AM ferry · leave by 8:20 AM`; `staleAt` and `nextChangeAt` Tue 00:00:00.000; fb `Departs in` → 07:10 · [`Leave by 6:50 · 7:10 ferry` \| `Then 8:40 ferry`] |
 | `follow-rekeyed` | 16:48 · the 5:20 under a new trip id, same date and time | as `countdown`; `follow.sailingId` and `follow.boats` carry the new id |
 | `follow-unverified-board` | 16:48 · Mon `notCovered` | `status` keep, content null |
 | `follow-no-board` | 16:48 · no board | `status` keep |
@@ -1694,11 +1694,11 @@ Tue 8:26, 8:48, 10:26, 11:34. Plan: dock 8 + 2, walk, variant
 
 | id | now · input | expect |
 |---|---|---|
-| `woodstock-countdown` | 17:10:00 | `Leave in` → 17:16; `Arrives 5:33`; lines `Leave by 5:16 · 5:26 ferry` / `Then 5:48 ferry · leave by 5:38`; marks leaveBy 17:16, next 16:48; `offers.onMyWay` false; spoken `Leave by 5:16 PM for the 5:26 PM ferry. Arrives at 5:33 PM. Then the 5:48 PM ferry, leave by 5:38 PM. Demo timetable.` |
+| `woodstock-countdown` | 17:10:00 | `Leave here in` → 17:16; `Arrives 5:33`; lines `Leave by 5:16 · 5:26 ferry` / `Then 5:48 ferry · leave by 5:38`; marks leaveBy 17:16, next 16:48; `offers.onMyWay` false; spoken `Leave by 5:16 PM for the 5:26 PM ferry. Arrives at 5:33 PM. Then the 5:48 PM ferry, leave by 5:38 PM. Demo timetable.` |
 | `woodstock-shuttle-noun` | as above · noun `shuttle` | `Leave by 5:16 · 5:26 shuttle`; `Then 5:48 shuttle · leave by 5:38`; spoken `… for the 5:26 PM shuttle …` |
 | `woodstock-leave-now` | 17:16:30 | `leaveNow`; `Leave now`; lines as above; fb `Departs in` → 17:48 · [`Leave by 5:38 · 5:48 ferry` \| `Then 6:10 ferry`] (no old-boat line) |
-| `woodstock-next-shuttle` | 17:17:00 | roll `{5:26 → 5:48, lastCall}`; no old-boat line, no note; `Leave in` → 17:38; `Arrives 5:55`; lines `Leave by 5:38 · 5:48 ferry` / `Then 6:10 ferry · leave by 6:00`; bar 16:44 → 17:44, marks leaveBy 17:38, next 16:55 |
-| `woodstock-break` | W2 · 8:30:00 · follow 8:48 | lines `Leave by 8:38 · 8:48 ferry` / `Then 10:26 ferry · leave by 10:16`; `Arrives 8:55`; **no** next mark (the gap is 98 min ≥ W); at 8:39:00 the roll to 10:26: `Leave in` → 10:16 (1:37:00) |
+| `woodstock-next-shuttle` | 17:17:00 | roll `{5:26 → 5:48, lastCall}`; no old-boat line, no note; `Leave here in` → 17:38; `Arrives 5:55`; lines `Leave by 5:38 · 5:48 ferry` / `Then 6:10 ferry · leave by 6:00`; bar 16:44 → 17:44, marks leaveBy 17:38, next 16:55 |
+| `woodstock-break` | W2 · 8:30:00 · follow 8:48 | lines `Leave by 8:38 · 8:48 ferry` / `Then 10:26 ferry · leave by 10:16`; `Arrives 8:55`; **no** next mark (the gap is 98 min ≥ W); at 8:39:00 the roll to 10:26: `Leave here in` → 10:16 (1:37:00) |
 | `woodstock-last-shuttle` | follow 6:10 · 18:00:30, then 18:01:00 | `leaveNow`, next `Last boat of the day`; then `pastLastCall`: `No more boats today`; lines `Next: tomorrow 7:00 AM ferry · leave by 6:50 AM` / null (no old-boat line) |
 
 **README.** `service/fixtures/README.md` gains a `live/cases.json` row and
@@ -2012,7 +2012,7 @@ Not in v1, to keep it simple:
    at be-there-by (no fix pending) or, when a fix's expiry comes first,
    keeps counting to be-there-by and stops at `0:00` if nothing updates
    (recommended; it then says "no time left", never more). The headline
-   before leaving stays `Leave in`.
+   before leaving stays `Leave here in`.
 3. **Claim wording:** `On track for` / `Might make` / `Can't walk to … in
    time` (recommended: the existing vocabulary); `Ahead of the estimate` /
    `Behind the estimate`; `You're on track for`; or commute-model.md's

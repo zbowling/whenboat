@@ -157,7 +157,7 @@ they are `17:20`. Notifications and confirmations add the day period:
 
 | state | headline | detail | next |
 |---|---|---|---|
-| leave | `Leave in N min` (< 60 min), `Leave in H hr M min` / `Leave in H hr` (< 3 h), `Leave at 6:50` (≥ 3 h) | `Leave {place} by {leaveBy} · {scheduled} ferry` (`Leave by …` with no place) | `Next option: leave {next.leaveBy}` if next has the same service date, else `Last boat of the day` |
+| leave | `Leave here in N min` (< 60 min), `Leave here in H hr M min` / `Leave here in H hr` (< 3 h), `Leave at 6:50` (≥ 3 h) | `Leave {place} by {leaveBy} · {scheduled} ferry` (`Leave by …` with no place) | `Next option: leave {next.leaveBy}` if next has the same service date, else `Last boat of the day` |
 | leaveNow | `Leave now` | as above | as above |
 | noMoreToday | `No more boats today`, or a boat still in port's headline ([above](#a-boat-still-in-port)) | `Next: {day} {time} ferry · leave by {time}` (see "Another day" below), or `No verified timetable for tomorrow yet`, `No boats tomorrow`, `No boats in the next N days`, or `No verified timetable after Tue Dec 8` | `Last boat today was {time}` |
 | noServiceToday | `No boats today` | as noMoreToday | — |
@@ -227,8 +227,8 @@ listed).
   period (`5:20 PM`; 24-hour `17:20`). ` · ` becomes `, `. Parts are joined
   with `. ` and the sentence ends with `.`.
   - Leave states:
-    - the headline in words: `Leave in 12 minutes`, `Leave in 1 minute`,
-      `Leave in 1 hour 15 minutes`, `Leave now`, `Leave at 6:50 AM`;
+    - the headline in words: `Leave here in 12 minutes`, `Leave here in 1 minute`,
+      `Leave here in 1 hour 15 minutes`, `Leave now`, `Leave at 6:50 AM`;
     - `Leave work by 5:00 PM for the 5:20 PM ferry` (`Leave by …` with no
       place, `Leave here by …` from a location basis);
     - `Next option: leave at 5:45 PM` or `Last boat of the day`;
@@ -707,7 +707,7 @@ Surfaces that can't update every minute show the absolute leave-by time
     the last boat estimated at 5:10 (seen 4:45), its deadline is 4:50, so at
     4:52 the answer is `No more boats today`. At 4:55:01 the estimate is
     stale, the deadline is the timetable's 5:00 again, and the answer is
-    `Leave in 4 min`.
+    `Leave here in 4 min`.
   - Any of these sailings can change the answer, its notes, the next line or
     the rows when its estimate goes, so all of them count.
   - Pinned by `expiring-early-estimate-on-the-last-boat` and

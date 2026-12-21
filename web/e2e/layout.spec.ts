@@ -132,7 +132,7 @@ for (const width of [720, 744, 768, 820, 834, 1024]) {
   test(`two columns at ${width} px: the timetable keeps its room and its words never wrap`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     await openBoard(page, { prefs: COMMUTE_PREFS });
-    await expect(headline(page)).toHaveText("Leave in 12 min");
+    await expect(headline(page)).toHaveText("Leave here in 12 min");
     const clock = (await page.locator(".clock-col").boundingBox())!;
     const table = (await page.locator("#timetable").boundingBox())!;
     expect(table.x).toBeGreaterThan(clock.x + clock.width); // side by side
@@ -162,7 +162,7 @@ test("200% zoom (195 CSS px): the unit stays with its number, and no name or cap
 }) => {
   await page.setViewportSize({ width: 195, height: 422 });
   await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   // "12" and "min" on one line, and it fits: the number scales with the panel.
   expect(await lines(page.locator("#headline .figure"))).toBe(1);
   const panel = (await page.locator("#answer").boundingBox())!;
@@ -261,7 +261,7 @@ test("the selected row emphasises its words, not its arrival (as in the apps)", 
 test("200% zoom: the longest figure (1 hr 30 min, 24-hour times) still fits the panel", async ({ page }) => {
   await page.setViewportSize({ width: 195, height: 422 });
   await openBoard(page, { prefs: { ...COMMUTE_PREFS, clock: "h24" }, at: "2026-12-07T15:30:00-08:00" });
-  await expect(headline(page)).toHaveText("Leave in 1 hr 30 min");
+  await expect(headline(page)).toHaveText("Leave here in 1 hr 30 min");
   expect(await brokenWords(page.locator("#headline"))).toEqual([]);
   const panel = (await page.locator("#answer").boundingBox())!;
   for (const u of await page.locator("#headline .figure .unit").all()) {
@@ -277,7 +277,7 @@ test("22 px text at 390 px: the TO chevron stays with the name and the filled do
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Page.setFontSizes", { fontSizes: { standard: 22, fixed: 18 } });
   await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   expect(await chevronWithLastWord(page.locator("#to-name"))).toBe(true);
   expect(await chevronWithLastWord(page.locator("#from-name"))).toBe(true);
   // The filled TO dot is centred on the name's last line of words.
@@ -317,7 +317,7 @@ for (const font of [16, 28])
 test("320 px: a 16 gutter, and the panel keeps its 16 side margin (tokens.md)", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   const panel = (await page.locator("#answer").boundingBox())!;
   expect(panel.x).toBe(16);
   expect(panel.x + panel.width).toBe(320 - 16);
@@ -330,7 +330,7 @@ test("desktop keeps the calm v3 column gap, clamp(48px, 8vw, 104px), from 960 px
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   for (const [width, gap] of [
     [720, 43.2], // clamp(32px, 6vw, 104px): the detail keeps one line (two-column test above)
     [834, 50.04],

@@ -240,7 +240,7 @@ struct LiveBody: View {
     }
 }
 
-/// `Leave in 11:47`, `You have 12:00`, `Departs in 5:00`, or a headline
+/// `Leave here in 11:47`, `You have 12:00`, `Departs in 5:00`, or a headline
 /// (`Leave now`, `No more boats today`, `Departing now`, `5:20 ferry`).
 struct LiveBigRow: View {
     @Environment(\.livePalette) private var palette
@@ -579,7 +579,7 @@ struct LiveWatch: View {
 }
 
 /// What VoiceOver hears for the compact and minimal timer: the big row's
-/// lead (`Leave in`, `You have`) and the timer's own reading when both count
+/// lead (`Leave here in`, `You have`) and the timer's own reading when both count
 /// to the same instant; the timer alone otherwise (a fallback's compact counts
 /// to departure under `You have`, and no surface writes its own lead).
 enum LiveSpoken {

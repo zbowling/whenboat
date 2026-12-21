@@ -151,7 +151,7 @@ export function tuesdayInSnapshot(): string {
 
 /**
  * 16:48 PT on the first Monday inside the bundled timetable: the mock's
- * commute answer then is "Leave in 12 min" (T0 while the bundled timetable
+ * commute answer then is "Leave here in 12 min" (T0 while the bundled timetable
  * starts before Monday 2026-12-07).
  */
 export function mondayInSnapshot(): string {

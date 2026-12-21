@@ -66,7 +66,7 @@ public struct WatchCountdown: Codable, Hashable, Sendable {
         TooFarFlag.tooFar(flag, terminal: reminder.from.id, mode: mode, now: now)?.until
     }
 
-    /// The engine's words a countdown shows: `Leave in` before the system
+    /// The engine's words a countdown shows: `Leave here in` before the system
     /// timer, `Leave now` after leave-by, `5:20 ferry`, the destination, and
     /// the confirmation (`Boat horn set for 4:57 PM`).
     public struct Words: Hashable, Sendable {

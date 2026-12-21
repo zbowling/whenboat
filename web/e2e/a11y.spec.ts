@@ -44,7 +44,7 @@ for (const look of LOOKS) {
   test(`axe: board, settings and reminder sheet (${lookName(look)})`, async ({ page }) => {
     await page.emulateMedia(look);
     await openBoard(page, { prefs: COMMUTE_PREFS });
-    await expect(headline(page)).toHaveText("Leave in 12 min");
+    await expect(headline(page)).toHaveText("Leave here in 12 min");
     expect(await seriousViolations(page)).toEqual([]);
     await page.locator("#open-settings").click();
     await expect(page.locator("#settings")).toBeVisible();
@@ -323,7 +323,7 @@ test("keyboard only: skip link, route, flip, reminder sheet, settings", async ({
 test("200% zoom at 390 px (195 CSS px): no horizontal scroll on any page", async ({ page }) => {
   await page.setViewportSize({ width: 195, height: 422 });
   await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   expect(await noHorizontalScroll(page)).toBe(true);
   for (const path of PAGES) {
     await page.goto(path);
@@ -335,7 +335,7 @@ test("large text (browser default 32 px) at 390 px: no horizontal scroll, headli
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
   await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   expect(await noHorizontalScroll(page)).toBe(true);
   const size = await page.locator("#headline .figure").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(size).toBeGreaterThan(96); // 96 grows with text size, capped at 132
@@ -357,7 +357,7 @@ test("RTL resilience: dir=rtl doesn't break the layout", async ({ page }) => {
     expect(b.x, sel).toBeGreaterThanOrEqual(0);
     expect(b.x + b.width, sel).toBeLessThanOrEqual(vw + 0.5);
   }
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
 });
 
 test("calm v3 tokens: light, dark and increased contrast dark", async ({ page }) => {

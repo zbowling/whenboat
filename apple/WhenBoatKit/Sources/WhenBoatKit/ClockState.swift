@@ -147,7 +147,7 @@ public struct ClockState: Sendable {
     public func compactTitle(now: Date) -> String {
         guard let p = answer.primary, answer.state == .leave || answer.state == .leaveNow else { return answer.text.headline }
         if answer.state == .leaveNow { return L10n.tr(lang, "answer.leaveNow") }
-        // The catalog has no short forms: another language shows its whole headline (`Sal en 12 min`).
+        // The catalog has no short forms: another language shows its whole headline (`Sal de aquí en 12 min`).
         guard lang == "en" else { return p.secondsRemaining < 3600 ? answer.text.headline : absoluteTitle }
         if p.secondsRemaining < 3600 { return "\(p.secondsRemaining / 60) min" }
         return "Leave \(WBTime.clock(p.leaveBy, board.timeZone, style))"

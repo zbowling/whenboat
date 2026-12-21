@@ -1,7 +1,7 @@
 // whenboat.com's hero clock (site/lib/clock.ts) against the engine and the
 // real bundled timetable: the island must show exactly what computeAnswer and
 // the board's view model say, and its pinned weekday must really read
-// "Leave in 12 min".
+// "Leave here in 12 min".
 import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../../src/lib/engine/answer";
 import { addDays, fullTime, isoWeekday, localDate, localParts } from "../../src/lib/engine/time";
@@ -35,7 +35,7 @@ const firstDay = dates[0]!;
 describe("pinned weekday", () => {
   const pin = pickPin(tt, firstDay)!;
 
-  it("is a weekday evening that reads Leave in 12 min with no row mid-miss", () => {
+  it("is a weekday evening that reads Leave here in 12 min with no row mid-miss", () => {
     expect(pin).not.toBeNull();
     expect(isoWeekday(localDate(pin, tz))).toBeLessThanOrEqual(5);
     expect(localParts(pin, tz).hour).toBeGreaterThanOrEqual(16);
@@ -47,7 +47,7 @@ describe("pinned weekday", () => {
       deviceTimeZone: tz,
       clock: "h12",
     });
-    expect(answer.text.headline).toBe("Leave in 12 min");
+    expect(answer.text.headline).toBe("Leave here in 12 min");
     expect(clockView(tt, DEFAULT_STATE, pin, tz).rows.every((r) => r.tone !== "off")).toBe(true);
   });
 
@@ -71,7 +71,7 @@ describe("pinned weekday", () => {
     for (const d of buildDays(dates)) {
       const p = pickPin(tt, d)!;
       expect(isoWeekday(localDate(p, tz)), d).toBeLessThanOrEqual(5);
-      expect(readsTwelve(tt, p), d).toBe("Leave in 12 min");
+      expect(readsTwelve(tt, p), d).toBe("Leave here in 12 min");
     }
   });
 
@@ -86,7 +86,7 @@ describe("pinned weekday", () => {
       expect(p, today).not.toBeNull();
       const day = localDate(p!, tz);
       expect(day < addDays(sunday, -1) && day >= addDays(sunday, -6), `${today} → ${day}`).toBe(true);
-      expect(readsTwelve(cut, p!)).toBe("Leave in 12 min");
+      expect(readsTwelve(cut, p!)).toBe("Leave here in 12 min");
     }
   });
 
@@ -120,7 +120,7 @@ describe("pinned weekday", () => {
     expect(props.view.spoken.startsWith(`${twelve}。`)).toBe(true);
     expect(props.view.spoken.endsWith("。")).toBe(true);
     const es = clockView(tt, DEFAULT_STATE, pin, tz, "es");
-    expect(es.headline).toMatchObject({ kind: "figure", lead: "Sal en" });
+    expect(es.headline).toMatchObject({ kind: "figure", lead: "Sal de aquí en" });
     expect(es.foot).toContain(tr("es", "footnote.toTerminal", { n: DEFAULT_STATE.access }));
   });
 });

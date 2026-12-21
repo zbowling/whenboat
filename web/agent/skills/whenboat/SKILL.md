@@ -31,7 +31,7 @@ lists them: ask the rider which one, don't pick.
 
 ## Say it well
 
-- Quote `headline` and `detail` exactly (`Leave in 12 min`,
+- Quote `headline` and `detail` exactly (`Leave here in 12 min`,
   `Leave by 5:00 · 5:20 ferry`). They are already rounded toward leaving
   early. Don't recompute or round them.
 - Give the arrival from the answer's row (`arrival`) when the rider is

@@ -113,7 +113,7 @@ class BikeTripTest {
         val m = main(TripDemo.inputs(at1648, settings = bike, spot = TripDemo.downtown))
         assertEquals(TravelMode.Bike, m.here?.mode)
         val answer = assertNotNull(m.answer)
-        assertEquals("Leave in 14 min", answer.text.headline)
+        assertEquals("Leave here in 14 min", answer.text.headline)
         assertEquals("Leave here by 5:02 · 5:20 ferry", answer.text.detail)
         assertTrue(m.footnote.startsWith("13 min bike ride from here"), m.footnote)
         assertFalse("walk" in m.footnote || "drive" in m.footnote, m.footnote)

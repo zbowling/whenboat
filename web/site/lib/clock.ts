@@ -251,8 +251,8 @@ export const coverageEnd = (tt: Timetable): string | null =>
  * The "Show a weekday" instant, derived from the data rather than hard-coded
  * (study A's pickPin): on the first Monday–Friday in the timetable from
  * `today` on, the first sailing after 5 PM on the default route whose
- * "Leave in 12 min" moment comes after the previous boat has left, kept only
- * if the engine really reads "Leave in 12 min" there with no row mid-miss.
+ * "Leave here in 12 min" moment comes after the previous boat has left, kept only
+ * if the engine really reads "Leave here in 12 min" there with no row mid-miss.
  * With no such weekday from `today` on (the timetable ends on a weekend, or
  * `today` is past it), the nearest earlier weekday is used instead, so any
  * build day gets a pin.
@@ -276,7 +276,10 @@ export function pickPin(tt: Timetable, today: string, s: ClockState = DEFAULT_ST
       const pin = dep - travel - 12 * 60_000;
       if (pin <= previous) continue;
       const { answer, rows } = compute(tt, s, pin, tz, "en");
-      if (answer.text.headline === "Leave in 12 min" && upcoming(rows, answer).every((r) => r.kind === "catchable"))
+      if (
+        answer.text.headline === "Leave here in 12 min" &&
+        upcoming(rows, answer).every((r) => r.kind === "catchable")
+      )
         return pin;
     }
   }
@@ -358,7 +361,7 @@ export function serverProps(tt: Timetable, today: string, lang: Lang = "en", wor
   const state = DEFAULT_STATE;
   const pin = pickPin(tt, today, state);
   if (pin === null)
-    throw new Error(`No weekday-evening "Leave in 12 min" moment in the bundled timetable from ${today}`);
+    throw new Error(`No weekday-evening "Leave here in 12 min" moment in the bundled timetable from ${today}`);
   // Server-side there is no visitor zone: render in the terminal's own.
   return {
     pin,

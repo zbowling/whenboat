@@ -107,7 +107,7 @@ class WoodstockScreenshotTest {
         compose.onRoot().captureRoboImage(path(name), roborazziOptions = options)
     }
 
-    /** The study's light screen: Tue 5:04 PM, Towards Oakland, `Leave in 12 min`. */
+    /** The study's light screen: Tue 5:04 PM, Towards Oakland, `Leave here in 12 min`. */
     @Test fun mainLight() = main("main_light")
 
     @Test fun mainDark() = main("main_dark", dark = true)

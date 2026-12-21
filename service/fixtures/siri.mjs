@@ -60,12 +60,12 @@ export function siriFixtures({ board, sailing }) {
         also: null,
         expect: {
           h12: dialog(
-            `${SF_SEA}. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.`,
-            `${SF_SEA}. Leave in 12 minutes.`,
+            `${SF_SEA}. Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.`,
+            `${SF_SEA}. Leave here in 12 minutes.`,
           ),
           h24: dialog(
-            `${SF_SEA}. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.`,
-            `${SF_SEA}. Leave in 12 minutes.`,
+            `${SF_SEA}. Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.`,
+            `${SF_SEA}. Leave here in 12 minutes.`,
           ),
         },
       },
@@ -108,12 +108,12 @@ export function siriFixtures({ board, sailing }) {
         also: null,
         expect: {
           h12: dialog(
-            `${SF_SEA}. Leave in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. 5:20 PM ferry cancelled.`,
-            `${SF_SEA}. Leave in 57 minutes.`,
+            `${SF_SEA}. Leave here in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. 5:20 PM ferry cancelled.`,
+            `${SF_SEA}. Leave here in 57 minutes.`,
           ),
           h24: dialog(
-            `${SF_SEA}. Leave in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. 17:20 ferry cancelled.`,
-            `${SF_SEA}. Leave in 57 minutes.`,
+            `${SF_SEA}. Leave here in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. 17:20 ferry cancelled.`,
+            `${SF_SEA}. Leave here in 57 minutes.`,
           ),
         },
       },
@@ -152,12 +152,12 @@ export function siriFixtures({ board, sailing }) {
         also: null,
         expect: {
           h12: dialog(
-            `${SF_SEA}. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Times in Pacific Time.`,
-            `${SF_SEA}. Leave in 12 minutes.`,
+            `${SF_SEA}. Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Times in Pacific Time.`,
+            `${SF_SEA}. Leave here in 12 minutes.`,
           ),
           h24: dialog(
-            `${SF_SEA}. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Times in Pacific Time.`,
-            `${SF_SEA}. Leave in 12 minutes.`,
+            `${SF_SEA}. Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Times in Pacific Time.`,
+            `${SF_SEA}. Leave here in 12 minutes.`,
           ),
         },
       },
@@ -186,12 +186,12 @@ export function siriFixtures({ board, sailing }) {
         also: ALSO,
         expect: {
           h12: dialog(
-            `${SF_SEA}. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. ${ALSO}`,
-            `${SF_SEA}. Leave in 12 minutes. ${ALSO}`,
+            `${SF_SEA}. Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. ${ALSO}`,
+            `${SF_SEA}. Leave here in 12 minutes. ${ALSO}`,
           ),
           h24: dialog(
-            `${SF_SEA}. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. ${ALSO}`,
-            `${SF_SEA}. Leave in 12 minutes. ${ALSO}`,
+            `${SF_SEA}. Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. ${ALSO}`,
+            `${SF_SEA}. Leave here in 12 minutes. ${ALSO}`,
           ),
         },
       },
@@ -203,12 +203,12 @@ export function siriFixtures({ board, sailing }) {
         also: ALSO,
         expect: {
           h12: dialog(
-            `${SF_SEA}. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. ${ALSO} Demo timetable.`,
-            `${SF_SEA}. Leave in 12 minutes. ${ALSO} Demo timetable.`,
+            `${SF_SEA}. Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. ${ALSO} Demo timetable.`,
+            `${SF_SEA}. Leave here in 12 minutes. ${ALSO} Demo timetable.`,
           ),
           h24: dialog(
-            `${SF_SEA}. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. ${ALSO} Demo timetable.`,
-            `${SF_SEA}. Leave in 12 minutes. ${ALSO} Demo timetable.`,
+            `${SF_SEA}. Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. ${ALSO} Demo timetable.`,
+            `${SF_SEA}. Leave here in 12 minutes. ${ALSO} Demo timetable.`,
           ),
         },
       },
@@ -833,22 +833,22 @@ export function siriFixtures({ board, sailing }) {
   // Towards Alameda the 5:37 (leave by 5:27, 17 min), then the 5:59 (5:49).
   const OAK_510 = {
     h12: dialog(
-      `${DOCKS_OAK}. Leave in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM.`,
-      `${DOCKS_OAK}. Leave in 6 minutes.`,
+      `${DOCKS_OAK}. Leave here in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM.`,
+      `${DOCKS_OAK}. Leave here in 6 minutes.`,
     ),
     h24: dialog(
-      `${DOCKS_OAK}. Leave in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38.`,
-      `${DOCKS_OAK}. Leave in 6 minutes.`,
+      `${DOCKS_OAK}. Leave here in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38.`,
+      `${DOCKS_OAK}. Leave here in 6 minutes.`,
     ),
   };
   const ALA_510 = {
     h12: dialog(
-      `${DOCKS_ALA}. Leave in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM.`,
-      `${DOCKS_ALA}. Leave in 17 minutes.`,
+      `${DOCKS_ALA}. Leave here in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM.`,
+      `${DOCKS_ALA}. Leave here in 17 minutes.`,
     ),
     h24: dialog(
-      `${DOCKS_ALA}. Leave in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49.`,
-      `${DOCKS_ALA}. Leave in 17 minutes.`,
+      `${DOCKS_ALA}. Leave here in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49.`,
+      `${DOCKS_ALA}. Leave here in 17 minutes.`,
     ),
   };
   const join = (a, b, tail = "") => {
@@ -919,12 +919,12 @@ export function siriFixtures({ board, sailing }) {
         demo: false,
         expect: {
           h12: dialog(
-            `${DOCKS_OAK}. Leave now. Leave by 6:00 PM for the 6:10 PM ferry. Last boat of the day. ${DOCKS_ALA}. Leave in 11 minutes. Leave by 6:11 PM for the 6:21 PM ferry. Last boat of the day.`,
-            `${DOCKS_OAK}. Leave now. ${DOCKS_ALA}. Leave in 11 minutes.`,
+            `${DOCKS_OAK}. Leave now. Leave by 6:00 PM for the 6:10 PM ferry. Last boat of the day. ${DOCKS_ALA}. Leave here in 11 minutes. Leave by 6:11 PM for the 6:21 PM ferry. Last boat of the day.`,
+            `${DOCKS_OAK}. Leave now. ${DOCKS_ALA}. Leave here in 11 minutes.`,
           ),
           h24: dialog(
-            `${DOCKS_OAK}. Leave now. Leave by 18:00 for the 18:10 ferry. Last boat of the day. ${DOCKS_ALA}. Leave in 11 minutes. Leave by 18:11 for the 18:21 ferry. Last boat of the day.`,
-            `${DOCKS_OAK}. Leave now. ${DOCKS_ALA}. Leave in 11 minutes.`,
+            `${DOCKS_OAK}. Leave now. Leave by 18:00 for the 18:10 ferry. Last boat of the day. ${DOCKS_ALA}. Leave here in 11 minutes. Leave by 18:11 for the 18:21 ferry. Last boat of the day.`,
+            `${DOCKS_OAK}. Leave now. ${DOCKS_ALA}. Leave here in 11 minutes.`,
           ),
         },
       },

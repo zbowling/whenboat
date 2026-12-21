@@ -81,7 +81,7 @@ class DriverDefaultsAppTest {
         val g = app.graph
         val main = vm.main.value!!
         assertEquals(false, vm.settings.value.estimateFromLocation)
-        assertEquals("Leave in 14 min", main.answer!!.text.headline)
+        assertEquals("Leave here in 14 min", main.answer!!.text.headline)
         assertEquals("Leave home by 6:39 · 7:00 ferry", main.answer!!.text.detail)
         assertEquals(
             "Drive 4 min + 12 min parking + 5 min margin · boarding line may be long at this time · Demo timetable",

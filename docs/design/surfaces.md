@@ -77,7 +77,7 @@ is cancelled. It runs on local updates only; there's no push server.
   content says `Time to leave` until departure, then the activity ends. A
   cancellation updates it to `5:20 ferry cancelled`, then ends it after
   10 minutes.
-- **As built:** the Lock Screen puts `Leave in` before the
+- **As built:** the Lock Screen puts `Leave here in` before the
   timer so the big number never reads as the time of day; the expanded view
   puts `Leave by 5:00` under `5:20 ferry` on the trailing side rather than
   in the center (it sat on a third baseline there). It starts only for a

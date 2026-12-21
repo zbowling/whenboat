@@ -66,7 +66,7 @@ const en = {
       },
       {
         h: "Leave when it says.",
-        html: 'WhenBoat does the timetable math and counts down to the moment you need to go: <span class="str">Leave in 12 min</span>. Underneath, <span class="str">Leave work by 5:00 · 5:20 ferry</span> says why, and <span class="str">Next option: leave 5:45</span> is there if you miss it.',
+        html: 'WhenBoat does the timetable math and counts down to the moment you need to go: <span class="str">Leave here in 12 min</span>. Underneath, <span class="str">Leave work by 5:00 · 5:20 ferry</span> says why, and <span class="str">Next option: leave 5:45</span> is there if you miss it.',
       },
     ],
     remembers:
@@ -161,7 +161,7 @@ const en = {
     ossH: "Open source, so you can check our work.",
     ossHtml: [
       "WhenBoat's code is public. Read exactly how it works out your leave time, and see for yourself that your trips never leave your phone.",
-      'The rules live in one set of hand-written test cases that the iPhone, Android and web versions all pass, so <span class="str">Leave in 12 min</span> means the same thing everywhere. Each app is native: Swift, Kotlin and TypeScript. To help, start with the rules, then pick a platform.',
+      'The rules live in one set of hand-written test cases that the iPhone, Android and web versions all pass, so <span class="str">Leave here in 12 min</span> means the same thing everywhere. Each app is native: Swift, Kotlin and TypeScript. To help, start with the rules, then pick a platform.',
     ],
     ossLink: "See the code",
 

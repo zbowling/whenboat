@@ -222,7 +222,7 @@ class AccessibilityAuditTest {
 
     // ---- Main --------------------------------------------------------------------------------------
 
-    /** Mon 4:48 PM, the evening commute, a reminder set for the 5:20: `Leave in 12 min`. */
+    /** Mon 4:48 PM, the evening commute, a reminder set for the 5:20: `Leave here in 12 min`. */
     @Test fun mainCommute() = audit("main-commute", mainUiState(inputs(reminders = true), null))
 
     /** 5:05 PM: the 5:20 is past its leave time (a plain row), the 6:05 is next. */

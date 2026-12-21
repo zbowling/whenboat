@@ -11,7 +11,7 @@
 # and the trip is Alameda Seaplane Lagoon to San Francisco, opened as a
 # board link (-WBOpenURL whenboat://board?…), as a widget tap would, with the
 # rider's own 30 minutes to Seaplane Lagoon (-WBStoreShotTravel 30: the
-# story's walk), so the answer is the iPhone's and Android's `Leave in 7 min`.
+# story's walk), so the answer is the iPhone's and Android's `Leave here in 7 min`.
 #
 #   store-screenshots-mac.sh [--languages en,es,...] [--skip-build] <out-dir>
 #

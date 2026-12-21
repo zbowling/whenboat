@@ -44,9 +44,9 @@ final class AccessibilityAuditTests: XCTestCase {
     func testMain() throws {
         for v in variants {
             let app = launch(v)
-            let answer = panel(app, "Leave in 12 minutes.")
+            let answer = panel(app, "Leave here in 12 minutes.")
             XCTAssertEqual(
-                answer.label, "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+                answer.label, "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
                 "the panel reads the engine's spoken answer, nothing more")
             XCTAssertEqual(app.progressIndicators.count, 0, "the track is never a progress bar")
             expectRows(app, ["5:20 PM ferry, leave by 5:00 PM", "6:05 PM ferry, leave by 5:45 PM"])
@@ -62,7 +62,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testMainBoarding() throws {
         for v in variants {
             let app = launch(v, at: "17:12:00")
-            let answer = panel(app, "Leave in 33 minutes.")
+            let answer = panel(app, "Leave here in 33 minutes.")
             XCTAssertTrue(answer.label.hasSuffix("The 5:20 PM ferry is likely boarding."), answer.label)
             XCTAssertFalse(app.staticTexts["5:20 likely boarding"].exists, "the visible caption is not its own element")
             audit(app, "main-boarding@\(v.rawValue)")
@@ -74,7 +74,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testMainLocationOn() throws {
         for v in variants {
             let app = launch(v, ["-WBFixedLocation", Self.nearby])
-            _ = panel(app, "Leave in 33 minutes.")
+            _ = panel(app, "Leave here in 33 minutes.")
             wait(app.segmentedControls["getting-there"], "the mode row")
             audit(app, "main-location@\(v.rawValue)", pages: v.largest ? 4 : 1)
             app.terminate()

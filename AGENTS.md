@@ -1,6 +1,6 @@
 # AGENTS.md — WhenBoat
 
-WhenBoat is a one-purpose ferry clock: "Leave in 12 min." Offline-first apps
+WhenBoat is a one-purpose ferry clock: "Leave here in 12 min." Offline-first apps
 compute the answer on-device from a published timetable. The service only
 publishes data. Product name is exactly **WhenBoat**.
 
@@ -32,7 +32,7 @@ Before any user-visible change, read [docs/product.md](docs/product.md)
    and then make all three pass. Never generate expectations from an
    implementation.
 2. **Strings come from the engine.** UI code never rephrases
-   "Leave in 12 min" and friends. Rules:
+   "Leave here in 12 min" and friends. Rules:
    [docs/domain/leave-time.md](docs/domain/leave-time.md). The one exception
    is owner-written advisory text, which is shown verbatim and always
    labelled "WhenBoat advisory", never as the operator's words.

@@ -5,7 +5,7 @@
 WhenBoat is a ferry clock. It answers one question: how much longer can I
 stay here and still catch my boat?
 
-> Leave in 12 min
+> Leave here in 12 min
 > Leave work by 5:00 · 5:20 ferry
 > Next option: leave 5:45
 

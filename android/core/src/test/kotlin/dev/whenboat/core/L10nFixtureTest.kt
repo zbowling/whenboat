@@ -313,21 +313,21 @@ class L10nFixtureTest {
         assertEquals("A。B。", sentences("zh-Hant", listOf("A", "B")))
         assertEquals("Sal a las 6:50 a. m. Otra.", sentences("es", listOf("Sal a las 6:50 a. m.", "Otra")))
         assertEquals("Sal a las 6:50 a. m.", firstSentence("es", "Sal a las 6:50 a. m. Otra opción."))
-        assertEquals("Leave in 12 minutes", firstSentence("en", "Leave in 12 minutes. Leave by 5:00 PM."))
-        assertEquals("12 分鐘後出發", firstSentence("zh-Hant", "12 分鐘後出發。17:00 前出發。"))
+        assertEquals("Leave here in 12 minutes", firstSentence("en", "Leave here in 12 minutes. Leave by 5:00 PM."))
+        assertEquals("12 分鐘後從這裡出發", firstSentence("zh-Hant", "12 分鐘後從這裡出發。17:00 前出發。"))
     }
 
     @Test
     fun `layouts split the engine's words in every language and rejoin exactly`() {
-        val en = countdownLayout("Leave in 1 hr 15 min")!!
-        assertEquals("Leave in", en.lead)
+        val en = countdownLayout("Leave here in 1 hr 15 min")!!
+        assertEquals("Leave here in", en.lead)
         assertEquals(listOf(LayoutFigure("1", "hr"), LayoutFigure("15", "min")), en.figures)
-        assertEquals("Sal en", countdownLayout("Sal en 12 min", "es")!!.lead)
-        assertEquals(listOf(LayoutFigure("2", "giờ")), countdownLayout("Đi sau 2 giờ", "vi")!!.figures)
-        assertNull(countdownLayout("12 分鐘後出發", "zh-Hant"))
+        assertEquals("Sal de aquí en", countdownLayout("Sal de aquí en 12 min", "es")!!.lead)
+        assertEquals(listOf(LayoutFigure("2", "giờ")), countdownLayout("Đi từ đây sau 2 giờ", "vi")!!.figures)
+        assertNull(countdownLayout("12 分鐘後從這裡出發", "zh-Hant"))
         assertNull(countdownLayout("Leave now"))
         assertNull(countdownLayout("Leave at 6:50"))
-        assertNull(countdownLayout("Leave in 12 min", "es"))
+        assertNull(countdownLayout("Leave here in 12 min", "es"))
         assertEquals("Leave" to "5:00", glanceLeaveLayout(glanceLeave("en", "5:00")))
         assertEquals("Sal a las" to "5:00", glanceLeaveLayout(glanceLeave("es", "5:00"), "es"))
         assertNull(glanceLeaveLayout(glanceLeave("zh-Hans", "5:00"), "zh-Hans"))

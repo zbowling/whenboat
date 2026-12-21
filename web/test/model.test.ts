@@ -294,7 +294,7 @@ describe("the board's footnote plan is the engine's", () => {
 describe("the board's timer wakes when a fresh estimate goes stale (review finding 5)", () => {
   const byId = (id: string) => typed.find((sc) => sc.id === id)!;
 
-  it("the last boat's earlier estimate expires at 4:55:01: Leave in 4 min then, not at 5:20 or midnight", () => {
+  it("the last boat's earlier estimate expires at 4:55:01: Leave here in 4 min then, not at 5:20 or midnight", () => {
     const sc = byId("expiring-early-estimate-on-the-last-boat");
     const now = parseInstant(sc.now);
     const a = answerFor(sc, "h12");

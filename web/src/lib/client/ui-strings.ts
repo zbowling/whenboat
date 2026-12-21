@@ -277,7 +277,7 @@ const en = {
     "The trip WhenBoat picks for you, like your way home in the evening, also shows on your widgets and Apple Watch.",
   "apps.same": "Same rules everywhere",
   "apps.sameBody":
-    "The apps and this website compute leave times with the same rules and pass the same test cases, so “Leave in 12 min” means the same thing on every screen. See the",
+    "The apps and this website compute leave times with the same rules and pass the same test cases, so “Leave here in 12 min” means the same thing on every screen. See the",
   "apps.privacyLink": "privacy policy",
   "apps.sameEnd": "for what each one stores.",
 } as const;
@@ -547,7 +547,7 @@ const es: Table = {
     "El viaje que WhenBoat elige para ti, como tu regreso a casa por la tarde, también aparece en tus widgets y en el Apple Watch.",
   "apps.same": "Las mismas reglas en todas partes",
   "apps.sameBody":
-    "Las apps y este sitio calculan las horas de salida con las mismas reglas y pasan las mismas pruebas, así que “Sal en 12 min” significa lo mismo en cada pantalla. Consulta la",
+    "Las apps y este sitio calculan las horas de salida con las mismas reglas y pasan las mismas pruebas, así que “Sal de aquí en 12 min” significa lo mismo en cada pantalla. Consulta la",
   "apps.privacyLink": "política de privacidad",
   "apps.sameEnd": "para ver qué guarda cada uno.",
 };
@@ -804,7 +804,7 @@ const zhHant: Table = {
   "apps.trip": "WhenBoat 為你挑選的行程，例如傍晚回家的路線，也會顯示在你的小工具和 Apple Watch 上。",
   "apps.same": "各平台皆採同一套規則",
   "apps.sameBody":
-    "App 和這個網站以相同規則計算出發時間，並通過相同的測試案例，因此「12 分鐘後出發」在每個畫面上的意思都一樣。請參閱",
+    "App 和這個網站以相同規則計算出發時間，並通過相同的測試案例，因此「12 分鐘後從這裡出發」在每個畫面上的意思都一樣。請參閱",
   "apps.privacyLink": "隱私權政策",
   "apps.sameEnd": "了解各自儲存的內容。",
 };
@@ -1062,7 +1062,7 @@ const zhHans: Table = {
   "apps.trip": "WhenBoat 为你挑选的行程，例如傍晚回家的路线，也会显示在你的小组件和 Apple Watch 上。",
   "apps.same": "各平台同一套规则",
   "apps.sameBody":
-    "应用和这个网站以相同规则计算出发时间，并通过相同的测试用例，因此“12 分钟后出发”在每个屏幕上的意思都一样。请参阅",
+    "应用和这个网站以相同规则计算出发时间，并通过相同的测试用例，因此“12 分钟后从这里出发”在每个屏幕上的意思都一样。请参阅",
   "apps.privacyLink": "隐私政策",
   "apps.sameEnd": "了解各自保存的内容。",
 };
@@ -1332,7 +1332,7 @@ const tl: Table = {
     "Ang biyaheng pinili ng WhenBoat para sa iyo, gaya ng pag-uwi mo sa gabi, ay makikita rin sa iyong mga widget at Apple Watch.",
   "apps.same": "Parehong mga patakaran saanman",
   "apps.sameBody":
-    "Kinakalkula ng mga app at ng website na ito ang oras ng pag-alis gamit ang parehong mga patakaran at pumapasa sa parehong mga test case, kaya pareho ang ibig sabihin ng “Umalis sa loob ng 12 min” sa bawat screen. Tingnan ang",
+    "Kinakalkula ng mga app at ng website na ito ang oras ng pag-alis gamit ang parehong mga patakaran at pumapasa sa parehong mga test case, kaya pareho ang ibig sabihin ng “Umalis dito sa loob ng 12 min” sa bawat screen. Tingnan ang",
   "apps.privacyLink": "patakaran sa privacy",
   "apps.sameEnd": "para sa iniimbak ng bawat isa.",
 };
@@ -1597,7 +1597,7 @@ const vi: Table = {
     "Chuyến WhenBoat chọn cho bạn, như đường về nhà buổi tối, cũng hiện trên tiện ích và Apple Watch của bạn.",
   "apps.same": "Cùng quy tắc ở mọi nơi",
   "apps.sameBody":
-    "Ứng dụng và trang web này tính giờ đi theo cùng quy tắc và vượt qua cùng các ca kiểm thử, nên “Đi sau 12 phút” có cùng ý nghĩa trên mọi màn hình. Xem",
+    "Ứng dụng và trang web này tính giờ đi theo cùng quy tắc và vượt qua cùng các ca kiểm thử, nên “Đi từ đây sau 12 phút” có cùng ý nghĩa trên mọi màn hình. Xem",
   "apps.privacyLink": "chính sách quyền riêng tư",
   "apps.sameEnd": "để biết mỗi phiên bản lưu những gì.",
 };

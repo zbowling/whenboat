@@ -48,7 +48,7 @@ internal fun spokenLines(
     lang: String = ENGLISH,
 ): AnswerText = heardAnswer(board, now, plan, clock, here, lang).text
 
-/** `Leave in 12 minutes` / `Leave in 1 hour 15 minutes` / `Leave at 6:50 AM`. */
+/** `Leave here in 12 minutes` / `Leave here in 1 hour 15 minutes` / `Leave at 6:50 AM`. */
 private fun spokenHeadline(
     p: Primary,
     tz: String,
@@ -58,7 +58,7 @@ private fun spokenHeadline(
 
 /**
  * One sentence for screen readers, e.g.
- * `Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.`
+ * `Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.`
  * Every time is heard with its day period, notes included (`… for the 5:00 PM ferry`),
  * ` · ` becomes `, `, parts are joined with `. ` and it ends with `.`. In other
  * states: the headline, detail, next line, notes and zone note. [here] is the

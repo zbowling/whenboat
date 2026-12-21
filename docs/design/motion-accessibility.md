@@ -117,7 +117,7 @@
 
 ## Screen readers
 - The answer panel is one element. Its label is the engine's spoken
-  summary, e.g. "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM
+  summary, e.g. "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM
   ferry. Next option: leave at 5:45 PM." Its trait is "updates frequently".
   Where an app panel draws the track (Apple and Android), the label is the
   track's `panelSpoken`: the same words, plus "The 5:20 PM ferry is likely

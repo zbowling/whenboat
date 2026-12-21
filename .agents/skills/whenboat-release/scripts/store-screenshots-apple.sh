@@ -30,7 +30,7 @@
 #
 # Environment:
 #   STORE_NOW            the instant WhenBoat's shots show (default 2026-12-08T09:28:00-08:00,
-#                        a Tuesday morning: `Leave in 7 min` on foot from Alameda Point, 0.7 mi
+#                        a Tuesday morning: `Leave here in 7 min` on foot from Alameda Point, 0.7 mi
 #                        and a 30 min walk from Seaplane Lagoon, for the 10:10 ferry); the app's
 #                        clock runs up to it and stops there, and the status bar shows its time
 #   STORE_NOW_WOODSTOCK  Woodstock's (default 2026-12-08T17:04:00-08:00, a Tuesday evening)

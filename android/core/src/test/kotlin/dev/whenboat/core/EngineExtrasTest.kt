@@ -49,7 +49,7 @@ class EngineExtrasTest {
     fun spokenAnswerMergesTheAnswerIntoOneSentence() {
         val a = computeAnswer(board, now, plan, "America/Los_Angeles", ClockFormat.H12)
         assertEquals(
-            "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+            "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
             spokenAnswer(a, board, plan, ClockFormat.H12, now),
         )
     }
@@ -231,7 +231,7 @@ class EngineExtrasTest {
         assertEquals(now.plusMillis(1), nextTextChange(a, now))
         val later = parseInstant("2026-12-07T16:48:30-08:00")
         val b = computeAnswer(board, later, plan, "America/Los_Angeles", ClockFormat.H12)
-        assertEquals("Leave in 11 min", b.text.headline)
+        assertEquals("Leave here in 11 min", b.text.headline)
         assertEquals(parseInstant("2026-12-07T16:49:00-08:00").plusMillis(1), nextTextChange(b, later))
         assertEquals(AnswerState.Leave, a.state)
     }

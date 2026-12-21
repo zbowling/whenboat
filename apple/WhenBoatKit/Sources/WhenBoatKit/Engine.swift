@@ -138,7 +138,7 @@ public struct Answer: Sendable {
     public var text: AnswerText
     public var timeZone: String
     /// One sentence for screen readers and Siri, every time with its day
-    /// period: `Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM
+    /// period: `Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM
     /// ferry. Next option: leave at 5:45 PM.`
     public var spoken: String
     /// The footnote's segments, in order (`FootnoteSegment`).
@@ -231,12 +231,12 @@ public enum Engine {
             }
     }
 
-    /// `Leave in 12 min`, `Leave in 1 hr 15 min`, `Leave now`, `Leave at 6:50`.
+    /// `Leave here in 12 min`, `Leave here in 1 hr 15 min`, `Leave now`, `Leave at 6:50`.
     static func headline(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String = "en") -> String {
         headlineWords(seconds: seconds, leaveBy: leaveBy, zone: zone, style: style, lang: lang, spoken: false)
     }
 
-    /// The headline in words: `Leave in 12 minutes`, `Leave in 1 hour 15
+    /// The headline in words: `Leave here in 12 minutes`, `Leave here in 1 hour 15
     /// minutes`, `Leave now`, `Leave at 6:50 AM`.
     static func spokenHeadline(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String = "en") -> String {
         headlineWords(seconds: seconds, leaveBy: leaveBy, zone: zone, style: style, lang: lang, spoken: true)

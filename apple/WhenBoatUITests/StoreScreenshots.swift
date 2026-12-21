@@ -86,7 +86,7 @@ final class StoreScreenshots: XCTestCase {
     }
 
     enum Scene: String {
-        /// WhenBoat: the answer from where you are, on foot (`Leave in 7 min`, the journey line, Walk in the mode row).
+        /// WhenBoat: the answer from where you are, on foot (`Leave here in 7 min`, the journey line, Walk in the mode row).
         case answer
         /// The journey line by bike, a mile north of Larkspur (`You · 1 mi away · … min bike ride`; out of the
         /// default story, so `store-expect.py` checks only `NEAR YOU`).

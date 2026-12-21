@@ -36,14 +36,14 @@ final class WoodstockAccessibilityAuditTests: XCTestCase {
         for v in variants {
             for way in ["outbound", "inbound"] {
                 let app = launch(v, ["-WBWay", way])
-                let answer = spoken(app, "Leave in")
+                let answer = spoken(app, "Leave here in")
                 // One segmented control; at accessibility sizes its halves stack as two buttons.
                 let half = way == "outbound" ? "Towards Oakland" : "Towards Alameda"
                 XCTAssertTrue(
                     v.largest ? app.buttons[half].exists : app.segmentedControls["direction"].buttons[half].isSelected,
                     "the switch names the way shown")
                 if way == "outbound" {
-                    XCTAssertTrue(answer.label.hasPrefix("Leave in 12 minutes. Leave by 5:16 PM for the 5:26 PM ferry."), answer.label)
+                    XCTAssertTrue(answer.label.hasPrefix("Leave here in 12 minutes. Leave by 5:16 PM for the 5:26 PM ferry."), answer.label)
                     XCTAssertTrue(app.buttons["5:26 PM ferry, leave by 5:16 PM"].exists, "the row reads the engine's spoken form")
                 }
                 XCTAssertEqual(app.progressIndicators.count, 0, "the track is never a progress bar")

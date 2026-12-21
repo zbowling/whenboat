@@ -19,7 +19,7 @@ test("first paint, before any script: the engine's answer at the pinned weekday,
   await page.goto("/");
   const pin = await pinOf(page);
   const v = expected(DEFAULT_STATE, pin);
-  expect(v.headline).toMatchObject({ kind: "figure", lead: "Leave in" });
+  expect(v.headline).toMatchObject({ kind: "figure", lead: "Leave here in" });
   await expectView(page, v);
   // Static HTML can't know the time: it says this is the weekday example.
   await expect(page.getByTestId("clock-when")).toHaveText(`Example: ${v.clock}`);
@@ -235,7 +235,7 @@ test("late at night the real time gets the engine's honest answer, never the wee
   await page.goto("/");
   await expect(page.locator(".clock")).toHaveAttribute("data-ready", "true");
   const v = expected(DEFAULT_STATE, late);
-  // Whatever the engine says at 11:50 PM (no more boats tonight), not "Leave in 12 min".
+  // Whatever the engine says at 11:50 PM (no more boats tonight), not "Leave here in 12 min".
   expect(v.spoken).not.toBe(expected(DEFAULT_STATE, await pinOf(page)).spoken);
   await expectView(page, v);
   await expect(page.getByTestId("clock-when")).toHaveText(`Now: ${v.clock}`);
@@ -303,7 +303,7 @@ test("the weekday example, once chosen, moves in whole minutes", async ({ page }
   await expectView(page, expected(DEFAULT_STATE, pin));
   await page.clock.runFor(31_000);
   const later = expected(DEFAULT_STATE, pin + 60_000);
-  expect(later.headline).toMatchObject({ lead: "Leave in" });
+  expect(later.headline).toMatchObject({ lead: "Leave here in" });
   await expectView(page, later);
 });
 

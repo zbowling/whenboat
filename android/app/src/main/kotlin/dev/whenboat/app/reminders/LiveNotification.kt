@@ -33,7 +33,7 @@ data class LiveParts(
     val title: String,
     /** The arrival (unless `lines[1]` already gives it), then the remaining line (plain), joined with ` · `. */
     val text: String?,
-    /** The tags, then the big row's lead (`Leave in`, `You have`, `Departs in`), else the timed line's lead to the same instant. */
+    /** The tags, then the big row's lead (`Leave here in`, `You have`, `Departs in`), else the timed line's lead to the same instant. */
     val subText: String?,
     /** The chronometer's target: the big row's, else the compact timer's; null shows no time at all. */
     val chronometerTo: Instant?,
@@ -74,7 +74,7 @@ object LiveNotification {
      * The face to post and the next look (live-activity.md, "Keeping it current
      * without push"). With exact alarms: the face, and an exact alarm at the
      * earlier of its `staleAt` and `nextChangeAt`. Without: the face only when
-     * it stays true until `endAt`, else its fallback (never `Leave in`, `Leave
+     * it stays true until `endAt`, else its fallback (never `Leave here in`, `Leave
      * now`, `You have` or a claim), and an inexact look at `nextChangeAt`.
      * Final content needs no look.
      */

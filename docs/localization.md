@@ -195,7 +195,7 @@ catalog (`web/test/l10n.test.ts`).
   Switch direction, Full timetable, the steppers) are the board's
   `ui-strings.ts`, and the minutes said after a step are the engine's
   footnote words. The pinned weekday is still picked by its English
-  `Leave in 12 min`, the same instant in every language. Quoted app words
+  `Leave here in 12 min`, the same instant in every language. Quoted app words
   in the copy follow the engine catalog (answer words) and Apple's chrome
   (button labels). Tests: `site/test/clock.test.ts`, `site/e2e/languages.spec.ts`
   (each language's first paint and running clock against the engine).
@@ -279,7 +279,7 @@ footer yet on either platform.
 | ferry | ferry (el) | 渡輪 | 渡轮 | ferry | phà |
 | boat | barco | 船 | 船 | barko | phà / chuyến |
 | sailing (one departure) | salida | 班次 | 班次 | biyahe | chuyến |
-| Leave in 12 min | Sal en 12 min | 12 分鐘後出發 | 12 分钟后出发 | Umalis sa loob ng 12 min | Đi sau 12 phút |
+| Leave here in 12 min | Sal de aquí en 12 min | 12 分鐘後從這裡出發 | 12 分钟后从这里出发 | Umalis dito sa loob ng 12 min | Đi từ đây sau 12 phút |
 | Leave now | Sal ahora | 現在出發 | 现在出发 | Umalis na ngayon | Đi ngay |
 | leave by 5:20 | sal a más tardar a las 5:20 | 5:20 前出發 | 5:20 前出发 | umalis bago mag-5:20 | đi trước 5:20 |
 | terminal | terminal (la) | 碼頭 | 码头 | terminal | bến phà |

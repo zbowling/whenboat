@@ -71,12 +71,12 @@ const capBox = (page: Page) =>
     return { left: r.left - s.left, right: s.right - r.right, top: r.top - s.top, bottom: s.bottom - r.bottom };
   });
 
-test("Leave in 12 min: every boat at its own time, your boat 12 minutes short of the buoy, the pier ahead", async ({
+test("Leave here in 12 min: every boat at its own time, your boat 12 minutes short of the buoy, the pier ahead", async ({
   page,
 }) => {
   await still(page);
   const { problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(sea(page)).toHaveAttribute("data-track", "countdown");
   // Your boat (the 5:20), the next option and a later one as outlines, and the boat waiting at the
   // rail's start (8:10, crowded there, a bead).
@@ -138,7 +138,7 @@ test("the leave-by passes: the 5:20 turns dashed at its own time under the buoy,
 }) => {
   await still(page);
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:00:00.001-08:00" });
-  await expect(headline(page)).toHaveText("Leave in 44 min");
+  await expect(headline(page)).toHaveText("Leave here in 44 min");
   await page.clock.runFor(300); // Reduce Motion: the looks cross-fade in 200 ms
   expect(await look(page, "A1")).toBe("dashed");
   expect(await look(page, "A8")).toBe("solid");
@@ -164,12 +164,12 @@ test("a minute step glides every boat for 1.2 s with the number; the buoy stays;
 }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   await page.clock.runFor(3000); // 16:48:03: the entrance is over, one step in
-  await expect(headline(page)).toHaveText("Leave in 11 min");
+  await expect(headline(page)).toHaveText("Leave here in 11 min");
   const one = (305 - 61) / 140;
   const from = await bow(page, "A1");
   const buoy = await buoyX(page);
   await page.clock.runFor(57_401); // 16:49:00.401: a third of the way through the next step
-  await expect(headline(page)).toHaveText("Leave in 10 min");
+  await expect(headline(page)).toHaveText("Leave here in 10 min");
   const mid = await bow(page, "A1");
   expect(mid).toBeGreaterThan(from);
   expect(mid).toBeLessThan(from + one);
@@ -179,7 +179,7 @@ test("a minute step glides every boat for 1.2 s with the number; the buoy stays;
 
   await still(page);
   await page.clock.runFor(58_600); // 16:50:00.001
-  await expect(headline(page)).toHaveText("Leave in 9 min");
+  await expect(headline(page)).toHaveText("Leave here in 9 min");
   expect(await bow(page, "A1")).toBeCloseTo(from + 2 * one, 1);
 });
 
@@ -206,7 +206,7 @@ test("the boat that left sails on past the berth under the pier, dims, drifts an
       return !!(b.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING);
     }),
   ).toBe(true);
-  await expect(headline(page)).toHaveText("Leave in 24 min");
+  await expect(headline(page)).toHaveText("Leave here in 24 min");
   await expect(page.locator("#notes li")).toHaveCount(0);
   await expect(group(page).getByRole("button", { name: /^5:20 PM ferry. Departed./ })).toHaveCount(1);
   await page.clock.runFor(60_000); // 17:21:01.6: its second minute, dimmer and a little farther out
@@ -352,7 +352,7 @@ test("a mode switch moves only the buoy (600 ms); no boat moves; the light hops;
 }) => {
   await onTheRow(page);
   await page.clock.runFor(2000);
-  await expect(headline(page)).toHaveText("Leave in 17 min");
+  await expect(headline(page)).toHaveText("Leave here in 17 min");
   const before = await bows(page);
   const height = await seaHeight(page);
   const from = await buoyX(page);
@@ -566,7 +566,7 @@ test("a device in another zone: the notes, then the boarding sentence, then the 
     reducedMotion: "reduce",
   });
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:10:00-08:00" });
-  await expect(headline(page)).toHaveText("Leave in 35 min");
+  await expect(headline(page)).toHaveText("Leave here in 35 min");
   await expect(page.locator("#sea .track-label").first()).toHaveText("Likely boarding");
   await expect(page.locator("#notes li")).toHaveText([
     "Past your usual leave time for the 5:20 ferry",

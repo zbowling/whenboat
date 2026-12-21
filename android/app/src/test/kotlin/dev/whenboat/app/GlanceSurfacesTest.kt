@@ -239,7 +239,7 @@ class GlanceSurfacesTest {
             assertEquals("Arrives 5:45 · Then 6:05 ferry · leave by 5:45", n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
             // The tags (`Times in Pacific Time` too when this machine's zone isn't the board's), then the lead.
             val sub = n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString()
-            assertTrue(sub.startsWith("Demo timetable · ") && sub.endsWith(" · Leave in"), sub)
+            assertTrue(sub.startsWith("Demo timetable · ") && sub.endsWith(" · Leave here in"), sub)
             assertTrue(n.flags and Notification.FLAG_ONGOING_EVENT != 0)
             // A leave time isn't private: shown in full on a Lock Screen that hides sensitive content.
             assertEquals(Notification.VISIBILITY_PUBLIC, n.visibility)

@@ -1,6 +1,6 @@
 {
   "id": "line-walker-note",
-  "title": "A walker at the same terminal and hour: 15 + 5 as always, Leave in 9 min, and the note (a walker stands in the same line)",
+  "title": "A walker at the same terminal and hour: 15 + 5 as always, Leave here in 9 min, and the note (a walker stands in the same line)",
   "now": "2026-12-07T06:56:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {
@@ -167,21 +167,21 @@
         "notes": [],
         "zoneNote": null,
         "next": "Next option: leave 7:55",
-        "headline": "Leave in 9 min",
+        "headline": "Leave here in 9 min",
         "detail": "Leave home by 7:05 · 7:25 ferry"
       },
       "h24": {
         "notes": [],
         "zoneNote": null,
         "next": "Next option: leave 07:55",
-        "headline": "Leave in 9 min",
+        "headline": "Leave here in 9 min",
         "detail": "Leave home by 07:05 · 07:25 ferry"
       }
     },
     "nextChange": "2026-12-07T06:56:00.001-08:00",
     "spoken": {
-      "h12": "Leave in 9 minutes. Leave home by 7:05 AM for the 7:25 AM ferry. Next option: leave at 7:55 AM.",
-      "h24": "Leave in 9 minutes. Leave home by 07:05 for the 07:25 ferry. Next option: leave at 07:55."
+      "h12": "Leave here in 9 minutes. Leave home by 7:05 AM for the 7:25 AM ferry. Next option: leave at 7:55 AM.",
+      "h24": "Leave here in 9 minutes. Leave home by 07:05 for the 07:25 ferry. Next option: leave at 07:55."
     },
     "footnoteSegments": {
       "h12": [

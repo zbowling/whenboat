@@ -34,7 +34,7 @@
 #   --skip-build                (use the debug APKs already built in android/app/build)
 #
 # Environment: STORE_NOW (WhenBoat, default 2026-12-08T09:28:00-08:00: the status bar's 9:28;
-# each shot is taken half a minute before, `Leave in 7 min` on foot for the 10:10 ferry, as Apple
+# each shot is taken half a minute before, `Leave here in 7 min` on foot for the 10:10 ferry, as Apple
 # shows at 9:28:00),
 # STORE_NOW_WOODSTOCK (default 2026-12-08T17:04:00-08:00), SYSTEM_IMAGE
 # (default system-images;android-36;google_apis;arm64-v8a: a google_apis
@@ -880,7 +880,7 @@ for app in ${APPS//,/ }; do
       # Each scene's clock starts 3 min before the status bar's minute and the
       # shot waits for half a minute before it (SHOT_AT, 9:27:30) once the
       # place has settled: the answer rounds down, so 9:27:30 to 9:27:59 shows
-      # what Apple's clock stopped at 9:28:00 shows (`Leave in 7 min` for a
+      # what Apple's clock stopped at 9:28:00 shows (`Leave here in 7 min` for a
       # 9:35 leave), under the status bar's 9:28.
       # Every scene starts with a cold launch: after the clock goes back, the
       # app must not hold a fix from "later".

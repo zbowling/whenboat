@@ -61,7 +61,7 @@ changes its look, and the light hops to the first boat still behind the
 buoy. **No boat appears, vanishes or moves because of a mode switch, at any
 instant** (§3.5 says exactly how, and names the one case where your own boat
 is drawn differently). The gap
-between the lit boat's bow and the buoy **is** the countdown: at `Leave in
+between the lit boat's bow and the buoy **is** the countdown: at `Leave here in
 13 min` the bow is 13 minutes of rail short of the buoy, and at `Leave now`
 it touches the float.
 

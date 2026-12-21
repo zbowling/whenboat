@@ -66,7 +66,7 @@ Helvetica, so bundle **Arimo** (Apache-2.0, Helvetica/Arial metrics) in
 | Number (`12`) | 96 / 0.95 | Bold | −3.5 % | proportional | Large Title, capped at 132. At widths ≤ 360 it starts at 84. |
 | Unit (`min`, `hr`) | 44 | Semibold | −1 % | — | with the number; separated by a 14 pt gap and a no-break space |
 | Headline, other states (`Leave now`, `No more boats today`, `Timetable expired`) | 40 / 1.05 | Bold | −2 % | — | Large Title, capped at 64 |
-| Lead (`Leave in`) | 22 | Medium | −1 % | — | Title 2 |
+| Lead (`Leave here in`) | 22 | Medium | −1 % | — | Title 2 |
 | Detail | 20 / 1.25 | Medium | 0 | tabular | Title 3 |
 | Next | 16 / 1.3 | Regular, `ink2` | 0 | tabular | Body |
 | Remind action | 15 | Semibold, `blue` | 0 | — | Subheadline |
