@@ -411,7 +411,7 @@ fun LiveBoatsScreen(
                 solid,
                 sidebar = if (sidebar) SIDEBAR_WIDTH + 16.dp else 0.dp,
                 footer = if (sidebar) 0.dp else framed,
-                cover = if (sidebar) 0.dp else sheetHeight,
+                cover = if (sidebar) 0.dp else dragged ?: sheetHeight,
                 controls = controls,
                 onPick = showEntry,
                 modifier = Modifier.fillMaxSize().then(moved),
