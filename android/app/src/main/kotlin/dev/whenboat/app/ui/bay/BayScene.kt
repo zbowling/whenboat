@@ -39,6 +39,11 @@ internal class BayScene(
         val bearing: Double,
     )
 
+    private class Origin(
+        val fix: Fix,
+        val start: Double,
+    )
+
     private class Move(
         val from: BayCamera,
         val to: BayCamera,
@@ -61,15 +66,16 @@ internal class BayScene(
     private var paused = true
 
     /** Where each gliding boat set out from: its last report, or where it was drawn when the next came early. */
-    private var origins: Map<String, Fix> = emptyMap()
+    private var origins: Map<String, Origin> = emptyMap()
 
     /** The way each boat points ([BayCourse]). */
     private val headings = mutableMapOf<String, Double>()
-    private var glideStart: Double? = null
-    private var glided = 1.0
+
+    /** The time the scene was last moved on to. */
+    private var now = 0.0
     private var move: Move? = null
 
-    val moving get() = glideStart != null || move != null
+    val moving get() = origins.isNotEmpty() || move != null
 
     /** The camera is on its way somewhere, which needs every frame; a glide is slow enough for fewer. */
     val steering get() = move != null
@@ -88,22 +94,24 @@ internal class BayScene(
         if (shown.none { it.id == picked }) picked = null
         if (shown != boats) {
             val last = boats.associateBy { it.id }
+            if (time != null) now = time
             val drawn = last.mapValues { fix(it.value) }
-            val gliding = origins.keys
+            val going = origins
             settle()
             for (b in shown) headings[b.id] = BayCourse.of(b, last[b.id], headings[b.id], terminals)
             if (!paused && time != null) {
-                // One with no newer report finishes the glide it is on.
                 origins =
-                    drawn.filterKeys { id ->
-                        val b = shown.firstOrNull { it.id == id } ?: return@filterKeys false
-                        val from = last.getValue(id)
-                        glides(from, b) || (id in gliding && from.observedAt == b.observedAt)
+                    buildMap {
+                        for (b in shown) {
+                            val from = last[b.id] ?: continue
+                            // One with no newer report finishes the glide it is on, on time.
+                            if (from.observedAt == b.observedAt) {
+                                going[b.id]?.let { put(b.id, it) }
+                            } else if (glides(from, b)) {
+                                put(b.id, Origin(drawn.getValue(b.id), time))
+                            }
+                        }
                     }
-                if (origins.isNotEmpty()) {
-                    glideStart = time
-                    glided = 0.0
-                }
             }
             boats = shown
         }
@@ -166,10 +174,8 @@ internal class BayScene(
 
     /** Moves everything on to [time]. */
     fun tick(time: Double) {
-        glideStart?.let { start ->
-            glided = max(0.0, (time - start) / GLIDE_TIME)
-            if (glided >= 1) settle()
-        }
+        now = time
+        if (origins.isNotEmpty()) origins = origins.filterValues { time - it.start < GLIDE_TIME }
         move?.let { m ->
             val t = ease((time - m.start) / MOVE_TIME)
             if (t >= 1) {
@@ -192,8 +198,6 @@ internal class BayScene(
     }
 
     private fun settle() {
-        glideStart = null
-        glided = 1.0
         origins = emptyMap()
     }
 
@@ -213,11 +217,12 @@ internal class BayScene(
 
     /** Where a boat is drawn: between its last two reports while it glides, never past the last one. */
     fun fix(boat: Vessel): Fix {
-        val from = origins[boat.id]
+        val origin = origins[boat.id]
         val heading = headings[boat.id] ?: 90.0
-        if (glided >= 1 || from == null) return Fix(boat.lat, boat.lon, heading)
+        if (origin == null) return Fix(boat.lat, boat.lon, heading)
         // At a steady speed: easing in and out at every report would look like stopping.
-        val t = glided
+        val from = origin.fix
+        val t = ((now - origin.start) / GLIDE_TIME).coerceIn(0.0, 1.0)
         // It has turned by a fifth of the way, as a boat follows its bow.
         val bearing = (from.bearing + (heading - from.bearing).IEEErem(360.0) * ease(t * 5) + 360) % 360
         return Fix(from.lat + (boat.lat - from.lat) * t, from.lon + (boat.lon - from.lon) * t, bearing)

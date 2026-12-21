@@ -49,11 +49,11 @@ public struct BayScene: Sendable {
     private var atHome = true
     private var paused = true
     /// Where each gliding boat set out from: its last report, or where it was drawn when the next came early.
-    private var origins: [String: Fix] = [:]
+    private var origins: [String: (fix: Fix, start: Double)] = [:]
     /// The way each boat points (`BayCourse`).
     private var headings: [String: Double] = [:]
-    private var glideStart: Double?
-    private var glided = 1.0
+    /// The time the scene was last moved on to.
+    private var time = 0.0
     private var move: (from: BayCamera, to: BayCamera, start: Double)?
 
     public init(home: BayHome = .bay) {
@@ -61,7 +61,7 @@ public struct BayScene: Sendable {
         camera = camera.home(home)
     }
 
-    public var moving: Bool { glideStart != nil || move != nil }
+    public var moving: Bool { !origins.isEmpty || move != nil }
     /// The camera is on its way somewhere, which needs every frame; a glide is slow enough for fewer.
     public var steering: Bool { move != nil }
 
@@ -76,21 +76,20 @@ public struct BayScene: Sendable {
             return
         }
         let last = Dictionary(boats.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        if let time { self.time = time }
         let drawn = last.mapValues { fix($0) }
-        let gliding = Set(origins.keys)
+        let going = origins
         settle()
         for b in shown { headings[b.id] = BayCourse.of(b, last: last[b.id], held: headings[b.id], terminals: terminals) }
         if !paused, let time {
             for b in shown {
                 guard let from = last[b.id] else { continue }
-                // One with no newer report finishes the glide it is on.
-                if Self.glides(from: from, to: b) || (gliding.contains(b.id) && from.observedAt == b.observedAt) {
-                    origins[b.id] = drawn[b.id]
+                // One with no newer report finishes the glide it is on, on time.
+                if from.observedAt == b.observedAt {
+                    origins[b.id] = going[b.id]
+                } else if Self.glides(from: from, to: b) {
+                    origins[b.id] = drawn[b.id].map { ($0, time) }
                 }
-            }
-            if !origins.isEmpty {
-                glideStart = time
-                glided = 0
             }
         }
         paused = false
@@ -153,10 +152,8 @@ public struct BayScene: Sendable {
 
     /// Moves everything on to `time`. Returns whether there is more to come.
     @discardableResult public mutating func tick(_ time: Double) -> Bool {
-        if let start = glideStart {
-            glided = max(0, (time - start) / Self.glideTime)
-            if glided >= 1 { settle() }
-        }
+        self.time = time
+        origins = origins.filter { time - $0.value.start < Self.glideTime }
         if let m = move {
             let t = Self.ease((time - m.start) / Self.moveTime)
             if t >= 1 {
@@ -174,8 +171,6 @@ public struct BayScene: Sendable {
     }
 
     private mutating func settle() {
-        glideStart = nil
-        glided = 1
         origins = [:]
     }
 
@@ -207,9 +202,9 @@ public struct BayScene: Sendable {
     /// Where a boat is drawn: between its last two reports while it glides, never past the last one.
     func fix(_ boat: Vessel) -> Fix {
         let end = Fix(lat: boat.lat, lon: boat.lon, bearing: headings[boat.id] ?? 90)
-        guard glided < 1, let from = origins[boat.id] else { return end }
+        guard let (from, start) = origins[boat.id] else { return end }
         // At a steady speed: easing in and out at every report would look like stopping.
-        let t = glided
+        let t = min(1, max(0, (time - start) / Self.glideTime))
         let a = from.bearing
         // It has turned by a fifth of the way, as a boat follows its bow.
         let turned = (end.bearing - a).remainder(dividingBy: 360) * Self.ease(min(1, t * 5))

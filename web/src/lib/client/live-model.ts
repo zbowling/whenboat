@@ -15,7 +15,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { between, course, type Fix, GLIDE_MS, glides } from "./live-motion";
 import { h } from "./dom";
 import { ui } from "./i18n";
-import type { BayMap } from "./live-map";
+import type { BayModel } from "./live-map";
 import type { LiveTerminal, Vessel } from "./live-boats";
 
 /** The outermost terminals: Vallejo, Mare Island, South San Francisco, Harbor Bay, Larkspur and Sausalito. */
@@ -42,7 +42,7 @@ export async function createModel(
   picked: () => string | null,
   fallback: () => void,
   waveMotion: () => boolean,
-): Promise<BayMap & { pause(): void }> {
+): Promise<BayModel> {
   const canvas = h("canvas", { role: "img", tabindex: "0", "data-i18n-aria-label": "live.mapLabel" });
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   const loader = new GLTFLoader();
@@ -159,6 +159,8 @@ export async function createModel(
   layout.observe(host);
 
   let terminals: readonly LiveTerminal[] = [];
+  /** Where the rider is, once they asked: on the map only, in memory only. */
+  let me: Vector3 | null = null;
   function drawLabels() {
     const ctx = labels.getContext("2d");
     if (!ctx) return;
@@ -207,6 +209,23 @@ export async function createModel(
         right: tools.right - bounds.left + 4,
         bottom: tools.bottom - bounds.top + 4,
       });
+    // The rider's dot, under the names, which keep clear of it.
+    if (me) {
+      const at = me.clone().project(camera);
+      const x = ((1 + at.x) * w) / 2,
+        y = ((1 - at.y) * height) / 2;
+      for (const [r, color] of [
+        [18, "#0a6ef033"],
+        [9, "#ffffff"],
+        [6.5, "#0a6ef0"],
+      ] as const) {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 2 * Math.PI);
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+      avoid.push({ x: x - 11, y: y - 11, right: x + 11, bottom: y + 11 });
+    }
     let paintName: (() => void) | undefined;
     ctx.font = "600 12px Helvetica, Arial, sans-serif";
     ctx.textBaseline = "middle";
@@ -305,21 +324,20 @@ export async function createModel(
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   /** Where each gliding boat set out from: its last report, or where it was drawn when the next came early. */
-  const origins = new Map<string, Fix>();
+  const origins = new Map<string, { fix: Fix; start: number }>();
   /** The way each boat points. */
   const headings = new Map<string, number>();
   const fix = (b: Vessel): Fix => {
     const to = { lat: b.lat, lon: b.lon, bearing: headings.get(b.id) ?? 90 };
     const from = origins.get(b.id);
-    return from ? between(from, to, progress) : to;
+    return from ? between(from.fix, to, (time - from.start) / GLIDE_MS) : to;
   };
   let frame = 0,
-    progress = 1,
+    time = 0,
     paused = true;
   function finish() {
     cancelAnimationFrame(frame);
     frame = 0;
-    progress = 1;
     origins.clear();
   }
   function pause() {
@@ -328,17 +346,17 @@ export async function createModel(
     finish();
     draw();
   }
-  function animate(start: number) {
+  function animate() {
     let drawn = 0;
-    const tick = (time: number) => {
+    const tick = (at: number) => {
       // The glide is slow: 30 frames a second are enough.
-      if (time - drawn < 30) {
+      if (at - drawn < 30) {
         frame = requestAnimationFrame(tick);
         return;
       }
-      drawn = time;
-      progress = Math.max(0, (time - start) / GLIDE_MS);
-      if (progress >= 1 || reduced.matches || !waveMotion() || document.hidden || !canvas.clientHeight) finish();
+      drawn = time = at;
+      for (const [id, { start }] of origins) if (at - start >= GLIDE_MS) origins.delete(id);
+      if (!origins.size || reduced.matches || !waveMotion() || document.hidden || !canvas.clientHeight) finish();
       else frame = requestAnimationFrame(tick);
       draw();
     };
@@ -520,6 +538,22 @@ export async function createModel(
       select();
       focusBoat();
     },
+    showMe(place, centred) {
+      const at = place && new Vector3((place.lon + 122.35) * 2.44, 0, (37.89 - place.lat) * 3.09);
+      me = at && Math.abs(at.x) <= 0.56 && Math.abs(at.z) <= 0.8 ? at : null;
+      if (at && centred) {
+        atHome = false;
+        // No further out than the table's edge.
+        const to = new Vector3(Math.max(-0.56, Math.min(0.56, at.x)), 0, Math.max(-0.8, Math.min(0.8, at.z)));
+        camera.position.add(to.clone().sub(controls.target));
+        controls.target.copy(to);
+        camera.zoom = Math.min(40, Math.max(16, camera.zoom));
+        camera.updateProjectionMatrix();
+        controls.update();
+      }
+      draw();
+    },
+    showsMe: () => me !== null,
     update(ts, vessels) {
       terminals = ts;
       const visible = !document.hidden && canvas.clientHeight > 0;
@@ -532,21 +566,22 @@ export async function createModel(
         select();
         return;
       }
-      const previous = new Map(boats.map((b) => [b.id, { report: b, drawn: fix(b), gliding: origins.has(b.id) }]));
+      time = performance.now();
+      const previous = new Map(boats.map((b) => [b.id, { report: b, drawn: fix(b), origin: origins.get(b.id) }]));
       finish();
       for (const b of next) {
         const prior = previous.get(b.id);
         headings.set(b.id, course(b, prior?.report, headings.get(b.id), ts));
         if (!prior || paused || !visible || reduced.matches || !waveMotion()) continue;
-        // One with no newer report finishes the glide it is on.
-        const going = prior.gliding && prior.report.observedAt === b.observedAt;
-        if (going || glides(prior.report, b)) origins.set(b.id, prior.drawn);
+        // One with no newer report finishes the glide it is on, on time.
+        if (prior.report.observedAt === b.observedAt) {
+          if (prior.origin) origins.set(b.id, prior.origin);
+        } else if (glides(prior.report, b)) origins.set(b.id, { fix: prior.drawn, start: time });
       }
       paused = !visible;
       boats = next;
       if (origins.size) {
-        progress = 0;
-        animate(performance.now());
+        animate();
       }
       select();
     },

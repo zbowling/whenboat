@@ -57,7 +57,12 @@ class HereSession(
     suspend fun onMap(
         source: LocationSource,
         now: () -> Instant,
-    ): Fix? = if (refreshAccess() == LocationAccess.Precise) source.currentFix(TravelMode.Walk, now, FIX_TIMEOUT) else null
+    ): Fix? {
+        val gen = generation
+        if (refreshAccess() != LocationAccess.Precise) return null
+        // Dropped if location went off, or Reset ran, while it was on its way.
+        return source.currentFix(TravelMode.Walk, now, FIX_TIMEOUT)?.takeIf { gen == generation }
+    }
 
     /**
      * One fix for [route] (`pending`, then a band, an off reason or `noFix`),

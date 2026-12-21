@@ -171,8 +171,10 @@ import Testing
         // Karl has a newer report; Vela has not, and finishes its glide.
         s.update(terminals: [], boats: [boat("Karl", lat: 37.894, at: 25), boat("Vela", lat: 37.802, at: 15)], at: 107.5)
         #expect(close(s.fix(s.boats[0]).lat, 37.891) && close(s.fix(s.boats[1]).lat, 37.801))
+        s.tick(115)
+        #expect(s.moving && s.fix(s.boats[1]).lat == 37.802)
         s.tick(122.5)
-        #expect(!s.moving && s.fix(s.boats[0]).lat == 37.894 && s.fix(s.boats[1]).lat == 37.802)
+        #expect(!s.moving && s.fix(s.boats[0]).lat == 37.894)
     }
 
     @Test func onlyAShortStepGlides() {

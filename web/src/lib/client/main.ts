@@ -263,10 +263,18 @@ export function boot() {
   // open the board is not on screen, so it records no look; back on the board, the
   // 10 seconds start again.
   bootTheme();
+  const mapLocation = browserLocation(() => Date.now());
   const selectTab = bootLiveBoats({
     waveMotion: () => prefs.waveMotion,
     clock,
     timeZone: tz,
+    place: {
+      on: () => locationInUse(settingsLocation),
+      now: async () => {
+        const got = await mapLocation.currentFix();
+        return got.kind === "fix" ? { lat: got.fix.latE6 / 1e6, lon: got.fix.lonE6 / 1e6 } : null;
+      },
+    },
     // Only a timetable known to be real asks for positions: never demo data, nor before it is known.
     positionsAllowed: () =>
       (cache.manifest?.body.schedule.synthetic ?? snapshot?.manifest.schedule.synthetic) === false,
@@ -335,7 +343,7 @@ export function boot() {
 
   // ---------- location (page memory only; docs/domain/travel-time.md) ----------
   const here = new HereSession({
-    provider: browserLocation(() => Date.now()),
+    provider: mapLocation,
     loadTable: loadTravel,
     now: () => Date.now(),
     // The rider's wish and the record of having been asked here: a restored wish alone never takes a fix.

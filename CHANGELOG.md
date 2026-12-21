@@ -109,8 +109,8 @@ shipped alongside.
   and stays put when you turn the map, and boats in the maintenance yard are
   close to true size, side by side. `Whole bay` opens closer in, and
   its button is an icon.
-- Live boats in 3D on iPhone, iPad and Android: a pin button centers the map
-  on you while location is on. Your place stays on the device.
+- Live boats in 3D on iPhone, iPad, Android and the web: a pin button centers
+  the map on you while location is on. Your place stays on the device.
 - Settings is a tab beside `Next boat` and `Live boats` on iPhone, iPad
   and Android, in WhenBoat and Woodstock, in place of the gear at the top.
 - `Bus or another way` is now `Custom time`, with three sliders instead of

@@ -8,7 +8,7 @@ import { clockTime } from "../engine/time";
 import { apiUrl, getJSON } from "./api";
 import { $, h, setText, show } from "./dom";
 import { ui } from "./i18n";
-import type { BayMap, MapView } from "./live-map";
+import type { BayMap, BayModel, MapView } from "./live-map";
 import { dragSheet, onBrowse, onMapMoved, SHARE, type SheetStop } from "./live-sheet";
 
 const hulls = new Map<string, string>();
@@ -89,6 +89,8 @@ export interface LiveBoatsDeps {
   clock: () => "h12" | "h24";
   timeZone: () => string;
   now?: () => number;
+  /** The rider's place for the 3D map: whether location is on, and one fix, which nothing keeps but the map. */
+  place?: { on: () => boolean; now: () => Promise<{ lat: number; lon: number } | null> };
   /** False until the board knows its timetable is real (not synthetic): positions are asked for only then. */
   positionsAllowed?: () => boolean;
   /** Called after the tab changes, so the board can pause what only counts while it is on screen. */
@@ -299,9 +301,26 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   const resetBtn = $("live-reset", HTMLButtonElement);
   let resetAsked = false;
   const views = $("live-views");
+  const pin = $("live-locate", HTMLButtonElement);
+  /** The pin is on the 3D map while location is on. The 2D map would load the map around the rider. */
+  const drawPin = () => {
+    const on = !model.hidden && deps.place?.on() === true;
+    show(pin, on);
+    if (!on) table?.showMe(null, false);
+  };
+  const placeMe = (centred: boolean) => {
+    // Asked inside the tap, as the browser wants.
+    void deps.place?.now().then((at) => {
+      // Dropped if the tab or the 3D map has gone, or location went off, while the fix was on its way.
+      if (at && open && !model.hidden && deps.place?.on()) table?.showMe(at, centred);
+    });
+  };
+  pin.addEventListener("click", () => {
+    placeMe(true);
+  });
   const flat = $("view-flat", HTMLButtonElement);
   const three = $("view-bay", HTMLButtonElement);
-  let table: (BayMap & { pause(): void }) | undefined;
+  let table: BayModel | undefined;
   // A shared link with coordinates opens that exact 2D view.
   let requested = parseView(location.hash) === null;
   let failed = false;
@@ -403,6 +422,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (open) history.replaceState(history.state, "", viewHash(on ? null : customView));
     show(model, on);
     show(resetBtn, on || customView !== null);
+    drawPin();
     flat.setAttribute("aria-pressed", String(!on));
     three.setAttribute("aria-pressed", String(on));
     if (on && table) {
@@ -466,7 +486,10 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
 
   const select = (tab: string, focus = false, quiet = false) => {
     open = tab === "live";
-    if (!open) table?.pause();
+    if (!open) {
+      table?.pause();
+      table?.showMe(null, false);
+    }
     for (const t of tabs) {
       const on = t.dataset.tab === tab;
       t.setAttribute("aria-selected", String(on));
@@ -540,6 +563,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       inFlight = false;
     }
     render();
+    // Once shown, the rider moves with the boats.
+    if (table?.showsMe()) placeMe(false);
     schedule();
   }
 
@@ -557,6 +582,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       if (focused === null) return;
       list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
     });
+    drawPin();
     show(views, !failed && (doc?.status === "live" || Boolean(table)));
     if (open && requested && model.hidden && !three.disabled && doc?.status === "live") loadModel();
     if (picked && !doc?.vessels.some((v) => v.id === picked)) picked = null;

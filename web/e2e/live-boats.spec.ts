@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openBoard } from "./support/board";
+import { answerFix, NEAR_GATE, seedStorage, serveTravelTable, stubGeolocation, tripStorage } from "./support/geo";
 import { MON, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 
 test("a demo timetable requests neither positions nor model assets", async ({ page }) => {
@@ -393,5 +394,40 @@ test("the 3D map follows the keyboard, language and expanded phone sheet", async
   await expect(labels).toHaveAttribute("data-oracle", "Oracle Park · Eventos especiales");
   await expect(page.locator(".bay-zoom button").first()).toHaveAttribute("aria-label", "Acercar");
   await expect(page.locator(".bay-zoom button").last()).toHaveAttribute("aria-label", "Alejar");
+  expect(problems).toEqual([]);
+});
+
+test("the pin centers the 3D map on the rider while location is on, and never in 2D", async ({ page }) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await seedStorage(page, tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const observedAt = MON + "T16:48:00-08:00";
+  const { api, problems } = await openBoard(page, {
+    mock: { world, vessels: { status: "live", terminals, vessels: [], observedAt, attribution: "Demo" } },
+  });
+  await answerFix(page, NEAR_GATE);
+  await page.locator('[data-tab="live"]').click();
+  await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
+  const pin = page.getByRole("button", { name: "My location" });
+  await expect(pin).toBeVisible();
+  // The dot's blue, in the middle of what the sheet leaves.
+  const blue = () =>
+    page.locator(".bay-labels").evaluate((el: HTMLCanvasElement) => {
+      const { data } = el.getContext("2d")!.getImageData(0, 0, el.width, el.height);
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i] === 10 && data[i + 1] === 110 && data[i + 2] === 240 && data[i + 3] === 255) return true;
+      return false;
+    });
+  expect(await blue()).toBe(false);
+  await pin.click();
+  await answerFix(page, NEAR_GATE);
+  await expect.poll(blue).toBe(true);
+  expect(api.urls.some((url) => /37\.8|122\.39/.test(url))).toBe(false);
+  await page.locator("#view-flat").click();
+  await expect(pin).toBeHidden();
+  await page.locator("#view-bay").click();
+  await expect(pin).toBeVisible();
+  expect(await blue()).toBe(false);
   expect(problems).toEqual([]);
 });
