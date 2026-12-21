@@ -306,13 +306,19 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   const drawPin = () => {
     const on = !model.hidden && deps.place?.on() === true;
     show(pin, on);
-    if (!on) table?.showMe(null, false);
+    if (!on) hideMe();
+  };
+  /** Goes up whenever the rider is taken off the map: a fix asked for before that is dropped when it lands. */
+  let visit = 0;
+  const hideMe = () => {
+    visit++;
+    table?.showMe(null, false);
   };
   const placeMe = (centred: boolean) => {
+    const asked = visit;
     // Asked inside the tap, as the browser wants.
     void deps.place?.now().then((at) => {
-      // Dropped if the tab or the 3D map has gone, or location went off, while the fix was on its way.
-      if (at && open && !model.hidden && deps.place?.on()) table?.showMe(at, centred);
+      if (at && asked === visit && deps.place?.on()) table?.showMe(at, centred);
     });
   };
   pin.addEventListener("click", () => {
@@ -488,7 +494,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     open = tab === "live";
     if (!open) {
       table?.pause();
-      table?.showMe(null, false);
+      hideMe();
     }
     for (const t of tabs) {
       const on = t.dataset.tab === tab;
