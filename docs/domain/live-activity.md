@@ -1127,7 +1127,7 @@ largest text sizes; probe P11):
 | Row | Content |
 |---|---|
 | 1 | route (14 medium `ink2`; it truncates at its end when the trailing side needs the room, and VoiceOver reads it whole); trailing: `On my way` before a trip (a filled button in `leaveNow` and after a switch), `Stop` during a trip with location (UI labels). With `tags`, the tags take the trailing side and the button moves to row 4's trailing side. |
-| 2 | the big row: lead (17 medium) and timer (40 bold), or the headline (36 bold; scaled to fit one line, so `No more boats today` is 29); trailing column: `Arrives` over `5:45` (bold) |
+| 2 | the big row: lead (17 medium) and timer (40 bold), or the headline (36 bold; scaled to fit one line, so `No more boats today` is 29); trailing: `Arrives 5:45` (bold; smaller beside a long lead, left out when it doesn't fit). The timer has a fixed width (`00:00` or `0:00:00`), so the lead gets the rest of the row and shrinks to 70% at most |
 | 3 | `lines[0]`: bold when it's a claim or the `cannot` sentence, else medium |
 | 4 | `lines[1]`, `ink2`; bold when it's the `Next: …` line after a `cannot` |
 | 5 | the bar, with `Likely boarding` (12 medium `ink2`) under it at the dock end while the boat boards |
@@ -1152,7 +1152,7 @@ largest text sizes; probe P11):
 | `isDynamicIslandLimitedInWidth` (iOS 27) | the minimal treatment (glyph and ring) in the compact slots. The system's minute format writes words (`11 minutes`, measured on macOS 27.2), so "minutes only" isn't an option. |
 | Expanded leading | the compact glyph |
 | Expanded trailing | the arrival on one line, `Arrives 5:45` |
-| Expanded bottom | the big row with `On my way` or `Stop` trailing, `lines[0]`, `lines[1]`, then the bar. The bar goes first when space is short; the claim or `cannot` sentence and its `Next:` line never do. |
+| Expanded bottom | the big row (lead 15 medium, on two lines when it's long, as `Umalis dito sa loob ng` is) with `On my way` or `Stop` trailing, `lines[0]`, `lines[1]`, then the bar. The bar goes first when space is short; the claim or `cannot` sentence and its `Next:` line never do. |
 
 The route is left out of the expanded view so it fits in 160 pt (height
 limit for the island not checked); the Lock Screen and VoiceOver carry it.

@@ -204,7 +204,8 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
   only while the answer is a leave time and no countdown runs) or `Start
   countdown` under the watch app's answer follows the answer's boat. Every
   complication then counts down with the system timer: rectangular is the
-  boat and `Leave here in 12:34` over `5:20 ferry · Alameda Seaplane`, circular a
+  boat and `Leave here in 12:34` over `5:20 ferry · Alameda Seaplane` (a lead
+  too long for the line, as in Tagalog, sits over the timer), circular a
   ring draining from the start to leave-by with the boat and `12:34` inside,
   corner `12:34` under `Leave here in`, inline `Leave here in 12:34 · 5:20 ferry`.
   From leave-by until the boat leaves they say `Leave now`, then the usual

@@ -69,14 +69,8 @@ struct WatchCountdownFace: View {
         default:
             // accessoryRectangular: the boat and `Leave here in 12:34`, then `5:20 ferry · Alameda Seaplane`.
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .center, spacing: 5) {
-                    AccessoryBoat(width: 22)
-                    (Text(verbatim: w.lead + " ") + timer(target))
-                        .font(.helvetica(17, .bold, relativeTo: .headline).monospacedDigit())
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                .widgetAccentable()
+                WatchLeadTimer(lead: w.lead, timer: timer(target), hours: target.timeIntervalSince(at) >= 3600)
+                    .widgetAccentable()
                 ferryLine(w)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -127,5 +121,42 @@ struct WatchCountdownFace: View {
         }
         .font(.helvetica(14, relativeTo: .footnote).monospacedDigit())
     }
+}
+
+/// The boat and `Leave here in 12:34` on one line, shrunk to 70% at most. A longer lead
+/// (`Umalis dito sa loob ng`) has its own line, over the timer.
+struct WatchLeadTimer: View {
+    let lead: String
+    let timer: Text
+    let hours: Bool
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            // What the line needs at its smallest: a timer has no width of its own to measure.
+            HStack(alignment: .center, spacing: 5) {
+                AccessoryBoat(width: 22)
+                Text(verbatim: "\(lead) \(hours ? "0:00:00" : "00:00")")
+                    .font(.helvetica(12, .bold, relativeTo: .headline).monospacedDigit())
+                    .lineLimit(1)
+            }
+            .hidden()
+            .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
+            .overlay(alignment: .leading) {
+                HStack(alignment: .center, spacing: 5) {
+                    AccessoryBoat(width: 22)
+                    (Text(verbatim: lead + " ") + timer).font(Self.font).lineLimit(1).minimumScaleFactor(0.7)
+                }
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .center, spacing: 5) {
+                    AccessoryBoat(width: 22)
+                    Text(lead).font(Self.font).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                timer.font(Self.font).lineLimit(1)
+            }
+        }
+    }
+
+    private static var font: Font { .helvetica(17, .bold, relativeTo: .headline).monospacedDigit() }
 }
 #endif

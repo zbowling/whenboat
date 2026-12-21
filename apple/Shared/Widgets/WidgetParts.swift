@@ -270,6 +270,30 @@ extension View {
     }
 }
 
+/// The system timer to an instant on the device clock, in the number's type.
+struct LiveTimerText: View {
+    @Environment(\.livePalette) private var palette
+    let target: Date
+    let size: CGFloat
+
+    /// Room for `00:00`, or `0:00:00` with `hours`. A widget's timer is horizontally flexible: without a width it
+    /// takes half its row and cuts off the lead beside it.
+    static func width(size: CGFloat, hours: Bool) -> CGFloat { size * (hours ? 3.5 : 2.65) }
+
+    var body: some View {
+        // The interval starts a day before its end: the timer shows the time
+        // left to `target` (an activity lives 8 hours at most) and stops at 0:00.
+        // A system timer can't be attributed (`Text(_:innerTracking:)`): its
+        // -0.02 em stays within the digit's own side bearing (`Text.leaveTimer`,
+        // rendered by `TrackedTextTests`).
+        let start = target.addingTimeInterval(-86_400)
+        Text.leaveTimer(start...max(start, target), size: size)
+            .foregroundStyle(palette.number)
+            .multilineTextAlignment(.leading)
+            .lineLimit(1)
+    }
+}
+
 /// `Arrives 5:45` in the expanded island's trailing region.
 struct LiveIslandArrival: View {
     let arrival: LiveArrival
@@ -291,6 +315,12 @@ struct LiveIslandArrival: View {
 extension LiveFace {
     /// Demo data: every presentation marks it (the engine's flag; an older build's face by its English tag).
     var isDemo: Bool { demo ?? tags.contains { $0.text.hasPrefix("Demo") } }
+
+    /// Whether the timer to `target` started at an hour or more; true when the compact timer counts to something else.
+    func countsHours(to target: Date) -> Bool {
+        guard let timer = compact?.timer, timer.target == target else { return true }
+        return timer.target.timeIntervalSince(timer.start) >= 3600
+    }
 }
 
 /// Compact trailing: the timer to the compact target, or `Now`. On an
