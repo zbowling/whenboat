@@ -393,16 +393,37 @@ fun LiveBoatsScreen(
                 }
             }
         }
-    // The rider on the 3D map: there once asked for, moving with the boats, and gone with the screen. The 2D map
-    // has no such button: it would load the map around them.
+    // The rider on the map: there once asked for, moving with the boats, and gone with the screen.
     val placeNow by rememberUpdatedState(locate)
-    LaunchedEffect(polledAt, solid) {
-        if (solid?.showsMe == true) placeNow?.invoke()?.let { (lat, lon) -> solid.showMe(lat, lon, centred = false, animated = false) }
+    var me by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var moves by remember { mutableStateOf(MapMoves()) }
+    // The 2D map was centered on the rider: no view near them is kept until they pick a boat or the whole bay.
+    var nearMe by remember { mutableStateOf(false) }
+    LaunchedEffect(polledAt) { if (me != null) placeNow?.invoke()?.let { me = it } }
+    LaunchedEffect(me, bay) { me?.let { (lat, lon) -> bay?.showMe(lat, lon, centred = false, animated = false) } ?: bay?.hideMe() }
+    DisposableEffect(bay, locate == null) {
+        onDispose {
+            me = null
+            bay?.hideMe()
+        }
     }
-    DisposableEffect(bay, locate == null) { onDispose { bay?.hideMe() } }
+    val solidNow by rememberUpdatedState(solid)
     val onLocate: (() -> Unit)? =
         locate?.let {
-            { scope.launch { it()?.let { (lat, lon) -> solid?.showMe(lat, lon, centred = true, animated = !reduceMotion) } } }
+            {
+                scope.launch {
+                    it()?.let { at ->
+                        me = at
+                        val table3d = solidNow
+                        if (table3d != null) {
+                            table3d.showMe(at.first, at.second, centred = true, animated = !reduceMotion)
+                        } else {
+                            nearMe = true
+                            moves = moves.copy(toMe = moves.toMe + 1)
+                        }
+                    }
+                }
+            }
         }
     val mapLabel = stringResource(R.string.live_map_label)
     val listLabel = stringResource(R.string.live_list)
@@ -435,11 +456,14 @@ fun LiveBoatsScreen(
         } else if (d != null && d.terminals.isNotEmpty()) {
             val full = Modifier.fillMaxSize().then(moved).semantics { contentDescription = mapLabel }
             // The basemap; the plain chart until it loads, or if it can't.
-            BayMap(d.terminals, shown, loadStyle, insets, focus, showEntry, view, onView, full) {
+            BayMap(d.terminals, shown, loadStyle, insets, focus, showEntry, view, { if (!nearMe) onView(it) }, me, moves, full) {
                 BayChart(d.terminals, shown, full.padding(insets))
             }
         }
         val density = LocalDensity.current
+        // The 2D map has something to show, and the rider has moved it.
+        val mapped = d?.terminals?.isNotEmpty() == true
+        val ownView = view != null || nearMe
         // They wrap when the list leaves too little room for both.
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp, if (sidebar || bay == null) Alignment.End else Alignment.Start),
@@ -455,12 +479,20 @@ fun LiveBoatsScreen(
         ) {
             if (table != null) BayChoice(table)
             // Back to the whole bay: in 2D, once the rider has their own view.
-            if (solid != null || (view != null && d?.terminals?.isNotEmpty() == true)) {
+            if (solid != null || (mapped && ownView)) {
                 MapIcon(WhenBoatIcons.Map, stringResource(R.string.live_reset)) {
-                    if (solid != null) solid.reset(!reduceMotion) else onView(null)
+                    if (solid != null) {
+                        solid.reset(!reduceMotion)
+                    } else {
+                        nearMe = false
+                        moves = moves.copy(home = moves.home + 1)
+                        onView(null)
+                    }
                 }
             }
-            if (solid != null && onLocate != null) MapIcon(WhenBoatIcons.Pin, stringResource(R.string.live_locate), onLocate)
+            if (onLocate != null && (solid != null || mapped)) {
+                MapIcon(WhenBoatIcons.Pin, stringResource(R.string.live_locate), onLocate)
+            }
         }
         val shape = if (sidebar) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER)
         Column(
@@ -540,6 +572,7 @@ fun LiveBoatsScreen(
                         } else {
                             // A boat past the edge of the 3D map is shown on the 2D one.
                             solid?.flat = true
+                            nearMe = false
                             focus = BoatFocus(it)
                         }
                     }

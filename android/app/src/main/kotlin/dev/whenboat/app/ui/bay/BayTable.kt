@@ -180,9 +180,6 @@ class BayStage(
         if (centred) focusOn(at, clock(animated))
     }
 
-    /** Whether the rider is on the map. */
-    val showsMe get() = scene.me != null
-
     fun hideMe() = change { me = null }
 
     fun reset(animated: Boolean) = change { reset(clock(animated)) }

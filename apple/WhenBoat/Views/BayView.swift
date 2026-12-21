@@ -1,3 +1,4 @@
+import CoreLocation
 import MetalKit
 import SwiftUI
 import WhenBoatKit
@@ -13,6 +14,8 @@ import WhenBoatUI
 
     /// The map has shown a live report, so it stays when the feed drops. One that drops while the models load leaves the 2D map.
     private(set) var opened = false
+    /// Where the rider is, once they asked, on either map: in memory only.
+    private(set) var me: CLLocationCoordinate2D?
     /// The tab is the one on screen.
     var onTab = false
     private var live = false
@@ -50,11 +53,12 @@ import WhenBoatUI
     func shows(_ id: String) -> Bool { scene.boats.contains { $0.id == id } }
 
     /// Shows where the rider is, and centres it if asked.
-    func show(me: BayPoint?, centred: Bool = false, animated: Bool = false) {
+    func show(me: CLLocationCoordinate2D?, centred: Bool = false, animated: Bool = false) {
         // A fix that lands after the tab has gone is dropped.
         guard me == nil || onTab else { return }
-        scene.me = me
-        if centred, let me { scene.focus(on: me, at: animated ? elapsed() : nil) }
+        self.me = me
+        scene.me = me.map { BayPoint(lat: $0.latitude, lon: $0.longitude) }
+        if centred, let place = scene.me { scene.focus(on: place, at: animated ? elapsed() : nil) }
     }
 
     func reset(animated: Bool) { scene.reset(at: animated ? elapsed() : nil) }
@@ -194,9 +198,9 @@ struct BayView: View {
             if let me = scene.me, me.onTable {
                 let p = scene.camera.project(me)
                 let dot = { (r: Double) in Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)) }
-                context.fill(dot(18), with: .color(Self.you.opacity(0.2)))
+                context.fill(dot(18), with: .color(BayMap.you.opacity(0.2)))
                 context.fill(dot(9), with: .color(.white))
-                context.fill(dot(6.5), with: .color(Self.you))
+                context.fill(dot(6.5), with: .color(BayMap.you))
             }
             for l in labels {
                 let look = Self.look(l.kind)
@@ -209,7 +213,6 @@ struct BayView: View {
         .accessibilityHidden(true)
     }
 
-    private static let you = Color(red: 10 / 255, green: 110 / 255, blue: 240 / 255)
     private static let navy = Color(red: 16 / 255, green: 44 / 255, blue: 72 / 255)
 
     private static func look(_ kind: BayLabel.Kind) -> (fill: Color, ink: Color) {

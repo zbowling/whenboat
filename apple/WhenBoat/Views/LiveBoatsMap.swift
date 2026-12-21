@@ -11,8 +11,16 @@ struct BayMap: View {
     let terminals: [LiveTerminal]
     let vessels: [Vessel]
     @Binding var position: MapCameraPosition
+    /// Where the rider is, once they asked.
+    var me: CLLocationCoordinate2D?
     /// A boat tapped on the map: the list shows its entry.
     var onPick: (Vessel) -> Void = { _ in }
+
+    /// The rider's dot, on both maps.
+    static let you = Color(red: 10 / 255, green: 110 / 255, blue: 240 / 255)
+    /// How far the camera is, in metres, when it centers the rider: about 25 km across on a phone. The map
+    /// service then learns no more than the part of the Bay they are in.
+    static let riderDistance: Double = 60_000
 
     var body: some View {
         // Pan and zoom only: north stays up, so a boat's mark points along its heading.
@@ -33,6 +41,14 @@ struct BayMap: View {
                         }
                     }
                     .offset(y: -3.5)
+                }
+            }
+            if let me {
+                Annotation("", coordinate: me, anchor: .center) {
+                    Circle().fill(Self.you).frame(width: 13, height: 13)
+                        .padding(2.5).background(.white, in: Circle())
+                        .padding(9).background(Self.you.opacity(0.2), in: Circle())
+                        .accessibilityLabel(Text("My location"))
                 }
             }
             ForEach(vessels) { v in

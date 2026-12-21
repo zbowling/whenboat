@@ -409,7 +409,9 @@ test("the 3D map follows the keyboard, language and expanded phone sheet", async
   expect(problems).toEqual([]);
 });
 
-test("the pin centers the 3D map on the rider while location is on, and never in 2D", async ({ page }) => {
+test("the pin centers either map on the rider while location is on, and the 2D view is never kept", async ({
+  page,
+}) => {
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
   await seedStorage(page, tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
@@ -419,6 +421,12 @@ test("the pin centers the 3D map on the rider while location is on, and never in
     mock: { world, vessels: { status: "live", terminals, vessels: [], observedAt, attribution: "Demo" } },
   });
   await answerFix(page, NEAR_GATE);
+  await page.route("**/basemap/style-*.json", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { version: 8, sources: {}, layers: [] },
+    }),
+  );
   await page.locator('[data-tab="live"]').click();
   await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
   const pin = page.getByRole("button", { name: "My location" });
@@ -437,10 +445,33 @@ test("the pin centers the 3D map on the rider while location is on, and never in
   await pin.click();
   await expect.poll(blue).toBe(true);
   expect(api.urls.some((url) => /37\.8|122\.39/.test(url))).toBe(false);
+  // 2D: no closer than about 25 km across, and never in the link or saved.
   await page.locator("#view-flat").click();
-  await expect(pin).toBeHidden();
-  await page.locator("#view-bay").click();
-  await expect(pin).toBeVisible();
-  expect(await blue()).toBe(false);
+  // The page's clock is stopped, and MapLibre draws on it.
+  await expect(async () => {
+    await page.clock.runFor(200);
+    await expect(page.locator(".rider-dot")).toBeVisible({ timeout: 100 });
+  }).toPass();
+  await queueFixes(page, NEAR_GATE, NEAR_GATE);
+  await pin.click();
+  await expect(page.locator("#live-reset")).toBeVisible();
+  const middle = async () => {
+    await page.clock.runFor(200);
+    return page.evaluate(() => {
+      const dot = document.querySelector(".rider-dot")!.getBoundingClientRect();
+      const map = document.querySelector("#live-map")!.getBoundingClientRect();
+      return Math.abs(dot.x + dot.width / 2 - (map.x + map.width / 2));
+    });
+  };
+  await expect.poll(middle).toBeLessThan(3);
+  await page.mouse.wheel(0, -200);
+  await page.clock.runFor(1000);
+  expect(page.url()).not.toMatch(/#live-boats\/\d/);
+  expect(await page.evaluate(() => localStorage.getItem("wb:live-view"))).toBeNull();
+  await page.locator("#live-reset").click();
+  await expect(page.locator("#live-reset")).toBeHidden();
+  await page.locator('[data-tab="next"]').click();
+  await page.locator('[data-tab="live"]').click();
+  await expect(page.locator(".rider-dot")).toHaveCount(0);
   expect(problems).toEqual([]);
 });

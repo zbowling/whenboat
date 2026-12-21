@@ -54,6 +54,11 @@ import org.maplibre.geojson.Point
 
 private const val TERMINALS = "terminals"
 private const val BOATS = "boats"
+private const val RIDER = "rider"
+private const val RIDER_BLUE = "#0a6ef0"
+
+/** The zoom the map centers the rider at, about 25 km across on a phone: its tiles are some 60 km wide. */
+private const val RIDER_ZOOM = 9.99
 private const val PADDING_PX = 64
 
 /** More than this many zoom levels in from the whole bay, the rider has zoomed in. */
@@ -90,6 +95,12 @@ data class BayView(
     val zoom: Double,
 )
 
+/** The camera moves the caller asks for: each count goes up to ask again. */
+data class MapMoves(
+    val toMe: Int = 0,
+    val home: Int = 0,
+)
+
 /** Loads a basemap style (the JSON with `{api}` resolved), or null when it can't be fetched. */
 typealias StyleLoader = suspend (dark: Boolean) -> String?
 
@@ -107,6 +118,10 @@ fun BayMap(
     /** The rider's own view of the map, kept by the caller; null is the whole bay. */
     view: BayView?,
     onView: (BayView?) -> Unit,
+    /** Where the rider is, once they asked (latitude, longitude). */
+    me: Pair<Double, Double>?,
+    /** The camera moves the caller asks for, by count: to the rider, and back to the whole bay. */
+    moves: MapMoves,
     modifier: Modifier = Modifier,
     fallback: @Composable () -> Unit,
 ) {
@@ -138,6 +153,8 @@ fun BayMap(
                     onPick,
                     view,
                     onView,
+                    me,
+                    moves,
                     Modifier.matchParentSize().alpha(if (ready) 1f else 0f),
                     onReady = { ready = true },
                     onFailed = { failed = true },
@@ -157,6 +174,8 @@ private fun MapContent(
     onPick: (String) -> Unit,
     saved: BayView?,
     onView: (BayView?) -> Unit,
+    me: Pair<Double, Double>?,
+    moves: MapMoves,
     modifier: Modifier,
     onReady: () -> Unit,
     onFailed: () -> Unit,
@@ -260,7 +279,7 @@ private fun MapContent(
     // Whole bay (the caller cleared the view after the rider had one), and a change in what the list
     // covers (the sheet opened, or became a sidebar): the bay is fitted again, or the rider's view
     // keeps its centre and zoom in the new visible part.
-    LaunchedEffect(saved == null, map, pad.contentHashCode()) {
+    LaunchedEffect(saved == null, moves.home, map, pad.contentHashCode()) {
         val m = map ?: return@LaunchedEffect
         // Whole bay ends a pick that is still moving.
         if (saved == null && hadView.value) {
@@ -288,6 +307,18 @@ private fun MapContent(
         m.setPadding(0, 0, 0, 0)
         runCatching { m.animateCamera(CameraUpdateFactory.newLatLngBounds(b.build(), pad[0], pad[1], pad[2], pad[3])) }
     }
+    // The rider, on their tap: no closer than RIDER_ZOOM, so the tiles asked for tell only which part of the Bay
+    // they are in. Never reported as the rider's view, which is saved.
+    val centred = remember { mutableStateOf(moves.toMe) }
+    LaunchedEffect(moves.toMe, map) {
+        val m = map ?: return@LaunchedEffect
+        if (centred.value == moves.toMe || me == null) return@LaunchedEffect
+        centred.value = moves.toMe
+        picking.value = false
+        goal.value = null
+        m.setPadding(pad[0], pad[1], pad[2], pad[3])
+        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(me.first, me.second), RIDER_ZOOM))
+    }
     // A boat picked in the list: centred in the part of the map the list leaves visible.
     LaunchedEffect(focus, map) {
         val m = map ?: return@LaunchedEffect
@@ -314,6 +345,8 @@ private fun MapContent(
         s.getSourceAs<GeoJsonSource>(TERMINALS)?.setGeoJson(terminalFeatures(terminals))
         ensureIcons(s, vessels, marks, context.resources.displayMetrics.density, mapColors)
         s.getSourceAs<GeoJsonSource>(BOATS)?.setGeoJson(boatFeatures(vessels))
+        val dot = listOfNotNull(me?.let { (lat, lon) -> Feature.fromGeometry(Point.fromLngLat(lon, lat)) })
+        s.getSourceAs<GeoJsonSource>(RIDER)?.setGeoJson(FeatureCollection.fromFeatures(dot))
     }
     AndroidView(factory = { view }, modifier = modifier)
 }
@@ -463,6 +496,7 @@ private fun addLayers(
     val bg = colors.bg
     s.addSource(GeoJsonSource(TERMINALS))
     s.addSource(GeoJsonSource(BOATS))
+    s.addSource(GeoJsonSource(RIDER))
     s.addLayer(
         CircleLayer("terminal-dots", TERMINALS).withProperties(
             PropertyFactory.circleRadius(4f),
@@ -481,6 +515,21 @@ private fun addLayers(
             PropertyFactory.textColor(ink),
             PropertyFactory.textHaloColor(bg),
             PropertyFactory.textHaloWidth(1.5f),
+        ),
+    )
+    s.addLayer(
+        CircleLayer("rider-halo", RIDER).withProperties(
+            PropertyFactory.circleRadius(18f),
+            PropertyFactory.circleColor(RIDER_BLUE),
+            PropertyFactory.circleOpacity(0.2f),
+        ),
+    )
+    s.addLayer(
+        CircleLayer("rider", RIDER).withProperties(
+            PropertyFactory.circleRadius(6.5f),
+            PropertyFactory.circleColor(RIDER_BLUE),
+            PropertyFactory.circleStrokeColor("#ffffff"),
+            PropertyFactory.circleStrokeWidth(2.5f),
         ),
     )
     s.addLayer(

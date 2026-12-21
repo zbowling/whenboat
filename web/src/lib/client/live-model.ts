@@ -553,7 +553,6 @@ export async function createModel(
       }
       draw();
     },
-    showsMe: () => me !== null,
     update(ts, vessels) {
       terminals = ts;
       const visible = !document.hidden && canvas.clientHeight > 0;

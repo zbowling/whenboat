@@ -257,7 +257,11 @@ tried on a device).
   its styles and glyphs), fetched only while that tab is open; no third
   party is contacted. The iPhone, iPad and Mac apps draw it with Apple Maps
   (MapKit), which loads Apple's map tiles from Apple's servers under
-  Apple's terms while the tab is open; no position is passed to it.
+  Apple's terms while the tab is open. Tapping `My location` centers either
+  2D map on the rider at a fixed width of about 25 km, and draws their dot on
+  the device. The tiles asked for are then the ones for that part of the Bay;
+  the position itself is never sent. Zooming in from there loads closer tiles.
+  The 3D map asks for none.
 - **Upstream data:** San Francisco Bay Ferry GTFS and Golden Gate Ferry GTFS
   (ferry routes only), each fetched from the operator's own feed; Angel
   Island Tiburon Ferry and Treasure Island Ferry schedules, transcribed

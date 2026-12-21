@@ -520,6 +520,17 @@ ul.live-boats {
   pointer-events: none;
 }
 
+/* The rider's own place on the 2D map (live-map.ts), as on the 3D one. */
+.rider-dot {
+  width: 13px;
+  height: 13px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  background: #0a6ef0;
+  box-shadow: 0 0 0 9px #0a6ef033;
+  box-sizing: content-box;
+}
+
 .bay-zoom {
   position: absolute;
   right: 16px;

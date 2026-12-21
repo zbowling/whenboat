@@ -69,6 +69,8 @@ struct LiveBoatsView: View {
     /// The rider has their own view of the map (they moved it, or picked a boat); kept for the next visit.
     @State private var own = false
     @State private var picking = false
+    /// The 2D map was centered on the rider: no view near them is saved until they pick a boat or the whole bay.
+    @State private var nearMe = false
     @AppStorage private var savedView: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Counts taps on the map's boats: each one scrolls to the entry, the marked boat again included.
@@ -161,6 +163,7 @@ struct LiveBoatsView: View {
             guard view.isEmpty, own else { return }
             own = false
             picking = false
+            nearMe = false
             // With no terminals to fit now, the bay is fitted when they next arrive.
             if let d = doc, !terminals(d).isEmpty { position = .region(fit(d)) } else { fitted = false }
         }
@@ -188,7 +191,7 @@ struct LiveBoatsView: View {
             while !Task.isCancelled {
                 await load()
                 // Once shown, the rider moves with the boats.
-                if bay.scene.me != nil, solid, let me = await place() { bay.show(me: me) }
+                if bay.me != nil, let me = await place() { bay.show(me: me) }
                 try? await Task.sleep(for: Self.poll)
             }
         }
@@ -198,7 +201,7 @@ struct LiveBoatsView: View {
     private func flatMap(sheet: CGFloat) -> some View {
         Group {
             if let d = doc, !terminals(d).isEmpty {
-                BayMap(terminals: terminals(d), vessels: d.isLive ? vessels(d) : [], position: $position) { v in
+                BayMap(terminals: terminals(d), vessels: d.isLive ? vessels(d) : [], position: $position, me: bay.me) { v in
                     picked = v.id
                     rest(.part)
                     showEntry += 1
@@ -210,6 +213,7 @@ struct LiveBoatsView: View {
                     if position.positionedByUser || picking {
                         picking = false
                         own = true
+                        guard !nearMe else { return }
                         let c = context.camera.centerCoordinate
                         savedView = "\(c.latitude),\(c.longitude),\(context.camera.distance)"
                     }
@@ -239,8 +243,7 @@ struct LiveBoatsView: View {
     @ViewBuilder private var mapButtonPair: some View {
         if canBeSolid { BayChoice(flat: $flat) }
         wholeBay
-        // On the 3D map only: the 2D one would load the map around the rider.
-        if solid, model.choosesGettingThere {
+        if model.choosesGettingThere, solid || doc.map({ !terminals($0).isEmpty }) == true {
             MapIconButton(symbol: "mappin", label: Text("My location"), action: locate).accessibilityIdentifier("bay-locate")
         }
     }
@@ -254,6 +257,7 @@ struct LiveBoatsView: View {
                 }
                 own = false
                 picking = false
+                nearMe = false
                 savedView = ""
                 if let d = doc { move(.easeInOut(duration: 0.4)) { position = .region(fit(d)) } }
             }
@@ -276,16 +280,22 @@ struct LiveBoatsView: View {
         .ignoresSafeArea()
     }
 
-    /// Shows the rider on the 3D map. The 2D map has no such button: it would load the map around them.
+    /// Centers the map on the rider.
     private func locate() {
         Task {
-            guard let me = await place(), solid else { return }
-            bay.show(me: me, centred: true, animated: !reduceMotion)
+            guard let me = await place(), bay.onTab else { return }
+            bay.show(me: me, centred: solid, animated: !reduceMotion)
+            guard !solid else { return }
+            own = true
+            nearMe = true
+            picking = false
+            move(.easeInOut(duration: 0.6)) { position = .camera(MapCamera(centerCoordinate: me, distance: BayMap.riderDistance)) }
         }
     }
 
-    private func place() async -> BayPoint? {
-        await model.location.onMap().map { BayPoint(lat: Double($0.latE6) / 1e6, lon: Double($0.lonE6) / 1e6) }
+    private func place() async -> CLLocationCoordinate2D? {
+        await model.location.onMap()
+            .map { CLLocationCoordinate2D(latitude: Double($0.latE6) / 1e6, longitude: Double($0.lonE6) / 1e6) }
     }
 
     /// The report, with only the scope's docks and boats.
@@ -407,6 +417,7 @@ struct LiveBoatsView: View {
         // Two docks are already a close view: there a pick only centres.
         let zoomedIn = scope != nil || (bayDistance.map { cameraDistance < $0 * 0.7 } ?? own)
         picking = true
+        nearMe = false
         let distance = zoomedIn ? cameraDistance : (bayDistance ?? 120_000) * 0.18
         move(.easeInOut(duration: 0.6)) {
             position = .camera(
