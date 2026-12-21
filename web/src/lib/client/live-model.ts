@@ -38,7 +38,7 @@ export async function createModel(
   sheet: HTMLElement,
   insets: () => { left: number; bottom: number; cover: number },
   hull: (name: string) => string,
-  pick: (id: string) => void,
+  pick: (id: string | null) => void,
   picked: () => string | null,
   fallback: () => void,
   waveMotion: () => boolean,
@@ -523,7 +523,7 @@ export async function createModel(
       pick(hit);
       select();
       focusBoat();
-    }
+    } else pick(null);
   });
   return {
     refit,

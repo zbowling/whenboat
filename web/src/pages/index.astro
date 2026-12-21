@@ -601,7 +601,12 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
       >
         <span aria-hidden="true"></span>
       </button>
-      <p class="live-status" id="live-status" role="status"></p>
+      <p class="live-status" id="live-status">
+        <span class="live-beacon" id="live-beacon" aria-hidden="true"></span>
+        <span class="live-ago" id="live-ago"></span>
+        <span class="live-next" id="live-next"></span>
+      </p>
+      <p class="vh" id="live-heard" role="status"></p>
       <div class="live-list" id="live-list"></div>
       <p class="live-note" data-i18n="live.note">
         {enText("live.note")}

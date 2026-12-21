@@ -231,6 +231,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   const panel = $("live-boats");
   const board = $("board");
   const status = $("live-status");
+  const beacon = $("live-beacon");
+  const ago = $("live-ago");
+  const upcoming = $("live-next");
+  /** The status for a screen reader: only live or not, since the shown line changes every second. */
+  const heard = $("live-heard");
   const list = $("live-list");
   const map = $("live-map");
   const model = $("live-model");
@@ -355,6 +360,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (open && model.hidden) history.replaceState(history.state, "", viewHash(view));
   };
   resetBtn.addEventListener("click", () => {
+    unselect();
     // Before the map has loaded there is only the kept view to forget; a map already on its way
     // is reset when it arrives.
     const active = activeMap();
@@ -368,26 +374,50 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
 
   /** A boat clicked on the map: its entry in the list, scrolled to and marked (3D leaves room for the boat on a phone). */
   let picked: string | null = null;
-  const pick = (id: string) => {
+  const mark = () => {
+    for (const r of list.querySelectorAll<HTMLElement>("[data-vessel]")) {
+      const on = r.dataset.vessel === picked;
+      r.classList.toggle("picked", on);
+      if (on) r.setAttribute("aria-current", "true");
+      else r.removeAttribute("aria-current");
+    }
+  };
+  /** Takes the mark off the boat, its row and its ring; the map stays where it is. */
+  const unselect = () => {
+    if (picked === null) return;
+    picked = null;
+    mark();
+    if (!model.hidden) table?.update(doc?.terminals ?? [], doc?.status === "live" ? doc.vessels : []);
+  };
+  /** A click on a map: on a boat (its id), or on none. */
+  const pick = (id: string | null) => {
+    if (id === null) {
+      unselect();
+      return;
+    }
     picked = id;
+    mark();
     const row = list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(id)}"]`);
     if (!row) return;
     phone("part")();
-    for (const r of list.querySelectorAll(".live-boat.picked")) r.classList.remove("picked");
-    row.classList.add("picked");
     row.scrollIntoView({
       block: "center",
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
     row.focus({ preventScroll: true });
   };
-  // A boat picked in the list is centred on the map.
+  // A boat picked in the list is centred on the map; its row again, or the row's ✕, unselects it.
   const choose = (target: EventTarget | null): boolean => {
     const row = (target as Element | null)?.closest<HTMLElement>("[data-vessel]");
     if (!row?.dataset.vessel) return false;
+    if (row.dataset.vessel === picked) {
+      unselect();
+      // The ✕ goes away with the mark: the keyboard stays on its row.
+      row.focus({ preventScroll: true });
+      return true;
+    }
     picked = row.dataset.vessel;
-    for (const r of list.querySelectorAll(".live-boat.picked")) r.classList.remove("picked");
-    row.classList.add("picked");
+    mark();
     if (!wide.matches) {
       // Room for both the boat and its entry.
       rest("part");
@@ -401,6 +431,9 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   });
   list.addEventListener("keydown", (e) => {
     if ((e.key === "Enter" || e.key === " ") && choose(e.target)) e.preventDefault();
+  });
+  panel.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") unselect();
   });
 
   let doc: VesselsDoc | null = null;
@@ -505,6 +538,9 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   three.onclick = loadModel;
   let fetchedAt = 0;
   let timer: number | undefined;
+  /** When the next request goes out, for the countdown. */
+  let nextAt = 0;
+  let ticker: number | undefined;
   let open = false;
 
   const select = (tab: string, focus = false, quiet = false) => {
@@ -552,8 +588,48 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
 
   function schedule(after = POLL_MS) {
     window.clearTimeout(timer);
+    window.clearInterval(ticker);
     if (!open || document.hidden) return;
+    nextAt = now() + after;
     timer = window.setTimeout(() => void refresh(), after);
+    ticker = window.setInterval(drawStatus, 1_000);
+    drawStatus();
+  }
+
+  /** The line over the list: how old the newest report is, and when the next request goes out. Runs every second. */
+  function drawStatus() {
+    const live = doc?.status === "live";
+    status.dataset.state = live ? "live" : "down";
+    show(beacon, live);
+    show(upcoming, live);
+    if (!live) {
+      const why = ui(doc?.status === "off" ? "live.off" : "live.unavailable");
+      setText(ago, why);
+      setText(heard, why);
+      return;
+    }
+    const at = doc?.observedAt ?? null;
+    const age = at ? Math.max(0, Math.round((now() - Date.parse(at)) / 1000)) : null;
+    setText(
+      ago,
+      at === null || age === null
+        ? ui("live.updated")
+        : age < 60
+          ? ui("live.updatedSeconds", { n: age })
+          : ui("live.updatedAt", { time: clockTime(Date.parse(at), deps.timeZone(), deps.clock()) }),
+    );
+    const left = Math.ceil((nextAt - now()) / 1000);
+    setText(upcoming, inFlight || left < 1 ? ui("live.updating") : ui("live.nextUpdate", { n: left }));
+    setText(heard, ui("live.updated"));
+  }
+
+  /** Flashes the beacon once, when newer positions arrive (live.css; still with Reduce Motion). */
+  function flash() {
+    if (!deps.waveMotion()) return;
+    status.classList.remove("fresh");
+    // Read the layout, so the animation starts again.
+    status.getBoundingClientRect();
+    status.classList.add("fresh");
   }
 
   document.addEventListener("visibilitychange", () => {
@@ -574,6 +650,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       return;
     }
     inFlight = true;
+    const before = doc?.observedAt ?? null;
+    if (doc) drawStatus();
     try {
       const r = await getJSON<VesselsDoc>(apiUrl(API_BASE, `/v1/regions/${REGION}/vessels`));
       if (r.kind === "ok") {
@@ -589,6 +667,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     // Once shown, the rider moves with the boats.
     if (me) placeMe(false);
     schedule();
+    if (doc?.status === "live" && doc.observedAt !== before) flash();
   }
 
   function render() {
@@ -597,13 +676,15 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     const name = (id: string | null) => (id ? (names.get(id) ?? null) : null);
     const time = (iso: string | null) => (iso ? clockTime(Date.parse(iso), tz, deps.clock()) : null);
 
-    // The rows are rebuilt each refresh: a row that had the keyboard's focus gets it back.
-    const focused = list.contains(document.activeElement)
-      ? ((document.activeElement as HTMLElement).dataset.vessel ?? null)
-      : null;
+    // The rows are rebuilt each refresh: a row (or its ✕) that had the keyboard's focus gets it back.
+    const active = list.contains(document.activeElement) ? document.activeElement : null;
+    const focused = active?.closest<HTMLElement>("[data-vessel]")?.dataset.vessel ?? null;
+    const onCross = active?.classList.contains("live-unselect") === true;
     queueMicrotask(() => {
       if (focused === null) return;
-      list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+      const row = list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(focused)}"]`);
+      const cross = onCross && focused === picked ? row?.querySelector<HTMLElement>(".live-unselect") : null;
+      (cross ?? row)?.focus({ preventScroll: true });
     });
     drawPin();
     show(views, !failed && (doc?.status === "live" || Boolean(table)));
@@ -611,23 +692,12 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (picked && !doc?.vessels.some((v) => v.id === picked)) picked = null;
     if (!model.hidden) table?.update(doc?.terminals ?? [], doc?.status === "live" ? doc.vessels : []);
     list.replaceChildren();
+    drawStatus();
     if (doc?.status !== "live") {
-      setText(status, ui(doc?.status === "off" ? "live.off" : "live.unavailable"));
-      status.dataset.state = "down";
       showMap(doc?.terminals ?? [], []);
       show(credit, false);
       return;
     }
-    const ago = doc.observedAt ? Math.max(0, Math.round((now() - Date.parse(doc.observedAt)) / 1000)) : null;
-    setText(
-      status,
-      ago === null
-        ? ui("live.updated")
-        : ago < 60
-          ? ui("live.updatedSeconds", { n: ago })
-          : ui("live.updatedAt", { time: time(doc.observedAt) ?? "" }),
-    );
-    status.dataset.state = "live";
     const { routes, idle } = byRoute(doc.vessels);
     const section = (title: string, vs: Vessel[], color: string | null = null) => {
       if (vs.length === 0) return;
@@ -644,7 +714,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
           h(
             "li",
             {
-              class: `live-boat ${v.trip ? "on-trip" : v.nextSailing ? "waiting" : "idle"}${v.id === picked ? " picked" : ""}`,
+              class: `live-boat ${v.trip ? "on-trip" : v.nextSailing ? "waiting" : "idle"}`,
               "data-vessel": v.id,
               tabindex: "0",
             },
@@ -656,6 +726,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
               h("span", { class: "live-line" }, vesselLine(v, name, time)),
             ),
             h("span", { class: "live-speed" }, speed),
+            h("button", { type: "button", class: "live-unselect", "aria-label": ui("live.unselect") }, "✕"),
           ),
         );
       }
@@ -663,6 +734,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     };
     for (const r of routes) section(`${r.name} (${String(r.boats.length)})`, r.boats, r.color);
     section(ui("live.notInService", { n: idle.length }), idle);
+    mark();
     if (doc.vessels.length === 0) list.append(h("p", { class: "live-empty" }, ui("live.none")));
     showMap(doc.terminals, doc.vessels);
     setText(credit, doc.attribution ?? "");
