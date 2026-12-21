@@ -5420,6 +5420,47 @@
         }
       }
     },
+    "Whole bay" : {
+      "comment" : "Live boats tab (LiveBoatsView): the button that zooms the map back out",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toda la bahía"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buong bay"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buong bay"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toàn vịnh"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整个湾区"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整個灣區"
+          }
+        }
+      }
+    },
     "Yesterday" : {
       "comment" : "Remembered trips: the heading over yesterday's trips",
       "localizations" : {
