@@ -61,8 +61,8 @@ const val DIRECTIONS_TAG = "directions"
 private const val LINE_GLYPH_RATIO = 16f / 13f
 private val LINE_GAP = 6.dp
 
-/** How far the whole line's target reaches below it, and its pressed shape. */
-private val LINE_REACH = 6.dp
+/** How far the whole line's target reaches below it (the mode row's targets start there), and its pressed shape. */
+internal val LINE_REACH = 6.dp
 private val LINE_SHAPE = RoundedCornerShape(10.dp)
 
 /** Placement B: 20 dp beside the stop name's 17 sp, scaled with it, 8 dp after the name's first line. */
@@ -235,7 +235,7 @@ private fun DirectionsTarget(
                     .size(Space.target)
                     .clip(CircleShape)
             } else {
-                // The whole line, at least 48 dp tall: down to the mode row's capsules, and up over the space above.
+                // The whole line, at least 48 dp tall: down to the mode row's targets, and up over the space above.
                 val bottom = line.bottom + LINE_REACH.toPx()
                 val height = maxOf(Space.target.toPx(), bottom - line.top)
                 Modifier

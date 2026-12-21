@@ -132,8 +132,8 @@ final class LocationTests: XCTestCase {
         XCTAssertTrue(modes(app).waitForExistence(timeout: 5), "the mode row arrives with location")
     }
 
-    /// The mode row (docs/design/mode-picker.md): under the route and above
-    /// the answer panel, four segments named with the engine's labels in
+    /// The mode row (docs/design/mode-picker.md): between the journey line
+    /// and FROM, four segments named with the engine's labels in
     /// order, Walk chosen. Drive changes the answer at once (the footnote's
     /// walk becomes a drive), and Settings shows the same choice. `Not
     /// walking?` is gone.
@@ -146,8 +146,12 @@ final class LocationTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(row.frame.height, 44, "a whole tap target tall")
         let from = app.buttons["route-from"].frame
         XCTAssertLessThanOrEqual(row.frame.maxY, from.minY + 0.5, "above FROM")
-        XCTAssertEqual(row.frame.minX + 2, from.minX, accuracy: 3, "right of the dots, on the names' edge")
+        // FROM's frame has its press wash, 8 pt past the names; the capsule is 2 pt inside its segment.
+        XCTAssertEqual(row.frame.minX + 2, from.minX + 8, accuracy: 1, "right of the dots, on the names' edge")
         XCTAssertLessThanOrEqual(row.frame.width, 256.5, "four segments of 64 at most")
+        for b in row.buttons.allElementsBoundByIndex {
+            XCTAssertTrue(row.frame.insetBy(dx: -1, dy: -1).contains(b.frame), "\(b.label) is spoken where it is drawn: \(b.frame)")
+        }
         // The whole journey line is the directions target, up to the row's capsules.
         let line = app.buttons["directions"].frame
         XCTAssertGreaterThanOrEqual(line.height, 43.5)

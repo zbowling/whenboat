@@ -45,7 +45,7 @@ public struct TravelModeRow: View {
         HStack(spacing: 0) {
             ForEach(options, id: \.id) { segment($0) }
         }
-        .frame(maxWidth: Self.segmentWidth * CGFloat(options.count))
+        .frame(maxWidth: width)
         .frame(height: WB.Metric.tapTarget)
         .accessibilityRepresentation {
             // An explicit closure, not `set: onChoose` (the direction switch's IRGen note).
@@ -53,10 +53,15 @@ public struct TravelModeRow: View {
                 ForEach(options, id: \.id) { Text($0.label).tag($0.id) }
             }
             .pickerStyle(.segmented)
+            // As wide as the drawn row, so VoiceOver's segments sit on the drawn ones.
+            .frame(maxWidth: width)
             .frame(height: WB.Metric.tapTarget)
             .accessibilityIdentifier("getting-there")
         }
     }
+
+    /// The row's widest.
+    private var width: CGFloat { Self.segmentWidth * CGFloat(options.count) }
 
     private func segment(_ option: GettingThereOption) -> some View {
         let on = option.id == selected
