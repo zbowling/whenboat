@@ -5,6 +5,7 @@ import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselTrip
 import dev.whenboat.app.ui.bay.BayCamera
 import dev.whenboat.app.ui.bay.BayFrame
+import dev.whenboat.app.ui.bay.BayHome
 import dev.whenboat.app.ui.bay.BayLabel
 import dev.whenboat.app.ui.bay.BayMesh
 import dev.whenboat.app.ui.bay.BayPoint
@@ -222,6 +223,33 @@ class BaySceneTest {
         s.tick(5.7)
         assertFalse(s.moving)
         assertEquals(view, s.camera)
+    }
+
+    @Test
+    fun theEstuaryOpensOnBothDocksAndGoesBackToThem() {
+        val docks =
+            listOf(
+                LiveTerminal("alameda-bohol-circle", "Alameda", 37.79195, -122.27845),
+                LiveTerminal("jack-london-water-shuttle", "Jack London Square", 37.79417, -122.27773),
+            )
+        val s = BayScene(BayHome.Estuary)
+        s.camera = s.camera.copy(width = 400.0, height = 500.0)
+        s.update(docks, listOf(boat("Woodstock", lat = 37.792, lon = -122.27846)), null)
+        val opening = s.camera
+        for (d in docks) {
+            val p = s.camera.project(BayPoint.at(d.lat, d.lon))
+            assertTrue(p.x in 140.0..260.0 && p.y in 190.0..310.0)
+        }
+        assertEquals(listOf("Alameda", "Jack London Square"), names(s).map { it.text })
+        // A pick there centres the boat and keeps the zoom.
+        s.pick("Woodstock")
+        s.focus(null)
+        assertEquals(24.0, s.camera.zoom, 0.0)
+        assertTrue(s.camera.target != opening.target)
+        s.camera = s.camera.copy(zoom = 1.0)
+        assertTrue(names(s).any { it.text == "Alameda" || it.text == "Jack London Square" })
+        s.reset(null)
+        assertEquals(opening, s.camera)
     }
 
     @Test

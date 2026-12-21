@@ -41,6 +41,14 @@ internal data class ScreenPoint(
     val y: Double,
 )
 
+/** Where the map opens, and goes back to. */
+enum class BayHome {
+    Bay,
+
+    /** The Oakland Estuary between the water shuttle's two docks (Woodstock). */
+    Estuary,
+}
+
 /**
  * The camera over the tabletop Bay: orthographic, looking at [target], with the
  * framing and limits of the web board's (web/src/lib/client/live-model.ts).
@@ -108,8 +116,14 @@ internal data class BayCamera(
 
     fun tiltBy(angle: Double) = copy(tilt = (tilt + angle).coerceIn(0.0, MAX_TILT))
 
-    /** The whole bay again, in the same viewport. */
-    fun home() = BayCamera(width = width, height = height, sidebar = sidebar)
+    /** The opening view again, in the same viewport. */
+    fun home(home: BayHome = BayHome.Bay): BayCamera {
+        val bay = BayCamera(width = width, height = height, sidebar = sidebar)
+        return when (home) {
+            BayHome.Bay -> bay
+            BayHome.Estuary -> bay.copy(zoom = 24.0).lookAt(BayPoint.at(37.79306, -122.27809))
+        }
+    }
 
     /** Centres a point of the surface, no further out than the table's edge. */
     fun lookAt(p: BayPoint) =

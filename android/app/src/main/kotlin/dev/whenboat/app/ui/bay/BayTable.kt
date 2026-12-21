@@ -100,10 +100,11 @@ private val Yellow = Color(0xFFFFCC42)
  */
 @Suppress("TooManyFunctions") // What the screen can do to the map, one small function each.
 class BayStage(
+    home: BayHome = BayHome.Bay,
     /** A steady clock (`AppGraph.elapsedMillis`), for the motion. */
     private val elapsedMillis: () -> Long,
 ) {
-    internal val scene = BayScene()
+    internal val scene = BayScene(home)
 
     /** Changes with every change to [scene], so what draws it follows. */
     internal var frame by mutableStateOf(BayFrame.of(scene), neverEqualPolicy())
@@ -165,7 +166,7 @@ class BayStage(
 
     fun pause() = change { pause() }
 
-    /** The whole bay in 3D again, as when the app starts. */
+    /** The opening view in 3D again, as when the app starts. */
     fun forget() {
         flat = false
         reset(animated = false)

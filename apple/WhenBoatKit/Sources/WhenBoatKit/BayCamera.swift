@@ -26,6 +26,13 @@ public struct BayPoint: Sendable, Equatable {
     func dot(_ o: Self) -> Double { x * o.x + y * o.y + z * o.z }
 }
 
+/// Where the map opens, and goes back to.
+public enum BayHome: Sendable {
+    case bay
+    /// The Oakland Estuary between the water shuttle's two docks (Woodstock).
+    case estuary
+}
+
 /// The camera over the tabletop Bay: orthographic, looking at `target`, with
 /// the framing and limits of the web board's (web/src/lib/client/live-model.ts).
 /// Screen positions are in points from the top left.
@@ -100,8 +107,8 @@ public struct BayCamera: Sendable, Equatable {
         tilt = min(Self.maxTilt, max(0, tilt + angle))
     }
 
-    /// The whole bay again, in the same viewport.
-    public func home() -> Self {
+    /// The opening view again, in the same viewport.
+    public func home(_ home: BayHome = .bay) -> Self {
         var c = Self()
         c.width = width
         c.height = height
@@ -109,6 +116,10 @@ public struct BayCamera: Sendable, Equatable {
         c.header = header
         c.trailing = trailing
         c.footer = footer
+        if home == .estuary {
+            c.look(at: BayPoint(lat: 37.79306, lon: -122.27809))
+            c.zoom = 24
+        }
         return c
     }
 

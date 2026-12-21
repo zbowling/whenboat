@@ -130,7 +130,14 @@ private fun BayScene.places(
             events[id]?.takeIf { all.none { t -> t.id == id } }?.let { all += Place(id, it, lat, lon, event = true) }
         }
     }
-    val order = if (camera.zoom > 1.7) stops + all.map { it.id } else listOf("sf-ferry-building", "vallejo", "oakland", "richmond")
+    val order =
+        if (camera.zoom > 1.7 ||
+            home != BayHome.Bay
+        ) {
+            stops + all.map { it.id }
+        } else {
+            listOf("sf-ferry-building", "vallejo", "oakland", "richmond")
+        }
     return order.distinct().mapNotNull { id -> all.firstOrNull { it.id == id } }
 }
 

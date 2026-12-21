@@ -105,7 +105,7 @@ extension BayScene {
                 return Place(id: dock.id, text: text, lat: dock.lat, lon: dock.lon, event: true)
             }
         }
-        let order = camera.zoom > 1.7 ? stops + all.map(\.id) : ["sf-ferry-building", "vallejo", "oakland", "richmond"]
+        let order = camera.zoom > 1.7 || home != .bay ? stops + all.map(\.id) : ["sf-ferry-building", "vallejo", "oakland", "richmond"]
         var seen: Set<String> = []
         return order.filter { seen.insert($0).inserted }.compactMap { id in all.first { $0.id == id } }
     }
