@@ -20,6 +20,17 @@ import Testing
 
     private func line(_ v: Vessel) -> VesselLine { VesselLine.of(v, name: name, time: time) }
 
+    @Test func fleetHulls() throws {
+        let hulls = try #require(Fixtures.json("fleet/cases.json")["hulls"] as? [String: [String]])
+        var vessel = boat("docked", at: "sf", trip: nil)
+        for (expected, names) in hulls {
+            for name in names {
+                vessel.name = name
+                #expect(vessel.hull == expected, "Vessel \(name)")
+            }
+        }
+    }
+
     @Test func docked() {
         #expect(line(boat("docked", at: "sf", trip: trip())) == .dockedLeaves(at: "SF Ferry Building", time: "5:20", to: "Alameda Main St"))
         #expect(line(boat("docked", at: "oak", trip: trip())) == .dockedTo(at: "Oakland", to: "Alameda Main St"))

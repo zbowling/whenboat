@@ -218,7 +218,8 @@ On 2026-12-20 the public API returned 16 vessels including Woodstock.
 Meta Spatial Simulator 210 showed the live map and opened its unsupported
 immersive activity dialog on a tap of the 3D button. It has no OpenXR
 runtime. A physical Quest still needs to confirm the 3D axes, boat headings,
-panel input, return to Home, comfort, frame rate and pause behavior.
+panel input, selection on launch, keyboard focus on return to the panel,
+comfort, frame rate and pause behavior.
 A geometry check cast rays from 27 eye positions near the starting pose
 to 16 reported boat positions. Each of the nine enlarged hulls cleared
 all 16 positions after moving the model higher and farther away.
@@ -229,7 +230,12 @@ board opened in 3D with live reports. A link with coordinates opened in
 2D without requesting models. Switching views preserved the selection.
 The animation test checked the position halfway through a glide, at rest
 and with reduced motion. Blocking the Bay mesh brought
-back the 2D map and list in Chromium. With Woodstock selected, zoom
+back the 2D map and list in Chromium. Losing WebGL during the download
+preserved the saved 2D view. With positions off or unavailable, the board
+loaded MapLibre. Arrow keys panned the model and Shift + arrow keys turned
+it. Switching to Spanish updated the zoom buttons and the Oracle Park
+caption. The model fit above the expanded phone sheet.
+With Woodstock selected, zoom
 reached 96× and Whole bay restored the overview. At 390 px the selected
 boat covered part of the shoreline. Boats sharing a berth can overlap.
 Check touch gestures on a phone and the WebGL fallback in mobile Safari.

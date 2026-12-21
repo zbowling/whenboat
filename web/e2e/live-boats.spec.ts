@@ -180,3 +180,131 @@ for (const linked of [false, true]) {
     },
   );
 }
+
+const terminals = [
+  { id: "oakland", shortName: "Oakland", lat: 37.79, lon: -122.28 },
+  { id: "sf-ferry-building", shortName: "SF", lat: 37.795, lon: -122.39 },
+];
+
+for (const status of ["off", "unavailable"] as const) {
+  test(`a first visit with positions ${status} opens the interactive 2D map`, async ({ page }) => {
+    const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+    const { problems } = await openBoard(page, {
+      mock: { world, vessels: { status, terminals, vessels: [], observedAt: null, attribution: null } },
+    });
+    await page.route("**/basemap/style-*.json", (route) =>
+      route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: { version: 8, sources: {}, layers: [] },
+      }),
+    );
+    await page.locator('[data-tab="live"]').click();
+    await expect(page.locator("#live-map .maplibregl-canvas")).toBeVisible();
+    await expect(page.locator("#live-views")).toBeHidden();
+    expect(problems).toEqual([]);
+  });
+}
+
+test("losing WebGL while a mesh is pending falls back before it arrives", async ({ page }) => {
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const saved = "#live-boats/15.5/37.7922/-122.2962";
+  await page.addInitScript((value) => localStorage.setItem("wb:live-view", value), saved);
+  const { problems } = await openBoard(page, {
+    mock: { world, vessels: { status: "live", terminals, vessels: [], observedAt: null, attribution: "Demo" } },
+  });
+  // The renderer creates its canvas offscreen until all the models arrive.
+  await page.evaluate(() => {
+    document.createElement = new Proxy(document.createElement, {
+      apply(create, target, args) {
+        const el = Reflect.apply(create, target, args);
+        if (el instanceof HTMLCanvasElement) {
+          window.addEventListener("lose-bay", () => el.dispatchEvent(new Event("webglcontextlost")), { once: true });
+        }
+        return el;
+      },
+    });
+  });
+  const pending = Promise.withResolvers<undefined>();
+  const release = Promise.withResolvers<undefined>();
+  await page.route("**/*.glb", async (route) => {
+    pending.resolve(undefined);
+    await release.promise;
+    await route.continue();
+  });
+  await page.locator('[data-tab="live"]').click();
+  await pending.promise;
+  try {
+    await expect(page.locator("#live-reset")).toBeDisabled();
+    await page.evaluate(() => window.dispatchEvent(new Event("lose-bay")));
+    await expect(page.locator("#live-reset")).toBeEnabled();
+    expect(page.url()).toContain(saved);
+    await expect(page.locator("#view-flat")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#live-views")).toBeHidden();
+  } finally {
+    release.resolve(undefined);
+  }
+  await expect(page.locator("#live-model .bay-stage")).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test("the 3D map follows the keyboard, language and expanded phone sheet", async ({ page }) => {
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const observedAt = MON + "T16:48:00-08:00";
+  const vessels = Array.from({ length: 12 }, (_, i) => ({
+    id: String(i),
+    name: "Boat " + i,
+    lat: 37.779 + i * 0.01,
+    lon: -122.39,
+    at: null,
+    trip: null,
+    nextSailing: null,
+    bearing: null,
+    speedKnots: null,
+    state: "stopped" as const,
+    observedAt,
+  }));
+  const { problems } = await openBoard(page, {
+    mock: { world, vessels: { status: "live", terminals, vessels, observedAt, attribution: "Demo" } },
+  });
+  await page.locator('[data-tab="live"]').click();
+  const scene = page.locator("#live-model canvas[role=img]");
+  await expect(scene).toBeVisible();
+  await expect(scene).toHaveAttribute("tabindex", "0");
+  const labels = page.locator(".bay-labels");
+  const snapshot = () => labels.evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  await page.locator('[data-vessel="0"]').click();
+  const before = await snapshot();
+  await scene.press("ArrowRight");
+  const panned = await snapshot();
+  expect(panned).not.toBe(before);
+  await scene.press("Shift+ArrowRight");
+  expect(await snapshot()).not.toBe(panned);
+  await page.locator("#live-reset").click();
+  await page.locator("#live-handle").click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const sheet = document.querySelector("#live-panel")!.getBoundingClientRect();
+        const stage = document.querySelector(".bay-stage")!.getBoundingClientRect();
+        return sheet.height > stage.height * 2 && Math.abs(stage.bottom - sheet.top) < 2;
+      }),
+    )
+    .toBe(true);
+  await page.locator('[data-vessel="0"]').click();
+  await expect(page.locator("#live-handle")).toHaveAttribute("aria-expanded", "false");
+  await labels.evaluate((el: HTMLCanvasElement) => {
+    const ctx = el.getContext("2d")!;
+    const paint = ctx.fillText.bind(ctx);
+    ctx.fillText = (text, ...args) => {
+      if (text.startsWith("Oracle Park")) el.dataset.oracle = text;
+      paint(text, ...args);
+    };
+  });
+  await page.locator("#open-settings").click();
+  await page.locator("#s-lang").selectOption("es");
+  await expect(scene).toHaveAttribute("aria-label", /Mapa de la bahía/);
+  await expect(labels).toHaveAttribute("data-oracle", "Oracle Park · Eventos especiales");
+  await expect(page.locator(".bay-zoom button").first()).toHaveAttribute("aria-label", "Acercar");
+  await expect(page.locator(".bay-zoom button").last()).toHaveAttribute("aria-label", "Alejar");
+  expect(problems).toEqual([]);
+});

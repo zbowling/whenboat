@@ -335,21 +335,6 @@ private struct BoatRow: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var portrait: String {
-        let name = vessel.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        switch name.hasPrefix("mv ") ? String(name.dropFirst(3)) : name {
-        case "woodstock": return "fleet_woodstock"
-        case "dorado", "delphinus", "karl", "zalophus": return "fleet_dorado"
-        case "argo", "carina", "cetus", "hydrus": return "fleet_hydrus"
-        case "gemini", "pisces", "scorpio", "taurus": return "fleet_gemini"
-        case "lyra", "pyxis", "vela": return "fleet_pyxis"
-        case "intintoli", "mare island": return "fleet_intintoli"
-        case "peralta": return "fleet_peralta"
-        case "bay breeze": return "fleet_breeze"
-        default: return "fleet_ferry"
-        }
-    }
-
     /// Filled on a sailing; a ring when waiting at its terminal for the next one; grey otherwise.
     @ViewBuilder private var dot: some View {
         let route = vessel.routeRGB.map(routeColor) ?? WB.blue
@@ -365,7 +350,7 @@ private struct BoatRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             if !typeSize.isAccessibilitySize {
-                Image(portrait).resizable().scaledToFit()
+                Image("fleet_\(vessel.hull)").resizable().scaledToFit()
                     .frame(width: 64, height: 42)
                     .accessibilityHidden(true)
             }

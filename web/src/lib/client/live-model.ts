@@ -30,35 +30,54 @@ export async function createModel(
   fallback: () => void,
   waveMotion: () => boolean,
 ): Promise<BayMap & { pause(): void }> {
-  const canvas = h("canvas", { role: "img", "aria-label": ui("live.mapLabel") });
+  const canvas = h("canvas", { role: "img", tabindex: "0", "data-i18n-aria-label": "live.mapLabel" });
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   const loader = new GLTFLoader();
   const meshes = new Map<string, Group>();
-  try {
-    await Promise.all(
-      Object.entries(urls).map(async ([file, url]) => {
-        const key = file.slice(file.lastIndexOf("/") + 1, -4);
-        meshes.set(key, (await loader.loadAsync(url)).scene);
-      }),
+  const loading = new AbortController();
+  const lost = new Promise<never>((_, reject) => {
+    canvas.addEventListener(
+      "webglcontextlost",
+      () => {
+        reject(Error("Lost 3D context"));
+      },
+      { signal: loading.signal },
     );
+  });
+  let land: Group | undefined;
+  try {
+    await Promise.race([
+      lost,
+      Promise.all(
+        Object.entries(urls).map(async ([file, url]) => {
+          const key = file.slice(file.lastIndexOf("/") + 1, -4);
+          meshes.set(key, (await loader.loadAsync(url)).scene);
+        }),
+      ),
+    ]);
+    if (renderer.getContext().isContextLost()) throw Error("Lost 3D context");
+    land = meshes.get("bay");
+    if (!land) throw Error("Missing bay.glb");
   } catch (error) {
     renderer.dispose();
     throw error;
+  } finally {
+    loading.abort();
   }
+  canvas.setAttribute("aria-label", ui("live.mapLabel"));
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
   camera.position.set(0.6, 4, 3.2);
   const light = new DirectionalLight(0xfff8e2, 2.25);
   light.position.set(-3, 6, 3);
   const fleet = new Group();
-  const land = meshes.get("bay");
-  if (!land) throw Error("Missing bay.glb");
   const details = Object.entries({ blocks: 3, buildings: 5, trees: 8 }).map(([name, minZoom]) => ({
     node: land.getObjectByName(name),
     minZoom,
   }));
   scene.add(land, light, new HemisphereLight(0xf1faff, 0xbbd4f4, 1.85), fleet);
   const controls = new OrbitControls(camera, canvas);
+  controls.listenToKeyEvents(canvas);
   controls.maxPolarAngle = Math.PI * 0.46;
   controls.minZoom = 0.75;
   controls.maxZoom = 96;
@@ -72,8 +91,16 @@ export async function createModel(
 
   const credit = h("a", { href: "https://www.openstreetmap.org/copyright", rel: "noreferrer" }, "© OpenStreetMap");
   const labels = h("canvas", { class: "bay-labels", "aria-hidden": "true" });
-  const closer = h("button", { type: "button", "aria-label": ui("live.zoomIn") }, "+");
-  const farther = h("button", { type: "button", "aria-label": ui("live.zoomOut") }, "−");
+  const closer = h(
+    "button",
+    { type: "button", "aria-label": ui("live.zoomIn"), "data-i18n-aria-label": "live.zoomIn" },
+    "+",
+  );
+  const farther = h(
+    "button",
+    { type: "button", "aria-label": ui("live.zoomOut"), "data-i18n-aria-label": "live.zoomOut" },
+    "−",
+  );
   const zoom = h("div", { class: "bay-zoom" }, closer, farther);
   function zoomBy(factor: number) {
     camera.zoom = Math.max(controls.minZoom, Math.min(controls.maxZoom, camera.zoom * factor));
@@ -94,18 +121,13 @@ export async function createModel(
     if (!host.clientHeight) return;
     const pad = insets();
     sidebar = pad.left;
-    stage.style.bottom = String(Math.min(host.clientHeight * 0.46, pad.bottom)) + "px";
+    stage.style.bottom = String(Math.min(host.clientHeight - 1, pad.bottom)) + "px";
     resize();
   }
   const layout = new ResizeObserver(refit);
   layout.observe(sheet);
   layout.observe(host);
 
-  // Illustration anchors only. A reporting terminal always takes precedence.
-  const eventDocks = [
-    { id: "oracle-park", shortName: ui("live.oracleDock"), lat: 37.7785, lon: -122.3866 },
-    { id: "pier-48", shortName: ui("live.pier48Dock"), lat: 37.7751, lon: -122.3865 },
-  ];
   let terminals: readonly LiveTerminal[] = [];
   function drawLabels() {
     const ctx = labels.getContext("2d");
@@ -117,6 +139,11 @@ export async function createModel(
     const selected = boats.find((b) => b.id === picked());
     const route = selected?.trip;
     const stops = new Set([selected?.at, route?.to, route?.from, route?.nextStop]);
+    // Illustration anchors only. A reporting terminal always takes precedence.
+    const eventDocks = [
+      { id: "oracle-park", shortName: ui("live.oracleDock"), lat: 37.7785, lon: -122.3866 },
+      { id: "pier-48", shortName: ui("live.pier48Dock"), lat: 37.7751, lon: -122.3865 },
+    ];
     const places = camera.zoom >= 9 ? [...terminals, ...eventDocks] : terminals;
     const priority =
       camera.zoom > 1.7
@@ -311,6 +338,10 @@ export async function createModel(
   }
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
+  const language = new MutationObserver(() => {
+    if (canvas.clientHeight) drawLabels();
+  });
+  language.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   controls.addEventListener("change", draw);
   canvas.addEventListener(
     "webglcontextlost",
@@ -318,6 +349,7 @@ export async function createModel(
       finish();
       layout.disconnect();
       observer.disconnect();
+      language.disconnect();
       controls.dispose();
       renderer.dispose();
       fallback();

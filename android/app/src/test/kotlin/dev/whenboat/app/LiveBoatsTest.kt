@@ -3,14 +3,30 @@ package dev.whenboat.app
 import dev.whenboat.app.data.NextSailing
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselTrip
+import dev.whenboat.app.data.WireJson
 import dev.whenboat.app.ui.LiveWords
 import dev.whenboat.app.ui.byRoute
+import dev.whenboat.app.ui.hull
 import dev.whenboat.app.ui.tilt
 import dev.whenboat.app.ui.vesselLine
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+internal fun fleetHulls(): Map<String, List<String>> {
+    val fixture = WireJson.parseToJsonElement(TestFixtures.text("fleet/cases.json")).jsonObject
+    return WireJson.decodeFromJsonElement(fixture.getValue("hulls"))
+}
+
 class LiveBoatsTest {
+    @Test
+    fun fleetPortraits() {
+        for ((model, names) in fleetHulls()) {
+            for (name in names) assertEquals(name, model, hull(name))
+        }
+    }
+
     private fun boat(
         name: String,
         trip: VesselTrip? = null,

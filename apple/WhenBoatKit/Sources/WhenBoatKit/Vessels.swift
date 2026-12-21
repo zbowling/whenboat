@@ -29,6 +29,21 @@ public struct VesselTrip: Codable, Sendable, Equatable {
 public struct Vessel: Codable, Sendable, Equatable, Identifiable {
     public var id: String
     public var name: String
+    public var hull: String {
+        let name = self.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        switch name.hasPrefix("mv ") ? String(name.dropFirst(3)) : name {
+        case "woodstock": return "woodstock"
+        case "dorado", "delphinus", "karl", "zalophus": return "dorado"
+        case "argo", "carina", "cetus", "hydrus": return "hydrus"
+        case "gemini", "pisces", "scorpio", "taurus": return "gemini"
+        case "lyra", "pyxis", "vela": return "pyxis"
+        case "intintoli", "mare island": return "intintoli"
+        case "peralta": return "peralta"
+        case "bay breeze": return "breeze"
+        default: return "ferry"
+        }
+    }
+
     public var lat: Double
     public var lon: Double
     public var bearing: Double?

@@ -1,4 +1,5 @@
 // The Live boats list (src/lib/client/live-boats.ts): boats by route, and each boat's line.
+import { loadJSON } from "./fixtures";
 import { glide } from "../src/lib/client/live-motion";
 import { describe, expect, it } from "vitest";
 import { byRoute, parseView, portrait, tilt, vesselLine, viewHash, type Vessel } from "../src/lib/client/live-boats";
@@ -93,10 +94,10 @@ describe("the map view in the link", () => {
 });
 
 it("uses the fleet portraits and a local fallback for unknown names", () => {
-  expect(portrait("MV Woodstock")).toBe("/fleet/fleet_woodstock.png");
-  expect(portrait("Karl")).toBe("/fleet/fleet_dorado.png");
-  expect(portrait("Gemini")).toBe("/fleet/fleet_gemini.png");
-  expect(portrait("../")).toBe("/fleet/fleet_ferry.png");
+  const { hulls } = loadJSON<{ hulls: Record<string, string[]> }>("fleet/cases.json");
+  for (const [model, names] of Object.entries(hulls)) {
+    for (const name of names) expect(portrait(name), name).toBe(`/fleet/fleet_${model}.png`);
+  }
 });
 
 describe("3D live reports", () => {

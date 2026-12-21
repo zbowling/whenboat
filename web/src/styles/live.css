@@ -474,6 +474,10 @@ ul.live-boats {
   height: 100%;
   cursor: grab;
 }
+.bay-stage canvas:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -4px;
+}
 .bay-stage canvas:active {
   cursor: grabbing;
 }
