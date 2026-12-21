@@ -17,6 +17,8 @@
     <string name="setup_commute">I-set up ang aking commute</string>
     <string name="back_to_commute">Bumalik sa commute ko</string>
     <string name="action_remind">Paalalahanan akong umalis</string>
+    <string name="action_show_ferry">Ipakita ang ferry na ito</string>
+    <string name="back_to_next">Bumalik sa susunod na ferry</string>
     <string name="reminder_set_for">May paalala para sa %1$s</string>
     <string name="reminder_set_short">May paalala · %1$s</string>
     <string name="reminder_set_short_inexact">May paalala · bandang %1$s</string>

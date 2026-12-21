@@ -228,6 +228,7 @@ private fun TimetableRow(
     val clickLabel =
         row.reminderAt?.let { spokenReminder(it, row.reminderDelivery, rememberChromeWords()).replaceFirstChar { c -> c.uppercase() } }
             ?: stringResource(R.string.action_remind)
+    val action = if (row.shows) stringResource(R.string.action_show_ferry) else clickLabel
     val muted = row.state != RowState.Catchable
     val struck = row.state == RowState.Cancelled || row.state == RowState.SkipsStop
     val line = Modifier.fillMaxWidth().heightIn(min = Space.rowHeight).padding(vertical = 8.dp)
@@ -235,7 +236,7 @@ private fun TimetableRow(
         Modifier
             .padding(horizontal = gutter)
             .fillMaxWidth()
-            .rowAction(row.enabled, row.spoken, clickLabel, onClick),
+            .rowAction(row.enabled, row.spoken, action, onClick),
     ) {
         val connection = row.connection
         if (connection == null) {

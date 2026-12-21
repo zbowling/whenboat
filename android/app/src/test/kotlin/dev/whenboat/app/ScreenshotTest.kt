@@ -44,6 +44,7 @@ import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.TAB_SETTINGS
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.TripsInputs
+import dev.whenboat.app.ui.PickedBoat
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.theme.WB
@@ -86,21 +87,23 @@ class ScreenshotTest {
         highContrast: Boolean = false,
         advisories: AdvisoryState = AdvisoryState(),
         notices: List<ReminderNotice> = emptyList(),
+        pickRow: Int? = null,
     ) {
-        val state =
-            mainUiState(
-                UiInputs(
-                    Demo.snapshot(),
-                    Demo.settings,
-                    listOf(Demo.reminder),
-                    Demo.now,
-                    "America/Los_Angeles",
-                    clock,
-                    notices = notices,
-                    advisories = advisories,
-                ),
-                null,
+        val inputs =
+            UiInputs(
+                Demo.snapshot(),
+                Demo.settings,
+                listOf(Demo.reminder),
+                Demo.now,
+                "America/Los_Angeles",
+                clock,
+                notices = notices,
+                advisories = advisories,
             )
+        val next = mainUiState(inputs, null)
+        // The rider tapped a later row: its boat is in the panel (leave-time.md "A picked sailing").
+        val picked = pickRow?.let { PickedBoat(next.route!!.from.id, next.route!!.to.id, next.rows[it].sailingId) }
+        val state = if (picked == null) next else mainUiState(inputs.copy(picked = picked), null)
         compose.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
@@ -115,6 +118,10 @@ class ScreenshotTest {
     @Test fun mainLight() = main("main_light")
 
     @Test fun mainDark() = main("main_dark", dark = true)
+
+    @Test fun mainPickedBoat() = main("main_picked_boat", pickRow = 1)
+
+    @Test fun mainPickedBoatDark() = main("main_picked_boat_dark", dark = true, pickRow = 1)
 
     @Test fun main24h() = main("main_24h", clock = ClockFormat.H24)
 

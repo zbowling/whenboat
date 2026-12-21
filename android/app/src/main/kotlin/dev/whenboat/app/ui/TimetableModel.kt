@@ -54,7 +54,7 @@ data class TimetableRowUi(
     /** `5:00 PM` when a reminder is armed for this sailing. */
     val reminderAt: String?,
     /**
-     * Opens the reminder sheet: catchable sailings, armed ones, and those
+     * Shows the boat or opens the reminder sheet: catchable sailings, armed ones, and those
      * location says the rider might make or can't reach (as on the main
      * screen: the rider may know better).
      */
@@ -77,6 +77,8 @@ data class TimetableRowUi(
      * heard form is part of [spoken].
      */
     val arrival: String? = null,
+    /** A tap shows this boat in the main screen's panel ([MainUiState.showable]); else it opens the reminder sheet. */
+    val shows: Boolean = false,
 )
 
 /** One service date: `TODAY · MON DEC 7`, then its rows or the engine's dateLine saying why there are none. */
@@ -480,11 +482,13 @@ fun timetableUiState(
     val to = snapshot.terminal(toId)
     val focus = focusDate?.takeIf { d -> sections.any { it.date == d } } ?: sections.firstOrNull { it.date >= today }?.date ?: today
     val advisory = advisoryPick(snapshot, inputs.advisories, route, inputs.now, inputs.clock, inputs.words, inputs.lang)
+    // On the main screen's own trip, a tap shows a boat there.
+    val showable = main?.takeIf { it.route?.from?.id == fromId && it.route.to.id == toId }?.showable.orEmpty()
     return TimetableUiState(
         fromName = from?.name.orEmpty(),
         toName = to?.name.orEmpty(),
         subtitle = "${from?.shortName.orEmpty()} → ${to?.shortName.orEmpty()}",
-        sections = sections,
+        sections = sections.map { s -> s.copy(rows = s.rows.map { it.copy(shows = it.sailingId in showable) }) },
         focusDate = focus,
         plan = plan,
         demo = snapshot.synthetic,

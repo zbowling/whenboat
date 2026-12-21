@@ -17,7 +17,10 @@ data class MainActions(
     val onFlip: () -> Unit = {},
     val onRoute: () -> Unit = {},
     val onAnswer: () -> Unit = {},
+    /** A row's tap: its boat in the panel, or its reminder sheet ([RowUi.shows]). */
     val onRow: (String) -> Unit = {},
+    /** `Back to the next ferry` under a picked boat. */
+    val onBackToNext: () -> Unit = {},
     val onTimetable: () -> Unit = {},
     val onSetup: () -> Unit = {},
     val onBackToCommute: () -> Unit = {},

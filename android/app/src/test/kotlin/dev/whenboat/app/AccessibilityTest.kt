@@ -112,10 +112,13 @@ class AccessibilityTest {
         assertNull(past.getOrNull(SemanticsProperties.Role), "no role: TalkBack would say \"button\"")
         assertFalse(SemanticsProperties.Disabled in past, "never \"disabled\"")
         assertNull(past.getOrNull(SemanticsActions.OnClick))
-        // A boat you can still catch is a button that opens the reminder sheet.
+        // A boat you can still catch is a button: here the panel already shows it, so it opens the reminder sheet.
         val next = config("6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM")
         assertEquals(Role.Button, next.getOrNull(SemanticsProperties.Role))
         assertEquals("Remind me to leave", next.getOrNull(SemanticsActions.OnClick)?.label)
+        // A later one shows in the panel.
+        val later = config("7:00 PM ferry, leave by 6:40 PM, arrives at 7:25 PM")
+        assertEquals("Show this ferry", later.getOrNull(SemanticsActions.OnClick)?.label)
     }
 
     /**

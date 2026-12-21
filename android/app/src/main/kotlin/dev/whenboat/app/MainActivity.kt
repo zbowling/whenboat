@@ -535,8 +535,9 @@ private fun Root(vm: AppViewModel) {
                                         TimetableScreen(
                                             state = timetableFor(r.from.id, r.to.id, null),
                                             onBack = null,
-                                            onRow = { day, id -> vm.sheets.open(r.from.id, r.to.id, day, id) },
-                                            centerOn = main?.answer?.primary?.sailingId,
+                                            onRow = { day, id -> vm.onRow(r.from.id, r.to.id, day, id) },
+                                            // The next boat: a tap on a row never moves the list.
+                                            centerOn = main?.nextAnswer?.primary?.sailingId,
                                         )
                                     }
                                 }
@@ -567,8 +568,9 @@ private fun Root(vm: AppViewModel) {
                                                 onRow = { id ->
                                                     val m = main ?: return@MainActions
                                                     val date = id.split(":")[1]
-                                                    vm.sheets.open(m.route!!.from.id, m.route.to.id, date, id)
+                                                    vm.onRow(m.route!!.from.id, m.route.to.id, date, id)
                                                 },
+                                                onBackToNext = { vm.showBoat(null) },
                                                 onTimetable = vm::openTimetable,
                                                 onSetup = { vm.openEditor(null) },
                                                 onBackToCommute = { vm.setBrowse(null) },
@@ -602,7 +604,7 @@ private fun Root(vm: AppViewModel) {
             TimetableScreen(
                 state = state,
                 onBack = { vm.nav.pop() },
-                onRow = { day, id -> vm.sheets.open(screen.from, screen.to, day, id) },
+                onRow = { day, id -> if (vm.onRow(screen.from, screen.to, day, id)) vm.nav.pop() },
                 advisoryActions = advisoryActions,
             )
         }

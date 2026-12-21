@@ -117,11 +117,16 @@ data class RowUi(
      * Woodstock. Its heard form is already part of [spokenDeparture].
      */
     val arrival: String? = null,
+    /** A tap shows this boat in the panel ([MainUiState.showable]); else it opens the reminder sheet. */
+    val shows: Boolean = false,
 ) {
     /** `reminder set for 5:00 PM`, `… for about 5:00 PM`, or that it can't sound; null without a reminder. */
     val spokenReminder: String? get() = reminderAt?.let { spokenReminder(it, reminderDelivery) }
 
-    /** Opens the reminder sheet: catchable sailings, ones with a reminder to inspect, and ones location only says might be missed. */
+    /**
+     * Shows the boat or opens the reminder sheet: catchable sailings, ones with a reminder to inspect, and ones
+     * location only says might be missed.
+     */
     val enabled: Boolean get() = state == RowState.Catchable || reminderAt != null || reach
 }
 
@@ -161,6 +166,14 @@ data class MainUiState(
     val toName: String = "",
     val caption: String = BROWSING_CAPTION,
     val answer: Answer? = null,
+    /**
+     * The next boat's answer: [answer], unless the rider picked another boat.
+     * Trip memory, the timetable's centring and Woodstock's Lock Screen
+     * countdown read it, so looking at a later boat changes none of them.
+     */
+    val nextAnswer: Answer? = answer,
+    /** The sailings a tap can show in the panel: catchable, and not the one it is about. */
+    val showable: Set<String> = emptySet(),
     /** The answer's headline split into lead + number + unit, or null for a one-line headline. */
     val countdown: Countdown? = null,
     /** `5:00 PM` when a reminder is armed for the answer's sailing. */
@@ -290,6 +303,16 @@ private fun departedRow(
     )
 }
 
+/** The sailings a tap shows in the panel: any the rider can still catch, except the one [answer] is about. */
+private fun showable(answer: Answer): Set<String> {
+    val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
+    val shown = answer.primary?.sailingId?.takeIf { leaving }
+    return answer.rows
+        .filter { it.kind == RowKind.Leave && it.sailingId != shown }
+        .map { it.sailingId }
+        .toSet()
+}
+
 /**
  * Up to three sailings still in port, in timetable order (as on Apple): the one
  * whose leave time just passed stays on top as `past leave time` while it
@@ -308,6 +331,7 @@ private fun rows(
     val armed = inputs.reminders.associateBy { it.sailingId }
     val sailings = board.sailings.associateBy { it.id }
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
+    val showable = showable(answer)
     return answer.rows
         .take(UPCOMING_ROWS)
         .mapNotNull { listed ->
@@ -327,6 +351,7 @@ private fun rows(
                 spokenDeparture = spokenRow(spokenSailing(scheduled, day, inputs, tz), row, inputs.arrivals),
                 state = row.kind.state(),
                 reach = row.kind == RowKind.MightMakeIt || row.kind == RowKind.CantMakeIt,
+                shows = row.sailingId in showable,
                 reminderDelivery =
                     reminder?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
                 arrival = row.arrival?.takeIf { inputs.arrivals },
@@ -552,7 +577,9 @@ private fun offered(
         r?.let {
             val here = it.travel?.second?.here
             val plan = it.route.plan
-            val a = computeAnswer(it.board, inputs.now, plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang)
+            val picked = inputs.picked?.on(it.route)
+            val a =
+                computeAnswer(it.board, inputs.now, plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang, picked = picked)
             Offered(a, it, here, effectiveMinutes(a, plan, inputs.now))
         }
     }
@@ -651,7 +678,14 @@ fun mainUiState(
     val travel = routed.travel
     // Location only with the switch on (and only on this screen): otherwise here = null, the typed answer.
     val located = if (travel != null) travel.first to travel.second?.here else hereOf(inputs, route, board)
-    val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = located.second, lang = inputs.lang)
+    val here = located.second
+    val nextAnswer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang)
+    // The rider's pick while it can be caught; otherwise it is the next boat's answer again.
+    val answer =
+        inputs.picked
+            ?.on(route)
+            ?.let { computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang, picked = it) }
+            ?: nextAnswer
     val (trackUi, boats) = trackUi(answer, board, route, inputs, located.second, offered(inputs, browse, route))
     val journey = travel?.let { journeyUi(inputs, route, answer, it.first, it.second) }
     val armedForAnswer = answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }
@@ -664,6 +698,8 @@ fun mainUiState(
         toName = route.to.name,
         caption = caption(route, inputs.clock, board.timeZone, inputs.lang),
         answer = answer,
+        nextAnswer = nextAnswer,
+        showable = showable(answer),
         countdown = countdown(answer.text.headline, inputs.lang),
         reminderAt =
             armedForAnswer?.let {
@@ -703,7 +739,8 @@ fun mainUiState(
                 route,
                 advisory,
                 now,
-                departedChanges(board, answer, route.plan, inputs) + listOfNotNull(journey?.takeIf { it.line != null }?.until),
+                departedChanges(board, answer, route.plan, inputs) +
+                    listOfNotNull(journey?.takeIf { it.line != null }?.until, nextTextChange(nextAnswer, now).takeIf { answer.picked }),
             ),
         hereRoute = located.first,
         here = located.second,

@@ -16,6 +16,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -141,12 +142,14 @@ fun MainScreen(
         LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE || height < SHORT_WINDOW ||
             (beside && height < SHORT_PANEL)
     val pane = stringResource(R.string.app_name)
+    val scroll = rememberScrollState()
+    ScrollToPicked(scroll, state, reduceMotion)
     Column(
         modifier
             .fillMaxSize()
             .background(WB.colors.bg)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             // Coming back from another screen, TalkBack says where it is.
             .semantics { paneTitle = pane },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -154,6 +157,20 @@ fun MainScreen(
         Column(Modifier.widthIn(max = MAX_COLUMN).fillMaxWidth()) {
             MainContent(state, syncing, narrow, gutter, answerFirst, reduceMotion, motion, actions, advisoryActions, openers)
         }
+    }
+}
+
+/** A boat picked from a row further down the page: the page goes back to its top, where the panel shows it. */
+@Composable
+internal fun ScrollToPicked(
+    scroll: ScrollState,
+    state: MainUiState?,
+    reduceMotion: Boolean,
+) {
+    val picked = state?.answer?.takeIf { it.picked }?.primary?.sailingId
+    LaunchedEffect(picked) {
+        if (picked == null) return@LaunchedEffect
+        if (reduceMotion) scroll.scrollTo(0) else scroll.animateScrollTo(0)
     }
 }
 
@@ -499,11 +516,20 @@ internal fun AnswerPanel(
             }
             val remindable = state.remindable()
             if (remindable) RemindAction(state.reminderAt, state.reminderDelivery, actions.onAnswer)
+            val picked = state.answer?.picked == true
+            if (picked) {
+                TextLink(
+                    stringResource(R.string.back_to_next),
+                    actions.onBackToNext,
+                    Modifier.padding(horizontal = Space.panelPaddingSides),
+                    style = WB.type.remind,
+                )
+            }
             // The boat rises BOAT_RISE above the wave's box, so a quiet panel's 30 dp is measured to the wave itself.
             val waveTop =
                 when {
                     state.quiet() -> QUIET_TO_WAVE - BOAT_RISE
-                    remindable -> 4.dp
+                    remindable || picked -> 4.dp
                     else -> 20.dp
                 }
             Spacer(Modifier.height(waveTop))
@@ -643,7 +669,12 @@ private fun UpcomingRow(
     val words = rememberChromeWords()
     val reminder = row.reminderAt?.let { spokenReminder(it, row.reminderDelivery, words) }
     val spoken = listOfNotNull(row.spokenDeparture, reminder).joinToString(", ")
-    val clickLabel = reminder?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.action_remind)
+    val clickLabel =
+        if (row.shows) {
+            stringResource(R.string.action_show_ferry)
+        } else {
+            reminder?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.action_remind)
+        }
     // Rows.md: past leave time is bold ink2; cancelled / skips stop is ink2 struck through; the word always shows.
     val muted = row.state != RowState.Catchable
     val struck = row.state == RowState.Cancelled || row.state == RowState.SkipsStop
