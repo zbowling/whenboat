@@ -10,7 +10,9 @@ import dev.whenboat.app.data.WireJson
 import dev.whenboat.app.ui.LiveWords
 import dev.whenboat.app.ui.byRoute
 import dev.whenboat.app.ui.hull
+import dev.whenboat.app.ui.reportAge
 import dev.whenboat.app.ui.tilt
+import dev.whenboat.app.ui.untilNextPoll
 import dev.whenboat.app.ui.vesselLine
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
@@ -111,6 +113,16 @@ class LiveBoatsTest {
             "At Alameda · next sailing from here 10:10 to San Francisco",
             vesselLine(v, { names[it] }, { "10:10" }, words),
         )
+    }
+
+    @Test
+    fun theStatusCountsUpFromTheReportAndDownToTheNextPoll() {
+        assertEquals(11, reportAge(1_000, 12_900))
+        assertEquals(0, reportAge(5_000, 1_000))
+        assertEquals(15, untilNextPoll(16_000, 1_000))
+        assertEquals(1, untilNextPoll(16_000, 15_200))
+        assertEquals(null, untilNextPoll(16_000, 16_000))
+        assertEquals(null, untilNextPoll(null, 1_000))
     }
 
     @Test

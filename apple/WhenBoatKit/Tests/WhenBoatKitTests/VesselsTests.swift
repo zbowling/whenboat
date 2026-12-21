@@ -31,6 +31,16 @@ import Testing
         }
     }
 
+    @Test func theStatusCountsUpFromTheReportAndDownToTheNextPoll() {
+        let t = Date(timeIntervalSince1970: 1_000)
+        #expect(LivePoll.age(of: t, at: t + 11.9) == 11)
+        #expect(LivePoll.age(of: t, at: t - 3) == 0)
+        #expect(LivePoll.wait(until: t + 15, at: t) == 15)
+        #expect(LivePoll.wait(until: t + 15, at: t + 14.2) == 1)
+        #expect(LivePoll.wait(until: t + 15, at: t + 15) == nil)
+        #expect(LivePoll.wait(until: nil, at: t) == nil)
+    }
+
     @Test func docked() {
         #expect(line(boat("docked", at: "sf", trip: trip())) == .dockedLeaves(at: "SF Ferry Building", time: "5:20", to: "Alameda Main St"))
         #expect(line(boat("docked", at: "oak", trip: trip())) == .dockedTo(at: "Oakland", to: "Alameda Main St"))

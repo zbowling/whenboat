@@ -136,12 +136,12 @@ shipped alongside.
 - Live boats on iPhone, iPad, Android and the web: a pin button centers the
   map on you while location is on, in 3D and, about 25 km across, in 2D. Your
   position stays on the device.
-- Live boats on the web board shows how old the boats' positions are,
+- Live boats on every platform shows how old the boats' positions are,
   second by second, and counts down to the next update. The dot flashes
   when newer positions arrive.
-- Live boats on the web board: unselect a boat with the ✕ on its row, a
-  second tap on the row, a tap on open water or the Escape key. `Whole bay`
-  unselects it too.
+- Live boats on every platform: unselect a boat with the ✕ on its row, a
+  second tap on the row, or a tap on open water. The Escape key does it on
+  the web, iPad and the Mac. `Whole bay` unselects it too.
 - Settings is a tab beside `Next boat` and `Live boats` on iPhone, iPad
   and Android, in WhenBoat and Woodstock, in place of the gear at the top.
 - `Bus or another way` is now `Custom time`, with three sliders instead of

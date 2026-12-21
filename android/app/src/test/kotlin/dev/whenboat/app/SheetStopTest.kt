@@ -86,6 +86,14 @@ class SheetStopTest {
         compose.onNodeWithText("Boat 5").performClick()
         assertRestsAt(SheetStop.Part)
         compose.onNodeWithText("Boat 5").assertIsDisplayed()
+        // The ✕ on the picked row unselects it, and so does the row again.
+        val unselect = compose.onNodeWithContentDescription("Unselect boat")
+        unselect.performClick()
+        unselect.assertDoesNotExist()
+        compose.onNodeWithText("Boat 5").performClick()
+        unselect.assertExists()
+        compose.onNodeWithText("Boat 5").performClick()
+        unselect.assertDoesNotExist()
     }
 
     @Test

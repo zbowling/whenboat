@@ -13,8 +13,8 @@ struct BayMap: View {
     @Binding var position: MapCameraPosition
     /// Where the rider is, once they asked.
     var me: RiderPlace?
-    /// A boat tapped on the map: the list shows its entry.
-    var onPick: (Vessel) -> Void = { _ in }
+    /// A boat tapped on the map, whose entry the list shows; nil for a tap on no boat.
+    var onPick: (Vessel?) -> Void = { _ in }
 
     /// The rider's dot, on both maps.
     static let you = Color(red: 10 / 255, green: 110 / 255, blue: 240 / 255)
@@ -22,7 +22,23 @@ struct BayMap: View {
     /// service then learns no more than the part of the Bay they are in.
     static let riderDistance: Double = 60_000
 
+    /// How near a boat's middle a tap is the boat's, in points.
+    private static let reach: CGFloat = 26
+
     var body: some View {
+        MapReader { proxy in
+            map.onTapGesture { tap in
+                // A boat's own button answers for a tap on it.
+                let onBoat = vessels.contains { v in
+                    let at = proxy.convert(CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), to: .local)
+                    return at.map { hypot($0.x - tap.x, $0.y - tap.y) < Self.reach } ?? false
+                }
+                if !onBoat { onPick(nil) }
+            }
+        }
+    }
+
+    private var map: some View {
         // Pan and zoom only: north stays up, so a boat's mark points along its heading.
         Map(position: $position, interactionModes: [.pan, .zoom]) {
             ForEach(terminals, id: \.id) { t in

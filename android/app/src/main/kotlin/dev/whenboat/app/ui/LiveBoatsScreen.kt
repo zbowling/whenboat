@@ -84,6 +84,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -129,8 +130,6 @@ private fun stale(
     val observed = d?.observedAt?.let { runCatching { parseInstant(it).toEpochMilli() }.getOrNull() } ?: return false
     return now - observed > FEED_STALE_MS
 }
-
-private const val SECONDS_PER_MINUTE = 60
 
 /** From this width the list is a sidebar beside the map; narrower, a sheet over its bottom. */
 private val SIDEBAR_FROM = 600.dp
@@ -274,12 +273,15 @@ fun LiveBoatsScreen(
     var doc by remember { mutableStateOf<VesselsDoc?>(null) }
     var fetchedAt by remember { mutableLongStateOf(0L) }
     var loaded by remember { mutableStateOf(false) }
-    // When the last poll finished, success or not: the status's age is read against it, so it moves on every poll.
+    // When the last poll finished, success or not.
     var polledAt by remember { mutableLongStateOf(0L) }
+    // When the next one is due; null while one is running.
+    var nextAt by remember { mutableStateOf<Long?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
+                nextAt = null
                 val got = load()
                 if (got != null) {
                     doc = got
@@ -290,6 +292,7 @@ fun LiveBoatsScreen(
                 }
                 loaded = true
                 polledAt = now()
+                nextAt = polledAt + POLL_MS
                 delay(POLL_MS)
             }
         }
@@ -313,30 +316,6 @@ fun LiveBoatsScreen(
     val time: (String?) -> String? = { iso -> iso?.let { clockTime(parseInstant(it), timeZone, clock) } }
     val colors = WB.colors
     val type = WB.type
-
-    val status =
-        when {
-            d == null && !loaded -> {
-                ""
-            }
-
-            d == null || d.status == "unavailable" -> {
-                stringResource(R.string.live_unavailable)
-            }
-
-            d.status == "off" -> {
-                stringResource(R.string.live_off)
-            }
-
-            else -> {
-                val ago = d.observedAt?.let { ((polledAt - parseInstant(it).toEpochMilli()) / 1000).coerceAtLeast(0) }
-                when {
-                    ago == null -> stringResource(R.string.live_updated)
-                    ago < SECONDS_PER_MINUTE -> stringResource(R.string.live_updated_seconds, ago.toInt())
-                    else -> stringResource(R.string.live_updated_at, time(d.observedAt).orEmpty())
-                }
-            }
-        }
     var stop by rememberSaveable { mutableStateOf(SheetStop.Part) }
     var focus by remember { mutableStateOf<BoatFocus?>(null) }
     var picked by remember { mutableStateOf<String?>(null) }
@@ -375,9 +354,19 @@ fun LiveBoatsScreen(
         val i = order.indexOf(id)
         if (i >= 0) scope.launch { listState.animateScrollToItem(i) }
     }
-    val showEntry: (String) -> Unit = { id ->
-        dock(id)
-        solid?.focus(id, !reduceMotion)
+    // No boat is picked any more. The map stays where it is.
+    val unpick: () -> Unit = {
+        picked = null
+        bay?.unpick()
+    }
+    // A tap on either map: on a boat, or on none.
+    val onMapTap: (String?) -> Unit = { id ->
+        if (id == null) {
+            unpick()
+        } else {
+            dock(id)
+            solid?.focus(id, !reduceMotion)
+        }
     }
     // Browsing the list opens it.
     val browsing =
@@ -447,13 +436,13 @@ fun LiveBoatsScreen(
                 footer = if (sidebar) 0.dp else framed,
                 cover = if (sidebar) 0.dp else dragged ?: sheetHeight,
                 controls = controls,
-                onPick = showEntry,
+                onPick = onMapTap,
                 modifier = Modifier.fillMaxSize().then(moved),
             )
         } else if (d != null && d.terminals.isNotEmpty()) {
             val full = Modifier.fillMaxSize().then(moved).semantics { contentDescription = mapLabel }
             // The basemap; the plain chart until it loads, or if it can't.
-            BayMap(d.terminals, shown, loadStyle, insets, focus, showEntry, view, { if (!moves.nearMe) onView(it) }, me, moves, full) {
+            BayMap(d.terminals, shown, loadStyle, insets, focus, onMapTap, view, { if (!moves.nearMe) onView(it) }, me, moves, full) {
                 BayChart(d.terminals, shown, full.padding(insets))
             }
         }
@@ -478,6 +467,7 @@ fun LiveBoatsScreen(
             // Back to the whole bay: in 2D, once the rider has their own view.
             if (solid != null || (mapped && ownView)) {
                 MapIcon(WhenBoatIcons.Map, stringResource(R.string.live_reset)) {
+                    unpick()
                     if (solid != null) {
                         solid.reset(!reduceMotion)
                     } else {
@@ -543,13 +533,15 @@ fun LiveBoatsScreen(
                     color = colors.ink,
                     modifier = Modifier.padding(top = if (sidebar) 16.dp else 0.dp).semantics { heading() },
                 )
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
-                    if (d?.status == "live") {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(colors.blue))
-                        Spacer(Modifier.size(8.dp))
-                    }
-                    Text(status, style = type.next, color = colors.ink2)
-                }
+                LiveBoatsStatus(
+                    d,
+                    loaded,
+                    nextAt,
+                    now,
+                    time,
+                    flashes = glide && !reduceMotion,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                )
             }
             val browse = if (sidebar) Modifier else Modifier.nestedScroll(browsing)
             LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f).then(browse)) {
@@ -574,11 +566,15 @@ fun LiveBoatsScreen(
                     }
                     for (r in routes) {
                         if (routeHeads) item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})", routeColor(r.color)) }
-                        items(r.boats, key = { "a:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick) }
+                        items(r.boats, key = { "a:" + it.id }) {
+                            BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick, unpick)
+                        }
                     }
                     if (idle.isNotEmpty()) {
                         if (routeHeads) item { GroupTitle(stringResource(R.string.live_not_in_service, idle.size)) }
-                        items(idle, key = { "i:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick) }
+                        items(idle, key = { "i:" + it.id }) {
+                            BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick, unpick)
+                        }
                     }
                     if (d.vessels.isEmpty()) item { Note(stringResource(R.string.live_none)) }
                 }
@@ -654,15 +650,19 @@ private fun BoatRow(
     line: String,
     picked: Boolean,
     onPick: (Vessel) -> Unit,
+    onUnpick: () -> Unit,
 ) {
     val colors = WB.colors
+    val unselect = stringResource(R.string.live_unselect)
     val onTrip = v.trip != null
     val route = routeColor(v.trip?.routeColor ?: v.nextSailing?.routeColor) ?: colors.blue
     Column(
         Modifier
             .fillMaxWidth()
             .background(if (picked) colors.blue.copy(alpha = 0.12f) else Color.Transparent)
-            .clickable { onPick(v) }
+            // The row again unselects its boat.
+            .clickable(onClickLabel = if (picked) unselect else null) { if (picked) onUnpick() else onPick(v) }
+            .semantics { selected = picked }
             .padding(horizontal = 16.dp),
     ) {
         Row(
@@ -704,6 +704,11 @@ private fun BoatRow(
             }
             if (v.state == "underway" && v.speedKnots != null) {
                 Text(stringResource(R.string.live_knots, v.speedKnots.roundToInt()), style = WB.type.next, color = colors.ink2)
+            }
+            if (picked) {
+                IconButton(onClick = onUnpick, modifier = Modifier.size(48.dp)) {
+                    Icon(WhenBoatIcons.Close, contentDescription = unselect, tint = colors.ink2, modifier = Modifier.size(20.dp))
+                }
             }
         }
         HorizontalDivider(color = colors.rule)

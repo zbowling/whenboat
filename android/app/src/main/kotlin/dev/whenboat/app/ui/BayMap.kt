@@ -136,8 +136,8 @@ fun BayMap(
     insets: PaddingValues,
     /** A boat picked in the list, centred on the map. */
     focus: BoatFocus?,
-    /** A boat tapped on the map. */
-    onPick: (String) -> Unit,
+    /** A boat tapped on the map, or null for a tap on none. */
+    onPick: (String?) -> Unit,
     /** The rider's own view of the map, kept by the caller; null is the whole bay. */
     view: BayView?,
     onView: (BayView?) -> Unit,
@@ -194,7 +194,7 @@ private fun MapContent(
     vessels: List<Vessel>,
     insets: PaddingValues,
     focus: BoatFocus?,
-    onPick: (String) -> Unit,
+    onPick: (String?) -> Unit,
     saved: BayView?,
     onView: (BayView?) -> Unit,
     me: Pair<Double, Double>?,
@@ -250,11 +250,11 @@ private fun MapContent(
             m.uiSettings.isLogoEnabled = false
             m.setStyle(Style.Builder().fromJson(json)) { s ->
                 addLayers(s, mapColors)
-                // A boat tapped on the map: the list shows its entry.
+                // A boat tapped on the map: the list shows its entry. A tap on none unselects.
                 m.addOnMapClickListener { point ->
                     val hit = m.queryRenderedFeatures(m.projection.toScreenLocation(point), "boats").firstOrNull()
                     val id = hit?.getStringProperty("id")
-                    if (id != null) pickNow(id)
+                    pickNow(id)
                     id != null
                 }
                 // The rider's own moves (a gesture, or a boat they picked) are their view, reported once the

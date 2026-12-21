@@ -34,6 +34,16 @@ import XCTest
         XCTAssertTrue(boat.wait(for: \.isSelected, toEqual: true, timeout: 5))
         sleep(1)
         keep("bay-picked")
+        let unselect = app.buttons["live-unselect"]
+        XCTAssertTrue(unselect.exists)
+        unselect.tap()
+        XCTAssertTrue(unselect.waitForNonExistence(timeout: 3))
+        keep("bay-unselected")
+        row(app, "Woodstock").tap()
+        XCTAssertTrue(unselect.waitForExistence(timeout: 3))
+        row(app, "Woodstock").tap()
+        XCTAssertTrue(unselect.waitForNonExistence(timeout: 3), "the row again unselects its boat")
+        row(app, "Woodstock").tap()
         let bay = app.images["bay-3d"]
         app.buttons["Zoom in"].tap()
         keep("bay-closer")

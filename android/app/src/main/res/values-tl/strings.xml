@@ -349,6 +349,9 @@
     <string name="live_updated">Live</string>
     <string name="live_updated_seconds">Live · na-update %1$d s ang nakaraan</string>
     <string name="live_updated_at">Live · na-update %1$s</string>
+    <string name="live_next_update">Susunod sa %1$d s</string>
+    <string name="live_updating">Ina-update…</string>
+    <string name="live_unselect">Alisin ang pagpili sa barko</string>
     <string name="live_unavailable">Hindi available ngayon ang posisyon ng mga barko.</string>
     <string name="live_off">Walang posisyon ng barko para sa rehiyong ito.</string>
     <string name="live_waiting">Nasa %1$s · susunod na biyahe mula rito %2$s papuntang %3$s</string>

@@ -9,7 +9,8 @@ import WhenBoatKit
     /// Passed so that a change to it updates the view.
     let scene: BayScene
     let renderer: BayRenderer
-    let onPick: (String) -> Void
+    /// The boat under a tap, or nil for a tap on none.
+    let onPick: (String?) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(stage, renderer, onPick) }
 
@@ -44,7 +45,7 @@ import WhenBoatKit
     @MainActor final class Coordinator: NSObject, MTKViewDelegate {
         private let stage: BayStage
         private let renderer: BayRenderer
-        var onPick: (String) -> Void
+        var onPick: (String?) -> Void
         #if os(iOS)
         fileprivate var pinch: UIPinchGestureRecognizer?
         fileprivate var twist: UIRotationGestureRecognizer?
@@ -53,7 +54,7 @@ import WhenBoatKit
         /// When a finger last moved the map.
         private var touched = 0.0
 
-        init(_ stage: BayStage, _ renderer: BayRenderer, _ onPick: @escaping (String) -> Void) {
+        init(_ stage: BayStage, _ renderer: BayRenderer, _ onPick: @escaping (String?) -> Void) {
             self.stage = stage
             self.renderer = renderer
             self.onPick = onPick
@@ -79,7 +80,7 @@ import WhenBoatKit
         }
 
         fileprivate func pick(_ p: CGPoint) {
-            if let id = stage.scene.boat(x: p.x, y: p.y) { onPick(id) }
+            onPick(stage.scene.boat(x: p.x, y: p.y))
         }
     }
 }

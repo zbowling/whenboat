@@ -16,8 +16,8 @@ struct LiveBoatsView: View {
     @State private var doc: VesselsDoc?
     @State private var fetchedAt: Date?
     @State private var loaded = false
-    /// When the last poll finished, success or not: the status's age is read against it, so it moves on every poll.
-    @State private var polledAt: Date?
+    /// When the next poll is due.
+    @State private var nextAt: Date?
     @State private var inFlight = false
     #if os(macOS)
     @State private var windowVisible = false
@@ -53,7 +53,7 @@ struct LiveBoatsView: View {
         BayMap.fit(terminals(d), minSpan: scope == nil ? 0.02 : 0.012)
     }
 
-    private static let poll: Duration = .seconds(15)
+    private static let poll: TimeInterval = 15
     /// A document older than this is dropped when the API stops answering.
     private static let keep: TimeInterval = 120
 
@@ -144,6 +144,7 @@ struct LiveBoatsView: View {
         .onChange(of: flat) { showBoats() }
         .onChange(of: model.liveBoatsResets) {
             flat = false
+            unpick()
             bay.reset(animated: false)
         }
         // Turning motion off stops what is moving.
@@ -192,7 +193,8 @@ struct LiveBoatsView: View {
                 await load()
                 // Once shown, the rider moves with the boats.
                 if bay.me != nil, let me = await place() { bay.show(me: me) }
-                try? await Task.sleep(for: Self.poll)
+                nextAt = model.config.clock.now().addingTimeInterval(Self.poll)
+                try? await Task.sleep(for: .seconds(Self.poll))
             }
         }
     }
@@ -202,6 +204,7 @@ struct LiveBoatsView: View {
         Group {
             if let d = doc, !terminals(d).isEmpty {
                 BayMap(terminals: terminals(d), vessels: d.isLive ? vessels(d) : [], position: $position, me: bay.me) { v in
+                    guard let v else { return unpick() }
                     picked = v.id
                     rest(.part)
                     showEntry += 1
@@ -251,6 +254,7 @@ struct LiveBoatsView: View {
     @ViewBuilder private var wholeBay: some View {
         if solid || (own && doc.map { !terminals($0).isEmpty } == true) {
             MapIconButton(symbol: "map", label: scope == nil ? Text("Whole bay") : Text("Both docks")) {
+                unpick()
                 if solid {
                     bay.reset(animated: !reduceMotion)
                     return
@@ -272,6 +276,7 @@ struct LiveBoatsView: View {
             stage: bay, covered: covered, cover: geo.safeAreaInsets.bottom + (sidebar ? 0 : sheet),
             controls: controls.offsetBy(dx: geo.safeAreaInsets.leading, dy: geo.safeAreaInsets.top)
         ) { id in
+            guard let id else { return unpick() }
             picked = id
             rest(.part)
             showEntry += 1
@@ -428,6 +433,13 @@ struct LiveBoatsView: View {
         }
     }
 
+    /// No boat is picked any more. The map stays where it is.
+    private func unpick() {
+        guard picked != nil else { return }
+        picked = nil
+        bay.change { $0.pick(nil) }
+    }
+
     private func load() async {
         // One request at a time, so an older answer never lands after a newer one; demo mode never asks the API.
         guard !inFlight, !model.config.demo else {
@@ -438,7 +450,6 @@ struct LiveBoatsView: View {
         defer { inFlight = false }
         let got = await VesselsClient.fetch(base: model.config.apiBase, region: region)
         let now = model.config.clock.now()
-        polledAt = now
         if let got {
             doc = got
             fetchedAt = now
@@ -456,31 +467,13 @@ extension LiveBoatsView {
             Text("Live boats")
                 .font(.wbStop).fontWeight(.semibold).foregroundStyle(WB.ink)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 8) {
-                if doc?.isLive == true {
-                    Circle().fill(WB.accent).frame(width: 8, height: 8).accessibilityHidden(true)
-                }
-                status.font(.wbNext).foregroundStyle(WB.ink2)
-            }
+            LiveBoatsStatus(
+                doc: doc, loaded: loaded, next: inFlight ? nil : nextAt, now: { model.config.clock.now() }, time: clock,
+                still: reduceMotion || !model.settings.waveMotion)
         }
         .padding(.horizontal, WB.Metric.narrowGutter)
         .padding(.top, sidebar ? 16 : 4)
         .padding(.bottom, 8)
-    }
-
-    private var status: Text {
-        guard let d = doc else {
-            return loaded ? Text("Live boat positions aren’t available right now.") : Text(verbatim: "")
-        }
-        switch d.status {
-        case "off": return Text("Live boat positions aren’t available for this region.")
-        case "live":
-            guard let observed = d.observedAt.flatMap(WBTime.parse) else { return Text("Live") }
-            let ago = max(0, Int((polledAt ?? model.config.clock.now()).timeIntervalSince(observed)))
-            if ago < 60 { return Text("Live · updated \(ago) s ago") }
-            return Text("Live · updated \(clock(observed))")
-        default: return Text("Live boat positions aren’t available right now.")
-        }
     }
 
     private func clock(_ date: Date) -> String { WBTime.clock(date, zone, model.settings.clockStyle) }
@@ -513,18 +506,33 @@ extension LiveBoatsView {
     }
 
     private func row(_ v: Vessel, _ line: String) -> some View {
-        Button {
-            picked = v.id
-            showEntry += 1
-            focus(v)
-        } label: {
-            BoatRow(selected: v.id == picked, vessel: v, line: line)
-                .background(v.id == picked ? WB.panel : .clear)
+        let marked = v.id == picked
+        return HStack(spacing: 0) {
+            Button {
+                if marked { return unpick() }
+                picked = v.id
+                showEntry += 1
+                focus(v)
+            } label: {
+                BoatRow(selected: marked, vessel: v, line: line)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(marked ? Text("Unselect boat") : Text("Shows it on the map"))
+            .accessibilityAddTraits(marked ? .isSelected : [])
+            if marked {
+                Button(action: unpick) {
+                    Image(systemName: "xmark").font(.system(size: 13, weight: .medium)).foregroundStyle(WB.ink2)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel(Text("Unselect boat"))
+                .accessibilityIdentifier("live-unselect")
+            }
         }
-        .buttonStyle(.plain)
+        .background(marked ? WB.panel : .clear)
         .id(v.id)
-        .accessibilityAddTraits(v.id == picked ? .isSelected : [])
-        .accessibilityHint(Text("Shows it on the map"))
     }
 
     private func group(_ title: Text, color: String? = nil) -> some View {

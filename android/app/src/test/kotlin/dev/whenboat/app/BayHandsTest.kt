@@ -37,7 +37,7 @@ class BayHandsTest {
 
     private var elapsed = 0L
     private val stage = BayStage { elapsed }
-    private val picked = mutableListOf<String>()
+    private val picked = mutableListOf<String?>()
     private val camera get() = stage.scene.camera
 
     private fun touch(gesture: TouchInjectionScope.() -> Unit) {
@@ -98,6 +98,22 @@ class BayHandsTest {
         touch { click(Offset(205f, 245f)) }
         assertEquals(listOf("karl"), picked)
         assertEquals(4.0, camera.zoom, 0.0)
+    }
+
+    @Test
+    fun aTapOnOpenWaterPicksNone() {
+        touch { click(Offset(40f, 460f)) }
+        assertEquals(listOf<String?>(null), picked)
+    }
+
+    @Test
+    fun unpickingLeavesTheCamera() {
+        touch { }
+        stage.focus("karl", animated = false)
+        val held = camera
+        stage.unpick()
+        assertEquals(null, stage.scene.picked)
+        assertEquals(held, camera)
     }
 
     @Test
