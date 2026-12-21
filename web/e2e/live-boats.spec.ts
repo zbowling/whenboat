@@ -602,11 +602,17 @@ test("a picked boat is unselected by its ✕, its row, Escape or open water, in 
   await argo.press("Escape");
   await expect(picked).toHaveCount(0);
   await choose();
+  await cross.press("Escape");
+  await expect(picked).toHaveCount(0);
+  await expect(argo).toBeFocused();
+  await choose();
   // A drag keeps it; a tap on open water doesn't.
   const box = (await scene.boundingBox())!;
   await page.mouse.move(box.x + 60, box.y + 200);
   await page.mouse.down();
   await page.mouse.move(box.x + 90, box.y + 220, { steps: 4 });
+  // Back where it started, it is a drag all the same.
+  await page.mouse.move(box.x + 60, box.y + 200, { steps: 4 });
   await page.mouse.up();
   await expect(picked).toHaveCount(1);
   await page.mouse.click(box.x + 60, box.y + 160);

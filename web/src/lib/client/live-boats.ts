@@ -433,7 +433,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if ((e.key === "Enter" || e.key === " ") && choose(e.target)) e.preventDefault();
   });
   panel.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") unselect();
+    if (e.key !== "Escape") return;
+    // The ✕ goes away with the mark: the keyboard stays on its row.
+    const cross = (e.target as Element).closest(".live-unselect");
+    unselect();
+    cross?.closest<HTMLElement>("[data-vessel]")?.focus({ preventScroll: true });
   });
 
   let doc: VesselsDoc | null = null;
