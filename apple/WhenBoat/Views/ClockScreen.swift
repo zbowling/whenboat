@@ -230,6 +230,11 @@ struct ClockPanel: View {
                     #endif
                     if s.answer.picked { backToNext }
                 }
+            } else if s.answer.picked {
+                // At the terminal: no leave time to be reminded of, but a way back.
+                AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
+                    backToNext.padding(.top, 4)
+                }
             } else {
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, footSpacing: waveGap, track: track)
             }

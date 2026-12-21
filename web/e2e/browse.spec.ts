@@ -3,6 +3,7 @@
 // and its reminder behind the panel's own link. Nothing opens by itself.
 import { expect, type Page, test } from "@playwright/test";
 import { headline, openBoard } from "./support/board";
+import { answerFix, seedStorage, serveTravelTable, stubGeolocation, tripStorage } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
 const row = (page: Page, time: string) =>
@@ -86,4 +87,23 @@ test("a timetable row brings the panel back into view with its boat", async ({ p
   await wednesday.locator("td.l").click();
   await expect(detail(page)).toContainText(`Wed ${time} PM ferry · leave by`);
   await expect(headline(page)).toBeInViewport();
+});
+
+test("at the terminal a later boat counts to its departure, and the way back keeps the keyboard", async ({ page }) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await seedStorage(page, tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
+  await openBoard(page);
+  await answerFix(page, { kind: "fix", latitude: 37.7975, longitude: -122.3957, accuracy: 20 });
+  await expect(headline(page)).toHaveText(/^Departs in/);
+  const first = (await detail(page).innerText()).trim();
+  const later = (await page.locator("#rows td.t").nth(1).innerText()).trim();
+
+  await row(page, later).locator("td.l").click();
+  await expect(headline(page)).toHaveText(/^Departs in/);
+  await expect(detail(page)).toContainText(`${later} ferry`);
+  await expect(page.locator("#remind-answer")).toBeHidden();
+  await back(page).click();
+  await expect(detail(page)).toHaveText(first);
+  await expect(page.locator("#rows .row-btn").first()).toBeFocused();
 });

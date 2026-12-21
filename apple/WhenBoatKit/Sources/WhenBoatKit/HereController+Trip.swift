@@ -451,7 +451,9 @@ extension ClockState {
     /// still catch, except the one this answer is about. The others open the
     /// reminder sheet.
     public func canShow(_ row: SailingRowData) -> Bool {
-        let leaving = answer.state == .leave || answer.state == .leaveNow
-        return row.kind == .leave && answer.state != .tooFar && !(leaving && row.sailing.id == answer.primary?.sailing.id)
+        // At the terminal today's rows say only when they arrive (`atTerminal`): those boats can be caught too.
+        let catchable = row.kind == .leave || row.kind == .atTerminal
+        let shown = [.leave, .leaveNow, .atTerminal].contains(answer.state) ? answer.primary?.sailing.id : nil
+        return catchable && answer.state != .tooFar && row.sailing.id != shown
     }
 }

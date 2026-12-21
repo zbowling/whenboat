@@ -147,6 +147,27 @@ struct TripAnswerTests {
                 == typed.answer.text.headline)
     }
 
+    /// At the terminal a later boat can still be shown in the panel, and the
+    /// headline counts to its departure (docs/domain/leave-time.md "A picked sailing").
+    @Test func atTheTerminalALaterBoatCanBeShown() throws {
+        let here = TripHere(
+            here: nil, mode: .walk, held: nil, hereBand: nil, driveFloor: nil, atFrom: true, suppressReach: true, est: nil)
+        let at = try Self.state(DemoData.tripSettings(UserSettings()))
+            .tripLocated(here, now: TripWiring.morning, deviceTimeZone: TripWiring.zone)
+        let rows = at.rows(limit: nil, armed: [], now: TripWiring.morning).filter { $0.kind == .atTerminal }
+        let next = try #require(rows.first { $0.sailing.id == at.answer.primary?.sailing.id })
+        let later = try #require(rows.first { $0.sailing.id == at.answer.next?.sailing.id })
+        #expect(!at.canShow(next))
+        #expect(at.canShow(later))
+
+        let picked = try #require(at.picking(later.sailing.id, now: TripWiring.morning, deviceTimeZone: TripWiring.zone))
+        #expect(picked.answer.state == .atTerminal && picked.answer.picked)
+        #expect(picked.answer.primary?.sailing.id == later.sailing.id)
+        #expect(picked.answer.text.headline.hasPrefix("Departs"))
+        #expect(!picked.canShow(later))
+        #expect(picked.canShow(next))
+    }
+
     /// Beyond the walk table at 8:00 PM, tomorrow's 7:10 is the next boat and
     /// the 8:10 is still in port: the footnote keeps the drive floor (18) its
     /// row used, as on Android and the web.

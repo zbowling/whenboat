@@ -2701,8 +2701,9 @@ export function boot() {
   };
   $("back-to-next").addEventListener("click", () => {
     showSailing(null);
-    // The link is gone: keep the keyboard in the panel.
-    $("remind-answer").focus({ preventScroll: true });
+    // The link is gone: keep the keyboard in the panel, or at the terminal (no reminder there) on the first row.
+    const remind = $("remind-answer");
+    (remind.hidden ? $("rows-body").querySelector("button") : remind)?.focus({ preventScroll: true });
   });
   const openSheetFor = (sailingId: string, from?: TerminalRef, to?: TerminalRef) => {
     const r = current(Date.now()).route;
