@@ -541,8 +541,28 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
           3D
         </button>
       </div>
-      <button type="button" class="live-reset" id="live-reset" data-i18n="live.reset" hidden>
-        {enText("live.reset")}
+      <button
+        type="button"
+        class="live-reset"
+        id="live-reset"
+        aria-label={enText("live.reset")}
+        data-i18n-aria-label="live.reset"
+        hidden
+      >
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3.5 6.2L9 4l6 2.4 5.5-2.2v13.6L15 20l-6-2.4-5.5 2.2Z"></path>
+          <path d="M9 4v13.6M15 6.4V20"></path>
+        </svg>
       </button>
     </div>
     <div class="live-panel" id="live-panel" data-open="false">

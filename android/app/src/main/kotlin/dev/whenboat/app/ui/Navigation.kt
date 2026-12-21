@@ -160,6 +160,8 @@ data class SavedUi(
     val stack: List<Screen>,
     val sheet: SavedSheet? = null,
     val editing: CommuteSettings? = null,
+    /** The Settings tab was chosen. */
+    val settingsTab: Boolean = false,
 ) {
     fun encode(): String = StoreJson.encodeToString(serializer(), this)
 

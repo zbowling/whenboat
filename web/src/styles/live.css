@@ -414,16 +414,18 @@ ul.live-boats {
   align-items: center;
   gap: 8px;
 }
+.live-reset:not([hidden]) {
+  display: grid;
+  place-items: center;
+}
 .live-reset {
-  min-height: 50px;
-  padding: 0 14px;
+  width: 50px;
+  height: 50px;
+  padding: 0;
   border: 0;
   border-radius: 999px;
   background: var(--bg);
   color: var(--blue);
-  font: inherit;
-  font-size: var(--t-next);
-  font-weight: 600;
   box-shadow: 0 1px 8px color-mix(in srgb, var(--ink) 22%, transparent);
   cursor: pointer;
 }

@@ -42,6 +42,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -70,6 +71,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -428,7 +430,6 @@ fun LiveBoatsScreen(
                 cover = if (sidebar) 0.dp else dragged ?: sheetHeight,
                 controls = controls,
                 onPick = showEntry,
-                onLocate = onLocate,
                 modifier = Modifier.fillMaxSize().then(moved),
             )
         } else if (d != null && d.terminals.isNotEmpty()) {
@@ -452,12 +453,14 @@ fun LiveBoatsScreen(
                     .onSizeChanged { controls = with(density) { it.width.toDp() to it.height.toDp() } }
                     .padding(if (sidebar || bay == null) 16.dp else 12.dp),
         ) {
-            if (!sidebar && table != null) BayChoice(table)
+            if (table != null) BayChoice(table)
             // Back to the whole bay: in 2D, once the rider has their own view.
             if (solid != null || (view != null && d?.terminals?.isNotEmpty() == true)) {
-                WholeBay { if (solid != null) solid.reset(!reduceMotion) else onView(null) }
+                MapIcon(WhenBoatIcons.Map, stringResource(R.string.live_reset)) {
+                    if (solid != null) solid.reset(!reduceMotion) else onView(null)
+                }
             }
-            if (sidebar && table != null) BayChoice(table)
+            if (solid != null && onLocate != null) MapIcon(WhenBoatIcons.Pin, stringResource(R.string.live_locate), onLocate)
         }
         val shape = if (sidebar) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER)
         Column(
@@ -561,23 +564,23 @@ fun LiveBoatsScreen(
     }
 }
 
+/** A round button over the map, as tall as the choice of map beside it. */
 @Composable
-private fun WholeBay(onClick: () -> Unit) {
-    val colors = WB.colors
-    Text(
-        stringResource(R.string.live_reset),
-        style = WB.type.next.copy(fontWeight = FontWeight.SemiBold),
-        color = colors.blue,
-        modifier =
-            Modifier
-                .shadow(6.dp, CircleShape)
-                .clip(CircleShape)
-                .background(colors.bg)
-                .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = 54.dp)
-                .wrapContentHeight()
-                .padding(horizontal = 14.dp),
-    )
+private fun MapIcon(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    IconButton(
+        onClick,
+        Modifier
+            .shadow(6.dp, CircleShape)
+            .clip(CircleShape)
+            .background(WB.colors.bg)
+            .size(54.dp),
+    ) {
+        Icon(icon, contentDescription = label, tint = WB.colors.blue, modifier = Modifier.size(24.dp))
+    }
 }
 
 /** A route's `#RRGGBB` as a color, or null. */
