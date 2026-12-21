@@ -77,6 +77,8 @@ final class DirectionsTests: XCTestCase {
         app.buttons["Settings"].firstMatch.tap()
         let row = scrollTo(app, app.descendants(matching: .any)["timing-directions"])
         attach(app, "settings-row")
+        _ = scrollTo(
+            app, app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The map app gets only where'")).firstMatch)
         expectText(app, "The map app gets only where the boat leaves from and how you're getting there.")
         XCTAssertTrue(row.label.contains("Directions open in"), row.label)
         XCTAssertTrue(row.label.contains("Google Maps") || (row.value as? String ?? "").contains("Google Maps"), "shows the pick")
@@ -85,7 +87,7 @@ final class DirectionsTests: XCTestCase {
         XCTAssertTrue(ask.waitForExistence(timeout: 5))
         attach(app, "settings-menu")
         ask.tap()
-        app.buttons["Next boat"].tap()
+        app.buttons["Next boat"].firstMatch.tap()
         button.tap()
         _ = expectSheet(app, ["Apple Maps", "Google Maps"])
         opened(app, 2, "googleMaps")

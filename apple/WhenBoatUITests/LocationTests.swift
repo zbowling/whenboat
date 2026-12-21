@@ -127,7 +127,7 @@ final class LocationTests: XCTestCase {
         XCTAssertEqual(scrollTo(app, app.switches["Use my location"]).value as? String, "1")
         XCTAssertFalse(element(app, "Location is off").exists, "granted: no status row")
         attach(app, "location-settings-on")
-        app.buttons["Next boat"].tap()
+        app.buttons["Next boat"].firstMatch.tap()
         expect(app, "by 5:21 PM for the 6:05 PM ferry")
         XCTAssertTrue(modes(app).waitForExistence(timeout: 5), "the mode row arrives with location")
     }
@@ -292,7 +292,13 @@ final class LocationTests: XCTestCase {
         let row = modes(app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         let panel = expect(app, "Leave here in 33 minutes")
-        for _ in 0..<8 where !row.buttons["Custom time"].isHittable { app.swipeUp() }
+        // Scroll the answer's column until the row is whole: a segment partly past the edge is
+        // already hittable, and on iPad the timetable's column scrolls by itself.
+        let window = app.windows.firstMatch
+        for _ in 0..<8 where !window.frame.contains(row.frame) {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.4)))
+        }
         XCTAssertLessThan(row.frame.minY, app.buttons["route-from"].frame.minY, "above FROM")
         XCTAssertGreaterThan(row.frame.minY, panel.frame.minY, "the answer first")
         let screen = app.windows.firstMatch.frame
@@ -308,7 +314,11 @@ final class LocationTests: XCTestCase {
         attach(app, "getting-there-bus-ax5")
         let sixty = app.buttons["60 min"]
         let list = app.scrollViews.containing(NSPredicate(format: "label == '60 min'")).firstMatch
-        for _ in 0..<6 where !sixty.isHittable { list.swipeUp() }
+        // A drag, as a finger does it: `swipeUp` finds no visible frame for a popover's scroll view.
+        for _ in 0..<8 where !(sixty.isHittable && list.frame.contains(sixty.frame)) {
+            list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                .press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+        }
         sixty.tap()
         expect(app, "60 minutes to the terminal")
     }
@@ -360,7 +370,7 @@ final class LocationTests: XCTestCase {
         XCTAssertTrue(app.buttons["Open Settings"].exists)
         attach(app, "location-denied")
         // The picker's `Closest to me` opens the same place as `Open Settings`: iOS won't ask again.
-        app.buttons["Next boat"].tap()
+        app.buttons["Next boat"].firstMatch.tap()
         // On the name: the directions button sits near the row's middle.
         app.buttons["route-from"].coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.6)).tap()
         let closest = app.buttons["pick-closest"]

@@ -85,8 +85,8 @@ final class WoodstockFlowTests: XCTestCase {
         // The footer, as heard: the engine's spoken footnote.
         XCTAssertTrue(answer(app, containing: "8 minutes to the dock, plus 2 minutes early").exists, "the footer stays")
         // The words, 30 to the wave, the panel's foot (the track: the 34 pt wave box and the
-        // boarding label's lane under it, 28 + 15 + 5 = 48 pt at the default size), then 6 to the link.
-        XCTAssertEqual(link.frame.minY - words.frame.maxY, 30 + 48 + 6, accuracy: 1, "words \(words.frame), link \(link.frame)")
+        // caption lane under it, 28 + a 17 pt line + 5 = 50 pt at the default size), then 6 to the link.
+        XCTAssertEqual(link.frame.minY - words.frame.maxY, 30 + 50 + 6, accuracy: 1, "words \(words.frame), link \(link.frame)")
         attach("monday-0-no-rows")
 
         link.tap()
@@ -378,15 +378,15 @@ final class WoodstockFlowTests: XCTestCase {
         let allow = allowNotifications(in: ios)
         setSwitch(allow, on: true)
         app.activate()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "back on the Settings sheet, still open")
-        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "turned on: the row goes without closing the sheet")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "back on the Settings tab")
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "turned on: the row goes without leaving Settings")
         XCTAssertFalse(app.buttons["Turn on notifications"].exists)
         attach("permission-1-turned-on")
 
         ios.activate()
         setSwitch(allow, on: false)
         app.activate()
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "turned off with the sheet open: the row comes back")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "turned off with Settings on screen: the row comes back")
         attach("permission-2-turned-off")
 
         // Leave them on, as the horn test expects.
@@ -394,7 +394,6 @@ final class WoodstockFlowTests: XCTestCase {
         setSwitch(allow, on: true)
         app.activate()
         XCTAssertTrue(row.waitForNonExistence(timeout: 10))
-        app.buttons["Done"].tap()
     }
 
     /// Woodstock's `Allow Notifications` switch in iOS Settings. The row's

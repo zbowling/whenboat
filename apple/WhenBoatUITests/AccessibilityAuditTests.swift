@@ -96,7 +96,7 @@ final class AccessibilityAuditTests: XCTestCase {
         for v in variants {
             let app = launch(v, at: "20:30:00", ["-WBOpenURL", "whenboat://board?from=sf-ferry-building&to=alameda-seaplane"])
             _ = panel(app, "No more boats today.")
-            audit(app, "main-no-more-boats@\(v.rawValue)", pages: v.largest ? 3 : 1)
+            audit(app, "main-no-more-boats@\(v.rawValue)", pages: v.largest ? 3 : 2)
             app.terminate()
         }
     }

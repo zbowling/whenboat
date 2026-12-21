@@ -25,9 +25,11 @@ struct A11yRecord: Codable, Hashable, Sendable {
     var page = 0
 
     /// One issue per screen however often a scroll shows it again; an issue
-    /// with no element (the audit gives none for some) is kept per page.
+    /// with no element (the audit gives none for some) is kept per page. The
+    /// triage is part of it: text let through under the tab bar still fails
+    /// if it fails again once scrolled clear.
     private var key: [String] {
-        [screen, type, element, label, identifier, issue] + (label.isEmpty && identifier.isEmpty ? ["\(page)"] : [])
+        [screen, type, element, label, identifier, issue, A11yFindings.notAnIssue(self) ?? ""] + (label.isEmpty && identifier.isEmpty ? ["\(page)"] : [])
     }
     static func == (a: Self, b: Self) -> Bool { a.key == b.key }
     func hash(into h: inout Hasher) { h.combine(key) }

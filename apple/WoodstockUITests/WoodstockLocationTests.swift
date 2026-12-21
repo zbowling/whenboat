@@ -88,7 +88,7 @@ final class WoodstockLocationTests: XCTestCase {
         XCTAssertTrue(app.collectionViews.firstMatch.descendants(matching: .any)["timing-getting-there"].waitForExistence(timeout: 10))
         XCTAssertEqual(scrollTo(app, app.switches["Use my location"]).value as? String, "1")
         attach(app, "location-settings-on")
-        app.buttons["Next boat"].tap()
+        app.buttons["Next boat"].firstMatch.tap()
         expect(app, "by 5:19 PM for the 5:48 PM ferry")
     }
 
