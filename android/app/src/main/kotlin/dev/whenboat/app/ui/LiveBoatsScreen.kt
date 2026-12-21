@@ -490,9 +490,12 @@ private fun BoatRow(
                 Image(painterResource(portrait(v.name)), contentDescription = null, modifier = Modifier.size(64.dp, 42.dp))
             }
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                // Beside the name's first line, also when a long name wraps: the dot's centre half a cap height above its baseline.
+                val capHalf = with(LocalDensity.current) { 6.sp.roundToPx() }
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Box(
                         Modifier
+                            .alignBy { it.measuredHeight / 2 + capHalf }
                             .size(10.dp)
                             .clip(CircleShape)
                             .then(
@@ -506,7 +509,12 @@ private fun BoatRow(
                                 },
                             ),
                     )
-                    Text(v.name, style = WB.type.stopName.copy(fontWeight = FontWeight.SemiBold), color = colors.ink)
+                    Text(
+                        v.name,
+                        style = WB.type.stopName.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.ink,
+                        modifier = Modifier.alignByBaseline(),
+                    )
                 }
                 Text(line, style = WB.type.next, color = colors.ink2)
             }

@@ -240,6 +240,30 @@ reached 96× and Whole bay restored the overview. At 390 px the selected
 boat covered part of the shoreline. Boats sharing a berth can overlap.
 Check touch gestures on a phone and the WebGL fallback in mobile Safari.
 
+The native Live boats rows were checked on 2026-12-20 against a local
+replay of the public vessels response, with an added long name, an
+"MV" prefix, Bay Breeze, a two-digit speed, a missing heading, a
+shared berth and a waiting boat. iOS 27.2 simulators covered an
+iPhone SE (3rd generation), an iPhone 17 and an iPad Air 11-inch.
+Android API 36 emulators covered a small phone (WhenBoat and
+Woodstock) and a Pixel Tablet. In light and dark, the portraits
+matched their classes and unknown names showed the generic ferry.
+Wrapped names keep the status dot on their first line. Portraits hid
+at the first accessibility text size and at font scale 1.5. The iOS
+accessibility tree gave each row one label with the name, line and
+speed and no image. On Android each row is one clickable node over
+its texts and the image has no description. No screen reader was run.
+Picking from a row centred the boat above the list and showed Whole
+bay on the iPhone 17 and the Android phone. On the iPhone 17, a
+marker pick, the same row again and Whole bay also worked. On the
+Android phone, polls did not move the scrolled list, and empty,
+unavailable, off and failing feeds showed their messages. Demo mode
+sent no vessels request on either platform. The phone and Woodstock
+APKs carry the nine portraits and no models, Spatial SDK or immersive
+activity, and no release manifest has them. Rotation, split view, the
+Mac sidebar, reduced motion, a saved zoom across relaunch, a picked
+boat that leaves the feed and physical devices are not covered.
+
 ## Android
 
 Full detail, with every suite and emulator run:

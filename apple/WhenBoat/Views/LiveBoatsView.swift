@@ -334,6 +334,8 @@ private struct BoatRow: View {
     let line: String
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// Half the name's cap height: the dot's centre sits this far above the first line's baseline.
+    @ScaledMetric(relativeTo: .body) private var capHalf: CGFloat = 6
 
     /// Filled on a sailing; a ring when waiting at its terminal for the next one; grey otherwise.
     @ViewBuilder private var dot: some View {
@@ -355,8 +357,10 @@ private struct BoatRow: View {
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 7) {
+                // Beside the name's first line, also when a long name wraps.
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
                     dot.frame(width: 10, height: 10).accessibilityHidden(true)
+                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + capHalf }
                     Text(verbatim: vessel.name).font(.wbStop).fontWeight(.semibold).foregroundStyle(WB.ink)
                 }
                 Text(verbatim: line).font(.wbNext).foregroundStyle(WB.ink2)
