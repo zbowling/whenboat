@@ -172,11 +172,6 @@ publishing, so publish only with the owner's OK.
 
 ## What is not verified
 
-- No DMG has been published yet. A trial build of 1.1.0 (7) went through
-  the whole script (Developer ID export, notarization and stapling of the
-  app and the DMG, Gatekeeper `accepted` for both, Sparkle's XPC services
-  signed with Developer ID, the sandbox and Sparkle entitlements in place)
-  without uploading.
 - No update has been installed through the appcast yet (install build N
   from the DMG, publish N+1, then `Check for Updates…`).
 - The release workflow's `mac-direct` and `mac-publish` jobs have not

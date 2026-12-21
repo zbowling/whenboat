@@ -11,7 +11,8 @@ format = "UDZO"
 filesystem = "HFS+"
 files = [application]
 symlinks = {"Applications": "/Applications"}
-hide_extensions = [appname]
+# No hide_extensions: it sets a Finder flag on the app, which
+# `codesign --verify --strict` rejects.
 
 background = defines["background"]  # noqa: F821
 window_rect = ((200, 120), (600, 400))
