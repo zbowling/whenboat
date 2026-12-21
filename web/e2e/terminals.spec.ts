@@ -19,7 +19,7 @@ test("a renamed terminal: the migrated commute keeps its own minutes, never the 
     prefs: COMMUTE_PREFS,
     mock: { version: "sb-fx-0002", renameTerminal: LAGOON },
   });
-  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane");
   // The evening leg's 15 + 5, as before the rename: leave by 5:00, not the default 10's 5:10.
   await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
@@ -78,7 +78,7 @@ test("a new timetable that renames the commute's terminal, whose catalog fails t
   api.set({ version: "sb-fx-0002", renameTerminal: LAGOON });
   await syncNow(page);
   await expect(page.locator("#board")).toHaveAttribute("data-net", "online");
-  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane");
   await expect(headline(page)).toHaveText("Leave here in 12 min");
   expect(problems).toEqual([]);
 });
@@ -98,7 +98,7 @@ test("a commute whose terminal one timetable retires comes back, without a reloa
   await syncNow(page);
   await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
-  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane");
 });
 
 const stored = async (page: Page) =>
@@ -113,7 +113,7 @@ test("Settings after a rename: the time row and the trips list name the terminal
   await openBoard(page, { prefs: COMMUTE_PREFS, mock: { version: "sb-fx-0002", renameTerminal: LAGOON } });
   // The way out leaves from the renamed terminal: its migrated 12 minutes, never the default 10.
   await page.locator("#flip").click();
-  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane");
   await expect(detail(page)).toHaveText("Next: Wed 7:00 AM ferry · leave by 6:43 AM");
   await page.locator("#open-settings").click();
   await expect(page.locator("#s-time-label")).toHaveText("Time to Alameda Seaplane Lagoon Ferry Terminal");

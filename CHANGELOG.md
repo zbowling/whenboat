@@ -109,6 +109,12 @@ shipped alongside.
   leave for it in the main panel, where walking, biking and driving are one
   tap away. `Back to the next ferry` returns. Reminders are set from the
   panel, or by tapping the ferry it already shows.
+- The main screen shows shorter terminal names so the countdown sits
+  higher. The pickers still show full names.
+- On iPhone, iPad and Android, tap `On my way` under the countdown to
+  start a trip for the ferry shown. Tap `Stop` there to end the trip.
+  You can still set a reminder separately.
+
 - The walk, bike, drive and custom time buttons sit under the `You` line,
   smaller and beside the dots, on iPhone, iPad, Android and the web board
   ([docs/design/mode-picker.md](docs/design/mode-picker.md)).

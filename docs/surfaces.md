@@ -302,8 +302,8 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
   20 s; stop button `StopTripIntent` (`apple/Shared/App/LiveTripIntents.swift`).
 - **Starts:** from the reminder sheet (arming, or Show on Lock Screen), the
   control or `RemindMeToLeaveIntent`, for a boat within 8 hours. On my way
-  starts only from a rider's tap (the sheet or the alert's `On my way`
-  action), never from a URL, intent, widget or background task.
+  starts only when the rider taps the answer panel button, the reminder
+  sheet button or the leave alert action. Links only navigate.
 - **Colors:** one `LivePalette` per presentation (WhenBoatUI), never a
   `WB.*` token; the Lock Screen paints its own ground; the island, Always-On
   and the watch draw the dark set ([domain/live-activity.md "Colors"](domain/live-activity.md#colors)).
@@ -567,8 +567,8 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   `TripService.kt` (`location` foreground service, `START_NOT_STICKY`),
   `TripReceiver.kt`, `LiveTripMode.kt`; the non-exported `.OnMyWay`
   activity alias for the notification action.
-- **Starts:** only from a tap in the visible app (the sheet or the alert's
-  action), never from a link, tile, widget or worker.
+- **Starts:** only from a tap in the visible app (the answer panel, the
+  reminder sheet or the alert action), never from a link, tile, widget or worker.
 - **Tests:** `appTest/live/` (`LiveTripTest`, `LiveTripSourceTest`,
   `LiveTripModeTest`, `LiveTripChosenTest`, `TripGateTest`); goldens
   `live_trip_*`. Not yet run on a device or emulator.

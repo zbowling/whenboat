@@ -92,8 +92,9 @@ the lead removed.
 - Rows: 48 tall, hairline `rule`, columns `64 | flex | 28`.
 - Tap targets: at least 44 pt (48 dp on Android). The flip button is a
   44 pt circle on `panel`.
-- Spacing, top to bottom: masthead → route 30, route → panel 34, panel
-  → rows 14, rows → link 16.
+- Leave 16 between the masthead and route (10 on the web board), 16
+  between the route and panel (20 on Android), 14 before the rows and
+  16 before the link.
 
 ## The wave and the boat
 

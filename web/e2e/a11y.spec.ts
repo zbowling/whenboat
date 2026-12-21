@@ -281,10 +281,10 @@ test("keyboard only: skip link, route, flip, reminder sheet, settings", async ({
   await page.keyboard.press("Tab");
   await expect(page.locator("#flip")).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane");
   await expect(page.locator("#caption-text")).toBeEmpty();
   await page.keyboard.press("Space");
-  await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
+  await expect(page.locator("#from-name")).toHaveText("San Francisco");
   // The ask card comes next for this rider (asked once after the update): its two buttons, in order.
   await page.keyboard.press("Tab");
   await expect(page.locator("#ask-use")).toBeFocused();

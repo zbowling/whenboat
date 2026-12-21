@@ -16,9 +16,9 @@ From top to bottom:
    Nothing else in the phone and tablet apps, where Settings is a tab; the
    web board and the Mac popover have a settings gear on the right.
 2. **Route.** Two stops joined by a dashed ferry line, in the transit-map
-   style: a hollow dot for FROM, a filled dot for TO. The FROM label carries
-   the direction caption (`EVENING · FROM`). Full terminal names wrap and
-   never truncate. A round flip button sits on the right.
+   style with a hollow dot for FROM and a filled dot for TO. Editable stops
+   use short names. The pickers and screen readers keep the full names.
+   A round flip button sits on the right.
    While location is in use, the `Getting there` **mode row** sits
    between the `You` line and FROM: four glyphs, the current way in a quiet capsule
    ([mode-picker.md](mode-picker.md)).
@@ -28,8 +28,9 @@ From top to bottom:
    - `12 min` (huge: the number is the biggest thing anywhere)
    - `Leave work by 5:00 · 5:20 ferry`, then `Next option: leave 5:45`
 
-   Then the quiet text action "Remind me to leave". The panel's foot is a
-   single wave line with the boat riding it.
+   When a trip can start, `On my way` comes first on iPhone, iPad and
+   Android. `Remind me to leave` stays a separate text button. A single
+   wave line carries the boat at the foot of the panel.
 4. **Rows.** Up to three upcoming sailings as plain rows: the time, `leave
    5:00`, and a bell when a reminder is set. Then "Full timetable".
 5. **Footnote.** `Walk 15 min + 5 min margin · SF Bay Ferry timetable`, plus

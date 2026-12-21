@@ -21,12 +21,18 @@ light/dark toggle.
 - **Line:** a 2 pt dashed `blue` stroke at 55 % opacity between the dots.
   FROM is a 12 pt hollow dot (2.5 pt `blue` ring); TO is a 12 pt filled
   `blue` dot.
-- **Labels** above each name: the FROM label carries the engine's trip
+- **Labels** sit beside the names where space allows. They can move above
+  the names for captions, large type or narrow screens. FROM carries the engine's trip
   caption (`NEAR YOU · FROM`, `YOUR WAY BACK · FROM`, `ON YOUR WAY · FROM`,
   or `FROM` alone; commute-model.md "Captions"), and the TO label just says
   `TO`. A trip the rider picked has no caption: the controls are the
   explanation.
-- **Names** use the full official names, which wrap and never truncate.
+- **Names** use the terminal's short name on editable routes and wrap as
+  needed. Keep full names in the picker and for screen readers.
+  Compare the [iPhone route before](studies/commute-screen/iphone-before.png)
+  and [after](studies/commute-screen/iphone-after.png), and the web board
+  [before](studies/commute-screen/web-before.png) and
+  [after](studies/commute-screen/web-after.png).
 - **Stops are controls.** Where FROM and TO open a picker, each name ends
   in a `blue` chevron, glued to its last word so it never starts a line
   alone, and the stop shows a `panel` wash (10 pt corners, 8 pt wider than
@@ -123,6 +129,9 @@ Spec, rules and files:
   time": 15 pt `ink` lines under the next line, each with a 15 pt leading
   glyph in `blue` (ⓘ). At most three; more go in the timetable.
 - **Zone note:** `Times in Pacific Time` as a 13 pt `ink2` line.
+- **Trip action.** In WhenBoat on iPhone, iPad and Android, show a filled
+  blue `On my way` button for an eligible departure. Show `Stop` for the
+  trip in progress. Put the reminder beside it or below when space is tight.
 - **Remind action:** a bell plus `Remind me to leave` in `blue`. When set,
   a filled bell plus `Reminder set · 5:00 PM`. When it's set but **can't
   sound** (notifications are off for WhenBoat), a **struck-through bell**
@@ -135,7 +144,7 @@ Spec, rules and files:
   holds every alarm until the app is opened).
 - **The track** at the foot (below).
 - **Accessibility:** one element whose label is the engine's spoken
-  summary. The remind action is a separate button.
+  summary. Trip and reminder actions are separate buttons.
 
 ## Track (the panel's foot)
 The stable rail ([track-continuum.md](track-continuum.md); motion and

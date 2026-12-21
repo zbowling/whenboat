@@ -132,7 +132,7 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | Side timetable that scrolls in place and follows the next boat | iPad, Mac window | iPad | — (full-screen timetable) | — | yes |
 | Leave alert with the horn | yes | yes | yes | yes | while the page is open |
 | Lock Screen countdown (Live Activity / Live Update) | yes | off (decision 13a) | yes | off | — |
-| On my way (background location during a trip) | yes | — | yes | — | — |
+| On my way (answer panel, reminder sheet or leave alert) | iPhone, iPad | — | yes | — | — |
 | Widgets | Home, Lock Screen, iPad, Mac | Home, Lock Screen, iPad | Home (small, medium) | Home | — |
 | Watch app and complications; the watch's own choice (swap, trip picker); the watch countdown (tap a complication) | yes | — | — | — | — |
 | Mac menu bar | yes | — | — | — | — |
