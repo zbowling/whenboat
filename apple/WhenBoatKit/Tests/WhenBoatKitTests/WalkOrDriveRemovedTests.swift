@@ -72,7 +72,7 @@ struct WalkOrDriveRemovedTests {
     }
 
     /// A choice in the row or Settings is the trip's FROM's own: the default
-    /// and every other terminal stay as they were, and Bus or another way's
+    /// and every other terminal stay as they were, and Custom time's
     /// own time is cleared only by another way.
     @Test func aChoiceIsForOneTerminal() {
         var s = UserSettings()

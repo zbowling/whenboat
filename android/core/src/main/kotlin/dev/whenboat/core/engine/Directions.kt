@@ -61,7 +61,7 @@ object Directions {
      * Whether the main screen leaves the button out although the table has
      * FROM (directions/cases.json `hidden`): the fix is fresh, it gave no band
      * to FROM in the way the answer uses, and that way is walk, bike or drive
-     * (an unknown id is walk). Bus or another way keeps the button.
+     * (an unknown id is walk). Custom time keeps the button.
      */
     fun hidden(
         gettingThere: String,

@@ -377,7 +377,7 @@ extension UserSettings {
 
     /// Sets the way of getting to `terminal` (the mode row and Settings): its
     /// own choice, never the default (with no terminal, the default). Away
-    /// from `Bus or another way` the row also clears "my own way" there
+    /// from `Custom time` the row also clears "my own way" there
     /// (`clearsOwnTime`); the time stays the usual time.
     public mutating func setGettingThere(_ way: GettingThere, from terminal: String?, clearsOwnTime: Bool = true) {
         gettingThereAsked = true

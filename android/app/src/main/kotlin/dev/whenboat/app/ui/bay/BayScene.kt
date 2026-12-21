@@ -36,7 +36,7 @@ internal class BayScene(
     data class Fix(
         val lat: Double,
         val lon: Double,
-        val bearing: Double?,
+        val bearing: Double,
     )
 
     private class Move(
@@ -53,13 +53,26 @@ internal class BayScene(
     var picked: String? = null
         private set
 
+    /** Where the rider is, once they asked: on the map only, in memory only. */
+    var me: BayPoint? = null
+
+    /** The opening view is on screen, so it is framed again when the viewport changes. */
+    private var atHome = true
     private var paused = true
-    private var origins: Map<String, Vessel> = emptyMap()
+
+    /** Where each gliding boat set out from: its last report, or where it was drawn when the next came early. */
+    private var origins: Map<String, Fix> = emptyMap()
+
+    /** The way each boat points ([BayCourse]). */
+    private val headings = mutableMapOf<String, Double>()
     private var glideStart: Double? = null
     private var glided = 1.0
     private var move: Move? = null
 
     val moving get() = glideStart != null || move != null
+
+    /** The camera is on its way somewhere, which needs every frame; a glide is slow enough for fewer. */
+    val steering get() = move != null
 
     /**
      * A poll's boats. They glide from their last reports from [time]; with none
@@ -74,10 +87,19 @@ internal class BayScene(
         val shown = next.filter { BayPoint.at(it.lat, it.lon).onTable }.sortedBy { it.name }
         if (shown.none { it.id == picked }) picked = null
         if (shown != boats) {
+            val last = boats.associateBy { it.id }
+            val drawn = last.mapValues { fix(it.value) }
+            val gliding = origins.keys
             settle()
+            for (b in shown) headings[b.id] = BayCourse.of(b, last[b.id], headings[b.id], terminals)
             if (!paused && time != null) {
-                val last = boats.associateBy { it.id }
-                origins = shown.mapNotNull { b -> last[b.id]?.takeIf { glides(it, b) } }.associateBy { it.id }
+                // One with no newer report finishes the glide it is on.
+                origins =
+                    drawn.filterKeys { id ->
+                        val b = shown.firstOrNull { it.id == id } ?: return@filterKeys false
+                        val from = last.getValue(id)
+                        glides(from, b) || (id in gliding && from.observedAt == b.observedAt)
+                    }
                 if (origins.isNotEmpty()) {
                     glideStart = time
                     glided = 0.0
@@ -108,16 +130,38 @@ internal class BayScene(
     /** Centres the picked boat, closer in from the whole bay; at once without a [time]. */
     fun focus(time: Double?) {
         val boat = boats.firstOrNull { it.id == picked } ?: return
-        val to = (move?.to ?: camera).lookAt(BayPoint.at(boat.lat, boat.lon))
-        go(if (to.zoom < 1.7) to.copy(zoom = 16.0) else to, time)
+        val at = fix(boat)
+        val to = (move?.to ?: camera).lookAt(BayPoint.at(at.lat, at.lon))
+        // Close enough to tell boats in neighboring berths apart.
+        val close = if (spacing(boat) < 2.5 * TRUE_LENGTH) BayCamera.MAX_ZOOM else 16.0
+        go(if (to.zoom < 1.7) to.copy(zoom = close) else to, time)
     }
 
     /** The opening view again: the whole bay, or the estuary. */
-    fun reset(time: Double?) = go(camera.home(home), time)
+    fun reset(time: Double?) {
+        go(camera.home(home), time)
+        atHome = true
+    }
+
+    /** Centres a place, with the streets around it in view. */
+    fun focusOn(
+        place: BayPoint,
+        time: Double?,
+    ) {
+        val to = (move?.to ?: camera).lookAt(place)
+        go(to.copy(zoom = to.zoom.coerceIn(16.0, 40.0)), time)
+    }
+
+    /** The viewport, or what covers it, changed. */
+    fun resize(edit: (BayCamera) -> BayCamera) {
+        camera = edit(camera)
+        if (atHome) land(camera.home(home))
+    }
 
     /** A hand on the map: the camera is the rider's from here. */
     fun grab() {
         move = null
+        atHome = false
     }
 
     /** Moves everything on to [time]. */
@@ -157,6 +201,7 @@ internal class BayScene(
         to: BayCamera,
         time: Double?,
     ) {
+        atHome = false
         if (time == null) land(to) else move = Move(camera, to, time)
     }
 
@@ -169,11 +214,12 @@ internal class BayScene(
     /** Where a boat is drawn: between its last two reports while it glides, never past the last one. */
     fun fix(boat: Vessel): Fix {
         val from = origins[boat.id]
-        if (glided >= 1 || from == null) return Fix(boat.lat, boat.lon, boat.bearing)
-        val t = ease(glided)
-        val a = from.bearing
-        val b = boat.bearing
-        val bearing = if (a == null || b == null) b else (a + (b - a).IEEErem(360.0) * t + 360) % 360
+        val heading = headings[boat.id] ?: 90.0
+        if (glided >= 1 || from == null) return Fix(boat.lat, boat.lon, heading)
+        // At a steady speed: easing in and out at every report would look like stopping.
+        val t = glided
+        // It has turned by a fifth of the way, as a boat follows its bow.
+        val bearing = (from.bearing + (heading - from.bearing).IEEErem(360.0) * ease(t * 5) + 360) % 360
         return Fix(from.lat + (boat.lat - from.lat) * t, from.lon + (boat.lon - from.lon) * t, bearing)
     }
 
@@ -183,15 +229,18 @@ internal class BayScene(
     /** How long a boat is drawn, in metres. Boats are symbols: they grow with the zoom until one fits its channel. */
     private fun length(boat: Vessel): Double {
         val full = min(0.088, min(120.0, 14 + 13 * sqrt(camera.zoom)) / camera.scale)
-        if (boat.id == picked) return full * 1.14
-        // Close neighbors shrink towards their own reports.
+        // Close neighbors shrink towards their own reports: to half size from afar, and to true size close in, side by side.
+        val least = max(TRUE_LENGTH, full * 0.47 * min(1.0, 8 / camera.zoom))
+        return max(least, min(full, spacing(boat))) * (if (boat.id == picked) 1.14 else 1.0)
+    }
+
+    /** How far the nearest other boat is, in the table's metres. */
+    private fun spacing(boat: Vessel): Double {
         val here = BayPoint.at(boat.lat, boat.lon)
-        val spacing =
-            boats.filter { it.id != boat.id }.minOfOrNull {
-                val there = BayPoint.at(it.lat, it.lon)
-                hypot(here.x - there.x, here.z - there.z)
-            } ?: Double.POSITIVE_INFINITY
-        return max(full * 0.47, min(full, spacing))
+        return boats.filter { it.id != boat.id }.minOfOrNull {
+            val there = BayPoint.at(it.lat, it.lon)
+            hypot(here.x - there.x, here.z - there.z)
+        } ?: Double.POSITIVE_INFINITY
     }
 
     private fun place(
@@ -204,11 +253,9 @@ internal class BayScene(
         boats.flatMap { boat ->
             val size = length(boat)
             val fix = fix(boat)
-            // With no course, the broadside faces the viewer from every side.
-            val turn = fix.bearing?.takeIf { it.isFinite() }?.let { -it * PI / 180 } ?: (camera.turn - 1.92)
             listOfNotNull(
                 Instance(RING, BayPoint.at(fix.lat, fix.lon, WATER), size * 1.32 / 0.056, 0.0).takeIf { boat.id == picked },
-                Instance(hull(boat.name), place(fix, size), size, turn),
+                Instance(hull(boat.name), place(fix, size), size, -fix.bearing * PI / 180),
             )
         }
 
@@ -228,7 +275,12 @@ internal class BayScene(
 
     companion object {
         const val RING = "selection"
-        const val GLIDE_TIME = 1.2
+
+        /** As long as a poll, so a boat under way never stops between reports. */
+        const val GLIDE_TIME = 15.0
+
+        /** A ferry's length, in the table's metres: 41 m. */
+        const val TRUE_LENGTH = 0.00114
         const val MOVE_TIME = 0.6
         private const val WATER = 0.00165
 

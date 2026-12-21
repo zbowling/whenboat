@@ -12,11 +12,24 @@ import {
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { glide, type Glide } from "./live-motion";
+import { between, course, type Fix, GLIDE_MS, glides } from "./live-motion";
 import { h } from "./dom";
 import { ui } from "./i18n";
 import type { BayMap } from "./live-map";
 import type { LiveTerminal, Vessel } from "./live-boats";
+
+/** The outermost terminals: Vallejo, Mare Island, South San Francisco, Harbor Bay, Larkspur and Sausalito. */
+const CORNERS = [
+  [38.10012, -122.26263],
+  [38.10127, -122.26949],
+  [37.66268, -122.37725],
+  [37.7366, -122.25692],
+  [37.9448, -122.5087],
+  [37.85637, -122.4783],
+].map(([lat = 0, lon = 0]) => new Vector3((lon + 122.35) * 2.44, 0, (37.89 - lat) * 3.09));
+
+/** A ferry's length, in the table's metres: 41 m. */
+const TRUE_LENGTH = 0.00114;
 
 const urls = import.meta.glob<string>("../../../brand/bay/*.glb", { eager: true, query: "?url", import: "default" });
 
@@ -108,7 +121,10 @@ export async function createModel(
     "−",
   );
   const zoom = h("div", { class: "bay-zoom" }, closer, farther);
+  /** The opening view is on screen, so it is framed again when the viewport changes. */
+  let atHome = true;
   function zoomBy(factor: number) {
+    atHome = false;
     camera.zoom = Math.max(controls.minZoom, Math.min(controls.maxZoom, camera.zoom * factor));
     camera.updateProjectionMatrix();
     controls.update();
@@ -288,7 +304,15 @@ export async function createModel(
   }
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const glides = new Map<string, Glide>();
+  /** Where each gliding boat set out from: its last report, or where it was drawn when the next came early. */
+  const origins = new Map<string, Fix>();
+  /** The way each boat points. */
+  const headings = new Map<string, number>();
+  const fix = (b: Vessel): Fix => {
+    const to = { lat: b.lat, lon: b.lon, bearing: headings.get(b.id) ?? 90 };
+    const from = origins.get(b.id);
+    return from ? between(from, to, progress) : to;
+  };
   let frame = 0,
     progress = 1,
     paused = true;
@@ -296,7 +320,7 @@ export async function createModel(
     cancelAnimationFrame(frame);
     frame = 0;
     progress = 1;
-    glides.clear();
+    origins.clear();
   }
   function pause() {
     paused = true;
@@ -305,8 +329,15 @@ export async function createModel(
     draw();
   }
   function animate(start: number) {
+    let drawn = 0;
     const tick = (time: number) => {
-      progress = Math.max(0, (time - start) / 1200);
+      // The glide is slow: 30 frames a second are enough.
+      if (time - drawn < 30) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      drawn = time;
+      progress = Math.max(0, (time - start) / GLIDE_MS);
       if (progress >= 1 || reduced.matches || !waveMotion() || document.hidden || !canvas.clientHeight) finish();
       else frame = requestAnimationFrame(tick);
       draw();
@@ -321,22 +352,19 @@ export async function createModel(
     // Size in CSS pixels. The fleet grows with the zoom, so a close view shows the cabin and rails.
     const unit = (camera.top - camera.bottom) / (camera.zoom * (canvas.clientHeight - footer));
     const length = Math.min(0.088, unit * Math.min(120, 14 + 13 * Math.sqrt(camera.zoom)));
-    const azimuth = controls.getAzimuthalAngle();
+    // To half size from afar, and to true size close in, side by side.
+    const least = Math.max(TRUE_LENGTH, length * 0.47 * Math.min(1, 8 / camera.zoom));
     for (const marker of fleet.children) {
       const ring = marker.name === "selection";
       const highlighted = marker.userData.id === picked();
-      // Keep the selected hull full size. Close neighbors shrink toward their own fixes.
-      const size = highlighted
-        ? length * 1.14
-        : Math.max(length * 0.47, Math.min(length, marker.userData.spacing as number));
+      // Close neighbors shrink toward their own fixes.
+      const near = marker.userData.spacing as number;
+      const size = Math.max(least, Math.min(length, near)) * (highlighted ? 1.14 : 1);
       marker.scale.setScalar(ring ? (size * 1.32) / 0.056 : size);
       const boat = marker.userData.boat as Vessel;
-      const pose = glides.get(boat.id)?.(progress) ?? boat;
+      const pose = fix(boat);
       marker.position.set((pose.lon + 122.35) * 2.44, 0.00165 + (ring ? 0 : size * 0.036), (37.89 - pose.lat) * 3.09);
-      // With no course, present the broadside to the viewer at every camera angle.
-      if (!ring)
-        marker.rotation.y =
-          pose.bearing !== null && Number.isFinite(pose.bearing) ? (-pose.bearing * Math.PI) / 180 : azimuth - 1.92;
+      if (!ring) marker.rotation.y = (-pose.bearing * Math.PI) / 180;
     }
     renderer.render(scene, camera);
     drawLabels();
@@ -355,8 +383,43 @@ export async function createModel(
     camera.left = -camera.right;
     // Draw under the floating list while framing picks in the uncovered area.
     camera.setViewOffset(w, height - footer, -sidebar / 2, 0, w, height);
+    if (atHome) frameBay();
     draw();
   }
+  /** The whole bay as close as every terminal fits, rather than the whole table (`BayCamera.home`). */
+  function frameBay() {
+    const back = new Vector3(0.6, 4, 3.2).normalize();
+    const turned = Math.atan2(0.6, 3.2);
+    const right = new Vector3(Math.cos(turned), 0, -Math.sin(turned));
+    const up = back.clone().cross(right);
+    const us = CORNERS.map((c) => c.dot(right)),
+      vs = CORNERS.map((c) => c.dot(up));
+    const [left, east, low, high] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+    const tall = canvas.clientHeight - footer;
+    const scale = tall / (2 * camera.top);
+    const fit = Math.min(
+      (canvas.clientWidth - sidebar - 2 * 28) / ((east - left) * scale),
+      (tall - 72 - 24) / ((high - low) * scale),
+    );
+    camera.zoom = Math.min(1.65, Math.max(1, fit));
+    const across = (left + east) / 2;
+    const away = ((low + high) / 2 + 24 / (scale * camera.zoom)) / back.y;
+    controls.target.set(
+      across * Math.cos(turned) - away * Math.sin(turned),
+      0,
+      -across * Math.sin(turned) - away * Math.cos(turned),
+    );
+    camera.position.set(0.6, 4, 3.2).add(controls.target);
+    camera.updateProjectionMatrix();
+    controls.update();
+  }
+  const leaveHome = () => {
+    atHome = false;
+  };
+  controls.addEventListener("start", leaveHome);
+  canvas.addEventListener("keydown", (e) => {
+    if (e.key.startsWith("Arrow")) leaveHome();
+  });
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   const language = new MutationObserver(() => {
@@ -403,10 +466,13 @@ export async function createModel(
   function focusBoat() {
     const marker = fleet.children.find((m) => m.name === "selection");
     if (!marker) return;
+    atHome = false;
     const delta = marker.position.clone().sub(controls.target);
     camera.position.add(delta);
     controls.target.copy(marker.position);
-    if (camera.zoom < 1.7) camera.zoom = 16;
+    // Close enough to tell boats in neighboring berths apart.
+    if (camera.zoom < 1.7)
+      camera.zoom = (marker.userData.spacing as number) < 2.5 * TRUE_LENGTH ? controls.maxZoom : 16;
     camera.updateProjectionMatrix();
     controls.update();
     draw();
@@ -446,6 +512,8 @@ export async function createModel(
     pause,
     reset() {
       controls.reset();
+      atHome = true;
+      frameBay();
       draw();
     },
     focus() {
@@ -464,18 +532,19 @@ export async function createModel(
         select();
         return;
       }
+      const previous = new Map(boats.map((b) => [b.id, { report: b, drawn: fix(b), gliding: origins.has(b.id) }]));
       finish();
-      if (!paused && visible && !reduced.matches && waveMotion()) {
-        const previous = new Map(boats.map((b) => [b.id, b]));
-        for (const b of next) {
-          const prior = previous.get(b.id);
-          const move = prior && glide(prior, b);
-          if (move) glides.set(b.id, move);
-        }
+      for (const b of next) {
+        const prior = previous.get(b.id);
+        headings.set(b.id, course(b, prior?.report, headings.get(b.id), ts));
+        if (!prior || paused || !visible || reduced.matches || !waveMotion()) continue;
+        // One with no newer report finishes the glide it is on.
+        const going = prior.gliding && prior.report.observedAt === b.observedAt;
+        if (going || glides(prior.report, b)) origins.set(b.id, prior.drawn);
       }
       paused = !visible;
       boats = next;
-      if (glides.size) {
+      if (origins.size) {
         progress = 0;
         animate(performance.now());
       }

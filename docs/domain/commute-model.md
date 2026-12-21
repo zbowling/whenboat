@@ -24,7 +24,7 @@
 > owner questions 18 and 19.
 >
 > **Bike.** `Getting there` has `Bike`, estimated from the travel table's
-> bike layer like walk and drive, and `Bus or another way` replaces `Bike,
+> bike layer like walk and drive, and `Custom time` replaces `Bike,
 > bus or another way`. The rules are in
 > [travel-time.md "Bike"](travel-time.md#bike) (decisions B1 to B6,
 > questions B1 to B15); `pace/`, `near/`, `trip/` and `migration/cases.json`
@@ -287,8 +287,8 @@ labels, owner copy:
 |---|---|---|---|
 | `Your pace` | `pace`: one of the steps in [Pace](#pace) | the middle step (100%) | Shown while location is on. Its footer shows the effect on the estimate in hand: `From here now: 21 min → 17 min`. |
 | `Arrive early` | `bufferMinutes`, 0…30 | **5** (Woodstock **2**) | A stepper in whole minutes. Footer: `Extra minutes at the terminal, in case the line gets long.` A stored value is the rider's and is kept, except a 0 stored before the default became 5, which becomes the default once ([Arrive early defaults to 5](#arrive-early-defaults-to-5)). |
-| `Getting there` | `terminals[id].gettingThere`: `walk`, `bike`, `drive`, `other`, per terminal; `gettingThere`, the same four, is the default for a terminal with no choice of its own | `walk` | **Remembered per terminal** ("Yes, per terminal"): it is the trip's FROM's, and Settings names it in one line, `From {terminal}`. Shown while location is on (and precise), in Settings and as the main screen's [mode row](#getting-there) under the route, under one rule; a change in either shows in the other. Four explicit choices: `Walk`, `Bike` (built, [travel-time.md "Bike"](travel-time.md#bike)), `Drive`, `Bus or another way` (was `Bike, bus or another way`) ([Getting there](#getting-there)). `Walk or drive` (`auto`) was removed in 1.1; a stored `auto` becomes per-terminal choices once ([Getting there](#getting-there)). WhenBoat never assumes a car. `Bus or another way` has no estimate and uses a typed time. |
-| `Time to the terminal` | `terminals[id].typedMinutes` | 10 | **Only shown when there's no estimate to use**: location off, or `Bus or another way`. **One row, for the terminal on screen** (its name is the row's label). A short list of choices (5, 10, 15, 20, 30, 45, 60 min), not a stepper. Other terminals get their own time when the rider is leaving from them. |
+| `Getting there` | `terminals[id].gettingThere`: `walk`, `bike`, `drive`, `other`, per terminal; `gettingThere`, the same four, is the default for a terminal with no choice of its own | `walk` | **Remembered per terminal** ("Yes, per terminal"): it is the trip's FROM's, and Settings names it in one line, `From {terminal}`. Shown while location is on (and precise), in Settings and as the main screen's [mode row](#getting-there) under the route, under one rule; a change in either shows in the other. Four explicit choices: `Walk`, `Bike` (built, [travel-time.md "Bike"](travel-time.md#bike)), `Drive`, `Custom time` (was `Bike, bus or another way`) ([Getting there](#getting-there)). `Walk or drive` (`auto`) was removed in 1.1; a stored `auto` becomes per-terminal choices once ([Getting there](#getting-there)). WhenBoat never assumes a car. `Custom time` has no estimate and uses a typed time. |
+| `Time to the terminal` | `terminals[id].typedMinutes` | 10 | **Only shown when there's no estimate to use**: location off, or `Custom time`. **One row, for the terminal on screen** (its name is the row's label). A short list of choices (5, 10, 15, 20, 30, 45, 60 min), not a stepper. Other terminals get their own time when the rider is leaving from them. |
 | `Use my location` | `useLocation` | on after `Use my location` in setup, else off | The switch; it reads on only with the OS grant ([The first run](#the-first-run)). Turning it on is a rider tap, so it may raise the OS prompt. Status rows `Location is off for WhenBoat` and `Precise Location is off`, each with `Open Settings`, as today. |
 | `Trips WhenBoat remembers` | the [trip memory](#trip-memory) | empty | Opens the list: everything the memory holds, in words, with `Forget my trips`. |
 
@@ -1190,7 +1190,7 @@ never in the background), with these changes:
 - **The setup button and the picker's `Closest to me`** take a fix, as the
   toggle tap does today.
 - A fix is taken whenever the switch is on, **whatever the way of getting
-  there**. With `Bus or another way` only `nearestTerminal` runs, so
+  there**. With `Custom time` only `nearestTerminal` runs, so
   those fixes are taken on show and pull to refresh only.
 - **A confirming fix** 20 s after a fix whose band is precise but not yet
   agreeing, or whose terminal is waiting in `nearHold`: after any fix, at
@@ -1199,7 +1199,7 @@ never in the background), with these changes:
   band the answer uses expires (beyond the walk table, the drive band whose
   floor it uses), and 75 s after a gate fix when the gate cell has no band,
   so `You're at the terminal` holds while the rider stands there. With
-  `Bus or another way` only the gate is refreshed. A bike band (built
+  `Custom time` only the gate is refreshed. A bike band (built
   2026-12-07) is refreshed 45 s after its fix, as a drive's (maxAge 90 s).
 - **The first frame.** When the switch is on and nothing is held, rule 4's
   trip and its answer are drawn at once, without a caption, so a quick
@@ -1423,7 +1423,7 @@ kept through `drove`.
 | `walk` | `Walk` | none |
 | `drive` | `Drive` | none |
 | `bike` | `Bike` (SF Symbol `bicycle`; Android draws the same bicycle in its own line-icon set, as it does a glyph for each choice) | none |
-| `other` | `Bus or another way` (was `Bike, bus or another way`; the id is unchanged) | `You choose the time.` |
+| `other` | `Custom time` (was `Bike, bus or another way`; the id is unchanged) | `You choose the time.` |
 
 - **WhenBoat never assumes a car.** Every new rider starts at `Walk`. The
   walk estimate is the longest one the table has, so a rider on foot, on a
@@ -1440,9 +1440,9 @@ kept through `drove`.
   One tap on `Drive` and the answer becomes the drive estimate at once,
   here and from then on. A tap writes what Settings writes, FROM's own
   choice (`terminals[FROM].gettingThere`, not the app-wide `gettingThere`
-  default) and `gettingThereAsked`, and, away from `Bus or another way`,
+  default) and `gettingThereAsked`, and, away from `Custom time`,
   also clears FROM's `ownTime` (Settings' `Getting there` keeps it; there
-  that's `Use WhenBoat's estimate`); `Bus or another way` asks
+  that's `Use WhenBoat's estimate`); `Custom time` asks
   `Time to {FROM}` on every tap. It replaced `Not walking?`, the
   one-time text action that followed the footnote on a long walk (the
   engine's `askMode`, removed in 1.1).
@@ -1471,7 +1471,7 @@ Every one of these has no estimate from here:
 
 - location off, denied, approximate, still pending, or off for a reason
   (`stale`, `rough`, `moving`, `outOfArea`, `noRoute`, …);
-- `Bus or another way`;
+- `Custom time`;
 - `Bike` with no usable bike band (a table built before bike, `noRoute`, a
   stale fix…);
 - other days, and today beyond the 90-minute horizon;
@@ -1523,7 +1523,7 @@ pastDate(X) = usual(X) is learned(X), and learned(X) worked out over the dates i
   `base`, never 10. It stays their time until an estimate is longer, or
   until five days replace it.
 - **A terminal the rider reaches their own way** (`ownTime`, from a
-  migrated bike or bus leg, or `Bus or another way`) never uses an
+  migrated bike or bus leg, or `Custom time`) never uses an
   estimate: its typed time is the usual time, at every pace.
 - **With location off and nothing typed**, five dates of earlier estimates
   still give the usual time (the rider's own history is better than 10);
@@ -1785,7 +1785,7 @@ The picker still shows names only.
 | The floor won | `You · 0.6 mi away · at least 14 min walk` |
 | Another pace | `You · 0.6 mi away · 17 min walk` (no `at your pace`: the footnote says it) |
 | Beyond the walk table | `You · 9.2 mi away · at least 18 min to the terminal` |
-| The rider's own way (`Bus or another way`, a terminal's own time) | `You · 0.6 mi away · 15 min to the terminal` (Woodstock `to the dock`) |
+| The rider's own way (`Custom time`, a terminal's own time) | `You · 0.6 mi away · 15 min to the terminal` (Woodstock `to the dock`) |
 | No estimate from here (far away, the usual or learned time) | `You · 41 mi away`: the distance and **no leg**, so nothing ties the rider to a usual walk the answer used. Near departure a walk or bike that can't reach FROM is `Too far to walk from here` with no leave time ([travel-time.md](travel-time.md#too-far-from-here)), and the directions button goes |
 | The usual time kept over a band from the same fix (the band isn't firm yet, or the boat isn't near) | the footnote's own words without `Your usual`: `You · 1.1 mi away · 39 min walk` for a learned time with a date before today, `· 39 min to the terminal` for one learned from today's looks alone, `· 15 min to the terminal` for a typed one. So the leg never drops a few seconds after the first look is learned (`first-look`, `after-the-first-look`, `after-the-first-look-on-the-first-day`) |
 | Past 60 km on either axis from every walk point | none: no distance |
@@ -1800,7 +1800,7 @@ Bike: the bike estimate gives the leg (`13 min bike ride`, row above;
 [travel-time.md, "Bike"](travel-time.md#bike)). With Bike chosen and no bike band
 from the fix (outside the bike layer, or a table built before bike), the
 answer keeps the usual time, never a drive figure, so the fix counts by the
-walk's limits, as for `Bus or another way`. A worked case (2026-12-08): a
+walk's limits, as for `Custom time`. A worked case (2026-12-08): a
 rider on a bike at the West End library in Alameda, 10.6 km from the
 Ferry Building, reads the distance alone (`You · 6.6 mi away`), with no
 minutes and so no leg. The bike layer is a square of ±8 km round each
@@ -2480,7 +2480,7 @@ Settings at the largest text size (frames 4a and 4b).
 | **The route** | FROM and TO stops | button; name `From Alameda Seaplane Lagoon Ferry Terminal`, led by the caption's spoken form (`Near you.`); hint `Changes where you're leaving from.` (TO: `Changes where you're going.`) | The caption is part of the stop, never a separate focus stop. |
 | | the flip button | button, `Switch direction` | |
 | | the hint `Not your trip? Tap to change.` | hidden: the stops' hints already say it | Never a focus stop. |
-| | the mode row | one group named `Getting there`: Apple a segmented picker, Android a selectable group of radio buttons, the web a toolbar of pressed buttons; each segment named with the engine's label (`Walk`, `Bike`, `Drive`, `Bus or another way`), the current one selected; glyphs hidden | After the route (FROM, TO, swap), before the advisory and the panel; at accessibility sizes it follows the route below the panel. No announcement after a tap. |
+| | the mode row | one group named `Getting there`: Apple a segmented picker, Android a selectable group of radio buttons, the web a toolbar of pressed buttons; each segment named with the engine's label (`Walk`, `Bike`, `Drive`, `Custom time`), the current one selected; glyphs hidden | After the route (FROM, TO, swap), before the advisory and the panel; at accessibility sizes it follows the route below the panel. No announcement after a tap. |
 | **The picker sheet** | title | `Leaving from` or `Going to`, a heading; focus starts on the selected row | The sheet traps focus. Escape, the back gesture or `Done` closes it without a pick; focus returns to the stop that opened it. |
 | | `Closest to me` | button; value the located terminal's name, else `Not found yet`, else `Location is off`; selected when no pick is live | Activating it with location off or lapsed asks, as a tap does. |
 | | `Near you`, `All terminals` | headings | So a rotor or heading navigation jumps between them. |
@@ -2489,7 +2489,7 @@ Settings at the largest text size (frames 4a and 4b).
 | | the footer | static text; **re-announced, politely, when a choice changes it**: `From here now: 21 minutes, now 17 minutes.` | The arrow is read as `now`, never as "right arrow". With the floor: `at least 14 minutes`. |
 | **`Your pace`, set C** | the slider | an adjustable (`UISlider` semantics, Android `SeekBar` with `stateDescription`, the web's `role="slider"` with `aria-valuetext`); name `Your pace`; five steps | **Value text is the step's name and its effect, never a number alone**: `I'm fast. From here now: 15 minutes.`, `A bit quicker. …`, `About right. …`, `A bit slower. …`, `I need a few more minutes. …`. Swipe up and down (or arrow keys) move one step; the value is read after each. |
 | **`Arrive early`** | the stepper | an adjustable; name `Arrive early at the terminal`; value `5 minutes` (`None` at 0, `1 minute`); one step is one minute; it stops at 0 and 30 and says so | On Android the − and + are also buttons named `One minute less` and `One minute more`. The footer is read after the control. |
-| **`Getting there`** | the row | button; name `Getting there`, value `Walk` | Opens a radio group of the four choices; `Bus or another way`'s hint is its line. |
+| **`Getting there`** | the row | button; name `Getting there`, value `Walk` | Opens a radio group of the four choices; `Custom time`'s hint is its line. |
 | **`Time to the terminal`** | the row | button; name `Time to San Francisco Ferry Building`, value `10 minutes` | Opens a radio group: `5 minutes` … `60 minutes`; one is selected. |
 | **`Use my location`** | the switch | a switch; value on or off; the status row under it (`Location is off for WhenBoat`) is part of its value | `Open Settings` is a separate button. |
 | **`Trips WhenBoat remembers`** | each day | a heading (`Today`, `Friday, December 4`) | |

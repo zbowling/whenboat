@@ -116,7 +116,7 @@ describe("too far from here", () => {
     expect(planFor(r).tooFar).toBeNull();
   });
 
-  it("Bus or another way is never too far", () => {
+  it("Custom time is never too far", () => {
     expect(planFor(route("sf-ferry-building", "alameda-seaplane", "other")).tooFar).toBeNull();
   });
 

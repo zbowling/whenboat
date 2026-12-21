@@ -63,6 +63,9 @@ private const val SAVED_UI = "ui"
 /** How long a shortcut or the tile waits for the bundled timetable on a cold start. */
 private const val PREPARE_TIMEOUT_MS = 3_000L
 
+/** Microdegrees in a degree. */
+private const val MICRO = 1e6
+
 /** The main screen's tabs ([AppViewModel.mainTab]). */
 const val TAB_NEXT = 0
 const val TAB_LIVE = 1
@@ -137,6 +140,12 @@ class AppViewModel(
         }
 
     private var showJob: Job? = null
+
+    /** Where the rider is, for the 3D Live boats map (latitude, longitude): one fix, kept only by the map while it shows. */
+    suspend fun placeOnMap(): Pair<Double, Double>? {
+        val p = profile.value
+        return g.here.onMap(g.locationSource(p), p::now)?.let { it.latE6 / MICRO to it.lonE6 / MICRO }
+    }
 
     /**
      * Live boats hides the answer, so the trip isn't on screen there (no look is
@@ -407,7 +416,7 @@ class AppViewModel(
     /**
      * The main screen's `Getting there` row (docs/design/mode-picker.md):
      * Settings' write, and FROM (the route on screen's) back to WhenBoat's
-     * estimate for any choice but `Bus or another way`.
+     * estimate for any choice but `Custom time`.
      */
     fun chooseGettingThere(choice: GettingThere) =
         trips.gettingThere(

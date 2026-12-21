@@ -42,7 +42,7 @@ the haptic, the splash by ear, right-to-left, Safari and Firefox, and the
 lane in zh and vi at the largest text are not run anywhere.
 
 The request, in short: when switching Walk, Bike, Drive and
-Bus or another way, boats shouldn't disappear and reappear. Show all the
+Custom time, boats shouldn't disappear and reappear. Show all the
 boats in a continuum, with the one you're going for lit up and the buoy
 sliding to your cut-off. A tap on any boat or the buoy says which boat it is
 and why it looks the way it does (including dashed: missed, boarding or

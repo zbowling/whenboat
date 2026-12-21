@@ -126,7 +126,7 @@ class DirectionsTest {
     /**
      * The way is FROM's own, as the mode row shows it (per terminal since 1.1): Drive chosen at San Francisco
      * drives there while the default stays Walk; a terminal with no way of its own takes the default; one the
-     * rider reaches their own way is `Bus or another way`, so transit.
+     * rider reaches their own way is `Custom time`, so transit.
      */
     @Test
     fun theWayIsFromsOwn() {

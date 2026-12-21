@@ -99,7 +99,7 @@ AVD=$SIM_PREFIX-$PORT-$$
 # there, the reminder sheet, the live countdown in the shade, the widget on a
 # calm home screen, and the full timetable; the widget and the timetable
 # show the main screen's leave time (the rider's own minutes to Seaplane
-# Lagoon set to the walk's 30, as `Bus or another way` asks them). `bike` (a
+# Lagoon set to the walk's 30, as `Custom time` asks them). `bike` (a
 # ride from the West End, set in Settings) is still a scene, out of the
 # default story.
 scenes_for() {
@@ -751,7 +751,7 @@ scene() {
       A shell cmd statusbar collapse ;;
     widget)
       # The widget follows the rider's own minutes (by design): set them to the
-      # walk's 30 as `Bus or another way` asks them, then Walk again, so the
+      # walk's 30 as `Custom time` asks them, then Walk again, so the
       # widget, the main screen and the timetable say the same leave time.
       relaunch
       segment gettingThere.other.label

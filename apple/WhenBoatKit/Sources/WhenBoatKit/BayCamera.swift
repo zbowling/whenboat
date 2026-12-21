@@ -122,8 +122,36 @@ public struct BayCamera: Sendable, Equatable {
         if home == .estuary {
             c.look(at: BayPoint(lat: 37.79306, lon: -122.27809))
             c.zoom = 24
+        } else {
+            c.frameBay()
         }
         return c
+    }
+
+    /// The outermost terminals: Vallejo, Mare Island, South San Francisco, Harbor Bay, Larkspur and Sausalito.
+    static let corners = [
+        (38.10012, -122.26263), (38.10127, -122.26949), (37.66268, -122.37725), (37.7366, -122.25692), (37.9448, -122.5087),
+        (37.85637, -122.4783),
+    ].map { BayPoint(lat: $0.0, lon: $0.1) }
+    /// The room kept clear around them, in points: the sides, the buttons at the top and the credit at the bottom.
+    static let margin = (side: 28.0, top: 72.0, bottom: 24.0)
+    /// The closest the whole bay is ever framed: a pick from there still zooms in.
+    static let closestBay = 1.65
+
+    /// The whole bay as close as every terminal fits, rather than the whole table.
+    private mutating func frameBay() {
+        let us = Self.corners.map { $0.dot(right) }
+        let vs = Self.corners.map { $0.dot(up) }
+        guard let left = us.min(), let east = us.max(), let low = vs.min(), let high = vs.max() else { return }
+        let wide = width - sidebar - trailing - 2 * Self.margin.side
+        let tall = height - header - footer - Self.margin.top - Self.margin.bottom
+        // No viewport yet.
+        guard wide > 0, tall > 0 else { return }
+        zoom = min(Self.closestBay, max(1, min(wide / ((east - left) * scale), tall / ((high - low) * scale))))
+        // The middle of what is left between the margins.
+        let across = (left + east) / 2
+        let away = ((low + high) / 2 + (Self.margin.top - Self.margin.bottom) / 2 / scale) / cos(tilt)
+        target = BayPoint(across * cos(turn) - away * sin(turn), 0, -across * sin(turn) - away * cos(turn))
     }
 
     /// Centres a point of the surface, no further out than the table's edge.

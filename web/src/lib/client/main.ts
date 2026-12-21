@@ -2135,7 +2135,7 @@ export function boot() {
    * A tap on the row: Settings' own writes, saved at once (`setPrefs`), for
    * the trip's FROM only (the way of getting there is per terminal). Away
    * from a terminal the rider reaches their own way it also clears that, as
-   * Settings' `Use WhenBoat's estimate` does. `Bus or another way` has no
+   * Settings' `Use WhenBoat's estimate` does. `Custom time` has no
    * estimate, so every tap on it opens Settings on `Time to {FROM}`.
    */
   function chooseMode(way: GettingThere) {
@@ -2147,8 +2147,8 @@ export function boot() {
 
   /**
    * Sets the way of getting to `from` (Settings and the mode row): its own
-   * choice, never the default. The mode row (`clearsOwnTime`) away from `Bus
-   * or another way` also clears "my own way"; Settings keeps it, since there
+   * choice, never the default. The mode row (`clearsOwnTime`) away from `Custom
+   * time` also clears "my own way"; Settings keeps it, since there
    * that's `Use WhenBoat's estimate`'s job (as on Apple and Android). The
    * time stays the usual time.
    */

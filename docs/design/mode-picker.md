@@ -167,17 +167,17 @@ started with (`LiveActivityState.tripMode`: "a trip never changes mode
 with the settings"). Armed reminders keep their saved minutes. No new
 location request, permission, stored key or network call.
 
-- **Tapping the selected segment does nothing**, except `Bus or another
-  way` (below).
+- **Tapping the selected segment does nothing**, except `Custom
+  time` (below).
 - **A terminal the rider reaches their own way** (`terminals[FROM].ownTime`,
   a migrated bike or bus leg): the engine already treats FROM as `other`
-  whatever the setting says, so the row shows `Bus or another way`
+  whatever the setting says, so the row shows `Custom time`
   selected there, matching the journey line (`15 min to the terminal`).
   Tapping any other segment there writes the setting **and** clears FROM's
   `ownTime`, the two writes Settings' `Getting there` and `Use WhenBoat's
   estimate` make. The rider asked for an estimate here; giving one is what
   the tap means.
-- **`Bus or another way` has no estimate:** the answer uses the rider's own
+- **`Custom time` has no estimate:** the answer uses the rider's own
   `Time to {FROM}`. Every tap on it, the first one too, opens **the same
   time choice Settings uses**, with the minutes in use marked (the default
   10 when FROM has none of its own): the title `Time to {FROM name}`, the list
@@ -215,7 +215,7 @@ location request, permission, stored key or network call.
   direction switch does. Reading order follows the layout direction;
   glyphs are not mirrored in right-to-left layouts.
 - **Each segment's name is the engine's mode label** (`Walk`, `Bike`,
-  `Drive`, `Bus or another way`, from `Pace.gettingThere` /
+  `Drive`, `Custom time`, from `Pace.gettingThere` /
   `GettingThere.label` / `GETTING_THERE`), never a glyph name. The glyphs
   are hidden.
 - **Selected state, the platform's own way:**
@@ -233,8 +233,8 @@ location request, permission, stored key or network call.
     `<button type="button" aria-pressed>` named by a visually hidden span
     with the label. One tab stop (roving `tabindex`: the pressed one is
     0); Left/Right (and Home/End) move focus without choosing; Enter or
-    Space chooses. Arrow keys must never choose, so passing over `Bus or
-    another way` never opens Settings.
+    Space chooses. Arrow keys must never choose, so passing over `Custom
+    time` never opens Settings.
 - **No announcement** after a tap: the selected state changes under focus,
   and the new answer is one swipe away in the panel, as after a flip.
 - **Targets:** 44 pt / 48 dp / 44 px, the whole segment.
@@ -252,8 +252,8 @@ location request, permission, stored key or network call.
 The same row, the same four choices (Woodstock's `Getting there` offers
 WhenBoat's set, [woodstock.md](woodstock.md#settings)), drawn in its
 roles: the selected capsule `panel` with an `ink` ring and an `ink`
-glyph, unselected `ink2`. Placed under the dock route. The `Bus or another
-way` time choice is titled with the dock's label (`Time to Alameda
+glyph, unselected `ink2`. Placed under the dock route. The `Custom
+time` time choice is titled with the dock's label (`Time to Alameda
 Landing`), as Woodstock's Settings rows are. Its shuttle riders decide on
 the spot, so a one-tap mode fits them at least as well as commuters.
 
@@ -266,7 +266,7 @@ with no word on whether driving, walking or a ride-hail would be better.
 Being explicit beats a guess the rider can't see. So in 1.1 it goes, everywhere at once (fixtures first; Apple, Android and
 the web board; WhenBoat and Woodstock):
 
-- **The row has four segments**, Walk, Bike, Drive and Bus or another way,
+- **The row has four segments**, Walk, Bike, Drive and Custom time,
   in the engine's order; Settings lists the same four. The fork glyph
   (`arrow.triangle.branch`, Android's `Branch`, the web's inline copy) is
   deleted, and so are the `gettingThere.auto.*` strings in all six
@@ -288,7 +288,7 @@ Being smart about it again is an idea, not a plan:
 ## What Settings keeps
 
 Everything, unchanged: `Your timing` → `Getting there` with each choice's
-glyph, label and line (`You choose the time.` under `Bus or another way`),
+glyph, label and line (`You choose the time.` under `Custom time`),
 shown under the same rule. It is the place that
 explains the choices; the row is the place that switches them. A change in
 either shows in the other.
@@ -401,8 +401,8 @@ catalog on all three platforms, not translated.
   `GETTING_THERE` with the inline glyphs); remove `#not-walking`.
 - `web/src/lib/client/main.ts`: show and fill the row in `render` under
   `locationInUse`; `aria-pressed` and roving `tabindex`; a click calls
-  `setPrefs` (and `setTerminal` to clear an own-time FROM); `Bus or another
-  way` without a typed time calls `settings.open("time")`; remove the
+  `setPrefs` (and `setTerminal` to clear an own-time FROM); `Custom
+  time` without a typed time calls `settings.open("time")`; remove the
   `notWalking` handler.
 - `web/src/lib/client/settings-ui.ts`: export `locationInUse`; add the
   `"time"` focus.
@@ -417,7 +417,7 @@ four segments named with the engine's labels in order, `Walk` selected by
 default; a tap moves the selection and changes the answer (demo mode, the
 fixed instant Mon 2026-12-07 16:48 PT and the demo location: `Drive`
 changes the footnote from the walk to `… drive from here`); Settings then
-shows the same choice; `Bus or another way` with no typed time opens
+shows the same choice; `Custom time` with no typed time opens
 `Time to {FROM}`, and `20 min` makes the footnote say `20 min to the
 terminal`; an own-time FROM shows Bus selected and `Walk` clears it;
 `Not walking?` is gone.

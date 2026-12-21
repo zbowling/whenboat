@@ -14,7 +14,7 @@ import WhenBoatKit
 /// engine's choices (`Pace.gettingThereChoices(lang)`) and the group's name
 /// from its own catalog, the one Settings' `Getting there` reads. Every tap
 /// reaches `onChoose`, the chosen one's too: the caller decides what that
-/// means (`Bus or another way` asks its time again).
+/// means (`Custom time` asks its time again).
 public struct TravelModeRow: View {
     let options: [GettingThereOption]
     let selected: GettingThere

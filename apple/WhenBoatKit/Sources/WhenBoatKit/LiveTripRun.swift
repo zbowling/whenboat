@@ -71,7 +71,7 @@ public enum LiveTripGate {
 
 /// The way of getting there a trip reads location for: walk, bike or drive,
 /// from the setting (a value this build doesn't know, the old `auto`
-/// included, is the walk); `Bus or another way` and a terminal with its own
+/// included, is the walk); `Custom time` and a terminal with its own
 /// time have none.
 public enum LiveTripMode {
     public static func mode(gettingThere: String, ownTime: Bool) -> TravelMode? {

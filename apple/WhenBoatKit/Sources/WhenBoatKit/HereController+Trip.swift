@@ -367,7 +367,7 @@ extension HereController {
 }
 
 extension HereController {
-    /// The straight line from `fix` to `from` in the rider's way (walk, bike or drive; nil for `Bus or another way`).
+    /// The straight line from `fix` to `from` in the rider's way (walk, bike or drive; nil for `Custom time`).
     nonisolated static func straight(
         table: TravelTable, from: String, setting: String, fix: HereFix, now: Date
     ) -> (mode: TravelMode, line: Travel.Straight)? {

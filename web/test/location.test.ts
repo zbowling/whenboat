@@ -812,7 +812,7 @@ describe("the location session: when a fix is taken", () => {
     expect(prompt.provider.calls).toBe(1);
   });
 
-  it("`Bus or another way`: no estimate, and the fix is still taken (for the closest terminal)", async () => {
+  it("`Custom time`: no estimate, and the fix is still taken (for the closest terminal)", async () => {
     // commute-model.md, "When fixes are taken": a fix is taken whenever the
     // switch is on, whatever the way of getting there.
     const granted = harness({ mode: "other", access: "granted" });
@@ -838,7 +838,7 @@ describe("the location session: when a fix is taken", () => {
     }
   });
 
-  it("at the gate with no band (`Bus or another way`): the board is told when the gate fix stops being fresh", async () => {
+  it("at the gate with no band (`Custom time`): the board is told when the gate fix stops being fresh", async () => {
     const t = loadJSON<Json>("near/cases.json").tables.direction;
     const near = { ...t, terminals: { [SF]: t.terminals["n-dock"], [SEA]: t.terminals["s-dock"] } } as TravelTable;
     const h = harness({ table: near, mode: "other" });
@@ -1078,7 +1078,7 @@ describe('the journey line\'s inputs (here.ts `journey`, commute-model.md "The j
     });
   });
 
-  it("Bike or `Bus or another way` with only a drive band: the walk's limits, never the drive floor's", () => {
+  it("Bike or `Custom time` with only a drive band: the walk's limits, never the drive floor's", () => {
     // r 302 m: the walk and bike lookups turn the fix away and the drive lookup takes it (as for the walk setting
     // above). Neither setting takes a drive figure (no floor), so the fix counts by the walk's limits (labels
     // `youLocations` `mode`) and is approximate, as on iPhone and Android.

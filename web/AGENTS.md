@@ -120,7 +120,7 @@ Regenerate the models in `brand/bay` and run `make assets` at the root.
   out after TO are `aria-hidden`; FROM is described by `#you-heard`.
 - The mode row (`#modes`, `../docs/design/mode-picker.md`; web.md "The
   mode row"): Settings' `Getting there` as four glyphs under the route
-  (Walk, Bike, Drive, Bus or another way; `Walk or drive` was removed in
+  (Walk, Bike, Drive, Custom time; `Walk or drive` was removed in
   1.1 and `wb:prefs` schema 9 turns a stored `auto` into Drive at each
   terminal the rider drove to and the default walk), remembered per
   terminal (`terminals[FROM].gettingThere`, read through `terminalSide` →

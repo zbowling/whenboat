@@ -1,6 +1,6 @@
 // The Live boats list (src/lib/client/live-boats.ts): boats by route, and each boat's line.
 import { loadJSON } from "./fixtures";
-import { glide } from "../src/lib/client/live-motion";
+import { between, course, glides } from "../src/lib/client/live-motion";
 import { describe, expect, it } from "vitest";
 import { byRoute, parseView, portrait, tilt, vesselLine, viewHash, type Vessel } from "../src/lib/client/live-boats";
 
@@ -103,15 +103,30 @@ it("uses the fleet portraits and a local fallback for unknown names", () => {
 describe("3D live reports", () => {
   const from = boat("Argo", { state: "underway", bearing: 350 });
   const to = { ...from, lon: -122.396, lat: 37.802, bearing: 10, observedAt: "2026-12-19T21:50:15-08:00" };
-  it("glides to the report and turns through north without overshooting", () => {
-    const move = glide(from, to);
-    expect(move?.(0)).toMatchObject({ lon: from.lon, lat: from.lat, bearing: 350 });
-    expect(move?.(0.5).lon).toBeCloseTo(-122.398, 7);
-    expect(move?.(0.5).lat).toBeCloseTo(37.801, 7);
-    expect(move?.(0.5).bearing).toBeCloseTo(0);
-    expect(move?.(1)).toMatchObject(to);
-    expect(move?.(2)).toMatchObject(to);
-    expect(glide(from, { ...to, bearing: null })?.(0.5).bearing).toBeNull();
+  it("moves steadily to the report, turning through north early and never overshooting", () => {
+    const start = { lat: from.lat, lon: from.lon, bearing: 350 };
+    const end = { lat: to.lat, lon: to.lon, bearing: 10 };
+    expect(glides(from, to)).toBe(true);
+    expect(between(start, end, 0)).toEqual(start);
+    expect(between(start, end, 0.1).bearing).toBeCloseTo(0);
+    expect(between(start, end, 0.5).lon).toBeCloseTo(-122.398, 7);
+    expect(between(start, end, 0.5).lat).toBeCloseTo(37.801, 7);
+    expect(between(start, end, 0.5).bearing).toBeCloseTo(10);
+    expect(between(start, end, 1)).toEqual(end);
+    expect(between(start, end, 2)).toEqual(end);
+  });
+  it("lays a boat with no bearing along its berth, or the way it moved", () => {
+    const docks = [{ id: "oakland", shortName: "Oakland", lat: 37.795, lon: -122.28 }];
+    const still = { ...from, bearing: null };
+    const docked = { ...still, state: "docked" as const, at: "oakland" };
+    expect(course(from, undefined, undefined, docks)).toBe(350);
+    expect(course(docked, undefined, undefined, docks)).toBe(26);
+    expect(course(docked, undefined, 100, docks)).toBe(26);
+    expect(course(docked, undefined, 200, docks)).toBe(206);
+    expect(course(still, { ...still, lon: still.lon - 0.001 }, 26, docks)).toBeCloseTo(90);
+    expect(course(still, still, 26, docks)).toBe(26);
+    expect(course({ ...still, state: "stopped", lat: 37.796, lon: -122.28 }, undefined, undefined, docks)).toBe(26);
+    expect(course({ ...still, lat: 37.7, lon: -122.5 }, undefined, undefined, docks)).toBe(90);
   });
   it("skips repeated fixes, gaps, jumps, different boats and dock jitter", () => {
     for (const change of [
@@ -122,8 +137,8 @@ describe("3D live reports", () => {
       { lon: -122.3 },
       { lon: from.lon, lat: from.lat },
     ]) {
-      expect(glide(from, { ...to, ...change })).toBeUndefined();
+      expect(glides(from, { ...to, ...change })).toBe(false);
     }
-    expect(glide({ ...from, state: "stopped" }, { ...to, state: "docked" })).toBeUndefined();
+    expect(glides({ ...from, state: "stopped" }, { ...to, state: "docked" })).toBe(false);
   });
 });

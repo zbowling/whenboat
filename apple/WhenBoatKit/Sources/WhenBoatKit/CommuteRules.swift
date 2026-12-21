@@ -63,7 +63,7 @@ extension Pace {
     /// When the next one-shot fix is due while the screen stays visible:
     /// before the band the answer uses expires (beyond the walk table, the
     /// drive band whose floor it uses), and before a gate fix with no band
-    /// goes stale. `Bus or another way` refreshes only the gate; Bike only
+    /// goes stale. `Custom time` refreshes only the gate; Bike only
     /// its own band. A fix with no band in the setting's way but a straight
     /// line (too far, or the straight-line floor: `straightAt`) is refreshed
     /// before it stops counting too.

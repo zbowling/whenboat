@@ -244,7 +244,7 @@
     "gettingThere.walk.label": "Walk",
     "gettingThere.bike.label": "Bike",
     "gettingThere.drive.label": "Drive",
-    "gettingThere.other.label": "Bus or another way",
+    "gettingThere.other.label": "Custom time",
     "gettingThere.other.line": "You choose the time.",
     "gettingThere.from": "From {terminal}",
     "directions.label": "Directions to {terminal}",

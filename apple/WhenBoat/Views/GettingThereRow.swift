@@ -6,7 +6,7 @@ import WhenBoatUI
 /// `Getting there`, one tap away, shown under Settings' own rule
 /// (`AppModel.choosesGettingThere`; the caller checks it). A tap writes what
 /// Settings writes (`AppModel.chooseGettingThere`) and the answer follows at
-/// once. Tapping the chosen way does nothing, except `Bus or another way`,
+/// once. Tapping the chosen way does nothing, except `Custom time`,
 /// which has no estimate: every tap on it asks `Time to {FROM}` with Settings'
 /// choices, the minutes in use checked (closing it keeps them).
 /// WhenBoat and Woodstock (after the dock route).

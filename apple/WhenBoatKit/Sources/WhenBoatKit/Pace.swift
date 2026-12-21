@@ -174,7 +174,7 @@ public enum Pace {
         GettingThereOption(id: .walk, label: "Walk", line: nil, isDefault: true),
         GettingThereOption(id: .bike, label: "Bike", line: nil, isDefault: false),
         GettingThereOption(id: .drive, label: "Drive", line: nil, isDefault: false),
-        GettingThereOption(id: .other, label: "Bus or another way", line: "You choose the time.", isDefault: false),
+        GettingThereOption(id: .other, label: "Custom time", line: "You choose the time.", isDefault: false),
     ]
 
     /// `steps`' labels and lines in `lang` (Settings → Your pace).
@@ -248,7 +248,7 @@ public enum Pace {
 
     /// Which estimate to use. Each setting reads its own band and never
     /// another (nil means no usable band): walk the walk however long, bike
-    /// the bike, drive the drive, `Bus or another way` none. A setting this
+    /// the bike, drive the drive, `Custom time` none. A setting this
     /// build doesn't know is the walk: WhenBoat never assumes a car.
     public static func chooseMode(
         setting: String, walkHiMinutes: Int?, driveHiMinutes: Int?, bikeHiMinutes: Int? = nil

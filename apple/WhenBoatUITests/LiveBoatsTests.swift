@@ -112,4 +112,35 @@ import XCTest
         }
         XCTAssertEqual(opened[0], opened[1], accuracy: 2, "the same height over both maps")
     }
+
+    /// The maintenance yard's boats lie in their berths while the map turns,
+    /// and the location button centers the 3D map on the rider.
+    func testTheYardAndTheRidersPlace() throws {
+        let app = try open(["-WBFixedLocation", "37785000,-122290000,10"])
+        app.buttons["Settings"].tap()
+        let use = app.switches["Use my location"]
+        for _ in 0..<6 where !(use.exists && use.isHittable) { app.swipeUp() }
+        if use.value as? String == "0" { use.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
+        app.buttons["Live boats"].tap()
+        sleep(2)
+        keep("yard-whole-bay")
+        let bay = app.images["bay-3d"]
+        let boat = app.buttons.matching(NSPredicate(format: "label CONTAINS 'WETA maintenance'")).firstMatch
+        for _ in 0..<8 where !(boat.exists && boat.isHittable) {
+            let list = app.buttons["live-handle"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .withOffset(CGVector(dx: 0, dy: 260))
+            list.press(forDuration: 0.05, thenDragTo: list.withOffset(CGVector(dx: 0, dy: -170)))
+        }
+        boat.tap()
+        sleep(1)
+        keep("yard-picked")
+        bay.rotate(1.2, withVelocity: 1.5)
+        sleep(1)
+        keep("yard-turned")
+        let locate = app.buttons["bay-locate"]
+        XCTAssertTrue(locate.waitForExistence(timeout: 5), "the button is there while location is on")
+        locate.tap()
+        sleep(2)
+        keep("yard-located")
+    }
 }

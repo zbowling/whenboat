@@ -104,10 +104,17 @@ shipped alongside.
   the web board) to resize it. Moving the map docks the list low,
   scrolling the list opens it, and picking a boat docks it in the middle.
   The handle is easier to see.
+- Live boats in 3D: a boat under way glides steadily from report to report
+  instead of hopping every 15 seconds. A docked boat lies along its berth
+  and stays put when you turn the map, and boats in the maintenance yard are
+  close to true size, side by side. `Whole bay` opens closer in.
+- Live boats in 3D on iPhone, iPad and Android: a button centers the map on
+  you while location is on. Your place stays on the device.
 - Settings is a tab beside `Next boat` and `Live boats` on iPhone, iPad
   and Android, in WhenBoat and Woodstock, in place of the gear at the top.
-- `Bus or another way` shows three sliders instead of a bus, and asks for
-  your time on the first tap, even when one is already saved.
+- `Bus or another way` is now `Custom time`, with three sliders instead of
+  a bus. It asks for your time on the first tap, even when one is already
+  saved.
 - Apple Watch complications and the iPhone Lock Screen widgets show a
   small boat beside the leave time, so `Leave 5:00` reads as the time to
   leave for the ferry.

@@ -24,6 +24,8 @@ internal class BayFrame(
     val boats: List<BayScene.Instance>,
     /** A boat glides or the camera moves: another frame follows. */
     val moving: Boolean,
+    /** The camera is on its way, which needs every frame. */
+    val steering: Boolean,
 ) {
     companion object {
         private val LAND = listOf("bay", "blocks", "buildings", "trees")
@@ -32,7 +34,7 @@ internal class BayFrame(
         /** Every model the scene draws is among [meshes]: a set without them can't be shown. */
         fun complete(meshes: List<BayMesh>) = meshes.map { it.name }.containsAll(LAND + BayScene.RING + HULLS)
 
-        fun of(scene: BayScene) = BayFrame(scene.camera, LAND.filter(scene::showsLand), scene.instances(), scene.moving)
+        fun of(scene: BayScene) = BayFrame(scene.camera, LAND.filter(scene::showsLand), scene.instances(), scene.moving, scene.steering)
     }
 }
 

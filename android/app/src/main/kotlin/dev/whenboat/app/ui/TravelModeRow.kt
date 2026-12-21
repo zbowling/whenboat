@@ -2,7 +2,7 @@
 // four icon segments under the route, one per choice in the engine's order,
 // the current one in a quiet capsule. It writes the same stored setting as
 // Settings' `Getting there` and is shown under the same rule (location in
-// use, precise). `Bus or another way` asks for the time on every tap, with
+// use, precise). `Custom time` asks for the time on every tap, with
 // Settings' own `Time to {FROM}` list. Both flavors use it.
 package dev.whenboat.app.ui
 
@@ -61,7 +61,7 @@ private val GLYPH = 31.dp
  * The four segments, [current] in a `panel` capsule with an accent ring and
  * glyph (WhenBoat's blue; Woodstock's `blue` role is its ink), the others
  * `ink2`. No labels on screen: each segment's TalkBack name is the engine's
- * label in the app's language (`Walk`, `Bus or another way`; `A pie`, …).
+ * label in the app's language (`Walk`, `Custom time`; `A pie`, …).
  * The row is a selectable group (a one-row collection of four) with no name
  * of its own: a named `Row` would be a fifth TalkBack stop that says only
  * `Getting there`, and Android has no group name that isn't one (as
@@ -139,13 +139,13 @@ internal fun TypedTimeDialog(
 /**
  * The row as both main screens place it, [inset] from each side (the answer
  * panel's), with its time dialog. [current] is the choice as the answer uses
- * it (`Bus or another way` for a FROM reached the rider's own way);
+ * it (`Custom time` for a FROM reached the rider's own way);
  * [fromName] titles the dialog (Woodstock: the dock's label); [fromMinutes]
  * is FROM's typed time, null when it has none of its own.
  *
- * - Another segment: [onChoose]. For `Bus or another way` the dialog opens
+ * - Another segment: [onChoose]. For `Custom time` the dialog opens
  *   too; Cancel keeps the mode with the time as it was, or the default.
- * - The current segment: nothing, except `Bus or another way`, which opens
+ * - The current segment: nothing, except `Custom time`, which opens
  *   the dialog again (and writes nothing else).
  */
 @Composable

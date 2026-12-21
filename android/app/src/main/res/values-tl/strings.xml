@@ -339,6 +339,7 @@
     <string name="live_title">Live na barko</string>
     <string name="live_list">Mga barko</string>
     <string name="live_reset">Buong bay</string>
+    <string name="live_locate">Lokasyon ko</string>
     <string name="live_zoom_in">Mag-zoom in</string>
     <string name="live_zoom_out">Mag-zoom out</string>
     <string name="live_oracle_dock">Oracle Park · Mga espesyal na kaganapan</string>

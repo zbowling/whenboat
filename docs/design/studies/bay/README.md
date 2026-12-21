@@ -50,12 +50,29 @@ dragging and pinching. The overview keeps bridges, ridges and prominent
 landmarks. City blocks appear at 3×, small buildings and streets at 5×
 and trees at 8×. The fixed Quest table shows all three layers.
 
-In 3D, a boat glides to its next reported position over 1.2 seconds.
-The ring follows it and the camera stays put. Motion stops at the report.
+In 3D, a boat glides from one reported position to the next over 15
+seconds, as long as a poll, so one under way keeps moving and is drawn up to
+15 seconds behind its latest report. A newer report during a glide goes on
+from where the boat is drawn. The ring follows it and the camera stays put.
+Motion never passes the last report.
 A first fix, a gap over a minute or a jump over 1.2 km places the boat
 immediately. Reduced motion and Wave motion off also skip the glide.
 The 2D maps and list always show the latest report directly.
 At close range the symbols stop growing so a ferry fits in the channel.
+Boats close together shrink, to half size from afar and to true size
+(41 m) close in, so neighbors in a yard lie side by side.
+
+A boat points along its reported bearing. The feed has none for a stopped
+boat. At a dock it lies along the berth: the long side of the terminal's
+float in OpenStreetMap, in degrees from north (`BERTHS` in `live-motion.ts`,
+`BayCourse` in the apps). Elsewhere it keeps the way it last moved. Turning
+the map never turns a boat.
+
+`Whole bay` frames the outermost terminals with room for the buttons, not
+the whole table. On iPhone, iPad and Android, a button above the zoom
+buttons centers the map on the rider while location is on (Woodstock too).
+It is in 3D only, since the 2D map would load the map around them. The
+place stays in memory and goes when the tab does.
 
 At 9× and closer, the web map labels the [Oracle Park landing](https://www.sfbayferry.com/terminal/oracle-park-ferry-terminal/)
 and [Pier 48](https://www.sfbayferry.com/chase-center-ferry-service/) for special
@@ -113,7 +130,8 @@ The exported glTF puts north along −Z. Three.js keeps that axis.
 [Spatial SDK](https://developers.meta.com/vr/documentation/android-apps/spatial-sdk/spatial-sdk-3dobjects/)
 converts the loaded model to its left-handed space, so north adds to Z
 on Quest. Boat symbols are enlarged.
-An unreported bearing leaves the boat at a display angle. The ring marks
+On the Quest table an unreported bearing leaves the boat at a display
+angle. The ring marks
 the selected position.
 The adjacent names step through all reporting boats, even at the same dock.
 The larger model has a fixed display angle. Its orientation has no navigational

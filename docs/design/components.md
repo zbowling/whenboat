@@ -95,7 +95,7 @@ Spec, rules and files:
   the dots after TO clear the row by about 9 in both apps), row → panel 24;
   an advisory banner goes between the row and the panel. At accessibility text sizes it follows
   the route below the answer.
-- **Look:** four equal segments (Walk, Bike, Drive, Bus or another way;
+- **Look:** four equal segments (Walk, Bike, Drive, Custom time;
   `Walk or drive` was removed in 1.1), one per `Getting there` choice in the engine's order,
   spanning the answer panel's width (its 16 pt / 16 dp / `--panel-inset`
   margins); 44 pt / 48 dp / 44 px tall; no track, dividers
@@ -105,8 +105,8 @@ Spec, rules and files:
   segment's sides, filled `panel`, with a 1.5 inside ring and the glyph in
   the accent role (`blue`; Woodstock `ink`). No motion, no haptics.
 - **A tap** writes what Settings writes, through the same call, and the
-  answer changes in place. The current segment does nothing, except `Bus
-  or another way`, which asks `Time to {FROM}` (Apple a popover from the
+  answer changes in place. The current segment does nothing, except `Custom
+  time`, which asks `Time to {FROM}` (Apple a popover from the
   segment, Android a dialog of radio rows, the web Settings focused on the
   time) on every tap, the first one too.
 - **Accessibility:** one group named `Getting there` (Apple a segmented

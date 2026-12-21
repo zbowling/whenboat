@@ -299,7 +299,7 @@ class WoodstockTripTest {
     @Test fun gettingThereDark() = gettingThere("trip_getting_there_dark", dark = true)
 
     /**
-     * The same four choices under the dock route and above the panel, in the engine's words; `Bus or another way`
+     * The same four choices under the dock route and above the panel, in the engine's words; `Custom time`
      * asks the time to the dock by its label, as Woodstock's Settings rows do.
      */
     @Test
@@ -314,7 +314,7 @@ class WoodstockTripTest {
         }
         val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
         val labels = compose.onAllNodes(radio).fetchSemanticsNodes().map { it.config[SemanticsProperties.ContentDescription].single() }
-        assertEquals(listOf("Walk", "Bike", "Drive", "Bus or another way"), labels)
+        assertEquals(listOf("Walk", "Bike", "Drive", "Custom time"), labels)
         compose.onNodeWithContentDescription("Walk").assertIsSelected()
         val route = compose.onNodeWithContentDescription(ui.spokenRoute).fetchSemanticsNode().boundsInRoot
         val row =
@@ -326,7 +326,7 @@ class WoodstockTripTest {
         assertTrue(route.bottom <= row.top && row.bottom <= panel.top, "route $route, row $row, panel $panel")
         // The dock route → the row is 16 dp, as WhenBoat's (the route block's own bounds end at its last line).
         assertTrue(with(compose.density) { (row.top - route.bottom).toDp() } >= 16.dp, "route → row ${row.top - route.bottom} px")
-        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        compose.onNodeWithContentDescription("Custom time").performClick()
         compose.onNodeWithText("Time to Alameda Landing").assertExists()
     }
 

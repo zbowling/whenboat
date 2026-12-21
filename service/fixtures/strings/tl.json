@@ -244,7 +244,7 @@
     "gettingThere.walk.label": "Lakad",
     "gettingThere.bike.label": "Bisikleta",
     "gettingThere.drive.label": "Drive",
-    "gettingThere.other.label": "Bus o ibang paraan",
+    "gettingThere.other.label": "Sariling oras",
     "gettingThere.other.line": "Ikaw ang pipili ng oras.",
     "gettingThere.from": "Mula sa {terminal}",
     "directions.label": "Direksyon papunta sa {terminal}",

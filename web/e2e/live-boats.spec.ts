@@ -128,10 +128,10 @@ test("a selected 3D boat moves only between reports and respects reduced motion"
   const start = await badge();
   expect(start).toBeGreaterThan(0);
   await poll();
-  await page.clock.runFor(600);
+  await page.clock.runFor(6000);
   const mid = await badge();
   expect(mid).toBeGreaterThan(start);
-  await page.clock.runFor(700);
+  await page.clock.runFor(8950);
   const end = await badge();
   expect(end).toBeGreaterThan(mid);
   await page.clock.runFor(100);

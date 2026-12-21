@@ -421,6 +421,7 @@
     <string name="live_title">Live boats</string>
     <string name="live_list">Boats</string>
     <string name="live_reset">Whole bay</string>
+    <string name="live_locate">My location</string>
     <string name="live_zoom_in">Zoom in</string>
     <string name="live_zoom_out">Zoom out</string>
     <string name="live_oracle_dock">Oracle Park · Special events</string>

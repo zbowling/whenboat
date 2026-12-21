@@ -110,7 +110,7 @@ body[data-tab="live"] {
   min-height: 28px;
   margin-bottom: 4px;
   border: 0;
-  background: none;
+  background: var(--bg);
   cursor: pointer;
   touch-action: none;
 }
@@ -415,7 +415,7 @@ ul.live-boats {
   gap: 8px;
 }
 .live-reset {
-  min-height: 44px;
+  min-height: 50px;
   padding: 0 14px;
   border: 0;
   border-radius: 999px;

@@ -166,41 +166,39 @@ test("a terminal's own choice is shown, whatever the default", async ({ page }) 
   expect(await pressed(page)).toEqual(["Walk"]);
 });
 
-test("Bus or another way with no time of its own opens Settings on Time to the terminal", async ({ page }) => {
+test("Custom time with no time of its own opens Settings on Time to the terminal", async ({ page }) => {
   await walking(page);
-  await seg(page, "Bus or another way").click();
+  await seg(page, "Custom time").click();
   await expect(settings(page)).toBeVisible();
   const time = settings(page).getByLabel("Time to San Francisco Ferry Building");
   await expect(time).toBeFocused();
   await time.selectOption("20");
   await page.locator("#s-done").click();
   await expect(foot(page)).toHaveText("20 min to the terminal · Demo timetable");
-  expect(await pressed(page)).toEqual(["Bus or another way"]);
+  expect(await pressed(page)).toEqual(["Custom time"]);
   expect(await storedPrefs(page)).toMatchObject({
     gettingThere: "walk",
     terminals: { "sf-ferry-building": { typedMinutes: 20, ownTime: false, gettingThere: "other" } },
   });
   // Tapping it again opens the same choice, to change the time.
-  await seg(page, "Bus or another way").click();
+  await seg(page, "Custom time").click();
   await expect(time).toBeFocused();
   await expect(time).toHaveValue("20");
 });
 
-test("Bus or another way, dismissed: the mode stays with the default 10", async ({ page }) => {
+test("Custom time, dismissed: the mode stays with the default 10", async ({ page }) => {
   await walking(page);
-  await seg(page, "Bus or another way").click();
+  await seg(page, "Custom time").click();
   await expect(settings(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(settings(page)).toBeHidden();
   await expect(foot(page)).toHaveText("10 min to the terminal · Demo timetable");
-  expect(await pressed(page)).toEqual(["Bus or another way"]);
+  expect(await pressed(page)).toEqual(["Custom time"]);
 });
 
-test("Bus or another way with a time already typed for FROM asks on the first tap, that time chosen", async ({
-  page,
-}) => {
+test("Custom time with a time already typed for FROM asks on the first tap, that time chosen", async ({ page }) => {
   await walking(page, { terminals: { "sf-ferry-building": { typedMinutes: 15, ownTime: false } } });
-  await seg(page, "Bus or another way").click();
+  await seg(page, "Custom time").click();
   await expect(settings(page).getByLabel("Time to San Francisco Ferry Building")).toHaveValue("15");
   await page.keyboard.press("Escape");
   await expect(settings(page)).toBeHidden();
@@ -210,7 +208,7 @@ test("Bus or another way with a time already typed for FROM asks on the first ta
 test("a terminal the rider reaches their own way shows Bus; Walk clears it and estimates", async ({ page }) => {
   await openOn(page, { terminals: { "sf-ferry-building": { typedMinutes: 15, ownTime: true } } });
   await expect(foot(page)).toHaveText("15 min to the terminal · Demo timetable");
-  expect(await pressed(page)).toEqual(["Bus or another way"]);
+  expect(await pressed(page)).toEqual(["Custom time"]);
   await seg(page, "Walk").click();
   await expect(foot(page)).toContainText("walk from here");
   expect(await pressed(page)).toEqual(["Walk"]);
@@ -237,7 +235,7 @@ test("Settings' Getting there keeps the rider's own way (as on Apple and Android
   // The answer stays on the typed 12, and the row still shows the rider's own way.
   await expect(foot(page)).toHaveText("12 min to the terminal · Demo timetable");
   await expect(page.locator("#detail")).toHaveText(before ?? "");
-  expect(await pressed(page)).toEqual(["Bus or another way"]);
+  expect(await pressed(page)).toEqual(["Custom time"]);
   // The row's Drive asks for an estimate here: it clears "my own way".
   await seg(page, "Drive").click();
   await expect(foot(page)).toContainText("drive from here");
@@ -259,9 +257,9 @@ test("keyboard: one tab stop; arrows, Home and End move focus and never choose; 
   await expect(seg(page, "Bike")).toBeFocused();
   expect(await tabStops(page)).toEqual(["Bike"]);
   await page.keyboard.press("End");
-  await expect(seg(page, "Bus or another way")).toBeFocused();
+  await expect(seg(page, "Custom time")).toBeFocused();
   await page.keyboard.press("ArrowRight"); // stays at the end
-  await expect(seg(page, "Bus or another way")).toBeFocused();
+  await expect(seg(page, "Custom time")).toBeFocused();
   // Passing over Bus never opens Settings, and nothing was chosen.
   await expect(settings(page)).toBeHidden();
   expect(await pressed(page)).toEqual(["Walk"]);

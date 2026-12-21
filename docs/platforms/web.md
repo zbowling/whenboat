@@ -743,7 +743,7 @@ validate). `Your timing`:
 - the migration note, while there is one;
 - `Time to <terminal>` first, for the terminal on screen (5 to 60 minutes
   from a short list), shown when no estimate is in use: location off,
-  `another way`, or a terminal with the rider's own time, which also offers
+  `Custom time`, or a terminal with the rider's own time, which also offers
   `Use WhenBoat's estimate`. With location off the rows read Time to the
   terminal, Arrive early, Use my location, as on the apps;
 - `Your pace` (the engine's three steps and their lines), only with
@@ -753,7 +753,7 @@ validate). `Your timing`:
   typed number (0–30; an empty box changes nothing, a larger number is held
   at 30; heard `None` at 0). A migrated buffer above 30 is shown and kept
   until the rider changes it; − steps down by one from it, + stops at 30;
-- `Getting there` (Walk, Bike, Drive, Bus or another way:
+- `Getting there` (Walk, Bike, Drive, Custom time:
   the engine's `GETTING_THERE`), only with location on. WhenBoat never
   assumes a car: a new rider walks. The choices are words only, no icons
   (the apps draw a quiet glyph beside each choice in
@@ -1004,7 +1004,7 @@ Travel times come from OpenStreetMap data.` and `About this data` →
   walk table, and 75 s after a gate fix with no band; never sooner than
   15 s after the last answer). One at a time. A fix is taken whatever
   the way of getting there (the closest terminal still matters for
-  `another way`), but never when the loaded table lists no terminals. The
+  `Custom time`), but never when the loaded table lists no terminals. The
   grant is read again just before every automatic fix; a hidden page never
   starts one; a result after a hide, the switch off or Reset is dropped.
   `render()` never asks; `here.settle()` after drawing does;
@@ -1143,7 +1143,7 @@ Firefox not tried).
   a `role="toolbar"` named `Getting there` with four (five until 1.1)
   `<button aria-pressed>`, one per `GETTING_THERE` choice in the engine's
   order, each named by a visually hidden span with the engine's label
-  (`Walk`, `Bike`, `Drive`, `Bus or another way`). In the
+  (`Walk`, `Bike`, `Drive`, `Custom time`). In the
   board's language, as Settings: the toolbar's name is
   `settings.gettingThere` (`data-i18n-aria-label`, `Cómo llegas`,
   `前往方式`, …) and each span is `engine:gettingThere.{id}.label`
@@ -1160,8 +1160,8 @@ Firefox not tried).
   it from (hidden in the no-route and first-load states). It stays while
   location is in use whatever the fix says (far, stale, none yet, at the
   terminal), so the answer never jumps under the rider's thumb.
-- **What it shows.** The setting FROM uses (`settingFor`): `Bus or another
-way` where the rider reaches FROM their own way (`ownTime`), as the
+- **What it shows.** The setting FROM uses (`settingFor`): `Custom
+time` where the rider reaches FROM their own way (`ownTime`), as the
   journey line and the footnote say.
 - **A tap** (`chooseMode` in `main.ts`) is Settings' write, `setWay(FROM,
 way, true)` through `setPrefs` (`terminals[FROM].gettingThere`,
@@ -1174,8 +1174,8 @@ way, true)` through `setPrefs` (`terminals[FROM].gettingThere`,
   FROM, also clears `ownTime` (`clearsOwnTime`; `terminalsWith`, the write
   Settings' `Use WhenBoat's estimate` makes; the typed minutes stay).
   Settings' radios keep it (`setWay(FROM, way, false)`), as Apple's
-  `clearsOwnTime: false` and Android's `clearOwnTime = false` do. The chosen segment does nothing, except `Bus or
-another way`: every tap on it, the first one too, opens Settings with focus on `Time to {FROM}`
+  `clearsOwnTime: false` and Android's `clearOwnTime = false` do. The chosen segment does nothing, except `Custom
+time`: every tap on it, the first one too, opens Settings with focus on `Time to {FROM}`
   (`settings.open("time")`); closing it keeps the time as it was.
 - **Keyboard.** One tab stop: the pressed segment, or the focused one while
   focus is in the row. Left/Right (mirrored under `dir="rtl"`), Home and
@@ -1502,7 +1502,7 @@ of it runs in headless Chromium and Node only (not on a real device).
   `commute-near`, `commute-pace` and `commute-trip` fixture tests.
   `test/client.test.ts`, `test/driver-defaults.test.ts` and
   `test/location.test.ts` cover the session's confirming fix, a fix for
-  `another way` and the status's `fresh`.
+  `Custom time` and the status's `fresh`.
 - `e2e/commute.spec.ts`: the ask card (no focus, no prompt, nothing
   stored until a tap); `Use my location` at a terminal (`NEAR YOU`, the
   gate); a long walk and the mode row; far from every terminal; refused;
@@ -1539,8 +1539,8 @@ early`'s limits; `Your timing` with location off and on; a terminal the
 - The track, the stable rail: `test/track-motion.test.ts`
   (the motion model against `continuum.json` `motion`: the view numbers
   and the draw order with the buoy in front of missed and departed boats;
-  **no boat moves on a mode switch** in Drive, Walk, Bike and Bus or
-  another way, full and Reduce Motion; the buoy's 600 ms sine slide; the
+  **no boat moves on a mode switch** in Drive, Walk, Bike and Custom
+  time, full and Reduce Motion; the buoy's 600 ms sine slide; the
   light's hop at the 5:20's crossing (0.3176 s, and 0.0324 s back); the
   missed boat at its own time under the buoy; Reduce Motion's buoy and
   looks cross-fading; a minute step's glide, a jump's cross-fade; the

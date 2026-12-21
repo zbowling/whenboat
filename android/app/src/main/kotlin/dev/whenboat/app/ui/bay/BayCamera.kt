@@ -9,6 +9,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
 /** A point on the tabletop Bay, in the models' metres: X east, Y up, Z south. */
@@ -124,9 +125,25 @@ internal data class BayCamera(
     fun home(home: BayHome = BayHome.Bay): BayCamera {
         val bay = BayCamera(width = width, height = height, sidebar = sidebar, footer = footer, cover = cover)
         return when (home) {
-            BayHome.Bay -> bay
+            BayHome.Bay -> bay.framed()
             BayHome.Estuary -> bay.copy(zoom = 24.0).lookAt(BayPoint.at(37.79306, -122.27809))
         }
+    }
+
+    /** The whole bay as close as every terminal fits, rather than the whole table. */
+    private fun framed(): BayCamera {
+        val us = CORNERS.map { it.dot(right) }
+        val vs = CORNERS.map { it.dot(up) }
+        val wide = width - sidebar - 2 * SIDE
+        val tall = height - footer - ABOVE - BELOW
+        // No viewport yet.
+        if (wide <= 0 || tall <= 0) return this
+        val fit = min(wide / ((us.max() - us.min()) * scale), tall / ((vs.max() - vs.min()) * scale))
+        val near = copy(zoom = fit.coerceIn(1.0, CLOSEST_BAY))
+        // The middle of what is left between the margins.
+        val across = (us.min() + us.max()) / 2
+        val away = ((vs.min() + vs.max()) / 2 + (ABOVE - BELOW) / 2 / near.scale) / cos(tilt)
+        return near.copy(target = BayPoint(across * cos(turn) - away * sin(turn), 0.0, -across * sin(turn) - away * cos(turn)))
     }
 
     /** Centres a point of the surface, no further out than the table's edge. */
@@ -154,6 +171,25 @@ internal data class BayCamera(
         const val MIN_ZOOM = 0.75
         const val MAX_ZOOM = 96.0
         const val MAX_TILT = PI * 0.46
+
+        /** The outermost terminals: Vallejo, Mare Island, South San Francisco, Harbor Bay, Larkspur and Sausalito. */
+        val CORNERS =
+            listOf(
+                BayPoint.at(38.10012, -122.26263),
+                BayPoint.at(38.10127, -122.26949),
+                BayPoint.at(37.66268, -122.37725),
+                BayPoint.at(37.7366, -122.25692),
+                BayPoint.at(37.9448, -122.5087),
+                BayPoint.at(37.85637, -122.4783),
+            )
+
+        /** The room kept clear around them, in dp: the sides, the buttons at the top and the credit at the bottom. */
+        const val SIDE = 28.0
+        const val ABOVE = 72.0
+        const val BELOW = 24.0
+
+        /** The closest the whole bay is ever framed: a pick from there still zooms in. */
+        const val CLOSEST_BAY = 1.65
 
         /** The whole bay is seen from (0.6, 4, 3.2). */
         val HOME_TURN = atan2(0.6, 3.2)

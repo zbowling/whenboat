@@ -2434,7 +2434,7 @@
     },
     {
       "id": "bus-0448",
-      "title": "Bus or another way, 24 + 5 at 4:48: Leave in 3 min for the 5:20; the buoy at 19, its status the plan's `to the terminal` form",
+      "title": "Custom time, 24 + 5 at 4:48: Leave in 3 min for the 5:20; the buoy at 19, its status the plan's `to the terminal` form",
       "now": "2026-12-07T16:48:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -5732,7 +5732,7 @@
     },
     {
       "id": "bus-boarding-no-reach-0430",
-      "title": "Bus or another way at 4:30 (no location): the boarding 4:35 has no reach class, so its caption says only `likely boarding`, heard with `Past your leave time.`",
+      "title": "Custom time at 4:30 (no location): the boarding 4:35 has no reach class, so its caption says only `likely boarding`, heard with `Past your leave time.`",
       "now": "2026-12-07T16:30:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {

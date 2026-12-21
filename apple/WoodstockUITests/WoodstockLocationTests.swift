@@ -37,7 +37,7 @@ final class WoodstockLocationTests: XCTestCase {
         let app = launch(["-WBFixedLocation", Self.demoLocation])
         let row = app.segmentedControls["getting-there"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        XCTAssertEqual(row.buttons.allElementsBoundByIndex.map(\.label), ["Walk", "Bike", "Drive", "Bus or another way"])
+        XCTAssertEqual(row.buttons.allElementsBoundByIndex.map(\.label), ["Walk", "Bike", "Drive", "Custom time"])
         XCTAssertTrue(row.buttons["Walk"].isSelected)
         let route = expect(app, "to Jack London Square").frame
         XCTAssertGreaterThan(row.frame.minY, route.maxY, "under the dock route")

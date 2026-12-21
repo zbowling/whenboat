@@ -234,7 +234,7 @@ test("the way is FROM's own: each terminal's way, the default where it has none,
   );
 });
 
-test("a terminal reached the rider's own way is Bus or another way: transit to the gate, whatever its stored way", async ({
+test("a terminal reached the rider's own way is Custom time: transit to the gate, whatever its stored way", async ({
   page,
 }) => {
   await open(page, {

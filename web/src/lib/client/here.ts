@@ -597,7 +597,7 @@ export class HereState {
     // The lookup the answer's number came from (labels `youLocations` `mode`): a drive estimate, or the drive
     // floor when it sets the leave time (the walk setting beyond the walk table, as `view`'s `beyondWalkDrive`
     // and commute.ts apply it), counts the fix by the drive's limits; a bike estimate by the bike's; else the
-    // walk's (the stricter), which includes Bike or `Bus or another way` far from every bike and walk point.
+    // walk's (the stricter), which includes Bike or `Custom time` far from every bike and walk point.
     const floor =
       mode === "none" &&
       knownGettingThere(route.setting) === "walk" &&

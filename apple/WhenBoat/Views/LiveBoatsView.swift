@@ -130,13 +130,16 @@ struct LiveBoatsView: View {
                 // Moving the map takes the sheet out of the way.
                 .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { _ in rest(.low) }, including: sidebar ? .subviews : .all)
 
-                panel(in: geo.size.height)
-                    .frame(width: sidebar ? Self.sidebarWidth : nil, height: sidebar ? nil : dragged ?? sheetHeight)
+                // The sheet runs on under the tab bar to the screen's edge, at every stop.
+                let under = sidebar ? 0 : geo.safeAreaInsets.bottom
+                panel(in: geo.size.height, under: under)
+                    .frame(width: sidebar ? Self.sidebarWidth : nil, height: sidebar ? nil : (dragged ?? sheetHeight) + under)
                     .frame(maxHeight: sidebar ? .infinity : nil, alignment: .top)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: sidebar ? 16 : 20, style: .continuous))
-                    .clipShape(RoundedRectangle(cornerRadius: sidebar ? 16 : 20, style: .continuous))
+                    .background(.regularMaterial, in: edge)
+                    .clipShape(edge)
                     .shadow(color: .black.opacity(0.18), radius: 12, y: 2)
                     .padding(sidebar ? 16 : 0)
+                    .padding(.bottom, -under)
             }
             .overlay(alignment: sidebar ? .topTrailing : .topLeading) { mapButtons }
             #if os(iOS)
@@ -158,6 +161,8 @@ struct LiveBoatsView: View {
         }
         .onChange(of: reduceMotion) { if reduceMotion { bay.change { $0.calm(camera: true) } } }
         .onChange(of: phase) { if phase != .active { bay.change { $0.pause() } } }
+        .onChange(of: model.choosesGettingThere) { if !model.choosesGettingThere { bay.show(me: nil) } }
+        .onDisappear { bay.show(me: nil) }
         #endif
         .onChange(of: savedView) { _, view in
             // The kept view was removed elsewhere (Settings, Reset): the whole bay again.
@@ -190,6 +195,10 @@ struct LiveBoatsView: View {
             guard onScreen else { return }
             while !Task.isCancelled {
                 await load()
+                #if os(iOS)
+                // Once shown, the rider moves with the boats.
+                if bay.scene.me != nil, solid, let me = await place() { bay.show(me: me) }
+                #endif
                 try? await Task.sleep(for: Self.poll)
             }
         }
@@ -264,7 +273,7 @@ struct LiveBoatsView: View {
             .font(.wbAction)
             .foregroundStyle(WB.accent)
             .padding(.horizontal, 14)
-            .frame(minHeight: 44)
+            .frame(minHeight: 50)
             .background(WB.bg, in: Capsule())
             .shadow(color: .black.opacity(0.2), radius: 6, y: 1)
             .buttonStyle(.plain)
@@ -278,7 +287,8 @@ struct LiveBoatsView: View {
         if sidebar { covered.leading += Self.sidebarWidth + 16 } else { covered.bottom += framed }
         return BayView(
             stage: bay, covered: covered, cover: geo.safeAreaInsets.bottom + (sidebar ? 0 : sheet),
-            controls: controls.offsetBy(dx: geo.safeAreaInsets.leading, dy: geo.safeAreaInsets.top)
+            controls: controls.offsetBy(dx: geo.safeAreaInsets.leading, dy: geo.safeAreaInsets.top),
+            locate: model.choosesGettingThere ? { locate() } : nil
         ) { id in
             picked = id
             rest(.part)
@@ -286,6 +296,18 @@ struct LiveBoatsView: View {
             bay.focus(id, animated: !reduceMotion)
         }
         .ignoresSafeArea()
+    }
+
+    /// Shows the rider on the 3D map. The 2D map has no such button: it would load the map around them.
+    private func locate() {
+        Task {
+            guard let me = await place(), onScreen, solid else { return }
+            bay.show(me: me, centred: true, animated: !reduceMotion)
+        }
+    }
+
+    private func place() async -> BayPoint? {
+        await model.location.onMap().map { BayPoint(lat: Double($0.latE6) / 1e6, lon: Double($0.lonE6) / 1e6) }
     }
 
     /// The report, with only the scope's docks and boats.
@@ -326,7 +348,15 @@ struct LiveBoatsView: View {
         withAnimation(settle) { stop = at }
     }
 
-    private func panel(in height: CGFloat) -> some View {
+    /// The list's shape: a card beside the map, or a sheet rounded at the top.
+    private var edge: UnevenRoundedRectangle {
+        let foot: CGFloat = sidebar ? 16 : 0
+        let top: CGFloat = sidebar ? 16 : 20
+        return UnevenRoundedRectangle(
+            topLeadingRadius: top, bottomLeadingRadius: foot, bottomTrailingRadius: foot, topTrailingRadius: top, style: .continuous)
+    }
+
+    private func panel(in height: CGFloat, under: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             top.highPriorityGesture(resize(in: height), including: sidebar ? .subviews : .all)
             ScrollViewReader { reader in
@@ -343,6 +373,7 @@ struct LiveBoatsView: View {
                         .padding(.vertical, 20)
                     }
                 }
+                .contentMargins(.bottom, under, for: .scrollContent)
                 // Browsing the list opens it.
                 .onScrollPhaseChange { _, phase in browsing = phase == .interacting }
                 .onScrollGeometryChange(
@@ -536,63 +567,5 @@ extension LiveBoatsView {
         case .waiting(let at, let time, let to): String(localized: "At \(at) · next sailing from here \(time) to \(to)")
         case .idle: String(localized: "Not on a sailing")
         }
-    }
-}
-
-private struct BoatRow: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-    let vessel: Vessel
-    let line: String
-
-    /// Half the name's cap height: the dot's centre sits this far above the first line's baseline.
-    @ScaledMetric(relativeTo: .body) private var capHalf: CGFloat = 6
-
-    @ViewBuilder private var speed: some View {
-        if vessel.state == "underway", let knots = vessel.speedKnots {
-            Text("\(Int(knots.rounded())) kn").font(.wbNext).foregroundStyle(WB.ink2)
-        }
-    }
-
-    /// Filled on a sailing; a ring when waiting at its terminal for the next one; grey otherwise.
-    @ViewBuilder private var dot: some View {
-        let route = vessel.routeRGB.map(routeColor) ?? WB.accent
-        if vessel.trip != nil {
-            Circle().fill(route)
-        } else if vessel.nextSailing != nil {
-            Circle().strokeBorder(route, lineWidth: 2)
-        } else {
-            Circle().fill(WB.rule)
-        }
-    }
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            if !typeSize.isAccessibilitySize {
-                Image("fleet_\(vessel.hull)").resizable().scaledToFit()
-                    .frame(width: 64, height: 42)
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                // Beside the name's first line, also when a long name wraps.
-                HStack(alignment: .firstTextBaseline, spacing: 7) {
-                    dot.frame(width: 10, height: 10).accessibilityHidden(true)
-                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + capHalf }
-                    Text(verbatim: vessel.name).font(.wbStop).fontWeight(.semibold).foregroundStyle(WB.ink)
-                }
-                Text(verbatim: line).font(.wbNext).foregroundStyle(WB.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
-                // At the largest text sizes the speed goes under the line, which keeps the row's width.
-                if typeSize.isAccessibilitySize { speed }
-            }
-            Spacer(minLength: 8)
-            if !typeSize.isAccessibilitySize { speed }
-        }
-        .padding(.vertical, 10)
-        .padding(.horizontal, WB.Metric.narrowGutter)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(WB.rule).frame(height: 1).padding(.horizontal, WB.Metric.narrowGutter)
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
     }
 }
