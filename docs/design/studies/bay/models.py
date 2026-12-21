@@ -1,12 +1,14 @@
 """Blender batch export. Blender +Y is north, +Z up. Boat length is one unit."""
 import json
 import math
+import random
 import sys
 from contextlib import contextmanager
 from pathlib import Path
 
 import bpy
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 land, output = map(Path, sys.argv[sys.argv.index("--") + 1:])
 output.mkdir(exist_ok=True, parents=True)
@@ -52,17 +54,23 @@ def post(a,b,r,c,n=8):
 
 def part(name, polygons):
     points, faces = [], []
+    # Share vertices across the land surface for smooth lighting. Keep
+    # crisp edges on the cliffs, buildings and the rest of the models.
+    shared = {}
     for indices, _ in polygons:
-        start = len(points)
-        points.extend(verts[i] for i in indices)
-        faces.append(tuple(range(start, len(points))))
+        for i in indices:
+            if i not in shared:
+                shared[i] = len(points)
+                points.append(verts[i])
+        faces.append(tuple(shared[i] for i in indices))
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(points, [], faces)
     rgb = mesh.color_attributes.new(name="Color",type="BYTE_COLOR",domain="CORNER")
-    for face, (_, color) in zip(mesh.polygons, polygons):
-        rgba = [b/255 for b in bytes.fromhex(color)] + [1]
-        for i in face.loop_indices:
-            rgb.data[i].color_srgb = rgba
+    for face, (indices, color) in zip(mesh.polygons, polygons):
+        face.use_smooth = isinstance(color, int)
+        for i, index in zip(face.loop_indices, indices):
+            paint = grass(verts[index][2]-.0015, color) if face.use_smooth else color
+            rgb.data[i].color_srgb = [b/255 for b in bytes.fromhex(paint)] + [1]
     obj = bpy.data.objects.new(name,mesh)
     bpy.context.collection.objects.link(obj)
     bpy.context.view_layer.objects.active = obj
@@ -77,7 +85,7 @@ def part(name, polygons):
     return obj
 
 def export(name):
-    objects = [part(key or name, polygons) for key, polygons in layers.items()]
+    objects = [part(key or name, layers[key]) for key in (None,"blocks","buildings","trees") if key in layers]
     bpy.ops.export_scene.gltf(filepath=str(output/(name+".glb")),export_format="GLB",
                               use_selection=True,export_vertex_color="MATERIAL")
     for obj in objects:
@@ -240,10 +248,10 @@ def suspension(a,b,gate=False):
                 taper(t,k*w,2.6,1.35,1.11,.79,.72,top-2.6,c)
                 block(t,k*w,top-.32,.93,.84,.54,c)
                 block(t,k*w,top+.22,.36,.36,.29,cream)
-            for f in (.05,.36,.67,.94):
+            for f in (.36,.67,.94):
                 block(t,0,z+(top-z)*f,.74,2*w,.54,c)
             if not gate:
-                for f in (0,.33,.66):
+                for f in (.33,.66):
                     low=z+(top-z)*f
                     for k in (-1,1):
                         rod((t,k*w,low),(t,-k*w,low+.32*(top-z)),.105,c,4)
@@ -262,35 +270,60 @@ def suspension(a,b,gate=False):
                     if i%2==1: rod((p[0],p[1],z),p,.069,wire,4)
     for i in range(spans+1):
         t=i*length/spans
-        taper(t,0,0,2.8,2*w+1.6,2,2*w+.4,z+.9,concrete)
+        taper(t,0,0,2.8,2*w+1.6,2,2*w+.4,z-(.65 if gate else 1.8),concrete)
     turn(start,x,y,math.atan2(dy,dx))
 
-def ridge(points):
-    # Each cross section shares its shoulders with the next slope.
-    sections=[]
-    for i,(x,y,w,h) in enumerate(points):
-        p,q=points[max(0,i-1)],points[min(i+1,len(points)-1)]
-        a=math.atan2(q[1]-p[1],q[0]-p[0])
-        def point(t,r):
-            return ((x-math.sin(a)*t*w)*.001,(y+math.cos(a)*t*w)*.001,(1.49+h*r)*.001)
-        sections.append([point(-1,0),point(-.51,.64),point(.12*(-1)**i,1),
-                         point(.53,.63),point(1,0)])
-    for i,(p,q) in enumerate(zip(sections,sections[1:])):
-        for k,c in enumerate(["89c398","a7cf90","9fcb89","80b994"]):
-            poly([p[k],q[k],q[k+1]],c)
-            poly([p[k],q[k+1],p[k+1]],c)
+def grass(height, zone):
+    if zone == 3:
+        return "a6b3bb"
+    if zone == 2:
+        return "ebe9e4"
+    # Blend from the flat shore into sage slopes and sunlit grass.
+    stops = [(0, "acd8bb"), (.005, "84bc98"), (.013, "a4c983"), (.026, "dcd498")]
+    if zone == 1:
+        stops = [(0, "a3d68b"), (.009, "68a983"), (.019, "95bb7c"), (.026, "c8cc8e")]
+    for (a, low), (b, high) in zip(stops, stops[1:]):
+        if height <= b:
+            t = max(0, (height-a)/(b-a))
+            return bytes(round(x+(y-x)*t) for x,y in zip(bytes.fromhex(low),bytes.fromhex(high))).hex()
+    return stops[-1][1]
 
-def hills():
-    # A handful of ridgelines leave the shore and its place names clear.
-    ridge([(-324,-176,3,0),(-339,-172,18,9),(-351,-161,21,6),(-370,-143,29,12),
-           (-394,-125,35,8),(-418,-106,39,16),(-439,-87,32,10),(-469,-64,32,17),
-           (-475,-43,29,9),(-473,-25,24,13),(-459,-4,4,0)])
-    ridge([(-307,-268,2,0),(-297,-276,10,4),(-282,-282,13,6),(-263,-284,3,0)])
-    ridge([(-273,-368,2,0),(-253,-391,19,8),(-235,-403,19,13),(-242,-427,16,10),(-231,-446,3,0)])
-    ridge([(-252,-551,3,0),(-216,-560,34,10),(-188,-573,38,16),(-161,-602,30,11),(-162,-632,4,0)])
-    ridge([(207,24,2,0),(244,3,19,7),(263,-12,23,11),(293,-51,28,9),(311,-90,35,15),
-           (350,-143,38,12),(373,-178,41,18),(408,-210,44,9),(437,-259,41,16),
-           (453,-280,36,13),(475,-311,33,17),(491,-346,30,9),(506,-392,3,0)])
+def yerba_buena():
+    # Join the two spans at deck height. The hillside and the liner share
+    # the same arch, so looking down either approach reveals the far end.
+    start=len(verts)
+    length=math.hypot(10,11)
+    road((0,0,6),(length,0,6),3.6)
+    block(length/2,0,4.2,length,3.6,.43,steel)
+    def arch(x,r):
+        arc=[(-r*math.cos(i*math.pi/8),6.68+r*math.sin(i*math.pi/8)) for i in range(9)]
+        return [(x*.001,y*.001,z*.001) for y,z in [(-r,1.46),*arc,(r,1.46)]]
+    def shell(x,left,right,peak):
+        profile=[(-left,1.46),(-left*.77,4.6),(-left*.59,7.4),
+                 (-left*.48,peak-1.2),(-left*.28,peak-.4),(-.65,peak),
+                 (1.1,peak-.21),(right*.37,peak-.9),(right*.56,7.3),
+                 (right*.74,4.1),(right,1.46)]
+        return [(x*.001,y*.001,z*.001) for y,z in profile]
+    def join(a,b,paint):
+        for i in range(len(a)-1):
+            poly([a[i],b[i],b[i+1],a[i+1]],paint)
+    sections=[(1.8,5.1,8.7,10.25),(4.2,8.8,12.4,11.52),
+              (7.3,10.4,9.5,12.22),(10.7,8.25,6.65,11.18),(13,5.9,6.2,10.15)]
+    hills=[shell(*section) for section in sections]
+    for a,b,c in zip(hills,hills[1:],["8bc18d","77af80","80b886","92c489"]):
+        join(a,b,c)
+    west,east=arch(1.8,2.1),arch(13,2.1)
+    join(east,west,navy)
+    for x,sign,hill in [(1.8,-1,hills[0]),(13,1,hills[-1])]:
+        lip=arch(x+sign*.33,2.1)
+        stone=arch(x+sign*.33,2.57)
+        def end(a,b,c):
+            join(a,b,c) if sign>0 else join(b,a,c)
+        end(lip,arch(x,2.1),slate)
+        end(stone,lip,ice)
+        end(hill,stone,"91af84")
+    turn(start,-41,-252,math.atan2(11,10))
+
 
 def bridges():
     for i in range(8):
@@ -305,8 +338,7 @@ def bridges():
     # West span to Yerba Buena Island. The eastern skyway curves into Oakland.
     road((-109,-330,1.8),(-94,-315,6),3.6)
     suspension((-94,-315),(-41,-252))
-    road((-41,-252,6),(-37,-247,2.05),3.6)
-    road((-37,-247,2.05),(-31,-241,6),3.6)
+    yerba_buena()
     a=(-31,-241,6)
     path=[a,(-26,-236,6),(-10,-223,5.6),(-5,-220.6,5.4),(0,-219.1,5.1),
           (8,-217.5,4.85),(20,-215.6,4.4),(32,-213.6,4.1),(44,-211.6,3.8),(54,-210,3.35),(61,-209,1.8)]
@@ -330,8 +362,17 @@ def bridges():
                 if i%2:rod(p,(p[0],p[1],5.95),.071,ice,4)
                 last=p
 
+# Index the mapped roofs once. Leave space for the widest part of each crown.
+roof_bounds = []
+
+def clear_of_roofs(x,y,r):
+    return not any(left-r < x < right+r and bottom-r < y < top+r
+                   for left,bottom,right,top in roof_bounds)
+
 @detail("trees")
 def tree(x,y,h=2.8):
+    if not clear_of_roofs(x,y,h*.33):
+        return
     taper(x+.2,y+.12,1.51,h*.59,h*.46,h*.59,h*.46,.045,"7ebc93",8)
     rod((x,y,1.5),(x,y,1.5+h*.7),.16,"86694c")
     taper(x,y,1.5+h*.35,h*.58,h*.58,h*.45,h*.45,h*.41,pine,7)
@@ -382,13 +423,30 @@ def ferry_building():
         for v in (-.82,.82):block(u,v,8.9,.29,.29,1.55,cream)
     taper(0,0,10.78,2,2,.23,.23,2.1,teal)
     rod((0,0,12.8),(0,0,14.16),.085,ochre)
-    for off in (-6,-3,3,6):
-        block(off,2.88,1.36,.8,2.7,.39,concrete)
-        block(off,4.1,1.35,1.67,.67,.45,cream)
-    turn(start,-109.2,-294.8,-.89)
+    # The arcade measures 5.6 mm along the Embarcadero. The clock
+    # stands a little taller than scale so it reads across the Bay.
+    scale_tower(start,0,0,.403,.31)
+    block(1.23,-.1,.02,11.3,2.01,1.51,"d5c7ac")
+    block(1.23,-.1,1.53,11.3,2.04,.09,"efdfc3")
+    with detail("blocks"):
+        # From north to south, the covered slips share the arcade's axis.
+        for x,y in [(-2.96,2.56),(.26,2.26),(3.71,2.86),(5.1,2.84),(6.5,2.85)]:
+            block(x,(y+.79)/2,1.37,.36,y-.73,.19,concrete)
+            block(x,y,1.1,.45,1.29,.22,slate)
+            block(x,y,1.32,.46,1.31,.09,ice)
+            for j in (-1,1):
+                rod((x+.15,y+j*.55,0),(x+.15,y+j*.55,1.86),.057,navy)
+                block(x-.13,y+j*.44,1.41,.06,.06,.45,steel)
+            taper(x,y,1.85,.51,1.17,.08,1.17,.16,teal if x<1 else ice)
+        block(1.55,1.84,.02,1.78,2.14,1.47,concrete)
+        block(1.55,1.84,1.49,1.81,2.17,.08,cream)
+        landing((1.51,2.91),(1.51,3.76),1.25,teal)
+        block(7.91,2.25,.03,.29,6.88,1.49,concrete)
+        block(7.91,2.25,1.52,.33,6.88,.06,cream)
+    turn(start,-105.99,-291.9,-.94)
 
 @detail("buildings")
-def lane(a,b,w=1.2,paint="d6d3bf"):
+def lane(a,b,w=1.2,paint="c2c9ca"):
     start=len(verts)
     dx,dy=b[0]-a[0],b[1]-a[1]
     length=math.hypot(dx,dy)
@@ -403,32 +461,96 @@ def neighborhood(x,y,n,seed):
               [terra,steel,"e9dbbe",teal][v%4])
         if v%3==0:tree(x+i*4.45+2.1,y-1.32,1.84)
 
-def ballpark():
-    # Oracle Park opens onto McCovey Cove. Stepped stands curve around home plate.
+def seating(outer, inner, z, height, wall, seats):
+    # Each cross-section runs from field level up the decks, across
+    # the rim, then back down the outside wall.
+    profile=[(0,.05),(.42,.43),(.42,.51),(.52,.51),(.88,.92),
+             (.88,1),(1,1),(1,.81),(1,.68),(1,-.15)]
+    colors=[seats,cream,concrete,seats,cream,ice,wall,glass,wall]
+    def section(a,b):
+        return [((a[0]*t+b[0]*(1-t))*.001,(a[1]*t+b[1]*(1-t))*.001,
+                 (z+h*height)*.001) for t,h in profile]
+    rows=[section(a,b) for a,b in zip(outer,inner)]
+    for left,right in zip(rows,rows[1:]):
+        for i,c in enumerate(colors):
+            poly([left[i],left[i+1],right[i+1],right[i]],c)
+    # Pale aisles divide the seating into sections.
+    with detail("buildings"):
+        for row in rows[1:-1]:
+            for i in (0,3):
+                a,b=[(x*1000,y*1000,h*1000+.012) for x,y,h in row[i:i+2]]
+                rod(a,b,.021,concrete,4)
+    if outer[0]!=outer[-1]:
+        for row in [rows[0],rows[-1][::-1]]:
+            poly(row,wall)
+
+
+def diamond(x,y,z,angle):
     start=len(verts)
-    taper(0,0,1.51,13.83,12.3,13.83,12.3,.41,terra,24)
-    taper(0,0,1.92,12.59,11.27,12.59,11.27,.11,"70b854",24)
-    for i in range(15):
-        a=math.radians(73+i*13.5)
+    for radius,c,h in [(1.17,"d99b6b",0),(.86,"75b764",.025)]:
         j=len(verts)
-        block(6.5,0,1.63,1.47,1.67,2.43,"b85d3f")
-        for k in range(3):
-            block(4.94+k*.63,0,2.04,.69,1.26+k*.14,.55+k*.64,slate if k!=1 else steel)
-        block(6.94,0,4.06,.63,1.76,.21,cream)
-        turn(j,0,0,a)
-    # Infield, bases and two banks of lights.
-    for w,z,c in [(3.6,2.05,"e09a62"),(2.41,2.12,"76b753")]:
+        block(0,0,z+h,radius,radius,.025,c)
+        turn(j,.77,0,math.pi/4)
+    taper(.52,0,z+.05,.29,.29,.29,.29,.02,"da9d73",12)
+    for u,v in [(0,0),(.77,.77),(1.54,0),(.77,-.77)]:
+        block(u,v,z+.05,.125,.125,.033,white)
+    for k in (-1,1):
         j=len(verts)
-        block(0,0,z,w,w,.07,c)
-        turn(j,-1.56,0,math.pi/4)
-    for x,y in [(-3.72,0),(-1.56,2.16),(.6,0),(-1.56,-2.16)]:
-        block(x,y,2.14,.45,.45,.13,white)
-    for y in (-4.6,4.6):
-        rod((-4.4,y,3),(-4.4,y,6.52),.116,slate)
-        block(-4.4,y,6.32,.4,2.28,.83,white)
-    block(4.98,2.61,2,.55,4.42,2.89,navy)
-    block(4.67,2.61,2.51,.11,3.98,1.91,"419790")
-    turn(start,-100.35,-342.97,.25)
+        block(1.46,0,z+.04,2.92,.039,.022,cream)
+        turn(j,0,0,k*math.pi/4)
+    turn(start,x,y,angle)
+
+
+def floodlight(x,y,z,angle):
+    start=len(verts)
+    for side in (-1,1):
+        rod((0,.11*side,z),(0,.24*side,z+1.02),.033,slate,4)
+    block(0,0,z+1,.13,.81,.33,slate)
+    for k in range(5):
+        block(.074,.15*(k-2),z+1.04,.04,.115,.24,white)
+    turn(start,x,y,angle)
+
+
+def ballpark():
+    # Oracle Park. The long brick wall follows the edge of McCovey Cove.
+    start=len(verts)
+    outer=[(1.24,3.15),(.18,3.15),(-.72,2.66),(-3.45,-.07),
+           (-3.57,-.92),(-3.29,-1.77),(-2.55,-2.74),(-1.65,-3.14),
+           (-.72,-3.1),(2.2,-1.84),(3.53,-1.22),(3.76,.12),(3.47,.84),(2.34,2.05)]
+    inner=[(.85,1.79),(.36,1.83),(-.12,1.55),(-1.96,-.17),
+           (-2.08,-.67),(-1.99,-1.14),(-1.55,-1.59),(-1.04,-1.83),
+           (-.43,-2.06),(1.07,-2.11),(1.98,-1.58),(2.24,-.16),(2.15,.45),(1.58,1.11)]
+    def pad(points,z,c):
+        poly([(x*.001,y*.001,z*.001) for x,y in points],c)
+    pad(outer,1.63,"bd7957")
+    pad(inner,1.66,"69ac5a")
+    seating(outer[:9],inner[:9],1.64,1.25,"ae533c","275962")
+    seating(outer[9:]+outer[:1],inner[9:]+inner[:1],1.64,.52,terra,teal)
+    # Right field has a short arcade and a tall yellow foul pole.
+    j=len(verts)
+    block(0,0,1.48,4.62,.31,.66,"b05137")
+    block(0,0,2.14,4.66,.39,.08,cream)
+    for i in range(10):
+        block(-2.03+.45*i,-.16,1.55,.25,.03,.4,navy)
+    turn(j,1.37,-2.2,.416)
+    with detail("buildings"):
+        for i,length in enumerate([1.3,2.22,2.91,3.13,2.83,2.14]):
+            block(-.73+i*.46,-.21,1.661,.23,length,.006,"78b765")
+        for i in range(3):
+            x,y=2.65+i*.23,.46-i*.31
+            rod((x,y,1.67),(x,y,2.98),.022,ice)
+            block(x+.14,y,2.8,.28,.032,.18,terra if i==1 else cream)
+    diamond(-1.43,-.68,1.67,.15)
+    for x,y in [(.28,1.99),(.82,-2.41)]:
+        rod((x,y,1.64),(x,y,2.97),.041,gold)
+    for x,y,a in [(-.54,2.38,-1),(-2.94,.03,-.3),(-2.58,-2.21,.66),(-.87,-2.86,1.27)]:
+        floodlight(x,y,2.76,a)
+    j=len(verts)
+    block(0,0,1.71,.23,1.89,1.59,navy)
+    block(-.12,0,2.19,.04,1.67,.89,"3f8586")
+    block(0,0,3.3,.3,2.04,.1,cream)
+    turn(j,2.41,.92,.59)
+    turn(start,-96.31,-344.21,0)
     # The two event landings sit on opposite sides of the cove.
     for x,y in [(-93.5,-344.5),(-91.7,-355.2)]:
         block(x+2.22,y,1.35,5,.84,.29,cream)
@@ -436,10 +558,72 @@ def ballpark():
         for k in (-1,1):block(x+4.24,y+1.41*k,1.72,.29,.29,.56,white)
     road((-109,-354,2.32),(-103,-360,2.32),1.37)
     for i in range(5):tree(-101+i*1.72,-357+i*.77,2.36)
-    # A low silver oval at Mission Bay.
-    taper(-93,-378,1.5,11,9,12.8,10.7,2.71,steel,24)
-    taper(-93,-378,4.21,12.8,10.7,11.4,9.65,1.52,ice,24)
-    taper(-93,-378,5.73,10.1,8.44,9.1,7.56,.49,white,24)
+    # The covered walkway outside the center field gate.
+    with detail("blocks"):
+        for i in range(4):
+            block(-92.56+i*.75,-344.5,1.61,.09,.63,.44,steel)
+        taper(-91.45,-344.5,2.05,2.71,.94,2.71,.12,.26,teal)
+    # Chase Center has a broad glazed entrance and overlapping silver bands.
+    start=len(verts)
+    taper(0,0,1.47,4.48,4.22,4.82,4.61,.67,glass,32)
+    for i in range(3):
+        w=5.23-.21*i
+        taper(i*.06,0,2.14+.23*i,w,w*.93,w-.1,w*.93-.1,.18,ice,32)
+        taper(i*.06,0,2.32+.23*i,w-.1,w*.93-.1,w-.15,w*.93-.15,.05,steel,32)
+    taper(.12,0,2.83,4.61,4.23,3.65,3.32,.23,white,32)
+    taper(.12,0,3.06,3.24,2.94,3.18,2.9,.05,"c7d7df",32)
+    block(-2.08,0,1.55,1.16,2.78,.11,concrete)
+    block(-2.26,0,2.12,1.09,2.97,.09,white)
+    for i in range(9):
+        block(-2.53,-1.27+i*.316,1.66,.06,.06,.46,ice)
+    turn(start,-91.31,-377.29,.09)
+
+
+def oakland_venues():
+    # The two concourses meet between the venues. The footbridge
+    # crosses the tracks to Coliseum station.
+    for x,y,w in [(358.85,-431.76,5.51),(364.84,-427.56,9.28)]:
+        taper(x,y,1.49,w,w,w,w,.065,"d2d4ce",32)
+    lane((359,-431.8),(365,-427.5),1.42,"d2d4ce")
+    start=len(verts)
+    block(2.63,0,1.92,5.26,.42,.13,steel)
+    for k in (-1,1):
+        block(2.63,k*.19,2.05,5.26,.05,.14,ice)
+    for i in range(1,5):
+        block(i*1.2,0,1.49,.14,.28,.43,concrete)
+    turn(start,367.88,-425.24,.73)
+    # The Coliseum's upper deck rises above the outfield in the northeast.
+    start=len(verts)
+    def oval(w,d,first,last):
+        return [(w*math.cos(i*math.pi/16),d*math.sin(i*math.pi/16)) for i in range(first,last+1)]
+    taper(0,0,1.45,7.38,7.21,7.38,7.21,.24,concrete,32)
+    taper(0,0,1.69,5.12,4.69,5.12,4.69,.06,"72b461",32)
+    seating(oval(3.77,3.66,0,32),oval(2.31,2.16,0,32),1.69,1,concrete,"306860")
+    seating(oval(3.84,3.74,0,9),oval(3.08,3,0,9),2.58,.64,steel,"306860")
+    with detail("buildings"):
+        for i in range(-4,5):
+            block(.45*i,0,1.751,.22,2*math.sqrt(4.5-(.45*i)**2),.005,"7fbc67")
+    diamond(-.88,-1.02,1.76,.86)
+    for i in [10,15,20,25,30]:
+        a=i*math.pi/16
+        floodlight(3.54*math.cos(a),3.42*math.sin(a),2.62,a+math.pi)
+    for i in range(16):
+        j=len(verts)
+        block(3.72,0,1.5,.32,.21,1.09,cream)
+        turn(j,0,0,i*math.pi/8)
+    turn(start,364.84,-427.56,0)
+    # The arena has a shallow faceted dome over a ring of glass and braces.
+    start=len(verts)
+    taper(0,0,1.46,3.56,3.56,4.16,4.16,.89,glass,24)
+    for i in range(24):
+        j=len(verts)
+        for side in (-1,1):
+            rod((1.82,0,1.5),(2.09,.26*side,2.35),.048,ice,4)
+        turn(j,0,0,i*math.pi/12)
+    for z,w,v,h,c in [(2.35,4.38,4.38,.16,steel),(2.51,4.36,3.41,.24,cream),
+                      (2.75,3.41,1.8,.15,white),(2.9,1.8,1.77,.035,ice)]:
+        taper(0,0,z,w,w,v,v,h,c,24)
+    turn(start,358.85,-431.76,0)
 
 def oyster_point():
     # Two basins with a clear slot for the covered ferry gangway.
@@ -462,21 +646,14 @@ def oyster_point():
     for x,y,h in [(-91,-703,6),(-85,-707,4),(-78,-714,7)]:
         city_block(x,y,5.67,4.58,h,"80a7b8")
 
+def scale_tower(start,x,y,width,height):
+    for i in range(start,len(verts)):
+        u,v,z=verts[i]
+        verts[i]=(x*.001+(u-x*.001)*width,y*.001+(v-y*.001)*width,.0015+(z-.0015)*height)
+
 def san_francisco():
     ballpark()
     oyster_point()
-    lane((-155,-333),(-109,-295),2.85)
-    lane((-142,-331),(-108,-331),2.7,slate)
-    lane((-109,-331),(-103,-325),2.7,slate)
-    for y in (-314,-296):
-        lane((-155,y),(-119 if y>-296 else -111,y),1.3)
-    for x in (-140,-115):
-        lane((x,-330),(x,-278 if x<-120 else -293))
-    for y,n in [(-309,4),(-301,4)]:
-        neighborhood(-166,y,n,-y)
-    neighborhood(-139,-337,4,4)
-    for i in range(8):tree(-144+i*3,-326.8,2.2)
-    for i in range(6):tree(-152,-303+i*3.35,2.1)
     # Piers along the Embarcadero.
     for i in range(4):
         start=len(verts)
@@ -485,25 +662,15 @@ def san_francisco():
         taper(-.3,0,2.87,4.15,1.24,3.9,.08,.55,teal)
         turn(start,-114.7-i*2.33,-281.55+i*2.44,.47)
 
-    # A tree-lined walk and a small green plaza set the clock tower apart.
-    lane((-123,-279),(-101,-306),1.65,"f3e0bb")
-    block(-114,-285,1.51,4.6,5.2,.07,"8bc87f")
-    for i in range(6):
-        tree(-111+i*1.42,-297-i*1.83,2.12)
-    for i in range(3):
-        start=len(verts)
-        block(0,0,1.42,5.9,.68,.26,"e9cb9c")
-        block(2.68,0,1.44,.72,1.86,.26,white)
-        turn(start,-101.8+1.82*i,-300.5-2.5*i,.62)
-    # Market Street steps down from the financial district to the water.
-    for i,(x,y,h) in enumerate([
-        (-134,-311,9),(-142,-298,10),(-125,-301,11),
-        (-144,-287,10),
-        (-146,-306,14),(-129,-320,10),
-        (-109,-318,6),(-124,-278,5)]):
-        city_block(x,y,4.4+i%3,4.6+i%2,h,["779db4","a5c2cb","7394aa","dbb991"][i%4])
+    # The plaza on the city side of the Embarcadero.
+    start=len(verts)
+    block(0,0,1.51,3.51,1.88,.04,"91ca85")
+    turn(start,-112.25,-290.22,-.94)
+    for i in range(5):
+        tree(-113.72+i*.57,-288.95-i*.79,1.2)
     # Transamerica Pyramid with two projecting elevator wings and a bright spire.
-    x,y=-131.4,-285
+    start=len(verts)
+    x,y=-128.8,-293
     taper(x,y,1.5,9.7,9.7,.22,.22,32.5,"fffcf0")
     for k in (-1,1):
         block(x+k*2.17,y,13.7,1.35,2.25,10.1,"e8e5d9")
@@ -512,8 +679,10 @@ def san_francisco():
         w=9.7-(2.6+i*1.64)*9.48/32.5
         block(x,y,4.1+i*1.64,w+.03,w+.03,.21,"91abb7")
     rod((x,y,32.9),(x,y,35.4),.16,white)
+    scale_tower(start,x,y,.43,.61)
     # Salesforce Tower: a rounded taper, pearl fins and a pale lantern.
-    x,y=-120.5,-309
+    start=len(verts)
+    x,y=-114.5,-309.7
     def diameter(t):return 8.9-1.4*t-2.55*t**4
     for i in range(20):
         w,d=diameter(i/20),diameter((i+1)/20)
@@ -521,16 +690,18 @@ def san_francisco():
         taper(x,y,z,w,w,d,d,1.94,"619aba" if i<17 else "b2deea",16)
         taper(x,y,z+1.58,d+.18,d+.18,d+.15,d+.15,.36,ice,16)
     taper(x,y,40.3,5,5,4.63,4.63,.65,ice,16)
+    scale_tower(start,x,y,.47,.61)
     # Telegraph Hill and Coit Tower.
     for i in range(9):
         t=i*math.tau/9
         tree(-143+4.1*math.cos(t),-270+3.5*math.sin(t))
     taper(-143,-270,1.5,3.33,3.33,2.73,2.73,9.8,cream,10)
     taper(-143,-270,11.3,3.4,3.4,3.5,3.5,.85,white,10)
-    for i in range(8):tree(-117-i*1.65,-284+i*1.72,2.2)
+    for i in range(8):tree(-117-i*1.65,-284+i*1.72,1.48)
     ferry_building()
     # The lighthouse and cellhouse on Alcatraz.
-    house(-178.7,-195.8,6.9,2.8,2.2,cream,terra)
+    block(-178.7,-195.8,1.49,6.9,2.8,2.2,cream)
+    block(-178.7,-195.8,3.69,7.1,3,.37,terra)
     taper(-175.3,-198,1.5,1.65,1.65,.9,.9,5,cream,8)
     rod((-175.3,-198,6.5),(-175.3,-198,7.5),.65,slate)
 
@@ -561,18 +732,40 @@ def pier(x,y,side):
     block(x,y+3.15*side,1.43,3.5,.56,.33,slate)
     for i in (-1,1):block(x+i*1.57,y+3.15*side,1.75,.21,.24,.28,gold)
 
+@detail("blocks")
+def airfield():
+    # Former NAS Alameda. The diagonal strip meets the east-west runway
+    # near the bay. Faded crosses mark the closed ends.
+    def strip(a,b,width,z,color):
+        start=len(verts)
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        length=math.hypot(dx,dy)
+        poly([(u*.001,v*.001,z*.001) for u,v in
+              [(0,-width/2),(length,-width/2),(length,width/2),(0,width/2)]],color)
+        turn(start,*a,math.atan2(dy,dx))
+
+    poly([(x*.001,y*.001,.00152) for x,y in [
+        (47,-332),(81,-341),(86,-349),(99,-348),(100,-337),(112,-333),
+        (112,-315),(98,-308),(48,-304)]],"c4d59f")
+    strip((91,-326),(125,-326),16,1.54,"d0d1ca")
+    paths=[((49,-322),(111,-318)),((52,-307),(94,-347))]
+    for i,(a,b) in enumerate([((49,-328),(111,-324)),((61,-307),(99,-343)),
+                              ((49,-322),(49,-328)),((72,-321),(72,-326)),
+                              ((52,-307),(61,-307)),((94,-347),(99,-343))]):
+        strip(a,b,1.2,1.55+i*.01,"b7c0bb")
+    for i,(a,b) in enumerate(paths):
+        strip(a,b,3.75,1.62+i*.01,"e3e4dd")
+        strip(a,b,3.14,1.65+i*.01,"9eaaae")
+        with detail("buildings"):
+            for end,other in ((a,b),(b,a)):
+                start=len(verts)
+                for sign in (-1,1):
+                    strip((1,sign*.95),(3.4,-sign*.95),.32,1.7,"f4edc9")
+                turn(start,*end,math.atan2(other[1]-end[1],other[0]-end[0]))
+
 def alameda_point():
-    # Low hangars, the waterfront park and the museum carrier at Pier 3.
-    for i in range(3):
-        x=131.5+i*5.56
-        block(x,-341,1.51,4.97,8,2.21,"dbc7a6")
-        block(x,-345,1.63,4.7,.13,1.91,slate)
-        taper(x,-341,3.72,5.25,8.34,1.7,8.34,.86,[steel,terra,concrete][i])
-    lane((128,-334),(150,-334),1.42)
-    lane((128,-352),(148,-352),1.26)
-    block(127.6,-343,1.51,2.55,9.9,.09,"8bc87f")
-    for i in range(4):
-        tree(128.04,-340-i*2.21,2.39)
+    airfield()
+    # The waterfront park and the museum carrier at Pier 3.
     block(128,-358,1.51,10.6,6.8,.06,"8bc87f")
     for i in range(4):
         tree(125+2.25*i,-355.6,2.56)
@@ -624,47 +817,88 @@ def harbor_bay():
     turn(start,227.4,-473.65,-.938)
 
 @detail("buildings")
-def alameda_roads():
-    # Main curves away from the ferry. Webster splits at the two tube mouths.
-    paths = [
-        [(126,-310),(136,-310.45),(139.3,-312.6),(142.5,-319),(142.8,-333.7)],
-        [(178.6,-365),(179,-329),(177,-321.1)],
-        [(177,-321.1),(175.1,-317.6),(175.5,-314.5)],
-        [(177,-321.1),(179,-317.6),(179.5,-314.5)],
-        [(187.2,-289.4),(190.5,-283.7),(193.3,-279)],
-        [(191.3,-290.3),(190.5,-283.7)],
-    ]
-    for path in paths:
-        for p,q in zip(path,path[1:]):
-            lane(p,q,1.77,"ded4b5")
-    for x,y,angle in [(175.5,-314.5,.02),(179.5,-314.5,.02),
-                      (187.2,-289.4,math.pi-.42),(191.3,-290.3,math.pi-.42)]:
+def tube_portals():
+    # The front faces down the approach. Posey has a stepped facade and
+    # tall ventilation grilles. Webster has a low, flat concrete canopy.
+    for x,y,angle,posey in [(175.11,-314.88,-.21,False),(179,-316.91,.03,True),
+                            (187.18,-288.32,math.pi-.50,False),
+                            (190.95,-289.52,math.pi-.46,True)]:
         start=len(verts)
-        # Stone arch, recessed opening and a short shadow across the ramp.
-        block(0,0,1.52,3.04,1.99,1.49,"e6c291")
-        rod((0,-1,2.86),(0,.99,2.86),1.51,cream,14)
-        block(0,-1.02,1.56,2.14,.14,1.27,navy)
-        rod((0,-1.12,2.78),(0,-1.01,2.78),1.07,navy,14)
-        block(0,-1.66,1.58,1.68,1.16,.035,slate)
+        wall = "e3cba6" if posey else "cad1ce"
+        height = 1.93 if posey else .96
+        block(0,.75,1.5,1.86,1.6,height,wall)
+        block(0,.75,1.5+height,1.96,1.69,.11,"eae7df")
+        block(0,-.07,1.51,1.21,.08,.62,navy)
+        block(0,-.86,1.53,1.08,1.51,.05,slate)
         for k in (-1,1):
-            block(1.24*k,-1,1.5,.48,3.1,1.81,cream)
-            block(1.24*k,-1,3.31,.54,3.22,.18,"e6c291")
+            block(.64*k,-.79,1.51,.12,1.55,.25,wall)
+            if posey:
+                block(.8*k,-.08,1.5,.26,.25,2.09,cream)
+                block(.8*k,-.08,3.59,.29,.29,.09,wall)
+        if posey:
+            block(0,-.1,2.25,1.62,.19,.13,cream)
+            for i in range(-2,3):
+                block(i*.25,-.06,2.5,.15,.05,.73,"52727b")
+            block(0,-.1,3.39,1.35,.18,.23,cream)
+        else:
+            block(0,-.17,2.15,1.95,.45,.12,ice)
+            for i in range(4):
+                block(0,.25+i*.33,2.57,1.45,.17,.07,steel)
         turn(start,x,y,angle)
+
+
+@detail("blocks")
+def estuary_bridges():
+    # The road decks run from Alameda to Oakland, then south to Bay Farm.
+    for a,b,style in [
+        ((275.5,-367.6),(278.2,-363.5),"park"),
+        ((290.9,-375.95),(293.45,-372.13),"fruitvale"),
+        ((303.21,-389.73),(306.72,-385.78),"high"),
+        ((277.7,-431.48),(277.32,-440.35),"bayfarm"),
+    ]:
+        start=len(verts)
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        span=math.hypot(dx,dy)
+        width = 1.08 if style!="high" else .88
+        block(0,0,1.49,span,width,.42,slate)
+        block(0,0,1.91,span,width,.08,"a1b1b8")
+        for k in (-1,1):
+            block(k*span*.26,0,0,.35,width+.16,1.74,concrete)
+            block(k*(span/2+.47),0,1.5,.95,width,.16,"a1b1b8")
+            block(0,k*width*.48,1.99,span,.07,.13,ice)
+            if style in ("park","high"):
+                # Paired bascule leaves and the two tender houses.
+                block(k*span*.29,k*.58,1.82,.56,.49,.61,cream)
+                block(k*span*.29,k*.58,2.43,.51,.44,.28,glass)
+                taper(k*span*.29,k*.58,2.71,.68,.62,.16,.15,.27,teal)
+                block(0,k*width*.44,2.12,span*.61,.095,.13,teal)
+        if style=="fruitvale":
+            # The railroad lift span sits northwest of the road deck.
+            block(0,1.14,1.74,span,.58,.16,steel)
+            for k in (-1,1):
+                for side in (-1,1):
+                    block(k*1.18,1.14+side*.29,1.68,.16,.14,2.69,slate)
+                    rod((k*1.18,.85,2.12),(k*1.18,1.43,4.2),.05,steel,4)
+                block(k*1.18,1.14,4.29,.38,.84,.22,steel)
+            for i in range(6):
+                rod((-.99+i*.33,1.14,2.94+i%2*.42),
+                    (-.66+i*.33,1.14,2.94+(i+1)%2*.42),.075,slate,4)
+            block(0,1.14,2.84,2.44,.54,.14,slate)
+        if style=="bayfarm":
+            block(0,1.05,1.74,span,.38,.17,teal)
+            for k in (-1,1):
+                block(k*span*.27,1.05,0,.28,.4,1.74,concrete)
+            block(.76,-.63,1.9,.75,.56,.81,cream)
+            block(.76,-.63,2.71,.81,.6,.32,glass)
+            block(.76,-.63,3.03,.88,.71,.13,teal)
+        turn(start,(a[0]+b[0])/2,(a[1]+b[1])/2,math.atan2(dy,dx))
+
 
 def east_bay():
     alameda_point()
     harbor_bay()
-    for y in (-287.2,-272.7):
-        lane((137,y),(181 if y<-282 else 203,y),1.22)
-    lane((170,-292),(170,-260),1.35)
-    lane((180,-292),(180,-260),1.4)
-    lane((156,-285),(181,-260),1.6)
-    lane((140.9,-316.5),(173,-316.5),1.48)
-    alameda_roads()
-    neighborhood(147,-269,4,2)
-    neighborhood(197,-285,3,2)
-    for i in range(6):tree(132+i*3.2,-312.25,2.54)
-    for i in range(3):tree(181+i*1.85,-290.3,2.28)
+    tube_portals()
+    estuary_bridges()
     for x in (108,117,126):
         crane(x,-292.4)
     with detail("buildings"):
@@ -673,14 +907,16 @@ def east_bay():
                 if i%4==3:continue
                 block(104+2.9*i,-287+j*1.2,1.5,2.52,1,1.1+((i+j)%2)*.85,
                       [terra,teal,ice,ochre,blue][(i*3+j)%5])
-    for i,(x,y,h) in enumerate([(183,-269,14),(190,-265,16),(199,-264,11),(202,-272,8),
-                                 (194,-274,9),(188,-276,7),(177,-265,12),(179,-275,7)]):
-        city_block(x,y,4+i%2,4.4,h,[steel,"8abacc","e5c29e"][i%3])
-    # The Tribune Tower's stepped crown and flagpole.
-    block(188,-269,1.5,3.6,3.6,13,cream)
-    block(188,-269,13,3.87,3.87,1,terra)
-    taper(188,-269,14.5,3.2,3.2,1.7,1.7,2.7,teal)
-    rod((188,-269,17),(188,-269,19.6),.1,slate)
+    # Tribune Tower, with its clock and stepped crown above Franklin Street.
+    x,y = 193.8,-268.6
+    block(x,y,1.5,1.55,1.55,7.6,"d99b76")
+    for k in (-1,1):
+        block(x+.64*k,y,1.5,.23,1.67,7.8,cream)
+        rod((x,y+.77*k,8.35),(x,y+.82*k,8.35),.45,navy,10)
+        rod((x,y+.82*k,8.35),(x,y+.84*k,8.35),.36,white,10)
+    block(x,y,9.1,1.85,1.85,.35,cream)
+    taper(x,y,9.45,1.67,1.67,.86,.86,1.5,teal)
+    rod((x,y,10.9),(x,y,12.2),.06,slate)
     # Marina fingers point into the estuary on either side of the ferry landing.
     for x,y,angle in [(145,-292.5,.18),(185,-295.5,-.53),(182,-312,2.65)]:
         start=len(verts)
@@ -689,41 +925,20 @@ def east_bay():
             block(i*1.84,-1.38,1.41,.33,2.48,.27,"f6d8a8")
             block(i*1.84,-2.52,1.68,.28,.26,.25,white)
         turn(start,x,y,angle)
-    # Jack London Square, the boardwalk and low brick warehouses.
-    block(163.5,-291.85,1.5,14.3,1.55,.17,"e3c596")
-    for i in range(8):
-        tree(155+i*2,-291.25,1.74)
-    block(167,-289.34,1.52,5.3,2.64,.09,"82c775")
-    with detail("buildings"):
-        for x in (155,160,172,177):
-            house(x,-288.75,4.05,2.75,2.63,terra if x<170 else cream,teal)
-            for j in range(3):
-                block(x-1.35+j*1.35,-290.135,1.81,1.01,.09,1.62,glass)
-    # The long pitched roof behind the square faces the water.
-    block(166,-283.7,1.5,12.25,3.1,2.6,cream)
-    for i in range(9):
-        block(160.6+i*1.35,-285.26,1.6,.92,.08,1.91,slate)
-    taper(166,-283.7,4.1,12.6,3.6,12.4,.24,.96,"59ada5")
-    for i in range(3):
-        tree(163.1+i*1.46,-290.02,2.36)
-    for i in range(4):tree(147+i*2.2,-284,2.3)
-    # Alameda Landing and the former air station hangars.
-    for i in range(7):
-        x=144+i*4.25
-        house(x,-313,3.7,3.28,1.96+(i%2)*.74,[cream,"ebbf90","e9d6bb"][i%3],[terra,slate,teal][i%3])
-        tree(x+1.9,-311.01,2.53)
+    # Jack London Square. Leave the two boarding ramps clear.
+    block(162.3,-291.85,1.5,11.9,1.55,.17,"e3c596")
+    for i in range(6):
+        tree(157+i*1.8,-291.1,1.24)
+    block(164,-290.05,1.52,5.3,1.74,.09,"90c982")
     block(164,-307.42,1.53,15.5,2.74,.055,"86c67e")
     lane((154,-308.7),(175,-308.7),.64,"f1daba")
     for i in range(6):
         x=157+i*2.59
-        tree(x,-306.74,1.75+(i%2)*.7)
+        tree(x,-307.14,1.35+(i%2)*.34)
     for i in range(4):
-        taper(186+i*1.47,-321.8,1.5,1.43,1.43,1.43,1.43,4.68,concrete,9)
-        taper(186+i*1.47,-321.8,6.18,1.43,1.43,.54,.54,.42,cream,9)
-    block(188.2,-321.8,6.6,5.21,.49,.36,steel)
-    for i in range(5):
-        house(105+i*5.25,-321,4.7,6.6,2.25,concrete,steel)
-    neighborhood(145,-326,4,3)
+        taper(187+i*.86,-321.8,1.5,.84,.84,.84,.84,2.4,concrete,9)
+        taper(187+i*.86,-321.8,3.9,.84,.84,.38,.38,.32,cream,9)
+    block(188.3,-321.8,4.22,3.16,.32,.23,steel)
     pier(135.7,-310,1)
     pier(170,-290.1,-1)
     pier(176.25,-291.7,-1)
@@ -828,9 +1043,319 @@ def richmond():
             taper(x,y,3.87,2.72,2.72,.71,.71,.46,ice,12)
     turn(start,-22.57,60.29,0)
 
+def north_bridges():
+    # The Richmond–San Rafael deck dips between two cantilever spans.
+    path = [(-315,163,1.7),(-287,156,4),(-268,149,5),(-248,141,4),
+            (-217,138.5,3),(-182,135.5,5),(-158,133.5,4),(-139,131,1.75)]
+    for a,b in zip(path,path[1:]):
+        road(a,b,2.8)
+        for t in (.25,.75):
+            x,y,z = [u+t*(v-u) for u,v in zip(a,b)]
+            block(x,y,0,.95,2.9,z-.45,concrete)
+    for x,y,angle in [(-269,149,-.36),(-183,135.5,-.085)]:
+        start = len(verts)
+        for side in (-1.35,1.35):
+            truss = [(-17,4.6),(-9,10),(0,6),(9,10),(17,4.6)]
+            for (a,z),(b,h) in zip(truss,truss[1:]):
+                rod((a,side,z),(b,side,h),.25,steel,4)
+                rod((a,side,z),((a+b)/2,side,4.8),.17,ice,4)
+                rod(((a+b)/2,side,4.8),(b,side,h),.17,ice,4)
+        turn(start,x,y,angle)
+    # Carquinez Strait, between Crockett and Vallejo.
+    road((304,509,1.75),(304,515,6))
+    suspension((304,515),(302,539))
+    road((302,539,6),(302,545,1.75))
+
+def landmarks(ground):
+    # Local dimensions in millimetres, with the base on the sloping mesh.
+    def base(x,y):
+        hit = ground.ray_cast((x*.001,y*.001,.1),(0,0,-1))[0]
+        return hit.z*1000 if hit else None
+
+    # Sutro Tower has three red and white masts and a narrow waist.
+    x,y = -258,-418
+    z = base(x,y)
+    for i in range(3):
+        a = i*math.tau/3
+        def leg(radius, rise):
+            return (x+radius*math.cos(a), y+radius*math.sin(a), z+rise)
+        for j,(lo,hi) in enumerate(zip([-.5,4,8,12,16,20,24],[4,8,12,16,20,24,28])):
+            rod(leg(min(4,abs(lo-9)*.38+1),lo),leg(min(4,abs(hi-9)*.38+1),hi),
+                .42 if j<5 else .27,terra if j%2==0 else white,5)
+    for h,r in [(5,2.75),(10,1.65),(15,3.5),(20,4.1)]:
+        taper(x,y,z+h,r,r,r,r,.56,terra,6)
+
+    # Sather Tower, with the open belfry above the clock.
+    x,y = 225,-55
+    z = base(x,y)
+    taper(x,y,z-.5,4.7,4.7,3.9,3.9,14,cream)
+    block(x,y,z+13.5,4.4,4.4,.6,white)
+    for i in (-1,1):
+        for j in (-1,1):
+            block(x+i*1.65,y+j*1.65,z+14,.64,.64,2.3,cream)
+        rod((x,y+i*2,z+12),(x,y+i*2.15,z+12),.93,navy,12)
+        rod((x,y+i*2.15,z+12),(x,y+i*2.21,z+12),.74,white,12)
+    taper(x,y,z+16.3,4.8,4.8,.24,.24,4.3,teal)
+
+    with detail("blocks"):
+        # Palace of Fine Arts rotunda and colonnade.
+        x,y = -255,-280
+        z = base(x,y)
+        taper(x,y,z-.4,11,11,11,11,.85,cream,12)
+        for i in range(8):
+            a = i*math.tau/8
+            rod((x+3.75*math.cos(a),y+3.75*math.sin(a),z),
+                (x+3.75*math.cos(a),y+3.75*math.sin(a),z+5.4),.61,"e8af78",6)
+        for h,w,v,d,c in [(5,10,10,.87,cream),(5.87,9.5,7.9,1.9,terra),(7.77,7.9,4.5,1.4,terra),
+                          (9.17,4.5,.6,.6,ochre)]:
+            taper(x,y,z+h,w,w,v,v,d,c,12)
+        for i in (-1,1):
+            for j in range(3):
+                block(x+i*(6+j*2.3),y,z-.3,.8,.8,3.7,cream)
+            block(x+i*8.35,y,z+3.4,5.9,1.36,.54,"d89059")
+
+        oakland_venues()
+
+    with detail("buildings"):
+        # Painted Ladies, stepped along Alamo Square.
+        for i,c in enumerate(["eb9f86","e6bf6e","8ac4b5","8eafce","ca96a5","a6c47e"]):
+            x,y = -202,-359+3.25*i
+            z = base(x,y)
+            block(x,y,z-.55,4.2,2.94,4.9,c)
+            taper(x,y,z+4.35,4.5,3.17,4.5,.09,1.65,slate)
+            block(x+2.19,y,z+.22,.86,1.96,3.98,cream)
+            for h in (1,2.8):
+                block(x+2.65,y,z+h,.11,1.42,.88,glass)
+            taper(x+2.22,y,z+4.2,1.48,2.29,1.48,.1,1.27,terra)
+
+        # The white glasshouse in Golden Gate Park.
+        x,y = -269,-355
+        z = base(x,y)
+        for i in (-1,1):
+            block(x+i*5,y,z-.3,6.4,3.5,2.2,"bde5e2")
+            taper(x+i*5,y,z+1.9,6.9,3.97,6.9,.3,1.53,white)
+        for h,w,v,d,c in [(-.42,6,6,2.6,white),(2.18,6,4.6,1.93,"bde5e2"),(4.11,4.6,.7,1.52,white)]:
+            taper(x,y,z+h,w,w,v,v,d,c,12)
+
+        # Lakeside Park pergola and the palms along the west bank.
+        for i in range(6):
+            block(221+i*1.1,-257,1.5,.35,.35,1.85,cream)
+        block(223.75,-257,3.35,6.65,1.47,.36,white)
+        for x,y in [(211,-259),(213,-264),(214,-269),(213,-273),(212,-277),(214,-281)]:
+            tree(x,y,3.25)
+
+
+def airports():
+    # Runway centrelines and tower locations from the airport map tiles.
+    # Positive offsets lay the parallel taxiway to the left of the runway.
+    strips = [
+        ((-105.9,-807.3),(-17.4,-854.3),2.24,0),
+        ((-105.2,-814.9),(-20.4,-859.9),2.24,-4.4),
+        ((-80.5,-871.9),(-50.3,-814.2),2.1,4.4),
+        ((-75.8,-876.5),(-41.8,-811.7),2.1,0),
+        ((263.2,-525.1),(331.2,-582.5),2.4,5.4),
+        ((302.7,-498.4),(351.3,-518.3),1.72,-3.65),
+        ((311.9,-493),(354.2,-510.3),1.72,3.65),
+        ((310.3,-462.6),(318,-490.2),1.46,3.1),
+    ]
+    for i,(a,b,w,offset) in enumerate(strips):
+        start=len(verts)
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        length=math.hypot(dx,dy)
+        def paint(u,v,h,width,depth,c):
+            poly([((u+j*width/2)*.001,(v+k*depth/2)*.001,h*.001)
+                  for j,k in [(-1,-1),(1,-1),(1,1),(-1,1)]],c)
+        z=1.57+i*.018
+        paint(length/2,0,1.514+i*.004,length+.8,w+2.7,"cadaac")
+        paint(length/2,0,z,length,w+.36,"d3d8d6")
+        paint(length/2,0,z+.007,length,w,"7f909d")
+        with detail("blocks"):
+            if offset:
+                paint(length/2,offset,1.55,length-3,.85,"b1bbbe")
+                for f in (.04,.26,.56,.81,.96):
+                    paint(f*length,offset/2,1.558,.72,abs(offset),"b1bbbe")
+            for j in range(5,int(length)-4,4):
+                paint(j,0,z+.014,1.7,.124,white)
+            for x in (1.5,length-1.5):
+                for j in (-3,-2,-1,1,2,3):
+                    paint(x,j*w/8,z+.014,1.84,w*.064,white)
+        turn(start,*a,math.atan2(dy,dx))
+
+    for x,y,sfo in [(-82.49,-846.95,True),(312.53,-526.93,False)]:
+        # SFO's flared white shaft has a blue glass spine. The East Bay
+        # tower has a straight concrete shaft and a wider octagonal cab.
+        taper(x,y,1.5,2.7,2.7,1.8,1.8,1.25,concrete,8)
+        taper(x,y,2.75,1.67,1.67,1.42,1.42,4.7,white if sfo else concrete,8)
+        taper(x,y,7.45,1.42,1.42,2.98,2.98,1.75 if sfo else .84,white,8)
+        h=9.2 if sfo else 8.29
+        if sfo:
+            block(x,y-.8,2.6,.71,.28,5.74,"488bb9")
+        taper(x,y,h,3,3,3.53,3.53,1.22,glass,8)
+        taper(x,y,h+1.22,3.77,3.77,3.54,3.54,.32,ice,8)
+        rod((x,y,h+1.54),(x,y,h+2.65),.094,slate)
+        block(x,y,h+2.65,.25,.25,.24,terra)
+
+
+def landing(shore, berth, width=2.5, roof=None):
+    # Local +X points from the plaza to the middle of the float.
+    start=len(verts)
+    dx,dy=berth[0]-shore[0],berth[1]-shore[1]
+    length=math.hypot(dx,dy)
+    block(length*.5,0,1.36,length,.55,.23,concrete)
+    block(length,0,1.04,.73,width,.33,slate)
+    block(length,0,1.37,.76,width,.12,ice)
+    for k in (-1,1):
+        rod((length+.19,k*(width/2-.17),0),(length+.19,k*(width/2-.17),2.09),.095,navy)
+        with detail("buildings"):
+            rod((0,k*.24,1.88),(length-.31,k*.24,1.88),.045,white,4)
+            for i in range(4):
+                u=(length-.31)*i/3
+                block(u,k*.24,1.52,.06,.06,.4,steel)
+            block(length+.19,k*(width/2-.17),2.09,.16,.16,.09,white)
+    if roof:
+        taper(length*.42,0,1.92,length*.84,.81,length*.84,.09,.27,roof)
+    turn(start,*shore,math.atan2(dy,dx))
+
+
+@detail("blocks")
+def treasure_island():
+    # The pier angles out from Waterfront Plaza toward the breakwater.
+    landing((-53.78,-226.12),(-56.61,-228.17),3.21)
+    start=len(verts)
+    block(0,0,1.49,1.26,1.68,.14,"e6cfaa")
+    block(0,.71,1.63,.97,.19,.12,leaf)
+    turn(start,-53.8,-226.13,.48)
+    start=len(verts)
+    block(0,0,.02,.41,6.1,.71,steel)
+    block(0,0,.73,.34,6.1,.12,ice)
+    turn(start,-59.56,-224.47,.47)
+    # Cityside Park follows the sloping western seawall.
+    start=len(verts)
+    block(0,0,1.506,1.32,16.8,.03,"91ca85")
+    block(-.43,0,1.54,.32,16.84,.04,"f8ecd6")
+    turn(start,-58.15,-216.95,.478)
+    for i in range(8):
+        tree(-54.83-i*.98,-223.75+i*1.9,1.13)
+    # Building One curves around its central glazed entrance. The paired
+    # hangars have long barrel roofs facing Clipper Cove.
+    start=len(verts)
+    for k in (-1,1):
+        block(k*1.24,0,1.5,1.63,1.12,1.13,"e4d7bb")
+        block(k*1.24,-.57,1.89,1.47,.06,.37,"7196a7")
+        block(k*1.24,0,2.63,1.73,1.22,.12,cream)
+    for h,w,d,c in [(1.5,1.64,.28,cream),(1.78,1.55,1.08,glass),(2.86,1.73,.16,cream)]:
+        taper(0,-.27,h,w,w,w,w,d,c,12)
+    turn(start,-51.33,-225,.48)
+    for x,y in [(-43.46,-221),(-38.77,-218.15)]:
+        start=len(verts)
+        block(0,0,1.5,3.44,2.7,1.13,"cabda8")
+        block(0,-1.36,1.52,2.99,.06,.93,slate)
+        for i in range(6):
+            a,b=i*math.pi/6,(i+1)*math.pi/6
+            poly([(.00174*math.cos(t),v,.00263+.00065*math.sin(t))
+                  for t,v in [(a,-.0014),(a,.0014),(b,.0014),(b,-.0014)]],"e8ece9")
+        turn(start,x,y,.48)
+
+
+@detail("blocks")
+def golden_gate_landings():
+    # Larkspur has a sheltered basin and a white canopy over the gates.
+    landing((-388.35,168.46),(-386.45,169.1),2.26)
+    start=len(verts)
+    block(0,0,1.45,2.26,1.94,.28,concrete)
+    for x in (-.87,0,.87):
+        for y in (-.7,.7):
+            block(x,y,1.73,.09,.09,.94,steel)
+        taper(x,0,2.67,.94,1.91,.17,1.91,.45,white)
+    turn(start,-388.38,168.53,.19)
+    for y in (167.13,168.4,169.67):
+        block(-391.35,y,1.52,3.49,.81,.05,"c5cccb")
+        for i in range(8):
+            block(-392.71+i*.39,y,1.57,.044,.62,.035,white)
+    for x,y in [(-393.5,166.8),(-393.5,168.4),(-393.5,170.1),(-389.6,166.3)]:
+        tree(x,y,1.62)
+
+    # Tiburon, the second float toward Angel Island and the shoreline walk.
+    landing((-258.96,-51.74),(-258.45,-53.37),2.05,teal)
+    landing((-257.36,-51.88),(-256.42,-53.92),1.45)
+    lane((-261.16,-52.78),(-257.58,-51.24),.48,"e9d5b5")
+    for i in range(4):
+        tree(-260.9+i*.84,-52.4+i*.37,1.12)
+    # Ayala Cove, with the visitor buildings behind the landing.
+    landing((-206.47,-66.64),(-208.14,-65.81),2.28)
+    lane((-206.42,-66.68),(-205,-69.07),.41,"ebd7b3")
+    for x,y,w in [(-205.68,-65.59,1.18),(-204.21,-67.38,1.68),(-203.8,-69.04,1.34)]:
+        block(x,y,1.5,w,.78,.67,cream)
+        taper(x,y,2.17,w+.12,.91,w+.12,.07,.37,terra)
+    for x,y in [(-206.12,-64.52),(-204.41,-65),(-203.27,-66.19),(-203,-68.1),
+                (-206.74,-68.1),(-205.81,-70.81),(-207.43,-71.02)]:
+        tree(x,y,1.48)
+
+
+@detail("blocks")
+def sausalito():
+    # Ferry pier off Bridgeway and the yacht harbor to its north.
+    block(-312.71,-104.52,1.34,3.34,.72,.35,"d8bb92")
+    block(-311.13,-104.55,1.18,1.04,3.82,.51,slate)
+    block(-311.13,-104.55,1.69,1.05,3.87,.12,ice)
+    for i in (-1,1):
+        rod((-311.18,-104.55+i*1.69,0),(-311.18,-104.55+i*1.69,2.48),.14,steel)
+    # Gabrielson Park and the walk to the pier.
+    lane((-315.6,-104.69),(-313.68,-104.54),.48,"e8d4ae")
+    for i in range(4):
+        tree(-314.4-i*.71,-102.81+i*.98,1.29)
+    for j in (1,2):
+        start=len(verts)
+        block(0,3.71,1.29,.44,8.1,.25,"d8be99")
+        for i in range(2 if j==2 else 1,6):
+            block(0,1+i*1.26,1.34,3.1,.23,.22,cream)
+            with detail("buildings"):
+                for side in (-1,1):
+                    if (i+j+side)%4==0:
+                        continue
+                    taper(side*1.21,1.54+i*1.26,.18,1.35,.43,1.62,.63,.64,white,6)
+                    block(side*1.21,1.54+i*1.26,.82,.65,.35,.25,steel)
+                    rod((side*1.21,1.54+i*1.26,1),(side*1.21,1.54+i*1.26,2.85),.041,ice,4)
+        turn(start,-317.6-j*4.31,-100+j*2.23,-.52)
+
+
+def streets_and_buildings(data,ground):
+    # Each block follows the mapped footprint. Use a low roof where no
+    # height is recorded. Exaggerate height like the skyline landmarks.
+    with detail("buildings"):
+        junctions = {}
+        for tri in data["streets"]:
+            indices = []
+            for x,y in tri:
+                if (x,y) not in junctions:
+                    junctions[x,y] = len(verts)
+                    verts.append((x,y,.001515))
+                indices.append(junctions[x,y])
+            layers.setdefault(layer, []).append((indices,"ccd3d5"))
+    for ring,height in data["buildings"]:
+        h = max(.00068,(height or 12)*2.35/36000)
+        x,y = ring[0]
+        hit = ground.ray_cast((x,y,.1),(0,0,-1))[0]
+        z = hit.z
+        if h >= .004:
+            wall,roof = "86a7bc","dbe8ed"
+        elif h >= .002:
+            wall,roof = "abbeca","edf1f0"
+        elif len(ring) > 5:
+            wall,roof = "c8bcae","faf4e8"
+        else:
+            wall,roof = "b4bcbf","f4f5f1"
+        with detail("blocks" if h>=.002 else "buildings"):
+            top = [(u,v,z+h) for u,v in ring]
+            poly(top,roof)
+            for i,(u,v) in enumerate(ring):
+                a,b = ring[i-1]
+                poly([(a,b,z-.00023),(u,v,z-.00023),top[i],top[i-1]],wall)
+
+
 def table():
     edge=[]
-    for i,(x,y) in enumerate([(.505,.745),(-.505,.745),(-.505,-.745),(.505,-.745)]):
+    for i,(x,y) in enumerate([(.505,.745),(-.505,.745),(-.505,-.840),(.505,-.840)]):
         for j in range(7):
             angle=(i+j/6)*math.pi/2
             edge.append((x+.055*math.cos(angle),y+.055*math.sin(angle)))
@@ -838,15 +1363,48 @@ def table():
         loft([(x,y,z) for x,y in edge],[(x,y,z+h) for x,y in edge],c)
     slab(-.046,.039,navy)
     slab(-.007,.007,"2e9fce")
-    for island in json.loads(land.read_text()):
-        for tri in island["top"]:
-            poly([(x,y,.0015) for x,y in tri],"acd8bb")
-        loops=[[Vector((x,y,.0015)) for x,y in ring[:-1]] for ring in island["edges"]]
-        for loop in loops:
-            for i,p in enumerate(loop):
-                q=loop[i-1]
-                poly([(q.x,q.y,0),(p.x,p.y,0),p,q],"eff3d9")
-    hills()
+    rng = random.Random(101)
+    terrain = []
+    data = json.loads(land.read_text())
+    for ring,_ in data["buildings"]:
+        xs,ys = zip(*ring)
+        roof_bounds.append((1000*min(xs),1000*min(ys),1000*max(xs),1000*max(ys)))
+    for island in data["islands"]:
+        start = len(verts)
+        points = island["points"]
+        verts.extend(points)
+        for tri, zone in zip(island["top"], island["zone"]):
+            terrain.append([start+i for i in tri])
+            layers[layer].append((terrain[-1], zone))
+        for tri in island["lakes"]:
+            poly(tri, "2e9fce")
+        for ring in island["edges"]:
+            for i,j in enumerate(ring):
+                x,y,z = points[j]
+                u,v,w = points[ring[i-1]]
+                poly([(u,v,0),(x,y,0),(x,y,z),(u,v,w)],"eff3d9")
+        with detail("trees"):
+            for x,y,z in island["trees"]:
+                for j in range(rng.randint(2,4)):
+                    a = j*2.4
+                    h = rng.uniform(2.8,5.7)
+                    center = (x+.002*math.cos(a), y+.002*math.sin(a))
+                    u,v = center
+                    if not clear_of_roofs(u*1000,v*1000,h*.33):
+                        continue
+                    crown = [(u+h*.00032*math.cos(k*math.tau/5),
+                              v+h*.00032*math.sin(k*math.tau/5),z-.0007) for k in range(5)]
+                    color = rng.choice([pine,leaf,"458e69"])
+                    for k in range(5):
+                        poly([crown[k-1],crown[k],(u,v,z+h*.001)],color)
+    ground = BVHTree.FromPolygons(verts, terrain, all_triangles=True)
+    streets_and_buildings(data,ground)
+    airports()
+    sausalito()
+    treasure_island()
+    golden_gate_landings()
+    landmarks(ground)
+    north_bridges()
     bridges()
     san_francisco()
     east_bay()

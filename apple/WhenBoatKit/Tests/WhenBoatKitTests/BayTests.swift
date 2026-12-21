@@ -105,7 +105,8 @@ import Testing
         c.tilt(by: -9)
         #expect(c.tilt == 0)
         c.pan(dx: -100_000, dy: -100_000)
-        #expect(c.target == BayPoint(0.56, 0, 0.8))
+        #expect(c.target == BayPoint(0.56, 0, 0.895))
+        #expect(!c.target.onTable)
     }
 
     @Test func theWholeBayIsFramedAroundTheTerminals() {
@@ -413,7 +414,7 @@ import Testing
     @Test func everyModelReads() throws {
         let land = try #require(BayMesh.read(Data(contentsOf: models.appendingPathComponent("bay.glb"))))
         #expect(land.map(\.name) == ["bay", "blocks", "buildings", "trees"])
-        #expect(land[0].vertices.count == 85_015 * BayMesh.floatsPerVertex && land[0].indices.count == 121_725)
+        #expect(land[0].vertices.count == 119_664 * BayMesh.floatsPerVertex && land[0].indices.count == 261_138)
         for hull in ["breeze", "dorado", "ferry", "gemini", "hydrus", "intintoli", "peralta", "pyxis", "woodstock", "selection"] {
             let mesh = try #require(BayMesh.read(Data(contentsOf: models.appendingPathComponent("\(hull).glb"))))
             #expect(mesh.map(\.name) == [hull])

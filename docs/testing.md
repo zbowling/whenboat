@@ -214,6 +214,12 @@ apple/scripts/reminder-acceptance.sh   # grant, panel, rename + late delivery, L
 
 ## Bay study
 
+On 2026-12-21 Chromium rendered the shared Bay model at regional and
+street scales. Close views covered both airports, the Yerba Buena
+tunnel, the Alameda crossings, the Ferry Building, the waterfront
+venues, Treasure Island and the Golden Gate Ferry landings. The larger
+model still needs a frame rate and memory check on a physical Quest.
+
 On 2026-12-20 the public API returned 16 vessels including Woodstock.
 Meta Spatial Simulator 210 showed the live map and opened its unsupported
 immersive activity dialog on a tap of the 3D button. It has no OpenXR

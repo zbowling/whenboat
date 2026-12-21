@@ -109,7 +109,9 @@ class BaySceneTest {
         assertEquals(0.75, view.zoomBy(0.00001).zoom, 0.0)
         assertEquals(BayCamera.MAX_TILT, view.tiltBy(9.0).tilt, 0.0)
         assertEquals(0.0, view.tiltBy(-9.0).tilt, 0.0)
-        assertEquals(BayPoint(0.56, 0.0, 0.8), view.pan(-100_000.0, -100_000.0).target)
+        val south = view.pan(-100_000.0, -100_000.0).target
+        assertEquals(BayPoint(0.56, 0.0, 0.895), south)
+        assertFalse(south.onTable)
     }
 
     @Test
@@ -391,8 +393,8 @@ class BaySceneTest {
     fun everyModelReads() {
         val read = models.listFiles().orEmpty().associate { it.nameWithoutExtension to BayMesh.read(it.readBytes())!! }
         assertEquals(listOf("bay", "blocks", "buildings", "trees"), read.getValue("bay").map { it.name })
-        assertEquals(85_015 * BayMesh.FLOATS_PER_VERTEX, read.getValue("bay")[0].vertices.size)
-        assertEquals(121_725, read.getValue("bay")[0].indices.size)
+        assertEquals(119_664 * BayMesh.FLOATS_PER_VERTEX, read.getValue("bay")[0].vertices.size)
+        assertEquals(261_138, read.getValue("bay")[0].indices.size)
         for ((file, meshes) in read - "bay") assertEquals(listOf(file), meshes.map { it.name })
         assertTrue(BayFrame.complete(read.values.flatten()))
         assertFalse(BayFrame.complete((read - "hydrus").values.flatten()))

@@ -47,7 +47,11 @@ Swiftly."
 Live boats basemap (Open Database License 1.0), served from /v1/basemap/
   (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
   Label glyphs: Noto Sans, SIL Open Font License 1.1
-  The 3D shoreline in bay.glb uses the same OpenStreetMap extract.
+  The 3D shoreline, streets, land use and buildings in bay.glb use
+  OpenStreetMap data from Protomaps.
+
+Elevation in bay.glb comes from the USGS 3D Elevation Program (3DEP).
+  https://www.usgs.gov/3d-elevation-program/about-3dep-products-services
 
 Meta Spatial SDK 0.15.0 (Quest debug only)
   https://developer.oculus.com/licenses/oculussdk/

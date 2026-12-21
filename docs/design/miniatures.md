@@ -45,9 +45,10 @@ widening the shuttle channel. Keep the coastline and coordinates on the
 2D map exact.
 
 Use the red towers of the Golden Gate, the Ferry Building clock and the
-port cranes to help riders find their side of the Bay. Keep the ridges low
-and the working waterfront flat. In Alameda, a bend in Main Street and
-the two tube entrances on Webster are enough to suggest the street grid.
+port cranes to help riders find their side of the Bay. Follow the ridges from
+Marin to the East Bay. Keep the relief low and the working waterfront
+flat. Use mapped footprints along the streets. Give the ferry landings,
+the tube entrances and the bridges room to stand out.
 Check a phone view with Woodstock selected. The boat and its two stops
 should be easy to pick out before the buildings.
 

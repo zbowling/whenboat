@@ -16,16 +16,23 @@
       "roofHighlight": "#FFCF49", "ferryBlue": "#133DBA",
       "ferryTurquoise": "#00BAD6", "ferryLime": "#82CB38",
       "water": "#2E9FCE", "land": "#ACD8BB", "shore": "#EFF3D9",
+      "road": "#A6B3BB", "urban": "#EBE9E4", "park": "#A3D68B",
       "bridge": "#D8492D"
     }
   },
   "bay": {
-    "sizeMetres": [1.12, 1.6],
-    "centerLatLon": [37.89, -122.35],
+    "sizeMetres": [1.12, 1.695],
+    "originLatLon": [37.89, -122.35],
     "metresPerDegreeEastNorth": [2.44, 3.09],
     "shoreZoom": 13,
+    "landUseZoom": 12,
+    "streetAndBuildingZoom": 15,
+    "reliefScale": 1.65,
     "shuttleChannelHalfWidthMetres": 0.00685,
-    "landmarks": ["Golden Gate Bridge", "Ferry Building", "Bay Bridge", "Oakland cranes", "Webster and Posey tubes", "Oyster Point marina", "Richmond Ford plant", "Mare Island shipyard", "Vallejo rotundas"],
+    "landmarks": ["Golden Gate Bridge", "Ferry Building", "Bay Bridge", "Oakland cranes", "Webster and Posey tubes", "Oyster Point marina", "Richmond Ford plant", "Mare Island shipyard", "Vallejo rotundas",
+      "Treasure Island Landing", "Yerba Buena Tunnel", "Alameda bridges",
+      "Golden Gate Ferry landings", "SFO", "OAK", "Oracle Park", "Chase Center",
+      "Oakland Coliseum", "Oakland Arena"],
     "webDetailMinZoom": {"blocks": 3, "buildingsAndStreets": 5, "trees": 8},
     "webEventLabels": {"minZoom": 9, "places": ["Oracle Park", "Pier 48"]}
   },

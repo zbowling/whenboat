@@ -17,11 +17,13 @@ public struct BayPoint: Sendable, Equatable {
         self.init((lon + 122.35) * 2.44, height, (37.89 - lat) * 3.09)
     }
 
-    /// Whether the table reaches it.
+    /// Whether a boat is within the live map.
     public var onTable: Bool { abs(x) <= Self.halfWidth && abs(z) <= Self.halfDepth }
 
     static let halfWidth = 0.56
     static let halfDepth = 0.8
+    // The scenery continues south to SFO beyond the boat markers.
+    static let southEdge = 0.895
 
     func dot(_ o: Self) -> Double { x * o.x + y * o.y + z * o.z }
 }
@@ -157,7 +159,7 @@ public struct BayCamera: Sendable, Equatable {
     /// Centres a point of the surface, no further out than the table's edge.
     public mutating func look(at p: BayPoint) {
         target = BayPoint(
-            min(BayPoint.halfWidth, max(-BayPoint.halfWidth, p.x)), 0, min(BayPoint.halfDepth, max(-BayPoint.halfDepth, p.z)))
+            min(BayPoint.halfWidth, max(-BayPoint.halfWidth, p.x)), 0, min(BayPoint.southEdge, max(-BayPoint.halfDepth, p.z)))
     }
 
     private mutating func hold(_ x: Double, _ y: Double, _ change: (inout Self) -> Void) {
