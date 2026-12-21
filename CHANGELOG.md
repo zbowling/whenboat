@@ -24,9 +24,10 @@ shipped alongside.
 - On the web, Live boats opens in 3D. Ferries glide between reported
   positions. Select one to zoom in and see the waterfront, from the
   Alameda tube entrances to the Mare Island shipyard. Choose 2D for
-  exact geography. Links with coordinates still open in 2D.
+  exact geography. Links with coordinates still open in 2D. In 3D,
+  the arrow keys pan and Shift + arrow keys turn the map.
 - The Quest debug build opens a tabletop Bay from Live boats. Select a
-  ferry to see its model and last reported position.
+  ferry in the list to open its model and last reported position.
   [Illustration guide](docs/design/miniatures.md).
 - Pull request previews: a pull request that changes the web board or the
   API gets its own copy of both on workers.dev, with staging data, linked

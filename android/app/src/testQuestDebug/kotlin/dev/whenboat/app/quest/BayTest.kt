@@ -7,12 +7,14 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.MainActivity
 import dev.whenboat.app.bay.BayLayout
+import dev.whenboat.app.bay.bayIntent
 import dev.whenboat.app.bay.glide
+import dev.whenboat.app.bay.pickedBoat
 import dev.whenboat.app.bay.pose
 import dev.whenboat.app.bay.project
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselsDoc
-import dev.whenboat.app.ui.hull
+import dev.whenboat.app.fleetHulls
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -105,6 +107,10 @@ class BayTest {
         assertEquals(MainActivity::class.java.name, launcher?.component?.className)
         val component = ComponentName(app.packageName, "dev.whenboat.app.bay.BayActivity")
         assertFalse(app.packageManager.getActivityInfo(component, 0).exported)
+        val launch = bayIntent(app, "argo-id")
+        assertEquals(component, launch.component)
+        assertEquals("argo-id", launch.pickedBoat())
+        assertNull(bayIntent(app, null).pickedBoat())
         val vr = Intent(Intent.ACTION_MAIN).addCategory("com.oculus.intent.category.VR").setPackage(app.packageName)
         assertEquals(
             component.className,
@@ -117,20 +123,7 @@ class BayTest {
 
     @Test
     fun theFleetAndFallbackHavePackagedMeshes() {
-        val classes =
-            mapOf(
-                "dorado" to listOf("Karl", "Zalophus", "Dorado", "Delphinus"),
-                "hydrus" to listOf("Hydrus", "Cetus", "Carina", "Argo"),
-                "gemini" to listOf("Gemini", "Pisces", "Scorpio", "Taurus"),
-                "pyxis" to listOf("Vela", "Pyxis", "Lyra"),
-                "intintoli" to listOf("MV Intintoli", "Mare Island"),
-                "breeze" to listOf("Bay Breeze"),
-                "peralta" to listOf("Peralta"),
-                "woodstock" to listOf("Woodstock"),
-                "ferry" to listOf("Unknown"),
-            )
-        for ((model, names) in classes) names.forEach { assertEquals(model, hull(it)) }
-        for (asset in classes.keys + listOf("bay", "selection", "dot")) {
+        for (asset in fleetHulls().keys + listOf("bay", "selection", "dot")) {
             app.assets.open("bay/$asset.glb").use { assertEquals("glTF", String(it.readBytes().take(4).toByteArray())) }
         }
     }

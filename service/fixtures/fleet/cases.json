@@ -1,0 +1,48 @@
+{
+  "hulls": {
+    "dorado": [
+      "Dorado",
+      "Delphinus",
+      "Karl",
+      "Zalophus"
+    ],
+    "hydrus": [
+      "Argo",
+      "Carina",
+      "Cetus",
+      "Hydrus",
+      "  mv ARGO  "
+    ],
+    "gemini": [
+      "Gemini",
+      "Pisces",
+      "Scorpio",
+      "Taurus"
+    ],
+    "pyxis": [
+      "Lyra",
+      "Pyxis",
+      "Vela"
+    ],
+    "intintoli": [
+      "Intintoli",
+      "MV Intintoli",
+      "Mare Island"
+    ],
+    "peralta": [
+      "Peralta"
+    ],
+    "breeze": [
+      "Bay Breeze"
+    ],
+    "woodstock": [
+      "Woodstock",
+      "MV Woodstock"
+    ],
+    "ferry": [
+      "Unknown",
+      "../",
+      ""
+    ]
+  }
+}

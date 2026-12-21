@@ -263,7 +263,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   // The rider's view of the map lives in the link (`#live-boats/13.2/37.7950/-122.3000`), so it can
   // be shared, bookmarked and reloaded, and in this browser (`wb:live-view`) for the next visit
   // without a link. A link's view wins; `Whole bay` clears both.
-  const resetBtn = $("live-reset");
+  const resetBtn = $("live-reset", HTMLButtonElement);
   let resetAsked = false;
   const views = $("live-views");
   const model = $("live-model");
@@ -295,15 +295,15 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   });
   show(resetBtn, customView !== null);
 
-  /** A boat clicked on the map: its entry in the list, scrolled to and marked (the sheet opened on a phone). */
+  /** A boat clicked on the map: its entry in the list, scrolled to and marked (3D leaves room for the boat on a phone). */
   let picked: string | null = null;
   const pick = (id: string) => {
     picked = id;
     const row = list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(id)}"]`);
     if (!row) return;
-    if (!wide.matches && model.hidden) {
-      sheet.dataset.open = "true";
-      handle.setAttribute("aria-expanded", "true");
+    if (!wide.matches) {
+      sheet.dataset.open = String(model.hidden);
+      handle.setAttribute("aria-expanded", String(model.hidden));
     }
     for (const r of list.querySelectorAll(".live-boat.picked")) r.classList.remove("picked");
     row.classList.add("picked");
@@ -345,7 +345,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     }
     if (!model.hidden) return;
     drawMap(map, terminals, vessels);
-    if (requested || bayState !== "none" || terminals.length === 0) return;
+    if ((requested && doc?.status === "live") || bayState !== "none" || terminals.length === 0) return;
     bayState = "loading";
     import("./live-map")
       .then((m) => m.createBayMap(map, API_BASE, terminals, ui("live.mapLabel"), insets, pick, startView(), keepView))
@@ -364,6 +364,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       });
   };
   function displayModel(on: boolean) {
+    resetBtn.disabled = false;
     requested = on;
     // Preserve MapLibre's dimensions and its saved view behind the tabletop.
     map.inert = on;
@@ -403,6 +404,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     requested = true;
     flat.setAttribute("aria-pressed", "false");
     three.setAttribute("aria-pressed", "true");
+    // Whole bay must not reset a saved 2D view while the first 3D frame is pending.
+    resetBtn.disabled = true;
     three.disabled = true;
     three.setAttribute("aria-busy", "true");
     import("./live-model")

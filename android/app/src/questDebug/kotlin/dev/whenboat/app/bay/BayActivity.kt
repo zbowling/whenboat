@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Bundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.meta.spatial.compose.ComposeFeature
@@ -98,6 +101,18 @@ class BayActivity : AppSystemActivity() {
         model("map", "bay", Vector3(0f, BayLayout.TABLE_Y, BayLayout.TABLE_Z), 1f)
         ready = true
         updateModels()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        selected = intent.pickedBoat()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        selected = intent.pickedBoat()
+        if (ready) updateModels()
     }
 
     override fun onResume() {
@@ -227,11 +242,13 @@ class BayActivity : AppSystemActivity() {
     @Composable
     private fun Controls() {
         val boats = bay?.markers.orEmpty()
+        val title = stringResource(R.string.live_title)
         val index = boats.indexOfFirst { it.boat.id == selected }
         val boat = boats.getOrNull(index)?.boat
         Column(
             Modifier
                 .fillMaxSize()
+                .semantics { paneTitle = title }
                 .background(WB.colors.bg)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),

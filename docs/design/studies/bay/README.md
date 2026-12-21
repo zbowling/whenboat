@@ -42,7 +42,8 @@ model request returns the board to its original map.
 Start with four place names. Select a boat on the map or in the floating
 list. The closer view labels its reported stops first. Whole bay restores
 the tabletop without changing the 2D map link. Drag to pan, Shift-drag to orbit and
-scroll or use the + and − buttons to zoom up to 96×. Touch supports
+scroll or use the + and − buttons to zoom up to 96×. With the map
+focused, arrow keys pan and Shift + arrow keys orbit. Touch supports
 dragging and pinching. The overview keeps bridges, ridges and prominent
 landmarks. City blocks appear at 3×, small buildings and streets at 5×
 and trees at 8×. The fixed Quest table shows all three layers.
@@ -86,8 +87,9 @@ available, and the observation time in San Francisco.
 
 The [fleet gallery](https://www.sfbayferry.com/meet-our-fleet/) supplies
 the class names, proportions and paint references. The GLBs are simplified
-illustrations. Sister ships share geometry. Each row describes a lookup,
-not a claim that every vessel is in service.
+illustrations. Sister ships share geometry. Swift, Kotlin and TypeScript
+check the same [fleet names and hulls](../../../../service/fixtures/fleet/cases.json).
+The table includes vessels that may be out of service.
 
 | Model | Names |
 |---|---|
@@ -115,8 +117,9 @@ side-by-side build with the public feed, run
   -Pwhenboat.apiBase.debug=https://api.whenboat.com
 ```
 
-Open Live boats in the live profile. Choose Live boats · 3D after a live
-response arrives. Pick a boat, change to its neighbor, and choose Back.
+Open Live boats in the live profile. Select a ferry and choose Live boats · 3D.
+Check that the enlarged model matches the selection. Change to its neighbor,
+choose Back and check keyboard focus on the 3D button.
 Check the same fix against the panel map. Check the four compass directions,
 two boats at one dock, the selected boat disappearing and a lost connection.
 See [testing](../../../testing.md) for device coverage.

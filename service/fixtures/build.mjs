@@ -9667,6 +9667,19 @@ labels.youLines = {
 };
 
 for (const g of glance.answers) if (!scenarios.some((s) => s.id === g.scenario)) throw new Error(`glance names unknown scenario ${g.scenario}`);
+emit("fleet/cases.json", {
+  hulls: {
+    dorado: ["Dorado", "Delphinus", "Karl", "Zalophus"],
+    hydrus: ["Argo", "Carina", "Cetus", "Hydrus", "  mv ARGO  "],
+    gemini: ["Gemini", "Pisces", "Scorpio", "Taurus"],
+    pyxis: ["Lyra", "Pyxis", "Vela"],
+    intintoli: ["Intintoli", "MV Intintoli", "Mare Island"],
+    peralta: ["Peralta"],
+    breeze: ["Bay Breeze"],
+    woodstock: ["Woodstock", "MV Woodstock"],
+    ferry: ["Unknown", "../", ""],
+  },
+});
 emit("labels/cases.json", labels);
 emit("glance/cases.json", glance);
 emit("stay-aboard/cases.json", stayAboard);
