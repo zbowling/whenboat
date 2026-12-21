@@ -192,7 +192,7 @@ import XCTest
         let use = app.switches["Use my location"]
         for _ in 0..<6 where !(use.exists && use.isHittable) { app.swipeUp() }
         if use.value as? String == "0" { use.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
-        app.buttons["Live boats"].tap()
+        app.buttons["Live boats"].firstMatch.tap()
         sleep(2)
         keep("yard-whole-bay")
         let bay = app.images["bay-3d"]

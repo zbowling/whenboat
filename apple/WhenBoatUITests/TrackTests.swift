@@ -193,11 +193,13 @@ final class TrackTests: XCTestCase {
         }
     }
 
-    /// 8:05 PM browsing San Francisco → Alameda Seaplane: `No more boats
-    /// today`, the last boat still in port at the pier.
+    /// 8:05 PM browsing San Francisco → Alameda Seaplane: too late for the
+    /// 8:10, still in port at the pier, so never `No more boats today`
+    /// (docs/domain/leave-time.md "A boat still in port").
     func testLastBoatInPort() throws {
         let app = launch("20:05:00", ["-WBOpenURL", "whenboat://board?from=sf-ferry-building&to=alameda-seaplane"])
-        let panel = answer(app, "No more boats today.")
+        let panel = answer(app, "Past your leave time. Next: tomorrow 7:10 AM ferry")
+        XCTAssertTrue(panel.label.contains("Last boat today leaves at 8:10 PM."), panel.label)
         XCTAssertFalse(panel.label.contains("likely boarding"))
         attach(app, "track-5-last-boat-in-port")
     }
@@ -242,7 +244,7 @@ final class TrackTests: XCTestCase {
         attach(app, "track-8-wave-motion-setting")
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(toggle.value as? String, "0")
-        app.buttons["Next boat"].tap()
+        app.buttons["Next boat"].firstMatch.tap()
         _ = answer(app, "Leave here in 12 minutes.")
         attach(app, "track-8-wave-motion-off")
     }
