@@ -573,8 +573,8 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
     if (request.method === "OPTIONS") return preflight();
     if (url.pathname === "/v1/telemetry") {
       if (request.method !== "POST") throw new HttpError(405, "bad_request", "use POST");
-      await admit(deps);
       return await handleTelemetry(request, {
+        admit: () => admit(deps),
         sink: deps.telemetry,
         geo: deps.geo,
         precision: geoPrecision(deps.env.TELEMETRY_GEO_PRECISION),

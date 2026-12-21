@@ -95,10 +95,22 @@ export async function serveBasemap(request: Request, url: URL, deps: BasemapDeps
   if (!store.getRange) throw new HttpError(404, "not_found", "no basemap here");
   const asked = request.headers.get("Range");
   const range = parseRange(asked);
+  // A Range this file doesn't understand is refused before any work, so it never counts against the limit.
+  if (asked && !range)
+    return new Response(null, {
+      status: 416,
+      headers: {
+        ...CORS_HEADERS,
+        "Access-Control-Expose-Headers": "ETag, Content-Range, Content-Length, Accept-Ranges",
+        "Cache-Control": "no-store",
+        "Accept-Ranges": "bytes",
+        "Content-Range": "bytes */*",
+      },
+    });
   const key = `basemap/${file}`;
-  // Only GETs with no Range or one this file understands are kept; anything else goes to storage.
+  // Each GET's answer is kept; HEAD goes to storage.
   const cacheKey =
-    deps.cache && request.method === "GET" && (!asked || range)
+    deps.cache && request.method === "GET"
       ? new Request(
           `${url.origin}${url.pathname}${range ? `?range=${range.offset}-${range.length === undefined ? "" : range.offset + range.length - 1}` : ""}`,
         )
@@ -128,7 +140,7 @@ export async function serveBasemap(request: Request, url: URL, deps: BasemapDeps
     "Accept-Ranges": "bytes",
     "X-Content-Type-Options": "nosniff",
   };
-  if (!got || (asked && !range) || (range && range.offset >= got.size)) {
+  if (!got || (range && range.offset >= got.size)) {
     return new Response(null, {
       status: 416,
       headers: { ...headers, "Cache-Control": "no-store", "Content-Range": `bytes */${size ?? "*"}` },

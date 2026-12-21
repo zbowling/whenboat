@@ -988,6 +988,13 @@ describe("stay-aboard through trips are ordinary trips to every endpoint", () =>
   });
 });
 
+const VALID_BATCH = JSON.stringify({
+  schema: 1,
+  platform: "web",
+  appVersion: "0.1",
+  events: [{ type: "route", region: "sfbay", from: "oakland", to: "sf-ferry-building" }],
+});
+
 describe("rate limit on uncached work", () => {
   /** An allowance of `n` requests; counts every ask. */
   function allowance(n: number) {
@@ -1016,9 +1023,10 @@ describe("rate limit on uncached work", () => {
     const t = await get("/v1/telemetry", d, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: "{}",
+      body: VALID_BATCH,
     });
     expect(t.status).toBe(429);
+    expect(d.points).toEqual([]);
     assertMatches("/v1/telemetry", "post", 429, t.body);
   });
 
@@ -1031,13 +1039,34 @@ describe("rate limit on uncached work", () => {
     expect([...d.cache.entries.keys()]).toEqual([`${BASE}/v1/regions/sfbay/manifest`]);
   });
 
-  it("doesn't count requests that fail before any work (bad parameters, unknown routes, preflight)", async () => {
+  it("doesn't count requests that fail before any work, or telemetry it discards unread", async () => {
     const { asked, admit } = allowance(0);
     const d = deps({ admit });
+    const post = (body: string, headers: Record<string, string> = {}) =>
+      handle(
+        new Request(`${BASE}/v1/telemetry`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...headers },
+          body,
+        }),
+        d,
+      );
     expect((await get("/v1/regions/sfbay/manifest?x=1", d)).status).toBe(400);
     expect((await get("/v2/anything", d)).status).toBe(404);
     expect((await get("/v1/regions/sfbay/manifest", d, { method: "OPTIONS" })).status).toBe(204);
+    expect((await post("{}")).status).toBe(400);
+    expect((await post("not json")).status).toBe(400);
+    expect((await post("x".repeat(5000))).status).toBe(413);
+    expect((await post(VALID_BATCH, { "Sec-GPC": "1" })).status).toBe(204);
+    const range = await handle(
+      new Request(`${BASE}/v1/basemap/sfbay-0123abcd.pmtiles`, { headers: { Range: "bytes=5-1" } }),
+      d,
+    );
+    expect([range.status, range.headers.get("Content-Range")]).toEqual([416, "bytes */*"]);
     expect(asked.count).toBe(0);
+    // A valid batch is work: it asks.
+    expect((await post(VALID_BATCH)).status).toBe(429);
+    expect(asked.count).toBe(1);
   });
 
   it("every documented route lists the 429", () => {
@@ -1085,6 +1114,32 @@ describe("/v1/basemap keeps each range in the edge cache", () => {
     // Another range is another entry: a miss, and this client's allowance is used.
     expect((await ask("bytes=20-29")).status).toBe(429);
     expect([...d.cache.entries.keys()]).toEqual([`${BASE}/v1/basemap/sfbay-0123abcd.pmtiles?range=10-19`]);
+  });
+
+  it("keeps a whole file as a 200, never a HEAD or a 416, and nothing over 8 MiB", async () => {
+    const store = new MemoryStore();
+    await store.put("basemap/style-light.json", bytes);
+    await store.put("basemap/big.pmtiles", new Uint8Array(8 * 1024 * 1024 + 1));
+    await store.put("basemap/edge.pmtiles", new Uint8Array(8 * 1024 * 1024));
+    const d = deps({ store });
+    const ask = async (file: string, init: RequestInit = {}) => {
+      const res = await handle(new Request(`${BASE}/v1/basemap/${file}`, init), d);
+      await Promise.all(d.pending);
+      return res;
+    };
+    expect((await ask("style-light.json", { method: "HEAD" })).status).toBe(200);
+    expect((await ask("style-light.json", { headers: { Range: "bytes=500-" } })).status).toBe(416);
+    expect(d.cache.entries.size).toBe(0);
+    expect((await ask("style-light.json")).status).toBe(200);
+    expect((await ask("big.pmtiles")).status).toBe(200);
+    expect((await ask("edge.pmtiles")).status).toBe(200);
+    expect([...d.cache.entries.keys()]).toEqual([
+      `${BASE}/v1/basemap/style-light.json`,
+      `${BASE}/v1/basemap/edge.pmtiles`,
+    ]);
+    const again = await handle(new Request(`${BASE}/v1/basemap/style-light.json`), { ...d, store: new MemoryStore() });
+    expect([again.status, again.headers.get("Content-Range")]).toEqual([200, null]);
+    expect((await again.arrayBuffer()).byteLength).toBe(100);
   });
 
   function allowance(n: number) {
