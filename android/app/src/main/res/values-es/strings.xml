@@ -17,6 +17,8 @@
     <string name="setup_commute">Configurar mi trayecto</string>
     <string name="back_to_commute">Volver a mi trayecto</string>
     <string name="action_remind">Recuérdame salir</string>
+    <string name="action_show_ferry">Ver este ferry</string>
+    <string name="back_to_next">Volver al próximo ferry</string>
     <string name="reminder_set_for">Recordatorio para {time|art} %1$s</string>
     <string name="reminder_set_short">Recordatorio · %1$s</string>
     <string name="reminder_set_short_inexact">Recordatorio · hacia {time|art} %1$s</string>

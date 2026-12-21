@@ -17,6 +17,8 @@
     <string name="setup_commute">Thiết lập lộ trình đi làm</string>
     <string name="back_to_commute">Quay lại lộ trình đi làm</string>
     <string name="action_remind">Nhắc tôi giờ đi</string>
+    <string name="action_show_ferry">Xem chuyến phà này</string>
+    <string name="back_to_next">Quay lại chuyến phà kế tiếp</string>
     <string name="reminder_set_for">Đã đặt lời nhắc lúc %1$s</string>
     <string name="reminder_set_short">Đã đặt lời nhắc · %1$s</string>
     <string name="reminder_set_short_inexact">Đã đặt lời nhắc · khoảng %1$s</string>

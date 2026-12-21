@@ -47,10 +47,12 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
+import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
 
@@ -62,6 +64,9 @@ private const val SAVED_UI = "ui"
 
 /** How long a shortcut or the tile waits for the bundled timetable on a cold start. */
 private const val PREPARE_TIMEOUT_MS = 3_000L
+
+/** Out of sight this long, a picked boat is forgotten (docs/domain/leave-time.md "A picked sailing"). */
+private const val PICK_AWAY_MINUTES = 5L
 
 /** Microdegrees in a degree. */
 private const val MICRO = 1e6
@@ -110,6 +115,10 @@ class AppViewModel(
     val advisories = AdvisoryController(profile, viewModelScope, scope)
 
     private val browse = MutableStateFlow<BrowseRoute?>(null)
+
+    /** The boat the rider picked for the panel: in memory only, for the trip it was picked on. */
+    private val picked = MutableStateFlow<PickedBoat?>(null)
+    private var hiddenAt: Instant? = null
 
     /** Bumped only at the instant the visible text can change (and on return, and on a clock change): no per-second ticking. */
     private val tick = MutableStateFlow(0L)
@@ -197,7 +206,7 @@ class AppViewModel(
     val trips: TripController =
         TripController(g, profile, settings, snapshot, scope) {
             val m = main.value
-            val boat = m?.answer?.primary?.let { p -> m.board?.sailings?.firstOrNull { it.id == p.sailingId } }
+            val boat = m?.nextAnswer?.primary?.let { p -> m.board?.sailings?.firstOrNull { it.id == p.sailingId } }
             LookNow(
                 boat?.let {
                     dev.whenboat.core.engine
@@ -216,8 +225,11 @@ class AppViewModel(
             reminders,
             browse,
             clockTick,
-            combine(advisories.state, hereInputs, driver, trips.inputs) { adv, located, d, t -> Triple(adv, located, d) to t },
-        ) { (p, snap, s), r, b, _, (rest, t) ->
+            combine(advisories.state, hereInputs, driver, trips.inputs, picked) { adv, located, d, t, boat ->
+                Triple(adv, located, d) to (t to boat)
+            },
+        ) { (p, snap, s), r, b, _, (rest, shown) ->
+            val (t, boat) = shown
             val (adv, located, d) = rest
             val inputs =
                 UiInputs(
@@ -239,6 +251,7 @@ class AppViewModel(
                     // Read each time too: the app's language can change while the model lives.
                     words = ChromeWords.from(getApplication<Application>().resources),
                     lang = currentEngineLanguage(getApplication()),
+                    picked = boat,
                 )
             mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -272,6 +285,12 @@ class AppViewModel(
                     }
                 }
         }
+        // Another trip, or the other direction: the pick goes, and isn't there on the way back.
+        scope.launch {
+            main.filterNotNull().mapNotNull { it.route }.collect { route ->
+                if (picked.value?.on(route) == null) picked.value = null
+            }
+        }
         // The too-far flag for the surfaces without location: saved, refreshed or cleared after each answer.
         scope.launch { main.filterNotNull().collect { g.syncTooFarFlag(profile.value, it) } }
         // Anonymous route counts: only in a build with the counter (none in
@@ -303,6 +322,9 @@ class AppViewModel(
      */
     suspend fun whileVisible() {
         val p = profile.value
+        // Away for a while: the panel is about the next boat again.
+        if (hiddenAt?.let { Duration.between(it, p.now()) >= Duration.ofMinutes(PICK_AWAY_MINUTES) } == true) picked.value = null
+        hiddenAt = null
         // Is the saved timetable stale? Only known once it has been read.
         p.timetable.load()
         tick.value++
@@ -334,6 +356,7 @@ class AppViewModel(
         // A show still loading never marks the trip visible once the app is in the background.
         showJob?.cancel()
         trips.onHide()
+        hiddenAt = profile.value.now()
         if (settings.value.commutes.isNotEmpty() || settings.value.tripModel) browse.value = null
     }
 
@@ -358,6 +381,29 @@ class AppViewModel(
                     syncState.value = false
                 }
             }.also { syncJob = it }
+    }
+
+    /** The panel shows [sailingId] of the trip on screen, or the next boat again (null). */
+    fun showBoat(sailingId: String?) {
+        val route = main.value?.route
+        picked.value = if (sailingId == null || route == null) null else PickedBoat(route.from.id, route.to.id, sailingId)
+    }
+
+    /**
+     * A tap on a sailing's row, on the main screen or in the full timetable:
+     * a boat the rider can still catch shows in the panel (true); the one it
+     * already shows, any other and another trip's open the reminder sheet.
+     */
+    fun onRow(
+        from: String,
+        to: String,
+        date: String,
+        sailingId: String,
+    ): Boolean {
+        val m = main.value
+        val shows = m?.route?.let { it.from.id == from && it.to.id == to } == true && sailingId in m.showable
+        if (shows) showBoat(sailingId) else sheets.open(from, to, date, sailingId)
+        return shows
     }
 
     fun openTimetable() {
@@ -621,7 +667,7 @@ class AppViewModel(
     fun showNextOnLockScreen() {
         if (!LiveFeatures.WOODSTOCK_COUNTDOWN) return
         val m = main.value ?: return
-        val primary = m.answer?.primary ?: return
+        val primary = m.nextAnswer?.primary ?: return
         val route = m.route ?: return
         scope.launch {
             val p = profile.value

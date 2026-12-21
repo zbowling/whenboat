@@ -179,6 +179,8 @@ fun WoodstockMainScreen(
     val largeText = LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE
     val answerFirst = largeText || height < SHORT_WINDOW
     val pane = stringResource(R.string.app_name)
+    val scroll = rememberScrollState()
+    ScrollToPicked(scroll, state, reduceMotion)
     BoxWithConstraints(
         modifier
             .fillMaxSize()
@@ -189,7 +191,7 @@ fun WoodstockMainScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .semantics { paneTitle = pane },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

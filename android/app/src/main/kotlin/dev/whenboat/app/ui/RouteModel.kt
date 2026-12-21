@@ -88,7 +88,19 @@ data class UiInputs(
      * `:core` call that words something passes it.
      */
     val lang: String = ENGLISH,
+    /** The boat the rider picked from the rows (leave-time.md "A picked sailing"): the main screen only, in memory only. */
+    val picked: PickedBoat? = null,
+)
+
+/** A boat picked for the main screen's panel, and the trip it was picked on: it counts on that trip only. */
+data class PickedBoat(
+    val from: String,
+    val to: String,
+    val sailingId: String,
 ) {
+    /** The picked sailing while [route] is the trip it was picked on. */
+    fun on(route: RouteContext): String? = sailingId.takeIf { route.from.id == from && route.to.id == to }
+} {
     /** A plan's `line` for a board from [fromId]: that terminal's windows on the timetable's clock, or null. */
     fun lineFrom(fromId: String): PlanLine? = driver.line(fromId, snapshot.timeZone)
 }

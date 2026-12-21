@@ -23,6 +23,8 @@
     <string name="setup_commute">Set up my commute</string>
     <string name="back_to_commute">Back to my commute</string>
     <string name="action_remind">Remind me to leave</string>
+    <string name="action_show_ferry">Show this ferry</string>
+    <string name="back_to_next">Back to the next ferry</string>
     <string name="reminder_set_for">Reminder set for %1$s</string>
     <string name="reminder_set_short">Reminder set · %1$s</string>
     <!-- Android could only accept an inexact alarm for it. -->
