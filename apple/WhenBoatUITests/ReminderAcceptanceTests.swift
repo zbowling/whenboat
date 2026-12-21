@@ -416,6 +416,7 @@ final class TripSetupTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Where are you leaving from?"].waitForExistence(timeout: 10), "the ask")
         XCTAssertTrue(app.buttons["setup-use-location"].exists)
         XCTAssertFalse(app.buttons["Remind me to leave"].exists, "the screen underneath is out of reach")
+        XCTAssertFalse(app.buttons["Live boats"].exists, "and its tab bar")
         attach(app, "setup-ask")
         app.buttons["setup-pick-myself"].tap()
         XCTAssertTrue(app.staticTexts["Where do you catch the boat?"].waitForExistence(timeout: 5), "the list")
@@ -424,6 +425,7 @@ final class TripSetupTests: XCTestCase {
         let from = app.buttons.matching(identifier: "route-from").matching(NSPredicate(format: "label CONTAINS %@", "Oakland Ferry Terminal"))
         XCTAssertTrue(from.firstMatch.waitForExistence(timeout: 10), "the pick is where the trip leaves from")
         XCTAssertFalse(app.buttons["setup-use-location"].exists, "setup is over")
+        XCTAssertTrue(app.buttons["Live boats"].firstMatch.waitForExistence(timeout: 5), "the tab bar is back")
         let note = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "10 minutes to the terminal")).firstMatch
         XCTAssertTrue(note.waitForExistence(timeout: 5), "the default time, as the engine's footnote")
         attach(app, "setup-picked")
@@ -443,7 +445,8 @@ final class TripSetupTests: XCTestCase {
         let use = app.buttons["setup-use-location"]
         XCTAssertTrue(use.waitForExistence(timeout: 10))
         XCTAssertTrue(use.isHittable, "pinned on screen")
-        let promise = app.staticTexts["Your location stays on this phone."]
+        // `this phone.`, or `this iPad.`
+        let promise = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Your location stays on this '")).firstMatch
         let pick = app.buttons["setup-pick-myself"]
         for _ in 0..<6 where !(pick.exists && pick.isHittable) { app.swipeUp() }
         XCTAssertTrue(pick.isHittable, "the quiet button is reached by scrolling")

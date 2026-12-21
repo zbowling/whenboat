@@ -327,3 +327,15 @@ struct TripPickerSheet: View {
         }
     }
 }
+
+extension View {
+    /// A tab's content while the first run covers it: out of VoiceOver's
+    /// reach, and the tab bar with it. Hiding only the `TabView` leaves its
+    /// tabs' content readable. WhenBoat and Woodstock.
+    func underSetup(_ covered: Bool) -> some View {
+        accessibilityHidden(covered)
+            #if os(iOS)
+        .toolbarVisibility(covered ? .hidden : .automatic, for: .tabBar)
+            #endif
+    }
+}

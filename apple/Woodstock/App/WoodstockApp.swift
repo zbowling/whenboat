@@ -49,19 +49,23 @@ struct WoodstockRootView: View {
 
     var body: some View {
         @Bindable var model = model
+        let covered = model.setupStage != .none
         // The tabs, as in WhenBoat: the answer, where the shuttle is now, and Settings.
         TabView(selection: $model.mainTab) {
             Tab("Next boat", systemImage: "clock", value: AppModel.MainTab.next) {
-                if size == .regular { WideWoodstockScreen() } else { WoodstockScreen() }
+                Group {
+                    if size == .regular { WideWoodstockScreen() } else { WoodstockScreen() }
+                }
+                .underSetup(covered)
             }
             Tab("Live boats", systemImage: "location.north", value: AppModel.MainTab.live) {
-                LiveBoatsView(defaults: model.defaults, scope: Woodstock.liveBoats)
+                LiveBoatsView(defaults: model.defaults, scope: Woodstock.liveBoats).underSetup(covered)
             }
-            Tab("Settings", systemImage: "gearshape", value: AppModel.MainTab.settings) { WoodstockSettingsView() }
+            Tab("Settings", systemImage: "gearshape", value: AppModel.MainTab.settings) { WoodstockSettingsView().underSetup(covered) }
         }
-        // Under the first run nothing can be tapped or read.
-        .allowsHitTesting(model.setupStage == .none)
-        .accessibilityHidden(model.setupStage != .none)
+        // Under the first run nothing can be tapped or read (`underSetup` hides each tab's content).
+        .allowsHitTesting(!covered)
+        .accessibilityHidden(covered)
         .background(WB.bg.ignoresSafeArea())
         .tint(WB.accent)
         // First run: the one ask (`Which dock are you nearer?`), over the screen.

@@ -85,6 +85,7 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var model = model
+        let covered = model.setupStage != .none
         TabView(selection: $model.mainTab) {
             Tab("Next boat", systemImage: "clock", value: AppModel.MainTab.next) {
                 Group {
@@ -94,17 +95,18 @@ struct RootView: View {
                     if size == .regular { WideClockScreen() } else { ClockScreen() }
                     #endif
                 }
+                .underSetup(covered)
             }
             Tab("Live boats", systemImage: "location.north", value: AppModel.MainTab.live) {
-                LiveBoatsView(defaults: model.defaults)
+                LiveBoatsView(defaults: model.defaults).underSetup(covered)
             }
             #if os(iOS)
-            Tab("Settings", systemImage: "gearshape", value: AppModel.MainTab.settings) { SettingsView() }
+            Tab("Settings", systemImage: "gearshape", value: AppModel.MainTab.settings) { SettingsView().underSetup(covered) }
             #endif
         }
-        // Under the first run nothing can be tapped or read.
-        .allowsHitTesting(model.setupStage == .none)
-        .accessibilityHidden(model.setupStage != .none)
+        // Under the first run nothing can be tapped or read (`underSetup` hides each tab's content).
+        .allowsHitTesting(!covered)
+        .accessibilityHidden(covered)
         .background(WB.bg.ignoresSafeArea())
         .tint(WB.blue)
         // The first run covers the main screen until it's answered (commute-model.md "Setting up").

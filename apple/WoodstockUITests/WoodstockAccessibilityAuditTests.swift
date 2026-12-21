@@ -124,6 +124,8 @@ final class WoodstockAccessibilityAuditTests: XCTestCase {
             let app = a11yLaunch(
                 ["-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-08T17:04:00-08:00", "-WBClock", "h12", "-WBSetup", "ask"], v)
             sleep(4)
+            XCTAssertFalse(app.segmentedControls["direction"].exists, "the screen underneath is out of reach")
+            XCTAssertFalse(app.buttons["Live boats"].exists, "and its tab bar")
             audit(app, "ws-setup@\(v.rawValue)", pages: v.largest ? 3 : 0)
             app.terminate()
         }
