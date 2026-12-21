@@ -29,15 +29,18 @@ struct BayMap: View {
         MapReader { proxy in
             // Beside the map's own gestures: on the Mac they keep a plain tap gesture from hearing a click.
             map.simultaneousGesture(
-                SpatialTapGesture().onEnded { tap in
-                    // A boat's own button answers for a tap on it.
-                    let onBoat = vessels.contains { v in
-                        let at = proxy.convert(CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), to: .local)
-                        return at.map { hypot($0.x - tap.location.x, $0.y - tap.location.y) < Self.reach } ?? false
-                    }
-                    if !onBoat { onPick(nil) }
-                })
+                SpatialTapGesture().onEnded { tap in onPick(boat(near: tap.location, proxy)) })
         }
+    }
+
+    /// The nearest boat within reach of a tap, or nil on open water.
+    private func boat(near tap: CGPoint, _ proxy: MapProxy) -> Vessel? {
+        vessels.compactMap { v -> (boat: Vessel, away: CGFloat)? in
+            guard let at = proxy.convert(CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), to: .local) else { return nil }
+            let away = hypot(at.x - tap.x, at.y - tap.y)
+            return away < Self.reach ? (v, away) : nil
+        }
+        .min { $0.away < $1.away }?.boat
     }
 
     private var map: some View {
@@ -74,13 +77,13 @@ struct BayMap: View {
                     v.trip != nil && v.state == "underway" ? v.name : "",
                     coordinate: CLLocationCoordinate2D(latitude: v.lat, longitude: v.lon), anchor: .center
                 ) {
-                    Button {
-                        onPick(v)
-                    } label: {
-                        BoatMark(vessel: v)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text(verbatim: v.name))
+                    // The map's tap picks it, near misses included; VoiceOver has the action.
+                    BoatMark(vessel: v)
+                        .allowsHitTesting(false)
+                        .accessibilityElement()
+                        .accessibilityLabel(Text(verbatim: v.name))
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { onPick(v) }
                 }
             }
         }
