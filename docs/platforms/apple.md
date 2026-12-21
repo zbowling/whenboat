@@ -621,6 +621,11 @@ the menu-bar title):
   `For the 6:30 ferry to San Francisco`. Without the row, the shuttle
   rider this line is for would lose it on boarding
   (`WoodstockFlowTests.testTheBoatYouAreOnKeepsItsLineInTheFullTimetable`).
+- **A picked boat** (`AppModel+Pick.swift`,
+  [leave-time.md](../domain/leave-time.md#a-picked-sailing)). `AppModel.state`
+  stays the next boat for every glanceable surface; the main screen, its rows
+  and the timetable read `AppModel.shown`. A tap in the timetable sheet closes
+  it. UI tests: `BrowseFerriesTests`.
 - **An armed row** says when its alert sounds, `Reminder set for 4:50 PM`
   (`SailingRowData.armedAt`, from `AppModel.armedAlerts`), which is the
   leave-by only when the reminder was armed with the plan's minutes.
@@ -744,7 +749,8 @@ looked at). Both apps draw it with the same `TimetableView` and `SailingRow`.
   Francisco and the 8:05 AM to South San Francisco`. With an alert set, the
   reminder comes last: `… the 8:05 AM to South San Francisco. Reminder set for
   7:32 AM` (unit test `theRowIsOneElementWithTheConnectionInItsPlace`). The
-  button keeps its hint, `Remind me to leave for this ferry`. The note is plain text, read
+  button keeps its hint, `Show this ferry`, or `Remind me to leave for this
+  ferry` where a tap opens the reminder sheet. The note is plain text, read
   once before the first header. VoiceOver itself, on a device, is not
   checked yet.
 - **Not shown** on the answer panel, the main screen's rows, widgets, the

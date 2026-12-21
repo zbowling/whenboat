@@ -84,7 +84,8 @@ Views render `ClockState` and `Answer`; they never compute.
   `AppModel+Directions.swift`; the `Open directions in` sheet and Settings →
   Your timing → `Directions open in`; docs/design/directions.md), the answer panel (headline,
   detail, next line, up to 3 notes, zone note), the track, the next rows, the departed
-  row, the footnote, the advisory banner. Sheets: full timetable, reminder
+  row, the footnote, the advisory banner. A tapped later row's boat
+  ([leave-time.md](domain/leave-time.md#a-picked-sailing)). Sheets: full timetable, reminder
   sheet, notices, settings, first-run setup and the trip picker.
 - **Engine:** `ClockState.make` / `ClockState.tripLocated` (`Kit/ClockState.swift`,
   `Kit/TripSurface.swift`), `TripChooser.choose` through `TripVisit`,

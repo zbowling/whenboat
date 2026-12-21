@@ -33,6 +33,7 @@ struct ClockScreen: View {
         } action: {
             width = $0
         }
+        .modifier(ScrollsToPickedBoat())
         .scrollBounceBehavior(.basedOnSize)
         .background(WB.bg)
         .refreshable { await model.pullToRefresh() }
@@ -77,6 +78,7 @@ struct WideClockScreen: View {
                 .frame(maxWidth: 480, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .modifier(ScrollsToPickedBoat())
             .scrollBounceBehavior(.basedOnSize)
             .frame(minWidth: 360, idealWidth: 460, maxWidth: 480)
             Rectangle().fill(WB.rule).frame(width: 1).ignoresSafeArea()
@@ -108,7 +110,7 @@ struct ClockBody: View {
     }
 
     var body: some View {
-        if let s = model.state {
+        if let s = model.shown {
             VStack(alignment: .leading, spacing: 0) {
                 if typeSize.isAccessibilitySize {
                     ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, 16)
@@ -221,8 +223,12 @@ struct ClockPanel: View {
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
                     remindAction(s, p.sailing).padding(.top, 4)
                     #if WOODSTOCK && os(iOS)
-                    WoodstockLockScreenLink(state: s, sailing: p.sailing)
+                    // The next shuttle's, whichever boat the panel shows.
+                    if let next = model.state, let sailing = next.answer.primary?.sailing {
+                        WoodstockLockScreenLink(state: next, sailing: sailing)
+                    }
                     #endif
+                    if s.answer.picked { backToNext }
                 }
             } else {
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, footSpacing: waveGap, track: track)
@@ -267,6 +273,21 @@ struct ClockPanel: View {
         #endif
         let covered = !inPopover && model.presentedSheet != nil
         return TrackMotionContext(waveMotion: model.settings.waveMotion, visible: showing && !covered, still: AppModel.stillTrack)
+    }
+
+    /// Under a boat picked from the rows: the next boat again.
+    private var backToNext: some View {
+        Button {
+            model.showBoat(nil)
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: "arrow.uturn.backward").accessibilityHidden(true)
+                Text("Back to the next ferry").fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .buttonStyle(WBLinkButtonStyle(font: .wbAction))
+        .accessibilityLabel("Back to the next ferry")
+        .accessibilityIdentifier("back-to-next")
     }
 
     /// `Remind me to leave`, or `Reminder set · 5:00 PM` with a filled bell.
@@ -382,8 +403,9 @@ struct ClockFooter: View {
                 SailingRow(d.model).accessibilityIdentifier("departed-row")
             }
             ForEach(s.rows(limit: rowsLimit, armed: model.armedKeys, alerts: model.armedAlerts, now: model.now)) { r in
+                let shows = s.canShow(r)
                 Button {
-                    show(.reminder(sailingId: r.sailing.id))
+                    if shows { model.showBoat(r.sailing.id) } else { show(.reminder(sailingId: r.sailing.id)) }
                 } label: {
                     SailingRow(r.model)
                 }
@@ -395,9 +417,25 @@ struct ClockFooter: View {
                         .padding(.horizontal, -8)
                         .animation(.easeInOut(duration: TrackTiming.captionFade), value: model.trackEcho == r.sailing.id)
                 }
-                .accessibilityHint("Remind me to leave for this ferry")
+                .accessibilityHint(shows ? Text("Show this ferry") : Text("Remind me to leave for this ferry"))
             }
         }
+    }
+}
+
+/// A boat picked from a row further down: the column goes back to its top, where the panel shows it.
+struct ScrollsToPickedBoat: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var position = ScrollPosition(edge: .top)
+
+    func body(content: Content) -> some View {
+        content
+            .scrollPosition($position)
+            .onChange(of: model.panelPick.state?.answer.primary?.sailing.id) { _, picked in
+                guard picked != nil else { return }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { position.scrollTo(edge: .top) }
+            }
     }
 }
 

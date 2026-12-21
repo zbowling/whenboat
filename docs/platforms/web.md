@@ -1935,7 +1935,9 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   The name's last word and the chevron are one unbreakable unit, so the
   chevron never sits alone on a line and the filled TO dot lines up with a
   word.
-- **Rows.** The whole row is the tap target for its button; the bell
+- **Rows.** A tap on a later boat shows it in the panel
+  ([leave-time.md](../domain/leave-time.md#a-picked-sailing), `e2e/browse.spec.ts`).
+  The whole row is the tap target for its button; the bell
   shows only when a reminder is set. The `<button>` stays the keyboard and
   screen-reader control; one click handler on the list passes a tap
   anywhere else on the row (in the timetable, its `<tbody>`) to it without

@@ -152,6 +152,8 @@ public struct Answer: Sendable {
     /// shows, the typed primary coming near, the departed row's timetable
     /// arrival (`Engine.nextTextChange`).
     var changes: [Date]
+    /// The answer is about the sailing the rider picked, not the next boat (leave-time.md "A picked sailing").
+    public var picked = false
 }
 
 /// A sailing evaluated against the rider's plan at one instant.
@@ -256,18 +258,17 @@ public enum Engine {
         return L10n.tr(lang, "answer.leaveAt", ["time": time])
     }
 
-    /// `lang`: the language of every string (docs/localization.md); `en` by default.
+    /// `lang`: the language of every string (docs/localization.md); `en` by default. `picked`: `Engine.choose`.
     public static func answer(  // swiftlint:disable:this function_body_length
         board: DepartureBoard, now: Date, plan: Plan, here: Here? = nil, deviceTimeZone: String, style: ClockStyle,
-        lang: String = "en"
+        lang: String = "en", picked: String? = nil
     ) -> Answer {
         let ctx = Context(board: board, now: now, plan: plan, here: here, style: style, lang: lang)
         let tz = board.timeZone
-        let options = order(ctx.all, now: now)
-        let state = decideState(ctx, primary: options.first)
+        let choice = choose(ctx, picked: picked)
+        let state = decideState(ctx, choice)
         // Too far: no leave time, so no primary or next boat either.
-        let primary = state == .tooFar ? nil : options.first
-        let second = state == .tooFar || options.count < 2 ? nil : options[1]
+        let (primary, second): (Evaluated?, Evaluated?) = state == .tooFar ? (nil, nil) : (choice.primary, choice.second)
         let fromHere = primary.map(ctx.usesHere) ?? false
 
         // Rule 2's sailing: the most recent usable one whose deadline has
@@ -278,7 +279,7 @@ public enum Engine {
         var missed = inPort.max { $0.leaveBy < $1.leaveBy }
         var chance: Evaluated?
         switch state {
-        case .leave, .leaveNow: break
+        case .leave, .leaveNow: if choice.picked { missed = nil }
         case .noMoreToday:
             chance = inPort.filter(ctx.ofToday).max { $0.leaveBy < $1.leaveBy }
             missed = chance
@@ -292,7 +293,7 @@ public enum Engine {
         func lines(_ t: (Date) -> String) -> (headline: String, detail: String, next: String?, notes: [String]) {
             switch state {
             case .leave, .leaveNow:
-                return leaveText(ctx, t, primary: primary!, second: second, missed: missed, fromHere: fromHere)
+                return leaveText(ctx, t, choice, primary: primary!, missed: missed, fromHere: fromHere)
             case .noMoreToday, .noServiceToday:
                 if let chance { return stillInPortText(ctx, t, chance: chance, primary: primary) }
                 return noBoatsText(ctx, t, state: state, primary: primary)
@@ -340,9 +341,11 @@ public enum Engine {
             let full = { WBTime.full($0, tz, style, lang: lang) }
             parts = [
                 spokenHeadline(seconds: secondsUntil(p.leaveBy, now: now), leaveBy: p.leaveBy, zone: tz, style: style, lang: lang),
-                L10n.tr(
-                    lang, "answer.spoken.\(who(ctx, fromHere: fromHere))",
-                    whoParams(ctx, leave: full(p.leaveBy), ferry: L10n.vehicle(lang, .ferry, .theTime, time: full(p.scheduled)))),
+                choice.picked && !ctx.ofToday(p)
+                    ? said(heard.detail)
+                    : L10n.tr(
+                        lang, "answer.spoken.\(who(ctx, fromHere: fromHere))",
+                        whoParams(ctx, leave: full(p.leaveBy), ferry: L10n.vehicle(lang, .ferry, .theTime, time: full(p.scheduled)))),
                 second.map { $0.sailing.serviceDate == p.sailing.serviceDate } == true
                     ? L10n.tr(lang, "answer.spoken.nextOption", ["time": full(second!.leaveBy)]) : L10n.tr(lang, "answer.lastBoat"),
             ]
@@ -396,7 +399,8 @@ public enum Engine {
             state: state, primary: pick(primary), next: pick(second), missed: missed?.sailing,
             estimate: primary?.estimate ?? .none,
             text: AnswerText(headline: shown.headline, detail: shown.detail, next: shown.next, notes: shown.notes, zoneNote: zoneNote),
-            timeZone: tz, spoken: spoken, footnote: footnote, fromHere: fromHere, travelBasis: travelBasis, changes: changes)
+            timeZone: tz, spoken: spoken, footnote: footnote, fromHere: fromHere, travelBasis: travelBasis, changes: changes,
+            picked: choice.picked)
     }
 
     /// Every sailing on the board evaluated as the answer evaluates it: today's
@@ -563,10 +567,10 @@ public enum Engine {
     }
 
     /// The state table in docs/domain/leave-time.md, evaluated in order.
-    static func decideState(_ ctx: Context, primary: Evaluated?) -> AnswerState {
+    static func decideState(_ ctx: Context, _ choice: Choice) -> AnswerState {
         if ctx.tooFar != nil { return .tooFar }
         let todayStatus = ctx.board.dates.first { $0.date == ctx.today }?.status ?? .unknown
-        if let p = primary, WBTime.localDate(p.effectiveDeparture, ctx.board.timeZone) == ctx.today || p.sailing.serviceDate == ctx.today {
+        if let p = choice.primary, ctx.ofToday(p) || choice.picked {
             if ctx.atFrom, ctx.departsToday(p) { return .atTerminal }
             return secondsUntil(p.leaveBy, now: ctx.now) < 60 ? .leaveNow : .leave
         }

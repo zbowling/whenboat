@@ -71,8 +71,9 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   heard (`Answer.rows`): a boat past its leave time stays on top as
   `past leave time` (bold `ink2`) until it leaves, so the panel's "Past your
   usual leave time" note has its row; a cancelled or skipped boat shows the
-  word (struck through). Only catchable rows, and rows with a reminder, open
-  the sheet. The list runs past today's last boat, so a boat that departs on
+  word (struck through). A tap on a catchable row shows its boat in
+  the panel ([leave-time.md](../domain/leave-time.md#a-picked-sailing)); the
+  row of the boat already shown, and rows with a reminder, open the sheet. The list runs past today's last boat, so a boat that departs on
   another terminal-local day says which under its time, in 12 sp `ink2`
   (`:core rowDay`, pinned by `labels/cases.json` `rowDays`: `tomorrow`, `Sun`,
   `Mon Dec 14`), as the web's rows do;

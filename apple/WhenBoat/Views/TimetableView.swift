@@ -58,7 +58,7 @@ struct TimetableView: View {
             } else {
                 titleBlock
             }
-            if let s = model.state { list(s) }
+            if let s = model.shown { list(s) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(WB.bg)
@@ -147,10 +147,12 @@ struct TimetableView: View {
             }, uniquingKeysWith: { a, _ in a })
         let dates = Set(rows.map(\.serviceDate) + [departed?.serviceDate].compactMap { $0 }).union(lines.keys).sorted()
         let inset = EdgeInsets(top: 0, leading: WB.Metric.gutter, bottom: 0, trailing: WB.Metric.gutter)
+        // The list stays on the next boat: a pick never moves it under the rider's finger.
+        let next = model.state?.answer.primary?.sailing.id
         let center = CenterInput(
             key: .init(from: s.from.id, to: s.to.id, focused: model.focusedSailingId),
             target: TimetableCentering.target(
-                ids: rows.map(\.sailing.id), selected: rows.first(where: \.selected)?.sailing.id, focused: model.focusedSailingId))
+                ids: rows.map(\.sailing.id), selected: rows.first { $0.id == next }?.sailing.id, focused: model.focusedSailingId))
         return ScrollViewReader { proxy in
             List {
                 leadRows(noted: listed.contains(where: { connections[$0.id] != nil }), inset: inset)
@@ -177,8 +179,9 @@ struct TimetableView: View {
                                 .listRowSeparator(.hidden)
                         }
                         ForEach(rows.filter { $0.serviceDate == date }) { r in
+                            let shows = s.canShow(r)
                             Button {
-                                show(.reminder(sailingId: r.sailing.id))
+                                tapped(r, shows: shows)
                             } label: {
                                 // The section is the service date: a boat leaving on
                                 // another day (a GTFS 24:30 trip) says which.
@@ -192,7 +195,7 @@ struct TimetableView: View {
                             .listRowInsets(inset)
                             .listRowBackground(r.sailing.id == model.focusedSailingId ? WB.panel : WB.bg)
                             .listRowSeparator(.hidden)
-                            .accessibilityHint("Remind me to leave for this ferry")
+                            .accessibilityHint(shows ? Text("Show this ferry") : Text("Remind me to leave for this ferry"))
                             .accessibilityIdentifier("timetable-row-\(r.sailing.id)")
                             .onAppear { scroll.onScreen.insert(r.sailing.id) }
                             .onDisappear { scroll.onScreen.remove(r.sailing.id) }
@@ -208,6 +211,13 @@ struct TimetableView: View {
             .accessibilityIdentifier("timetable-list")
             .modifier(scrolling(proxy, center))
         }
+    }
+
+    /// A boat that can still be caught shows in the panel: beside the list, or under this sheet, which closes.
+    private func tapped(_ row: SailingRowData, shows: Bool) {
+        guard shows else { return show(.reminder(sailingId: row.sailing.id)) }
+        model.showBoat(row.sailing.id)
+        if showsClose { dismiss() }
     }
 
     /// The list's first rows: the title block at accessibility sizes, then

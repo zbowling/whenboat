@@ -139,7 +139,9 @@ struct HeadlinePartsTests {
         #expect(HeadlineParts(headline: "Leave here in 12 min")?.lead == "Leave here in")
         #expect(HeadlineParts(headline: "Leave here in 12 min")?.figures == [.init(number: "12", unit: "min")])
         #expect(
-            HeadlineParts(headline: "Leave here in 1 hr 15 min")?.figures == [.init(number: "1", unit: "hr"), .init(number: "15", unit: "min")])
+            HeadlineParts(headline: "Leave here in 1 hr 15 min")?.figures == [
+                .init(number: "1", unit: "hr"), .init(number: "15", unit: "min"),
+            ])
         #expect(HeadlineParts(headline: "Leave here in 2 hr")?.figures == [.init(number: "2", unit: "hr")])
         #expect(HeadlineParts(headline: "Leave at 18:50")?.figures == [.init(number: "18:50", unit: nil)])
         #expect(HeadlineParts(headline: "Leave now") == nil)

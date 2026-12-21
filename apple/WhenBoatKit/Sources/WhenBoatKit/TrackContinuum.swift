@@ -269,6 +269,8 @@ extension Engine {
         var evaluated: [String: Evaluated] = [:]
         var beyond = false
         var nextSet = false
+        // A picked boat beyond W takes the one place there, so the answer's boat is always on the rail.
+        let primaryBeyond = primary.map { grid.raw(trackTiming($0).dockAt) >= Int64(window) } ?? false
         for e in ctx.all.filter({ $0.usable && n < WBTime.millis($0.retainUntil) + linger }).sorted(by: departsBefore) {
             let t = trackTiming(e)
             var role: RailRole
@@ -290,13 +292,14 @@ extension Engine {
                 let r = grid.raw(t.dockAt)
                 if r >= Int64(window) {
                     // Only the first boat at or beyond W is listed, parked at the rail's start.
-                    if beyond { continue }
+                    if beyond || (primaryBeyond && role != .primary) { continue }
                     beyond = true
                     if role == .later { role = .parked }
                 }
                 minutes = grid.minutes(t.dockAt)
             }
-            let next = (role == .later || role == .parked) && !nextSet
+            // The next option leaves after the answer's boat (before a picked one there can be others).
+            let next = (role == .later || role == .parked) && !nextSet && primary.map { departsBefore($0, e) } == true
             if next { nextSet = true }
             evaluated[e.sailing.id] = e
             let look: RailLook =

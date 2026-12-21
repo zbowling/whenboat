@@ -105,6 +105,10 @@ shipped alongside.
 - The countdown says who leaves: `Leave here in 12 min`, on every screen,
   widget, watch face and Live Activity, spoken and in all six languages.
   It read `Leave in 12 min`, which could mean the boat.
+- Tapping a later ferry, in the rows or the full timetable, shows when to
+  leave for it in the main panel, where walking, biking and driving are one
+  tap away. `Back to the next ferry` returns. Reminders are set from the
+  panel, or by tapping the ferry it already shows.
 - The walk, bike, drive and custom time buttons sit under the `You` line,
   smaller and beside the dots, on iPhone, iPad, Android and the web board
   ([docs/design/mode-picker.md](docs/design/mode-picker.md)).
