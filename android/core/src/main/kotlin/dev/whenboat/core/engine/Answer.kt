@@ -201,6 +201,8 @@ data class Answer(
      * null for a commute-era plan and at the gate.
      */
     val travel: TravelBasis? = null,
+    /** The answer is about the sailing the rider picked, not the next boat (leave-time.md "A picked sailing"). */
+    val picked: Boolean = false,
 )
 
 /** Whole seconds, rounded toward negative infinity ([Duration.getSeconds] floors). */
@@ -496,14 +498,22 @@ internal class AnswerContext(
     /** Renders times as heard ([fullTime] with its day period) instead of shown ([clockTime]). */
     val heard: Boolean = false,
     val lang: String = ENGLISH,
+    /** The sailing the rider picked from the rows, or null ([computeAnswer]). */
+    picked: String? = null,
 ) {
     val loc = HereContext(board, now, plan, here)
     val tz = board.timeZone
     val today = loc.today
     val all = loc.all
     val options = all.filter { it.usable && it.leaveBy >= now }.sortedWith(catchableOrder)
-    val primary = options.getOrNull(0)
-    val second = options.getOrNull(1)
+
+    /** Where the picked sailing is among [options], or -1: a pick that can't be caught changes nothing. */
+    private val pickedAt = if (picked == null) -1 else options.indexOfFirst { it.sailing.id == picked }
+    val primary = options.getOrNull(maxOf(pickedAt, 0))
+    val second = options.getOrNull(maxOf(pickedAt, 0) + 1)
+
+    /** The rider's pick, when the answer without it would be another one. */
+    val isPicked = loc.tooFar == null && (pickedAt > 0 || (pickedAt == 0 && !loc.ofToday(primary!!)))
     val coverage = board.schedule.coverage
 
     fun t(at: Instant) = if (heard) fullTime(at, tz, clock, lang) else clockTime(at, tz, clock)
@@ -512,9 +522,8 @@ internal class AnswerContext(
         if (loc.tooFar != null) return AnswerState.TooFar
         val todayStatus = board.dates.firstOrNull { it.date == today }?.status ?: DateStatus.Unknown
         val p = primary
-        val primaryIsToday = p != null && (localDate(p.effectiveDeparture, tz) == today || p.sailing.serviceDate == today)
         return when {
-            p != null && primaryIsToday -> if (secondsUntil(p.leaveBy, now) < LEAVE_NOW_SECONDS) AnswerState.LeaveNow else AnswerState.Leave
+            p != null && (loc.ofToday(p) || pickedAt >= 0) -> if (secondsUntil(p.leaveBy, now) < LEAVE_NOW_SECONDS) AnswerState.LeaveNow else AnswerState.Leave
             coverage == null -> AnswerState.Unverified
             todayStatus == DateStatus.NoService -> AnswerState.NoServiceToday
             todayStatus == DateStatus.Service -> AnswerState.NoMoreToday
@@ -533,12 +542,16 @@ internal class AnswerContext(
 
     /**
      * `Leave work by 5:00 · 5:20 ferry` (the detail), or [spoken] the sentence
-     * `Leave work by 5:00 PM for the 5:20 PM ferry`.
+     * `Leave work by 5:00 PM for the 5:20 PM ferry`. A picked sailing of
+     * another day: `Tomorrow 7:10 AM ferry · leave by 6:50 AM`.
      */
     fun leaveLine(
         p: Evaluated,
         spoken: Boolean = false,
     ): String {
+        if (isPicked && !loc.ofToday(p)) {
+            return pickedDetail(p, today, tz, clock, lang).let { if (spoken) said(lang, it) else it }
+        }
         val form = if (spoken) VehicleForm.THE_TIME else VehicleForm.TIME
         val params =
             listOfNotNull(
@@ -563,7 +576,7 @@ internal class AnswerContext(
     }
 
     fun leave(p: Evaluated): Lines {
-        val missed = missed()
+        val missed = if (isPicked) null else missed()
         val notes =
             cancellationNotes(p) + listOfNotNull(missed?.let { missedNote(it) }, missed?.let { otherWayNote(it) }, estimateNote(p)) +
                 listOfNotNull(tr(lang, "note.coverageUnknown").takeIf { coverage == null })
@@ -576,10 +589,10 @@ internal class AnswerContext(
         )
     }
 
-    /** 1. Cancellations and skipped stops between now and the answer. */
+    /** 1. Cancellations and skipped stops between now and the answer (a picked sailing's rows say so themselves). */
     fun cancellationNotes(p: Evaluated): List<String> =
         all
-            .filter { it.sailing.status != SailingStatus.Scheduled && it.scheduled > now && it.scheduled < p.scheduled }
+            .filter { !isPicked && it.sailing.status != SailingStatus.Scheduled && it.scheduled > now && it.scheduled < p.scheduled }
             .map {
                 if (it.sailing.status == SailingStatus.Cancelled) {
                     tr(lang, "ferry.cancelled", "time" to t(it.scheduled))
@@ -749,7 +762,11 @@ internal class AnswerContext(
  * The answer for [board] at [now]. [here] is the in-memory location state
  * (docs/domain/travel-time.md); with null every rule is as without location.
  * Surfaces that can't hold it (widgets, the tile, notifications) never pass it.
+ * [picked] is the sailing the rider picked from the rows (leave-time.md "A
+ * picked sailing"): the answer is about it while it can still be caught, else
+ * about the next boat as without a pick.
  */
+@Suppress("LongParameterList") // The board, the instant, the plan, how it is shown, and the rider's pick.
 fun computeAnswer(
     board: DepartureBoard,
     now: Instant,
@@ -759,9 +776,10 @@ fun computeAnswer(
     zoneNamer: ZoneNamer = DefaultZoneNamer,
     here: Here? = null,
     lang: String = ENGLISH,
+    picked: String? = null,
 ): Answer {
-    if (plan.paced?.atFrom == true) gateAnswer(board, now, plan, deviceTimeZone, clock, zoneNamer, here, lang)?.let { return it }
-    val ctx = AnswerContext(board, now, plan, clock, here, lang = lang)
+    if (plan.paced?.atFrom == true) gateAnswer(board, now, plan, deviceTimeZone, clock, zoneNamer, here, lang, picked)?.let { return it }
+    val ctx = AnswerContext(board, now, plan, clock, here, lang = lang, picked = picked)
     val state = ctx.state()
     val lines = ctx.lines(state)
     val zoneNote = zoneNote(deviceTimeZone, board.timeZone, now, lang, zoneNamer)
@@ -792,6 +810,7 @@ fun computeAnswer(
                 },
             footnote = footnote.segments,
             travel = footnote.basis,
+            picked = ctx.isPicked,
         )
     return answer.copy(spoken = spokenAnswer(answer, board, plan, clock, now, here, lang))
 }
@@ -817,14 +836,33 @@ internal fun nextDetail(
     clock: ClockFormat,
     lang: String = ENGLISH,
 ): String {
+    val (ferry, leave) = dayParts(p, today, timeZone, clock, lang)
+    return tr(lang, "answer.nextDetail", "ferry" to ferry, "leave" to leave)
+}
+
+/** `Tomorrow 7:10 AM ferry · leave by 6:50 AM`: a picked sailing of another day, labelled as [nextDetail] labels it. */
+private fun pickedDetail(
+    p: Evaluated,
+    today: String,
+    timeZone: String,
+    clock: ClockFormat,
+    lang: String,
+): String {
+    val (ferry, leave) = dayParts(p, today, timeZone, clock, lang)
+    return tr(lang, "live.dayCaption", "ferry" to ferry.replaceFirstChar { it.uppercase() }, "leave" to leave)
+}
+
+private fun dayParts(
+    p: Evaluated,
+    today: String,
+    timeZone: String,
+    clock: ClockFormat,
+    lang: String,
+): Pair<String, String> {
     val depDay = localDate(p.scheduled, timeZone)
     val leaveDay = localDate(p.leaveBy, timeZone)
-    return tr(
-        lang,
-        "answer.nextDetail",
-        "ferry" to dayVehicle(Noun.FERRY, fullTime(p.scheduled, timeZone, clock, lang), depDay, today, lang),
-        "leave" to dayTime(fullTime(p.leaveBy, timeZone, clock, lang), leaveDay.takeIf { it != depDay }, today, lang),
-    )
+    return dayVehicle(Noun.FERRY, fullTime(p.scheduled, timeZone, clock, lang), depDay, today, lang) to
+        dayTime(fullTime(p.leaveBy, timeZone, clock, lang), leaveDay.takeIf { it != depDay }, today, lang)
 }
 
 /**

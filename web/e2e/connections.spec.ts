@@ -53,15 +53,15 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
   await expect(lines(day(page, "2026-12-08"))).toHaveCount(0);
 
   // A new visitor: the default 10 minutes to the dock and the default 5 early.
-  // Heard once, inside the row's one button: after the row words, before the reminder state.
+  // Heard once, inside the row's one button: after the row words, before what the row does (the 5:15 is the answer already: its reminder).
   await expect(sailing(t, "W2").getByRole("button")).toHaveAccessibleName(
     `5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. ${TWO_HEARD}. Remind me to leave`,
   );
   await expect(sailing(t, "W3").getByRole("button")).toHaveAccessibleName(
-    `5:45 PM ferry, leave by 5:30 PM, arrives at 5:52 PM. ${SOUTH_HEARD}. Remind me to leave`,
+    `5:45 PM ferry, leave by 5:30 PM, arrives at 5:52 PM. ${SOUTH_HEARD}. Show this ferry`,
   );
   await expect(sailing(t, "W4").getByRole("button")).toHaveAccessibleName(
-    "6:15 PM ferry, leave by 6:00 PM, arrives at 6:22 PM. Remind me to leave",
+    "6:15 PM ferry, leave by 6:00 PM, arrives at 6:22 PM. Show this ferry",
   );
   // The shown line (no AM/PM) is hidden from assistive tech, and isn't a stop of its own.
   await expect(sailing(t, "W2").locator("tr.conn")).toHaveAttribute("aria-hidden", "true");
@@ -93,7 +93,7 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
   await page.keyboard.press("Escape");
   await expect(page.locator("#reminder")).toBeHidden();
   await expect(sailing(t, "W2").getByRole("button")).toHaveAccessibleName(
-    `5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. ${TWO_HEARD}. Reminder set for 5:00 PM. Edit or remove`,
+    `5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. ${TWO_HEARD}, reminder set for 5:00 PM. Edit or remove`,
   );
   await expect(page.locator('#rows [data-sailing-row*=":W2:"]').getByRole("button")).toHaveAccessibleName(
     "5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM, reminder set for 5:00 PM. Edit or remove",
@@ -193,7 +193,7 @@ test("the timetable built into the site: real shuttle rows get the engine's line
   // Each connecting row's button hears the same line with its day period.
   const first = day(page, date).locator("tbody.conn-row").first();
   await expect(first.getByRole("button")).toHaveAccessibleName(
-    /^\d{1,2}:\d{2} (AM|PM) ferry, leave by \d{1,2}:\d{2} (AM|PM), arrives at \d{1,2}:\d{2} (AM|PM)\. For the \d{1,2}:\d{2} (AM|PM) ferry to .+\. Remind me to leave$/,
+    /^\d{1,2}:\d{2} (AM|PM) ferry, leave by \d{1,2}:\d{2} (AM|PM), arrives at \d{1,2}:\d{2} (AM|PM)\. For the \d{1,2}:\d{2} (AM|PM) ferry to .+\. (Remind me to leave|Show this ferry)$/,
   );
 });
 

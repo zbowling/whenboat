@@ -749,7 +749,15 @@
 }
 
 .answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
   margin-top: 4px;
+}
+
+/* The way back from a boat tapped in the rows. */
+#back-to-next {
+  font-size: var(--t-remind);
 }
 
 .remind {
@@ -762,6 +770,7 @@
 }
 
 .armed-line {
+  flex-basis: 100%;
   padding-bottom: 4px;
   color: var(--ink2);
   font-size: 0.8125rem;
@@ -1394,8 +1403,8 @@ button.adv-header:hover {
   color: var(--ink2);
 }
 
-/* The whole row is the tap target (→ reminder sheet); the bell shows only
-   when a reminder is set. */
+/* The whole row is the tap target (→ the boat in the panel); the bell shows
+   only when a reminder is set. */
 .row-btn {
   width: 28px;
   height: 44px;
@@ -1422,7 +1431,7 @@ button.adv-header:hover {
 
 /* The click handler is on the list, so iOS would flash its tap highlight
    over the whole list on a row's tap (the row buttons inherit it too): the
-   sheet opening is the feedback. */
+   panel changing is the feedback. */
 .rows,
 .tt-days {
   -webkit-tap-highlight-color: transparent;

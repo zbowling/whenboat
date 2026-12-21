@@ -273,11 +273,11 @@ test.describe("two columns", () => {
     await page.clock.runFor(60_000);
     expect(await scrollTop(page)).toBe(theirs);
 
-    // Tab goes on into the rows (no trap); rows keep their action: the reminder sheet.
+    // Tab goes on into the rows (no trap); rows keep their action: the boat shows in the panel.
     await page.keyboard.press("Tab");
     await expect(page.locator("#tt-days .row-btn").first()).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.locator("#reminder")).toBeVisible();
+    await expect(page.locator("#back-to-next")).toBeVisible();
   });
 
   for (const scheme of ["light", "dark"] as const)

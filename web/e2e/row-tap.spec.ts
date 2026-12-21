@@ -1,7 +1,7 @@
-// A row is the tap target for its reminder sheet: a tap anywhere on a row
-// with a button (and in the full timetable on its connection line) opens
-// that row's sheet, a departed row does nothing, and a tap anywhere else on
-// the page never opens one. Runs in the `webkit` project (a phone-sized
+// A row is a tap target: a tap anywhere on a row with a button (and in the
+// full timetable on its connection line) shows that row's boat in the panel,
+// or opens its reminder sheet when the panel already shows it. A departed row
+// does nothing, and a tap anywhere else on the page never opens a sheet. Runs in the `webkit` project (a phone-sized
 // mobile WebKit) as well as `e2e`: WebKit doesn't make a table row or row
 // group the containing block of an absolutely positioned descendant, so a
 // button stretched over its row with `::after` once covered the whole page
@@ -98,12 +98,12 @@ test("the directions link and the rows never take each other's taps", async ({ p
   expect(problems).toEqual([]);
 });
 
-test("a main-screen row opens its own sheet; a departed row does nothing", async ({ page }) => {
+test("a main-screen row shows its own boat; a departed row does nothing", async ({ page }) => {
   // 5:21 PM: the 5:20 is on the water, a quiet row with no button above the next boats.
   const { problems } = await openBoard(page, { at: "2026-12-07T17:21:00-08:00" });
   const rows = page.locator("#rows tbody tr");
 
-  // The second boat's time, its words, and its empty bell column each open its sheet.
+  // The second boat's time, its words, and its empty bell column each show it in the panel.
   const id = await rows
     .filter({ has: page.locator(".row-btn") })
     .nth(1)
@@ -112,9 +112,10 @@ test("a main-screen row opens its own sheet; a departed row does nothing", async
   const time = (await row.locator("td.t").innerText()).trim();
   for (const part of ["td.t", "td.l", "td.b"]) {
     await tapAt(page, row.locator(part));
-    await expect(reminder(page), part).toBeVisible();
-    await expect(page.locator("#r-sailing"), part).toContainText(`${time} PM`);
-    await closeReminder(page);
+    await expect(page.locator("#detail"), part).toContainText(`${time} ferry`);
+    await expect(reminder(page), part).toBeHidden();
+    await tapAt(page, page.locator("#back-to-next"));
+    await expect(page.locator("#detail"), part).not.toContainText(`${time} ferry`);
   }
 
   // The boat that has gone has no button, and its row isn't a target.
@@ -126,22 +127,22 @@ test("a main-screen row opens its own sheet; a departed row does nothing", async
   expect(problems).toEqual([]);
 });
 
-test("a timetable row opens its own sheet, from its time or its connection line", async ({ page }) => {
+test("a timetable row shows its own boat, from its time or its connection line", async ({ page }) => {
   const { problems } = await openBoard(page, { path: SHUTTLE });
   const today = page.locator('#tt-days [data-date="2026-12-07"]');
 
-  // A row in the middle of the list, by its time: its sheet, never the last row's.
+  // A row in the middle of the list, by its time: its boat, never the last row's.
   const id = await today.locator("tr[data-sailing-row]:has(.row-btn)").nth(1).getAttribute("data-sailing-row");
   const row = today.locator(`tr[data-sailing-row="${id}"]`);
   const time = (await row.locator("td.t").innerText()).trim();
   await tapAt(page, row.locator("td.t"));
-  await expect(reminder(page)).toBeVisible();
-  await expect(page.locator("#r-sailing")).toContainText(`${time} PM`);
-  await expect(page.locator("#r-sailing")).toContainText("Mon Dec 7");
-  await closeReminder(page);
+  await expect(page.locator("#detail")).toContainText(`${time} ferry`);
+  await expect(reminder(page)).toBeHidden();
 
-  // The 5:15's connection line belongs to the 5:15.
+  // The 5:15's connection line belongs to the 5:15: it shows it, then, already shown, opens its sheet.
   const w2 = today.locator('tbody:has([data-sailing-row*=":W2:"])');
+  await tapAt(page, w2.locator(".conn-text"));
+  await expect(page.locator("#detail")).toContainText("5:15 ferry");
   await tapAt(page, w2.locator(".conn-text"));
   await expect(reminder(page)).toBeVisible();
   await expect(page.locator("#r-sailing")).toContainText("5:15 PM");
