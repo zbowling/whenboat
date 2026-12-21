@@ -114,7 +114,9 @@ shipped alongside.
 - On iPhone, iPad and Android, tap `On my way` under the countdown to
   start a trip for the ferry shown. Tap `Stop` there to end the trip.
   You can still set a reminder separately.
-
+- Live boats on iPhone, iPad and Mac keeps the map colors out of the list
+  and marks the selected boat with a checkmark. The map controls use
+  Liquid Glass on iOS, iPadOS and macOS 26 and up.
 - The walk, bike, drive and custom time buttons sit under the `You` line,
   smaller and beside the dots, on iPhone, iPad, Android and the web board
   ([docs/design/mode-picker.md](docs/design/mode-picker.md)).

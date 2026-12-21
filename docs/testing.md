@@ -132,7 +132,8 @@ Swift 167, Kotlin `:core` 597. 67 scenarios now.
 
 The iPhone simulator checks that the answer panel starts and stops a Live
 Activity, hides `On my way` at the terminal and omits it for tomorrow's
-boat. The [device checks](domain/live-activity.md#probes-still-to-run)
+boat. The later-ferry check starts a trip on the 6:05, returns to the
+5:20, then picks the 6:05 again and stops the trip. The [device checks](domain/live-activity.md#probes-still-to-run)
 cover background location and the Lock Screen.
 
 | Check | Where | Result |
