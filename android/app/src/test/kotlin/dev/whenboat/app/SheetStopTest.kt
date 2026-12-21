@@ -1,13 +1,21 @@
 package dev.whenboat.app
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.whenboat.app.data.LiveTerminal
+import dev.whenboat.app.data.Vessel
+import dev.whenboat.app.data.VesselsDoc
 import dev.whenboat.app.ui.LiveBoatsScreen
 import dev.whenboat.app.ui.SheetStop
 import dev.whenboat.app.ui.theme.WhenBoatTheme
@@ -53,6 +61,31 @@ class SheetStopTest {
         assertRestsAt(SheetStop.Part)
         handle.performClick()
         assertRestsAt(SheetStop.Open)
+    }
+
+    /** Moving the map docks the sheet low, browsing the list opens it, and a picked boat docks it part open. */
+    @Test
+    fun theSheetFollowsWhatTheRiderDoes() {
+        val at = "2026-12-20T16:29:00-08:00"
+        val boats = List(12) { Vessel(id = "$it", name = "Boat $it", lat = 37.8, lon = -122.3, state = "stopped", observedAt = at) }
+        val doc = VesselsDoc("live", at, vessels = boats, terminals = listOf(LiveTerminal("oakland", "Oakland", 37.795, -122.28)))
+        compose.setContent {
+            WhenBoatTheme {
+                LiveBoatsScreen({ doc }, { null }, "America/Los_Angeles", ClockFormat.H12, { 0L }, null, {})
+            }
+        }
+        assertRestsAt(SheetStop.Part)
+        compose.onAllNodesWithContentDescription("Map of the bay", substring = true)[0].performTouchInput {
+            swipe(Offset(200f, 200f), Offset(260f, 240f))
+        }
+        assertRestsAt(SheetStop.Low)
+        handle.performClick()
+        assertRestsAt(SheetStop.Part)
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipe(center, center.copy(y = center.y - 100)) }
+        assertRestsAt(SheetStop.Open)
+        compose.onNodeWithText("Boat 5").performClick()
+        assertRestsAt(SheetStop.Part)
+        compose.onNodeWithText("Boat 5").assertIsDisplayed()
     }
 
     @Test

@@ -625,9 +625,11 @@ when live reports arrive (`BayView` and `BayTable`; `BayTests`,
 also takes over when the Bay can't be drawn. Both use one report, one poll
 and the same list. On a phone the list is a sheet: drag its handle or
 title to resize it, and it rests at a fifth of the screen, part open or
-most of the way up (`SheetStop`; `SheetStopTests`, `SheetStopTest`). A tap
-on the handle opens it or takes it back to part open. Picking a boat on
-the 2D map keeps the sheet's size. Boats glide between reports unless Reduce Motion
+most of the way up (`SheetStop`; `SheetStopTests`, `SheetStopTest`,
+`LiveBoatsTests`). A tap on the handle opens it or takes it back to part
+open. Moving the map docks it low, scrolling the list opens it, and
+picking a boat docks it part open. The map stays framed above the
+part-open sheet, so it never shifts as the sheet moves. Boats glide between reports unless Reduce Motion
 (Remove animations), Wave motion off or, on Android, Battery Saver says
 not to. The Bay is one image to a screen reader, and the list has every
 boat. Woodstock's opens on its two docks. The Mac and the Quest panel have
@@ -647,7 +649,7 @@ Live boats opens the [miniature Bay](design/studies/bay/README.md) when
 live reports arrive. Choose 2D for MapLibre and exact geography.
 Links with coordinates open in 2D. If the model fails, 2D takes over.
 Both views use one report, one poll and the same floating list. On a
-phone its handle drags to resize it, as in the apps (`live-sheet.ts`). In 3D,
+phone it is the same sheet, dragged by its handle (`live-sheet.ts`). In 3D,
 a tap on a boat or its row centers it and adds a ring. An update leaves
 the camera in place. Returning to 2D keeps the original map and its zoom.
 

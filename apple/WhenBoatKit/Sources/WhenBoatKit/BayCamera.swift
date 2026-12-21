@@ -57,6 +57,8 @@ public struct BayCamera: Sendable, Equatable {
     public var header = 0.0
     public var trailing = 0.0
     public var footer = 0.0
+    /// What the list covers at the bottom now, when the map stays framed for another size of it: names keep above it.
+    public var cover: Double?
 
     public init() {}
 
@@ -116,6 +118,7 @@ public struct BayCamera: Sendable, Equatable {
         c.header = header
         c.trailing = trailing
         c.footer = footer
+        c.cover = cover
         if home == .estuary {
             c.look(at: BayPoint(lat: 37.79306, lon: -122.27809))
             c.zoom = 24

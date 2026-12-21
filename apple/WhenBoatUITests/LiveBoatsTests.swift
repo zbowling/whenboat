@@ -77,4 +77,39 @@ import XCTest
         XCTAssertEqual(handle.frame.midY, part, accuracy: 2)
         keep("live-boats-sheet-part")
     }
+
+    /// Moving the map docks the sheet low, a picked boat docks it part open
+    /// and browsing the list opens it, on both maps.
+    func testTheSheetFollowsWhatTheRiderDoes() throws {
+        let app = try open()
+        let handle = app.buttons["live-handle"]
+        func top() -> CGFloat {
+            sleep(1)
+            return handle.frame.midY
+        }
+        let part = top()
+        let map = { app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.35)) }
+        var opened: [CGFloat] = []
+        for flat in [false, true] {
+            if flat {
+                app.buttons["2D"].tap()
+                sleep(2)
+            }
+            let from = map()
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 60, dy: 30)))
+            XCTAssertGreaterThan(top(), part + 80, "moving the map docks the sheet low")
+            keep(flat ? "sheet-2d-panned" : "sheet-3d-panned")
+            handle.tap()
+            XCTAssertEqual(top(), part, accuracy: 2)
+            let list = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: 220))
+            list.press(forDuration: 0.05, thenDragTo: list.withOffset(CGVector(dx: 0, dy: -120)))
+            XCTAssertLessThan(top(), part - 150, "browsing the list opens it")
+            opened.append(handle.frame.midY)
+            keep(flat ? "sheet-2d-browsed" : "sheet-3d-browsed")
+            row(app, "Woodstock").tap()
+            XCTAssertEqual(top(), part, accuracy: 2, "a picked boat docks it part open")
+            keep(flat ? "sheet-2d-picked" : "sheet-3d-picked")
+        }
+        XCTAssertEqual(opened[0], opened[1], accuracy: 2, "the same height over both maps")
+    }
 }

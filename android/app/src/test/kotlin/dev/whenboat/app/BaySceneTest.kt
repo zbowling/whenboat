@@ -355,4 +355,12 @@ class BaySceneTest {
         assertNull(BayMesh.read(good.copyOf(good.size / 2)))
         assertNull(BayMesh.read(ByteArray(200) { 7 }))
     }
+
+    /** What the list covers below moves the middle up, and how far it reaches now changes nothing on the table. */
+    @Test
+    fun theMapIsFramedAboveTheListAndStaysAsItMoves() {
+        val framed = view.copy(height = 800.0, footer = 300.0)
+        assertEquals(view.project(BayPoint(0.1, 0.0, 0.2)), framed.project(BayPoint(0.1, 0.0, 0.2)))
+        assertEquals(framed.project(framed.target), framed.copy(cover = 150.0).project(framed.target))
+    }
 }

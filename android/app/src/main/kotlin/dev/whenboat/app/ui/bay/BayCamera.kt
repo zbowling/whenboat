@@ -64,14 +64,18 @@ internal data class BayCamera(
     val height: Double = 1.0,
     /** How much of the left the list covers: the target is centred in the rest. */
     val sidebar: Double = 0.0,
+    /** How much of the bottom the list covers when it is part open: the target is centred above it. */
+    val footer: Double = 0.0,
+    /** How much of the bottom it covers now: names keep above it. */
+    val cover: Double = 0.0,
 ) {
     /** Half the height the whole bay is framed in, in metres. */
-    private val top get() = max(0.82, 0.71 * height / max(1.0, width - sidebar))
+    private val top get() = max(0.82, 0.71 * (height - footer) / max(1.0, width - sidebar))
 
     /** dp per metre. */
-    val scale get() = height * zoom / (2 * top)
+    val scale get() = max(1.0, height - footer) * zoom / (2 * top)
     val centerX get() = (width + sidebar) / 2
-    val centerY get() = height / 2
+    val centerY get() = (height - footer) / 2
     val right get() = BayPoint(cos(turn), 0.0, -sin(turn))
     val up get() = BayPoint(-cos(tilt) * sin(turn), sin(tilt), -cos(tilt) * cos(turn))
 
@@ -118,7 +122,7 @@ internal data class BayCamera(
 
     /** The opening view again, in the same viewport. */
     fun home(home: BayHome = BayHome.Bay): BayCamera {
-        val bay = BayCamera(width = width, height = height, sidebar = sidebar)
+        val bay = BayCamera(width = width, height = height, sidebar = sidebar, footer = footer, cover = cover)
         return when (home) {
             BayHome.Bay -> bay
             BayHome.Estuary -> bay.copy(zoom = 24.0).lookAt(BayPoint.at(37.79306, -122.27809))

@@ -331,8 +331,8 @@ test("the 3D map follows the keyboard, language and expanded phone sheet", async
     .poll(() =>
       page.evaluate(() => {
         const sheet = document.querySelector("#live-panel")!.getBoundingClientRect();
-        const stage = document.querySelector(".bay-stage")!.getBoundingClientRect();
-        return sheet.height > stage.height * 2 && Math.abs(stage.bottom - sheet.top) < 2;
+        const zoom = document.querySelector(".bay-zoom")!.getBoundingClientRect();
+        return sheet.height > innerHeight / 2 && zoom.bottom < sheet.top;
       }),
     )
     .toBe(true);
@@ -361,6 +361,24 @@ test("the 3D map follows the keyboard, language and expanded phone sheet", async
   await expect(page.locator("#live-handle")).toHaveAttribute("aria-expanded", "true");
   await page.locator("#live-handle").click();
   await expect(page.locator("#live-handle")).toHaveAttribute("aria-expanded", "false");
+  // Moving the map docks the sheet low, with the map still under the pointer; browsing the list opens
+  // it, and a picked boat docks it part open.
+  await expect.poll(sheetShare).toBeCloseTo(0.42, 1);
+  const box = (await scene.boundingBox())!;
+  await page.mouse.move(box.x + 250, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 280, box.y + 220, { steps: 4 });
+  await expect.poll(sheetShare).toBeCloseTo(0.2, 1);
+  const held = await snapshot();
+  await page.waitForTimeout(300);
+  expect(await snapshot()).toBe(held);
+  await page.mouse.up();
+  const list = (await page.locator("#live-panel").boundingBox())!;
+  await page.mouse.move(list.x + 150, list.y + list.height - 20);
+  await page.mouse.wheel(0, 60);
+  await expect(page.locator("#live-handle")).toHaveAttribute("aria-expanded", "true");
+  await page.locator('[data-vessel="1"]').click();
+  await expect.poll(sheetShare).toBeCloseTo(0.42, 1);
   await labels.evaluate((el: HTMLCanvasElement) => {
     const ctx = el.getContext("2d")!;
     const paint = ctx.fillText.bind(ctx);

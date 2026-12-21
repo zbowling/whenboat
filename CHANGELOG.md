@@ -101,9 +101,9 @@ shipped alongside.
 ### Changed
 
 - Live boats on a phone: drag the list's handle or title (the handle on
-  the web board) to resize it. It rests at three sizes, the handle is
-  easier to see, and picking a boat on the 2D map no longer opens the
-  list over most of it.
+  the web board) to resize it. Moving the map docks the list low,
+  scrolling the list opens it, and picking a boat docks it in the middle.
+  The handle is easier to see.
 - `Bus or another way` shows three sliders instead of a bus, and asks for
   your time on the first tap, even when one is already saved.
 - Apple Watch complications and the iPhone Lock Screen widgets show a

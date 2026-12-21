@@ -48,9 +48,9 @@ extension BayScene {
         if camera.sidebar > 0 { avoid.append(BayRect(x: 0, y: 0, width: camera.sidebar + 5, height: camera.height)) }
         if camera.header > 0 { avoid.append(BayRect(x: 0, y: 0, width: camera.width, height: camera.header)) }
         let right = camera.width - camera.trailing
-        let bottom = camera.height - camera.footer
+        let cover = camera.cover ?? camera.footer
         if camera.trailing > 0 { avoid.append(BayRect(x: right, y: 0, width: camera.trailing, height: camera.height)) }
-        if camera.footer > 0 { avoid.append(BayRect(x: 0, y: bottom, width: camera.width, height: camera.footer)) }
+        if cover > 0 { avoid.append(BayRect(x: 0, y: camera.height - cover, width: camera.width, height: cover)) }
         var out: [BayLabel] = []
         var name: BayLabel?
         if let selected, let n = boatLabel(selected, avoid, measure) {
@@ -61,7 +61,7 @@ extension BayScene {
         let stops = [selected?.at, trip?.to, trip?.from, trip?.nextStop].compactMap { $0 }
         for place in places(stops, events) {
             let p = camera.project(BayPoint(lat: place.lat, lon: place.lon, height: 0.002))
-            guard p.x >= camera.sidebar, p.x <= right, p.y >= 0, p.y <= bottom else { continue }
+            guard p.x >= camera.sidebar, p.x <= right, p.y >= 0, p.y <= camera.height - cover else { continue }
             let width = measure(place.text) + 14
             guard let rect = spot(place, p, width, avoid) else { continue }
             avoid.append(BayRect(x: rect.x - 4, y: rect.y - 4, width: width + 8, height: rect.height + 8))
@@ -122,7 +122,7 @@ extension BayScene {
         for dy in near + near.map({ -$0 - Self.labelHeight }) {
             for dx in across {
                 let r = BayRect(x: p.x + dx, y: p.y + dy, width: width, height: Self.labelHeight)
-                if r.x > 4, r.maxX < camera.width - 4, r.y > 4, r.maxY < camera.height - camera.footer - 27,
+                if r.x > 4, r.maxX < camera.width - 4, r.y > 4, r.maxY < camera.height - (camera.cover ?? camera.footer) - 27,
                     !avoid.contains(where: r.overlaps)
                 {
                     return r
