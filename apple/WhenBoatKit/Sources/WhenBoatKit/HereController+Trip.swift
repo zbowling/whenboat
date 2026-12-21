@@ -432,4 +432,26 @@ extension ClockState {
         s.nextChange = Engine.nextTextChange(s.answer, now: now)
         return s
     }
+
+    /// This state with its answer about the sailing the rider picked from the
+    /// rows (docs/domain/leave-time.md "A picked sailing"); nil when the pick
+    /// changes nothing: it can't be caught any more, isn't on this board, or
+    /// is the next boat. Only the app's main screen shows one.
+    public func picking(_ sailingId: String, now: Date, deviceTimeZone: String = TimeZone.current.identifier) -> Self? {
+        var s = self
+        s.answer = Engine.answer(
+            board: board, now: now, plan: plan, here: here, deviceTimeZone: deviceTimeZone, style: style, lang: lang, picked: sailingId)
+        guard s.answer.picked else { return nil }
+        // The next boat's words change under the pick too (the menu bar, a pick that ends).
+        s.nextChange = min(nextChange, Engine.nextTextChange(s.answer, now: now))
+        return s
+    }
+
+    /// Whether a tap on `row` shows its boat in the panel: any the rider can
+    /// still catch, except the one this answer is about. The others open the
+    /// reminder sheet.
+    public func canShow(_ row: SailingRowData) -> Bool {
+        let leaving = answer.state == .leave || answer.state == .leaveNow
+        return row.kind == .leave && answer.state != .tooFar && !(leaving && row.sailing.id == answer.primary?.sailing.id)
+    }
 }

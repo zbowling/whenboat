@@ -24,7 +24,7 @@ struct WoodstockScreen: View {
                 WoodstockBody(rowsLimit: 3, gutter: gutter, narrow: narrow)
                 // At least 16 under the link; at the foot of the screen when it is taller than the content.
                 Spacer(minLength: 16)
-                if let s = model.state {
+                if let s = model.shown {
                     Footnote(WoodstockFooter.content(s)).padding(.horizontal, gutter)
                 }
             }
@@ -37,6 +37,7 @@ struct WoodstockScreen: View {
             width = $0.width
             height = $0.height
         }
+        .modifier(ScrollsToPickedBoat())
         .scrollBounceBehavior(.basedOnSize)
         .background(WB.bg)
         .refreshable { await model.pullToRefresh() }
@@ -57,7 +58,7 @@ struct WideWoodstockScreen: View {
                         .padding(.trailing, WB.Metric.gutter - 4)
                         .padding(.top, 16)
                     WoodstockBody(rowsLimit: nil, showsRows: false, gutter: WB.Metric.gutter, narrow: false)
-                    if let s = model.state {
+                    if let s = model.shown {
                         Footnote(WoodstockFooter.content(s)).padding(.horizontal, WB.Metric.gutter).padding(.top, 24)
                     }
                 }
@@ -65,6 +66,7 @@ struct WideWoodstockScreen: View {
                 .frame(maxWidth: 480, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .modifier(ScrollsToPickedBoat())
             .scrollBounceBehavior(.basedOnSize)
             .frame(minWidth: 360, idealWidth: 460, maxWidth: 480)
             Rectangle().fill(WB.rule).frame(width: 1).ignoresSafeArea()
@@ -114,7 +116,7 @@ struct WoodstockBody: View {
         DirectionSwitch()
             .padding(.horizontal, WB.Metric.panelMargin)
             .padding(.top, Self.mastheadToSwitch)
-        if let s = model.state {
+        if let s = model.shown {
             let waveGap = Self.isQuiet(s) ? Self.quietWaveGap : nil
             if typeSize.isAccessibilitySize {
                 ClockAdvisory(gutter: gutter).padding(.top, 16)

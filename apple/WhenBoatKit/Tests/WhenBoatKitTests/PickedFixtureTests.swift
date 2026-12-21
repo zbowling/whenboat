@@ -1,0 +1,55 @@
+import Foundation
+import Testing
+
+@testable import WhenBoatKit
+
+/// A sailing picked from the rows (docs/domain/leave-time.md "A picked sailing"), against picked/cases.json.
+@Suite("A picked sailing")
+struct PickedFixtureTests {
+    nonisolated(unsafe) static let cases = Fixtures.cases(Fixtures.json("picked/cases.json")["cases"]!)
+    static var all: [ScenarioCase] {
+        cases.map { $0["id"] as! String }.flatMap { id in ClockStyle.allCases.map { ScenarioCase(id: id, style: $0) } }
+    }
+
+    @Test(arguments: all)
+    func picked(_ c: ScenarioCase) throws {
+        let item = try #require(Self.cases.first { $0["id"] as? String == c.id })
+        let sc = Fixtures.json("scenarios/\(item["scenario"] as! String).json")
+        let board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
+        let plan = Fixtures.scenarioPlan(sc)
+        let here = Fixtures.here(sc["here"])
+        let now = try #require(Fixtures.date(item["now"] ?? sc["now"]))
+        let a = Engine.answer(
+            board: board, now: now, plan: plan, here: here, deviceTimeZone: sc["deviceTimeZone"] as! String, style: c.style,
+            picked: item["picked"] as? String)
+        // `like`: the scenario's own answer, as without the pick.
+        let e = (item["expect"] ?? sc["expect"]) as! [String: Any]
+
+        #expect(a.picked == (e["picked"] as? Bool ?? false))
+        #expect(a.state.rawValue == e["state"] as! String)
+        let primary = e["primary"] as? [String: Any]
+        #expect(a.primary?.sailing.id == primary?["sailingId"] as? String)
+        #expect(a.primary?.leaveBy == Fixtures.date(primary?["leaveBy"]))
+        #expect(a.primary?.secondsRemaining == primary?["secondsRemaining"] as? Int)
+        let next = e["next"] as? [String: Any]
+        #expect(a.next?.sailing.id == next?["sailingId"] as? String)
+        #expect(a.next?.leaveBy == Fixtures.date(next?["leaveBy"]))
+        let t = (e["text"] as! [String: Any])[c.style.rawValue] as! [String: Any]
+        #expect(a.text.headline == t["headline"] as! String)
+        #expect(a.text.detail == t["detail"] as! String)
+        #expect(a.text.next == t["next"] as? String)
+        #expect(a.text.notes == t["notes"] as! [String])
+        #expect(a.text.zoneNote == t["zoneNote"] as? String)
+        #expect(a.spoken == (e["spoken"] as! [String: String])[c.style.rawValue])
+        // The countdown's next step is the picked boat's own.
+        #expect(Engine.nextTextChange(a, now: now) > now)
+
+        guard let expected = item["rail"] as? [String: Any] else { return }
+        let rail = Engine.continuum(answer: a, board: board, plan: plan, here: here, now: now, style: c.style)
+        #expect(rail.boats.first { $0.role == .primary }?.sailingId == expected["lit"] as? String)
+        #expect(rail.boats.first { $0.next }?.sailingId == expected["next"] as? String)
+        if let listed = expected["listed"] as? [String] {
+            #expect(rail.boats.filter { $0.role != .departed }.map(\.sailingId) == listed)
+        }
+    }
+}

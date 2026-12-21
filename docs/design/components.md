@@ -173,7 +173,7 @@ flavors) and the web board. Glyphs and colors are in [tokens.md](tokens.md).
 ## Rows
 | State | Time | Middle | Trailing | Notes |
 |---|---|---|---|---|
-| catchable | bold `ink` | `leave 5:00` regular `ink2` | — | tap → reminder sheet |
+| catchable | bold `ink` | `leave 5:00` regular `ink2` | — | tap → the panel shows this boat; the one it already shows → reminder sheet |
 | selected (the answer) | bold `ink` | `leave 5:00` medium `ink` | — | |
 | armed | as above | as above | filled bell, `blue` | label adds "Reminder set for 5:00 PM" |
 | armed, can't sound | as above | as above | struck-through bell, `blue` (Android) | Android's label adds "…, reminder set for 5:00 PM, but notifications are off" |

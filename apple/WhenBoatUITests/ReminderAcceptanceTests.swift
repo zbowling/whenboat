@@ -31,8 +31,7 @@ final class ReminderAcceptanceTests: XCTestCase {
         app.buttons["Full timetable"].tap()
         // Scope to the timetable list: the main screen's rows sit behind the sheet.
         let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "5:20 PM ferry")).firstMatch
-        expect(row, "5:20 row")
-        row.tap()
+        openReminder(from: expect(row, "5:20 row"))
 
         expect(element(containing: "Ferry, 5:20 PM · Mon Dec 7"), "the 5:20 sailing in the sheet")
         expect(element(containing: "Travel to the terminal: 15 min"), "Travel to the terminal: 15 min")
@@ -234,7 +233,7 @@ final class ReminderAcceptanceTests: XCTestCase {
     /// Opens an armed sailing from its bell row, removes the reminder and
     /// closes the sheet.
     private func removeReminder(from row: XCUIElement) {
-        row.tap()
+        openReminder(from: row)
         expect(app.buttons["Remove reminder"], "Remove reminder").tap()
         expectGone(app.buttons["Remove reminder"], "Remove reminder after tapping it")
         app.buttons["Close"].tap()
@@ -257,7 +256,15 @@ final class ReminderAcceptanceTests: XCTestCase {
     private func openFromTimetable(_ ferry: String) {
         app.buttons["Full timetable"].tap()
         let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ferry)).firstMatch
-        expect(row, "\(ferry) row").tap()
+        openReminder(from: expect(row, "\(ferry) row"))
+    }
+
+    /// A tap on a row shows its boat in the panel (and closes the timetable),
+    /// whose action opens the sheet; the boat already shown opens it at once.
+    private func openReminder(from row: XCUIElement) {
+        row.tap()
+        if app.buttons["Close"].waitForExistence(timeout: 3) { return }
+        expect(app.buttons["remind-me"], "the panel's action for the tapped boat").tap()
     }
 
     /// Closes the reminder sheet and the timetable under it.
@@ -284,7 +291,7 @@ final class ReminderAcceptanceTests: XCTestCase {
         app.launch()
         app.buttons["Full timetable"].tap()
         let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "5:20 PM ferry")).firstMatch
-        expect(row, "5:20 row").tap()
+        openReminder(from: expect(row, "5:20 row"))
         expect(element(containing: "Ferry, 5:20 PM · Mon Dec 7"), "the 5:20 sailing in the sheet")
         expect(app.buttons["Set leave alert"], "Set leave alert").tap()
         answerPermissionAlert(allow: false)

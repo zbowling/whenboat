@@ -85,18 +85,28 @@ extension Engine {
     /// Labelled by the terminal-local day it departs (not its service date), with
     /// the day period in 12-hour time, and the leave-by day when that differs.
     static func nextDetail(_ ctx: Context, _ p: Evaluated) -> String {
+        let parts = dayParts(ctx, p)
+        return L10n.tr(ctx.lang, "answer.nextDetail", ["ferry": parts.ferry, "leave": parts.leave])
+    }
+
+    /// `Tomorrow 7:10 AM ferry · leave by 6:50 AM`: a picked sailing of another day, labelled as `nextDetail` labels it.
+    static func pickedDetail(_ ctx: Context, _ p: Evaluated) -> String {
+        let parts = dayParts(ctx, p)
+        return L10n.tr(
+            ctx.lang, "live.dayCaption", ["ferry": parts.ferry.prefix(1).uppercased() + parts.ferry.dropFirst(), "leave": parts.leave])
+    }
+
+    private static func dayParts(_ ctx: Context, _ p: Evaluated) -> (ferry: String, leave: String) {
         let tz = ctx.board.timeZone
         let depDay = WBTime.localDate(p.scheduled, tz)
         let leaveDay = WBTime.localDate(p.leaveBy, tz)
         let lang = ctx.lang
         let dep = WBTime.full(p.scheduled, tz, ctx.style, lang: lang)
         let leave = WBTime.full(p.leaveBy, tz, ctx.style, lang: lang)
-        return L10n.tr(
-            lang, "answer.nextDetail",
-            [
-                "ferry": WBTime.dayVehicle(.ferry, time: dep, date: depDay, today: ctx.today, lang: lang),
-                "leave": WBTime.dayTime(leave, date: leaveDay == depDay ? nil : leaveDay, today: ctx.today, lang: lang),
-            ])
+        return (
+            WBTime.dayVehicle(.ferry, time: dep, date: depDay, today: ctx.today, lang: lang),
+            WBTime.dayTime(leave, date: leaveDay == depDay ? nil : leaveDay, today: ctx.today, lang: lang)
+        )
     }
 
     /// With no catchable sailing ahead: count only verified dates (service or
@@ -114,25 +124,29 @@ extension Engine {
     }
 
     static func leaveText(
-        _ ctx: Context, _ t: (Date) -> String, primary p: Evaluated, second: Evaluated?, missed: Evaluated?, fromHere: Bool
+        _ ctx: Context, _ t: (Date) -> String, _ choice: Choice, primary p: Evaluated, missed: Evaluated?, fromHere: Bool
     )
         -> (headline: String, detail: String, next: String?, notes: [String])
     {
         let lang = ctx.lang
         let headline = Self.headline(
             seconds: secondsUntil(p.leaveBy, now: ctx.now), leaveBy: p.leaveBy, zone: ctx.board.timeZone, style: ctx.style, lang: lang)
-        let detail = L10n.tr(
-            lang, "answer.detail.\(who(ctx, fromHere: fromHere))",
-            whoParams(ctx, leave: t(p.leaveBy), ferry: L10n.vehicle(lang, .ferry, .time, time: t(p.scheduled))))
+        let detail =
+            choice.picked && !ctx.ofToday(p)
+            ? pickedDetail(ctx, p)
+            : L10n.tr(
+                lang, "answer.detail.\(who(ctx, fromHere: fromHere))",
+                whoParams(ctx, leave: t(p.leaveBy), ferry: L10n.vehicle(lang, .ferry, .time, time: t(p.scheduled))))
         let next: String
-        if let n = second, n.sailing.serviceDate == p.sailing.serviceDate {
+        if let n = choice.second, n.sailing.serviceDate == p.sailing.serviceDate {
             next = L10n.tr(lang, "answer.nextOption", ["time": t(n.leaveBy)])
         } else {
             next = L10n.tr(lang, "answer.lastBoat")
         }
 
         var notes: [String] = []
-        for e in ctx.all where e.sailing.status != .scheduled && e.scheduled > ctx.now && e.scheduled < p.scheduled {
+        // A picked sailing's rows say these themselves.
+        for e in choice.picked ? [] : ctx.all where e.sailing.status != .scheduled && e.scheduled > ctx.now && e.scheduled < p.scheduled {
             notes.append(
                 e.sailing.status == .cancelled
                     ? L10n.tr(lang, "ferry.cancelled", ["time": t(e.scheduled)])
@@ -153,5 +167,24 @@ extension Engine {
         }
         if ctx.coverage == nil { notes.append(L10n.tr(lang, "note.coverageUnknown")) }
         return (headline, detail, next, notes)
+    }
+    /// The answer's sailing and the one after it.
+    struct Choice {
+        var primary: Evaluated?
+        var second: Evaluated?
+        /// The rider's pick, when the answer without it would be another one.
+        var picked = false
+    }
+
+    /// The next boat, or the sailing the rider picked from the rows
+    /// (leave-time.md "A picked sailing") while it can still be caught. A pick
+    /// that can't be, isn't on the board or meets a too-far answer changes nothing.
+    static func choose(_ ctx: Context, picked: String?) -> Choice {
+        let options = order(ctx.all, now: ctx.now)
+        let found = picked.flatMap { id in options.firstIndex { $0.sailing.id == id } }
+        let at = found ?? 0
+        guard at < options.count else { return Choice() }
+        let isPick = ctx.tooFar == nil && found != nil && (at > 0 || !ctx.ofToday(options[at]))
+        return Choice(primary: options[at], second: at + 1 < options.count ? options[at + 1] : nil, picked: isPick)
     }
 }

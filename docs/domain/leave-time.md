@@ -68,6 +68,38 @@ fix still counts, and the typed answer's boat departs today within the
 ([travel-time.md "Too far from here"](travel-time.md#too-far-from-here)).
 It never replaces the at-the-terminal answer.
 
+### A picked sailing
+
+A tap on a later boat's row, on the main screen or in the full timetable,
+makes the answer about that boat. The engines take its sailing id as
+`picked` and set `picked: true` on the answer. The cases are in
+`picked/cases.json`.
+
+- The pick is the primary while it can still be caught. The next option is
+  the first catchable boat after it. A pick that can't be caught, isn't on
+  the board, or meets a `tooFar` answer changes nothing, and neither does
+  picking today's next boat.
+- The headline, detail and spoken answer read as they do for the next boat.
+  A boat of another day names its day in the detail:
+  `Tomorrow 7:10 AM ferry · leave by 6:50 AM`. At the terminal the headline
+  counts to the picked boat's departure.
+- The notes about earlier boats (`Past your usual leave time…`, a cancelled
+  one) are left out. The rows say them.
+- The rows don't move. The picked one is highlighted.
+
+The screens share these rules:
+
+- A row whose boat can be caught shows it in the panel. The boat the panel
+  already shows, and any row that can't be caught, open the reminder sheet
+  where rows did before.
+- Under a pick the panel offers `Back to the next ferry`. `Remind me to
+  leave` is for the picked boat.
+- Changing how you get there keeps the pick. Changing the trip or its
+  direction ends it, and so does five minutes away from the app. It is
+  never saved.
+- Widgets, the menu bar title, Live Activities, the watch, Siri, sharing
+  and the timetable's scroll position stay on the next boat.
+
 ### A boat still in port
 
 `noMoreToday` means no usable sailing today can be made on the plan's

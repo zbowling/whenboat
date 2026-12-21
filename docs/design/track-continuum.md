@@ -133,7 +133,7 @@ date. That is time only, so every mode lists the same boats:
 | `departed` | `departsAt ≤ now`. `minutesToDock` 0, `minutesSinceDeparture` 0 or 1 |
 | `pastLeave` | `leaveBy < now`, with `reach` (`tight`, `cannot` or null, the row's reach class) |
 | `primary` | the answer's primary (leave and leave now only) |
-| `later` | catchable, after the primary (so the answer has one). The first one has `next: true` |
+| `later` | catchable, not the primary (so the answer has one). The first one after the primary has `next: true` |
 | (not listed) | not today's, or catchable with no primary (no answer counts one today) |
 
 `minutesToDock` is the boat's own whole minutes to the pier,
@@ -147,7 +147,10 @@ the mode's, so the rail never uses one (2026-12-09).
 Then the window: a non-departed boat whose `minutesToDock` is W or more is
 listed only if it is the **first**
 such boat, at `minutesToDock = W`; a `later` boat there takes the role
-`parked`. The rest wait their turn. A cancelled sailing is never listed; a
+`parked`. A picked boat
+([leave-time.md](../domain/leave-time.md#a-picked-sailing)) at W or more
+takes that place, so the answer's boat is always on today's rail. The rest
+wait their turn. A cancelled sailing is never listed; a
 delay moves a boat only through `effectiveDeparture`. Membership is **time
 only**: the mode changes a boat's role, look and caption, never whether it
 is listed.

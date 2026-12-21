@@ -1,0 +1,78 @@
+import XCTest
+
+/// A tap on a later ferry shows it in the answer panel
+/// (docs/domain/leave-time.md "A picked sailing"), in demo mode at 4:48 PM:
+/// the 5:20 is the next boat, the 6:05 the one after.
+@MainActor
+final class BrowseFerriesTests: XCTestCase {
+    override func setUp() async throws { continueAfterFailure = false }
+
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments =
+            [
+                "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBClock", "h12", "-WBTrackStill",
+                "YES",
+            ] + extra
+        app.launch()
+        return app
+    }
+
+    func testALaterRowShowsInThePanelAndBack() throws {
+        let app = launch()
+        expect(app, "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry.")
+        XCTAssertFalse(app.buttons["back-to-next"].exists)
+        row(app, "6:05 PM ferry").tap()
+        expect(app, "Leave here in 57 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
+        XCTAssertFalse(app.buttons["Close"].exists, "no reminder sheet")
+        attach(app, "browse-later-ferry")
+
+        // The boat already shown opens its reminder sheet.
+        row(app, "6:05 PM ferry").tap()
+        XCTAssertTrue(app.buttons["Set leave alert"].waitForExistence(timeout: 5), "the reminder sheet")
+        app.buttons["Close"].tap()
+
+        app.buttons["back-to-next"].tap()
+        expect(app, "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry.")
+        XCTAssertTrue(app.buttons["back-to-next"].waitForNonExistence(timeout: 5))
+    }
+
+    func testATimetableRowShowsInThePanel() throws {
+        let app = launch()
+        if app.buttons["full-timetable"].waitForExistence(timeout: 5) { app.buttons["full-timetable"].tap() }
+        let later = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH '7:00 PM ferry'")).firstMatch
+        XCTAssertTrue(later.waitForExistence(timeout: 10))
+        later.tap()
+        XCTAssertTrue(app.buttons["back-to-next"].waitForExistence(timeout: 5), "the panel shows the 7:00")
+        XCTAssertFalse(app.buttons["Done"].exists, "the timetable closed")
+        attach(app, "browse-from-timetable")
+    }
+
+    func testSwitchingDirectionEndsThePick() throws {
+        let app = launch()
+        row(app, "6:05 PM ferry").tap()
+        XCTAssertTrue(app.buttons["back-to-next"].waitForExistence(timeout: 5))
+        app.buttons["Switch direction"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["back-to-next"].waitForNonExistence(timeout: 5))
+        app.buttons["Switch direction"].firstMatch.tap()
+        expect(app, "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry.")
+    }
+
+    private func row(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        let el = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND identifier != 'track-boat'", text)).firstMatch
+        XCTAssertTrue(el.waitForExistence(timeout: 10), "row \(text)")
+        return el
+    }
+
+    private func expect(_ app: XCUIApplication, _ spoken: String) {
+        let el = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", spoken)).firstMatch
+        XCTAssertTrue(el.waitForExistence(timeout: 10), spoken)
+    }
+
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

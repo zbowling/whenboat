@@ -91,6 +91,8 @@ final class AppModel {
     /// The unpicked entry this visit created, which a pick corrects.
     @ObservationIgnored var visitSlot: TripLook.Slot?
     private(set) var state: ClockState?
+    /// The boat picked from the rows (`AppModel+Pick.swift`); the main screen reads `shown`.
+    var panelPick = PanelPick()
     /// The full timetable's connection lines for `state`'s board by sailing id
     /// (`Connections.timetable`, docs/domain/connections.md; the shuttle towards
     /// Oakland only), recomputed with the state, so any data change updates
@@ -233,7 +235,11 @@ final class AppModel {
         if armed != armedReminders { armedReminders = armed }
         store.invalidate()
         let next = mainState()
-        withAnimation(Self.panelEase(from: state, to: next)) { state = next }
+        let picked = pickedState(over: next)
+        withAnimation(Self.panelEase(from: shown, to: picked ?? next)) {
+            state = next
+            panelPick.state = picked
+        }
         let lines = state.map { Connections.timetable(shown: $0.board, store: store, style: $0.style, now: now, lang: $0.lang) } ?? [:]
         if lines != connections { connections = lines }
         advisoryModel.update(state: state, now: now)
@@ -249,7 +255,7 @@ final class AppModel {
     private func scheduleNextTick() {
         tick?.cancel()
         guard config.fixedNow == nil else { return }
-        var wake = state.map { $0.nextRefresh(now: now, track: $0.track(now: now), rail: rail($0)) } ?? now.addingTimeInterval(3600)
+        var wake = shown.map { $0.nextRefresh(now: now, track: $0.track(now: now), rail: rail($0)) } ?? now.addingTimeInterval(3600)
         // An advisory starts, ends, or its cached list reaches 48 hours.
         if let change = advisories.nextChange, change < wake { wake = change }
         // A confirmation's boat leaves.
@@ -264,12 +270,6 @@ final class AppModel {
             guard !Task.isCancelled else { return }
             self?.recompute()
         }
-    }
-
-    /// The answer panel's rail (the track continuum) for `s` at `now`: the
-    /// mode row's slowest way, and the route's vehicle in its captions.
-    func rail(_ s: ClockState) -> Rail {
-        s.rail(now: now, slowestMinutes: railSlowest, noun: config.fixedPair == nil ? .ferry : .shuttle)
     }
 
     // MARK: Data
@@ -326,7 +326,9 @@ final class AppModel {
     func setVisible(_ surface: String, _ visible: Bool) {
         // A surface that comes into view is a new visit: clock rules apply again, and a pick it shows is renewed.
         if visible, !visibleSurfaces.contains(surface) { showVisit() }
+        let wasSeen = !visibleSurfaces.isEmpty
         if visible { visibleSurfaces.insert(surface) } else { visibleSurfaces.remove(surface) }
+        if wasSeen == visibleSurfaces.isEmpty { pickSeen(!wasSeen) }
         // Advisories show in the main view only (not in the menu-bar popover), and fixes are taken only then.
         if surface == Self.sceneSurface { mainViewVisible(visible) }
         if visibleSurfaces.isEmpty {
