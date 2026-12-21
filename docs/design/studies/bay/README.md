@@ -184,15 +184,28 @@ See [testing](../../../testing.md) for device coverage.
 
 ## Rebuild the assets
 
-Use Python 3.12, the `pmtiles` CLI and Blender 5.3.1. Run the commands
-from the repository root in a virtual environment. Blender replaces the
-contents of its background scene.
+`land.json.gz` holds the shorelines, terrain, streets and building
+footprints the model is made from. Run Blender 5.3.1 from the repository
+root. It replaces the contents of its background scene.
+
+```sh
+study=docs/design/studies/bay
+tmp=$(mktemp -d)
+gunzip -c "$study/land.json.gz" > "$tmp/land.json"
+blender -b --factory-startup --python-exit-code 1 -P "$study/models.py" -- \
+  "$tmp/land.json" web/brand/bay
+make assets
+```
+
+To change the land itself, make a new `land.json` with Python 3.12 and the
+`pmtiles` CLI in a virtual environment. Protomaps deletes most daily
+builds after a week, so pick a current date from
+[its list](https://maps.protomaps.com/builds/). `land.json.gz` came from
+the build of 2026-12-18.
 
 ```sh
 python3 -m pip install pmtiles==3.8.2 mapbox-vector-tile==2.3.0 shapely==2.2.0 \
   numpy==2.5.5 scipy==1.18.1 triangle==20250106 rasterio==1.5.2
-study=docs/design/studies/bay
-tmp=$(mktemp -d)
 curl -fsSL https://api.whenboat.com/v1/basemap/sfbay-18dbdedd.pmtiles -o "$tmp/bay.pmtiles"
 pmtiles extract https://build.protomaps.com/20261218.pmtiles "$tmp/shore.pmtiles" \
   --bbox=-122.53,37.592,-122.18,37.957 --minzoom=15 --maxzoom=15
@@ -201,9 +214,7 @@ for tile in n38w123 n39w123; do
 done
 python3 "$study/coast.py" "$tmp/bay.pmtiles" "$tmp/shore.pmtiles" \
   "$tmp/n38w123.tif" "$tmp/n39w123.tif" > "$tmp/land.json"
-blender -b --factory-startup --python-exit-code 1 -P "$study/models.py" -- \
-  "$tmp/land.json" web/brand/bay
-make assets
+gzip -9nc "$tmp/land.json" > "$study/land.json.gz"
 ```
 
 The model uses Protomaps land use and main roads at zoom 12, shorelines

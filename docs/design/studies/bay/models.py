@@ -1329,7 +1329,9 @@ def streets_and_buildings(data,ground):
             for x,y in tri:
                 if (x,y) not in junctions:
                     junctions[x,y] = len(verts)
-                    verts.append((x,y,.001515))
+                    # Follow the slopes at the edge of a district.
+                    z = ground.ray_cast((x,y,.1),(0,0,-1))[0].z
+                    verts.append((x,y,z+.000015))
                 indices.append(junctions[x,y])
             layers.setdefault(layer, []).append((indices,"ccd3d5"))
     for ring,height in data["buildings"]:
