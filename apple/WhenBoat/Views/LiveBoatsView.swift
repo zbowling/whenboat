@@ -249,16 +249,21 @@ struct LiveBoatsView: View {
     }
 
     @ViewBuilder private var mapButtonPair: some View {
-        if sidebar { wholeBay }
         #if os(iOS)
         if canBeSolid { BayChoice(flat: $flat) }
         #endif
-        if !sidebar { wholeBay }
+        wholeBay
+        #if os(iOS)
+        // On the 3D map only: the 2D one would load the map around the rider.
+        if solid, model.choosesGettingThere {
+            MapIconButton(symbol: "mappin", label: Text("My location"), action: locate).accessibilityIdentifier("bay-locate")
+        }
+        #endif
     }
 
     @ViewBuilder private var wholeBay: some View {
         if solid || (own && doc.map { !terminals($0).isEmpty } == true) {
-            Button(scope == nil ? String(localized: "Whole bay") : String(localized: "Both docks")) {
+            MapIconButton(symbol: "map", label: scope == nil ? Text("Whole bay") : Text("Both docks")) {
                 #if os(iOS)
                 if solid {
                     bay.reset(animated: !reduceMotion)
@@ -270,13 +275,6 @@ struct LiveBoatsView: View {
                 savedView = ""
                 if let d = doc { move(.easeInOut(duration: 0.4)) { position = .region(fit(d)) } }
             }
-            .font(.wbAction)
-            .foregroundStyle(WB.accent)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 50)
-            .background(WB.bg, in: Capsule())
-            .shadow(color: .black.opacity(0.2), radius: 6, y: 1)
-            .buttonStyle(.plain)
         }
     }
 
@@ -287,8 +285,7 @@ struct LiveBoatsView: View {
         if sidebar { covered.leading += Self.sidebarWidth + 16 } else { covered.bottom += framed }
         return BayView(
             stage: bay, covered: covered, cover: geo.safeAreaInsets.bottom + (sidebar ? 0 : sheet),
-            controls: controls.offsetBy(dx: geo.safeAreaInsets.leading, dy: geo.safeAreaInsets.top),
-            locate: model.choosesGettingThere ? { locate() } : nil
+            controls: controls.offsetBy(dx: geo.safeAreaInsets.leading, dy: geo.safeAreaInsets.top)
         ) { id in
             picked = id
             rest(.part)

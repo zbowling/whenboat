@@ -210,3 +210,24 @@ struct BoatRow: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+/// A round button over the map, as tall as the choice of map beside it.
+struct MapIconButton: View {
+    static let size: CGFloat = 50
+
+    let symbol: String
+    let label: Text
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 19, weight: .medium)).foregroundStyle(WB.accent)
+                .frame(width: Self.size, height: Self.size)
+                .background(WB.bg, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .shadow(color: .black.opacity(0.2), radius: 6, y: 1)
+        .accessibilityLabel(label)
+    }
+}

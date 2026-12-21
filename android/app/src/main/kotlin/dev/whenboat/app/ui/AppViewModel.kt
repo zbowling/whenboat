@@ -253,11 +253,12 @@ class AppViewModel(
         SavedUi.decode(saved[SAVED_UI])?.let { ui ->
             nav.restore(ui.stack)
             editing.value = ui.editing
+            if (ui.settingsTab) mainTab.value = TAB_SETTINGS
             ui.sheet?.let { sheets.restore(it.toState()) }
         }
         scope.launch {
-            combine(nav.stack, sheets.state, editing) { stack, sheet, draft ->
-                SavedUi(stack, SavedSheet.kept(sheet), draft.takeIf { stack.any { it is Screen.EditCommute } })
+            combine(nav.stack, sheets.state, editing, mainTab) { stack, sheet, draft, tab ->
+                SavedUi(stack, SavedSheet.kept(sheet), draft.takeIf { stack.any { it is Screen.EditCommute } }, tab == TAB_SETTINGS)
             }.distinctUntilChanged().collect { saved[SAVED_UI] = it.encode() }
         }
         // One wake-up per text change, never a ticking loop. A clock change re-arms the wait.

@@ -98,8 +98,11 @@ private fun lineIcon(
         }.build()
 
 object WhenBoatIcons {
-    /** A heading arrow, as Apple's `location`: centers the map on the rider. */
-    val Locate = lineIcon("locate", listOf("M20.5 3.5L3.8 10.6l7 2.6 2.6 7Z"), width = 1.8f)
+    /** A folded map, as Apple's `map`: back to the whole bay. */
+    val Map = lineIcon("map", listOf("M3.5 6.2L9 4l6 2.4 5.5-2.2v13.6L15 20l-6-2.4-5.5 2.2Z", "M9 4v13.6M15 6.4V20"), width = 1.8f)
+
+    /** A round-headed pin, as Apple's `mappin`: centers the map on the rider. */
+    val Pin = lineIcon("pin", listOf("M16 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0Z", "M12 11v10"), width = 1.8f)
 
     /**
      * An eight-tooth outline gear (the same silhouette as Apple's `gearshape`

@@ -74,8 +74,6 @@ struct BayView: View {
     let cover: CGFloat
     /// The buttons over the map, in its own coordinates: names stay clear of them.
     let controls: CGRect
-    /// Centres the map on the rider; nil while location is off, and then there is no button.
-    let locate: (() -> Void)?
     let onPick: (String) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -123,7 +121,6 @@ struct BayView: View {
     /// Zoom and the map data's credit, above the list.
     private var corner: some View {
         VStack(alignment: .trailing, spacing: 2) {
-            if let locate { locateButton(locate) }
             zoomButtons
             if let url = Self.credit {
                 Link(destination: url) { Text(verbatim: "© OpenStreetMap") }
@@ -136,20 +133,6 @@ struct BayView: View {
         }
         .padding(.trailing, covered.trailing + 12)
         .padding(.bottom, cover)
-    }
-
-    private func locateButton(_ act: @escaping () -> Void) -> some View {
-        Button(action: act) {
-            Image(systemName: "location").font(.system(size: 18, weight: .medium)).foregroundStyle(WB.accent)
-                .frame(width: 46, height: 46)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .background(WB.bg, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .shadow(color: .black.opacity(0.2), radius: 6, y: 1)
-        .padding(.bottom, 8)
-        .accessibilityLabel(Text("My location"))
-        .accessibilityIdentifier("bay-locate")
     }
 
     private var zoomButtons: some View {
@@ -186,9 +169,8 @@ struct BayView: View {
         let events = [
             "oracle-park": String(localized: "Oracle Park · Special events"), "pier-48": String(localized: "Pier 48 · Special events"),
         ]
-        let extra = locate == nil ? 0.0 : 56
         let zoom = BayRect(
-            x: scene.camera.width - covered.trailing - 68, y: scene.camera.height - cover - 151 - extra, width: 68, height: 105 + extra)
+            x: scene.camera.width - covered.trailing - 68, y: scene.camera.height - cover - 151, width: 68, height: 105)
         let buttons = BayRect(x: controls.minX - 4, y: controls.minY - 4, width: controls.width + 8, height: controls.height + 8)
         return Canvas { context, _ in
             let fonts = context
@@ -235,9 +217,6 @@ struct BayView: View {
     }
 }
 
-/// How tall every button over the map is.
-enum MapButton { static let height: CGFloat = 50 }
-
 /// The choice of map: `2D` for exact geography, `3D` for the miniature Bay.
 struct BayChoice: View {
     @Binding var flat: Bool
@@ -257,7 +236,7 @@ struct BayChoice: View {
             Text(verbatim: name)
                 .font(.wbNext).fontWeight(on ? .semibold : .regular)
                 .foregroundStyle(on ? WB.ink : WB.ink2)
-                .frame(minWidth: 44, minHeight: MapButton.height - 6)
+                .frame(minWidth: 44, minHeight: MapIconButton.size - 6)
                 .background(on ? WB.panel : .clear, in: Capsule())
                 .contentShape(Capsule())
         }

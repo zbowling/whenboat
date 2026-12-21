@@ -90,8 +90,6 @@ private const val ZOOM_STEP = 1.6
 private const val TILT_PER_DP = 0.006
 private const val OFF_ALPHA = 0.4f
 
-/** The location button and the gap under it, in dp. */
-private const val LOCATE_SPACE = 56.0
 private const val COPYRIGHT = "https://www.openstreetmap.org/copyright"
 
 // The illustration's own colors (docs/design/miniatures.md), the same in light and dark.
@@ -238,8 +236,6 @@ fun BayTable(
     /** The size of the buttons in the top corner: names stay clear of them. */
     controls: Pair<Dp, Dp>,
     onPick: (String) -> Unit,
-    /** Centres the map on the rider; null while location is off, and then there is no button. */
-    onLocate: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -276,8 +272,8 @@ fun BayTable(
                     role = Role.Image
                 }.bayHands(stage) { pick(it) },
         )
-        Names(stage, sidebar, cover, controls, if (onLocate == null) 0.0 else LOCATE_SPACE)
-        Corner(stage, cover, onLocate)
+        Names(stage, sidebar, cover, controls)
+        Corner(stage, cover)
     }
 }
 
@@ -427,8 +423,6 @@ private fun Names(
     sidebar: Dp,
     cover: Dp,
     controls: Pair<Dp, Dp>,
-    /** The room the location button takes above the zoom buttons. */
-    extra: Double,
 ) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 64)
@@ -446,7 +440,7 @@ private fun Names(
         val keep =
             listOf(
                 BayRect(left, 0.0, w.value.toDouble(), h.value.toDouble()),
-                BayRect(c.width - 68, c.height - cover.value - 151 - extra, 68.0, 105.0 + extra),
+                BayRect(c.width - 68, c.height - cover.value - 151, 68.0, 105.0),
             )
         val labels = stage.scene.labels(events, keep) { (measurer.measure(it, style).size.width / this.density).toDouble() }
         for ((a, b) in labels.mapNotNull { it.line }) drawLine(Navy, a.px(this), b.px(this), 1.dp.toPx())
@@ -487,7 +481,6 @@ private fun DrawScope.name(
 private fun BoxScope.Corner(
     stage: BayStage,
     cover: Dp,
-    onLocate: (() -> Unit)?,
 ) {
     val colors = WB.colors
     val uri = LocalUriHandler.current
@@ -496,19 +489,6 @@ private fun BoxScope.Corner(
         horizontalAlignment = Alignment.End,
         modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = cover + 6.dp),
     ) {
-        if (onLocate != null) {
-            IconButton(
-                onLocate,
-                Modifier
-                    .padding(bottom = 8.dp)
-                    .shadow(6.dp, RoundedCornerShape(16.dp))
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(colors.bg)
-                    .size(48.dp),
-            ) {
-                Icon(WhenBoatIcons.Locate, stringResource(R.string.live_locate), Modifier.size(24.dp), colors.blue)
-            }
-        }
         Column(Modifier.shadow(6.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(colors.bg)) {
             ZoomButton("+", stringResource(R.string.live_zoom_in), zoom < BayCamera.MAX_ZOOM) { move(stage) { it.zoomBy(ZOOM_STEP) } }
             Box(Modifier.size(48.dp, 1.dp).background(colors.rule))
