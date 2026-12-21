@@ -201,7 +201,7 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
             </span>
           </span>
           <div class="stops">
-            <div class="stop from-stop" id="from-stop">
+            <div class="stop" id="from-stop">
               <!-- No whitespace between the caption, the dot and "From": a line
                    may break only after the dot, never before it. -->
               <p class="lbl">
@@ -214,58 +214,60 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
                 </label>
               </p>
               <!-- The last word and the chevron never part (main.ts splits the name). -->
-              <span class="name placeholder" id="from-name" aria-hidden="true">
-                <span class="nm" id="from-name-text">
-                  Choose a
-                </span>{" "}
-                <span class="nw">
-                  <span id="from-name-last">terminal</span>
-                  <svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
-                    <path d="M2.5 4.5 6 8l3.5-3.5"></path>
-                  </svg>
+              <div class="from-value" id="from-value">
+                <span class="name placeholder" id="from-name" aria-hidden="true">
+                  <span class="nm" id="from-name-text">
+                    Choose a
+                  </span>{" "}
+                  <span class="nw">
+                    <span id="from-name-last">terminal</span>
+                    <svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                      <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+                    </svg>
+                  </span>
                 </span>
-              </span>
-              <select id="from" name="from" autocomplete="off">
-                <option value="" disabled selected>
-                  {choose}
-                </option>
-                {terminals.map((t) => (
-                  <option value={t.id} data-short={t.shortName}>
-                    {t.name}
+                <select id="from" name="from" autocomplete="off">
+                  <option value="" disabled selected>
+                    {choose}
                   </option>
-                ))}
-              </select>
-              <!-- Directions to the FROM terminal (docs/design/directions.md):
+                  {terminals.map((t) => (
+                    <option value={t.id} data-short={t.shortName}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+                <!-- Directions to the FROM terminal (docs/design/directions.md):
                    one quiet glyph opening Apple Maps or Google Maps in a new
                    tab, the `href` the engine's link (no script on the click).
                    main.ts draws it here, after the FROM name, or at the end of
                    the journey line while that shows; hidden with no point in
                    the travel table (the static `href` is never shown). No
                    Referer, no opener. -->
-              <a
-                class="dir"
-                id="directions"
-                href="#from"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-describedby="directions-hint"
-                hidden
-              >
-                <svg
-                  class="dir-glyph"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
+                <a
+                  class="dir"
+                  id="directions"
+                  href="#from"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-describedby="directions-hint"
+                  hidden
                 >
-                  <path d="M10.6 2.9a2 2 0 0 1 2.8 0l7.7 7.7a2 2 0 0 1 0 2.8l-7.7 7.7a2 2 0 0 1-2.8 0l-7.7-7.7a2 2 0 0 1 0-2.8Z"></path>
-                  <path d="M9.2 15v-2.4a2 2 0 0 1 2-2h4.3"></path>
-                  <path d="M13.4 8.4l2.2 2.2-2.2 2.2"></path>
-                </svg>
-              </a>
+                  <svg
+                    class="dir-glyph"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M10.6 2.9a2 2 0 0 1 2.8 0l7.7 7.7a2 2 0 0 1 0 2.8l-7.7 7.7a2 2 0 0 1-2.8 0l-7.7-7.7a2 2 0 0 1 0-2.8Z"></path>
+                    <path d="M9.2 15v-2.4a2 2 0 0 1 2-2h4.3"></path>
+                    <path d="M13.4 8.4l2.2 2.2-2.2 2.2"></path>
+                  </svg>
+                </a>
+              </div>
             </div>
             <div class="stop">
               <p class="lbl">

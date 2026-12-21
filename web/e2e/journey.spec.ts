@@ -71,12 +71,13 @@ test("a fresh walk estimate: You, the distance and the walk above FROM, heard on
   // The You dot and the dotted leg into FROM.
   await expect(you(page).locator(".you-dot")).toBeVisible();
   await expect(you(page).locator(".you-leg")).toBeVisible();
-  // The line sits above FROM's caption, and its words line up with the names.
+  // The line sits above FROM's caption, and its words line up with the labels.
   const [line, label, name] = await Promise.all(
     ["#you-text", ".stop .lbl", "#from-name"].map((s) => page.locator(s).first().boundingBox()),
   );
   expect(line!.y + line!.height).toBeLessThanOrEqual(label!.y);
-  expect(Math.abs(line!.x - name!.x)).toBeLessThan(1);
+  expect(Math.abs(line!.x - label!.x)).toBeLessThan(1);
+  expect(name!.y).toBeGreaterThan(label!.y);
   // The swap and the stops keep their 44 px targets.
   const swap = await page.locator("#flip").boundingBox();
   expect(swap!.height).toBeGreaterThanOrEqual(44);
@@ -124,7 +125,7 @@ test("at the other end (on Alameda Seaplane's dock): the trip turns round at onc
   // San Francisco (commute-model.md "Never towards where you are"). Standing at FROM now: no line.
   await openOn(page, {}, { shore: "alameda-seaplane" });
   await answerFix(page, FAR_SHORE);
-  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane");
   await expect(detail(page)).toHaveText("Next: Wed 7:00 AM ferry · leave by 6:50 AM");
   await expectNoLine(page);
 });

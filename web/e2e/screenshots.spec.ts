@@ -559,7 +559,7 @@ async function larkspur(page: Page, at: string) {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await openBoard(page, { path: "/?from=sf-ferry-building&to=oakland", at, mock: { world: twoOperators } });
   await page.locator("#to").selectOption("larkspur");
-  await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
+  await expect(page.locator("#to-name")).toHaveText("Larkspur");
 }
 
 test("two operators: a carried-forward date at 320 px", async ({ page }) => {

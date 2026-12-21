@@ -20,7 +20,7 @@ const LARKSPUR = "/?from=sf-ferry-building&to=larkspur";
  */
 async function openLarkspur(page: Page, at: string) {
   const opened = await open(page, LARKSPUR, at);
-  await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
+  await expect(page.locator("#to-name")).toHaveText("Larkspur");
   return opened;
 }
 const foot = (page: Page) => page.locator("#foot-shown");
@@ -38,7 +38,7 @@ async function fits(page: Page) {
 
 test("the second operator's pair: its own timetable in the footnote, both operators credited", async ({ page }) => {
   const { problems } = await openLarkspur(page, `${MON}T16:51:00-08:00`);
-  await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
+  await expect(page.locator("#to-name")).toHaveText("Larkspur");
   // A new visitor, 10 min to the terminal and the default 5 early: the 5:28 means leaving by 5:13.
   await expect(headline(page)).toHaveText("Leave here in 22 min");
   await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
@@ -89,7 +89,7 @@ test("use my location: the second operator's gates have no estimate, so the usua
   });
   await answerFix(page, NEAR_GATE);
   await page.locator("#to").selectOption("larkspur");
-  await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
+  await expect(page.locator("#to-name")).toHaveText("Larkspur");
   await expect(headline(page)).toHaveText("Leave here in 22 min");
   await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
   // This rider browsed with the old 10 + 5: the margin is now `Arrive early`.
@@ -135,7 +135,7 @@ test("the shared terminal's picker offers both operators' destinations, and each
   ])
     expect(offered).toContain(id);
   await page.locator("#to").selectOption("larkspur");
-  await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
+  await expect(page.locator("#to-name")).toHaveText("Larkspur");
   await expect(foot(page)).toHaveText("10 min to the terminal + 5 min early · Golden Gate Ferry timetable");
 });
 

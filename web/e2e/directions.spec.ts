@@ -80,7 +80,7 @@ test("location off: after the FROM name, Google Maps off Apple devices, from a t
   expect(hits.map((u) => new URL(u).pathname)).toEqual([TRAVEL_PATH]);
   // Placement B: in the FROM stop, after its picker in the tab order; no journey line.
   await expect(page.locator("#you")).toBeHidden();
-  await expect(page.locator("#from-stop > #directions")).toHaveCount(1);
+  await expect(page.locator("#from-value > #directions")).toHaveCount(1);
   expect(await linkFollowsFrom(page)).toBe(true);
   // A 44 px target, centred on a glyph the size of the name, 8 px after its last word (glued to it).
   const [box, glyph, last, fromStop] = await Promise.all(
@@ -93,8 +93,8 @@ test("location off: after the FROM name, Google Maps off Apple devices, from a t
   expect(Math.abs(box!.y + box!.height / 2 - (glyph!.y + glyph!.height / 2))).toBeLessThan(1);
   expect(glyph!.x - (last!.x + last!.width)).toBeCloseTo(8, 0);
   expect(Math.abs(glyph!.y + glyph!.height / 2 - (last!.y + last!.height / 2))).toBeLessThan(2);
-  // The target doesn't grow the stop: it ends with the name's last line.
-  expect(fromStop!.y + fromStop!.height - (last!.y + last!.height)).toBeLessThan(3);
+  // The directions target stays inside the departure row.
+  expect(box!.y + box!.height).toBeLessThanOrEqual(fromStop!.y + fromStop!.height + 1);
 });
 
 test.describe("on an Apple device", () => {
@@ -118,7 +118,7 @@ test("the journey line: the link ends it, the one thing on it focus reaches; Dri
   await expect(page.locator("#you-text")).toHaveText("You · 0.7 mi away · 30 min walk");
   // Placement A: inside the line's last part, glued to it; the words stay hidden from assistive tech.
   await expect(page.locator("#you .you-flow > .you-part:last-child > #directions")).toHaveCount(1);
-  await expect(page.locator("#from-stop > #directions")).toHaveCount(0);
+  await expect(page.locator("#from-value > #directions")).toHaveCount(0);
   await expect(page.locator("#you .you-mark")).toHaveAttribute("aria-hidden", "true");
   for (const part of await page.locator("#you .you-part > span:first-child").all())
     await expect(part).toHaveAttribute("aria-hidden", "true");

@@ -4,6 +4,26 @@ import { COMMUTE_PREFS } from "./support/mock-data";
 
 const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
 
+test("compact stops align beside their labels and keep separate picker targets", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane");
+  const [from, to] = await page.locator(".route .stop").evaluateAll((stops) =>
+    stops.map((stop) => ({
+      label: stop.querySelector("label")!.getBoundingClientRect(),
+      name: stop.querySelector(".name")!.getBoundingClientRect(),
+      picker: stop.querySelector("select")!.getBoundingClientRect(),
+    })),
+  );
+  for (const { label, name, picker } of [from!, to!]) {
+    expect(picker.height).toBeGreaterThanOrEqual(44);
+    expect(name.left).toBeGreaterThan(label.right);
+    expect(name.top).toBeLessThan(label.bottom);
+    expect(name.bottom).toBeGreaterThan(label.top);
+  }
+  expect(from!.name.left).toBeCloseTo(to!.name.left, 0);
+  expect(from!.picker.bottom).toBeLessThanOrEqual(to!.picker.top);
+});
+
 test("a migrated commute: the three levels of attention, with the rider's own minutes", async ({ page }) => {
   const { problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
   await expect(headline(page)).toHaveText("Leave here in 12 min");
@@ -17,8 +37,10 @@ test("a migrated commute: the three levels of attention, with the rider's own mi
   await expect(page.locator(".route .stop").first().locator(".lbl")).toHaveText(/^from$/i, { useInnerText: true });
   await expect(page.locator('#answer .sea .t-boat[data-look="solid"]')).toBeVisible();
   await expect(page.locator("#remind-answer")).toHaveText("Remind me to leave");
-  await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
-  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#from-name")).toHaveText("San Francisco");
+  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane");
+  await expect(page.locator("#from option:checked")).toHaveText("San Francisco Ferry Building");
+  await expect(page.locator("#to option:checked")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
   expect(await rowTexts(page)).toEqual([
     "5:20 leave 5:00 · arrives 5:45",
     "6:05 leave 5:45 · arrives 6:30",
@@ -204,7 +226,7 @@ test("reduced motion: no fade animation", async ({ page }) => {
 test("direction flip: a pick, no caption, and one more tap flips back", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   await page.locator("#flip").click();
-  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane");
   await expect(page.locator("#caption-text")).toBeEmpty();
   await expect(headline(page)).toHaveText("No more boats today");
   // The migrated morning leg: 12 minutes typed for Alameda Seaplane, and the 5-minute buffer.
@@ -212,7 +234,7 @@ test("direction flip: a pick, no caption, and one more tap flips back", async ({
   await expect(next(page)).toHaveText("Last boat today was 7:00");
   await page.locator("#flip").click();
   await expect(page.locator("#caption-text")).toBeEmpty();
-  await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
+  await expect(page.locator("#from-name")).toHaveText("San Francisco");
   await expect(headline(page)).toHaveText("Leave here in 12 min");
 });
 
@@ -220,13 +242,13 @@ test("a migrated commute late in the evening shows tomorrow's first trip, with n
   // After the last boat home (and 8 PM): the way out again (commute-model.md, "Without a located terminal").
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T23:00:00-08:00" });
   await expect(page.locator("#caption-text")).toHaveText("");
-  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane");
 });
 
 test("direction flip on a shared link keeps the URL to from/to only", async ({ page }) => {
   await openBoard(page, { path: LINK });
   await page.locator("#flip").click();
-  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane");
   const u = new URL(page.url());
   expect([...u.searchParams.keys()]).toEqual(["from", "to"]);
   expect(u.searchParams.get("from")).toBe("alameda-seaplane");
@@ -235,7 +257,7 @@ test("direction flip on a shared link keeps the URL to from/to only", async ({ p
 test("route pickers change the route and offer only direct destinations", async ({ page }) => {
   await openBoard(page, { path: LINK });
   await page.locator("#to").selectOption("oakland");
-  await expect(page.locator("#to-name")).toHaveText("Oakland Ferry Terminal");
+  await expect(page.locator("#to-name")).toHaveText("Oakland");
   await expect(detail(page)).toHaveText("Leave by 5:50 · 6:05 ferry"); // 10 + the default 5
   const toOptions = await page.locator("#to option:not([disabled])").allTextContents();
   expect(toOptions.sort()).toEqual([

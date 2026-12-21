@@ -73,7 +73,7 @@ test("four segments named by the engine, Walk pressed, between the journey line 
   for (const name of LABELS) await expect(seg(page, name)).toHaveAccessibleName(name);
   expect(await pressed(page)).toEqual(["Walk"]);
   expect(await tabStops(page)).toEqual(["Walk"]);
-  // The glyphs are hidden; the segments are 44 px tall, right of the You leg, on the names' edge.
+  // The glyphs are hidden; the segments are 44 px tall, right of the You leg, on the labels' edge.
   await expect(row(page).locator("svg[aria-hidden='true']")).toHaveCount(4);
   const box = await page.evaluate(() => {
     const rect = (q: string) => document.querySelector(q)!.getBoundingClientRect();
@@ -83,7 +83,7 @@ test("four segments named by the engine, Walk pressed, between the journey line 
       leg: rect(".you-leg"),
       ring: rect(".line .dot.from"),
       label: rect("#from-stop .lbl"),
-      name: rect("#from-name"),
+
       last: rect("#modes button:last-child"),
       flip: rect("#flip"),
       heights: [...document.querySelectorAll("#modes button")].map((b) => b.getBoundingClientRect().height),
@@ -93,8 +93,8 @@ test("four segments named by the engine, Walk pressed, between the journey line 
   expect(box.row.top).toBeGreaterThanOrEqual(box.you.bottom);
   expect(box.row.bottom).toBeLessThanOrEqual(box.label.top);
   expect(box.row.left).toBeGreaterThan(box.leg.right);
-  // The capsule, 2 px inside its segment, starts where the names do.
-  expect(box.row.left + 2).toBeCloseTo(box.name.left, 0);
+  // The capsule, 2 px inside its segment, starts where the labels do.
+  expect(box.row.left + 2).toBeCloseTo(box.label.left, 0);
   expect(box.last.right).toBeLessThanOrEqual(box.flip.right);
   // The dotted leg passes the row and still ends in the FROM ring.
   expect(box.leg.bottom).toBeGreaterThanOrEqual(box.ring.top);

@@ -297,7 +297,7 @@ export function boot() {
   const flipBtn = $("flip", HTMLButtonElement);
   // The directions link (drawDirections): one element, moved between the journey line and the FROM name.
   const dirLink = $("directions", HTMLAnchorElement);
-  const fromStop = $("from-stop");
+  const fromValue = $("from-value");
   /** The FROM terminal the link was last drawn for, and whether this page has asked for the table for it. */
   let dirFrom: string | null = null;
   /** A fresh fix with no estimate in the rider's way: no directions (engine `directionsHidden`). */
@@ -977,9 +977,8 @@ export function boot() {
       const t = terms.get(sel.value);
       const el = $(nameId);
       el.classList.toggle("placeholder", !t);
-      // The full name wraps freely, except that its last word stays with the
-      // chevron (so the TO dot lines up with a word, not a lone chevron).
-      const name = t ? t.name : ui("board.chooseTerminal");
+      // The native picker still shows and speaks the full name.
+      const name = t ? t.shortName || t.name : ui("board.chooseTerminal");
       const cut = name.lastIndexOf(" ");
       setText($(`${nameId}-text`), cut > 0 ? name.slice(0, cut) : "");
       setText($(`${nameId}-last`), cut > 0 ? name.slice(cut + 1) : name);
@@ -2317,7 +2316,7 @@ export function boot() {
         : null;
     const you = $("you");
     const end = you.hidden ? null : you.querySelector(".you-flow > .you-part:last-child");
-    const home = end ?? fromStop;
+    const home = end ?? fromValue;
     if (dirLink.parentElement !== home) home.append(dirLink);
     show(dirLink, target !== null);
     if (!target) {
