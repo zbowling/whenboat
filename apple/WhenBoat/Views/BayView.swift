@@ -172,13 +172,15 @@ struct BayView: View {
         let zoom = BayRect(
             x: scene.camera.width - covered.trailing - 68, y: scene.camera.height - cover - 151, width: 68, height: 105)
         let buttons = BayRect(x: controls.minX - 4, y: controls.minY - 4, width: controls.width + 8, height: controls.height + 8)
+        // Names stay clear of the rider's dot too.
+        let rider = scene.me.map { scene.camera.project($0) }.map { [BayRect(x: $0.x - 11, y: $0.y - 11, width: 22, height: 22)] } ?? []
         return Canvas { context, _ in
             let fonts = context
             let text = { (s: String, color: Color) in
                 fonts.resolve(Text(verbatim: s).font(.helvetica(fixed: 12, .bold)).foregroundStyle(color))
             }
             let room = CGSize(width: 400, height: 40)
-            let labels = scene.labels(events: events, controls: [zoom, buttons]) { text($0, .black).measure(in: room).width }
+            let labels = scene.labels(events: events, controls: [zoom, buttons] + rider) { text($0, .black).measure(in: room).width }
             let lines = Path { path in
                 for line in labels.compactMap(\.line) {
                     path.move(to: CGPoint(x: line[0], y: line[1]))
