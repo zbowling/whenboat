@@ -426,7 +426,7 @@ private fun Root(vm: AppViewModel) {
                                 view = liveView,
                                 onView = { vm.liveView.value = it },
                                 // Woodstock: the shuttle and its two docks only.
-                                scope = variantLiveBoats,
+                                only = variantLiveBoats,
                             )
                         }
                     } else {
