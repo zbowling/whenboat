@@ -1465,6 +1465,47 @@
         }
       }
     },
+    "Both docks" : {
+      "comment" : "Live boats tab (LiveBoatsView): the button that zooms the map back out to the two docks",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambos muelles"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parehong daungan"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parehong daungan"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cả hai bến"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两个码头"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩個碼頭"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "es" : {
