@@ -285,15 +285,25 @@ paths:
     head:
       tags: [realtime]
       summary: A map file's headers
-      description: The headers `GET` would send for the file, `Content-Length` and `ETag` among them, with no body.
+      description: |
+        The headers `GET` would send for the file, `Content-Length` and
+        `ETag` among them, with no body. `Range` is read as on `GET`.
       parameters:
         - name: file
           in: path
           required: true
           schema: { type: string }
+        - name: Range
+          in: header
+          required: false
+          schema: { type: string, example: "bytes=0-16383" }
       responses:
         "200":
           description: The file's headers.
+        "206":
+          description: The headers of the requested byte range, with `Content-Range`.
+        "416":
+          description: The range starts past the end of the file; `Content-Range` gives its size.
         "404":
           description: No such file.
         "503":
