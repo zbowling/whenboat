@@ -63,4 +63,6 @@
     <!-- The direction switch's two halves and the widget's line under `5:26 ferry`. -->
     <string name="towards_oakland">Towards Oakland</string>
     <string name="towards_alameda">Towards Alameda</string>
+    <!-- Live boats: the button that zooms the map back out, to the two docks. -->
+    <string name="live_reset">Both docks</string>
 </resources>

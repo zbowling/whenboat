@@ -49,8 +49,14 @@ struct WoodstockRootView: View {
 
     var body: some View {
         @Bindable var model = model
-        Group {
-            if size == .regular { WideWoodstockScreen() } else { WoodstockScreen() }
+        // Two tabs, as in WhenBoat: the answer, and where the shuttle is now.
+        TabView(selection: $model.mainTab) {
+            Tab("Next boat", systemImage: "clock", value: AppModel.MainTab.next) {
+                if size == .regular { WideWoodstockScreen() } else { WoodstockScreen() }
+            }
+            Tab("Live boats", systemImage: "location.north", value: AppModel.MainTab.live) {
+                LiveBoatsView(defaults: model.defaults, scope: Woodstock.liveBoats)
+            }
         }
         // Under the first run nothing can be tapped or read.
         .allowsHitTesting(model.setupStage == .none)

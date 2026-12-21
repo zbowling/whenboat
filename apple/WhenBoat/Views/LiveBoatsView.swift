@@ -19,8 +19,29 @@ struct LiveBoatsView: View {
     @State private var inFlight = false
 
     /// `defaults` is where the app keeps its settings (demo mode has its own), and the map's view with them.
-    init(defaults: UserDefaults) {
+    /// `scope` narrows the map and the list to one route's docks and boats (Woodstock).
+    init(defaults: UserDefaults, scope: LiveBoatsScope? = nil) {
         _savedView = AppStorage(wrappedValue: "", LiveBoatsList.viewKey, store: defaults)
+        self.scope = scope
+    }
+
+    private let scope: LiveBoatsScope?
+    @Environment(\.terminalLabels) private var labels
+
+    /// The terminals drawn and fitted: all of them, or the scope's, under the app's own names for them.
+    private func terminals(_ d: VesselsDoc) -> [LiveTerminal] {
+        (scope?.terminals(d.terminals) ?? d.terminals).map { t in
+            var t = t
+            if let label = labels[t.id] { t.shortName = label }
+            return t
+        }
+    }
+
+    private func vessels(_ d: VesselsDoc) -> [Vessel] { scope?.boats(d.vessels) ?? d.vessels }
+
+    /// The default view: the whole bay, or the scope's docks.
+    private func fit(_ d: VesselsDoc) -> MKCoordinateRegion {
+        BayMap.fit(terminals(d), minSpan: scope == nil ? 0.02 : 0.012)
     }
 
     private static let poll: Duration = .seconds(15)
@@ -65,8 +86,8 @@ struct LiveBoatsView: View {
             let sheetHeight = geo.size.height * (expanded ? 0.8 : 0.42)
             ZStack(alignment: sidebar ? .topLeading : .bottom) {
                 Group {
-                    if let d = doc, !d.terminals.isEmpty {
-                        BayMap(terminals: d.terminals, vessels: d.isLive ? d.vessels : [], position: $position) { v in
+                    if let d = doc, !terminals(d).isEmpty {
+                        BayMap(terminals: terminals(d), vessels: d.isLive ? vessels(d) : [], position: $position) { v in
                             picked = v.id
                             expanded = true
                             showEntry += 1
@@ -85,11 +106,11 @@ struct LiveBoatsView: View {
                         .overlay(alignment: .topTrailing) {
                             // Back to the whole bay, once the rider has their own view.
                             if own {
-                                Button("Whole bay") {
+                                Button(scope == nil ? "Whole bay" : "Both docks") {
                                     own = false
                                     picking = false
                                     savedView = ""
-                                    move(.easeInOut(duration: 0.4)) { position = .region(BayMap.fit(d.terminals)) }
+                                    move(.easeInOut(duration: 0.4)) { position = .region(fit(d)) }
                                 }
                                 .font(.wbAction)
                                 .foregroundStyle(WB.blue)
@@ -127,7 +148,7 @@ struct LiveBoatsView: View {
             own = false
             picking = false
             // With no terminals to fit now, the bay is fitted when they next arrive.
-            if let d = doc, !d.terminals.isEmpty { position = .region(BayMap.fit(d.terminals)) } else { fitted = false }
+            if let d = doc, !terminals(d).isEmpty { position = .region(fit(d)) } else { fitted = false }
         }
         .onChange(of: doc?.terminals.count ?? 0) { _, n in
             // The bay is fitted once, when the terminals first arrive; the rider pans and zooms from there.
@@ -140,7 +161,7 @@ struct LiveBoatsView: View {
                 position = .camera(
                     MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: parts[0], longitude: parts[1]), distance: parts[2]))
             } else {
-                position = .region(BayMap.fit(d.terminals))
+                position = .region(fit(d))
             }
             fitted = true
         }
@@ -200,7 +221,8 @@ struct LiveBoatsView: View {
     private func focus(_ v: Vessel) {
         // From the whole bay (or near it) a pick zooms in a bit; a rider already zoomed in keeps
         // their zoom and the boat is only centred.
-        let zoomedIn = bayDistance.map { cameraDistance < $0 * 0.7 } ?? own
+        // Two docks are already a close view: there a pick only centres.
+        let zoomedIn = scope != nil || (bayDistance.map { cameraDistance < $0 * 0.7 } ?? own)
         picking = true
         let distance = zoomedIn ? cameraDistance : (bayDistance ?? 120_000) * 0.18
         move(.easeInOut(duration: 0.6)) {
@@ -264,19 +286,25 @@ struct LiveBoatsView: View {
     private func clock(_ date: Date) -> String { WBTime.clock(date, zone, model.settings.clockStyle) }
 
     @ViewBuilder private func list(_ d: VesselsDoc) -> some View {
-        let names = Dictionary(d.terminals.map { ($0.id, $0.shortName) }, uniquingKeysWith: { a, _ in a })
+        let names = Dictionary(d.terminals.map { ($0.id, labels[$0.id] ?? $0.shortName) }, uniquingKeysWith: { a, _ in a })
         let name: (String?) -> String? = { $0.flatMap { names[$0] } }
         let time: (String?) -> String? = { $0.flatMap(WBTime.parse).map(clock) }
-        let (routes, idle) = LiveBoatsList.byRoute(d.vessels)
-        ForEach(routes) { r in
-            group(Text(verbatim: "\(r.name) (\(r.boats.count))"), color: r.color)
-            ForEach(r.boats) { v in row(v, words(VesselLine.of(v, name: name, time: time))) }
+        let shown = vessels(d)
+        if scope != nil {
+            // One route: its boats, with no route headings.
+            ForEach(shown) { v in row(v, words(VesselLine.of(v, name: name, time: time))) }
+        } else {
+            let (routes, idle) = LiveBoatsList.byRoute(shown)
+            ForEach(routes) { r in
+                group(Text(verbatim: "\(r.name) (\(r.boats.count))"), color: r.color)
+                ForEach(r.boats) { v in row(v, words(VesselLine.of(v, name: name, time: time))) }
+            }
+            if !idle.isEmpty {
+                group(Text("Not in service (\(idle.count))"))
+                ForEach(idle) { v in row(v, words(VesselLine.of(v, name: name, time: time))) }
+            }
         }
-        if !idle.isEmpty {
-            group(Text("Not in service (\(idle.count))"))
-            ForEach(idle) { v in row(v, words(VesselLine.of(v, name: name, time: time))) }
-        }
-        if d.vessels.isEmpty {
+        if shown.isEmpty {
             Text("No boats are reporting right now.")
                 .font(.wbFootnote).foregroundStyle(WB.ink2)
                 .padding(.horizontal, WB.Metric.narrowGutter)
@@ -432,14 +460,15 @@ private struct BayMap: View {
     }
 
     /// The terminals' bounds with a margin.
-    static func fit(_ terminals: [LiveTerminal]) -> MKCoordinateRegion {
+    static func fit(_ terminals: [LiveTerminal], minSpan: Double = 0.02) -> MKCoordinateRegion {
         let lats = terminals.map(\.lat)
         let lons = terminals.map(\.lon)
         let minLat = lats.min() ?? 37.8, maxLat = lats.max() ?? 37.8
         let minLon = lons.min() ?? -122.4, maxLon = lons.max() ?? -122.4
         return MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2),
-            span: MKCoordinateSpan(latitudeDelta: max(maxLat - minLat, 0.02) * 1.25, longitudeDelta: max(maxLon - minLon, 0.02) * 1.25))
+            span: MKCoordinateSpan(
+                latitudeDelta: max(maxLat - minLat, minSpan) * 1.25, longitudeDelta: max(maxLon - minLon, minSpan) * 1.25))
     }
 }
 

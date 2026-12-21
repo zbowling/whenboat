@@ -218,6 +218,8 @@ fun LiveBoatsScreen(
     view: BayView?,
     onView: (BayView?) -> Unit,
     modifier: Modifier = Modifier,
+    /** False for a one-route app: its boats are listed with no route headings. */
+    routeHeads: Boolean = true,
 ) {
     var doc by remember { mutableStateOf<VesselsDoc?>(null) }
     var fetchedAt by remember { mutableLongStateOf(0L) }
@@ -291,7 +293,7 @@ fun LiveBoatsScreen(
     val scope = rememberCoroutineScope()
     // The list's order, so a boat tapped on the map can be scrolled to: two rows before the first route's boats.
     val order =
-        remember(d) {
+        remember(d, routeHeads) {
             if (d?.status != "live") {
                 emptyList()
             } else {
@@ -299,11 +301,11 @@ fun LiveBoatsScreen(
                 buildList {
                     add(null)
                     for (r in routes) {
-                        add(null)
+                        if (routeHeads) add(null)
                         addAll(r.boats.map { it.id })
                     }
                     if (idle.isNotEmpty()) {
-                        add(null)
+                        if (routeHeads) add(null)
                         addAll(idle.map { it.id })
                     }
                 }
@@ -409,11 +411,11 @@ fun LiveBoatsScreen(
                     picked = it.id
                 }
                 for (r in routes) {
-                    item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})", routeColor(r.color)) }
+                    if (routeHeads) item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})", routeColor(r.color)) }
                     items(r.boats, key = { "a:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick) }
                 }
                 if (idle.isNotEmpty()) {
-                    item { GroupTitle(stringResource(R.string.live_not_in_service, idle.size)) }
+                    if (routeHeads) item { GroupTitle(stringResource(R.string.live_not_in_service, idle.size)) }
                     items(idle, key = { "i:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick) }
                 }
                 if (d.vessels.isEmpty()) item { Note(stringResource(R.string.live_none)) }

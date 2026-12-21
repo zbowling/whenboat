@@ -74,6 +74,7 @@
 		3E6EDB87D04171EAB8D36A93 /* sfbay-travel.json in Resources */ = {isa = PBXBuildFile; fileRef = 2B514E870BAC8ADF29AF2364 /* sfbay-travel.json */; };
 		3E919FEE21E96B733BE2CE1A /* ReminderSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F18001B08454F01644970D5 /* ReminderSheet.swift */; };
 		410A338BF1D823D7366EFC9F /* IntentSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21586C18DAAE084EDDC6B194 /* IntentSupport.swift */; };
+		4275287CFA5145C6772E3D45 /* LiveBoatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97E71C49450E843FEBF6331D /* LiveBoatsView.swift */; };
 		4346ECF034269ED806BB2086 /* CatchLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940F71B2EC0C3A59CA3CF3E1 /* CatchLiveActivity.swift */; };
 		451228F0E338BDDEC958770D /* NoticesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31A6482B65DA8041A9CEA4A /* NoticesView.swift */; };
 		45B33E8AB90A792323CE97EF /* MenuBarContextMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CFB300DD1D0D804D807A4F9 /* MenuBarContextMenu.swift */; };
@@ -1418,6 +1419,7 @@
 				7DE00F3549FF36C6C03B7892 /* LanguageSection.swift in Sources */,
 				AB4FCAEE772FC54558113DD6 /* LiveActivities.swift in Sources */,
 				21B49C42AE74E6E4927B4376 /* LiveActivityAttributes.swift in Sources */,
+				4275287CFA5145C6772E3D45 /* LiveBoatsView.swift in Sources */,
 				B503A95C7AAC2CECA706A9FB /* NoticesView.swift in Sources */,
 				DDF6EDA40B17A80DB280F0AF /* ReminderScheduler.swift in Sources */,
 				EE37B0B1AE47884C80D24C1D /* ReminderSheet.swift in Sources */,

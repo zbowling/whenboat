@@ -40,4 +40,6 @@
     <string name="trip_note_body">Ang Woodstock na ang pumipili kung saang banda ka, at pinanatili ang mga oras mo bilang karaniwan mong oras papunta sa bawat daungan.</string>
     <string name="towards_oakland">Papuntang Oakland</string>
     <string name="towards_alameda">Papuntang Alameda</string>
+    <!-- Live boats: the button that zooms the map back out, to the two docks. -->
+    <string name="live_reset">Parehong pantalan</string>
 </resources>

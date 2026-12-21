@@ -40,4 +40,6 @@
     <string name="trip_note_body">Woodstock 现在会替你选择方向，你到每个码头的常规时间已保留。</string>
     <string name="towards_oakland">往 Oakland</string>
     <string name="towards_alameda">往 Alameda</string>
+    <!-- Live boats: the button that zooms the map back out, to the two docks. -->
+    <string name="live_reset">两个码头</string>
 </resources>

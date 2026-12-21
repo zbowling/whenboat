@@ -292,6 +292,7 @@ targets:
       - path: WhenBoat/Views/NoticesView.swift
       - path: WhenBoat/Views/ReminderSheet.swift
       - path: WhenBoat/Views/TimetableView.swift
+      - path: WhenBoat/Views/LiveBoatsView.swift
       - path: WhenBoat/Services/Diagnostics.swift
       - path: WhenBoat/Services/HornPreview.swift
       - path: WhenBoat/Services/TapFeedback.swift

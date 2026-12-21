@@ -1,8 +1,11 @@
 package dev.whenboat.app
 
+import dev.whenboat.app.data.LiveBoatsScope
+import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.NextSailing
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselTrip
+import dev.whenboat.app.data.VesselsDoc
 import dev.whenboat.app.data.WireJson
 import dev.whenboat.app.ui.LiveWords
 import dev.whenboat.app.ui.byRoute
@@ -56,6 +59,31 @@ class LiveBoatsTest {
             idle = "Not on a sailing",
             waiting = "At %1\$s · next sailing from here %2\$s to %3\$s",
         )
+
+    @Test
+    fun aScopeKeepsItsDocksItsBoatAndBoatsOnItsRoute() {
+        fun boat(
+            name: String,
+            at: String? = null,
+            trip: VesselTrip? = null,
+        ) = Vessel(name, name, 0.0, 0.0, state = if (at != null) "docked" else "underway", at = at, trip = trip, observedAt = "")
+        val doc =
+            VesselsDoc(
+                status = "live",
+                terminals = listOf(LiveTerminal("a", "A", 0.0, 0.0), LiveTerminal("sf", "SF", 0.0, 0.0), LiveTerminal("b", "B", 0.0, 0.0)),
+                vessels =
+                    listOf(
+                        boat("Woodstock"),
+                        boat("Stand-in", trip = VesselTrip(from = "a", to = "b")),
+                        boat("At the dock", at = "b"),
+                        boat("Zalophus", trip = VesselTrip(from = "a", to = "sf")),
+                        boat("Pisces", at = "sf"),
+                    ),
+            )
+        val got = LiveBoatsScope(mapOf("a" to "Landing", "b" to "Square"), boatName = "Woodstock").of(doc)
+        assertEquals(listOf("Landing", "Square"), got.terminals.map { it.shortName })
+        assertEquals(listOf("Woodstock", "Stand-in", "At the dock"), got.vessels.map { it.name })
+    }
 
     @Test
     fun listsBoatsByRouteThenTheBoatsOnNoRoute() {

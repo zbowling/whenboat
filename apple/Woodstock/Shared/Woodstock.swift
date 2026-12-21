@@ -22,6 +22,9 @@ enum Woodstock {
         pair.b: "Jack London Square",
     ]
 
+    /// Live boats shows the two docks and the shuttle: MV Woodstock wherever it is, and any boat running in its place.
+    static let liveBoats = LiveBoatsScope(terminals: [pair.a, pair.b], boatName: "Woodstock")
+
     /// `Towards Oakland`, `Towards Alameda`.
     static func label(_ way: FixedPair.Way) -> String {
         way == .outbound ? String(localized: "Towards Oakland") : String(localized: "Towards Alameda")

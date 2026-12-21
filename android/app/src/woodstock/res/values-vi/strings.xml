@@ -40,4 +40,6 @@
     <string name="trip_note_body">Giờ Woodstock tự chọn bờ cho bạn, và thời gian của bạn được giữ làm thời gian quen thuộc đến từng bến.</string>
     <string name="towards_oakland">Hướng Oakland</string>
     <string name="towards_alameda">Hướng Alameda</string>
+    <!-- Live boats: the button that zooms the map back out, to the two docks. -->
+    <string name="live_reset">Cả hai bến</string>
 </resources>
