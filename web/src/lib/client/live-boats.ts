@@ -412,10 +412,16 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       .then((m) => m.createModel(model, sheet, insets, hull, pick, () => picked, fallback, deps.waveMotion))
       .then((result) => {
         table = result;
-        if (requested) {
-          displayModel(true);
-          if (picked) result.focus(picked);
+        if (!requested) return;
+        if (doc?.status !== "live") {
+          // The feed dropped during the download: stay in 2D until a live report opens the model.
+          flat.setAttribute("aria-pressed", "true");
+          three.setAttribute("aria-pressed", "false");
+          resetBtn.disabled = false;
+          return;
         }
+        displayModel(true);
+        if (picked) result.focus(picked);
       })
       .catch(fallback)
       .finally(() => {
@@ -522,7 +528,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
     });
     show(views, !failed && (doc?.status === "live" || Boolean(table)));
-    if (open && requested && !table && !three.disabled && doc?.status === "live") loadModel();
+    if (open && requested && model.hidden && !three.disabled && doc?.status === "live") loadModel();
     if (picked && !doc?.vessels.some((v) => v.id === picked)) picked = null;
     if (!model.hidden) table?.update(doc?.terminals ?? [], doc?.status === "live" ? doc.vessels : []);
     list.replaceChildren();
