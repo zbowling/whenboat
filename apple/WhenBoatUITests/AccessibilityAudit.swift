@@ -340,8 +340,11 @@ enum A11yFindings {
         if ["contrast", "textClipped", "elementDetection"].contains(r.type), r.page > 0, let frame = rect(r.frame), frame.minY < 130 {
             return "scrolled under the sheet's bar or the status bar, behind the scroll edge's blur"
         }
-        if r.type == "contrast", r.screen.contains("settings"), !["Next boat", "Live boats", "Settings"].contains(r.label), let frame = rect(r.frame), frame.maxY > tabBarTop {
-            return "scrolled under the system's glass tab bar"
+        if r.type == "contrast", ["main", "settings", "ws-main", "ws-settings"].contains(where: r.screen.hasPrefix),
+            !["Next boat", "Live boats", "Settings"].contains(r.label), let frame = rect(r.frame), frame.maxY > tabBarTop
+        {
+            // The same text is audited again on the next page, scrolled clear of the bar.
+            return "under the system's glass tab bar at this scroll position"
         }
         if r.type == "elementDetection", r.label.isEmpty, r.page > 0 {
             return "the audit names no element; seen only after a scroll, with the route scrolled under the status bar's blur"

@@ -41,7 +41,7 @@ final class WoodstockDirectionsTests: XCTestCase {
         button.tap()
         XCTAssertFalse(app.staticTexts["Open directions in"].waitForExistence(timeout: 1), "remembered")
         opened(app, 2, "appleMaps walking")
-        app.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         let row = app.descendants(matching: .any)["timing-directions"]
         for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp() }
         XCTAssertTrue(row.exists, "Directions open in")
