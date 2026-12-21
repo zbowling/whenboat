@@ -94,6 +94,12 @@ import Testing
         #expect(scope.terminals(all).map(\.id) == ["a", "b"])
     }
 
+    @Test func positionsNeverComeFromTheSystemsCache() throws {
+        let request = VesselsClient.request(base: try #require(URL(string: "https://example.com")), region: "sfbay")
+        #expect(request.cachePolicy == .reloadIgnoringLocalCacheData)
+        #expect(request.url?.path == "/v1/regions/sfbay/vessels")
+    }
+
     @Test func decodesTheAPIDocument() throws {
         let json = """
             {"apiVersion":1,"region":"sfbay","status":"off","fetchedAt":null,"observedAt":null,

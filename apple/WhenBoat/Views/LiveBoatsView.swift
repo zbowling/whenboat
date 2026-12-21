@@ -474,7 +474,9 @@ struct LiveBoatsView: View {
         .padding(.top, 22)
         .padding(.bottom, 4)
     }
+}
 
+extension LiveBoatsView {
     private func words(_ line: VesselLine) -> String {
         switch line {
         case .dockedLeaves(let at, let time, let to): String(localized: "At \(at) · leaves \(time) for \(to)")
