@@ -1,0 +1,249 @@
+@file:Suppress("MagicNumber") // Sizes and limits shared with BayScene.swift and the web board's live-model.ts.
+
+package dev.whenboat.app.ui.bay
+
+import dev.whenboat.app.data.LiveTerminal
+import dev.whenboat.app.data.Vessel
+import dev.whenboat.app.ui.hull
+import dev.whenboat.core.engine.parseInstant
+import kotlin.math.IEEErem
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sqrt
+
+/**
+ * The boats on the tabletop Bay and the view of them: the rules of the web
+ * board's 3D view (web/src/lib/client/live-model.ts, live-motion.ts). A boat is
+ * drawn only where it reported, or gliding between two reports. Times are
+ * seconds on any steady clock.
+ */
+@Suppress("TooManyFunctions") // One small function for each thing that can happen to the map.
+internal class BayScene {
+    /** A model to draw: scaled, then turned by [turn] radians around Y, then moved. */
+    data class Instance(
+        val model: String,
+        val position: BayPoint,
+        val scale: Double,
+        val turn: Double,
+    )
+
+    data class Fix(
+        val lat: Double,
+        val lon: Double,
+        val bearing: Double?,
+    )
+
+    private class Move(
+        val from: BayCamera,
+        val to: BayCamera,
+        val start: Double,
+    )
+
+    var camera = BayCamera()
+    var terminals: List<LiveTerminal> = emptyList()
+        private set
+    var boats: List<Vessel> = emptyList()
+        private set
+    var picked: String? = null
+        private set
+
+    private var paused = true
+    private var origins: Map<String, Vessel> = emptyMap()
+    private var glideStart: Double? = null
+    private var glided = 1.0
+    private var move: Move? = null
+
+    val moving get() = glideStart != null || move != null
+
+    /**
+     * A poll's boats. They glide from their last reports from [time]; with none
+     * (animations or Wave motion off) they are placed at once, as after a pause.
+     */
+    fun update(
+        terminals: List<LiveTerminal>,
+        next: List<Vessel>,
+        time: Double?,
+    ) {
+        this.terminals = terminals
+        val shown = next.filter { BayPoint.at(it.lat, it.lon).onTable }.sortedBy { it.name }
+        if (shown.none { it.id == picked }) picked = null
+        if (shown != boats) {
+            settle()
+            if (!paused && time != null) {
+                val last = boats.associateBy { it.id }
+                origins = shown.mapNotNull { b -> last[b.id]?.takeIf { glides(it, b) } }.associateBy { it.id }
+                if (origins.isNotEmpty()) {
+                    glideStart = time
+                    glided = 0.0
+                }
+            }
+            boats = shown
+        }
+        paused = false
+    }
+
+    /** The view is off screen: motion ends at the reports, and the next boats are placed at once. */
+    fun pause() {
+        paused = true
+        settle()
+        move?.let { land(it.to) }
+    }
+
+    /** Motion is turned off: glides end at the reports, and with [camera] so does its move. */
+    fun calm(camera: Boolean) {
+        settle()
+        if (camera) move?.let { land(it.to) }
+    }
+
+    fun pick(id: String?) {
+        picked = id?.takeIf { boats.any { b -> b.id == id } }
+    }
+
+    /** Centres the picked boat, closer in from the whole bay; at once without a [time]. */
+    fun focus(time: Double?) {
+        val boat = boats.firstOrNull { it.id == picked } ?: return
+        val to = (move?.to ?: camera).lookAt(BayPoint.at(boat.lat, boat.lon))
+        go(if (to.zoom < 1.7) to.copy(zoom = 16.0) else to, time)
+    }
+
+    /** The whole bay again. */
+    fun reset(time: Double?) = go(camera.home(), time)
+
+    /** A hand on the map: the camera is the rider's from here. */
+    fun grab() {
+        move = null
+    }
+
+    /** Moves everything on to [time]. */
+    fun tick(time: Double) {
+        glideStart?.let { start ->
+            glided = max(0.0, (time - start) / GLIDE_TIME)
+            if (glided >= 1) settle()
+        }
+        move?.let { m ->
+            val t = ease((time - m.start) / MOVE_TIME)
+            if (t >= 1) {
+                land(m.to)
+            } else {
+                camera =
+                    camera.copy(
+                        target =
+                            BayPoint(
+                                m.from.target.x + (m.to.target.x - m.from.target.x) * t,
+                                0.0,
+                                m.from.target.z + (m.to.target.z - m.from.target.z) * t,
+                            ),
+                        zoom = m.from.zoom * (m.to.zoom / m.from.zoom).pow(t),
+                        turn = m.from.turn + (m.to.turn - m.from.turn).IEEErem(2 * PI) * t,
+                        tilt = m.from.tilt + (m.to.tilt - m.from.tilt) * t,
+                    )
+            }
+        }
+    }
+
+    private fun settle() {
+        glideStart = null
+        glided = 1.0
+        origins = emptyMap()
+    }
+
+    private fun go(
+        to: BayCamera,
+        time: Double?,
+    ) {
+        if (time == null) land(to) else move = Move(camera, to, time)
+    }
+
+    /** Takes a view, keeping the viewport, which may have changed on the way there. */
+    private fun land(to: BayCamera) {
+        camera = camera.copy(target = to.target, zoom = to.zoom, turn = to.turn, tilt = to.tilt)
+        move = null
+    }
+
+    /** Where a boat is drawn: between its last two reports while it glides, never past the last one. */
+    fun fix(boat: Vessel): Fix {
+        val from = origins[boat.id]
+        if (glided >= 1 || from == null) return Fix(boat.lat, boat.lon, boat.bearing)
+        val t = ease(glided)
+        val a = from.bearing
+        val b = boat.bearing
+        val bearing = if (a == null || b == null) b else (a + (b - a).IEEErem(360.0) * t + 360) % 360
+        return Fix(from.lat + (boat.lat - from.lat) * t, from.lon + (boat.lon - from.lon) * t, bearing)
+    }
+
+    /** Whether a mesh of the land model is drawn at this zoom: its details appear on the way in. */
+    fun showsLand(name: String) = camera.zoom >= (DETAILS[name] ?: 0.0)
+
+    /** How long a boat is drawn, in metres. Boats are symbols: they grow with the zoom until one fits its channel. */
+    private fun length(boat: Vessel): Double {
+        val full = min(0.088, min(120.0, 14 + 13 * sqrt(camera.zoom)) / camera.scale)
+        if (boat.id == picked) return full * 1.14
+        // Close neighbors shrink towards their own reports.
+        val here = BayPoint.at(boat.lat, boat.lon)
+        val spacing =
+            boats.filter { it.id != boat.id }.minOfOrNull {
+                val there = BayPoint.at(it.lat, it.lon)
+                hypot(here.x - there.x, here.z - there.z)
+            } ?: Double.POSITIVE_INFINITY
+        return max(full * 0.47, min(full, spacing))
+    }
+
+    private fun place(
+        fix: Fix,
+        size: Double,
+    ) = BayPoint.at(fix.lat, fix.lon, WATER + size * 0.036)
+
+    /** The boats, and the ring around the picked one. */
+    fun instances(): List<Instance> =
+        boats.flatMap { boat ->
+            val size = length(boat)
+            val fix = fix(boat)
+            // With no course, the broadside faces the viewer from every side.
+            val turn = fix.bearing?.takeIf { it.isFinite() }?.let { -it * PI / 180 } ?: (camera.turn - 1.92)
+            listOfNotNull(
+                Instance(RING, BayPoint.at(fix.lat, fix.lon, WATER), size * 1.32 / 0.056, 0.0).takeIf { boat.id == picked },
+                Instance(hull(boat.name), place(fix, size), size, turn),
+            )
+        }
+
+    /** The boat under a tap, or null: the nearest within a fingertip or half its length. */
+    fun boatAt(
+        x: Double,
+        y: Double,
+    ): String? =
+        boats
+            .mapNotNull { boat ->
+                val size = length(boat)
+                val p = camera.project(place(fix(boat), size))
+                val distance = hypot(p.x - x, p.y - y)
+                (boat.id to distance).takeIf { distance < max(22.0, size * camera.scale / 2) }
+            }.minByOrNull { it.second }
+            ?.first
+
+    companion object {
+        const val RING = "selection"
+        const val GLIDE_TIME = 1.2
+        const val MOVE_TIME = 0.6
+        private const val WATER = 0.00165
+
+        /** The layers of the land model that appear on the way in, and the zoom each appears at. */
+        private val DETAILS = mapOf("blocks" to 3.0, "buildings" to 5.0, "trees" to 8.0)
+
+        fun ease(t: Double) = (1 - cos(PI * t.coerceIn(0.0, 1.0))) / 2
+
+        /** Whether a boat moves between two reports on screen: a short step in at most a minute. */
+        fun glides(
+            from: Vessel,
+            to: Vessel,
+        ): Boolean {
+            val elapsed =
+                runCatching { parseInstant(to.observedAt).toEpochMilli() - parseInstant(from.observedAt).toEpochMilli() }.getOrNull()
+            val metres = hypot((to.lon - from.lon) * 87_840, (to.lat - from.lat) * 111_240)
+            return elapsed != null && elapsed in 1..60_000 && (from.state == "underway" || to.state == "underway") && metres in 3.0..1200.0
+        }
+    }
+}

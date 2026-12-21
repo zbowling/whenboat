@@ -343,6 +343,10 @@
     <string name="live_title">Barcos en vivo</string>
     <string name="live_list">Barcos</string>
     <string name="live_reset">Toda la bahía</string>
+    <string name="live_zoom_in">Acercar</string>
+    <string name="live_zoom_out">Alejar</string>
+    <string name="live_oracle_dock">Oracle Park · Eventos especiales</string>
+    <string name="live_pier_48_dock">Pier 48 · Eventos especiales</string>
     <string name="live_updated">En vivo</string>
     <string name="live_updated_seconds">En vivo · actualizado hace %1$d s</string>
     <string name="live_updated_at">En vivo · actualizado %1$s</string>

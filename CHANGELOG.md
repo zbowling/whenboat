@@ -34,6 +34,10 @@ shipped alongside.
   Alameda tube entrances to the Mare Island shipyard. Choose 2D for
   exact geography. Links with coordinates still open in 2D. In 3D,
   the arrow keys pan and Shift + arrow keys turn the map.
+- On iPhone, iPad and Android, Live boats opens in the same 3D. Drag to
+  move, pinch to zoom, twist to turn and drag two fingers up or down to
+  tilt. Tap a ferry or its row to zoom in, `Whole bay` to go back and 2D
+  for the map with exact geography. Woodstock and the Mac keep the 2D map.
 - The Quest debug build opens a tabletop Bay from Live boats. Select a
   ferry in the list to open its model and last reported position.
   [Illustration guide](docs/design/miniatures.md).

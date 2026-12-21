@@ -416,10 +416,16 @@ console.log("icons, mark and sounds synced to apple/, android/, web/public/ from
 console.log("Mac DMG background rendered to apple/WhenBoatDirect/dmg/");
 console.log("Woodstock icons synced to apple/Woodstock/, android/app/src/woodstock/, android/store/woodstock/ from web/brand/woodstock-harbor.svg");
 
-// The web board and Quest use the same Blender exports.
+// The web board, the iPhone, iPad and Android apps and Quest use the same Blender exports.
 const fleet = ["breeze", "dorado", "ferry", "gemini", "hydrus", "intintoli", "peralta", "pyxis", "woodstock"];
+const androidModels = (flavor) => join(root, "android", "app", "src", flavor, "assets", "bay");
 for (const model of [...fleet, "bay", "dot", "selection"]) {
-  copy(join(brand, "bay", model + ".glb"), join(root, "android", "app", "src", "questDebug", "assets", "bay", model + ".glb"));
+  const file = model + ".glb";
+  copy(join(brand, "bay", file), join(androidModels("questDebug"), file));
+  // Bundled for Quest only: the phone and tablet apps draw no dot.
+  if (model === "dot") continue;
+  copy(join(brand, "bay", file), join(androidModels("whenboat"), file));
+  copy(join(brand, "bay", file), join(root, "apple", "WhenBoat", "Resources", "Bay", file));
 }
 
 // The lists size the transparent portraits in layout.

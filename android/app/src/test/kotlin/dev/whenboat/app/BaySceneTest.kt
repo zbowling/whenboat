@@ -1,0 +1,330 @@
+package dev.whenboat.app
+
+import dev.whenboat.app.data.LiveTerminal
+import dev.whenboat.app.data.Vessel
+import dev.whenboat.app.data.VesselTrip
+import dev.whenboat.app.ui.bay.BayCamera
+import dev.whenboat.app.ui.bay.BayFrame
+import dev.whenboat.app.ui.bay.BayLabel
+import dev.whenboat.app.ui.bay.BayMesh
+import dev.whenboat.app.ui.bay.BayPoint
+import dev.whenboat.app.ui.bay.BayRect
+import dev.whenboat.app.ui.bay.BayScene
+import dev.whenboat.app.ui.bay.ScreenPoint
+import dev.whenboat.app.ui.bay.labels
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import kotlin.math.IEEErem
+import kotlin.math.PI
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+
+/** The tabletop Bay's rules, with the numbers `BayTests` (Apple) also checks. */
+class BaySceneTest {
+    private fun boat(
+        id: String,
+        lat: Double = 37.89,
+        lon: Double = -122.35,
+        bearing: Double? = 0.0,
+        state: String = "underway",
+        second: Int = 0,
+    ) = Vessel(
+        id = id,
+        name = id,
+        lat = lat,
+        lon = lon,
+        bearing = bearing,
+        state = state,
+        observedAt = "2026-12-20T16:29:%02d-08:00".format(second),
+    )
+
+    private fun scene(
+        vararg boats: Vessel,
+        terminals: List<LiveTerminal> = emptyList(),
+    ) = BayScene().apply {
+        camera = view
+        update(terminals, boats.toList(), null)
+    }
+
+    private val view = BayCamera(width = 400.0, height = 500.0)
+
+    private fun near(
+        x: Double,
+        y: Double,
+        p: ScreenPoint,
+    ) {
+        assertEquals(x, p.x, 1e-6)
+        assertEquals(y, p.y, 1e-6)
+    }
+
+    @Test
+    fun projectionPutsNorthUpAndEastRight() {
+        val p = BayPoint.at(37.99, -122.25)
+        assertEquals(0.244, p.x, 1e-9)
+        assertEquals(-0.309, p.z, 1e-9)
+        val c = view.copy(turn = 0.0)
+        near(200.0, 250.0, c.project(BayPoint(0.0, 0.0, 0.0)))
+        assertTrue(c.project(p).x > 200 && c.project(p).y < 250)
+        // 0.71 × 500 / 400 is more than 0.82, so the width sets the frame.
+        assertEquals(500 / (2 * 0.8875), c.scale, 1e-9)
+    }
+
+    @Test
+    fun theListMovesTheCentre() {
+        near(700.0, 400.0, BayCamera(width = 1000.0, height = 800.0, sidebar = 400.0).project(BayPoint(0.0, 0.0, 0.0)))
+    }
+
+    @Test
+    fun aGestureKeepsThePlaceUnderTheFingers() {
+        val c = view.copy(zoom = 5.0)
+        val held = c.ground(120.0, 200.0)
+        near(120.0, 200.0, c.project(held))
+        val moved = c.zoomBy(1.5, 120.0, 200.0).turnBy(0.3, 120.0, 200.0)
+        near(120.0, 200.0, moved.project(held))
+        near(135.0, 175.0, moved.pan(15.0, -25.0).project(held))
+    }
+
+    @Test
+    fun aClockwiseTwistTurnsTheTableClockwise() {
+        val north = BayPoint(0.0, 0.0, -0.3)
+        assertTrue(
+            view
+                .copy(turn = 0.0)
+                .turnBy(0.2, 200.0, 250.0)
+                .project(north)
+                .x > 200,
+        )
+    }
+
+    @Test
+    fun limits() {
+        assertEquals(96.0, view.zoomBy(1000.0).zoom, 0.0)
+        assertEquals(0.75, view.zoomBy(0.00001).zoom, 0.0)
+        assertEquals(BayCamera.MAX_TILT, view.tiltBy(9.0).tilt, 0.0)
+        assertEquals(0.0, view.tiltBy(-9.0).tilt, 0.0)
+        assertEquals(BayPoint(0.56, 0.0, 0.8), view.pan(-100_000.0, -100_000.0).target)
+    }
+
+    @Test
+    fun boatsOffTheTableAreLeftOut() {
+        assertEquals(listOf("Karl"), scene(boat("Karl"), boat("Argo", lon = -122.6), boat("Vela", lat = 38.2)).boats.map { it.id })
+    }
+
+    @Test
+    fun aBoatGlidesToItsNextReportAndStopsThere() {
+        val s = scene(boat("Karl", bearing = 350.0))
+        s.update(emptyList(), listOf(boat("Karl", lat = 37.892, bearing = 10.0, second = 15)), 100.0)
+        assertTrue(s.moving)
+        assertEquals(37.89, s.fix(s.boats[0]).lat, 0.0)
+        s.tick(100.6)
+        val half = s.fix(s.boats[0])
+        assertEquals(37.891, half.lat, 1e-9)
+        assertEquals(0.0, half.bearing!!.IEEErem(360.0), 1e-6)
+        s.tick(101.3)
+        assertFalse(s.moving)
+        assertEquals(BayScene.Fix(37.892, -122.35, 10.0), s.fix(s.boats[0]))
+        s.tick(110.0)
+        assertEquals(37.892, s.fix(s.boats[0]).lat, 0.0)
+    }
+
+    @Test
+    fun onlyAShortStepGlides() {
+        val from = boat("Karl")
+        assertTrue(BayScene.glides(from, boat("Karl", lat = 37.892, second = 15)))
+        // The same report again, a drift at the dock, a jump and a gap over a minute.
+        assertFalse(BayScene.glides(from, boat("Karl", lat = 37.892)))
+        assertFalse(BayScene.glides(from, boat("Karl", lat = 37.89001, second = 15)))
+        assertFalse(BayScene.glides(from, boat("Karl", lat = 37.91, second = 15)))
+        assertFalse(BayScene.glides(from, boat("Karl", lat = 37.892).copy(observedAt = "2026-12-20T16:30:01-08:00")))
+        assertFalse(BayScene.glides(boat("Karl", state = "docked"), boat("Karl", lat = 37.892, state = "docked", second = 15)))
+    }
+
+    @Test
+    fun withoutMotionOrAfterAPauseABoatIsPlacedAtOnce() {
+        val next = listOf(boat("Karl", lat = 37.892, second = 15))
+        val still = scene(boat("Karl")).apply { update(emptyList(), next, null) }
+        assertFalse(still.moving)
+        assertEquals(37.892, still.fix(still.boats[0]).lat, 0.0)
+        val back = scene(boat("Karl"))
+        back.pause()
+        back.update(emptyList(), next, 100.0)
+        assertFalse(back.moving)
+        assertEquals(37.892, back.fix(back.boats[0]).lat, 0.0)
+    }
+
+    @Test
+    fun turningMotionOffStopsWhatIsMoving() {
+        val s = scene(boat("Karl"))
+        s.pick("Karl")
+        s.update(emptyList(), listOf(boat("Karl", lat = 37.892, second = 15)), 100.0)
+        s.focus(100.0)
+        s.tick(100.3)
+        s.calm(camera = false)
+        assertEquals(37.892, s.fix(s.boats[0]).lat, 0.0)
+        assertTrue(s.moving && s.camera.zoom < 16)
+        s.calm(camera = true)
+        assertFalse(s.moving)
+        assertEquals(16.0, s.camera.zoom, 0.0)
+    }
+
+    @Test
+    fun aBoatPointsWhereItGoes() {
+        val s = scene(boat("Argo", bearing = 90.0), boat("Karl", bearing = null))
+        val i = s.instances()
+        assertEquals(listOf("hydrus", "dorado"), i.map { it.model })
+        assertEquals(-PI / 2, i[0].turn, 1e-9)
+        assertEquals(s.camera.turn - 1.92, i[1].turn, 1e-9)
+    }
+
+    @Test
+    fun thePickedBoatIsRingedAndLargerAndNeighborsShrink() {
+        // About 9 m apart, at one dock.
+        val s = scene(boat("Argo"), boat("Karl", lat = 37.89008), boat("Vela", lat = 37.7))
+        val full = min(0.088, 27 / s.camera.scale)
+        assertEquals(full * 0.47, s.instances()[0].scale, 1e-9)
+        assertEquals(full, s.instances()[2].scale, 1e-9)
+        s.pick("Argo")
+        val i = s.instances()
+        assertEquals(listOf("selection", "hydrus", "dorado", "pyxis"), i.map { it.model })
+        assertEquals(full * 1.14, i[1].scale, 1e-9)
+        assertEquals(full * 1.14 * 1.32 / 0.056, i[0].scale, 1e-9)
+        // Close in, a symbol stops growing.
+        s.camera = s.camera.copy(zoom = 96.0)
+        assertEquals(min(0.088, 120 / s.camera.scale), s.instances()[3].scale, 1e-9)
+    }
+
+    @Test
+    fun aTapFindsTheNearestBoatWithinAFingertip() {
+        val s = scene(boat("Argo"), boat("Vela", lat = 37.7))
+        val p = s.camera.project(BayPoint.at(37.89, -122.35))
+        assertEquals("Argo", s.boatAt(p.x + 15, p.y))
+        assertNull(s.boatAt(p.x + 40, p.y))
+    }
+
+    @Test
+    fun aPickZoomsInFromTheWholeBayAndKeepsACloserZoom() {
+        val s = scene(boat("Argo", lat = 37.8, lon = -122.3))
+        s.pick("Argo")
+        s.focus(null)
+        assertEquals(16.0, s.camera.zoom, 0.0)
+        assertEquals(BayPoint.at(37.8, -122.3), s.camera.target)
+        s.camera = s.camera.copy(zoom = 40.0)
+        s.focus(null)
+        assertEquals(40.0, s.camera.zoom, 0.0)
+        s.reset(5.0)
+        s.tick(5.3)
+        assertTrue(s.moving && s.camera.zoom < 40)
+        s.tick(5.7)
+        assertFalse(s.moving)
+        assertEquals(view, s.camera)
+    }
+
+    @Test
+    fun aHandStopsTheCameraAndAPollLeavesItAlone() {
+        val s = scene(boat("Argo", lat = 37.8))
+        s.pick("Argo")
+        s.focus(0.0)
+        s.tick(0.3)
+        s.grab()
+        val held = s.camera
+        s.tick(2.0)
+        s.update(emptyList(), listOf(boat("Argo", lat = 37.802, second = 15)), 3.0)
+        assertEquals(held, s.camera)
+        assertEquals("Argo", s.picked)
+        s.update(emptyList(), emptyList(), 4.0)
+        assertNull(s.picked)
+    }
+
+    @Test
+    fun detailsAppearOnTheWayIn() {
+        val s = scene()
+        assertEquals(listOf("bay"), BayFrame.of(s).land)
+        s.camera = s.camera.copy(zoom = 5.0)
+        assertEquals(listOf("bay", "blocks", "buildings"), BayFrame.of(s).land)
+    }
+
+    private val terminals =
+        listOf(
+            LiveTerminal("sf-ferry-building", "San Francisco", 37.7955, -122.3917),
+            LiveTerminal("vallejo", "Vallejo", 38.1, -122.2625),
+            LiveTerminal("oakland", "Oakland", 37.7949, -122.2797),
+            LiveTerminal("richmond", "Richmond", 37.9095, -122.3594),
+            LiveTerminal("main-street-alameda", "Main Street Alameda", 37.7905, -122.2945),
+        )
+
+    private fun names(
+        s: BayScene,
+        controls: List<BayRect> = emptyList(),
+    ) = s.labels(mapOf("oracle-park" to "Oracle Park", "pier-48" to "Pier 48"), controls) { it.length * 6.0 }
+
+    @Test
+    fun theWholeBayNamesFourPlaces() {
+        val l = names(scene(terminals = terminals))
+        assertEquals(listOf("San Francisco", "Vallejo", "Oakland", "Richmond"), l.map { it.text })
+        l.forEachIndexed { i, a ->
+            assertTrue(a.rect.x > 0 && a.rect.right < 400)
+            assertTrue(l.drop(i + 1).none { it.rect.overlaps(a.rect) })
+        }
+    }
+
+    @Test
+    fun aPickedBoatsStopsComeFirstAndNamesStayOffTheControls() {
+        val karl = boat("Karl", lat = 37.793, lon = -122.285).copy(trip = VesselTrip(from = "main-street-alameda", to = "oakland"))
+        val s = scene(karl, terminals = terminals)
+        s.pick("Karl")
+        s.focus(null)
+        val l = names(s)
+        assertEquals(listOf("Oakland", "Main Street Alameda"), l.filter { it.kind == BayLabel.Kind.Stop }.map { it.text })
+        assertEquals("Karl", l.last { it.kind == BayLabel.Kind.Boat }.text)
+        assertTrue(names(s, listOf(BayRect(0.0, 0.0, 400.0, 500.0))).isEmpty())
+    }
+
+    @Test
+    fun aNamesLineStartsClearOfABoatOverItsPlace() {
+        // The boat lies off its dock, towards the name.
+        val s = scene(boat("Karl", lat = 37.7952, lon = -122.2797), terminals = terminals)
+        s.camera = s.camera.lookAt(BayPoint.at(37.7949, -122.2797)).copy(zoom = 16.0)
+        val karl = s.instances().first()
+        val c = s.camera.project(karl.position)
+        val radius = max(10.0, karl.scale * 0.5 * s.camera.scale) + 3
+        val start = names(s).first { it.text == "Oakland" }.line!!.first
+        assertEquals(radius, hypot(start.x - c.x, start.y - c.y), 1e-6)
+    }
+
+    @Test
+    fun eventLandingsAreNamedCloseInUnlessTheFeedHasThem() {
+        val s = scene(terminals = terminals)
+        s.camera = s.camera.lookAt(BayPoint.at(37.777, -122.3866)).copy(zoom = 8.0)
+        assertTrue(names(s).none { it.kind == BayLabel.Kind.Event })
+        s.camera = s.camera.copy(zoom = 16.0)
+        assertEquals(listOf("Oracle Park", "Pier 48"), names(s).filter { it.kind == BayLabel.Kind.Event }.map { it.text })
+        s.update(listOf(LiveTerminal("pier-48", "Pier 48 Ferry", 37.7751, -122.3865)), emptyList(), null)
+        assertEquals(listOf("Pier 48 Ferry", "Oracle Park"), names(s).map { it.text })
+    }
+
+    private val models = File("src/whenboat/assets/bay")
+
+    @Test
+    fun everyModelReads() {
+        val read = models.listFiles().orEmpty().associate { it.nameWithoutExtension to BayMesh.read(it.readBytes())!! }
+        assertEquals(listOf("bay", "blocks", "buildings", "trees"), read.getValue("bay").map { it.name })
+        assertEquals(85_015 * BayMesh.FLOATS_PER_VERTEX, read.getValue("bay")[0].vertices.size)
+        assertEquals(121_725, read.getValue("bay")[0].indices.size)
+        for ((file, meshes) in read - "bay") assertEquals(listOf(file), meshes.map { it.name })
+        assertTrue(BayFrame.complete(read.values.flatten()))
+        assertFalse(BayFrame.complete((read - "hydrus").values.flatten()))
+    }
+
+    @Test
+    fun aDamagedModelIsRefused() {
+        val good = File(models, "selection.glb").readBytes()
+        assertNull(BayMesh.read(ByteArray(0)))
+        assertNull(BayMesh.read(good.copyOf(good.size / 2)))
+        assertNull(BayMesh.read(ByteArray(200) { 7 }))
+    }
+}

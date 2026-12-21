@@ -427,6 +427,10 @@ private fun Root(vm: AppViewModel) {
                                 onView = { vm.liveView.value = it },
                                 // Woodstock: the shuttle and its two docks only.
                                 only = variantLiveBoats,
+                                // Demo mode asks for no positions, so it has no 3D map to show.
+                                bay = vm.liveBay.takeIf { profileKind == ProfileKind.Live },
+                                reduceMotion = reduceMotion,
+                                glide = settings.waveMotion && !powerSave,
                             )
                         }
                     } else {
@@ -553,6 +557,7 @@ private fun Root(vm: AppViewModel) {
                             vm.editor.resetAll {
                                 // The Live boats map opens on the whole bay again.
                                 vm.liveView.value = null
+                                vm.liveBay?.forget()
                                 if (remake) (context as? Activity)?.recreate()
                             }
                         },

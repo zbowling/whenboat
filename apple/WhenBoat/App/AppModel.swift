@@ -110,6 +110,8 @@ final class AppModel {
     var focusedSailingId: String?
     /// The main window's tab: the answer, or where the boats are now (`LiveBoatsView`).
     var mainTab: MainTab = .next
+    /// Counts Resets: Live boats goes back to its opening view at each.
+    private(set) var liveBoatsResets = 0
     var presentedSheet: Sheet? {
         didSet {
             // A held announcement may go once a sheet closes; opening the timetable acts on the trip (a look at once).
@@ -541,6 +543,7 @@ final class AppModel {
         Telemetry.removeMarkers(from: defaults)
         // The Live boats map opens on the whole bay again.
         defaults.removeObject(forKey: LiveBoatsList.viewKey)
+        liveBoatsResets += 1
         // Every choice back to its default, stored at once: `settings` saves
         // only a change, so the store is written here, never left to the next
         // load (`reloadSettings` on activation, the Mac's popover and window too).
