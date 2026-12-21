@@ -442,7 +442,7 @@ export function boot() {
   }
   /** At most one spoken `Now showing …` per visit, and it waits while a dialog is open. */
   let announced = false;
-  let pendingSay: { from: string; to: string; text: string } | null = null;
+  let pendingSay: { from: string; to: string; text: () => string | null } | null = null;
   /** This draw's `Now showing …`, until it is written to `#live` (with the answer, when the answer is said too). */
   let liveTrip: string | null = null;
   /** Stored terminal ids resolved to the catalog that answers now; an id it can't place is dropped for this draw. */
@@ -528,8 +528,10 @@ export function boot() {
       }
       // Location alone moved the trip: said once, politely; focus stays where it is. A new timetable isn't announced.
       if (previous?.show === showSeq && previous.tap === tapSeq && previous.data === data && !announced) {
-        const text = tripAnnouncement(previous.choice, choice, catalog(), uiLang());
-        if (text && choice.from && choice.to) {
+        // Worded when it is said, in the language of then: it can wait behind a dialog or Live boats.
+        const was = previous.choice;
+        const text = () => tripAnnouncement(was, choice, catalog(), uiLang());
+        if (text() && choice.from && choice.to) {
           announced = true;
           pendingSay = { from: choice.from, to: choice.to, text };
         }
@@ -2055,7 +2057,7 @@ export function boot() {
     if (!pendingSay || document.querySelector("dialog[open]") || document.body.dataset.tab === "live") return null;
     const { from, to, text } = pendingSay;
     pendingSay = null;
-    return route?.from === from && route.to === to ? text : null;
+    return route?.from === from && route.to === to ? text() : null;
   }
 
   const askCard = $("ask");

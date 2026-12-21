@@ -76,11 +76,14 @@ data class LiveBoatsScope(
             vessels = doc.vessels.filter(::shown),
         )
 
+    /** A boat's name as feeds vary it: any case, with or without `MV`. */
+    private fun plain(name: String) = name.trim().lowercase().removePrefix("mv ")
+
     /** The named boat, and any boat sailing between the docks or tied up at one with no trip. */
     private fun shown(v: Vessel): Boolean {
         val t = v.trip
         val onRoute = if (t == null) v.at in docks else t.from in docks && t.to in docks
-        return onRoute || (boatName != null && v.name == boatName)
+        return onRoute || (boatName != null && plain(v.name) == plain(boatName))
     }
 }
 

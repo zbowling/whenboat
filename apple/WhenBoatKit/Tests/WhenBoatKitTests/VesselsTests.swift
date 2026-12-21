@@ -73,7 +73,7 @@ import Testing
     @Test func aScopeKeepsItsDocksItsBoatAndBoatsOnItsRoute() {
         let scope = LiveBoatsScope(terminals: ["a", "b"], boatName: "Woodstock")
         var own = boat("stopped", at: nil, trip: nil)
-        own.name = "Woodstock"
+        own.name = "MV Woodstock"
         var crossing = boat("underway", at: nil, trip: trip())
         crossing.name = "Stand-in"
         crossing.trip?.from = "a"
@@ -86,7 +86,7 @@ import Testing
         other.trip?.to = "sf"
         var elsewhere = boat("docked", at: "sf", trip: nil)
         elsewhere.name = "Pisces"
-        #expect(scope.boats([own, crossing, tiedUp, other, elsewhere]).map(\.name) == ["Woodstock", "Stand-in", "At the dock"])
+        #expect(scope.boats([own, crossing, tiedUp, other, elsewhere]).map(\.name) == ["MV Woodstock", "Stand-in", "At the dock"])
         let all = [
             LiveTerminal(id: "a", shortName: "A", lat: 0, lon: 0), LiveTerminal(id: "sf", shortName: "SF", lat: 0, lon: 0),
             LiveTerminal(id: "b", shortName: "B", lat: 0, lon: 0),
