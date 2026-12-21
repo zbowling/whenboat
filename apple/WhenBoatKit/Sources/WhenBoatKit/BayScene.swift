@@ -38,13 +38,17 @@ public struct BayScene: Sendable {
     public private(set) var boats: [Vessel] = []
     public private(set) var picked: String?
 
+    public let home: BayHome
     private var paused = true
     private var origins: [String: Vessel] = [:]
     private var glideStart: Double?
     private var glided = 1.0
     private var move: (from: BayCamera, to: BayCamera, start: Double)?
 
-    public init() {}
+    public init(home: BayHome = .bay) {
+        self.home = home
+        camera = camera.home(home)
+    }
 
     public var moving: Bool { glideStart != nil || move != nil }
 
@@ -99,8 +103,8 @@ public struct BayScene: Sendable {
         go(to, at: time)
     }
 
-    /// The whole bay again.
-    public mutating func reset(at time: Double?) { go(camera.home(), at: time) }
+    /// The opening view again: the whole bay, or the estuary.
+    public mutating func reset(at time: Double?) { go(camera.home(home), at: time) }
 
     /// A hand on the map: the camera is the rider's from here.
     public mutating func grab() { move = nil }

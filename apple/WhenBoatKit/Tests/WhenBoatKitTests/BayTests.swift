@@ -214,6 +214,31 @@ import Testing
         #expect(!s.moving && s.camera.zoom == 1 && s.camera.target == BayPoint(0, 0, 0) && s.camera.width == 400)
     }
 
+    @Test func theEstuaryOpensOnBothDocksAndGoesBackToThem() {
+        let docks = [
+            LiveTerminal(id: "alameda-bohol-circle", shortName: "Alameda", lat: 37.79195, lon: -122.27845),
+            LiveTerminal(id: "jack-london-water-shuttle", shortName: "Jack London Square", lat: 37.79417, lon: -122.27773),
+        ]
+        var s = BayScene(home: .estuary)
+        s.camera.width = 400
+        s.camera.height = 500
+        s.update(terminals: docks, boats: [boat("Woodstock", lat: 37.792, lon: -122.27846)], at: nil)
+        let opening = s.camera
+        for d in docks {
+            let p = s.camera.project(BayPoint(lat: d.lat, lon: d.lon))
+            #expect(abs(p.x - 200) < 60 && abs(p.y - 250) < 60)
+        }
+        #expect(labels(s).map(\.text) == ["Alameda", "Jack London Square"])
+        // A pick there centres the boat and keeps the zoom.
+        s.pick("Woodstock")
+        s.focus(at: nil)
+        #expect(s.camera.zoom == 24 && s.camera.target != opening.target)
+        s.camera.zoom = 1
+        #expect(labels(s).contains { $0.text == "Alameda" || $0.text == "Jack London Square" })
+        s.reset(at: nil)
+        #expect(s.camera == opening)
+    }
+
     @Test func aHandStopsTheCameraAndAPollLeavesItAlone() {
         var s = scene([boat("Argo", lat: 37.8)])
         s.pick("Argo")

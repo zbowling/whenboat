@@ -22,7 +22,9 @@ import kotlin.math.sqrt
  * seconds on any steady clock.
  */
 @Suppress("TooManyFunctions") // One small function for each thing that can happen to the map.
-internal class BayScene {
+internal class BayScene(
+    val home: BayHome = BayHome.Bay,
+) {
     /** A model to draw: scaled, then turned by [turn] radians around Y, then moved. */
     data class Instance(
         val model: String,
@@ -43,7 +45,7 @@ internal class BayScene {
         val start: Double,
     )
 
-    var camera = BayCamera()
+    var camera = BayCamera().home(home)
     var terminals: List<LiveTerminal> = emptyList()
         private set
     var boats: List<Vessel> = emptyList()
@@ -110,8 +112,8 @@ internal class BayScene {
         go(if (to.zoom < 1.7) to.copy(zoom = 16.0) else to, time)
     }
 
-    /** The whole bay again. */
-    fun reset(time: Double?) = go(camera.home(), time)
+    /** The opening view again: the whole bay, or the estuary. */
+    fun reset(time: Double?) = go(camera.home(home), time)
 
     /** A hand on the map: the camera is the rider's from here. */
     fun grab() {

@@ -126,7 +126,7 @@ class AppViewModel(
     val liveView = MutableStateFlow<BayView?>(null)
 
     /** The 3D Live boats map, kept the same way; null where the app has only the 2D map. */
-    val liveBay = if (BuildConfig.BAY_3D) BayStage(g::elapsedMillis) else null
+    val liveBay = if (BuildConfig.BAY_3D) BayStage(elapsedMillis = g::elapsedMillis) else null
 
     private var showJob: Job? = null
 
