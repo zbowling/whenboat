@@ -83,14 +83,14 @@ keeps the data's names.
   answer's first sentence}.`, then ` {also}` when given (the snippet shows
   only the pair, so the other destinations are heard and read here), then
   ` Demo timetable.` when `demo`. The first
-  sentence is the headline in words: `Leave in 12 minutes`, `Leave now`,
+  sentence is the headline in words: `Leave here in 12 minutes`, `Leave now`,
   `Leave at 6:50 AM`, `No more boats today`, `Timetable expired`.
 - `demo` is the board's `schedule.synthetic` (invariant 6: the snippet shows
   `Demo timetable`; the voice says it too).
 
-Example (h12): full `San Francisco to Alameda Seaplane. Leave in 12 minutes.
+Example (h12): full `San Francisco to Alameda Seaplane. Leave here in 12 minutes.
 Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.`;
-supporting `San Francisco to Alameda Seaplane. Leave in 12 minutes.` With
+supporting `San Francisco to Alameda Seaplane. Leave here in 12 minutes.` With
 `also` ("Next ferry from San Francisco"), both end with `Boats from San
 Francisco also go to Oakland and Vallejo.`
 

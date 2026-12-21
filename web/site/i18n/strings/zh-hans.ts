@@ -54,7 +54,7 @@ const zhHans: Strings = {
       },
       {
         h: "它说走，你就走。",
-        html: 'WhenBoat 帮你算好时刻表，倒计时到你该出发的那一刻：<span class="str">12 分钟后出发</span>。下方的 <span class="str">5:00 前从公司出发 · 5:20 的渡轮</span> 说明原因，错过的话还有 <span class="str">下一个选择：5:45 前出发</span>。',
+        html: 'WhenBoat 帮你算好时刻表，倒计时到你该出发的那一刻：<span class="str">12 分钟后从这里出发</span>。下方的 <span class="str">5:00 前从公司出发 · 5:20 的渡轮</span> 说明原因，错过的话还有 <span class="str">下一个选择：5:45 前出发</span>。',
       },
     ],
     remembers: "它会记住你常走的行程，所以早上自动显示去程，傍晚自动显示回程。轻点一下就能切换方向。",
@@ -147,7 +147,7 @@ const zhHans: Strings = {
     ossH: "开源，欢迎亲自检验。",
     ossHtml: [
       "WhenBoat 的代码是公开的。你可以看清楚它如何算出你的出发时间，亲自确认你的行程从未离开你的手机。",
-      '规则写在一组手写的测试用例中，iPhone、Android 和网页版全都通过，所以 <span class="str">12 分钟后出发</span> 在每个地方的意思都一样。每个 App 都是原生的：Swift、Kotlin 和 TypeScript。想帮忙的话，先从规则开始，再挑一个平台。',
+      '规则写在一组手写的测试用例中，iPhone、Android 和网页版全都通过，所以 <span class="str">12 分钟后从这里出发</span> 在每个地方的意思都一样。每个 App 都是原生的：Swift、Kotlin 和 TypeScript。想帮忙的话，先从规则开始，再挑一个平台。',
     ],
     ossLink: "查看代码",
 

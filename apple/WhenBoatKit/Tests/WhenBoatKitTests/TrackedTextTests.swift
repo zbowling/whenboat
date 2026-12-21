@@ -10,7 +10,7 @@ import Testing
 /// Negative tracking never shaves the last glyph (`Text(_:innerTracking:)`).
 ///
 /// On screen SwiftUI clips a text's drawing to its frame, so ink past the
-/// frame's right edge is cut off: the `8` of `Leave in 18 min` lost its right
+/// frame's right edge is cut off: the `8` of `Leave here in 18 min` lost its right
 /// edge. `ImageRenderer` draws that ink instead. So each check renders the
 /// text in black on white twice, as it is and cut at its frame's right edge,
 /// and expects the same pixels: then its ink ends inside the frame. Every
@@ -144,7 +144,7 @@ struct TrackedTextTests {
             Text("Woodstock", innerTracking: -0.2).font(.wbWordmark), ownOverhang: Self.ownOverhang("Woodstock", "HelveticaNeue-Bold", 17),
             "Woodstock wordmark")
         // The panel's lead (`wbLead`, 22 pt at the default size).
-        for lead in ["Leave in", "Leave at"] {
+        for lead in ["Leave here in", "Leave at"] {
             Self.expectInkInside(Text(lead, innerTracking: -0.22).font(.helvetica(fixed: 22, .medium)), lead)
         }
     }

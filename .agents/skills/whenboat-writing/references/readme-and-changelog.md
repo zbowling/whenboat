@@ -8,7 +8,7 @@ this, how do I run it, where do things live, and where do I read more.
 **It contains:**
 
 - One or two sentences on what WhenBoat is and does, and the one example
-  (`Leave in 12 min`).
+  (`Leave here in 12 min`).
 - The platforms, as a plain list.
 - How it works, in one paragraph: offline-first, with the answer computed
   on the device from the published timetable.

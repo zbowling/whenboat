@@ -94,7 +94,7 @@ class WoodstockModelTest {
     fun theStudysTuesdayIsTheEnginesAnswerVerbatim() {
         val ui = ShuttleFixture.ui()
         val a = assertNotNull(ui.main?.answer)
-        assertEquals("Leave in 12 min", a.text.headline)
+        assertEquals("Leave here in 12 min", a.text.headline)
         assertEquals("Leave by 5:16 · 5:26 ferry", a.text.detail)
         assertEquals("Next option: leave 5:38", a.text.next)
         assertEquals(
@@ -308,7 +308,7 @@ class WoodstockModelTest {
                 ?.id,
         )
         assertEquals(
-            "Leave in 12 min",
+            "Leave here in 12 min",
             ui.main
                 ?.answer
                 ?.text

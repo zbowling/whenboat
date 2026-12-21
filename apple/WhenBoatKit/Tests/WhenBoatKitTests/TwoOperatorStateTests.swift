@@ -133,7 +133,7 @@ struct TwoOperatorStateTests {
         #expect(!applies)
         // A first fix still coming, a band to the other gates: both are "no table" here.
         let located = s.located(Here.forPair(Here(mode: .walk, status: .pending), applies: applies), now: now, deviceTimeZone: Self.zone)
-        #expect(located.answer.text.headline == "Leave in 22 min")
+        #expect(located.answer.text.headline == "Leave here in 22 min")
         #expect(located.answer.text.detail == "Leave by 5:13 · 5:28 ferry")
         #expect(
             located.footnote(operatorWords: [located.operatorLine]) == [
@@ -153,7 +153,7 @@ struct TwoOperatorStateTests {
         #expect(!s.synthetic)
         #expect(s.to.name == "Larkspur Ferry Terminal")
         // 10 min to the terminal + 5 min margin: the 5:28 means leaving by 5:13.
-        #expect(s.answer.text.headline == "Leave in 22 min")
+        #expect(s.answer.text.headline == "Leave here in 22 min")
         #expect(s.answer.text.detail == "Leave by 5:13 · 5:28 ferry")
         // In departure order, whichever arrives first.
         #expect(s.rows(limit: 3, armed: [], now: WBTime.parse("\(Self.mon)T16:51:00-08:00")!).map(\.departure) == ["5:28", "5:38", "6:03"])
@@ -184,7 +184,7 @@ struct TwoOperatorStateTests {
     @Test func aCarriedForwardDateAnswersAsUsualAndSaysUsualSchedule() throws {
         let s = try state("\(Self.mon14)T16:51:00-08:00", to: "larkspur")
         #expect(s.answer.state == .leave)
-        #expect(s.answer.text.headline == "Leave in 22 min")
+        #expect(s.answer.text.headline == "Leave here in 22 min")
         #expect(s.answer.text.detail == "Leave by 5:13 · 5:28 ferry")
         #expect(s.operatorLine == "Golden Gate Ferry usual schedule")
         #expect(

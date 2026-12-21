@@ -104,7 +104,7 @@ test("the switch's tap asks, with the spec's options; allowed, the board leaves 
   expect(await prefsStored(page)).toMatchObject({ useLocation: true, gettingThere: "walk", bufferMinutes: 0 });
 
   // One number, the band's top: 30 min, no buffer. 5:20 − 30 = 4:50.
-  await expect(headline(page)).toHaveText("Leave in 2 min");
+  await expect(headline(page)).toHaveText("Leave here in 2 min");
   await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
   await expect(next(page)).toHaveText("Next option: leave 5:35");
   expect(await rowTexts(page)).toEqual([
@@ -133,7 +133,7 @@ test("from farther away the board leaves here earlier, never later", async ({ pa
   await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
   await answerFix(page, FAR_SHORE); // across the water: 29–59 min to San Francisco, on Oakland's dock
   // 59 min: the 5:20 (leave 4:21) is gone, the 6:05 leaves at 5:06.
-  await expect(headline(page)).toHaveText("Leave in 18 min");
+  await expect(headline(page)).toHaveText("Leave here in 18 min");
   await expect(detail(page)).toHaveText("Leave here by 5:06 · 6:05 ferry");
   await expect(next(page)).toHaveText("Next option: leave 6:01");
   // Standing at another terminal: no reach words, the past leave time instead.
@@ -153,7 +153,7 @@ test("past the leave time but within reach: `leave now · might make it`, and th
   await serveTravelTable(page);
   await openOn(page, { at: "2026-12-07T16:55:00-08:00" });
   await answerFix(page, NEAR_GATE); // 30 min: the 5:20 needed 4:50; 4:55 + 7 min reach ≤ 5:20
-  await expect(headline(page)).toHaveText("Leave in 40 min");
+  await expect(headline(page)).toHaveText("Leave here in 40 min");
   await expect(detail(page)).toHaveText("Leave here by 5:35 · 6:05 ferry");
   await expect(notes(page).first()).toHaveText("Might make the 5:20 ferry if you leave now");
   expect(await rowTexts(page)).toEqual([
@@ -177,7 +177,7 @@ test("a confident fix that can't reach the 5:20 before it leaves says so, naming
   await serveTravelTable(page);
   await openOn(page, { at: "2026-12-07T17:15:00-08:00" });
   await answerFix(page, NEAR_GATE); // @5:15: 5:15 + 7 min reach > 5:20, and a later boat runs: no slack
-  await expect(headline(page)).toHaveText("Leave in 20 min");
+  await expect(headline(page)).toHaveText("Leave here in 20 min");
   await expect(detail(page)).toHaveText("Leave here by 5:35 · 6:05 ferry");
   // The second is the track's boarding sentence, for screen readers only (the 5:20 boards from 5:10).
   await expect(notes(page)).toHaveText([
@@ -234,7 +234,7 @@ test("driving: the drive estimate with the terminal's usual parking", async ({ p
   await openOn(page, { prefs: { gettingThere: "drive", gettingThereAsked: true } });
   await answerFix(page, DRIVING); // 6–23 min with the usual 10 min parking
   // 23 min, no line on San Francisco's boats: 5:20 − 23 = 4:57.
-  await expect(headline(page)).toHaveText("Leave in 9 min");
+  await expect(headline(page)).toHaveText("Leave here in 9 min");
   await expect(detail(page)).toHaveText("Leave here by 4:57 · 5:20 ferry");
   await expect(foot(page)).toHaveText(`23 min drive from here · ${OP} · ${OSM}`);
   await openSettings(page);
@@ -255,7 +255,7 @@ test("by bike: the bike estimate from here, the bike's own words, and never a wa
   await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
   await answerFix(page, NEAR_GATE); // bike 3–16 min (a walk from here would be 30)
   // 16 min by bike: 5:20 − 16 = 5:04.
-  await expect(headline(page)).toHaveText("Leave in 16 min");
+  await expect(headline(page)).toHaveText("Leave here in 16 min");
   await expect(detail(page)).toHaveText("Leave here by 5:04 · 5:20 ferry");
   await expect(next(page)).toHaveText("Next option: leave 5:49");
   expect(await rowTexts(page)).toEqual([
@@ -293,7 +293,7 @@ test("by bike, a confident fix that can't reach the 5:20 before it leaves says s
   await serveTravelTable(page);
   await openOn(page, { prefs: BIKE, at: "2026-12-07T17:19:00-08:00" });
   await answerFix(page, NEAR_GATE); // @5:19: 5:19 + 2 min reach > 5:20
-  await expect(headline(page)).toHaveText("Leave in 30 min");
+  await expect(headline(page)).toHaveText("Leave here in 30 min");
   await expect(detail(page)).toHaveText("Leave here by 5:49 · 6:05 ferry");
   await expect(notes(page).first()).toHaveText("Can't bike to the 5:20 ferry in time");
   expect(await rowTexts(page)).toEqual([
@@ -344,7 +344,7 @@ test("driving to a weekday-morning boat from Alameda Seaplane: the boarding-line
     at: "2026-12-07T06:20:00-08:00",
   });
   await answerFix(page, DRIVING); // 6–23 min with the usual parking
-  await expect(headline(page)).toHaveText("Leave in 17 min");
+  await expect(headline(page)).toHaveText("Leave here in 17 min");
   await expect(detail(page)).toHaveText("Leave here by 6:37 · 7:00 ferry");
   await expect(foot(page)).toHaveText(
     `23 min drive from here · boarding line may be long at this time · ${OP} · ${OSM}`,

@@ -118,7 +118,7 @@ class RetiredTerminalTest {
         val ui = main(followed, renamed)
         assertEquals(main(Demo.settings, Demo.snapshot()).caption, ui.caption)
         assertNotEquals("BROWSING", ui.caption)
-        assertEquals("Leave in 12 min", ui.answer!!.text.headline)
+        assertEquals("Leave here in 12 min", ui.answer!!.text.headline)
     }
 
     @Test

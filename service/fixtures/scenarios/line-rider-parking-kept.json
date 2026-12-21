@@ -1,6 +1,6 @@
 {
   "id": "line-rider-parking-kept",
-  "title": "Beta 2's own plan at a terminal with a line window: the rider's 6 min parking stays theirs and the line adds nothing, so at 6:56 the 7:25 still says Leave in 12 min, with the note",
+  "title": "Beta 2's own plan at a terminal with a line window: the rider's 6 min parking stays theirs and the line adds nothing, so at 6:56 the 7:25 still says Leave here in 12 min, with the note",
   "now": "2026-12-07T06:56:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {
@@ -167,21 +167,21 @@
         "notes": [],
         "zoneNote": null,
         "next": "Next option: leave 7:58",
-        "headline": "Leave in 12 min",
+        "headline": "Leave here in 12 min",
         "detail": "Leave home by 7:08 · 7:25 ferry"
       },
       "h24": {
         "notes": [],
         "zoneNote": null,
         "next": "Next option: leave 07:58",
-        "headline": "Leave in 12 min",
+        "headline": "Leave here in 12 min",
         "detail": "Leave home by 07:08 · 07:25 ferry"
       }
     },
     "nextChange": "2026-12-07T06:56:00.001-08:00",
     "spoken": {
-      "h12": "Leave in 12 minutes. Leave home by 7:08 AM for the 7:25 AM ferry. Next option: leave at 7:58 AM.",
-      "h24": "Leave in 12 minutes. Leave home by 07:08 for the 07:25 ferry. Next option: leave at 07:58."
+      "h12": "Leave here in 12 minutes. Leave home by 7:08 AM for the 7:25 AM ferry. Next option: leave at 7:58 AM.",
+      "h24": "Leave here in 12 minutes. Leave home by 07:08 for the 07:25 ferry. Next option: leave at 07:58."
     },
     "footnoteSegments": {
       "h12": [

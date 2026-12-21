@@ -59,8 +59,8 @@ data class Quantity(
 )
 
 /**
- * The engine's `Leave in 12 min` laid out as the design's three levels: the
- * lead `Leave in`, then the huge number with its unit. Joining [lead] and the
+ * The engine's `Leave here in 12 min` laid out as the design's three levels: the
+ * lead `Leave here in`, then the huge number with its unit. Joining [lead] and the
  * quantities with single spaces gives back the engine's headline exactly.
  */
 data class Countdown(
@@ -71,8 +71,8 @@ data class Countdown(
 }
 
 /**
- * Splits a countdown headline (`Leave in 12 min`, `Leave in 1 hr 15 min`,
- * `Leave in 2 hr`) for layout. Anything else (`Leave now`, `Leave at 6:50`,
+ * Splits a countdown headline (`Leave here in 12 min`, `Leave here in 1 hr 15 min`,
+ * `Leave here in 2 hr`) for layout. Anything else (`Leave now`, `Leave at 6:50`,
  * `No more boats today`) is null and renders as one headline line.
  */
 fun countdown(
@@ -80,7 +80,7 @@ fun countdown(
     lang: String = ENGLISH,
 ): Countdown? {
     // :core countdownLayout reads the split from the catalog's own templates, so
-    // `Sal en 12 min` splits too and `12 分鐘後出發` (number first) stays one line.
+    // `Sal de aquí en 12 min` splits too and `12 分鐘後從這裡出發` (number first) stays one line.
     val parts = countdownLayout(headline, lang) ?: return null
     return Countdown(parts.lead, parts.figures.map { Quantity(it.number, it.unit) }).takeIf { it.text == headline }
 }

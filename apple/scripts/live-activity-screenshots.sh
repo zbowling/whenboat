@@ -107,11 +107,11 @@ state() {
 AT48="-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show"
 TRIP="-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip"
 # What each state says (docs/platforms/apple.md "Live Activity states"). A trip that didn't start shows
-# the countdown's `On my way`; one evaluated too early, `Leave in`.
-COUNTDOWN="Leave in|Leave by 5:00"
+# the countdown's `On my way`; one evaluated too early, `Leave here in`.
+COUNTDOWN="Leave here in|Leave by 5:00"
 CANNOT="walk to the 5:20 ferry in time|Next: 6:05 ferry|Stop"
 NOT_TRIP="Stop|You have"
-NOT_COUNTDOWN="On my way|Leave in"
+NOT_COUNTDOWN="On my way|Leave here in"
 # every <suffix>: each state, named <state><suffix>, in the current appearance.
 every() {
   countdowns "$1"
@@ -119,7 +119,7 @@ every() {
 }
 countdowns() {
   state "countdown$1" "${D}T16:48:00-08:00" "$AT48" "$COUNTDOWN" "$NOT_TRIP"
-  state "leave-now$1" "${D}T17:01:00-08:00" "$AT48 -WBDemoLiveAt ${D}T17:01:00-08:00" "Leave now|Leave by 5:00" "$NOT_TRIP|Leave in"
+  state "leave-now$1" "${D}T17:01:00-08:00" "$AT48 -WBDemoLiveAt ${D}T17:01:00-08:00" "Leave now|Leave by 5:00" "$NOT_TRIP|Leave here in"
   state "next-boat-switch$1" "${D}T17:04:00-08:00" "$AT48 -WBDemoLiveAt ${D}T17:04:00-08:00" \
     "Leave by 5:45|5:20 ferry departs in" "$NOT_TRIP"
 }
@@ -178,7 +178,7 @@ fi
 # 24-hour time, and the countdown and every trip at the largest text size the activity allows (ONLY=more).
 if want more; then
   LOOK=light
-  state countdown-24h "${D}T16:48:00-08:00" "$AT48 -WBClock h24" "Leave in|Leave by 17:00" "$NOT_TRIP"
+  state countdown-24h "${D}T16:48:00-08:00" "$AT48 -WBClock h24" "Leave here in|Leave by 17:00" "$NOT_TRIP"
   xcrun simctl ui "$phone" content_size extra-extra-large
   state countdown-xxlarge "${D}T16:48:00-08:00" "$AT48" "$COUNTDOWN" "$NOT_TRIP"
   trips -xxlarge

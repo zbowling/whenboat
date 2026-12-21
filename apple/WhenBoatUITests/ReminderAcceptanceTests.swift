@@ -377,7 +377,7 @@ final class AdvisoryBannerTests: XCTestCase {
         let first = "Demo: Seaplane boats are running every 45 minutes this evening."
         let second = "Demo: Gate E at the Ferry Building is closed. Board at Gate F."
         XCTAssertTrue(label(app, first).waitForExistence(timeout: 8), "the banner")
-        XCTAssertTrue(label(app, "Leave in 12 min").exists, "an advisory never changes the answer")
+        XCTAssertTrue(label(app, "Leave here in 12 min").exists, "an advisory never changes the answer")
         XCTAssertFalse(label(app, second).exists, "one banner per view")
         app.buttons["+1 more"].tap()
         XCTAssertTrue(label(app, "Notices for this route").waitForExistence(timeout: 4), "the list")

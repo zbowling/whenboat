@@ -33,10 +33,10 @@ Lagoon in the mode-picker scene, which taps Walk again after its shot):
 - WhenBoat, 9:28 on Tue Dec 8 (Pacific), the default 5 min margin.
   Alameda Point (37.7788, -122.2863): 0.7 mi from Seaplane Lagoon, a
   12-30 min walk (the journey line says the 30), 14 min by bike. The 10:10
-  ferry: leave by 9:35 on foot (`Leave in 7 min`), 9:51 by bike (`Leave in
+  ferry: leave by 9:35 on foot (`Leave here in 7 min`), 9:51 by bike (`Leave here in
   23 min`). Larkspur (37.9443, -122.5209, Apple's timetable and dark
   scenes): 0.7 mi from the terminal, a 30 min walk, the 10:10 Golden Gate
-  ferry, leave by 9:35 (`Leave in 7 min`). Every value holds for a fix
+  ferry, leave by 9:35 (`Leave here in 7 min`). Every value holds for a fix
   anywhere within 15 m of the spot at an accuracy of 3 to 16 m.
 - Woodstock, 5:04 PM: a 31 min walk to the Alameda dock from Alameda
   Landing; at Jack London Square the rider is at the dock (no journey
@@ -172,7 +172,7 @@ def whenboat(cat, platform):
         },
         "reminder": {"place": place, "shot": [ferry(cat, FERRY), [full_time(cat, LEAVE_BY["walk"])]]},
         # The Lock Screen runs on the real clock, started a few minutes before 9:28
-        # (`Leave in 11 min` at 9:24): its place leaves the headline out, and the
+        # (`Leave here in 11 min` at 9:24): its place leaves the headline out, and the
         # figures are checked at the shot, the Live Activity's ferry and leave-by.
         "lock-screen": {"place": place_words(cat, WALK, headline=False), "shot": [ferry(cat, FERRY), [walk]]},
         "live-update": {"place": place, "shot": [ferry(cat, FERRY), [walk]]},

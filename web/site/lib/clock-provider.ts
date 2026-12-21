@@ -3,7 +3,7 @@
 //
 // The hero clock runs in one of two modes and always says which:
 // - pinned: it starts at the "Show a weekday" instant and moves in whole
-//   minutes, so "Leave in 12 min" stays 12 until a real minute has passed;
+//   minutes, so "Leave here in 12 min" stays 12 until a real minute has passed;
 // - real: the visitor's real time.
 
 /** Milliseconds since the epoch, from the system clock. */

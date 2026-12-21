@@ -6,13 +6,13 @@ const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
 
 test("a migrated commute: the three levels of attention, with the rider's own minutes", async ({ page }) => {
   const { problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
   await expect(next(page)).toHaveText("Next option: leave 5:45");
   // Nothing picked and nothing located: no caption (commute-model.md, "Captions").
   await expect(page.locator("#caption-text")).toHaveText("");
   // Calm v3: the lead, the figure, the wave and the boat.
-  await expect(page.locator("#headline .lead")).toHaveText("Leave in");
+  await expect(page.locator("#headline .lead")).toHaveText("Leave here in");
   await expect(page.locator("#headline .figure")).toHaveText("12 min");
   await expect(page.locator(".route .stop").first().locator(".lbl")).toHaveText(/^from$/i, { useInnerText: true });
   await expect(page.locator('#answer .sea .t-boat[data-look="solid"]')).toBeVisible();
@@ -102,7 +102,7 @@ test("/support quotes only what the board shows: the footnote's source, the vers
 test("a shared link says 'Leave by' with the default time to the terminal", async ({ page }) => {
   await openBoard(page, { path: LINK });
   // A new visitor: the default 10 minutes and the default 5 early. A link is a pick.
-  await expect(headline(page)).toHaveText("Leave in 17 min");
+  await expect(headline(page)).toHaveText("Leave here in 17 min");
   await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
   await expect(page.locator("#caption-text")).toBeEmpty();
   await expect(page.locator("#assume")).toHaveText("10 min to the terminal + 5 min early · Demo timetable");
@@ -111,17 +111,17 @@ test("a shared link says 'Leave by' with the default time to the terminal", asyn
 test("recomputes only at minute boundaries and fades once when the sailing changes", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   await page.clock.runFor(1);
-  await expect(headline(page)).toHaveText("Leave in 11 min");
+  await expect(headline(page)).toHaveText("Leave here in 11 min");
   await page.clock.runFor(59_000);
-  await expect(headline(page)).toHaveText("Leave in 11 min");
+  await expect(headline(page)).toHaveText("Leave here in 11 min");
   await expect(page.locator("#answer")).not.toHaveClass(/fade/);
   await page.clock.runFor(1_000);
-  await expect(headline(page)).toHaveText("Leave in 10 min");
+  await expect(headline(page)).toHaveText("Leave here in 10 min");
   // 17:00:00 is still "Leave now" for the 5:20; one millisecond later it's the 6:05.
   await page.clock.runFor(659_999); // 17:00:00.000
   await expect(headline(page)).toHaveText("Leave now");
   await page.clock.runFor(1);
-  await expect(headline(page)).toHaveText("Leave in 44 min");
+  await expect(headline(page)).toHaveText("Leave here in 44 min");
   await expect(detail(page)).toHaveText("Leave by 5:45 · 6:05 ferry");
   await expect(page.locator("#notes")).toContainText("Past your usual leave time for the 5:20 ferry");
   await expect(page.locator("#answer")).toHaveClass(/fade/);
@@ -213,7 +213,7 @@ test("direction flip: a pick, no caption, and one more tap flips back", async ({
   await page.locator("#flip").click();
   await expect(page.locator("#caption-text")).toBeEmpty();
   await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
 });
 
 test("a migrated commute late in the evening shows tomorrow's first trip, with no caption", async ({ page }) => {
@@ -307,7 +307,7 @@ test("security headers and the 404 page are served", async ({ request }) => {
 
 test("realtime overlay: estimates and cancellations are words", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS, mock: { realtime: "fixture" } });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(page.locator("#notes")).toContainText("Estimated 5:28 departure · still leave by 5:00");
   // The arrival stays the timetable's: a later estimate never moves it.
   expect(await rowTexts(page)).toEqual([
@@ -338,7 +338,7 @@ test("delayed live updates get the one status line", async ({ page }) => {
     prefs: COMMUTE_PREFS,
     mock: { realtime: "fixture", realtimeAt: "2026-12-07T16:30:00-08:00" },
   });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(page.locator("#net")).toHaveText("Live updates are delayed (last 4:30). Using the timetable.");
 });
 

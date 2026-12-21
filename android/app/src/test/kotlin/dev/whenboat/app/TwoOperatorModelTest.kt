@@ -42,7 +42,7 @@ class TwoOperatorModelTest {
         val s = main("${TwoOperators.MON}T16:51:00-08:00", "larkspur")
         assertEquals("Larkspur Ferry Terminal", s.toName)
         // 10 min to the terminal + 5 min margin: the 5:28 means leaving by 5:13.
-        assertEquals("Leave in 22 min", s.answer!!.text.headline)
+        assertEquals("Leave here in 22 min", s.answer!!.text.headline)
         assertEquals("Leave by 5:13 · 5:28 ferry", s.answer!!.text.detail)
         // In departure order, whichever arrives first.
         assertEquals(listOf("5:28", "5:38", "6:03"), s.rows.map { it.departs })
@@ -72,7 +72,7 @@ class TwoOperatorModelTest {
         // The travel table holds the first operator's gates: the typed plan answers,
         // and near departure the footnote says there is no estimate (pairHere).
         val s = located("larkspur", LocationAccess.Precise)
-        assertEquals("Leave in 22 min", s.answer!!.text.headline)
+        assertEquals("Leave here in 22 min", s.answer!!.text.headline)
         assertEquals("Leave by 5:13 · 5:28 ferry", s.answer!!.text.detail)
         assertEquals("10 min to the terminal + 5 min margin · no estimate from here · Golden Gate Ferry timetable", s.footnote)
         // The first operator's pair is as it was: a fix is still coming, nothing said.
@@ -97,7 +97,7 @@ class TwoOperatorModelTest {
     @Test
     fun aCarriedForwardDateAnswersAsUsualAndSaysUsualSchedule() {
         val s = main("${TwoOperators.MON14}T16:51:00-08:00", "larkspur")
-        assertEquals("Leave in 22 min", s.answer!!.text.headline)
+        assertEquals("Leave here in 22 min", s.answer!!.text.headline)
         assertEquals("Leave by 5:13 · 5:28 ferry", s.answer!!.text.detail)
         assertEquals("10 min to the terminal + 5 min margin · Golden Gate Ferry usual schedule", s.footnote)
         assertEquals("10 minutes to the terminal, plus 5 minutes' margin. Golden Gate Ferry usual schedule", s.footnoteSpoken)

@@ -33,7 +33,7 @@ public struct LivePalette: Equatable, Sendable {
         public var panel: Int
         public var ink: Int
         public var ink2: Int
-        /// `Leave in`, `You have`.
+        /// `Leave here in`, `You have`.
         public var lead: Int
         /// The timer and the headline's number role.
         public var number: Int

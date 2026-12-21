@@ -103,7 +103,7 @@ class DriverDefaultsTest {
     @Test
     fun aCommuteHourBoatGetsTheNoteAndNoMinutes() {
         val s = mainUiState(inputs(), null)
-        assertEquals("Leave in 8 min", s.answer!!.text.headline)
+        assertEquals("Leave here in 8 min", s.answer!!.text.headline)
         assertEquals("Leave home by 6:39 · 7:00 ferry", s.answer!!.text.detail)
         assertEquals("Drive 4 min + 12 min parking + 5 min margin", footnote(inputs()))
         val note = s.answer!!.footnote[1]
@@ -118,7 +118,7 @@ class DriverDefaultsTest {
     @Test
     fun withoutDefaultsTheSameLeaveByAndNoNote() {
         val s = mainUiState(inputs(defaults = DriverDefaults.None), null)
-        assertEquals("Leave in 8 min", s.answer!!.text.headline)
+        assertEquals("Leave here in 8 min", s.answer!!.text.headline)
         assertEquals("Drive 4 min + 12 min parking + 5 min margin", footnote(inputs(defaults = DriverDefaults.None)))
         assertTrue(s.answer!!.footnote.none { it.kind == FootnoteKind.Line })
     }
@@ -138,7 +138,7 @@ class DriverDefaultsTest {
     fun aSavedCommuteKeepsItsParking() {
         val i = inputs(settings(drive(minutes = 6, parking = null)))
         assertEquals("Drive 6 min + 5 min parking + 5 min margin", footnote(i))
-        assertEquals("Leave in 13 min", mainUiState(i, null).answer!!.text.headline)
+        assertEquals("Leave here in 13 min", mainUiState(i, null).answer!!.text.headline)
     }
 
     /** The evening boats from San Francisco have no window: the same drive plan, no note. */

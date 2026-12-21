@@ -1,6 +1,6 @@
 # Agents: the `whenboat` CLI, the agent skill and the MCP server
 
-WhenBoat's answer, `Leave in 12 min`, for AI assistants and the people who
+WhenBoat's answer, `Leave here in 12 min`, for AI assistants and the people who
 use them. An assistant asks WhenBoat the same question a rider asks the
 app, and gets the engine's own words back, with the next boats, any
 notices, and a link to the web board for the route. Three pieces share one

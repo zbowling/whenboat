@@ -258,7 +258,7 @@ Every scene checks its words twice, from the engine catalog in the run's
 language (`store-expect.py`):
 
 - **`place`**, on the main screen before the scene acts: `NEAR YOU`, the
-  journey line's `30 min walk`, the answer `Leave in 7 min` and, on Apple,
+  journey line's `30 min walk`, the answer `Leave here in 7 min` and, on Apple,
   the footnote `30 min walk from here`. A launch that settled elsewhere
   goes again.
 - **`shot`**, on the surface just before the screenshot: the reminder
@@ -371,8 +371,8 @@ the default story; a scene outside the story numbers after it.
 
 The rider stands at Alameda Point on the Cross-Alameda Trail (37.7788,
 -122.2863), 0.7 mi from Seaplane Lagoon: `0.7 mi away · 30 min walk`, or 14
-min by bike, for the 10:10 ferry. On foot that's `Leave in 7 min` (leave by
-9:35), by bike `Leave in 23 min` (by 9:51). Apple's timetable and dark
+min by bike, for the 10:10 ferry. On foot that's `Leave here in 7 min` (leave by
+9:35), by bike `Leave here in 23 min` (by 9:51). Apple's timetable and dark
 scenes stand the same distance west of Golden Gate Ferry's Larkspur
 terminal (37.9443, -122.5209). Every figure holds for any fix within 15 m
 at 3 to 16 m accuracy. A place much closer reads slow
@@ -384,8 +384,8 @@ The story, numbered in this order (`--scenes` overrides it):
 
 | # | WhenBoat iPhone (`APP_IPHONE_67`, 1320×2868) | WhenBoat Android phone (1080×2160) |
 |---|---|---|
-| 1 | `answer`: `Leave in 7 min` on foot, Walk chosen in the mode row, `NEAR YOU`, `You · 0.7 mi away · 30 min walk` | `answer`, the same |
-| 2 | `mode-picker`: Bike tapped in the mode row at the same place: `Leave in 23 min`, `14 min bike ride`. Walk is tapped again after the shot, because the way is remembered per departure terminal | `mode-picker`, the same |
+| 1 | `answer`: `Leave here in 7 min` on foot, Walk chosen in the mode row, `NEAR YOU`, `You · 0.7 mi away · 30 min walk` | `answer`, the same |
+| 2 | `mode-picker`: Bike tapped in the mode row at the same place: `Leave here in 23 min`, `14 min bike ride`. Walk is tapped again after the shot, because the way is remembered per departure terminal | `mode-picker`, the same |
 | 3 | `reminder`: the reminder sheet (boat horn, alert time, On my way), `From` whole at the top and its last button above the home indicator | `reminder`: the sheet, `Set leave alert` above the gesture bar, the travel stepper in iPhone's words (`Travel to the terminal`) |
 | 4 | `lock-screen`: Show on Lock Screen, the Live Activity on the Lock Screen at 9:28 (`Leave by 9:35 · 10:10 ferry`), in dark appearance. A manual step: the automatic run leaves `04-lock-screen.GAP.txt` (see below) | `live-update`: the alert set, the live countdown in the shade |
 | 5 | `timetable`: Golden Gate Ferry, Larkspur to San Francisco | `widget`: the home-screen widget, `Leave 9:35`, on a plain night-sky wallpaper with an empty dock |
@@ -463,7 +463,7 @@ in [store-listing/](store-listing/README.md).
   finding it by any of its ferry check's words, case ignored.
 - **The Mac** builds with no App Group: an unsigned build can't write the
   group's container, and the bundled timetable wouldn't install. Its answer
-  is the story's `Leave in 7 min`, through `-WBStoreShotTravel 30`, the
+  is the story's `Leave here in 7 min`, through `-WBStoreShotTravel 30`, the
   rider's own 30 minutes, since the Mac has no location. The menu-bar
   label's click opens no window in a headless launch, so `StoreShot` draws
   `MenuBarPopover`, the view `MenuBarExtra` shows, in a borderless 340 pt

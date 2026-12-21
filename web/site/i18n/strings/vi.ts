@@ -55,7 +55,7 @@ const vi: Strings = {
       },
       {
         h: "Đến giờ báo thì đi.",
-        html: 'WhenBoat tính toán lịch phà và đếm ngược đến lúc cần đi: <span class="str">Đi sau 12 phút</span>. Bên dưới, <span class="str">Rời chỗ làm trước 5:00 · chuyến phà 5:20</span> cho biết lý do, và <span class="str">Lựa chọn tiếp theo: đi trước 5:45</span> luôn sẵn nếu bạn lỡ chuyến.',
+        html: 'WhenBoat tính toán lịch phà và đếm ngược đến lúc cần đi: <span class="str">Đi từ đây sau 12 phút</span>. Bên dưới, <span class="str">Rời chỗ làm trước 5:00 · chuyến phà 5:20</span> cho biết lý do, và <span class="str">Lựa chọn tiếp theo: đi trước 5:45</span> luôn sẵn nếu bạn lỡ chuyến.',
       },
     ],
     remembers:
@@ -149,7 +149,7 @@ const vi: Strings = {
     ossH: "Mã nguồn mở, để bạn kiểm tra.",
     ossHtml: [
       "Mã của WhenBoat là công khai. Đọc chính xác cách ứng dụng tính giờ cần đi, và tự kiểm chứng rằng các chuyến đi của bạn không bao giờ rời khỏi điện thoại.",
-      'Các quy tắc nằm trong một bộ ca kiểm thử viết tay mà bản iPhone, Android và web đều vượt qua, nên <span class="str">Đi sau 12 phút</span> có cùng một ý nghĩa ở mọi nơi. Mỗi ứng dụng đều được viết trực tiếp cho nền tảng của mình: Swift, Kotlin và TypeScript. Muốn đóng góp, hãy bắt đầu từ các quy tắc rồi chọn một nền tảng.',
+      'Các quy tắc nằm trong một bộ ca kiểm thử viết tay mà bản iPhone, Android và web đều vượt qua, nên <span class="str">Đi từ đây sau 12 phút</span> có cùng một ý nghĩa ở mọi nơi. Mỗi ứng dụng đều được viết trực tiếp cho nền tảng của mình: Swift, Kotlin và TypeScript. Muốn đóng góp, hãy bắt đầu từ các quy tắc rồi chọn một nền tảng.',
     ],
     ossLink: "Xem mã nguồn",
 

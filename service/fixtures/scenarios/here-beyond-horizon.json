@@ -195,21 +195,21 @@
         "notes": [],
         "zoneNote": null,
         "next": "Next option: leave 5:05",
-        "headline": "Leave in 1 hr 15 min",
+        "headline": "Leave here in 1 hr 15 min",
         "detail": "Leave by 4:20 · 4:35 ferry"
       },
       "h24": {
         "notes": [],
         "zoneNote": null,
         "next": "Next option: leave 17:05",
-        "headline": "Leave in 1 hr 15 min",
+        "headline": "Leave here in 1 hr 15 min",
         "detail": "Leave by 16:20 · 16:35 ferry"
       }
     },
     "nextChange": "2026-12-07T15:05:00.000-08:00",
     "spoken": {
-      "h12": "Leave in 1 hour 15 minutes. Leave by 4:20 PM for the 4:35 PM ferry. Next option: leave at 5:05 PM.",
-      "h24": "Leave in 1 hour 15 minutes. Leave by 16:20 for the 16:35 ferry. Next option: leave at 17:05."
+      "h12": "Leave here in 1 hour 15 minutes. Leave by 4:20 PM for the 4:35 PM ferry. Next option: leave at 5:05 PM.",
+      "h24": "Leave here in 1 hour 15 minutes. Leave by 16:20 for the 16:35 ferry. Next option: leave at 17:05."
     },
     "footnoteSegments": {
       "h12": [

@@ -14,7 +14,7 @@ const SIZES = {
 async function open(page: Page, scheme: "light" | "dark", path = "/") {
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   await openSite(page, path);
-  await expect(page.getByTestId("headline")).toHaveText(/^Leave in/);
+  await expect(page.getByTestId("headline")).toHaveText(/^Leave here in/);
 }
 
 /** Lazy images load only near the viewport: bring each into view and wait for it, then go back to the top. */

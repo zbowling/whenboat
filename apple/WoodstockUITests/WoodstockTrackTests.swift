@@ -21,11 +21,11 @@ final class WoodstockTrackTests: XCTestCase {
         return app
     }
 
-    /// 5:04 PM, `Leave in 12 min` for the 5:26: the yellow boat, the 5:48's
+    /// 5:04 PM, `Leave here in 12 min` for the 5:26: the yellow boat, the 5:48's
     /// later-sailing mark behind it, the buoy and the pier.
     func testLeaveSoon() throws {
         let app = launch("17:04:00")
-        let panel = answer(app, "Leave in 12 minutes. Leave by 5:16 PM for the 5:26 PM ferry.")
+        let panel = answer(app, "Leave here in 12 minutes. Leave by 5:16 PM for the 5:26 PM ferry.")
         XCTAssertFalse(panel.label.contains("boarding"))
         XCTAssertEqual(app.progressIndicators.count, 0, "never a progress bar")
         let group = app.descendants(matching: .any)["track"]
@@ -39,7 +39,7 @@ final class WoodstockTrackTests: XCTestCase {
     /// A tap on the yellow boat names the shuttle (spec §5); a tap on open water dismisses it.
     func testTappingTheShuttleShowsItsCaption() throws {
         let app = launch("17:04:00")
-        _ = answer(app, "Leave in 12 minutes.")
+        _ = answer(app, "Leave here in 12 minutes.")
         boat(app, "5:26 PM shuttle.").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let caption = app.descendants(matching: .any).matching(identifier: "track-caption")
             .matching(NSPredicate(format: "label CONTAINS %@", "5:26 shuttle · your boat · leave by 5:16")).firstMatch
@@ -59,7 +59,7 @@ final class WoodstockTrackTests: XCTestCase {
     /// says `likely boarding`.
     func testPastLeaveTime() throws {
         let app = launch("17:20:00")
-        let panel = answer(app, "Leave in 18 minutes. Leave by 5:38 PM for the 5:48 PM ferry.")
+        let panel = answer(app, "Leave here in 18 minutes. Leave by 5:38 PM for the 5:48 PM ferry.")
         XCTAssertFalse(panel.label.contains("boarding"), panel.label)
         XCTAssertTrue(boat(app, "5:26 PM shuttle. Past your leave time.").exists)
         attach(app, "woodstock-track-2-past-leave-time")
@@ -70,7 +70,7 @@ final class WoodstockTrackTests: XCTestCase {
     /// `Departed.`; the 5:48 is the one yellow boat.
     func testDepartedShuttleUnderThePier() throws {
         let app = launch("17:27:00")
-        let panel = answer(app, "Leave in 11 minutes. Leave by 5:38 PM for the 5:48 PM ferry.")
+        let panel = answer(app, "Leave here in 11 minutes. Leave by 5:38 PM for the 5:48 PM ferry.")
         XCTAssertFalse(panel.label.contains("5:26"), panel.label)
         XCTAssertFalse(panel.label.contains("boarding"), panel.label)
         XCTAssertEqual(app.progressIndicators.count, 0, "never a progress bar")

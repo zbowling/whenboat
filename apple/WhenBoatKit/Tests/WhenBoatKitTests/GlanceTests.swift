@@ -56,7 +56,7 @@ struct GlanceTests {
 
     /// The Live Activity's lead before its timer is the engine's own countdown lead.
     @Test func theCountdownLeadIsTheEnginesLead() {
-        #expect(CatchGlance.countdownLead == HeadlineParts(headline: "Leave in 12 min")?.lead)
+        #expect(CatchGlance.countdownLead == HeadlineParts(headline: "Leave here in 12 min")?.lead)
     }
 
     @Test func usesTheRidersClockStyle() throws {

@@ -1293,11 +1293,11 @@ Worked example: the office, band 11–21 walk, floor 14, firm; the 5:20 and
 
 | Pace | `paced` | Headline | Detail | Next |
 |---|---|---|---|---|
-| `quick` 80% | max(14, 17) = 17 | `Leave in 15 min` | `Leave here by 5:03 · 5:20 ferry` | `Next option: leave 5:48` |
-| `usual` 100% | 21 | `Leave in 11 min` | `Leave here by 4:59 · 5:20 ferry` | `Next option: leave 5:44` |
-| `unhurried` 125% | 27 | `Leave in 5 min` | `Leave here by 4:53 · 5:20 ferry` | `Next option: leave 5:38` |
-| `usual`, buffer 5 | 21 + 5 | `Leave in 6 min` | `Leave here by 4:54 · 5:20 ferry` | `Next option: leave 5:39` |
-| Set C `quick` 70% | max(14, 15) = 15 | `Leave in 17 min` | `Leave here by 5:05 · 5:20 ferry` | `Next option: leave 5:50` |
+| `quick` 80% | max(14, 17) = 17 | `Leave here in 15 min` | `Leave here by 5:03 · 5:20 ferry` | `Next option: leave 5:48` |
+| `usual` 100% | 21 | `Leave here in 11 min` | `Leave here by 4:59 · 5:20 ferry` | `Next option: leave 5:44` |
+| `unhurried` 125% | 27 | `Leave here in 5 min` | `Leave here by 4:53 · 5:20 ferry` | `Next option: leave 5:38` |
+| `usual`, buffer 5 | 21 + 5 | `Leave here in 6 min` | `Leave here by 4:54 · 5:20 ferry` | `Next option: leave 5:39` |
+| Set C `quick` 70% | max(14, 15) = 15 | `Leave here in 17 min` | `Leave here by 5:05 · 5:20 ferry` | `Next option: leave 5:50` |
 
 ### The floor
 
@@ -2007,7 +2007,7 @@ The same rows at the office with location (band 11–21, firm, the middle
 pace, buffer 0, usual time 21): `leave 4:59 · arrives 5:45`, `leave 5:44 ·
 arrives 6:30`; the 7:00 and 8:10 are beyond the 90-minute horizon and use
 the usual time, `leave 6:39 · arrives 7:25` and `leave 7:49 · arrives
-8:35`; tomorrow's row says `leave 6:49`. The panel reads `Leave in 11 min`
+8:35`; tomorrow's row says `leave 6:49`. The panel reads `Leave here in 11 min`
 / `Leave here by 4:59 · 5:20 ferry` / `Next option: leave 5:44`.
 
 Other forms:
@@ -2055,7 +2055,7 @@ once it's approved:
 
 Only during a **trip**: the rider taps `On my way`
 ([live-activity.md](live-activity.md)). Before that, the panel is the leave
-answer (`Leave in 12 min`), with the hold rules above, which keep an
+answer (`Leave here in 12 min`), with the hold rules above, which keep an
 on-time walker from reading `Past your leave time` once a firm fix shows
 them plainly closer.
 
@@ -2158,7 +2158,7 @@ after?".
 - **Showing a direction never writes `settings.browseRoute`.** The switch's
   selected half is `chooseTrip`'s FROM; `FixedPair.choosing` and Android's
   `setBrowse` are for a rider's tap only.
-- **How long you have:** `Leave in 9 min`, `Leave here by 8:39 · 8:48
+- **How long you have:** `Leave here in 9 min`, `Leave here by 8:39 · 8:48
   ferry`, at the rider's pace.
 - **At the dock:** `Departs in 8 min` / `You're at the dock · 8:48 ferry`.
 - **Settings:** `Your timing` is the same `Your pace` and `Arrive early`.
@@ -2202,12 +2202,12 @@ usual time 9:
 | | With location, middle pace | With location, `quick` | Location off |
 |---|---|---|---|
 | travel | 9 | max(7, 8) = 8 | 10 (the default) |
-| headline | `Leave in 9 min` | `Leave in 10 min` | `Leave in 8 min` |
+| headline | `Leave here in 9 min` | `Leave here in 10 min` | `Leave here in 8 min` |
 | detail | `Leave here by 8:39 · 8:48 ferry` | `Leave here by 8:40 · 8:48 ferry` | `Leave by 8:38 · 8:48 ferry` |
 | next | `After this one, none until 10:26` | the same | the same |
 | rows | `8:48 leave 8:39`, `10:26 leave 10:17`, `11:34 leave 11:25` | `leave 8:40`, `10:18`, `11:26` | `leave 8:38`, `10:16`, `11:24` |
 | footnote | `9 min walk from here` | `8 min walk from here at your pace` | `10 min to the dock` |
-| spoken | `Leave in 9 minutes. Leave here by 8:39 AM for the 8:48 AM ferry. After this one, no boats until 10:26 AM.` | | `Leave in 8 minutes. Leave by 8:38 AM for the 8:48 AM ferry. After this one, no boats until 10:26 AM.` |
+| spoken | `Leave here in 9 minutes. Leave here by 8:39 AM for the 8:48 AM ferry. After this one, no boats until 10:26 AM.` | | `Leave here in 8 minutes. Leave by 8:38 AM for the 8:48 AM ferry. After this one, no boats until 10:26 AM.` |
 
 (The 10:26 and 11:34 rows are beyond the 90-minute horizon, so they use
 the usual time: 9 at the middle pace, 8 at `quick`.) At 10:10 with the
@@ -3000,22 +3000,22 @@ New (board B0, buffer 0, firm bands unless stated):
 
 | id | input | expect |
 |---|---|---|
-| `here-pace-quick` | 16:48, T 21, quick, 11–21 floor 14, held 17 | `Leave in 15 min` / `Leave here by 5:03 · 5:20 ferry` / `Next option: leave 5:48`; footnote `17 min walk from here at your pace` |
-| `here-pace-usual` | the same, usual, held 21 | `Leave in 11 min` / `Leave here by 4:59 · 5:20 ferry` / `Next option: leave 5:44`; footnote `21 min walk from here` |
-| `here-pace-unhurried` | the same, unhurried, held 27 | `Leave in 5 min` / `Leave here by 4:53 · 5:20 ferry` / `Next option: leave 5:38`; footnote `27 min walk from here at your pace` |
-| `here-pace-floor` | 16:48, T 15, quick, 11–15 floor 14, held 14 | `Leave in 18 min` / `Leave here by 5:06 · 5:20 ferry`; footnote `at least 14 min walk from here` |
-| `here-buffer-five` | `here-pace-usual` with buffer 5 | `Leave in 6 min` / `Leave here by 4:54 · 5:20 ferry`; footnote `21 min walk from here + 5 min early` |
-| `here-not-firm-keeps-usual` | 16:48, T 15 (learned from five dates), quick, 7–15 precise, not agreeing, held 15 T | `Leave in 17 min` / `Leave by 5:05 · 5:20 ferry`; footnote `Your usual 15 min walk` |
+| `here-pace-quick` | 16:48, T 21, quick, 11–21 floor 14, held 17 | `Leave here in 15 min` / `Leave here by 5:03 · 5:20 ferry` / `Next option: leave 5:48`; footnote `17 min walk from here at your pace` |
+| `here-pace-usual` | the same, usual, held 21 | `Leave here in 11 min` / `Leave here by 4:59 · 5:20 ferry` / `Next option: leave 5:44`; footnote `21 min walk from here` |
+| `here-pace-unhurried` | the same, unhurried, held 27 | `Leave here in 5 min` / `Leave here by 4:53 · 5:20 ferry` / `Next option: leave 5:38`; footnote `27 min walk from here at your pace` |
+| `here-pace-floor` | 16:48, T 15, quick, 11–15 floor 14, held 14 | `Leave here in 18 min` / `Leave here by 5:06 · 5:20 ferry`; footnote `at least 14 min walk from here` |
+| `here-buffer-five` | `here-pace-usual` with buffer 5 | `Leave here in 6 min` / `Leave here by 4:54 · 5:20 ferry`; footnote `21 min walk from here + 5 min early` |
+| `here-not-firm-keeps-usual` | 16:48, T 15 (learned from five dates), quick, 7–15 precise, not agreeing, held 15 T | `Leave here in 17 min` / `Leave by 5:05 · 5:20 ferry`; footnote `Your usual 15 min walk` |
 | `here-not-firm-keeps-typed` | the same with T 15 typed (migrated) | the same times; footnote `15 min to the terminal` |
 | `here-first-visit` | 16:48, T 10 (no memory), usual, 11–21 not firm, held 21 band | as `here-pace-usual` |
-| `here-below-T-band-expired` | 16:58, T 21, quick, the band expired, held 17 | basis 21: `Leave in 46 min` / `Leave by 5:44 · 6:05 ferry`; note `Past your usual leave time for the 5:20 ferry` |
+| `here-below-T-band-expired` | 16:58, T 21, quick, the band expired, held 17 | basis 21: `Leave here in 46 min` / `Leave by 5:44 · 6:05 ferry`; note `Past your usual leave time for the 5:20 ferry` |
 | `here-below-T-beyond-horizon` | 16:48, held 17 below T 21 | the 5:20 and 6:05 rows use 17; the 7:00 and 8:10 rows (after 6:18) say `leave 6:39` and `leave 7:49` |
-| `usual-time-typed` | 16:48, location off, typed 15, buffer 5 | exactly today's `evening-12-min` times: `Leave in 12 min` / `Leave by 5:00 · 5:20 ferry`; footnote `15 min to the terminal + 5 min early` |
-| `usual-time-default` | location off, nothing typed, buffer 0 | `Leave in 22 min` / `Leave by 5:10 · 5:20 ferry`; footnote `10 min to the terminal` |
+| `usual-time-typed` | 16:48, location off, typed 15, buffer 5 | exactly today's `evening-12-min` times: `Leave here in 12 min` / `Leave by 5:00 · 5:20 ferry`; footnote `15 min to the terminal + 5 min early` |
+| `usual-time-default` | location off, nothing typed, buffer 0 | `Leave here in 22 min` / `Leave by 5:10 · 5:20 ferry`; footnote `10 min to the terminal` |
 | `usual-time-learned` | no band, T 21 from memory (a date before today) | `Leave by 4:59 · 5:20 ferry`; footnote `Your usual 21 min walk` |
 | `usual-time-learned-today` | no band, T 21 from today's looks alone | the same times; footnote `21 min to the terminal` |
 | `here-drive` | walk band 40–62, drive 9–18 floor 13, setting `drive`, usual | mode drive; footnote `18 min drive from here` |
-| `here-long-walk-never-assumes-a-car` | 06:20, board S → F 07:15, 08:00, 08:45; setting `walk` (the default), walk band 24–38 floor 27 firm, drive 5–11, T 10 | mode walk: `Leave in 17 min` / `Leave here by 6:37 · 7:15 ferry` / `Next option: leave 7:22`; rows `leave 6:37`, `leave 7:22`, `leave 8:07`; footnote `38 min walk from here`; `askMode` true |
+| `here-long-walk-never-assumes-a-car` | 06:20, board S → F 07:15, 08:00, 08:45; setting `walk` (the default), walk band 24–38 floor 27 firm, drive 5–11, T 10 | mode walk: `Leave here in 17 min` / `Leave here by 6:37 · 7:15 ferry` / `Next option: leave 7:22`; rows `leave 6:37`, `leave 7:22`, `leave 8:07`; footnote `38 min walk from here`; `askMode` true |
 | `here-long-walk-cannot` | the same at 06:58 (even the running bound, 24, misses the 7:15) | the 7:15 is `can't walk there in time`; note `Can't walk to the 7:15 ferry in time`; `askMode` true |
 | `here-long-walk-answered-drive` | `here-long-walk-never-assumes-a-car` with setting `drive` | mode drive: footnote `11 min drive from here` |
 | `here-beyond-walk-table` | setting `walk`, no walk band, drive 9–18, T 10 | no estimate; basis 18; `Leave by`, not `Leave here by`; footnote `at least 18 min to the terminal`; `askMode` true |
@@ -3027,7 +3027,7 @@ New (board B0, buffer 0, firm bands unless stated):
 | `here-at-gate-ignores-buffer` | `here-at-gate` with buffer 10 | the same |
 | `on-my-way-targets-rule-2` | 17:13, T 15, usual, 5–9 r3 @17:13, held 9 (leave-by 5:11 has passed) | `onMyWayTarget` = the 17:20; note `Might make the 5:20 ferry if you leave now` |
 | `on-my-way-targets-primary` | `usual-time-typed` | `onMyWayTarget` = the 17:20 (the primary) |
-| `break-late-evening` | board SF → Seaplane 20:10, 21:05, 22:35; 20:40; typed 15, buffer 5 | `Leave in 5 min` / `Leave by 8:45 · 9:05 ferry` / `After this one, none until 10:35` (h24 `22:35`) |
+| `break-late-evening` | board SF → Seaplane 20:10, 21:05, 22:35; 20:40; typed 15, buffer 5 | `Leave here in 5 min` / `Leave by 8:45 · 9:05 ferry` / `After this one, none until 10:35` (h24 `22:35`) |
 | `break-first-of-day` | first sailing 05:00, next 07:00 | next `After this one, none until 7:00` |
 | `break-boundaries` | gapAfter 60 vs 59; gapAfter = gapBefore + 30 vs + 29 | break; none; break; none |
 | `break-after-midnight-is-last-boat` | 00:10 Tue, primary the Mon-service 00:30, next the Tue-service 06:00 | `Last boat of the day` |

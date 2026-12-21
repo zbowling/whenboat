@@ -25,7 +25,7 @@ const SERVER_INFO = { name: "whenboat", title: "WhenBoat", version: VERSION, web
 export const INSTRUCTIONS = [
   "WhenBoat answers one question for San Francisco Bay ferry riders: when to leave for the next boat you can catch.",
   "Use find_terminals to turn a place into a terminal id, when_to_leave for the answer, and ferry_timetable for a whole day's sailings.",
-  "Quote the headline and detail as given (`Leave in 12 min`, `Leave by 5:00 · 5:20 ferry`): they are already rounded down toward leaving early, and every time is in the terminal's time zone.",
+  "Quote the headline and detail as given (`Leave here in 12 min`, `Leave by 5:00 · 5:20 ferry`): they are already rounded down toward leaving early, and every time is in the terminal's time zone.",
   "minutes_to_terminal is how long the rider takes to reach the terminal; ask or use what you know about them, and say which number you used.",
   "A notice labelled `WhenBoat advisory` is the WhenBoat team's own banner, not the operator's words.",
   "Each result has a link to the WhenBoat board for that route; offer it when the rider wants to see more.",

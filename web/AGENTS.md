@@ -404,7 +404,7 @@ The `whenboat` npm package and the hosted MCP server (Worker
 ## Gotchas
 
 - Tests pause the fake clock at exactly 16:48:00.000; one millisecond later
-  the board correctly reads "Leave in 11 min" (the count floors).
+  the board correctly reads "Leave here in 11 min" (the count floors).
 - axe needs real timers: call `page.clock.resume()` before analyzing.
 - Headless Chromium reports `Notification.permission` as "denied"; tests stub it.
 

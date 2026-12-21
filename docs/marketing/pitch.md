@@ -38,7 +38,7 @@ Anything not built is labelled **Coming**
   its boats, or anything that reads as official. Name the operator only to
   say where the timetable comes from. The independence line appears in the
   footer and in the FAQ.
-- **Engine strings are quoted exactly.** `Leave in 12 min`, `Leave 5:00`,
+- **Engine strings are quoted exactly.** `Leave here in 12 min`, `Leave 5:00`,
   `Leave work by 5:00 · 5:20 ferry`, `Next option: leave 5:45`,
   `Boat horn set for 5:00 PM`, `Timetable expired`,
   `San Francisco Bay Ferry timetable`.
@@ -116,7 +116,7 @@ little bit, but not too much". WhenBoat does that little bit.
 | The rider asks | What WhenBoat shows | Status |
 |---|---|---|
 | "How much longer can I stay?" (twenty more minutes of work, or an hour?) | The next boats, each with its own leave time | Built |
-| "When do I leave?" | `Leave in 12 min`, then `Leave work by 5:00 · 5:20 ferry` | Built |
+| "When do I leave?" | `Leave here in 12 min`, then `Leave work by 5:00 · 5:20 ferry` | Built |
 | "When will I be home?" (the pickup time someone's waiting on) | Each boat's arrival time at the other side | **Coming** ([commute-model.md](../domain/commute-model.md), a draft spec) |
 | "Am I still going to make it?" | From where you are: whether you can still make each boat | **Coming** with the location estimate ([travel-time.md](../domain/travel-time.md), approved; built in the apps, not in any store). The Lock Screen "On my way" trip is a draft ([live-activity.md](../domain/live-activity.md)): not on the page. |
 | "When do I leave tomorrow?" | The first boat tomorrow and its leave time | Built. More of tomorrow in the evening is a draft (plan-ahead): not on the page. |
@@ -131,7 +131,7 @@ little bit, but not too much". WhenBoat does that little bit.
   you around it.
 - **It gives you an answer, not a timetable.** Timetables and trip planners
   tell you when the boat leaves. WhenBoat takes off your time to the
-  terminal and your margin and tells you when *you* leave: `Leave in 12 min`.
+  terminal and your margin and tells you when *you* leave: `Leave here in 12 min`.
 - **However you get there.** Walk, bike, or drive and park. A drive can
   count parking and the walk to the gate.
 - **The next few boats at a glance.** Each one with its own leave time, so
@@ -196,7 +196,7 @@ the boat, never smug about anything else.
 3. For people who'd rather take the boat.
 4. Plan around the boat. A little.
 5. Know when to leave for the boat. (Still the `<title>`.)
-6. `Leave in 12 min.` (The answer as the headline. Use it only where the
+6. `Leave here in 12 min.` (The answer as the headline. Use it only where the
    live clock isn't showing a different number right beside it.)
 
 **Subheads**
@@ -299,7 +299,7 @@ the words in the right six. No picture, no icons.
 > your walk once and use that.
 >
 > **3. Leave when it says.** WhenBoat does the timetable math and counts down
-> to the moment you need to go: `Leave in 12 min`. Underneath,
+> to the moment you need to go: `Leave here in 12 min`. Underneath,
 > `Leave work by 5:00 · 5:20 ferry` says why, and `Next option: leave 5:45`
 > is there if you miss it. The boats after it are listed too, each with its
 > own leave time, so twenty more minutes or an hour more is a glance, not a
@@ -450,7 +450,7 @@ Unchanged.
 > and see for yourself that your trips never leave your phone.
 >
 > The rules live in one set of hand-written test cases that the iPhone,
-> Android and web versions all pass, so `Leave in 12 min` means the same
+> Android and web versions all pass, so `Leave here in 12 min` means the same
 > thing everywhere. Each app is native: Swift, Kotlin and TypeScript. To
 > help, start with the rules, then pick a platform.
 >
@@ -588,7 +588,7 @@ the page, describes only what the build does.
 | App Store subtitle | When to leave for your ferry | 28 | 30 |
 | App Store subtitle (alt) | A calm clock for your ferry | 27 | 30 |
 | App Store subtitle (alt, ferry-first) **[new]** | For ferry-first commuters | 25 | 30 |
-| App Store promotional text | Not when the boat leaves. When you do. One answer, like “Leave in 12 min”, on your Lock Screen, Apple Watch and Mac menu bar. Works offline, with a boat-horn alert. | 164 | 170 |
+| App Store promotional text | Not when the boat leaves. When you do. One answer, like “Leave here in 12 min”, on your Lock Screen, Apple Watch and Mac menu bar. Works offline, with a boat-horn alert. | 164 | 170 |
 | App Store promotional text (ferry-first) **[new, recommended]** | For ferry-first commuters. When to leave for this boat and the next ones, whether you walk, bike or drive and park. On your Lock Screen, Apple Watch and Mac menu bar. | 166 | 170 |
 | Google Play short description | When to leave for your ferry, worked out on your phone. Works offline. | 70 | 80 |
 | Google Play short description (alt) | One answer for your ferry: when to leave. Widget, tile and boat-horn alerts. | 76 | 80 |
@@ -634,7 +634,7 @@ line.
 
 | # | Claim on the page | Source | Status |
 |---|---|---|---|
-| 1 | One answer: `Leave in 12 min`, the leave-by time and ferry, the next option | [docs/domain/leave-time.md](../domain/leave-time.md) (Text); [README.md](../../README.md) | OK |
+| 1 | One answer: `Leave here in 12 min`, the leave-by time and ferry, the next option | [docs/domain/leave-time.md](../domain/leave-time.md) (Text); [README.md](../../README.md) | OK |
 | 2 | It takes off your walk and margin (leaveBy = departure − access − margin) | docs/domain/leave-time.md (Per sailing) | OK |
 | 3 | Rounds down; a late boat never adds time | docs/domain/leave-time.md; [AGENTS.md](../../AGENTS.md) invariant 4 | OK |
 | 4 | Says `Timetable expired` instead of guessing | docs/domain/leave-time.md (Boards); [docs/architecture.md](../architecture.md) | OK |
@@ -671,7 +671,7 @@ line.
 | 35 | Live updates aren't on; the line under the answer says whose timetable it is (`San Francisco Bay Ferry timetable`) | web/src/pages/support.md; the engine's `operator.timetableOne`; checklist (511) | OK |
 | 36 | When live updates arrive: no extra time for delays; cancelled boats and their alerts drop out | docs/domain/leave-time.md (Per sailing, Catch this boat); docs/platforms/apple.md (reconcile) | OWNER TO CONFIRM: built and tested on synthetic data only. Live updates are not enabled yet. |
 | 37 | Same timetable and rules as the apps, in the hero clock | AGENTS.md invariant 1; docs/architecture.md (one spec, three engines); [site.md](site.md) (The hero clock) | OK: the built clock (`web/site/lib/clock.ts`) runs the shared engine on the real bundled timetable, `web/public/data/sfbay-snapshot.deflate`, and its tests compare it with `computeAnswer`. `web/brand/studies/marketing/demo-data.json` was a study-only slice. |
-| 38 | `Leave in 12 min` means the same everywhere (test cases all three pass) | AGENTS.md invariant 1; [service/fixtures/README.md](../../service/fixtures/README.md) | OK |
+| 38 | `Leave here in 12 min` means the same everywhere (test cases all three pass) | AGENTS.md invariant 1; [service/fixtures/README.md](../../service/fixtures/README.md) | OK |
 | 39 | Woodstock by WhenBoat: a yellow app for the water shuttle, one tap for direction | Built (iOS and Android, study D "Harbor night"): [docs/design/woodstock.md](../design/woodstock.md), `docs/screenshots/woodstock/`; whenboat.com's aside shows `woodstock/ios/main-dark.png`; [docs/domain/advisories.md](../domain/advisories.md) | OK as built ([state.md](../state.md) says where it ships). OWNER TO CONFIRM: the name (the studies called it "Where's Woodstock by WhenBoat"). Revision 2's aside drops "one tap for your direction"; the store text keeps it. |
 | 40 | The shuttle is one boat, the Woodstock | docs/domain/advisories.md | OK |
 | 41 | The water shuttle is free | Owner's brief | OWNER TO CONFIRM: no repo file says so, and fares can change. Still not on the page. |
@@ -749,7 +749,7 @@ line breaks joined. Engine strings in `<span class="str">` stay as they are.
 | A3 | index.astro, a **new section** after the hero `</section>` (L84), before "How it works" | (none) | The "Ferry first." section in [section 3](#ferry-first): `<h2>` `Ferry first.`, then the three paragraphs, the last one `font-medium text-ink` like "It rounds down…". Layout as "Private by design" (`lg:col-span-5` heading, `lg:col-span-6 lg:col-start-7` words). |
 | A4 | index.astro L129, step 2 `<h3>` | `2. Say how long it takes you.` | `2. Say how you get there.` |
 | A5 | index.astro L132–133, step 2 `<p>` | `Your walk, ride or drive to the terminal, plus a few minutes of margin. In the apps you can time your walk once and use that.` | `Walk, bike, or drive and park: your minutes to the terminal, plus a few minutes of margin. In the apps you can time your walk once and use that.` |
-| A6 | index.astro L141–144, step 3 `<p>` | `WhenBoat does the timetable math and counts down to the moment you need to go: Leave in 12 min. Underneath, Leave work by 5:00 · 5:20 ferry says why, and Next option: leave 5:45 is there if you miss it.` | Keep it, and add: ` The boats after it are listed too, each with its own leave time, so twenty more minutes or an hour more is a glance, not a sum.` |
+| A6 | index.astro L141–144, step 3 `<p>` | `WhenBoat does the timetable math and counts down to the moment you need to go: Leave here in 12 min. Underneath, Leave work by 5:00 · 5:20 ferry says why, and Next option: leave 5:45 is there if you miss it.` | Keep it, and add: ` The boats after it are listed too, each with its own leave time, so twenty more minutes or an hour more is a glance, not a sum.` |
 | A7 | index.astro, after the `<Separator>` and the two lines at L149–155 (**new block**, only the approved lines) | (none) | `Coming to the apps` with `From where you are.` `Turn on location and the apps estimate your trip to the terminal, on your phone. WhenBoat never sends or saves where you are.` Add `When you'll arrive.` and `The right way round.` only on the owner's word ([section 3](#how-it-works)). |
 | A8 | index.astro L376, Free `<p>` | `No price, no subscription, no ads. WhenBoat is a small, independent project for people who ride the boat.` | `No price, no subscription, no ads. WhenBoat is a small, independent project for people who'd rather take the boat.` (optional) |
 | A9 | index.astro L389–392, Woodstock aside `<p>` | `The Oakland–Alameda Water Shuttle is one little yellow boat: the Woodstock. So it gets its own little yellow app. One tap for your direction, one answer for when to leave. Coming soon.` | `The Oakland–Alameda Water Shuttle is one little yellow boat: the Woodstock. It comes often, Tuesday to Sunday, so you don't plan your day around it. You just want to know: do I wrap up quickly? Its own little yellow app shows the next shuttle, the one after, and when to leave for each. Coming soon.` |

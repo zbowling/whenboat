@@ -1,6 +1,6 @@
 {
   "id": "expired-early-estimate-last-boat-catchable-again",
-  "title": "At 4:55:01 the 5:10 estimate is 601 s old, so stale: the 5:20 is back on its timetable deadline of 5:00, and the answer says Leave in 4 min",
+  "title": "At 4:55:01 the 5:10 estimate is 601 s old, so stale: the 5:20 is back on its timetable deadline of 5:00, and the answer says Leave here in 4 min",
   "now": "2026-12-07T16:55:01-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {
@@ -138,7 +138,7 @@
         ],
         "zoneNote": null,
         "next": "Last boat of the day",
-        "headline": "Leave in 4 min",
+        "headline": "Leave here in 4 min",
         "detail": "Leave work by 5:00 · 5:20 ferry"
       },
       "h24": {
@@ -147,14 +147,14 @@
         ],
         "zoneNote": null,
         "next": "Last boat of the day",
-        "headline": "Leave in 4 min",
+        "headline": "Leave here in 4 min",
         "detail": "Leave work by 17:00 · 17:20 ferry"
       }
     },
     "nextChange": "2026-12-07T16:56:00.001-08:00",
     "spoken": {
-      "h12": "Leave in 4 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Last boat of the day. Estimate of 5:10 PM is 10 min old, using timetable.",
-      "h24": "Leave in 4 minutes. Leave work by 17:00 for the 17:20 ferry. Last boat of the day. Estimate of 17:10 is 10 min old, using timetable."
+      "h12": "Leave here in 4 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Last boat of the day. Estimate of 5:10 PM is 10 min old, using timetable.",
+      "h24": "Leave here in 4 minutes. Leave work by 17:00 for the 17:20 ferry. Last boat of the day. Estimate of 17:10 is 10 min old, using timetable."
     },
     "footnoteSegments": {
       "h12": [

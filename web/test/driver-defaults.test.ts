@@ -99,7 +99,7 @@ describe("the board's plan carries the line window (a migrated driver keeps thei
     } as const;
     const was = computeAnswer({ ...args, plan: sc.plan });
     const a = computeAnswer({ ...args, plan });
-    expect(a.text).toMatchObject({ headline: "Leave in 9 min", detail: "Leave by 7:05 · 7:25 ferry" });
+    expect(a.text).toMatchObject({ headline: "Leave here in 9 min", detail: "Leave by 7:05 · 7:25 ferry" });
     expect(a.primary!.leaveBy).toBe(was.primary!.leaveBy);
     expect(a.footnote[0]).toMatchObject({ kind: "plan", text: "15 min to the terminal + 5 min early" });
     expect(a.footnote[1]).toMatchObject({ kind: "line", text: "boarding line may be long at this time" });

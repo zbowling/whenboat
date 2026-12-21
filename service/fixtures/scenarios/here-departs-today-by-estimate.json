@@ -138,7 +138,7 @@
         ],
         "zoneNote": null,
         "next": "Last boat of the day",
-        "headline": "Leave in 7 min",
+        "headline": "Leave here in 7 min",
         "detail": "Leave here by 11:32 · 12:05 ferry"
       },
       "h24": {
@@ -147,14 +147,14 @@
         ],
         "zoneNote": null,
         "next": "Last boat of the day",
-        "headline": "Leave in 7 min",
+        "headline": "Leave here in 7 min",
         "detail": "Leave here by 23:32 · 00:05 ferry"
       }
     },
     "nextChange": "2026-12-07T23:25:00.001-08:00",
     "spoken": {
-      "h12": "Leave in 7 minutes. Leave here by 11:32 PM for the 12:05 AM ferry. Last boat of the day. Estimated 11:58 PM departure, leave by 11:32 PM.",
-      "h24": "Leave in 7 minutes. Leave here by 23:32 for the 00:05 ferry. Last boat of the day. Estimated 23:58 departure, leave by 23:32."
+      "h12": "Leave here in 7 minutes. Leave here by 11:32 PM for the 12:05 AM ferry. Last boat of the day. Estimated 11:58 PM departure, leave by 11:32 PM.",
+      "h24": "Leave here in 7 minutes. Leave here by 23:32 for the 00:05 ferry. Last boat of the day. Estimated 23:58 departure, leave by 23:32."
     },
     "footnoteSegments": {
       "h12": [

@@ -115,7 +115,7 @@ class TrackScreenshotTest {
         capture(name)
     }
 
-    /** 6:55 PM: your 8:10 far out (Leave in 55 min), the 7:00 waits at the pier: `⚠ Likely boarding`. */
+    /** 6:55 PM: your 8:10 far out (Leave here in 55 min), the 7:00 waits at the pier: `⚠ Likely boarding`. */
     @Test fun parkedAndBoarding() = panel("track_parked_boarding", "2026-12-07T18:55:00-08:00")
 
     /** 4:59:30 PM, `Leave now`: the 5:20 has stopped with its bow at the buoy. */

@@ -56,7 +56,7 @@ final class LiveActivityScreens: XCTestCase {
     func testShowOnLockScreenIsOffInWoodstock() throws {
         try XCTSkipUnless(woodstock, "Woodstock only")
         let app = launch(["-WBFixedNow", "2026-12-08T17:10:00-08:00"])
-        XCTAssertTrue(app.staticTexts["Leave in"].waitForExistence(timeout: 10) || app.otherElements.firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["Leave here in"].waitForExistence(timeout: 10) || app.otherElements.firstMatch.exists)
         sleep(2)
         XCTAssertFalse(app.buttons["Show on Lock Screen"].exists, "not offered while decision 13a waits")
         attach("woodstock-no-lock-screen-link")

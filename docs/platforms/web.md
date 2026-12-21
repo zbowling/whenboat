@@ -94,7 +94,7 @@ Keys (all prefixed `wb:` so Reset can remove exactly ours):
   bundled timetable's own catalog when it answers), and reads it again
   before every render. So a new catalog that renames or retires a terminal
   waits, like its day files, until its version has today's file: a new
-  timetable whose day files 404 never turns `Leave in 12 min` into `Choose
+  timetable whose day files 404 never turns `Leave here in 12 min` into `Choose
 your route` (or into `No boats today` for day files that don't know the
   new id). The replaced catalog is kept under `wb:cache:terminals:{version}`
   while that version's day files are cached and pruned with them. A
@@ -1350,7 +1350,7 @@ answers change before that build ships; see
   on the web everything is browser storage that WhenBoat never backs up.
 - **The answer's live region still says the screen's words.** It
   announces `{headline}. {detail}` with the times as shown. Apple and
-  Android speak the engine's `spokenAnswer` (`Leave in 12 minutes. Leave
+  Android speak the engine's `spokenAnswer` (`Leave here in 12 minutes. Leave
 work by 5:00 PM for the 5:20 PM ferry. …`); the engine computes the same
   sentence here (`answer.spoken`), and the live region doesn't use it.
   Everything else is heard as the apps say it: a row's button
@@ -1577,7 +1577,7 @@ expired` at rest; boarding with a caption in its place; the lane at 320
   `test/model.test.ts` (the board's row words and footnote plan are the
   engine's on every scenario without location, and its one timer wakes
   when a fresh estimate goes stale: 4:55:01 for the last boat's early
-  estimate, then `Leave in 4 min`) and `test/client.test.ts` (prefs migration
+  estimate, then `Leave here in 4 min`) and `test/client.test.ts` (prefs migration
   1 → 2, Drive totals, `planFor` through a renamed terminal (the saved
   commute's walk 15, a drive's own parking, the bike morning; a retired
   terminal with no replacement is browsing), `activeCatalog` (the bundled
@@ -1684,7 +1684,7 @@ here`; no table asks nothing and isn't reloaded by renders; bike and
   the pinned trip reads the same leave-by with the note and the sheet's
   default is the typed time); `test/trips.test.ts` (the estimate reset on a
   new table); `e2e/settings.spec.ts` (a migrated morning drive from Alameda
-  Seaplane at 6:31: `Leave in 9 min`, the note shown and heard, the sheet's
+  Seaplane at 6:31: `Leave here in 9 min`, the note shown and heard, the sheet's
   15 and `Alert at 6:40 AM`, and the travel table at most once, for the
   directions link only); `e2e/location.spec.ts` (a drive band to the 7:00
   from Seaplane: `23 min drive from here · boarding line may be long at
@@ -1864,7 +1864,7 @@ for Thu yet`),
   that renames or retires a terminal (`e2e/terminals.spec.ts`: a renamed
   Alameda Seaplane keeps the commute's `Leave work by 5:00` and the
   sheet's 15 min; a new catalog whose day files 404, renaming or retiring
-  it, leaves `Leave in 12 min` from the cached timetable, never `No boats
+  it, leaves `Leave here in 12 min` from the cached timetable, never `No boats
 today` or `Choose your route`, and the previous timetable back changes
   nothing; a complete timetable without it shows the region's default
   pair, and
@@ -1918,7 +1918,7 @@ dash with `var(--accent)`, which is an alias of `--blue`. Layout and states
 follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
 
 - **Headline.** The engine's headline is laid out, never reworded:
-  `Leave in` / `Leave at` becomes the blue lead and the rest the figure
+  `Leave here in` / `Leave at` becomes the blue lead and the rest the figure
   (`12 min`, `1 hr 15 min`, `6:50`, proportional figures, 96 px capped at
   132, 84 at ≤ 360 px); every other headline is one 40 pt line. The unit
   follows its number after a no-break space (tokens.md), so `12` / `min`

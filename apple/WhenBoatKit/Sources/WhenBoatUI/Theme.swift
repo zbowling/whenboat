@@ -46,7 +46,7 @@ public enum WB {
 
     /// Actions and links, bells, note glyphs, the primary button's fill, form tints: `blue` | `ink`.
     public static let accent = harbor ? Harbor.ink : blue
-    /// `Leave in`: `blue` | `ink2`.
+    /// `Leave here in`: `blue` | `ink2`.
     public static let lead = harbor ? Harbor.ink2 : blue
     /// The detail's middle dot: `blue` | `ink2`.
     public static let dot = harbor ? Harbor.ink2 : blue
@@ -236,7 +236,7 @@ public extension Font {
     static func wbUnit(_ size: CGFloat) -> Font { .helvetica(fixed: size, .bold) }
     /// `Leave now`, `No more boats today`, `Timetable expired`: pass a size already scaled and capped.
     static func wbHeadline(_ size: CGFloat) -> Font { .helvetica(fixed: size, .bold) }
-    /// `Leave in`.
+    /// `Leave here in`.
     static var wbLead: Font { .helvetica(22, .medium, relativeTo: .title2) }
     /// `Leave work by 5:00 · 5:20 ferry`.
     static var wbDetail: Font { .helvetica(20, .medium, relativeTo: .title3).monospacedDigit() }

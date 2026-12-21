@@ -1030,7 +1030,7 @@ export function boot() {
 
   /**
    * The engine's headline, word for word, laid out as the panel's three
-   * levels: `Leave in` (lead) and `12 min` (figure), or one 40 pt line.
+   * levels: `Leave here in` (lead) and `12 min` (figure), or one 40 pt line.
    */
   function drawHeadline(text: string) {
     if (lastHeadline === text) return;

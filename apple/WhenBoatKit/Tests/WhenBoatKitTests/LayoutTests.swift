@@ -25,7 +25,7 @@ struct DotSeparatedLayoutTests {
         let nbsp = "\u{00A0}"
         #expect(DotSeparatedText.keepingTogether("Next: tomorrow 6:55 AM ferry") == "Next: tomorrow 6:55\(nbsp)AM ferry")
         #expect(DotSeparatedText.keepingTogether("15 min travel + 5 min margin") == "15\(nbsp)min travel + 5\(nbsp)min margin")
-        #expect(DotSeparatedText.keepingTogether("Leave in 1 hr 15 min") == "Leave in 1\(nbsp)hr 15\(nbsp)min")
+        #expect(DotSeparatedText.keepingTogether("Leave here in 1 hr 15 min") == "Leave here in 1\(nbsp)hr 15\(nbsp)min")
         // A row's arrival: the word stays with its time, in both clocks.
         #expect(DotSeparatedText.keepingTogether("arrives 5:45") == "arrives\(nbsp)5:45")
         #expect(DotSeparatedText.keepingTogether("arrives 17:45") == "arrives\(nbsp)17:45")
@@ -46,10 +46,10 @@ struct DotSeparatedLayoutTests {
         #expect(DotSeparatedText.keepingTogether("登船缓冲：2 分钟") == "登船缓冲：2\(nbsp)分\(wj)钟")
         #expect(DotSeparatedText.keepingTogether("交通 1 小時 5 分鐘後開船") == "交通 1\(nbsp)小\(wj)時 5\(nbsp)分\(wj)鐘後開船")
         #expect(DotSeparatedText.keepingTogether("Trayecto a la terminal: 31 min") == "Trayecto a la terminal: 31\(nbsp)min")
-        #expect(DotSeparatedText.keepingTogether("Sal en 1 h 5 min") == "Sal en 1\(nbsp)h 5\(nbsp)min")
+        #expect(DotSeparatedText.keepingTogether("Sal de aquí en 1 h 5 min") == "Sal de aquí en 1\(nbsp)h 5\(nbsp)min")
         #expect(DotSeparatedText.keepingTogether("Thời gian đến bến: 31 phút") == "Thời gian đến bến: 31\(nbsp)phút")
         #expect(DotSeparatedText.keepingTogether("Rời đi sau 1 giờ") == "Rời đi sau 1\(nbsp)giờ")
-        #expect(DotSeparatedText.keepingTogether("Umalis sa loob ng 1 oras") == "Umalis sa loob ng 1\(nbsp)oras")
+        #expect(DotSeparatedText.keepingTogether("Umalis dito sa loob ng 1 oras") == "Umalis dito sa loob ng 1\(nbsp)oras")
         #expect(DotSeparatedText.keepingTogether("5 minuto bago") == "5\(nbsp)minuto bago")
         #expect(DotSeparatedText.keepingTogether("0.6 mi away · 3 km") == "0.6\(nbsp)mi away · 3\(nbsp)km")
         #expect(DotSeparatedText.keepingTogether("a las 5:20 p. m.") == "a las 5:20\(nbsp)p.\(nbsp)m.")
@@ -147,7 +147,7 @@ struct AnswerPanelSizeTests {
         settings.defaultCommuteId = DemoData.commute.id
         let state = try #require(
             ClockState.make(settings: settings, store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone))
-        #expect(state.answer.text.headline == "Leave in 12 min")
+        #expect(state.answer.text.headline == "Leave here in 12 min")
         let seen = Seen()
         let panel = AnswerPanel(answer: state.answer, style: state.style, lang: state.lang) { SizeProbe(seen: seen) }
         _ = height(panel, at: .accessibility5)

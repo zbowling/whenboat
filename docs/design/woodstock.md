@@ -136,7 +136,7 @@ dark is an open decision, so don't add an appearance setting.
 | `bg` | `#FFFFFF` | `#0B1626` | `#FFFFFF` | `#000000` | Page; text on the filled button |
 | `panel` | `#EEF3F9` | `#13243B` | `#E8EEF6` | `#0B1626` | The one surface: the answer panel, the selected half of the switch, the reminder sheet's alert block, the widget background |
 | `ink` | `#0B1626` | `#F3EEE3` | `#050B14` | `#FFFFFF` | Text, actions (semibold), glyphs, the masthead mark, the switch outline, the filled button |
-| `ink2` | `#525C6C` | `#9DAABD` | `#3A4352` | `#C3CDDB` | Quiet text: `Leave in`, unselected half, ride line, next line, middle dot, row leave-by, footer, gear, chevron |
+| `ink2` | `#525C6C` | `#9DAABD` | `#3A4352` | `#C3CDDB` | Quiet text: `Leave here in`, unselected half, ride line, next line, middle dot, row leave-by, footer, gear, chevron |
 | `num` | `#0B1626` | `#FFC93C` | `#050B14` | `#FFD34F` | The answer number and its unit only |
 | `boat` | `#FFC93C` | `#FFC93C` | `#FFC93C` | `#FFD34F` | The boat on the wave (hull and funnel) |
 | `edge` | `#0B1626` | none | `#050B14` | none | The boat's outline, light sets only |
@@ -168,7 +168,7 @@ Where the shared components take a color, Woodstock passes these:
 
 | Element | WhenBoat | Woodstock |
 |---|---|---|
-| Lead `Leave in` | `blue` | `ink2` |
+| Lead `Leave here in` | `blue` | `ink2` |
 | Number and unit (`12` `min`), `Leave now` | `ink` | `num` (only these; other headlines such as `No boats today` stay `ink`) |
 | Detail | `ink`, middle dot `blue` | `ink`, middle dot `ink2` |
 | Remind action and its bell (all three bell states) | `blue` | `ink`, semibold |
@@ -429,7 +429,7 @@ All engine strings, verbatim. No new strings and no new layouts.
 
 | When | Panel |
 |---|---|
-| A boat is catchable | `Leave in` / `12 min` / `Leave by 5:16 · 5:26 ferry` / `Next option: leave 5:38` / `Remind me to leave` |
+| A boat is catchable | `Leave here in` / `12 min` / `Leave by 5:16 · 5:26 ferry` / `Next option: leave 5:38` / `Remind me to leave` |
 | Under a minute | `Leave now` (40 bold `num`) |
 | Monday, and any day the pair has no trips (the engine's `noServiceToday`) | `No boats today` / `Next: tomorrow 7:20 AM ferry · leave by 7:10 AM`, as in study D: **no rows and no `Remind me to leave`**, and 30 pt between the words and the wave (`.quiet .wave` in the study). The switch, route block, `Full timetable ›` and footer stay. This is Woodstock only: WhenBoat keeps its rows in every state. |
 | After the last boat | `No more boats today` / the `Next: …` detail / `Last boat today was …` / `Remind me to leave` for the next morning's shuttle (on iPhone with its Lock Screen link, as for a catchable boat). Built on both apps; open question J in [commute-model.md](../domain/commute-model.md). |

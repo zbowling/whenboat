@@ -63,7 +63,7 @@ describe("an estimate at the rider's pace (16:48, T 21, a firm band 11–21, flo
   it("quick: 17 minutes, more time than the usual, `at your pace`", () => {
     const r = answer(now, { usual: usual(21), ...walking(now, 21, "quick", b, 17) });
     expect(r.text).toMatchObject({
-      headline: "Leave in 15 min",
+      headline: "Leave here in 15 min",
       detail: "Leave here by 5:03 · 5:20 ferry",
       next: "Next option: leave 5:48",
     });
@@ -72,7 +72,7 @@ describe("an estimate at the rider's pace (16:48, T 21, a firm band 11–21, flo
   it("usual: 21 minutes", () => {
     const r = answer(now, { usual: usual(21), ...walking(now, 21, "usual", b, 21) });
     expect(r.text).toMatchObject({
-      headline: "Leave in 11 min",
+      headline: "Leave here in 11 min",
       detail: "Leave here by 4:59 · 5:20 ferry",
       next: "Next option: leave 5:44",
     });
@@ -81,7 +81,7 @@ describe("an estimate at the rider's pace (16:48, T 21, a firm band 11–21, flo
   it("unhurried: 27 minutes", () => {
     const r = answer(now, { usual: usual(21), ...walking(now, 21, "unhurried", b, 27) });
     expect(r.text).toMatchObject({
-      headline: "Leave in 5 min",
+      headline: "Leave here in 5 min",
       detail: "Leave here by 4:53 · 5:20 ferry",
       next: "Next option: leave 5:38",
     });
@@ -90,12 +90,12 @@ describe("an estimate at the rider's pace (16:48, T 21, a firm band 11–21, flo
   it("the floor wins: T 15, quick, 11–15 floor 14", () => {
     const f = band(11, 15, 14, now);
     const r = answer(now, { usual: usual(15), ...walking(now, 15, "quick", f, 14) });
-    expect(r.text).toMatchObject({ headline: "Leave in 18 min", detail: "Leave here by 5:06 · 5:20 ferry" });
+    expect(r.text).toMatchObject({ headline: "Leave here in 18 min", detail: "Leave here by 5:06 · 5:20 ferry" });
     expect(r.footnote).toBe("at least 14 min walk from here");
   });
   it("a 5-minute buffer comes off the leave time and is named", () => {
     const r = answer(now, { usual: usual(21), bufferMinutes: 5, ...walking(now, 21, "usual", b, 21) });
-    expect(r.text).toMatchObject({ headline: "Leave in 6 min", detail: "Leave here by 4:54 · 5:20 ferry" });
+    expect(r.text).toMatchObject({ headline: "Leave here in 6 min", detail: "Leave here by 4:54 · 5:20 ferry" });
     expect(r.footnote).toBe("21 min walk from here + 5 min early");
   });
 });
@@ -105,19 +105,19 @@ describe("more time than the usual time needs a firm fix that is current", () =>
   it("a band that doesn't agree yet keeps a learned usual time", () => {
     const b = band(7, 15, 7, now, false);
     const r = answer(now, { usual: usual(15, "learned"), ...walking(now, 15, "quick", b, 15, "T") });
-    expect(r.text).toMatchObject({ headline: "Leave in 17 min", detail: "Leave by 5:05 · 5:20 ferry" });
+    expect(r.text).toMatchObject({ headline: "Leave here in 17 min", detail: "Leave by 5:05 · 5:20 ferry" });
     expect(r.footnote).toBe("Your usual 15 min walk");
   });
   it("and a typed one (a migrated rider)", () => {
     const b = band(7, 15, 7, now, false);
     const r = answer(now, { usual: usual(15), ...walking(now, 15, "quick", b, 15, "T") });
-    expect(r.text).toMatchObject({ headline: "Leave in 17 min", detail: "Leave by 5:05 · 5:20 ferry" });
+    expect(r.text).toMatchObject({ headline: "Leave here in 17 min", detail: "Leave by 5:05 · 5:20 ferry" });
     expect(r.footnote).toBe("15 min to the terminal");
   });
   it("a first visit (T 10, nothing remembered): the first fix already shows the band", () => {
     const b = band(11, 21, 14, now, false);
     const r = answer(now, { usual: usual(10, "default"), ...walking(now, 10, "usual", b, 21) });
-    expect(r.text).toMatchObject({ headline: "Leave in 11 min", detail: "Leave here by 4:59 · 5:20 ferry" });
+    expect(r.text).toMatchObject({ headline: "Leave here in 11 min", detail: "Leave here by 4:59 · 5:20 ferry" });
   });
   it("a held 17 below T 21 whose band has expired: the usual time again", () => {
     const later = at("16:58");
@@ -139,12 +139,12 @@ describe("without an estimate: the usual time", () => {
   const now = at("16:48");
   it("typed 15 with a 5-minute buffer is exactly the old `Walk 15 min + 5 min margin` answer", () => {
     const r = answer(now, { usual: usual(15), bufferMinutes: 5, near: false });
-    expect(r.text).toMatchObject({ headline: "Leave in 12 min", detail: "Leave by 5:00 · 5:20 ferry" });
+    expect(r.text).toMatchObject({ headline: "Leave here in 12 min", detail: "Leave by 5:00 · 5:20 ferry" });
     expect(r.footnote).toBe("15 min to the terminal + 5 min early");
   });
   it("nothing typed, no buffer: the default 10", () => {
     const r = answer(now, { usual: usual(10, "default"), near: false });
-    expect(r.text).toMatchObject({ headline: "Leave in 22 min", detail: "Leave by 5:10 · 5:20 ferry" });
+    expect(r.text).toMatchObject({ headline: "Leave here in 22 min", detail: "Leave by 5:10 · 5:20 ferry" });
     expect(r.footnote).toBe("10 min to the terminal");
   });
   it("learned from memory: `Your usual 21 min walk`", () => {

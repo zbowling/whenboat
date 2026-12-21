@@ -1,7 +1,7 @@
 # Contributing to WhenBoat
 
 Thanks for helping. WhenBoat is a small, opinionated ferry clock: one
-answer, "Leave in 12 min", computed on the device from a published
+answer, "Leave here in 12 min", computed on the device from a published
 timetable. Before proposing a user-visible change, read
 [docs/product.md](docs/product.md) for who it's for and the principles that
 decide what goes in.
@@ -55,7 +55,7 @@ tests. The live-feed and deploy targets are for the maintainer.
    all pass them. To change behavior, edit `service/fixtures/build.mjs`
    first, run `make fixtures`, then make all three implementations pass.
    Never generate expectations from an implementation.
-2. **Strings come from the engine.** UI code never rephrases "Leave in
+2. **Strings come from the engine.** UI code never rephrases "Leave here in
    12 min" and friends ([docs/domain/leave-time.md](docs/domain/leave-time.md)).
 3. **Keep the platforms in lockstep.** A user-visible change lands on Apple,
    Android and web together, or the PR says which follow-up covers the

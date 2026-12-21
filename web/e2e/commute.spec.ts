@@ -152,14 +152,14 @@ test("refused: no comment, nothing asks again, Settings keeps the switch", async
   await serveNearTable(page);
   await seedStorage(page, { "wb:route": { from: "sf-ferry-building", to: "alameda-seaplane" } });
   await openBoard(page);
-  await expect(headline(page)).toHaveText("Leave in 17 min");
+  await expect(headline(page)).toHaveText("Leave here in 17 min");
   await ask(page).getByRole("button", { name: "Use my location" }).click();
   await answerFix(page, { kind: "error", code: 1 });
   await expect(ask(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Use my location" })).toHaveCount(0);
   await expect(page.locator("#loc-note")).toHaveText("");
   // The screen is what it was: the usual time, no caption.
-  await expect(headline(page)).toHaveText("Leave in 17 min");
+  await expect(headline(page)).toHaveText("Leave here in 17 min");
   await expect(foot(page)).toContainText("10 min to the terminal");
   await demo(page, "4-refused");
   await page.getByRole("button", { name: "Settings" }).click();
@@ -223,7 +223,7 @@ test("the way back in the evening, without location", async ({ page }) => {
   await expect(page.locator("#to")).toHaveValue("alameda-seaplane");
   await expect(caption(page)).toHaveText("YOUR WAY BACK");
   await expect(page.locator("#from")).toHaveAccessibleName("Your way back. From");
-  await expect(headline(page)).toHaveText("Leave in 22 min");
+  await expect(headline(page)).toHaveText("Leave here in 22 min");
   await demo(page, "5-return-trip-evening");
 });
 
@@ -380,7 +380,7 @@ test("a saved commute from the build before: the same answer, the ask once, and 
   // The evening trip, with the evening leg's 15 minutes and the 5-minute margin: the answer the old board gave.
   await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
   await expect(page.locator("#to")).toHaveValue("alameda-seaplane");
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
   await expect(foot(page)).toContainText("15 min to the terminal + 5 min early");
   // Location was off: the ask, once.

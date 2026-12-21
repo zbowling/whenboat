@@ -2,7 +2,7 @@
 
 WhenBoat's Android app runs as a 2D panel app on Meta Horizon OS: Quest
 headsets (Quest 2, Quest Pro, Quest 3, Quest 3S) and Meta VR Glasses. The
-moment it serves is the same as on a phone: a glance at "Leave in 12 min"
+moment it serves is the same as on a phone: a glance at "Leave here in 12 min"
 while you're wearing the device, without taking it off to find your phone.
 
 It is the `quest` product flavor of `android/app`, not a separate app:

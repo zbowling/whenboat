@@ -60,7 +60,7 @@ async function firstVisit(page: Page, extra: MockOptions = { missingDays: true }
 async function expectBundledAnswer(page: Page, snapshotHits: string[], reason = INCOMPLETE) {
   await expect(page.locator("#board")).toHaveAttribute("data-net", "error");
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
-  await expect(headline(page)).toHaveText(/^Leave (in \d|at \d|now)/);
+  await expect(headline(page)).toHaveText(/^Leave (here in \d|at \d|now)/);
   await expect(page.locator("#net")).toHaveText(new RegExp(`^${reason.replaceAll(".", "\\.")} ${BUNDLED.source}`));
   expect(snapshotHits).toHaveLength(1);
   expect(await page.evaluate(DAY_KEYS)).toEqual([]);
@@ -86,7 +86,7 @@ test("a day file the manifest covers 404s: the bundled timetable answers, then a
   // (30 s after the failure, well before the 15-minute poll) asks again.
   api.set({ ...mock, missingDays: false });
   await page.clock.fastForward("00:30");
-  await expectApiAnswer(page, snapshotHits, "Leave in 11 min");
+  await expectApiAnswer(page, snapshotHits, "Leave here in 11 min");
   expect(dayRequests()).toHaveLength(16);
 });
 
@@ -100,7 +100,7 @@ test("a day file the manifest covers 404s: a sync after the API recovers asks fo
   // again (they never were "known missing"), and the answer is the API's.
   api.set({ ...mock, missingDays: false });
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await expectApiAnswer(page, snapshotHits, "Leave in 12 min");
+  await expectApiAnswer(page, snapshotHits, "Leave here in 12 min");
   expect(dayRequests()).toHaveLength(16);
 });
 
@@ -128,7 +128,7 @@ test("covered days missing and no bundled timetable: no 'saved' timetable is cla
   await expect(page.locator("#net")).toHaveText(INCOMPLETE);
   api.set({ ...mock, missingDays: false });
   await page.clock.fastForward("00:30");
-  await expectApiAnswer(page, snapshotHits, "Leave in 11 min");
+  await expectApiAnswer(page, snapshotHits, "Leave here in 11 min");
 });
 
 test("a 503 with Retry-After: 300: the board waits five minutes, not the 30 s backoff, then answers", async ({
@@ -144,7 +144,7 @@ test("a 503 with Retry-After: 300: the board waits five minutes, not the 30 s ba
   // Back, and five minutes are up: the retry brings the API's answer in.
   api.set({ ...mock, unavailable: false });
   await page.clock.fastForward("01:00");
-  await expectApiAnswer(page, snapshotHits, "Leave in 7 min"); // 16:53
+  await expectApiAnswer(page, snapshotHits, "Leave here in 7 min"); // 16:53
   expect(requests("manifest")).toHaveLength(2);
 });
 

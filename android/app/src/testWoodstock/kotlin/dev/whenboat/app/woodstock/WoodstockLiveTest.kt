@@ -72,7 +72,7 @@ class WoodstockLiveTest {
         val p = LiveNotification.parts(face, now, final = false)
         assertTrue(p.title.startsWith("Leave by "), p.title)
         assertTrue(p.text!!.contains("Then "), p.text)
-        assertEquals("Leave in", p.subText!!.substringAfterLast(" · "))
+        assertEquals("Leave here in", p.subText!!.substringAfterLast(" · "))
         // The fainter second boat is one of the bar's points (the next shuttle's mark), when it's on the axis.
         val next = face.progress?.marks?.firstOrNull { it.kind == LiveMarkKind.Next }
         if (next != null) assertTrue(assertNotNull(p.bar).points.isNotEmpty())

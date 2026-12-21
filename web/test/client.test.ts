@@ -393,7 +393,7 @@ describe("board view model at 16:48 (the design studies)", () => {
 
   it("answers with the canonical strings", () => {
     expect(answer.text).toMatchObject({
-      headline: "Leave in 12 min",
+      headline: "Leave here in 12 min",
       detail: "Leave by 5:00 · 5:20 ferry",
       next: "Next option: leave 5:45",
     });
@@ -412,7 +412,7 @@ describe("board view model at 16:48 (the design studies)", () => {
     expect(nextChange(answer, rows, now, board.timeZone)).toBe(now + 1);
     const later = now + 1;
     const a2 = computeAnswer({ board, now: later, plan: pc.plan, deviceTimeZone: "America/Los_Angeles", clock: "h12" });
-    expect(a2.text.headline).toBe("Leave in 11 min");
+    expect(a2.text.headline).toBe("Leave here in 11 min");
     expect(nextChange(a2, rowsFor(board, later, pc.plan, "h12", a2), later, board.timeZone)).toBe(
       parseInstant("2026-12-07T16:49:00-08:00") + 1,
     );
@@ -428,9 +428,15 @@ describe("board view model at 16:48 (the design studies)", () => {
           .replaceAll("\u00a0", " ")}`
       );
     };
-    for (const s of ["Leave in 12 min", "Leave in 1 hr 15 min", "Leave in 2 hr", "Leave at 6:50", "Leave at 18:50"])
+    for (const s of [
+      "Leave here in 12 min",
+      "Leave here in 1 hr 15 min",
+      "Leave here in 2 hr",
+      "Leave at 6:50",
+      "Leave at 18:50",
+    ])
       expect(words(s)).toBe(s);
-    expect(headlineLayout("Leave in 12 min")).toEqual({ lead: "Leave in", figure: "12 min", line: null });
+    expect(headlineLayout("Leave here in 12 min")).toEqual({ lead: "Leave here in", figure: "12 min", line: null });
     expect(headlineLayout("Leave at 6:50")).toEqual({ lead: "Leave at", figure: "6:50", line: null });
     for (const s of ["Leave now", "No more boats today", "No boats today", "Timetable expired", "Timetable unverified"])
       expect(headlineLayout(s)).toEqual({ lead: null, figure: null, line: s });

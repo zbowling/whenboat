@@ -103,7 +103,7 @@ test("with location off, Your timing is three rows: the terminal's time, Arrive 
   ]);
   await time.selectOption("20");
   // 20 and the default 5 early: 5:20 − 25.
-  await expect(headline(page)).toHaveText("Leave in 7 min");
+  await expect(headline(page)).toHaveText("Leave here in 7 min");
   await expect(detail(page)).toHaveText("Leave by 4:55 · 5:20 ferry");
   await expect(foot(page)).toHaveText("20 min to the terminal + 5 min early · Demo timetable");
   expect((await storedPrefs(page))?.terminals).toEqual({ "sf-ferry-building": { typedMinutes: 20, ownTime: false } });
@@ -217,7 +217,7 @@ test("a migrated morning drive from Alameda Seaplane: one typed time, the boardi
     at: "2026-12-07T06:31:00-08:00",
   });
   await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-  await expect(headline(page)).toHaveText("Leave in 9 min");
+  await expect(headline(page)).toHaveText("Leave here in 9 min");
   await expect(detail(page)).toHaveText("Leave by 6:40 · 7:00 ferry");
   await expect(foot(page)).toHaveText(
     "15 min to the terminal + 5 min early · boarding line may be long at this time · Demo timetable",

@@ -33,7 +33,7 @@ test.use({ deviceScaleFactor: 2 });
 async function board(page: Page, o: { scheme?: "light" | "dark"; prefs?: object } = {}) {
   await page.emulateMedia({ colorScheme: o.scheme ?? "light", reducedMotion: "reduce" });
   await openBoard(page, { prefs: o.prefs ?? COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
 }
 
 const shot = (page: Page, name: string, fullPage = false) => page.screenshot({ path: `${OUT}${name}.png`, fullPage });
@@ -323,7 +323,7 @@ async function advisory(page: Page, scheme: "light" | "dark" = "light") {
   await openBoard(page, { path: SHUTTLE, mock: { advisories: [WOODSTOCK_OUT, HOLIDAY_WEEK] } });
   await expect(page.locator("#advisory .adv-header")).toHaveText(WOODSTOCK_OUT.header);
   // A new visitor: 10 min to the dock and the default 5 early; the 5:15 leaves at 5:00.
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
 }
 
 test("advisory banner, light", async ({ page }) => {
@@ -740,7 +740,7 @@ async function rail(page: Page, o: { scheme?: "light" | "dark"; at?: string; wid
 for (const scheme of ["light", "dark"] as const)
   test(`track: every boat at its own time (${scheme})`, async ({ page }) => {
     await rail(page, { scheme });
-    await expect(headline(page)).toHaveText("Leave in 12 min");
+    await expect(headline(page)).toHaveText("Leave here in 12 min");
     await shot(page, `track-${scheme}`);
     await panel(page, `track-panel-${scheme}`);
   });

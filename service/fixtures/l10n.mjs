@@ -28,14 +28,14 @@ const answers = [
     note: "The hour article: las 5:00. Shown times drop the day period; spoken ones say it (p. m.), and the sentence after p. m. gets no second period.",
     expect: {
       text: {
-        headline: "Sal en 12 min",
+        headline: "Sal de aquí en 12 min",
         detail: "Sal de work a más tardar a las 5:00 · inicio de viaje a las 5:20",
         next: "Otra opción: sal a las 5:45",
         notes: [],
         zoneNote: null,
       },
       spoken:
-        "Sal en 12 minutos. Sal de work a más tardar a las 5:00 p. m. para el ferry de las 5:20 p. m. Otra opción: sal a las 5:45 p. m.",
+        "Sal de aquí en 12 minutos. Sal de work a más tardar a las 5:00 p. m. para el ferry de las 5:20 p. m. Otra opción: sal a las 5:45 p. m.",
       footnote: {
         text: ["A pie 15 min + 5 min de margen", null],
         spoken: ["A pie 15 minutos, más 5 minutos de margen", null],
@@ -56,13 +56,13 @@ const answers = [
     note: "No spaces inside a Chinese sentence except around numbers; sentences end with 。.",
     expect: {
       text: {
-        headline: "12 分鐘後出發",
+        headline: "12 分鐘後從這裡出發",
         detail: "17:00 前從work出發 · 17:20 的渡輪",
         next: "下一個選擇：17:45 前出發",
         notes: [],
         zoneNote: null,
       },
-      spoken: "12 分鐘後出發。17:00 前從work出發，搭乘17:20 的渡輪。下一個選擇：17:45 前出發。",
+      spoken: "12 分鐘後從這裡出發。17:00 前從work出發，搭乘17:20 的渡輪。下一個選擇：17:45 前出發。",
       footnote: { text: ["步行 15 分鐘 + 5 分鐘緩衝", null], spoken: ["步行 15 分鐘，再加 5 分鐘緩衝", null] },
       row: { status: "17:00 出發", spoken: "17:00 前出發", arrival: "17:45 抵達", arrivalSpoken: "17:45 抵達" },
     },
@@ -75,13 +75,13 @@ const answers = [
     note: "The day period comes before the time: 下午5:00.",
     expect: {
       text: {
-        headline: "12 分钟后出发",
+        headline: "12 分钟后从这里出发",
         detail: "5:00 前从work出发 · 5:20 的渡轮",
         next: "下一个选择：5:45 前出发",
         notes: [],
         zoneNote: null,
       },
-      spoken: "12 分钟后出发。下午5:00 前从work出发，搭乘下午5:20 的渡轮。下一个选择：下午5:45 前出发。",
+      spoken: "12 分钟后从这里出发。下午5:00 前从work出发，搭乘下午5:20 的渡轮。下一个选择：下午5:45 前出发。",
       footnote: { text: ["步行 15 分钟 + 5 分钟缓冲", null], spoken: ["步行 15 分钟，再加 5 分钟缓冲", null] },
       row: { status: "5:00 出发", spoken: "下午5:00 前出发", arrival: "5:45 抵达", arrivalSpoken: "下午5:45 抵达" },
     },
@@ -94,7 +94,7 @@ const answers = [
     note: "The zone's name comes from the catalog (zone.America/Los_Angeles), never the platform's.",
     expect: {
       text: {
-        headline: "Đi sau 12 phút",
+        headline: "Đi từ đây sau 12 phút",
         detail: "Rời work trước 5:00 · chuyến phà 5:20",
         next: "Lựa chọn tiếp theo: đi trước 5:45",
         notes: [],
@@ -109,7 +109,7 @@ const answers = [
     clock: "h12",
     expect: {
       text: {
-        headline: "Umalis sa loob ng 1 oras 15 min",
+        headline: "Umalis dito sa loob ng 1 oras 15 min",
         detail: "Umalis sa work bago mag-4:15 · 4:35 na ferry",
         next: "Susunod na opsyon: umalis bago mag-5:00",
         notes: [],
@@ -154,7 +154,7 @@ const answers = [
     clock: "h24",
     expect: {
       text: {
-        headline: "Sal en 57 min",
+        headline: "Sal de aquí en 57 min",
         detail: "Sal de work a más tardar a las 17:45 · inicio de viaje a las 18:05",
         next: "Otra opción: sal a las 18:40",
         notes: ["Se canceló el ferry de las 17:20"],
@@ -170,7 +170,7 @@ const answers = [
     note: "The ferry label (inicio de viaje a las …) can't be a sentence's subject, and a boat that skips the stop starts no trip, so the note names it as the subject: ferry.timeSubject (El ferry de las …).",
     expect: {
       text: {
-        headline: "Sal en 57 min",
+        headline: "Sal de aquí en 57 min",
         detail: "Sal de work a más tardar a las 5:45 · inicio de viaje a las 6:05",
         next: "Otra opción: sal a las 6:40",
         notes: ["El ferry de las 5:20 no para aquí"],
@@ -289,14 +289,14 @@ const answers = [
     note: "A band from here, the can't-make-it note, and the map attribution.",
     expect: {
       text: {
-        headline: "Sal en 24 min",
+        headline: "Sal de aquí en 24 min",
         detail: "Sal de aquí a más tardar a las 5:39 · inicio de viaje a las 6:05",
         next: "Otra opción: sal a las 6:34",
         notes: ["No llegas a pie a tiempo para el ferry de las 5:20"],
         zoneNote: null,
       },
       spoken:
-        "Sal en 24 minutos. Sal de aquí a más tardar a las 5:39 p. m. para el ferry de las 6:05 p. m. Otra opción: sal a las 6:34 p. m. No llegas a pie a tiempo para el ferry de las 5:20 p. m.",
+        "Sal de aquí en 24 minutos. Sal de aquí a más tardar a las 5:39 p. m. para el ferry de las 6:05 p. m. Otra opción: sal a las 6:34 p. m. No llegas a pie a tiempo para el ferry de las 5:20 p. m.",
       footnote: {
         text: ["11–21 min a pie desde aquí + 5 min de margen", null, "© colaboradores de OpenStreetMap"],
         spoken: [
@@ -567,7 +567,7 @@ const live = [
     expect: {
       ferry: { text: "Inicio de viaje a las 5:20", spoken: "El ferry de las 5:20 p. m." },
       route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco a Alameda Seaplane" },
-      lead: { text: "Sal en", spoken: "Sal en" },
+      lead: { text: "Sal de aquí en", spoken: "Sal de aquí en" },
       arrival: { text: "Llegada 5:45", spoken: "Llegada a las 5:45 p. m." },
       lines: [
         {
@@ -590,7 +590,7 @@ const live = [
     expect: {
       ferry: { text: "Inicio de viaje a las 6:05", spoken: "El ferry de las 6:05 p. m." },
       route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco a Alameda Seaplane" },
-      lead: { text: "Sal en", spoken: "Sal en" },
+      lead: { text: "Sal de aquí en", spoken: "Sal de aquí en" },
       arrival: { text: "Llegada 6:30", spoken: "Llegada a las 6:30 p. m." },
       lines: [
         {
@@ -610,7 +610,7 @@ const live = [
     expect: {
       ferry: { text: "Inicio de viaje a las 6:05", spoken: "El ferry de las 6:05 p. m." },
       route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco a Alameda Seaplane" },
-      lead: { text: "Sal en", spoken: "Sal en" },
+      lead: { text: "Sal de aquí en", spoken: "Sal de aquí en" },
       arrival: { text: "Llegada 6:30", spoken: "Llegada a las 6:30 p. m." },
       lines: [
         {
@@ -630,7 +630,7 @@ const live = [
     expect: {
       ferry: { text: "Inicio de viaje a las 6:05", spoken: "El ferry de las 6:05 p. m." },
       route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco a Alameda Seaplane" },
-      lead: { text: "Sal en", spoken: "Sal en" },
+      lead: { text: "Sal de aquí en", spoken: "Sal de aquí en" },
       arrival: { text: "Llegada 6:30", spoken: "Llegada a las 6:30 p. m." },
       lines: [
         {
@@ -650,7 +650,7 @@ const live = [
     expect: {
       ferry: { text: "Inicio de viaje a las 6:05", spoken: "El ferry de las 6:05 p. m." },
       route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco a Alameda Seaplane" },
-      lead: { text: "Sal en", spoken: "Sal en" },
+      lead: { text: "Sal de aquí en", spoken: "Sal de aquí en" },
       arrival: { text: "Llegada 6:30", spoken: "Llegada a las 6:30 p. m." },
       lines: [
         {
@@ -672,7 +672,7 @@ const live = [
     expect: {
       ferry: { text: "17:20 的渡轮", spoken: "17:20 的渡轮" },
       route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco 到 Alameda Seaplane" },
-      lead: { text: "出发倒计时", spoken: "出发倒计时" },
+      lead: { text: "从这里出发倒计时", spoken: "从这里出发倒计时" },
       arrival: { text: "17:45 抵达", spoken: "17:45 抵达" },
       lines: [
         { text: "17:00 前出发 · 17:20 的渡轮", spoken: "17:00 前出发，搭乘17:20 的渡轮" },

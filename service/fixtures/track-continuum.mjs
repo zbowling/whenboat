@@ -385,12 +385,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     // ── 1. Mode invariance at 4:48 (the four modes share boats and x; only the buoy, looks, primary and words differ) ──
     caseOf(
       "drive-0448",
-      "Drive 14 + 5 at 4:48: Leave in 13 min for the 5:20 (leave by 5:01). The grid is at 4:48, so the 5:20 (dockAt 5:10) is 22 minutes out, the 6:05 67 (next), and the 7:00 (raw 122) is parked at W = 120; the 7:45 waits. The buoy at 19 − 10 = 9",
+      "Drive 14 + 5 at 4:48: Leave here in 13 min for the 5:20 (leave by 5:01). The grid is at 4:48, so the 5:20 (dockAt 5:10) is 22 minutes out, the 6:05 67 (next), and the 7:00 (raw 122) is parked at W = 120; the 7:45 waits. The buoy at 19 − 10 = 9",
       at(MON, "16:48"),
       railBoard(),
       DRIVE,
       {
-        answer: ans("leave", "Leave in 13 min"),
+        answer: ans("leave", "Leave here in 13 min"),
         rail: rail({
           buoy: 9,
           boats: boats0448("C1720"),
@@ -407,12 +407,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "walk-0448",
-      "Walk 33 + 5 at 4:48: the 5:20's leave-by (4:42) has passed, so it is dashed at its own time (22) and the buoy (28) is drawn in front of it; the 6:05 is your boat (leave by 5:27, Leave in 39 min) and the parked 7:00 is the next option",
+      "Walk 33 + 5 at 4:48: the 5:20's leave-by (4:42) has passed, so it is dashed at its own time (22) and the buoy (28) is drawn in front of it; the 6:05 is your boat (leave by 5:27, Leave here in 39 min) and the parked 7:00 is the next option",
       at(MON, "16:48"),
       railBoard(),
       WALK,
       {
-        answer: ans("leave", "Leave in 39 min"),
+        answer: ans("leave", "Leave here in 39 min"),
         rail: rail({
           buoy: 28,
           boats: boats0448("C1805", null),
@@ -429,12 +429,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "bike-0448",
-      "Bike 11 + 5 at 4:48: Leave in 16 min for the 5:20. M = 6: lin(6) + 6 is past xBerth − 8 at 288, 308 and 358, so the buoy clamps there (227, 247, 297)",
+      "Bike 11 + 5 at 4:48: Leave here in 16 min for the 5:20. M = 6: lin(6) + 6 is past xBerth − 8 at 288, 308 and 358, so the buoy clamps there (227, 247, 297)",
       at(MON, "16:48"),
       railBoard(),
       BIKE,
       {
-        answer: ans("leave", "Leave in 16 min"),
+        answer: ans("leave", "Leave here in 16 min"),
         rail: rail({
           buoy: 6,
           boats: boats0448("C1720"),
@@ -451,12 +451,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "bus-0448",
-      "Custom time, 24 + 5 at 4:48: Leave in 3 min for the 5:20; the buoy at 19, its status the plan's `to the terminal` form",
+      "Custom time, 24 + 5 at 4:48: Leave here in 3 min for the 5:20; the buoy at 19, its status the plan's `to the terminal` form",
       at(MON, "16:48"),
       railBoard(),
       BUS,
       {
-        answer: ans("leave", "Leave in 3 min"),
+        answer: ans("leave", "Leave here in 3 min"),
         rail: rail({
           buoy: 19,
           boats: boats0448("C1720"),
@@ -574,7 +574,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       railBoard(),
       DRIVE,
       {
-        answer: ans("leave", "Leave in 26 min"),
+        answer: ans("leave", "Leave here in 26 min"),
         rail: rail({
           buoy: 9,
           boats: [
@@ -613,7 +613,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       railBoard(),
       DRIVE,
       {
-        answer: ans("leave", "Leave in 25 min"),
+        answer: ans("leave", "Leave here in 25 min"),
         rail: rail({
           buoy: 9,
           boats: [
@@ -650,12 +650,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "drive-departed-last-ms",
-      "4:36:59.999, the last instant of the linger (4:35 + 2 min, exclusive). Leave in 24 min: the grid is at 4:37, so the 5:20 is 33 out. The next change is the linger's end, 4:37:00.000, a millisecond before the grid's step",
+      "4:36:59.999, the last instant of the linger (4:35 + 2 min, exclusive). Leave here in 24 min: the grid is at 4:37, so the 5:20 is 33 out. The next change is the linger's end, 4:37:00.000, a millisecond before the grid's step",
       at(MON, "16:36:59.999"),
       railBoard(),
       DRIVE,
       {
-        answer: ans("leave", "Leave in 24 min"),
+        answer: ans("leave", "Leave here in 24 min"),
         rail: rail({
           buoy: 9,
           boats: [
@@ -682,7 +682,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       railBoard(),
       DRIVE,
       {
-        answer: ans("leave", "Leave in 24 min"),
+        answer: ans("leave", "Leave here in 24 min"),
         rail: rail({
           buoy: 9,
           boats: [
@@ -703,12 +703,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     // ── 6. Boarding with each reach ──
     caseOf(
       "walk-boarding-cannot-0430",
-      "Walk at 4:30 with a confident band reaching 33 min (4:30 + 33 = 5:03 > 4:35): the 4:35 is past its leave-by, at the pier and likely boarding, and its reach is `cannot`. Leave in 12 min for the 5:20 (40 out)",
+      "Walk at 4:30 with a confident band reaching 33 min (4:30 + 33 = 5:03 > 4:35): the 4:35 is past its leave-by, at the pier and likely boarding, and its reach is `cannot`. Leave here in 12 min for the 5:20 (40 out)",
       at(MON, "16:30"),
       railBoard(),
       WALK,
       {
-        answer: ans("leave", "Leave in 12 min"),
+        answer: ans("leave", "Leave here in 12 min"),
         rail: rail({
           buoy: 28,
           boats: [
@@ -758,7 +758,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       railBoard(),
       SHORT_WALK,
       {
-        answer: ans("leave", "Leave in 44 min"),
+        answer: ans("leave", "Leave here in 44 min"),
         rail: rail({
           boats: [
             boat(C("C1635"), "pastLeave", 0, ferry("16:35"), { phase: "boarding", reach: "tight" }),
@@ -784,7 +784,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       railBoard(),
       BUS,
       {
-        answer: ans("leave", "Leave in 21 min"),
+        answer: ans("leave", "Leave here in 21 min"),
         rail: rail({
           buoy: 19,
           boats: [
@@ -807,12 +807,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     // ── Past leave with each reach (not boarding) ──
     caseOf(
       "walk-tight-0444",
-      "Walk at 4:44, a band reaching 33 min (5:17 ≤ 5:20): the 5:20 is past its leave-by (4:42) and `tight`. Leave in 43 min for the 6:05",
+      "Walk at 4:44, a band reaching 33 min (5:17 ≤ 5:20): the 5:20 is past its leave-by (4:42) and `tight`. Leave here in 43 min for the 6:05",
       at(MON, "16:44"),
       railBoard(),
       WALK,
       {
-        answer: ans("leave", "Leave in 43 min"),
+        answer: ans("leave", "Leave here in 43 min"),
         rail: rail({
           buoy: 28,
           boats: [
@@ -838,7 +838,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       railBoard(),
       WALK,
       {
-        answer: ans("leave", "Leave in 39 min"),
+        answer: ans("leave", "Leave here in 39 min"),
         rail: rail({
           buoy: 28,
           boats: boats0448("C1805", "cannot"),
@@ -857,12 +857,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     // ── 6b. Can't bike or drive there in time (the reach class names the way you're getting there) ──
     caseOf(
       "bike-cannot-0506",
-      "Bike 11 + 5 at 5:06 with a confident bike band reaching 15 min (5:06 + 15 = 5:21 > 5:20): the 5:20's leave-by (5:04) has passed and its reach is `cannot`, `can't bike there in time`. The 6:05 is your boat (leave by 5:49, Leave in 43 min), the 7:00 (104) the next option, the 7:45 parked",
+      "Bike 11 + 5 at 5:06 with a confident bike band reaching 15 min (5:06 + 15 = 5:21 > 5:20): the 5:20's leave-by (5:04) has passed and its reach is `cannot`, `can't bike there in time`. The 6:05 is your boat (leave by 5:49, Leave here in 43 min), the 7:00 (104) the next option, the 7:45 parked",
       at(MON, "17:06"),
       railBoard(),
       BIKE,
       {
-        answer: ans("leave", "Leave in 43 min"),
+        answer: ans("leave", "Leave here in 43 min"),
         rail: rail({
           buoy: 6,
           boats: [
@@ -885,12 +885,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "drive-cannot-0503",
-      "Drive 14 + 5 at 5:03 with a confident drive band reaching 18 min (5:21 > 5:20): the 5:20's leave-by (5:01) has passed, `can't drive there in time`. The 6:05 is your boat (leave by 5:46, Leave in 43 min)",
+      "Drive 14 + 5 at 5:03 with a confident drive band reaching 18 min (5:21 > 5:20): the 5:20's leave-by (5:01) has passed, `can't drive there in time`. The 6:05 is your boat (leave by 5:46, Leave here in 43 min)",
       at(MON, "17:03"),
       railBoard(),
       DRIVE,
       {
-        answer: ans("leave", "Leave in 43 min"),
+        answer: ans("leave", "Leave here in 43 min"),
         rail: rail({
           buoy: 9,
           boats: [
@@ -913,12 +913,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "bike-boarding-cannot-0512",
-      "Bike at 5:12, the bike band reaching 9 min (5:21 > 5:20): the 5:20 is at the pier, likely boarding, past its leave-by (5:04): `likely boarding · can't bike there in time`. The 6:05 is your boat (Leave in 37 min)",
+      "Bike at 5:12, the bike band reaching 9 min (5:21 > 5:20): the 5:20 is at the pier, likely boarding, past its leave-by (5:04): `likely boarding · can't bike there in time`. The 6:05 is your boat (Leave here in 37 min)",
       at(MON, "17:12"),
       railBoard(),
       BIKE,
       {
-        answer: ans("leave", "Leave in 37 min"),
+        answer: ans("leave", "Leave here in 37 min"),
         rail: rail({
           buoy: 6,
           boats: [
@@ -941,12 +941,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "drive-boarding-cannot-0512",
-      "Drive at 5:12, the drive band reaching 9 min: the boarding 5:20 says `likely boarding · can't drive there in time`. The 6:05 is your boat (leave by 5:46, Leave in 34 min)",
+      "Drive at 5:12, the drive band reaching 9 min: the boarding 5:20 says `likely boarding · can't drive there in time`. The 6:05 is your boat (leave by 5:46, Leave here in 34 min)",
       at(MON, "17:12"),
       railBoard(),
       DRIVE,
       {
-        answer: ans("leave", "Leave in 34 min"),
+        answer: ans("leave", "Leave here in 34 min"),
         rail: rail({
           buoy: 9,
           boats: [
@@ -975,7 +975,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       railBoard(),
       SHORT_WALK,
       {
-        answer: ans("leave", "Leave in 3 min"),
+        answer: ans("leave", "Leave here in 3 min"),
         rail: rail({
           boats: [
             boat(C("C1720"), "primary", 0, ferry("17:20"), { phase: "boarding" }),
@@ -1023,7 +1023,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       railBoard(),
       WALK_15,
       {
-        answer: ans("leave", "Leave in 14 min"),
+        answer: ans("leave", "Leave here in 14 min"),
         rail: rail({
           buoy: 16,
           boats: [
@@ -1058,7 +1058,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       railBoard(),
       DRIVE_LINE,
       {
-        answer: ans("leave", "Leave in 11 min"),
+        answer: ans("leave", "Leave here in 11 min"),
         rail: rail({
           buoy: 11,
           boats: boats0448("C1720"),
@@ -1082,12 +1082,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "line-past-0452",
-      "The same drive at 4:52, the minute a line once pushed the 5:20 past its leave time (4:51). The window adds nothing, so the 5:20 is still your boat (leave by 4:59, Leave in 7 min), 18 minutes out, in front of the buoy at 11; the 6:05 is the next option and the 7:45, parked, waits at W",
+      "The same drive at 4:52, the minute a line once pushed the 5:20 past its leave time (4:51). The window adds nothing, so the 5:20 is still your boat (leave by 4:59, Leave here in 7 min), 18 minutes out, in front of the buoy at 11; the 6:05 is the next option and the 7:45, parked, waits at W",
       at(MON, "16:52"),
       railBoard(),
       DRIVE_LINE,
       {
-        answer: ans("leave", "Leave in 7 min"),
+        answer: ans("leave", "Leave here in 7 min"),
         rail: rail({
           buoy: 11,
           boats: [
@@ -1123,7 +1123,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       denseBoard(),
       WALK,
       {
-        answer: ans("leave", "Leave in 9 min"),
+        answer: ans("leave", "Leave here in 9 min"),
         rail: rail({
           W: 50,
           h: 15,
@@ -1178,7 +1178,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       denseBoard(),
       DRIVE,
       {
-        answer: ans("leave", "Leave in 13 min"),
+        answer: ans("leave", "Leave here in 13 min"),
         rail: rail({
           W: 50,
           h: 15,
@@ -1228,12 +1228,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "dense-walk-0430",
-      "Every 15 min, Walk at 4:30 (the review's case: a mode switch used to change which boats were drawn). The 4:35 boards at the berth; the 4:50 (10 out), 5:05 (25) and 5:20 (40, your boat, Leave in 12 min) are hulls 52.2 pt apart at 288; the 4:35 is 34.8 pt from the 4:50, so it gives way as a dashed ring (center 232, 50.8 pt from the 4:50); the 5:35 is parked, 34.8 pt from the 5:20, and waits as a bead at the rail's start (center 16). At 358 (4.88 pt/min) every gap is 48.8 pt or more: all hulls",
+      "Every 15 min, Walk at 4:30 (the review's case: a mode switch used to change which boats were drawn). The 4:35 boards at the berth; the 4:50 (10 out), 5:05 (25) and 5:20 (40, your boat, Leave here in 12 min) are hulls 52.2 pt apart at 288; the 4:35 is 34.8 pt from the 4:50, so it gives way as a dashed ring (center 232, 50.8 pt from the 4:50); the 5:35 is parked, 34.8 pt from the 5:20, and waits as a bead at the rail's start (center 16). At 358 (4.88 pt/min) every gap is 48.8 pt or more: all hulls",
       at(MON, "16:30"),
       denseBoard(),
       WALK,
       {
-        answer: ans("leave", "Leave in 12 min"),
+        answer: ans("leave", "Leave here in 12 min"),
         rail: rail({
           W: 50,
           h: 15,
@@ -1283,12 +1283,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "dense-bike-0430",
-      "The same instant by bike: the 4:50 is your boat (leave by 4:34, Leave in 4 min) and the buoy at 6 (lin(6) + 6 = 220.12 at 288, 281.72 at 358, short of the clamp). Every boat keeps its place and is drawn the same way as by Walk: the 4:35 still a ring and the 5:35 still the bead at the start at 288; only looks and words change",
+      "The same instant by bike: the 4:50 is your boat (leave by 4:34, Leave here in 4 min) and the buoy at 6 (lin(6) + 6 = 220.12 at 288, 281.72 at 358, short of the clamp). Every boat keeps its place and is drawn the same way as by Walk: the 4:35 still a ring and the 5:35 still the bead at the start at 288; only looks and words change",
       at(MON, "16:30"),
       denseBoard(),
       BIKE,
       {
-        answer: ans("leave", "Leave in 4 min"),
+        answer: ans("leave", "Leave here in 4 min"),
         rail: rail({
           W: 50,
           h: 15,
@@ -1344,7 +1344,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       closeRoutesBoard(),
       DRIVE,
       {
-        answer: ans("leave", "Leave in 13 min"),
+        answer: ans("leave", "Leave here in 13 min"),
         rail: rail({
           buoy: 9,
           boats: [
@@ -1388,12 +1388,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "close-routes-walk-0448",
-      "The same instant on foot: the 5:20's leave-by (4:42) has passed, so the 5:28 is your boat (leave by 4:50, Leave in 2 min). The 5:20 is what crowding by time made it, a dashed ring at its bow (center 200.1 / 257.27, 27.6 / 32.27 pt from the 5:28), under the buoy (200.4 / 254.07). Every other glyph is as by car: only the boat lit in one mode and not the other changes how it is drawn, on the same bow",
+      "The same instant on foot: the 5:20's leave-by (4:42) has passed, so the 5:28 is your boat (leave by 4:50, Leave here in 2 min). The 5:20 is what crowding by time made it, a dashed ring at its bow (center 200.1 / 257.27, 27.6 / 32.27 pt from the 5:28), under the buoy (200.4 / 254.07). Every other glyph is as by car: only the boat lit in one mode and not the other changes how it is drawn, on the same bow",
       at(MON, "16:48"),
       closeRoutesBoard(),
       WALK,
       {
-        answer: ans("leave", "Leave in 2 min"),
+        answer: ans("leave", "Leave here in 2 min"),
         rail: rail({
           buoy: 28,
           boats: [
@@ -1443,7 +1443,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       shuttleBoard(),
       DOCK,
       {
-        answer: ans("leave", "Leave in 16 min"),
+        answer: ans("leave", "Leave here in 16 min"),
         rail: rail({
           W: 60,
           h: 22,
@@ -1501,7 +1501,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       railBoard({ cancel1805: true }),
       DRIVE,
       {
-        answer: ans("leave", "Leave in 13 min"),
+        answer: ans("leave", "Leave here in 13 min"),
         rail: rail({
           buoy: 9,
           boats: [
@@ -1531,7 +1531,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       railBoard({ late1720: true }),
       DRIVE,
       {
-        answer: ans("leave", "Leave in 13 min"),
+        answer: ans("leave", "Leave here in 13 min"),
         rail: rail({
           buoy: 9,
           boats: [
@@ -1572,7 +1572,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       railBoard({ coverage: null }),
       DRIVE,
       {
-        answer: ans("leave", "Leave in 13 min"),
+        answer: ans("leave", "Leave here in 13 min"),
         rail: rail({ mode: "rest" }),
         layout: [{ width: 358, buoyX: null, glyphs: [] }],
       },

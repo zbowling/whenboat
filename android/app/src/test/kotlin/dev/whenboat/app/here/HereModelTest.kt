@@ -96,7 +96,7 @@ class HereModelTest {
     @Test
     fun aBandFromHereMovesLeaveByEarlierWithTheAttributionLinked() {
         val m = main(at1636, located(at1636))
-        assertEquals("Leave in 6 min", m.answer!!.text.headline)
+        assertEquals("Leave here in 6 min", m.answer!!.text.headline)
         assertEquals("Leave here by 4:42 · 5:20 ferry", m.answer!!.text.detail)
         assertEquals("Next option: leave 5:27", m.answer!!.text.next)
         assertEquals(

@@ -645,7 +645,7 @@ parentheses.**
   never `today` or `tomorrow`, because the text is read later.
 - **Times are scheduled.** The departure and arrival are timetable times,
   never an estimate.
-- **Never in share text:** `Leave in…`, `Leave by…`, any minutes or margin,
+- **Never in share text:** `Leave here in…`, `Leave by…`, any minutes or margin,
   place labels, commute names, location, `I'm on…`. The sharer's leave time
   is personal, and it goes stale. The sharer adds their own words in the
   composer.

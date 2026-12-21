@@ -1,6 +1,6 @@
 # WhenBoat for Android
 
-One answer for your usual ferry: "Leave in 12 min". Kotlin, Jetpack Compose,
+One answer for your usual ferry: "Leave here in 12 min". Kotlin, Jetpack Compose,
 minSdk 29, target/compile SDK 36. Architecture and verification notes:
 [`docs/platforms/android.md`](../docs/platforms/android.md).
 

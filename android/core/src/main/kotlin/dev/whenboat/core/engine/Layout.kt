@@ -22,9 +22,9 @@ private val PLACEHOLDER = Regex("""^\{\w+\}$""")
 private val NUMBER = Regex("""^\d+$""")
 
 /**
- * `Leave in 12 min` → lead `Leave in` + `12` `min` (`Sal en 1 h 15 min`, `Đi
+ * `Leave here in 12 min` → lead `Leave here in` + `12` `min` (`Sal de aquí en 1 h 15 min`, `Đi
  * sau 2 giờ`). Null for any other headline, and for a language whose
- * countdown starts with its number (`12 分鐘後出發`), which is one line.
+ * countdown starts with its number (`12 分鐘後從這裡出發`), which is one line.
  */
 fun countdownLayout(
     headline: String,

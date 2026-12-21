@@ -111,7 +111,7 @@ Use one name for each thing:
   spec), **the fixtures** (`service/fixtures/`), and **the service** (the
   API and ingest Workers).
 - Rider-facing names, in backticks, exactly as the engine or UI shows them:
-  `Getting there`, `Near you`, `On my way`, `Arrive early`, `Leave in 12 min`.
+  `Getting there`, `Near you`, `On my way`, `Arrive early`, `Leave here in 12 min`.
 - "rider", not "user". "terminal", not "station" (unless you mean the GTFS
   field).
 

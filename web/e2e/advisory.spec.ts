@@ -43,7 +43,7 @@ test("a WhenBoat advisory is one banner above the answer, and the answer doesn't
 
   // Banner only: a NO_SERVICE advisory removes nothing.
   // A new visitor: the default 10 minutes to the dock and the default 5 early.
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:15 ferry");
   expect(await rowTexts(page)).toEqual([
     "4:45 departed · arrives 4:52",
@@ -61,7 +61,7 @@ test("a WhenBoat advisory is one banner above the answer, and the answer doesn't
 
 test("scope: a route-scoped advisory stays on its route; region-wide ones reach every route", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS, mock: BOTH });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(bannerHeader(page)).toHaveText(HOLIDAY_WEEK.header);
   await expect(banner(page).getByRole("img")).toHaveCount(0); // ⓘ is decorative
   await expect(banner(page).getByRole("link")).toHaveCount(0);
@@ -207,14 +207,14 @@ test("offline: the last list keeps showing, a failed fetch keeps it, and it ends
   api.set({ advisories: [ending], alertsStatus: 503 });
   await page.reload();
   await page.clock.pauseAt(new Date("2026-12-07T16:49:00-08:00"));
-  await expect(headline(page)).toHaveText("Leave in 11 min"); // 10 + the default 5 before the 5:15
+  await expect(headline(page)).toHaveText("Leave here in 11 min"); // 10 + the default 5 before the 5:15
   await expect(bannerHeader(page)).toHaveText(ending.header);
 
   // Offline: from the cache, and gone at its end without a fetch.
   api.setOffline(true);
   await page.reload();
   await page.clock.pauseAt(new Date("2026-12-07T16:59:00-08:00"));
-  await expect(headline(page)).toHaveText("Leave in 1 min");
+  await expect(headline(page)).toHaveText("Leave here in 1 min");
   await expect(bannerHeader(page)).toHaveText(ending.header);
   await page.clock.runFor("01:00");
   await expect(banner(page)).toBeHidden();
@@ -253,7 +253,7 @@ test("a server without advisories: the default path, and nothing until a list lo
     prefs: COMMUTE_PREFS,
     mock: { realtime: "fixture", noAlertsLink: true, alertsStatus: 503 },
   });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect.poll(() => api.urls.filter((u) => u.endsWith("/alerts"))).toEqual([`${API}/v1/regions/sfbay/alerts`]);
   // The realtime document's alerts never stand in for /alerts (docs/domain/advisories.md, "Inputs").
   expect(api.urls.some((u) => u.includes("/realtime"))).toBe(true);

@@ -85,7 +85,7 @@ struct AppLogicTests {
         #expect(state.caption == "EVENING · AUTOMATIC")
         #expect(state.from.id == "sf-ferry-building")
         #expect(state.to.id == "alameda-seaplane")
-        #expect(state.answer.text.headline == "Leave in 12 min")
+        #expect(state.answer.text.headline == "Leave here in 12 min")
         #expect(state.answer.text.detail == "Leave work by 5:00 · 5:20 ferry")
         #expect(state.answer.text.next == "Next option: leave 5:45")
         #expect(state.compactTitle(now: DemoData.screenshotInstant) == "12 min")
@@ -129,7 +129,7 @@ struct AppLogicTests {
         let state = try #require(ClockState.make(settings: s, store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone))
         #expect(state.caption == "MORNING · UNTIL 7:30")
         #expect(state.from.id == "alameda-seaplane")
-        #expect(state.answer.text.headline == "Leave in 20 min")
+        #expect(state.answer.text.headline == "Leave here in 20 min")
         #expect(state.answer.text.detail == "Leave home by 5:08 · 5:25 ferry")
         try? FileManager.default.removeItem(at: dir)
     }
@@ -234,7 +234,7 @@ struct AppLogicTests {
                 "2026-12-09T06:33:00-08:00", "2026-12-09T16:05:00-08:00",
             ])
         let first = try #require(all.first)
-        #expect(first.title == "Leave in 10 min")
+        #expect(first.title == "Leave here in 10 min")
         #expect(first.body == "Leave work by 4:15 · 4:35 ferry")
         #expect(first.identifier == "routine|sfbay|2026-12-07|SEA-sf--1635|sf-ferry-building")
         #expect(all[1].body == "Leave home by 6:43 · 7:00 ferry")

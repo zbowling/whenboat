@@ -50,7 +50,7 @@ struct WatchCountdownTests {
         let (_, s) = try scene()
         defer { try? FileManager.default.removeItem(at: dir) }
         let w = try started(s).words(style: .h12, lang: "en")
-        #expect(w.lead == "Leave in")
+        #expect(w.lead == "Leave here in")
         #expect(w.leaveNow == "Leave now")
         #expect(w.ferry == s.ferry)
         #expect(w.destination == s.to.shortName)

@@ -57,7 +57,7 @@ class LiveNotificationTest {
         val p = LiveNotification.parts(c.face, at("16:48:00"), final = false)
         assertEquals("Leave by 5:00 · 5:20 ferry", p.title)
         assertEquals("Arrives 5:45 · Then 6:05 ferry · leave by 5:45", p.text)
-        assertEquals("Demo timetable · Leave in", p.subText)
+        assertEquals("Demo timetable · Leave here in", p.subText)
         assertEquals(at("17:00:00"), p.chronometerTo)
         assertNull(p.shortCritical)
         assertEquals(LiveGlyph.Mark, p.glyph)
@@ -127,7 +127,7 @@ class LiveNotificationTest {
         assertNotNull(bare.compact?.timer)
         val p = LiveNotification.parts(bare, at("16:48:00"), final = false)
         assertNull(p.chronometerTo)
-        assertFalse(p.subText.orEmpty().contains("Leave in"))
+        assertFalse(p.subText.orEmpty().contains("Leave here in"))
     }
 
     /** Android has no OS stale switch: a posted face that goes stale before its end carries its fallback and that instant. */

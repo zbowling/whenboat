@@ -70,7 +70,7 @@ const audible = (page: Page) => page.evaluate(() => window.__plays.filter((p) =>
 const row520 = (page: Page) => page.locator('#rows tr[data-sailing-row*=":A1:"]');
 
 async function armFor520(page: Page) {
-  await expect(headline(page)).toHaveText("Leave in 1 hr 30 min");
+  await expect(headline(page)).toHaveText("Leave here in 1 hr 30 min");
   await row520(page).getByRole("button").click();
   await expect(page.locator("#reminder")).toBeVisible();
   await page.locator("#r-arm").click();
@@ -82,7 +82,7 @@ async function armFor520(page: Page) {
 test("arm at 15:30 for the 5:20 (15 + 5): fires at 17:00 exactly once", async ({ page }) => {
   await instrument(page);
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
-  await expect(headline(page)).toHaveText("Leave in 1 hr 30 min");
+  await expect(headline(page)).toHaveText("Leave here in 1 hr 30 min");
   await row520(page).getByRole("button").click();
   const sheet = page.locator("#reminder");
   await expect(sheet.locator("#reminder-scope")).toHaveText(
@@ -164,7 +164,7 @@ test("deadline passed while the tab was hidden: the alert's own words, no obsole
 test("a cancelled sailing removes its alert and offers later sailings as one-tap alerts", async ({ page }) => {
   await instrument(page);
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
-  await expect(headline(page)).toHaveText("Leave in 1 hr 30 min");
+  await expect(headline(page)).toHaveText("Leave here in 1 hr 30 min");
   // Arm the 7:00 PM (15 + 5 → alert at 6:40 PM).
   await page.locator('#rows tr[data-sailing-row*=":A4:"]').getByRole("button").click();
   await page.locator("#r-arm").click();
@@ -559,7 +559,7 @@ test("a new timetable renames the 5:20's trip: the alert follows it silently and
 }) => {
   await instrument(page, "granted");
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
-  await expect(headline(page)).toHaveText("Leave in 1 hr 30 min");
+  await expect(headline(page)).toHaveText("Leave here in 1 hr 30 min");
   await row520(page).getByRole("button").click();
   await page.locator("#r-arm").click(); // armed, and the sheet stays open on it with its confirmation
   await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
@@ -607,7 +607,7 @@ test("a sheet open on the 5:20 with no alert follows a renamed trip: arming it a
 }) => {
   await instrument(page);
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
-  await expect(headline(page)).toHaveText("Leave in 1 hr 30 min");
+  await expect(headline(page)).toHaveText("Leave here in 1 hr 30 min");
   await row520(page).getByRole("button").click();
   await expect(page.locator("#r-arm")).toHaveText("Set leave alert");
 
@@ -630,7 +630,7 @@ test("a sheet open on the 5:20 with no alert follows a renamed trip: arming it a
 test("an open reminder sheet follows the clock: its alert time passes while it's open", async ({ page }) => {
   await instrument(page);
   await openBoard(page, { prefs: COMMUTE_PREFS, at: at("16:48:00") });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await row520(page).getByRole("button").click();
   const sheet = page.locator("#reminder");
   await expect(sheet.locator("#r-fire")).toHaveText("Alert at 5:00 PM");
@@ -638,7 +638,7 @@ test("an open reminder sheet follows the clock: its alert time passes while it's
   await page.clock.runFor("00:11:59"); // 16:59:59
   await expect(sheet.locator("#r-fire")).toHaveText("Alert at 5:00 PM");
   await page.clock.runFor(2_000); // 17:00:01: the board says "Leave now"; so must the sheet
-  await expect(headline(page)).toHaveText("Leave in 44 min");
+  await expect(headline(page)).toHaveText("Leave here in 44 min");
   await expect(sheet.locator("#r-block")).toBeHidden();
   await expect(sheet.locator("#r-message p")).toHaveText(["Time to leave now"]);
   await expect(sheet.locator("#r-arm")).toBeDisabled();
@@ -649,8 +649,8 @@ test("an open reminder sheet follows the clock: its alert time passes while it's
   const offer = sheet.locator("#r-message").getByRole("button", { name: "Use the 6:05 PM ferry" });
   await offer.focus();
   const button = await offer.elementHandle();
-  await page.clock.runFor("00:01:00"); // 17:01:01: the board redrew (`Leave in 43 min`)
-  await expect(headline(page)).toHaveText("Leave in 43 min");
+  await page.clock.runFor("00:01:00"); // 17:01:01: the board redrew (`Leave here in 43 min`)
+  await expect(headline(page)).toHaveText("Leave here in 43 min");
   await expect(offer).toBeFocused();
   expect(await button?.evaluate((el) => el.isConnected)).toBe(true);
 });
@@ -721,7 +721,7 @@ for (const armed of [true, false]) {
   }) => {
     await instrument(page);
     const { api, problems } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
-    await expect(headline(page)).toHaveText("Leave in 1 hr 30 min");
+    await expect(headline(page)).toHaveText("Leave here in 1 hr 30 min");
     await row520(page).getByRole("button").click();
     const sheet = page.locator("#reminder");
     await expect(sheet).toBeVisible();

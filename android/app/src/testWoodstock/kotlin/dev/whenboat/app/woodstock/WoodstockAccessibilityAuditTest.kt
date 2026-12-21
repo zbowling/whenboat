@@ -124,7 +124,7 @@ class WoodstockAccessibilityAuditTest {
         direction: ShuttleDirection = ShuttleDirection.TowardsOakland,
     ) = ShuttleFixture.ui(ShuttleFixture.inputs(now, ShuttleFixture.settings(direction)))
 
-    /** Tue 5:04 PM, Towards Oakland: `Leave in 12 min`, the direction switch. */
+    /** Tue 5:04 PM, Towards Oakland: `Leave here in 12 min`, the direction switch. */
     @Test fun main() = main("main", at())
 
     @Test fun mainTowardsAlameda() = main("main-towards-alameda", at(direction = ShuttleDirection.TowardsAlameda))

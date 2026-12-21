@@ -379,7 +379,7 @@ class AccessibilityTest {
         // The answer itself is never a live region: it would be re-read every minute.
         assertNull(
             config(
-                "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+                "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
             ).getOrNull(SemanticsProperties.LiveRegion),
         )
     }

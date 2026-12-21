@@ -50,7 +50,7 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   track at its foot: see [The track](#the-track-boat-progress)), notices under the panel, up to three rows, `Full
   timetable` and the footnote. An [advisory banner](#advisory-banners), when
   one applies, sits directly above the panel (above the route's gap, or under
-  the masthead when the answer comes first). The engine's `Leave in 12 min` is laid out as
+  the masthead when the answer comes first). The engine's `Leave here in 12 min` is laid out as
   lead + number + unit by `countdown()`, which only splits the text and must
   rejoin to it exactly; any other headline is one line.
 - **Accessibility sizes:** from a system font scale of 1.5 the answer panel
@@ -158,7 +158,7 @@ change or the manual-override expiry, and recomputes once.
 `tomorrow` labels move on without new data. It also includes every instant a
 fresh estimate on the board stops being fresh (`predictionObservedAt + 601
 s`): an expiring earlier estimate can bring a boat back (`No more boats
-today` at 4:52, `Leave in 4 min` at 4:55:01), so the screen wakes then. The
+today` at 4:52, `Leave here in 4 min` at 4:55:01), so the screen wakes then. The
 full timetable's wake-up includes the same instants for its `· est.` rows.
 When the answer moves to a different sailing it cross-fades over 200 ms, or
 switches instantly when `ANIMATOR_DURATION_SCALE` is 0.
@@ -809,7 +809,7 @@ hardware. The chip, promotion and the Lock Screen aren't checked.
   arrival (unless `lines[1]` gives the same one) and the one remaining line
   (`lines[0]` under a headline, else `lines[1]`), timed lines in their plain
   form (Android draws one chronometer); subText = the tags, then the big
-  row's lead (`Leave in`, `You have`, `Departs in`), or, under a headline,
+  row's lead (`Leave here in`, `You have`, `Departs in`), or, under a headline,
   the timed line's own lead to the same instant (`9:05 ferry departs in`), so
   the digits never stand alone like a clock time; `when` + a counting-down
   chronometer to the big row's target, else the compact timer's;
@@ -842,7 +842,7 @@ hardware. The chip, promotion and the Lock Screen aren't checked.
   fallback once its `staleAt` has come (or, after a process death, withdraws
   the countdown until a verified board is back). Without them it never posts content whose truth ends
   before `endAt`: it posts the engine's `fallback` (`Departs in`, no
-  arrival, no `Leave in` or `Leave now`) and looks again inexactly at
+  arrival, no `Leave here in` or `Leave now`) and looks again inexactly at
   `nextChangeAt`. `LiveNotificationTest` walks every post along the demo's
   evening (four plans, countdown and trip, both alarm states) and checks
   that each lasts until `endAt` or has an exact look at its `staleAt`. The
@@ -969,7 +969,7 @@ Callers are system agents (Gemini) on Android 16+, through
 Owner-written advisories and operator alerts from `GET /alerts`, as one
 banner per view ([docs/domain/advisories.md](../domain/advisories.md)). A
 banner only: it never changes the answer, the rows, a reminder or a
-notification. A `NO_SERVICE` advisory on a route still shows `Leave in 12
+notification. A `NO_SERVICE` advisory on a route still shows `Leave here in 12
 min` under it.
 
 - **Engine:** `:core selectAdvisories` (`Advisory.kt`) chooses from the
@@ -1596,7 +1596,7 @@ and a line window on weekday departures 6:00 to 9:30.
   then changes the boarding terminal keeps the first terminal's number in
   the stepper, in plain sight. Not run on an emulator.
 - **Tests** (JVM): `DriverDefaultsTest` (the real trip's plan says `Leave
-  now` where the typed plan says `Leave in 8 min`; own totals, walkers and
+  now` where the typed plan says `Leave here in 8 min`; own totals, walkers and
   a terminal without an allowance take nothing; widget, tile, timetable
   rows and heads-up agree; the editor's start value), `DriverDefaultsAppTest`
   (the real graph with the location switch off: main screen, widget inputs
@@ -1851,7 +1851,7 @@ TelemetryReporterTest (the reporter itself, for later).
 ## Accessibility
 
 - The answer is one merged TalkBack node from `:core spokenAnswer`, e.g.
-  "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next
+  "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next
   option: leave at 5:45 PM.", read as the engine's `track.panelSpoken`
   (the same, plus `The 5:20 PM ferry is likely boarding` before the zone
   note while a boat is likely boarding; the rail is a group of buttons, one per boat and the buoy:
@@ -2277,8 +2277,8 @@ translations; Spanish has had a first native speaker's review
   with until the engine words it again (reconcile, delivery).
 - **Layout splits read the catalog.** `countdown` and `leaveParts` split
   through `:core countdownLayout` / `glanceLeaveLayout`, which read the
-  catalog's own templates: `Sal en` / `12 min` splits, a language whose
-  countdown or glance title starts with the number (`12 分鐘後出發`,
+  catalog's own templates: `Sal de aquí en` / `12 min` splits, a language whose
+  countdown or glance title starts with the number (`12 分鐘後從這裡出發`,
   `5:00 出發`) stays one line. `TrackFoot` measures
   `track.likelyBoarding` in the engine's language; the widget's direction
   label is `Direction.captionName(lang)`; `operatorName`'s fallback is
@@ -2428,7 +2428,7 @@ shared code. The shuttle keeps working in WhenBoat unchanged.
 | Where | What |
 |---|---|
 | `app/src/main/.../Variant.kt` | `Variant.current` (from `BuildConfig.FLAVOR`): the app's own link scheme (`whenboat` / `woodstock`), and `commuteSurfaces` (commutes, heads-up, shortcuts, tile, live countdown, and so the shortcut and tile links: WhenBoat only). |
-| `ui/theme/WhenBoatTheme.kt` | Woodstock's four token sets (light, dark, both increased-contrast sets from the study's `:root` blocks and comment) next to WhenBoat's. `Tokens` gained role fields that default to WhenBoat's colours: `lead` (`Leave in`), `dot` (the detail's middle dot), `num` (number, unit and `Leave now`), `sea` (route line, dots, wave, speed dash) with `routeAlpha`/`waveAlpha`, `boat` and `boatEdge`. Woodstock's `blue` is its `ink` (no text accent), so links, the remind action, bells, ⓘ, the filled button and the settings tint are `ink`. |
+| `ui/theme/WhenBoatTheme.kt` | Woodstock's four token sets (light, dark, both increased-contrast sets from the study's `:root` blocks and comment) next to WhenBoat's. `Tokens` gained role fields that default to WhenBoat's colours: `lead` (`Leave here in`), `dot` (the detail's middle dot), `num` (number, unit and `Leave now`), `sea` (route line, dots, wave, speed dash) with `routeAlpha`/`waveAlpha`, `boat` and `boatEdge`. Woodstock's `blue` is its `ink` (no text accent), so links, the remind action, bells, ⓘ, the filled button and the settings tint are `ink`. |
 | `app/src/{whenboat,woodstock}/kotlin/.../variant/VariantUi.kt` | The bridge: the same five functions in each flavor, plus `variantRoutes` (WhenBoat `null`: every pair; Woodstock the two shuttle directions, `Towards Oakland` first). MainActivity and the widget call them; WhenBoat's call its existing screens with the same arguments. `BrowseRoute.inProduct` and `defaultPair` (`RouteModel.kt`) read `variantRoutes`. |
 | `app/src/woodstock/kotlin/.../woodstock/` | `Shuttle.kt` (directions by terminal id, dock labels, footer, `woodstockUiState`), `WoodstockMainScreen.kt` (masthead, direction switch, route block, then the shared `AnswerPanel`, `Rows`, `Notice`, `AdvisoryBanner`, `EmptyPanel`), `WoodstockSettingsScreen.kt`, `WoodstockWidget.kt`. |
 | `app/src/woodstock/res/` | `app_name` and the strings that name the app, widget gallery copy, `values/colors.xml` (window chrome tokens; the widget's always-dark `widget_*` set in `values/` only), `values-night/colors.xml`, `dimens.xml` (wave and route line at 100 %), and the generated launcher icons (`make assets`). |
@@ -2853,7 +2853,7 @@ Branch `motion-track`, debug APKs of both flavors, demo extras. The AVD was crea
   advisory light and dark, timetable, settings, reminder sheet, the widget
   small/medium/night/Monday/picker and two 200 % fit checks).
 - Emulator (`docs/screenshots/woodstock/android/`): demo at Tue 5:04 PM shows
-  `Leave in 12 min`, `Leave by 5:16 · 5:26 ferry`, rows 5:26 / 5:48 / 6:10
+  `Leave here in 12 min`, `Leave by 5:16 · 5:26 ferry`, rows 5:26 / 5:48 / 6:10
   (light and dark, as the study); Mon 9:12 AM `No boats today`, `Next:
   tomorrow 7:10 AM ferry · leave by 7:00 AM`; `Towards Alameda` switches the
   route, answer and footer, and survives a force-stop; 200 % stacks the
@@ -2874,7 +2874,7 @@ Branch `motion-track`, debug APKs of both flavors, demo extras. The AVD was crea
 
 ### Woodstock flavor, second run (2026-12-06, emulator-5562, AVD `whenboat-qa-1`, API 36.1)
 
-- Links: on live bundled data (Sun 8:04 AM, `Towards Oakland`, `Leave in 6
+- Links: on live bundled data (Sun 8:04 AM, `Towards Oakland`, `Leave here in 6
   min`), `adb shell am start -a android.intent.action.VIEW -d
   'woodstock://board?from=sf-ferry-building&to=oakland' -n
   com.whenboat.woodstock/dev.whenboat.app.MainActivity` leaves the shuttle's
@@ -3355,7 +3355,7 @@ instant (Mon 2026-12-07 16:48 PT) unless noted, with `uiautomator`,
   `sb-2026-12-04-dbd47722` (yesterday … today + 13) to `files/timetable/` at
   first launch.
 - **Main screen:** matches the v3 studies in light and dark; the merged
-  TalkBack text is "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM
+  TalkBack text is "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM
   ferry. Next option: leave at 5:45 PM." and the route reads "Evening,
   automatic. From San Francisco Ferry Building to Alameda Seaplane Lagoon
   Ferry Terminal". 24-hour system clock: `Leave work by 17:00 · 17:20 ferry`.

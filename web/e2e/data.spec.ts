@@ -5,21 +5,21 @@ import { COMMUTE_PREFS } from "./support/mock-data";
 
 test("offline after load: the board keeps answering from the cache", async ({ page }) => {
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   api.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
   await page.clock.runFor("05:00");
-  await expect(headline(page)).toHaveText("Leave in 7 min");
+  await expect(headline(page)).toHaveText("Leave here in 7 min");
   await expect(page.locator("#net")).toHaveText(/^Offline\. Using the timetable saved 4:4\d\.$/);
 });
 
 test("reload with the API unreachable: answers from localStorage, never invents", async ({ page }) => {
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   api.setOffline(true);
   await page.reload();
   await page.clock.pauseAt(new Date("2026-12-07T16:50:00-08:00"));
-  await expect(headline(page)).toHaveText("Leave in 10 min");
+  await expect(headline(page)).toHaveText("Leave here in 10 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
   await expect(page.locator("#net")).toHaveText(/^Can’t reach WhenBoat\. Using the timetable saved 4:4\d\.$/);
 });
@@ -32,7 +32,7 @@ test("conditional requests: the manifest is revalidated with its ETag", async ({
   await expect.poll(() => api.manifestHeaders.length).toBeGreaterThanOrEqual(2);
   expect(api.manifestHeaders[0]!["if-none-match"]).toBeUndefined();
   expect(api.manifestHeaders.at(-1)!["if-none-match"]).toMatch(/^"m-/);
-  await expect(headline(page)).toHaveText("Leave in 11 min");
+  await expect(headline(page)).toHaveText("Leave here in 11 min");
   // Immutable day files are not downloaded again.
   expect(api.urls.filter((u) => u.endsWith("/days/2026-12-07"))).toHaveLength(1);
 });
@@ -40,7 +40,7 @@ test("conditional requests: the manifest is revalidated with its ETag", async ({
 test("offline too long (and no bundled timetable): 'Timetable expired', not 'No boats'", async ({ page }) => {
   await blockSnapshot(page);
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   api.setOffline(true);
   await page.clock.setSystemTime(new Date("2026-12-20T10:00:00-08:00"));
   await page.reload();
@@ -93,7 +93,7 @@ test("first visit with the API down: the timetable built into the site answers",
   await page.goto("/?from=sf-ferry-building&to=alameda-seaplane");
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
   // A real answer from the operator's timetable, never a demo one.
-  await expect(headline(page)).toHaveText(/^Leave (in \d|at \d|now)/);
+  await expect(headline(page)).toHaveText(/^Leave (here in \d|at \d|now)/);
   await expect(page.locator("#foot-shown")).toContainText("San Francisco Bay Ferry timetable");
   await expect(page.locator("#foot-shown")).not.toContainText("Demo timetable");
   expect((await rowTexts(page)).length).toBeGreaterThan(0);
@@ -121,7 +121,7 @@ test("a stalled API doesn't hold up a first visit: the built-in timetable answer
   // Well before the API's 15 s timeout: the grace is two seconds.
   await page.clock.runFor(2_100);
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready", { timeout: 5_000 });
-  await expect(headline(page)).toHaveText(/^Leave (in \d|at \d|now)/);
+  await expect(headline(page)).toHaveText(/^Leave (here in \d|at \d|now)/);
   await expect(page.locator("#foot-shown")).toContainText("San Francisco Bay Ferry timetable");
   await expect(page.locator("#foot-shown")).not.toContainText("Demo timetable");
   await expect(page.locator("#net")).toHaveText(/^Using the timetable built into this site on \w{3} \w{3} \d+\.$/);
@@ -136,7 +136,7 @@ test("the bundled timetable is only a fallback: a working API never fetches it",
   const seen: string[] = [];
   page.on("request", (r) => seen.push(r.url()));
   await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   expect(seen.filter((u) => u.endsWith(SNAPSHOT_PATH))).toEqual([]);
 });
 
@@ -158,7 +158,7 @@ test("first visit with no network and no bundled timetable: honest, no fabricate
   // Try again, with the API back.
   api.setOffline(false);
   await page.locator("#retry").click();
-  await expect(headline(page)).toHaveText("Leave in 17 min"); // 10 + the default 5 before the 5:20
+  await expect(headline(page)).toHaveText("Leave here in 17 min"); // 10 + the default 5 before the 5:20
   await expect(page.locator("#status")).toBeHidden();
 });
 
@@ -171,7 +171,7 @@ test.describe("route counts: none in v1", () => {
     page.on("request", (r) => seen.push(`${r.method()} ${r.url()}`));
     // COMMUTE_PREFS is schema 1 with `telemetry: true`, the old default.
     const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
-    await expect(headline(page)).toHaveText("Leave in 12 min");
+    await expect(headline(page)).toHaveText("Leave here in 12 min");
     await page.reload();
     await page.clock.pauseAt(new Date("2026-12-07T16:50:00-08:00"));
     await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
@@ -192,7 +192,7 @@ test.describe("route counts: none in v1", () => {
       }
     });
     const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
-    await expect(headline(page)).toHaveText("Leave in 12 min");
+    await expect(headline(page)).toHaveText("Leave here in 12 min");
     expect(await page.evaluate(() => sessionStorage.getItem("seeded"))).toBe("1"); // the log was there
     expect(await page.evaluate(() => localStorage.getItem("wb:telemetry"))).toBeNull();
     expect(api.telemetry).toEqual([]);
@@ -288,7 +288,7 @@ test("reset with settings from an earlier build (route counts on): everything go
     localStorage.setItem("wb:prefs", p);
   }, JSON.stringify(COMMUTE_PREFS));
   const { api } = await openBoard(page);
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await page.locator("#open-settings").click();
   await page.locator("#s-reset").click();
   await page.locator("#s-reset-yes").click();

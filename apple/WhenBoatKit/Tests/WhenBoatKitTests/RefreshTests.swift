@@ -26,7 +26,7 @@ struct RefreshTests {
 
     /// The last boat's 5:10 estimate (seen 4:45) makes its deadline 4:50, so
     /// at 4:52 there are no more boats today. At 4:55:01 the estimate is
-    /// stale, the 5:00 deadline is back and the answer is `Leave in 4 min`:
+    /// stale, the 5:00 deadline is back and the answer is `Leave here in 4 min`:
     /// the app wakes then, not at 5:20 when the boat leaves.
     @Test func wakesWhenTheLastBoatsEarlyEstimateExpires() throws {
         let midnight = try #require(WBTime.parse("2026-12-08T00:00:00-08:00"))
@@ -43,7 +43,7 @@ struct RefreshTests {
         #expect(Fixtures.millis(s.nextRefresh(now: now)) == Fixtures.millis(expiry))
         // And at that instant the boat is catchable again.
         let later = Engine.answer(board: s.board, now: expiry, plan: s.plan, deviceTimeZone: s.board.timeZone, style: .h12)
-        #expect(later.text.headline == "Leave in 4 min")
+        #expect(later.text.headline == "Leave here in 4 min")
     }
 
     /// An early estimate on a boat that isn't the answer's still counts.

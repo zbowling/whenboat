@@ -17,8 +17,8 @@ import SwiftUI
 /// of its own, and says so in `popover-source.txt` (`menu-bar-window` or
 /// `stand-in`). `-WBStoreShotTravel <minutes>`: the rider's own minutes to
 /// the trip's FROM, set before the shots, so the Mac (which has no location)
-/// shows the story's answer (`Leave in 7 min` at 9:28 with 30, as the iPhone
-/// and Android walk it), not the default 10 minutes' `Leave in 27 min`; when
+/// shows the story's answer (`Leave here in 7 min` at 9:28 with 30, as the iPhone
+/// and Android walk it), not the default 10 minutes' `Leave here in 27 min`; when
 /// there's no trip to set them on, it says so in `travel-not-applied` and the
 /// script fails the shots.
 @MainActor

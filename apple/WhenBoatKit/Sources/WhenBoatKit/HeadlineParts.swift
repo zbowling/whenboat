@@ -1,7 +1,7 @@
 import Foundation
 
 /// The engine's leave headline cut into the pieces the answer panel lays out:
-/// a small lead (`Leave in`, `Sal en`) and one or more number + unit figures
+/// a small lead (`Leave here in`, `Sal de aquí en`) and one or more number + unit figures
 /// (`12` `min`, `1` `hr` `15` `min`). Pure layout: joining the pieces with
 /// single spaces gives the engine's string back exactly, so nothing is
 /// rephrased.
@@ -9,16 +9,16 @@ import Foundation
 /// The split is read back from the catalog's own templates in the headline's
 /// language (`answer.leaveInMin`, `answer.leaveInHr`, `answer.leaveInHrMin`,
 /// `answer.leaveAt`), as Android's `countdownLayout` and the web board's
-/// `headlineLayout` do, so `Sal en 12 min` and `Đi sau 2 giờ` split like
-/// `Leave in 12 min`, and a language whose headline starts with its number
-/// (`12 分鐘後出發`, `18:50 出發`) stays one line.
+/// `headlineLayout` do, so `Sal de aquí en 12 min` and `Đi từ đây sau 2 giờ` split like
+/// `Leave here in 12 min`, and a language whose headline starts with its number
+/// (`12 分鐘後從這裡出發`, `18:50 出發`) stays one line.
 public struct HeadlineParts: Hashable, Sendable {
     public struct Figure: Hashable, Sendable {
         public var number: String
         public var unit: String?
     }
 
-    /// `Leave in`, `Leave at`, `Sal en`, `Sal a las`.
+    /// `Leave here in`, `Leave at`, `Sal de aquí en`, `Sal a las`.
     public var lead: String
     public var figures: [Figure]
 
@@ -29,8 +29,8 @@ public struct HeadlineParts: Hashable, Sendable {
 
     private static let countdownKeys = ["answer.leaveInHrMin", "answer.leaveInHr", "answer.leaveInMin"]
 
-    /// Splits `lang`'s countdowns (`Leave in 12 min`, `Leave in 1 hr 15 min`,
-    /// `Leave in 2 hr`) and leave-at times (`Leave at 6:50`). Anything else
+    /// Splits `lang`'s countdowns (`Leave here in 12 min`, `Leave here in 1 hr 15 min`,
+    /// `Leave here in 2 hr`) and leave-at times (`Leave at 6:50`). Anything else
     /// (`Leave now`, `No more boats today`, another language's words, a
     /// headline that starts with its number) is a one-line headline and
     /// returns nil.
@@ -49,7 +49,7 @@ public struct HeadlineParts: Hashable, Sendable {
         self.figures = figures
     }
 
-    /// `Leave in {h} hr {m} min`: the words before the first placeholder are
+    /// `Leave here in {h} hr {m} min`: the words before the first placeholder are
     /// the lead (at least one), then number + unit pairs, each number a whole
     /// number and each unit the template's own word.
     private static func countdown(_ words: [String], template: String) -> Self? {

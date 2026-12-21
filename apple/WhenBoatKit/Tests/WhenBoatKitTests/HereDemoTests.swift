@@ -23,7 +23,7 @@ struct HereDemoTests {
         c.show()
         await c.settle()
         let s = screen.located(c)
-        #expect(s.answer.text.headline == "Leave in 33 min")
+        #expect(s.answer.text.headline == "Leave here in 33 min")
         #expect(s.answer.text.detail == "Leave here by 5:21 · 6:05 ferry")
         #expect(s.answer.text.notes == ["Might make the 5:20 ferry if you leave now"])
         #expect(

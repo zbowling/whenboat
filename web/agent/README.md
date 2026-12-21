@@ -8,7 +8,7 @@ Treasure Island Ferry.
 $ npx whenboat oakland sf
 Oakland → San Francisco
 
-Leave in 12 min
+Leave here in 12 min
 Leave by 5:00 · 5:20 ferry
 Next option: leave 5:45
 

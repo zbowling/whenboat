@@ -76,7 +76,7 @@ struct LiveActivityRunTests {
         #expect(try JSONDecoder().decode(LiveActivityState.self, from: JSONEncoder().encode(s)) == s)
         #expect(s.shown(stale: false) == s.face)
         #expect(s.shown(stale: true) == s.fallback)
-        #expect(s.shown(stale: true).big != s.face.big, "the fallback counts to departure, never Leave in")
+        #expect(s.shown(stale: true).big != s.face.big, "the fallback counts to departure, never Leave here in")
     }
 
     // MARK: Actions

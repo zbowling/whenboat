@@ -40,7 +40,7 @@ test("the second operator's pair: its own timetable in the footnote, both operat
   const { problems } = await openLarkspur(page, `${MON}T16:51:00-08:00`);
   await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
   // A new visitor, 10 min to the terminal and the default 5 early: the 5:28 means leaving by 5:13.
-  await expect(headline(page)).toHaveText("Leave in 22 min");
+  await expect(headline(page)).toHaveText("Leave here in 22 min");
   await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
   // In departure order, whichever arrives first.
   expect((await rowTexts(page)).map((r) => r.slice(0, 4))).toEqual(["5:28", "5:38", "6:03"]);
@@ -90,7 +90,7 @@ test("use my location: the second operator's gates have no estimate, so the usua
   await answerFix(page, NEAR_GATE);
   await page.locator("#to").selectOption("larkspur");
   await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
-  await expect(headline(page)).toHaveText("Leave in 22 min");
+  await expect(headline(page)).toHaveText("Leave here in 22 min");
   await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
   // This rider browsed with the old 10 + 5: the margin is now `Arrive early`.
   await expect(foot(page)).toHaveText("10 min to the terminal + 5 min early · Golden Gate Ferry timetable");
@@ -146,7 +146,7 @@ test("a carried-forward date: the boats as usual, 'usual schedule' in the footno
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openLarkspur(page, `${MON14}T16:51:00-08:00`);
   // The same answer as any Monday: no warning, no "expired".
-  await expect(headline(page)).toHaveText("Leave in 22 min");
+  await expect(headline(page)).toHaveText("Leave here in 22 min");
   await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
   await expect(page.locator("#net")).toHaveText("");
   await expect(foot(page)).toHaveText("10 min to the terminal + 5 min early · Golden Gate Ferry usual schedule");
@@ -177,7 +177,7 @@ test("one operator's timetable ran out: its pair says so, the other operator's b
   await expect(foot(page)).not.toContainText("San Francisco Bay Ferry");
   await fits(page);
   await open(page, OAKLAND, `${JAN11}T08:00:00-08:00`);
-  await expect(headline(page)).toHaveText(/^Leave (in|at) /);
+  await expect(headline(page)).toHaveText(/^Leave (here in|at) /);
   expect((await rowTexts(page))[0]).toMatch(/^10:30/);
   await expect(foot(page)).toHaveText("10 min to the terminal + 5 min early · San Francisco Bay Ferry timetable");
 });

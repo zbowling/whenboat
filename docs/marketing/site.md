@@ -208,10 +208,10 @@ the board's own `loadSnapshot` (`DecompressionStream("deflate-raw")`).
    `site/test/clock.test.ts` checks every day in and around the timetable,
    plus a copy cut to end on a Sunday. It is the first
    sailing after 5 PM on San Francisco Ferry Building → Alameda Seaplane
-   whose "Leave in 12 min" moment comes after the previous boat has left. The
-   engine must confirm that it reads `Leave in 12 min` with no row
+   whose "Leave here in 12 min" moment comes after the previous boat has left. The
+   engine must confirm that it reads `Leave here in 12 min` with no row
    mid-miss. For a build on 2026-12-07 the pin is Mon 5:53 PM, reading
-   `Leave in 12 min` · `Leave by 6:05 · 6:25 ferry` ·
+   `Leave here in 12 min` · `Leave by 6:05 · 6:25 ferry` ·
    `Next option: leave 6:55`, the same as the study. The island is rendered
    to HTML at that instant. Its props, including the view, go into
    `data-props`.
@@ -249,7 +249,7 @@ the board's own `loadSnapshot` (`DecompressionStream("deflate-raw")`).
    unlabelled. The default route, San Francisco Ferry Building → Alameda
    Seaplane, has no weekend service, so on Saturdays and Sundays (and after
    the last weekday boat) the hero reads `No boats today` or `No more boats
-today` with the next boat under it, not a `Leave in` figure; the switch
+today` with the next boat under it, not a `Leave here in` figure; the switch
    shows the weekday's figure. Whether to default to a route with daily
    service instead is an open owner decision (below). A visitor outside
    Pacific time gets the engine's zone note (`Times in Pacific Time`) and
@@ -296,7 +296,7 @@ their captions say "on the demo timetable" too. None of them is listed as stale 
 | Wherever you glance                           | watch                                                    | `watch/app.png` (cropped)                                                                                        | The answer on the wrist                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Wherever you glance, under the row of devices | the Mac's menu bar window, hanging from a drawn menu bar | `mac/menu-bar-popover.png`                                                                                       | A capture of the Mac, cropped to the window with its corners transparent: no other apps' menu bar icons and no wallpaper are in the file. Dark mode, on the real bundled timetable, Sun 12:35 PM: San Francisco Ferry Building → Alameda Seaplane Lagoon Ferry Terminal, `No more boats today`, `Next: tomorrow 6:55 AM ferry · leave by 6:40 AM`, rows 6:55 / 7:50 / 8:45, then `Open WhenBoat` and `Quit`. The drawn bar holds only what the app's label holds in that state (the mark alone: there's no time to leave for; `apple/WhenBoat/Mac/MenuBar.swift`) and the capture's time. Caption: "On the Mac, in the menu bar." There is no light capture, so it is dark on both of the page's modes (see "Drawn devices"). |
 | Toot-toot                                     | phone                                                    | `ios/reminder-3-armed.png`                                                                                       | The alert sheet: sound `Boat horn`, `Boat horn set for 5:00 PM`, on the demo timetable. Light only: there is no dark capture of the sheet, so on the dark page it is the one light screen (a dark capture is wanted).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Wherever you glance, under the Mac            | a browser window (a bar holding only `whenboat.app`)     | `web/desktop-light.png`, and `web/desktop-dark.png` for dark mode                                                | The web board at 1280 × 800: the route, `Use my location` offered, `Leave in 12 min`, and the timetable beside it, on the demo timetable (its marker is below the capture, so the caption says so). The board's screenshots project writes these two, so a board change can move them.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Wherever you glance, under the Mac            | a browser window (a bar holding only `whenboat.app`)     | `web/desktop-light.png`, and `web/desktop-dark.png` for dark mode                                                | The web board at 1280 × 800: the route, `Use my location` offered, `Leave here in 12 min`, and the timetable beside it, on the demo timetable (its marker is below the capture, so the caption says so). The board's screenshots project writes these two, so a board change can move them.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Woodstock                                     | phone                                                    | `woodstock/ios/main-dark.png`                                                                                    | Woodstock by WhenBoat as built (study D, "Harbor night"), on the real bundled timetable. It replaces the earlier crop of the study render.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Woodstock                                     | phone                                                    | `woodstock/android/main-dark.png`                                                                                | Woodstock on Android, dark, on the demo timetable (the caption says so).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
@@ -328,7 +328,7 @@ this origin (`img-src 'self'`).
 
 **Changing a picture.** The thirteen source files are pinned by SHA-256 in
 `web/site/e2e/screens.spec.ts`, because the alt text and captions state
-exact values (`Leave in 11:39`, `Boat horn set for 5:00 PM`, `Leave by
+exact values (`Leave here in 11:39`, `Boat horn set for 5:00 PM`, `Leave by
 5:16 · 5:26 ferry`, the Mac's `No more boats today` and its rows) and
 the crops are fixed rectangles. A recapture makes
 that test fail until someone has looked at the new picture, re-checked
@@ -544,7 +544,7 @@ owner wording change, listed below).
 
 - `npm test` runs `web/site/test/`:
   - `clock.test.ts` checks that `pickPin` is a weekday evening reading
-    `Leave in 12 min` for every build day in and around the timetable
+    `Leave here in 12 min` for every build day in and around the timetable
     (including a timetable cut to end on a Sunday), that the view equals
     `computeAnswer` for several routes and zones, that the label names the
     zone (`PT`) only when the visitor's differs, that `coverageEnd` is the
@@ -641,7 +641,7 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
 - The hero's default route. San Francisco Ferry Building → Alameda
   Seaplane has no weekend service, so on the real time the hero reads `No
 boats today` (with the next boat) on Saturdays and Sundays and `No more
-boats today` after the last weekday boat, instead of a `Leave in`
+boats today` after the last weekday boat, instead of a `Leave here in`
   figure. Options: keep it (honest, and the switch shows a weekday), or
   default to a route with daily service so the hero usually shows a
   figure. Not changed without your call.

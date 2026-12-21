@@ -198,7 +198,7 @@ struct TrackAmbientTests {
 
 @Suite("Track motion: the scene")
 struct TrackSceneTests {
-    /// 4:48 PM, `Leave in 12 min`: every boat where the engine's layout puts
+    /// 4:48 PM, `Leave here in 12 min`: every boat where the engine's layout puts
     /// it, the 5:20 solid, the later ones outlined, the buoy and the pier.
     @Test func everyBoatIsWhereTheLayoutPutsIt() throws {
         let input = try TrackDemo.input("07T16:48:00")

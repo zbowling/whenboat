@@ -102,6 +102,9 @@ shipped alongside.
 
 ### Changed
 
+- The countdown says who leaves: `Leave here in 12 min`, on every screen,
+  widget, watch face and Live Activity, spoken and in all six languages.
+  It read `Leave in 12 min`, which could mean the boat.
 - The walk, bike, drive and custom time buttons sit under the `You` line,
   smaller and beside the dots, on iPhone, iPad, Android and the web board
   ([docs/design/mode-picker.md](docs/design/mode-picker.md)).

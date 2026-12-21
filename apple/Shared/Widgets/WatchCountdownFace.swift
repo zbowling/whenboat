@@ -5,7 +5,7 @@ import WhenBoatUI
 import WidgetKit
 
 /// The watch's countdown on the face (docs/surfaces.md "Watch countdown"):
-/// a system timer to leave-by under the engine's `Leave in`, then `Leave
+/// a system timer to leave-by under the engine's `Leave here in`, then `Leave
 /// now` until the boat leaves. Every word is the engine's
 /// (`WatchCountdown.words`); the digits are the system timer's, so the face
 /// counts without a timeline entry per second.
@@ -67,7 +67,7 @@ struct WatchCountdownFace: View {
                 Image(systemName: "ferry.fill")
             }
         default:
-            // accessoryRectangular: the boat and `Leave in 12:34`, then `5:20 ferry · Alameda Seaplane`.
+            // accessoryRectangular: the boat and `Leave here in 12:34`, then `5:20 ferry · Alameda Seaplane`.
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .center, spacing: 5) {
                     AccessoryBoat(width: 22)

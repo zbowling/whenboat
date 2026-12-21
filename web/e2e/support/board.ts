@@ -20,7 +20,7 @@ export interface Opened {
 /**
  * Load the board with a fake clock. The clock starts one minute early, the
  * page loads naturally, then time pauses exactly at `at` — so "16:48" really
- * is 16:48:00.000 ("Leave in 12 min"; one millisecond later it's 11).
+ * is 16:48:00.000 ("Leave here in 12 min"; one millisecond later it's 11).
  */
 export async function openBoard(page: Page, o: OpenOptions = {}): Promise<Opened> {
   const at = Date.parse(o.at ?? T0);

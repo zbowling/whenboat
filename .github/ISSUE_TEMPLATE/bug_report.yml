@@ -41,7 +41,7 @@ body:
     id: saw
     attributes:
       label: What WhenBoat showed
-      description: The exact words, e.g. "Leave in 12 min · 5:20 ferry". A screenshot helps.
+      description: The exact words, e.g. "Leave here in 12 min · 5:20 ferry". A screenshot helps.
     validations:
       required: true
   - type: textarea

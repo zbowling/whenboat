@@ -211,7 +211,7 @@ its flows).
   restarted within one interval waits out the rest of it.
 - Negative tracking goes through `Text(_:innerTracking:)` (WhenBoatUI
   `TrackedText.swift`): `.tracking(-…)` also takes the amount off the last
-  glyph, SwiftUI clips a text to its frame, and the `8` of `Leave in 18 min`
+  glyph, SwiftUI clips a text to its frame, and the `8` of `Leave here in 18 min`
   lost its right edge. SwiftLint's `negative_tracking`
   refuses it (the system timer, `Text.leaveTimer`, is the one exemption: it
   can't be attributed, and its -0.02 em stays within a tabular digit's side

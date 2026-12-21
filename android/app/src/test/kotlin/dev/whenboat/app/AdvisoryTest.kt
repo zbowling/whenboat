@@ -183,7 +183,7 @@ class AdvisoryTest {
     fun oneBannerAboveAnAnswerItNeverChanges() {
         val without = mainUiState(inputs(AdvisoryState()), null)
         val with = mainUiState(inputs(cached()), null)
-        // A NO_SERVICE advisory on the very route: the rider still sees "Leave in 12 min", with the banner above it.
+        // A NO_SERVICE advisory on the very route: the rider still sees "Leave here in 12 min", with the banner above it.
         assertEquals(without.answer, with.answer)
         assertEquals(without.rows, with.rows)
         assertEquals(without.notices, with.notices)

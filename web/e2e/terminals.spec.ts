@@ -21,7 +21,7 @@ test("a renamed terminal: the migrated commute keeps its own minutes, never the 
   });
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
   // The evening leg's 15 + 5, as before the rename: leave by 5:00, not the default 10's 5:10.
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
   expect(await rowTexts(page)).toEqual([
     "5:20 leave 5:00 · arrives 5:45",
@@ -41,12 +41,12 @@ for (const replaced of [true, false]) {
     page,
   }) => {
     const { api, problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
-    await expect(headline(page)).toHaveText("Leave in 12 min");
+    await expect(headline(page)).toHaveText("Leave here in 12 min");
     // The new catalog arrives, but none of its day files: the cached timetable still answers today.
     api.set({ version: "sb-fx-0002", renameTerminal: { ...LAGOON, replaced }, missingDays: true });
     await syncNow(page);
     await expect(page.locator("#board")).toHaveAttribute("data-net", "error");
-    await expect(headline(page)).toHaveText("Leave in 12 min");
+    await expect(headline(page)).toHaveText("Leave here in 12 min");
     await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
     expect(await rowTexts(page)).toEqual([
       "5:20 leave 5:00 · arrives 5:45",
@@ -57,7 +57,7 @@ for (const replaced of [true, false]) {
     api.set({});
     await syncNow(page);
     await expect(page.locator("#board")).toHaveAttribute("data-net", "online");
-    await expect(headline(page)).toHaveText("Leave in 12 min");
+    await expect(headline(page)).toHaveText("Leave here in 12 min");
     await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
     expect(problems).toEqual([]);
   });
@@ -68,18 +68,18 @@ test("a new timetable that renames the commute's terminal, whose catalog fails t
 }) => {
   // GET /terminals 503 while sb-fx-0002's day files answer 200.
   const { api, problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   api.set({ version: "sb-fx-0002", renameTerminal: LAGOON, terminalsUnavailable: true });
   await syncNow(page);
   await expect(page.locator("#board")).toHaveAttribute("data-net", "error");
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
   // The catalog loads: the new timetable answers with its own names.
   api.set({ version: "sb-fx-0002", renameTerminal: LAGOON });
   await syncNow(page);
   await expect(page.locator("#board")).toHaveAttribute("data-net", "online");
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   expect(problems).toEqual([]);
 });
 
@@ -87,7 +87,7 @@ test("a commute whose terminal one timetable retires comes back, without a reloa
   page,
 }) => {
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   // A complete timetable without Alameda Seaplane and no replacement: no trip, so the region's default pair.
   api.set({ version: "sb-fx-0002", renameTerminal: { ...LAGOON, replaced: false } });
   await syncNow(page);
@@ -96,7 +96,7 @@ test("a commute whose terminal one timetable retires comes back, without a reloa
   // The next timetable has it again: the saved commute is back in this tab, as after a reload.
   api.set({ version: "sb-fx-0003" });
   await syncNow(page);
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
 });
@@ -154,7 +154,7 @@ test("a terminal retired for good: a change in Settings drops nothing, so a late
   expect(kept.commutes).toMatchObject([{ home: LAGOON.from, work: "sf-ferry-building" }]);
   api.set({ version: "sb-fx-0003" });
   await syncNow(page);
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
 });
 
@@ -169,7 +169,7 @@ test("Settings → About names the timetable that answers, not a new one whose d
   api.set({ version: "sb-fx-0002", missingDays: true });
   await syncNow(page);
   await expect(page.locator("#board")).toHaveAttribute("data-net", "error");
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   await page.locator("#open-settings").click();
   await expect(about).toHaveText("Timetable: Demo (synthetic) · version sb-fx-0001 · verified through Sun Feb 28");
   await page.locator("#s-done").click();

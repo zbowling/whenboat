@@ -84,17 +84,25 @@ describe("the language choice", () => {
 
 describe("the view model in another language", () => {
   it("lays out each language's headline as lead and figure, or one line", () => {
-    expect(headlineLayout("Sal en 12 min", "es")).toEqual({ lead: "Sal en", figure: "12 min", line: null });
+    expect(headlineLayout("Sal de aquí en 12 min", "es")).toEqual({
+      lead: "Sal de aquí en",
+      figure: "12 min",
+      line: null,
+    });
     expect(headlineLayout("Sal a las 6:50", "es")).toEqual({ lead: "Sal a las", figure: "6:50", line: null });
-    expect(headlineLayout("Umalis sa loob ng 1 oras 15 min", "tl")).toEqual({
-      lead: "Umalis sa loob ng",
+    expect(headlineLayout("Umalis dito sa loob ng 1 oras 15 min", "tl")).toEqual({
+      lead: "Umalis dito sa loob ng",
       figure: "1 oras 15 min",
       line: null,
     });
-    expect(headlineLayout("12 分鐘後出發", "zh-Hant")).toEqual({ lead: null, figure: null, line: "12 分鐘後出發" });
+    expect(headlineLayout("12 分鐘後從這裡出發", "zh-Hant")).toEqual({
+      lead: null,
+      figure: null,
+      line: "12 分鐘後從這裡出發",
+    });
     expect(headlineLayout("Sal ahora", "es")).toEqual({ lead: null, figure: null, line: "Sal ahora" });
     // English is unchanged.
-    expect(headlineLayout("Leave in 12 min")).toEqual({ lead: "Leave in", figure: "12 min", line: null });
+    expect(headlineLayout("Leave here in 12 min")).toEqual({ lead: "Leave here in", figure: "12 min", line: null });
   });
 
   it("names an armed alert's sailing by its day", () => {

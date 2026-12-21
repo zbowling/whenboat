@@ -27,13 +27,13 @@ final class TrackTests: XCTestCase {
         return app
     }
 
-    /// 4:48 PM, `Leave in 12 min`: the 5:20 solid, the later boats outlined
+    /// 4:48 PM, `Leave here in 12 min`: the 5:20 solid, the later boats outlined
     /// behind it by time, the buoy at the leave-by and the pier. The panel
     /// speaks the answer as before; the rail's elements speak the engine's
     /// sentences, the buoy right after the boat it is for.
     func testLeaveSoon() throws {
         let app = launch("16:48:00")
-        let panel = answer(app, "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.")
+        let panel = answer(app, "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.")
         XCTAssertFalse(panel.label.contains("likely boarding"))
         expectTheTrackIsAGroup(app)
         XCTAssertTrue(boat(app, "5:20 PM ferry. Your boat. Leave by 5:00 PM.").exists)
@@ -55,7 +55,7 @@ final class TrackTests: XCTestCase {
     /// the one solid boat.
     func testTheSwitch() throws {
         let app = launch("17:00:01")
-        let panel = answer(app, "Leave in 44 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
+        let panel = answer(app, "Leave here in 44 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
         XCTAssertTrue(panel.label.contains("Past your usual leave time for the 5:20 PM ferry."))
         XCTAssertTrue(boat(app, "5:20 PM ferry.").label.contains("Past your leave time"), boat(app, "5:20 PM ferry.").label)
         XCTAssertTrue(boat(app, "6:05 PM ferry. Your boat.").exists)
@@ -67,7 +67,7 @@ final class TrackTests: XCTestCase {
     /// element says it too. The visible label is never its own element.
     func testLikelyBoarding() throws {
         let app = launch("17:12:00")
-        let panel = answer(app, "Leave in 33 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
+        let panel = answer(app, "Leave here in 33 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
         XCTAssertTrue(
             panel.label.contains("Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding."), panel.label)
         XCTAssertTrue(boat(app, "5:20 PM ferry. Likely boarding.").exists)
@@ -77,7 +77,7 @@ final class TrackTests: XCTestCase {
 
     func testLikelyBoarding24Hour() throws {
         let app = launch("17:12:00", clock: "h24")
-        let panel = answer(app, "Leave in 33 minutes.")
+        let panel = answer(app, "Leave here in 33 minutes.")
         XCTAssertTrue(panel.label.contains("The 17:20 ferry is likely boarding."), panel.label)
         XCTAssertTrue(boat(app, "17:20 ferry. Likely boarding.").exists)
         attach(app, "track-4-likely-boarding-24h")
@@ -88,7 +88,7 @@ final class TrackTests: XCTestCase {
     /// Its element says `Departed.`; the 6:05 is the boat the number is for.
     func testDepartedBoatUnderThePier() throws {
         let app = launch("17:21:00")
-        let panel = answer(app, "Leave in 24 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
+        let panel = answer(app, "Leave here in 24 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
         XCTAssertFalse(panel.label.contains("5:20"), panel.label)
         let gone = boat(app, "5:20 PM ferry. Departed.")
         XCTAssertTrue(gone.exists)
@@ -107,7 +107,7 @@ final class TrackTests: XCTestCase {
     /// moves, and the button just above the wave still wins its own taps.
     func testTappingABoatShowsItsCaption() throws {
         let app = launch("16:48:00")
-        let text = "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry."
+        let text = "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry."
         let panel = answer(app, text)
         let remind = app.buttons["Remind me to leave"]
         XCTAssertTrue(remind.waitForExistence(timeout: 5))
@@ -137,7 +137,7 @@ final class TrackTests: XCTestCase {
     /// A caption shows for 4 s (the ambient running, no `-WBTrackStill`), then fades.
     func testACaptionShowsForFourSeconds() throws {
         let app = launch("16:48:00", still: false)
-        _ = answer(app, "Leave in 12 minutes.")
+        _ = answer(app, "Leave here in 12 minutes.")
         boat(app, "5:20 PM ferry. Your boat.").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(caption(app, "5:20 ferry").waitForExistence(timeout: 3))
         XCTAssertTrue(waitGone(caption(app, "5:20 ferry"), timeout: 8), "gone after its 4 s")
@@ -151,7 +151,7 @@ final class TrackTests: XCTestCase {
         let app = launch("16:48:00", ["-WBFixedLocation", Self.demoLocation])
         let row = app.segmentedControls["getting-there"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        _ = answer(app, "Leave in 33 minutes.")
+        _ = answer(app, "Leave here in 33 minutes.")
         let walk = places(app)
         let buoyWalk = buoy(app).frame.midX
         XCTAssertTrue(boat(app, "6:05 PM ferry. Your boat.").exists, "walking, the 6:05")
@@ -214,7 +214,7 @@ final class TrackTests: XCTestCase {
     func testLargestText() throws {
         let big = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         let app = launch("17:12:00", big)
-        _ = answer(app, "Leave in 33 minutes.")
+        _ = answer(app, "Leave here in 33 minutes.")
         attach(app, "track-7-largest-text")
         let with = row(app, "6:05 PM ferry").frame
         boat(app, "6:05 PM ferry. Your boat.").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
@@ -223,7 +223,7 @@ final class TrackTests: XCTestCase {
         attach(app, "track-7-largest-text-caption")
         app.terminate()
         let early = launch("17:09:00", big)
-        _ = answer(early, "Leave in 36 minutes.")
+        _ = answer(early, "Leave here in 36 minutes.")
         XCTAssertEqual(row(early, "6:05 PM ferry").frame.minY, with.minY, accuracy: 0.5, "the lane is reserved: nothing below moves")
     }
 
@@ -243,7 +243,7 @@ final class TrackTests: XCTestCase {
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(toggle.value as? String, "0")
         app.buttons["Next boat"].tap()
-        _ = answer(app, "Leave in 12 minutes.")
+        _ = answer(app, "Leave here in 12 minutes.")
         attach(app, "track-8-wave-motion-off")
     }
 

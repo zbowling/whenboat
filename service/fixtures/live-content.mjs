@@ -152,7 +152,7 @@ const W = {
     const D = tm(d);
     return ln("Departing now", "Departing now", `The ${D.s12} ${n} is departing now`, `The ${D.d24} ${n} is departing now`);
   },
-  leaveIn: same("Leave in"),
+  leaveIn: same("Leave here in"),
   youHave: same("You have"),
   departsIn: same("Departs in"),
   now: ln("Now", "Now", "Leave now", "Leave now"),
@@ -1921,7 +1921,7 @@ export function liveFixtures(h) {
     ),
     cs(
       "woodstock-break-next-shuttle",
-      "At 8:39 (the 8:48's last call) it moves to the 10:26: Leave in counts 1:37:00 to 10:16; the 11:34 is 68 minutes after, so still no second boat.",
+      "At 8:39 (the 8:48's last call) it moves to the 10:26: Leave here in counts 1:37:00 to 10:16; the 11:34 is 68 minutes after, so still no second boat.",
       { board: "W2", settings: WSET, follow: fol({ picked: w848.sid, boats: [[w848, at("08:38", TUE)], [w1026, at("10:16", TUE)]] }), now: at("08:39", TUE) },
       {
         content: wcontent({

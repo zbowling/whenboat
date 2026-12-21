@@ -55,7 +55,7 @@ test("every call a working board makes is in the privacy inventory", async ({ pa
   const seen = recordCalls(page);
   // COMMUTE_PREFS was saved with route counts on (an earlier build's default).
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, mock: { realtime: "fixture" } });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
   // Each path a working board takes: timetable, live updates, alerts.
   await expect
     .poll(() => [...seen.calls])
