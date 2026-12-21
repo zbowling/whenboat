@@ -92,6 +92,13 @@ jobs:
         working-directory: apple
         run: xcodebuild -project WhenBoat.xcodeproj -scheme Woodstock -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet
 
+      # Every string the apps show has all six translations: Xcode's own
+      # extraction over every target, so a key in a file several targets
+      # compile must be in each of their catalogs (docs/localization.md).
+      - name: Every string translated
+        working-directory: apple
+        run: scripts/check-localizations.sh
+
       # The UI tests compile; they run on fresh simulators through
       # apple/scripts/reminder-acceptance.sh, woodstock-acceptance.sh and
       # watch-picker-screenshots.sh.
