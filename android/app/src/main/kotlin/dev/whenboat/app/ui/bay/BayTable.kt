@@ -438,7 +438,11 @@ private fun Names(
         val (w, h) = controls
         val left = if (sidebar > 0.dp) c.width - w.value else 0.0
         val keep =
-            listOf(
+            listOfNotNull(
+                // The rider's dot.
+                stage.scene.me
+                    ?.let { c.project(it) }
+                    ?.let { BayRect(it.x - 11, it.y - 11, 22.0, 22.0) },
                 BayRect(left, 0.0, w.value.toDouble(), h.value.toDouble()),
                 BayRect(c.width - 68, c.height - cover.value - 151, 68.0, 105.0),
             )
