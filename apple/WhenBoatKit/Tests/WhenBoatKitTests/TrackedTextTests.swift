@@ -183,8 +183,11 @@ struct TrackedTextTests {
         }
         // The Live Activity draws exactly this text.
         let activity = HereSourceChecks.code(try! HereSourceChecks.read("Shared/Widgets/CatchLiveActivity.swift"))
-        #expect(activity.contains("Text.leaveTimer(start...max(start, target), size: size)"))
-        #expect(!activity.contains(".tracking("))
+        let parts = HereSourceChecks.code(try! HereSourceChecks.read("Shared/Widgets/WidgetParts.swift"))
+        let timerView = parts.components(separatedBy: "struct LiveTimerText: View").last!.components(separatedBy: "\nstruct ")[0]
+        #expect(activity.contains("LiveTimerText(target: state.wall(target), size: digits)"))
+        #expect(timerView.contains("Text.leaveTimer(start...max(start, target), size: size)"))
+        #expect(!activity.contains(".tracking(") && !timerView.contains(".tracking("))
         // The check has teeth: at the number's -0.035 em the timer's last digit is cut.
         let digits = Text(timerInterval: start...start.addingTimeInterval(4358), countsDown: true)
         // swiftlint:disable:next negative_tracking

@@ -182,23 +182,30 @@ struct LiveBody: View {
     /// In the island the tags take the bar's room (the island's height is fixed; the words carry everything).
     private var showsBar: Bool { typeSize < .xLarge && !(island && !face.tags.isEmpty) }
     private var showsSecond: Bool { typeSize < .xxLarge || face.claim == .cannot }
+    private var bigRow: some View {
+        let (lead, lines): (CGFloat, Int) = island ? (15, 2) : (17, 1)
+        return LiveBigRow(state: state, face: face, size: bigSize, headlineSize: headlineSize, leadSize: lead, leadLines: lines)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 // On the Lock Screen the answer keeps its room: the timer never truncates; the arrival shrinks first.
                 // In the island the button keeps its own (it never wraps).
-                LiveBigRow(state: state, face: face, size: bigSize, headlineSize: headlineSize).layoutPriority(island ? 0 : 1)
+                bigRow.layoutPriority(island ? 0 : 1)
                 Spacer(minLength: 6)
                 if island {
                     LiveButton(attributes: attributes, state: state, face: face)
                 } else if let arrival = face.arrival {
-                    Text(arrival.line.text)
-                        .font(.helvetica(15, .bold, relativeTo: .subheadline).monospacedDigit())
-                        .foregroundStyle(palette.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .accessibilityHidden(true)
+                    // Smaller beside a long lead; left out when it fits at no size (VoiceOver and the island carry it).
+                    ViewThatFits(in: .horizontal) {
+                        ForEach([15, 13, 11] as [CGFloat], id: \.self) { size in
+                            Text(arrival.line.text).foregroundStyle(palette.ink).lineLimit(1)
+                                .font(.helvetica(size, .bold, relativeTo: .subheadline).monospacedDigit())
+                        }
+                        Color.clear.frame(width: 0, height: 0)
+                    }
+                    .accessibilityHidden(true)
                 }
             }
             // The words are one element on the first line drawn (the engine's sentence, never a duration); the button
@@ -248,6 +255,9 @@ struct LiveBigRow: View {
     let face: LiveFace
     let size: CGFloat
     let headlineSize: CGFloat
+    var leadSize: CGFloat = 17
+    /// A long lead (`Umalis dito sa loob ng`) wraps up beside the digits where the row is narrow, and shrinks elsewhere.
+    var leadLines = 1
     /// The number and the headline scale with Dynamic Type (capped by the
     /// presentation at xxLarge), as the app's number does.
     @ScaledMetric(relativeTo: .largeTitle) private var scale: CGFloat = 1
@@ -256,9 +266,13 @@ struct LiveBigRow: View {
         let s = min(scale, 1.3)
         switch face.big {
         case .lead(let lead, let target):
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(lead.text).font(.helvetica(17, .medium, relativeTo: .body)).foregroundStyle(palette.lead)
-                LiveTimerText(target: state.wall(target), size: size * s)
+            let hours = face.countsHours(to: target)
+            let digits = size * s * (hours && leadLines > 1 ? 0.85 : 1)  // Longer digits make room for a wrapped lead.
+            HStack(alignment: .lastTextBaseline, spacing: 8) {
+                Text(lead.text).font(.helvetica(leadSize, .medium, relativeTo: .body)).foregroundStyle(palette.lead)
+                    .lineLimit(leadLines).minimumScaleFactor(0.7)
+                LiveTimerText(target: state.wall(target), size: digits)
+                    .frame(width: LiveTimerText.width(size: digits, hours: hours), alignment: .leading)
             }
             // The lead's words, then the system timer's own reading: always current.
             .accessibilityElement(children: .combine)
@@ -270,26 +284,6 @@ struct LiveBigRow: View {
                 .minimumScaleFactor(0.75)
                 .accessibilityLabel(headline.spoken)
         }
-    }
-}
-
-/// The system timer to an instant on the device clock, in the number's type.
-struct LiveTimerText: View {
-    @Environment(\.livePalette) private var palette
-    let target: Date
-    let size: CGFloat
-
-    var body: some View {
-        // The interval starts a day before its end: the timer shows the time
-        // left to `target` (an activity lives 8 hours at most) and stops at 0:00.
-        // A system timer can't be attributed (`Text(_:innerTracking:)`): its
-        // -0.02 em stays within the digit's own side bearing (`Text.leaveTimer`,
-        // rendered by `TrackedTextTests`).
-        let start = target.addingTimeInterval(-86_400)
-        Text.leaveTimer(start...max(start, target), size: size)
-            .foregroundStyle(palette.number)
-            .multilineTextAlignment(.leading)
-            .lineLimit(1)
     }
 }
 
@@ -560,11 +554,19 @@ struct LiveWatch: View {
     let state: LiveActivityState
     let face: LiveFace
 
+    private var bigRow: some View {
+        LiveBigRow(state: state, face: face, size: 22, headlineSize: 18, leadSize: 13, leadLines: 2)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                LiveGlyphView(face.compact?.glyph ?? .mark).frame(width: 22, height: 13)
-                LiveBigRow(state: state, face: face, size: 22, headlineSize: 18)
+            // The glyph gives its room to a lead that needs two lines.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    LiveGlyphView(face.compact?.glyph ?? .mark).frame(width: 22, height: 13)
+                    bigRow
+                }
+                bigRow
             }
             Text(([face.ferry.text] + (face.short.map { [$0.text] } ?? [])).joined(separator: " · "))
                 .font(.helvetica(fixed: 13, .medium))
@@ -578,10 +580,9 @@ struct LiveWatch: View {
     }
 }
 
-/// What VoiceOver hears for the compact and minimal timer: the big row's
-/// lead (`Leave here in`, `You have`) and the timer's own reading when both count
-/// to the same instant; the timer alone otherwise (a fallback's compact counts
-/// to departure under `You have`, and no surface writes its own lead).
+/// What VoiceOver hears for the compact and minimal timer: the big row's lead
+/// and the timer's own reading when both count to the same instant; the timer
+/// alone otherwise (a fallback's compact counts to departure under `You have`).
 enum LiveSpoken {
     static func timer(_ face: LiveFace, _ timer: LiveTimer, start: Date, target: Date) -> Text {
         let digits = Text(timerInterval: start...target, countsDown: true)
