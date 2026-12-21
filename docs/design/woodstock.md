@@ -633,6 +633,9 @@ Two tabs under the screen, as in WhenBoat: `Next boat` (everything above)
 and `Live boats`. The tab is WhenBoat's
 ([state.md](../state.md)), narrowed to this route:
 
+- On iPhone, iPad and Android the map opens in 3D on the
+  [miniature Bay](studies/bay/README.md#on-iphone-ipad-and-android), at the
+  estuary. 2D is one tap away.
 - The map shows the two docks, under their [dock labels](#dock-labels),
   and opens fitted to them. The button that zooms back out reads
   `Both docks`.

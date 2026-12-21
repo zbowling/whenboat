@@ -424,7 +424,7 @@ for (const model of [...fleet, "bay", "dot", "selection"]) {
   copy(join(brand, "bay", file), join(androidModels("questDebug"), file));
   // Bundled for Quest only: the phone and tablet apps draw no dot.
   if (model === "dot") continue;
-  copy(join(brand, "bay", file), join(androidModels("whenboat"), file));
+  copy(join(brand, "bay", file), join(androidModels("phone"), file));
   copy(join(brand, "bay", file), join(root, "apple", "WhenBoat", "Resources", "Bay", file));
 }
 

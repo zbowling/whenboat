@@ -335,7 +335,7 @@ class BaySceneTest {
         assertEquals(listOf("Pier 48 Ferry", "Oracle Park"), names(s).map { it.text })
     }
 
-    private val models = File("src/whenboat/assets/bay")
+    private val models = File("src/phone/assets/bay")
 
     @Test
     fun everyModelReads() {

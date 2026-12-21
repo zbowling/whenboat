@@ -22,8 +22,8 @@ code, tests and goldens, is in [docs/surfaces.md](../docs/surfaces.md); the
 cross-platform recipe is
 [docs/guides/add-a-feature.md](../docs/guides/add-a-feature.md).
 
-Live boats opens in 3D in the `whenboat` flavor only (`BuildConfig.BAY_3D`,
-`ui/bay/`, models in `src/whenboat/assets/bay/`), drawn with OpenGL ES 3
+Live boats opens in 3D in the `whenboat` and `woodstock` flavors
+(`ui/bay/`, models in `src/phone/assets/bay/`), drawn with OpenGL ES 3
 ([the miniature Bay](../docs/design/studies/bay/README.md#on-iphone-ipad-and-android)).
 Its rules match `BayScene.swift` and the web's `live-model.ts`: change all three.
 

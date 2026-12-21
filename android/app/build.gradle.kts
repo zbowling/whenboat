@@ -59,8 +59,6 @@ android {
         buildConfigField("boolean", "TELEMETRY_AVAILABLE", prop("whenboat.telemetryAvailable").toBooleanStrict().toString())
         // Meta Horizon OS (Quest headsets, Meta VR Glasses): true only in the quest flavor.
         buildConfigField("boolean", "HORIZON_OS", "false")
-        // The 3D Live boats map and its models (src/whenboat/assets/bay): true only in the whenboat flavor.
-        buildConfigField("boolean", "BAY_3D", "false")
     }
 
     signingConfigs {
@@ -85,7 +83,6 @@ android {
             dimension = "variant"
             isDefault = true
             // applicationId: defaultConfig's whenboat.applicationId (com.whenboat.app), unchanged.
-            buildConfigField("boolean", "BAY_3D", "true")
         }
         create("woodstock") {
             dimension = "variant"
@@ -109,9 +106,15 @@ android {
         named("quest") {
             kotlin.srcDir("src/whenboat/kotlin")
         }
-        // The phone side of the panel bridge (src/phone/.../panel): a single window.
-        named("whenboat") { kotlin.srcDir("src/phone/kotlin") }
-        named("woodstock") { kotlin.srcDir("src/phone/kotlin") }
+        // The phone side of the panel bridge (src/phone/.../panel), a single window, and the 3D Live boats models.
+        named("whenboat") {
+            kotlin.srcDir("src/phone/kotlin")
+            assets.srcDir("src/phone/assets")
+        }
+        named("woodstock") {
+            kotlin.srcDir("src/phone/kotlin")
+            assets.srcDir("src/phone/assets")
+        }
     }
 
     buildTypes {

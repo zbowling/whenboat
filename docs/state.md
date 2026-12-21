@@ -74,7 +74,7 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   The map fills the tab and the list floats over it: a sidebar on wide
   windows, iPad and the Mac, a sheet along the bottom on phones; picking a
   boat centres it. Apple draws them on Apple Maps (MapKit, muted, no points of interest).
-  The web board and WhenBoat on iPhone, iPad and Android open a miniature
+  The web board, WhenBoat and Woodstock on iPhone, iPad and Android open a miniature
   3D Bay with live reports. Coordinate links, and devices and browsers that
   cannot show the model, open the 2D map.
   The web board in 2D and Android use MapLibre on WhenBoat's own
