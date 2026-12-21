@@ -19,6 +19,7 @@ import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.settings.locationSwitchOn
 import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
@@ -285,6 +286,24 @@ class LiveTripTest {
             assertTrue("Demo location" in n.sub() && "Demo travel times" in n.sub(), n.sub())
             g.onTheWay.stop()
             assertTrue(shown().isEmpty())
+        }
+
+    @Test
+    fun theAnswerNeverStartsAReplacementAfterCancellation() =
+        runBlocking {
+            val g = demo(locationOn = false)
+            g.setDemo(DemoConfig(fixedNow = Demo.now, cancelledTrips = setOf("T1720")))
+            assertTrue(!g.onTheWay.start(g.current, start, fromAnswer = true))
+            assertTrue(!g.onTheWay.active)
+        }
+
+    @Test
+    fun theTripCanStillUndoALastCallSwitch() =
+        runBlocking {
+            val g = demo(locationOn = false)
+            g.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T17:05:00-08:00")))
+            assertTrue(g.onTheWay.start(g.current, start, fromAnswer = true))
+            assertEquals(start.sailingId, g.onTheWay.sailing.value)
         }
 
     /** On my way only when the engine offers it: never for a boat beyond the 90-minute horizon. */

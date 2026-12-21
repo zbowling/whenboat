@@ -2,16 +2,19 @@ package dev.whenboat.app
 
 import android.Manifest
 import android.app.Application
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
+import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.SheetState
 import dev.whenboat.app.ui.liveCanPost
 import dev.whenboat.core.engine.parseInstant
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,11 +77,127 @@ class LiveOfferNotificationsTest {
         val (vm, st) = sheet()
         val before = assertNotNull(vm.sheets.liveOffer(st), "offered before the ask, so the tap asks")
         assertTrue(before.onMyWay)
+        runMainUntil {
+            vm.main.value
+                ?.answer
+                ?.primary
+                ?.sailingId == t1720
+        }
+        assertNotNull(vm.sheets.answerStart(vm.main.value))
         vm.sheets.liveAskAnswered(granted = false)
         assertNull(vm.sheets.liveOffer(st), "Don't allow: neither Show on Lock Screen nor On my way")
+        assertNull(vm.sheets.answerStart(vm.main.value))
         // Allowed later (in the system's settings): both come back.
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         assertEquals(true, vm.sheets.liveOffer(st)?.onMyWay)
+    }
+
+    @Test
+    fun theAnswerUsesTheSheetsMinutesAndNeverStartsADifferentTrip() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val (vm, _) = sheet()
+        vm.sheets.close()
+        val armed = Demo.reminder.copy(accessMinutes = 18, marginMinutes = 7)
+        runBlocking {
+            app.graph.current.reminderStore
+                .update { it.copy(reminders = listOf(armed)) }
+        }
+        runMainUntil {
+            vm.reminders.value.armed
+                .contains(armed) && vm.main.value
+                ?.answer
+                ?.primary
+                ?.sailingId == t1720
+        }
+        val main = assertNotNull(vm.main.value)
+        val tapped = assertNotNull(vm.sheets.answerStart(main))
+        assertEquals(18, tapped.accessMinutes)
+        assertEquals(7, tapped.marginMinutes)
+        assertNull(vm.sheets.state.value)
+        val atGate = main.copy(answer = assertNotNull(main.answer).copy(atTerminal = true))
+        assertNull(vm.sheets.answerStart(atGate))
+        var refused = 0
+        vm.sheets.startAnswerTrip(atGate, tapped) { refused++ }
+        vm.sheets.startAnswerTrip(main, tapped.copy(sailingId = "other")) { refused++ }
+        vm.sheets.startAnswerTrip(main, tapped.copy(accessMinutes = 1)) { refused++ }
+        assertEquals(3, refused)
+        assertFalse(app.graph.onTheWay.active)
+        vm.sheets.startAnswerTrip(main, tapped) { refused++ }
+        runMainUntil { vm.sheets.onTrip.value == t1720 }
+        assertEquals(3, refused)
+        assertNull(vm.sheets.answerStart(main))
+        // The trip finishes its disk write on the main dispatcher. Let it resume while reading the session.
+        val read =
+            app.graph.scope.async {
+                app.graph.current.live
+                    .current()
+            }
+        runMainUntil { read.isCompleted }
+        val running = assertNotNull(runBlocking { read.await() })
+        assertEquals(18, running.accessMinutes)
+        assertEquals(7, running.marginMinutes)
+        assertFalse(runBlocking { app.graph.onTheWay.start(app.graph.current, tapped, fromAnswer = true) })
+        vm.sheets.stopTrip("other")
+        assertEquals(t1720, vm.sheets.onTrip.value)
+        vm.sheets.stopTrip(t1720)
+        runMainUntil { vm.sheets.onTrip.value == null }
+        assertNotNull(vm.sheets.answerStart(main))
+    }
+
+    @Test
+    fun blockingTheTripChannelAloneKeepsTheCountdownAndPreventsAStart() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val (vm, st) = sheet()
+        runMainUntil {
+            vm.main.value
+                ?.answer
+                ?.primary
+                ?.sailingId == t1720
+        }
+        val start = assertNotNull(vm.sheets.answerStart(vm.main.value))
+        val graph = app.graph
+        runBlocking { assertTrue(graph.showOnLockScreen(start)) }
+        val nm = app.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(Channels.ON_MY_WAY, "On my way", NotificationManager.IMPORTANCE_NONE))
+        assertFalse(assertNotNull(vm.sheets.liveOffer(st)).onMyWay)
+        assertNull(vm.sheets.answerStart(vm.main.value))
+        runBlocking {
+            assertFalse(graph.onTheWay.start(graph.current, start, fromAnswer = true))
+            assertFalse(assertNotNull(graph.current.live.current()).onTrip)
+        }
+    }
+
+    @Test
+    fun aPickedFerryOwnsTheButtonUntilTheRiderGoesBack() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val (vm, _) = sheet()
+        vm.sheets.close()
+        runMainUntil {
+            vm.main.value
+                ?.answer
+                ?.primary
+                ?.sailingId == t1720
+        }
+        val later = assertNotNull(vm.main.value).rows.first { it.shows }.sailingId
+        vm.showBoat(later)
+        runMainUntil {
+            vm.main.value
+                ?.answer
+                ?.picked == true
+        }
+        val tapped = assertNotNull(vm.sheets.answerStart(vm.main.value))
+        assertEquals(later, tapped.sailingId)
+        vm.showBoat(null)
+        runMainUntil {
+            vm.main.value
+                ?.answer
+                ?.primary
+                ?.sailingId == t1720
+        }
+        var refused = false
+        vm.sheets.startAnswerTrip(vm.main.value, tapped) { refused = true }
+        assertTrue(refused)
+        assertFalse(app.graph.onTheWay.active)
     }
 
     @Test

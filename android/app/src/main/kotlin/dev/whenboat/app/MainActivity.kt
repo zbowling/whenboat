@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -226,6 +227,8 @@ private fun Root(vm: AppViewModel) {
     val snapshot by vm.snapshot.collectAsStateWithLifecycle()
     val reminders by vm.reminders.collectAsStateWithLifecycle()
     val sheet by vm.sheets.state.collectAsStateWithLifecycle()
+    val onTrip by vm.sheets.onTrip.collectAsStateWithLifecycle()
+    val liveAsk by vm.sheets.liveAsk.collectAsStateWithLifecycle()
     val editing by vm.editing.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val syncing by vm.syncing.collectAsStateWithLifecycle()
@@ -547,6 +550,11 @@ private fun Root(vm: AppViewModel) {
                             val placed = side && beside != null && TimetableWindow(beside)
                             CompositionLocalProvider(LocalTimetableBeside provides placed) {
                                 TwoColumns(beside.takeUnless { placed }) {
+                                    val start =
+                                        remember(main, profile, clockTick, settings, snapshot, reminders, onTrip, liveAsk) {
+                                            vm.sheets.answerStart(main)
+                                        }
+                                    val stop = onTrip?.takeIf { it == main?.answer?.primary?.sailingId }
                                     // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
                                     VariantMainScreen(
                                         state = main,
@@ -558,6 +566,17 @@ private fun Root(vm: AppViewModel) {
                                         actions =
                                             MainActions(
                                                 onFlip = vm::flipDirection,
+                                                onMyWay =
+                                                    start?.let { tapped ->
+                                                        {
+                                                            withNotifications {
+                                                                vm.sheets.startAnswerTrip(vm.main.value, tapped) {
+                                                                    Toast.makeText(context, R.string.try_again, Toast.LENGTH_SHORT).show()
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                onStopTrip = stop?.let { id -> { vm.sheets.stopTrip(id) } },
                                                 onRoute = { routePicker = true },
                                                 onAnswer = {
                                                     val m = main ?: return@MainActions
@@ -656,8 +675,6 @@ private fun Root(vm: AppViewModel) {
             // Again on every recompute of the main screen (a tick, a fix): the row's words, live.
             val cannot = remember(main, clockTick, st, settings) { vm.sheets.cannotLine(st) }
             val onLockScreen by vm.sheets.onLockScreen.collectAsStateWithLifecycle()
-            val onTrip by vm.sheets.onTrip.collectAsStateWithLifecycle()
-            val liveAsk by vm.sheets.liveAsk.collectAsStateWithLifecycle()
             val live = remember(main, clockTick, st, settings, onLockScreen, onTrip, liveAsk) { vm.sheets.liveOffer(st) }
             ReminderSheet(
                 view =
@@ -696,7 +713,7 @@ private fun Root(vm: AppViewModel) {
                         onShow = { withNotifications(vm.sheets::showOnLockScreen) },
                         onRemove = vm.sheets::removeFromLockScreen,
                         onMyWay = { withNotifications(vm.sheets::onMyWay) },
-                        onStop = vm.sheets::stopTrip,
+                        onStop = { vm.sheets.stopTrip(st.sailingId) },
                     ),
             )
         }

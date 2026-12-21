@@ -108,7 +108,7 @@ class ScreenshotTest {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
                 WhenBoatTheme(dark = dark, highContrast = highContrast) {
-                    MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions())
+                    MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions(onMyWay = {}))
                 }
             }
         }
