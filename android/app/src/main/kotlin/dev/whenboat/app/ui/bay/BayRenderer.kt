@@ -230,6 +230,35 @@ internal class BayRenderer(
         }
     }
 
+    /**
+     * Makes the view's context, on the GL thread. Without one the view throws there,
+     * after this returns, so the failure is caught where the thread ends: [onFailed]
+     * is told and the thread exits as it does for any view that goes away.
+     */
+    class Contexts(
+        private val onFailed: () -> Unit,
+    ) : GLSurfaceView.EGLContextFactory {
+        override fun createContext(
+            egl: EGL10,
+            display: EGLDisplay,
+            config: EGLConfig,
+        ): EGLContext? {
+            val version = intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE)
+            val context = egl.eglCreateContext(display, config, EGL10.EGL_NO_CONTEXT, version)
+            if (context != null && context != EGL10.EGL_NO_CONTEXT) return context
+            Thread.currentThread().setUncaughtExceptionHandler { _, _ -> onFailed() }
+            return null
+        }
+
+        override fun destroyContext(
+            egl: EGL10,
+            display: EGLDisplay,
+            context: EGLContext,
+        ) {
+            egl.eglDestroyContext(display, context)
+        }
+    }
+
     /** Makes the view's surface. One that can't be made leaves the view blank, so [onFailed] is told, on the GL thread. */
     class Surfaces(
         private val onFailed: () -> Unit,
