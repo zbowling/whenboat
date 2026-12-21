@@ -205,6 +205,52 @@ for (const status of ["off", "unavailable"] as const) {
   });
 }
 
+test("a feed lost during the 3D download keeps 2D until boats report again", async ({ page }) => {
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const { problems } = await openBoard(page, { mock: { world } });
+  let status = "live";
+  await page.route("**/vessels", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { status, terminals, vessels: [], observedAt: null, attribution: "Demo" },
+    }),
+  );
+  await page.route("**/basemap/style-*.json", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { version: 8, sources: {}, layers: [] },
+    }),
+  );
+  const pending = Promise.withResolvers<undefined>();
+  const release = Promise.withResolvers<undefined>();
+  await page.route("**/*.glb", async (route) => {
+    pending.resolve(undefined);
+    await release.promise;
+    await route.continue();
+  });
+  const report = page.locator("#live-status");
+  await page.locator('[data-tab="live"]').click();
+  await pending.promise;
+  try {
+    status = "unavailable";
+    await page.clock.fastForward(16000);
+    await expect(report).toHaveAttribute("data-state", "down");
+  } finally {
+    release.resolve(undefined);
+  }
+  await expect(page.locator("#view-bay")).toBeEnabled();
+  await expect(page.locator("#live-model")).toBeHidden();
+  await expect(page.locator("#live-map .maplibregl-canvas")).toBeVisible();
+  await expect(page.locator("#view-flat")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#live-reset")).toBeEnabled();
+  status = "live";
+  await page.clock.fastForward(16000);
+  await expect(report).toHaveAttribute("data-state", "live");
+  await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
+  await expect(page.locator("#view-bay")).toHaveAttribute("aria-pressed", "true");
+  expect(problems).toEqual([]);
+});
+
 test("losing WebGL while a mesh is pending falls back before it arrives", async ({ page }) => {
   const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
   const saved = "#live-boats/15.5/37.7922/-122.2962";
