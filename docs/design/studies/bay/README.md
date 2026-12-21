@@ -72,7 +72,9 @@ the map never turns a boat.
 the whole table. Its button is a map icon beside the choice of map. On
 iPhone, iPad, Android and the web board a pin beside it centers the map on
 the rider while location is on (Woodstock too).
-It is in 3D only, since the 2D map would load the map around them. The
+In 2D it centers them about 25 km across, since the map's tiles come from
+a server: tiles that wide (60 km) tell only which part of the Bay they are
+in. A view centered on the rider is never saved or put in the link. The
 place stays in memory and goes when the tab does.
 
 At 9× and closer, the web map labels the [Oracle Park landing](https://www.sfbayferry.com/terminal/oracle-park-ferry-terminal/)

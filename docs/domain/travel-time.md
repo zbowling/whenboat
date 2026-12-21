@@ -93,7 +93,7 @@
   - the previous band;
   - the current band;
   - the hold;
-  - the rider's place on the 3D Live boats map, from its own fix when they
+  - the rider's place on the Live boats map, from its own fix when they
     tap `My location` there, taken again with each poll while it shows
     (`HereController.onMap`, `HereSession.onMap`, the web's `place`);
   - the straight-line distance from the fix to FROM on the main screen's

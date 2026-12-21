@@ -38,14 +38,26 @@ export interface BayMap {
   refit(): void;
   /** Back to the whole bay, forgetting the rider's own view. */
   reset(): void;
+  /** Shows the rider's place, and centres it if asked; null takes it off. */
+  showMe(place: Place | null, centred: boolean): void;
 }
 
-/** The 3D map: also stills what moves, and shows the rider's place (null hides it). */
+/** Where the rider is: in memory only. */
+export interface Place {
+  lat: number;
+  lon: number;
+}
+
+/** The 3D map: also stills what moves. */
 export interface BayModel extends BayMap {
   pause(): void;
-  showMe(place: { lat: number; lon: number } | null, centred: boolean): void;
-  showsMe(): boolean;
 }
+
+/**
+ * The zoom the 2D map centres the rider at, about 25 km across on a phone. Its tiles are some 60 km wide, so
+ * asking for them tells only which part of the Bay the rider is in.
+ */
+const RIDER_ZOOM = 9.99;
 
 /** A view of the map the rider chose: where it is centred and how far in. */
 export interface MapView {
@@ -253,9 +265,13 @@ export async function createBayMap(
     }
     if (!("originalEvent" in e) && !("byRider" in e)) return;
     own = true;
+    if (nearMe) return;
     const c = map.getCenter();
     onView({ zoom: map.getZoom(), lat: c.lat, lon: c.lng });
   });
+  // Centred on the rider: no view near them goes in the link or is saved until they pick a boat or the whole bay.
+  let nearMe = false;
+  let me: maplibregl.Marker | null = null;
   let lastVessels: readonly Vessel[] = [];
   let allTerminals = terminals;
   return {
@@ -267,6 +283,7 @@ export async function createBayMap(
       const bay = map.cameraForBounds(bounds(allTerminals))?.zoom ?? 9;
       const zoom = map.getZoom() > bay + ZOOMED_IN ? map.getZoom() : bay + PICK_ZOOM_IN;
       const to = { center: [v.lon, v.lat] as [number, number], zoom };
+      nearMe = false;
       map.easeTo({ ...to, duration: 600 }, { byRider: true });
       goal = to;
     },
@@ -285,8 +302,27 @@ export async function createBayMap(
     reset() {
       goal = null;
       own = false;
+      nearMe = false;
       map.fitBounds(bounds(allTerminals), { duration: 400 });
       onView(null);
+    },
+    showMe(place, centred) {
+      if (!place) {
+        me?.remove();
+        me = null;
+        return;
+      }
+      if (!me) {
+        const dot = document.createElement("div");
+        dot.className = "rider-dot";
+        me = new maplibregl.Marker({ element: dot });
+        me.setLngLat([place.lon, place.lat]).addTo(map);
+      } else me.setLngLat([place.lon, place.lat]);
+      if (!centred) return;
+      goal = null;
+      own = true;
+      nearMe = true;
+      map.easeTo({ center: [place.lon, place.lat], zoom: RIDER_ZOOM, duration: 600 });
     },
     update(ts, vessels) {
       lastVessels = vessels;

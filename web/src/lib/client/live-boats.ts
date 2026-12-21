@@ -8,7 +8,7 @@ import { clockTime } from "../engine/time";
 import { apiUrl, getJSON } from "./api";
 import { $, h, setText, show } from "./dom";
 import { ui } from "./i18n";
-import type { BayMap, BayModel, MapView } from "./live-map";
+import type { BayMap, BayModel, MapView, Place } from "./live-map";
 import { dragSheet, onBrowse, onMapMoved, SHARE, type SheetStop } from "./live-sheet";
 
 const hulls = new Map<string, string>();
@@ -302,23 +302,31 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   let resetAsked = false;
   const views = $("live-views");
   const pin = $("live-locate", HTMLButtonElement);
-  /** The pin is on the 3D map while location is on. The 2D map would load the map around the rider. */
+  /** The pin is there while location is on and there is a map to move (not the chart that stands in for it). */
   const drawPin = () => {
-    const on = !model.hidden && deps.place?.on() === true;
-    show(pin, on);
+    const on = deps.place?.on() === true;
+    show(pin, on && (!model.hidden || bay !== null));
     if (!on) hideMe();
   };
+  /** Where the rider is, once they asked: shown on whichever map is up. */
+  let me: Place | null = null;
   /** Goes up whenever the rider is taken off the map: a fix asked for before that is dropped when it lands. */
   let visit = 0;
   const hideMe = () => {
     visit++;
+    me = null;
     table?.showMe(null, false);
+    bay?.showMe(null, false);
   };
   const placeMe = (centred: boolean) => {
     const asked = visit;
     // Asked inside the tap, as the browser wants.
     void deps.place?.now().then((at) => {
-      if (at && asked === visit && deps.place?.on()) table?.showMe(at, centred);
+      if (!at || asked !== visit || !deps.place?.on()) return;
+      me = at;
+      activeMap()?.showMe(at, centred);
+      // The way back from the rider's place.
+      if (centred) show(resetBtn, true);
     });
   };
   pin.addEventListener("click", () => {
@@ -406,6 +414,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       .then((m) => m.createBayMap(map, API_BASE, terminals, ui("live.mapLabel"), insets, pick, startView(), keepView))
       .then((b) => {
         bay = b;
+        drawPin();
+        if (me) b.showMe(me, false);
         bayState = "none";
         // The list may have changed size while the map loaded.
         b.refit();
@@ -429,6 +439,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     show(model, on);
     show(resetBtn, on || customView !== null);
     drawPin();
+    if (me) activeMap()?.showMe(me, false);
     flat.setAttribute("aria-pressed", String(!on));
     three.setAttribute("aria-pressed", String(on));
     if (on && table) {
@@ -570,7 +581,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     }
     render();
     // Once shown, the rider moves with the boats.
-    if (table?.showsMe()) placeMe(false);
+    if (me) placeMe(false);
     schedule();
   }
 

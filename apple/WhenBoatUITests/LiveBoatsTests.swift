@@ -114,7 +114,7 @@ import XCTest
     }
 
     /// The maintenance yard's boats lie in their berths while the map turns,
-    /// and the location button centers the 3D map on the rider.
+    /// and the location button centers both maps on the rider.
     func testTheYardAndTheRidersPlace() throws {
         let app = try open(["-WBFixedLocation", "37785000,-122290000,10"])
         app.buttons["Settings"].tap()
@@ -142,5 +142,13 @@ import XCTest
         locate.tap()
         sleep(2)
         keep("yard-located")
+        app.buttons["2D"].tap()
+        XCTAssertTrue(locate.waitForExistence(timeout: 5), "on the 2D map too")
+        locate.tap()
+        sleep(3)
+        keep("yard-located-2d")
+        app.buttons["Whole bay"].tap()
+        sleep(1)
+        keep("yard-2d-whole-bay")
     }
 }
