@@ -9,6 +9,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,6 +50,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -120,9 +125,8 @@ private const val SECONDS_PER_MINUTE = 60
 private val SIDEBAR_FROM = 600.dp
 private val SIDEBAR_WIDTH = 360.dp
 
-/** The sheet's height as a share of the screen: part open, and opened with its handle. */
-private const val SHEET_PART = 0.42f
-private const val SHEET_OPEN = 0.8f
+/** How much of a drag's speed carries on, in seconds, when picking the stop it was heading for. */
+private const val FLING = 0.2f
 private val SHEET_CORNER = 20.dp
 
 /** The words a boat's line is built from (string resources), so the line is testable without them. */
@@ -304,7 +308,7 @@ fun LiveBoatsScreen(
                 }
             }
         }
-    var expanded by remember { mutableStateOf(false) }
+    var stop by rememberSaveable { mutableStateOf(SheetStop.Part) }
     var focus by remember { mutableStateOf<BoatFocus?>(null) }
     var picked by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
@@ -337,8 +341,8 @@ fun LiveBoatsScreen(
     LaunchedEffect(glide, reduceMotion) { if (!glide || reduceMotion) bay?.calm(camera = reduceMotion) }
     val showEntry: (String) -> Unit = { id ->
         picked = id
-        // In 3D the sheet makes room for the boat, which is centred.
-        expanded = solid == null
+        // In 3D there is room for the boat, which is centred; in 2D the sheet stays the size the rider gave it.
+        if (solid != null || stop == SheetStop.Low) stop = SheetStop.Part
         solid?.focus(id, !reduceMotion)
         val i = order.indexOf(id)
         if (i >= 0) scope.launch { listState.animateScrollToItem(i) }
@@ -349,7 +353,11 @@ fun LiveBoatsScreen(
     // The map fills the screen; the list floats over it: a sidebar on a wide screen, a sheet along the bottom on a phone.
     BoxWithConstraints(modifier.fillMaxSize().background(colors.panel)) {
         val sidebar = maxWidth >= SIDEBAR_FROM
-        val sheetHeight = maxHeight * (if (expanded) SHEET_OPEN else SHEET_PART)
+        // The map keeps to the resting height, so a drag moves only the sheet.
+        val sheetHeight = maxHeight * stop.share
+        var dragged by remember { mutableStateOf<Dp?>(null) }
+        val tall = maxHeight
+        val rest by rememberUpdatedState(sheetHeight)
         val shown = if (d?.status == "live") d.vessels else emptyList()
         val insets =
             if (sidebar) PaddingValues(start = SIDEBAR_WIDTH + 16.dp) else PaddingValues(bottom = sheetHeight)
@@ -394,8 +402,7 @@ fun LiveBoatsScreen(
             if (sidebar && table != null) BayChoice(table)
         }
         val shape = if (sidebar) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER)
-        LazyColumn(
-            state = listState,
+        Column(
             modifier =
                 Modifier
                     .then(
@@ -409,70 +416,88 @@ fun LiveBoatsScreen(
                             Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
-                                .height(sheetHeight)
+                                .height(dragged ?: sheetHeight)
                         },
                     ).shadow(12.dp, shape)
                     .clip(shape)
                     .background(colors.bg),
         ) {
-            item {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                    if (!sidebar) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(28.dp)
-                                .clickable { expanded = !expanded }
-                                .semantics { contentDescription = listLabel },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(Modifier.size(40.dp, 5.dp).clip(CircleShape).background(colors.rule))
-                        }
+            // What a finger drags to resize the sheet: the handle and the title.
+            val resize =
+                Modifier.draggable(
+                    rememberDraggableState { dy ->
+                        val height = (dragged ?: rest) - with(density) { dy.toDp() }
+                        dragged = height.coerceIn(tall * SheetStop.Low.share, tall * SheetStop.Open.share)
+                    },
+                    Orientation.Vertical,
+                    onDragStopped = { speed ->
+                        dragged?.let { stop = SheetStop.nearest((it - with(density) { (speed * FLING).toDp() }) / tall) }
+                        dragged = null
+                    },
+                )
+            Column(Modifier.fillMaxWidth().then(if (sidebar) Modifier else resize).padding(horizontal = 16.dp)) {
+                if (!sidebar) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(28.dp)
+                            .clickable { stop = stop.tapped }
+                            .semantics { contentDescription = listLabel },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(40.dp, 5.dp).clip(CircleShape).background(colors.ink2))
                     }
-                    Text(
-                        stringResource(R.string.live_title),
-                        style = type.stopName.copy(fontWeight = FontWeight.SemiBold),
-                        color = colors.ink,
-                        modifier = Modifier.padding(top = if (sidebar) 16.dp else 0.dp).semantics { heading() },
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
-                        if (d?.status == "live") {
-                            Box(Modifier.size(8.dp).clip(CircleShape).background(colors.blue))
-                            Spacer(Modifier.size(8.dp))
-                        }
-                        Text(status, style = type.next, color = colors.ink2)
+                }
+                Text(
+                    stringResource(R.string.live_title),
+                    style = type.stopName.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.ink,
+                    modifier = Modifier.padding(top = if (sidebar) 16.dp else 0.dp).semantics { heading() },
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
+                    if (d?.status == "live") {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(colors.blue))
+                        Spacer(Modifier.size(8.dp))
                     }
-                    if (d?.status == "live") BayAction(picked, remember { FocusRequester() })
+                    Text(status, style = type.next, color = colors.ink2)
                 }
             }
-            if (d?.status == "live") {
-                val (routes, idle) = byRoute(d.vessels)
-                val pick: (Vessel) -> Unit = {
-                    picked = it.id
-                    if (solid != null && solid.shows(it.id)) {
-                        // The sheet makes room for the boat it was picked in.
-                        expanded = false
-                        solid.focus(it.id, !reduceMotion)
-                    } else {
-                        // A boat past the edge of the 3D map is shown on the 2D one.
-                        solid?.flat = true
-                        focus = BoatFocus(it)
+            LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f)) {
+                // Always there, so a boat's place in the list is its place in `order`.
+                item {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        if (d?.status == "live") BayAction(picked, remember { FocusRequester() })
                     }
                 }
-                for (r in routes) {
-                    if (routeHeads) item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})", routeColor(r.color)) }
-                    items(r.boats, key = { "a:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick) }
+                if (d?.status == "live") {
+                    val (routes, idle) = byRoute(d.vessels)
+                    val pick: (Vessel) -> Unit = {
+                        picked = it.id
+                        if (solid != null && solid.shows(it.id)) {
+                            // The sheet makes room for the boat it was picked in.
+                            if (stop == SheetStop.Open) stop = SheetStop.Part
+                            solid.focus(it.id, !reduceMotion)
+                        } else {
+                            // A boat past the edge of the 3D map is shown on the 2D one.
+                            solid?.flat = true
+                            focus = BoatFocus(it)
+                        }
+                    }
+                    for (r in routes) {
+                        if (routeHeads) item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})", routeColor(r.color)) }
+                        items(r.boats, key = { "a:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick) }
+                    }
+                    if (idle.isNotEmpty()) {
+                        if (routeHeads) item { GroupTitle(stringResource(R.string.live_not_in_service, idle.size)) }
+                        items(idle, key = { "i:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick) }
+                    }
+                    if (d.vessels.isEmpty()) item { Note(stringResource(R.string.live_none)) }
                 }
-                if (idle.isNotEmpty()) {
-                    if (routeHeads) item { GroupTitle(stringResource(R.string.live_not_in_service, idle.size)) }
-                    items(idle, key = { "i:" + it.id }) { BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick) }
-                }
-                if (d.vessels.isEmpty()) item { Note(stringResource(R.string.live_none)) }
-            }
-            item {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Note(stringResource(R.string.live_note))
-                    d?.attribution?.let { Note(it) }
+                item {
+                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                        Note(stringResource(R.string.live_note))
+                        d?.attribution?.let { Note(it) }
+                    }
                 }
             }
         }

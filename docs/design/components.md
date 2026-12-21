@@ -107,7 +107,7 @@ Spec, rules and files:
   answer changes in place. The current segment does nothing, except `Bus
   or another way`, which asks `Time to {FROM}` (Apple a popover from the
   segment, Android a dialog of radio rows, the web Settings focused on the
-  time); choosing Bus at a FROM with no time of its own asks at once.
+  time) on every tap, the first one too.
 - **Accessibility:** one group named `Getting there` (Apple a segmented
   picker, Android a selectable group of radio buttons, the web a toolbar
   with one tab stop and arrow keys that move without choosing); each

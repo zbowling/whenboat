@@ -1442,8 +1442,8 @@ kept through `drove`.
   choice (`terminals[FROM].gettingThere`, not the app-wide `gettingThere`
   default) and `gettingThereAsked`, and, away from `Bus or another way`,
   also clears FROM's `ownTime` (Settings' `Getting there` keeps it; there
-  that's `Use WhenBoat's estimate`); `Bus or another way` with no time of
-  FROM's own asks `Time to {FROM}`. It replaced `Not walking?`, the
+  that's `Use WhenBoat's estimate`); `Bus or another way` asks
+  `Time to {FROM}` on every tap. It replaced `Not walking?`, the
   one-time text action that followed the footnote on a long walk (the
   engine's `askMode`, removed in 1.1).
   No sheet opens by itself, and nothing covers the answer.

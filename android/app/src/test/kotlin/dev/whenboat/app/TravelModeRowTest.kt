@@ -52,8 +52,8 @@ import kotlin.test.assertTrue
  * radio buttons named with the engine's labels in the app's language, in a
  * selectable group that is no TalkBack stop of its own, the whole 48 dp
  * segment the target; a tap writes what Settings
- * writes and the answer follows at once; `Bus or another way` without a
- * typed time asks `Time to {FROM}`; an own-time FROM shows Bus and a tap on
+ * writes and the answer follows at once; `Bus or another way` asks
+ * `Time to {FROM}` on every tap; an own-time FROM shows Bus and a tap on
  * Walk clears it. On the demo timetable, the demo's synthetic travel table
  * and an injected fix at 4:48 PM on Mon 2026-12-07.
  */
@@ -204,11 +204,11 @@ class TravelModeRowTest {
     }
 
     @Test
-    fun busWithATypedTimeJustChoosesIt() {
+    fun busWithATypedTimeAsksWithItChosen() {
         val t = row(GettingThere.Walk, 40)
         compose.onNodeWithContentDescription("Bus or another way").performClick()
         assertEquals(listOf(GettingThere.Other), t.chosen)
-        compose.onAllNodes(isDialog()).assertCountEquals(0)
+        compose.onNode(hasText("40 min") and isSelectable()).assertIsSelected()
     }
 
     /** The chosen Bus opens the list again to change the time, its own 40 among the choices, and writes nothing else. */

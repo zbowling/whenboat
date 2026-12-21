@@ -17,7 +17,7 @@ const { terminals } = await loadTerminals();
 const operators = bundledOperators();
 const choose = enText("board.chooseTerminal");
 // The mode row's glyphs (docs/design/mode-picker.md): Android's WhenBoatIcons
-// line icons (Walk, Bike, Car, Bus), the same paths and stroke
+// line icons (Walk, Bike, Car, Sliders), the same paths and stroke
 // widths on the 24 grid, as Apple's SF Symbols. A new `Getting there` choice
 // fails `astro check` here until it has a glyph.
 const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
@@ -50,10 +50,12 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
   other: {
     width: 1.6,
     paths: [
-      "M5.5 6.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v11h-13Z",
-      "M5.5 11.5h13",
-      "M7.5 17.5v2.5M16.5 17.5v2.5",
-      "M8.5 14.5h.1M15.4 14.5h.1",
+      "M3 6h9.8M17.2 6H21",
+      "M17.2 6a2.2 2.2 0 1 1-4.4 0a2.2 2.2 0 1 1 4.4 0Z",
+      "M3 12h3.3M10.7 12H21",
+      "M10.7 12a2.2 2.2 0 1 1-4.4 0a2.2 2.2 0 1 1 4.4 0Z",
+      "M3 18h8.3M15.7 18H21",
+      "M15.7 18a2.2 2.2 0 1 1-4.4 0a2.2 2.2 0 1 1 4.4 0Z",
     ],
   },
 };

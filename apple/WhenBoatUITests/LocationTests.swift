@@ -185,18 +185,20 @@ final class LocationTests: XCTestCase {
         XCTAssertTrue(selected(row.buttons["Drive"]), "San Francisco's own Drive is remembered")
     }
 
-    /// `Bus or another way` has no estimate: at a terminal with the rider's
-    /// own minutes (the demo's 15 to San Francisco) it is chosen at once and
-    /// tapped again asks `Time to …` with 15 marked; at one without (Oakland,
-    /// opened as a link) choosing it asks right away, and `20 min` is the
-    /// answer's time.
+    /// `Bus or another way` has no estimate, so the first tap asks `Time to
+    /// …`: at a terminal with the rider's own minutes (the demo's 15 to San
+    /// Francisco) with 15 marked, and again on the next tap; at one without
+    /// (Oakland, opened as a link) with the default marked, and `20 min` is
+    /// the answer's time.
     func testGettingThereRowBusAsksTheTime() throws {
         let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", Self.demoLocation])
         let row = modes(app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.buttons["Bus or another way"].tap()
+        expect(app, "Time to San Francisco Ferry Building")
+        XCTAssertTrue(app.buttons["15 min"].isSelected, "the first tap asks, the rider's own minutes marked")
+        app.buttons["15 min"].tap()
         XCTAssertTrue(selected(row.buttons["Bus or another way"]))
-        XCTAssertFalse(app.buttons["20 min"].waitForExistence(timeout: 2), "typed minutes: no question")
         expect(app, "15 minutes to the terminal")
         row.buttons["Bus or another way"].tap()
         expect(app, "Time to San Francisco Ferry Building")

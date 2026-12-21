@@ -7,7 +7,7 @@
 > As built: route → row is 16, except Apple Woodstock's dock route → row,
 > 24 (its dots after TO hang 8 pt lower), so the last dot clears the row by
 > 9 in both apps on Apple and Android (the web board's by about 3 px);
-> Apple's `Time to {FROM}` is a popover from the Bus segment with the
+> Apple's `Time to {FROM}` is a popover from that segment with the
 > current minutes checked; Android's glyphs are 31 dp in a heavier
 > line, to match Apple's SF Symbols in size and weight;
 > Android's row has no group name of its own (see
@@ -58,7 +58,7 @@ journey line, the rows and the footnote update at once.
   ·  Alameda Seaplane Lagoon
   ·
  ┌──────────────────────────────────────────────┐
- │    walk       (bike)        car        bus     │   ← the mode row (glyphs)
+ │    walk       (bike)        car      sliders   │   ← the mode row (glyphs)
  └──────────────────────────────────────────────┘
  ╭──────────────────────────────────────────────╮
  │ Leave in                                     │   ← the answer panel
@@ -74,7 +74,7 @@ border and no surface of its own.)
 |---|---|
 | Segments | Four (five until 1.1), equal width, spanning the answer panel's width (`panelMargin` 16 pt / 16 dp / `--panel-inset` from each edge), so the row's edges line up with the panel's. No track, no dividers. A fifth or sixth mode later still fits at 320 (48 each). |
 | Height | 44 pt on Apple, 48 dp on Android, 44 px on the web. Each whole segment is the tap target (at 320 wide a segment is about 72 × 44; 57 with five). |
-| Glyph | The Settings glyph for each choice, so the two can never differ: Apple SF Symbols `figure.walk`, `bicycle`, `car`, `bus` (`TravelModeRow.symbol`); Android `WhenBoatIcons.Walk`, `Bike`, `Car`, `Bus` (`gettingThereGlyph`; the row draws the same paths in a heavier line, `WhenBoatIcons.WalkBold` … `BusBold`: 2.1 for the walker, 1.9 for the car and bus and 1.5 for the bicycle, in 24-grid units, so each reads with the weight of the SF Symbol beside it); the web draws the Android line icons' own paths inline (24 × 24 viewBox, `stroke="currentColor"`, as the gear is drawn). Size 20 pt / 31 dp / 22 px, centred. |
+| Glyph | The Settings glyph for each choice, so the two can never differ: Apple SF Symbols `figure.walk`, `bicycle`, `car`, `slider.horizontal.3` (`TravelModeRow.symbol`); Android `WhenBoatIcons.Walk`, `Bike`, `Car`, `Sliders` (`gettingThereGlyph`; the row draws the same paths in a heavier line, `WhenBoatIcons.WalkBold` … `SlidersBold`: 2.1 for the walker, 1.9 for the car and sliders and 1.5 for the bicycle, in 24-grid units, so each reads with the weight of the SF Symbol beside it); the web draws the Android line icons' own paths inline (24 × 24 viewBox, `stroke="currentColor"`, as the gear is drawn). Size 20 pt / 31 dp / 22 px, centred. |
 | Unselected | Glyph `ink2`. No fill, no stroke. |
 | Selected | A capsule inset 2 pt from the segment's sides, filled `panel`, with a 1.5 pt inside stroke in the accent role, and the glyph in the accent role. WhenBoat's accent is `blue` (Apple `WB.accent`, Android `WB.colors.blue`, web `--accent`); Woodstock's is `ink`, through the same role tokens. This is the selected half of Woodstock's direction switch ([woodstock.md](woodstock.md#direction-switch)) at icon size: no new token, no new shape. |
 | Labels | None on screen. The words are Settings' (with their lines), and the journey line and footnote already say the mode in use (`13 min bike ride`, `18 min drive from here`, `15 min to the terminal`). No tooltips: on iOS `.help` becomes a spoken hint that repeats the name, and a web `title` repeats it too. |
@@ -178,17 +178,16 @@ location request, permission, stored key or network call.
   estimate` make. The rider asked for an estimate here; giving one is what
   the tap means.
 - **`Bus or another way` has no estimate:** the answer uses the rider's own
-  `Time to {FROM}`. When FROM has no typed time of its own (`typedTime(FROM)`
-  is nil: neither typed nor carried over), choosing it opens **the same
-  time choice Settings uses** right away, so a 40-minute bus ride never
-  quietly becomes the default 10: the title `Time to {FROM name}`, the list
+  `Time to {FROM}`. Every tap on it, the first one too, opens **the same
+  time choice Settings uses**, with the minutes in use marked (the default
+  10 when FROM has none of its own): the title `Time to {FROM name}`, the list
   5, 10, 15, 20, 30, 45, 60 min (with the current value if it isn't one),
   and Cancel. Choosing writes `terminals[FROM].typedMinutes`
   (`setTypedMinutes` / `TimeToRow`'s write / `setTerminal`). Cancel keeps
-  the mode with the default 10, which the journey line and footnote show
-  (`10 min to the terminal`). Tapping the selected Bus segment opens the
-  same choice again, to change the time.
-  - Apple (as built): a popover from the Bus segment itself titled `Time
+  the mode and the time as it was, which the journey line and footnote show
+  (`10 min to the terminal`). The glyph is three sliders, not a bus: the
+  choice is the rider's own time, however they travel.
+  - Apple (as built): a popover from the segment itself titled `Time
     to {name}`, one row per `{n} min` with the current minutes checked; a
     tap outside closes it (iOS 27 draws a `confirmationDialog` as a
     popover too, with no Cancel and no way to mark the current value).

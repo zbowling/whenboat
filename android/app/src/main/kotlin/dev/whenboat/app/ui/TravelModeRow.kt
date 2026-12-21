@@ -2,8 +2,8 @@
 // four icon segments under the route, one per choice in the engine's order,
 // the current one in a quiet capsule. It writes the same stored setting as
 // Settings' `Getting there` and is shown under the same rule (location in
-// use, precise). `Bus or another way` without a typed time asks for one at
-// once with Settings' own `Time to {FROM}` list. Both flavors use it.
+// use, precise). `Bus or another way` asks for the time on every tap, with
+// Settings' own `Time to {FROM}` list. Both flavors use it.
 package dev.whenboat.app.ui
 
 import androidx.compose.foundation.background
@@ -143,10 +143,10 @@ internal fun TypedTimeDialog(
  * [fromName] titles the dialog (Woodstock: the dock's label); [fromMinutes]
  * is FROM's typed time, null when it has none of its own.
  *
- * - Another segment: [onChoose]. For `Bus or another way` without a typed
- *   time, the dialog opens at once; Cancel keeps the mode with the default.
+ * - Another segment: [onChoose]. For `Bus or another way` the dialog opens
+ *   too; Cancel keeps the mode with the time as it was, or the default.
  * - The current segment: nothing, except `Bus or another way`, which opens
- *   the dialog again to change the time (and writes nothing else).
+ *   the dialog again (and writes nothing else).
  */
 @Composable
 internal fun GettingThereRow(
@@ -162,7 +162,7 @@ internal fun GettingThereRow(
         current,
         { g ->
             if (g != current) onChoose(g)
-            if (g == GettingThere.Other && (g == current || fromMinutes == null)) asking = true
+            if (g == GettingThere.Other) asking = true
         },
         Modifier.padding(horizontal = inset),
     )

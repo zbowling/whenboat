@@ -2135,19 +2135,14 @@ export function boot() {
    * A tap on the row: Settings' own writes, saved at once (`setPrefs`), for
    * the trip's FROM only (the way of getting there is per terminal). Away
    * from a terminal the rider reaches their own way it also clears that, as
-   * Settings' `Use WhenBoat's estimate` does. `Bus or another way` with no
-   * time of the rider's own for FROM opens Settings on `Time to {FROM}`, so a
-   * long bus ride never quietly becomes the default 10; tapping it again
-   * opens the same choice to change the time.
+   * Settings' `Use WhenBoat's estimate` does. `Bus or another way` has no
+   * estimate, so every tap on it opens Settings on `Time to {FROM}`.
    */
   function chooseMode(way: GettingThere) {
     const r = current(Date.now()).route;
     if (!r) return;
-    const own = timeFor(r.from);
-    const shown = settingFor(r.from);
-    const askTime = way === "other" && (shown === "other" || own?.typedMinutes == null);
-    if (way !== shown) setWay(r.from, way, true);
-    if (askTime) settings.open("time");
+    if (way !== settingFor(r.from)) setWay(r.from, way, true);
+    if (way === "other") settings.open("time");
   }
 
   /**

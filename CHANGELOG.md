@@ -100,6 +100,12 @@ shipped alongside.
 
 ### Changed
 
+- Live boats on a phone: drag the list's handle or title (the handle on
+  the web board) to resize it. It rests at three sizes, the handle is
+  easier to see, and picking a boat on the 2D map no longer opens the
+  list over most of it.
+- `Bus or another way` shows three sliders instead of a bus, and asks for
+  your time on the first tap, even when one is already saved.
 - Apple Watch complications and the iPhone Lock Screen widgets show a
   small boat beside the leave time, so `Leave 5:00` reads as the time to
   leave for the ferry.
