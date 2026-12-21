@@ -227,7 +227,7 @@ extension AppModel {
     func startPanelTrip(_ trip: PanelTrip) async -> Bool {
         recompute()
         liveActivitiesChanged()
-        guard let state, panelTrip(state) == trip, let key = lockScreenKey(trip.sailingId) else { return false }
+        guard let state = shown, panelTrip(state) == trip, let key = lockScreenKey(trip.sailingId) else { return false }
         return await liveTrips.onMyWay(
             key: key, board: state.board, sailingId: trip.sailingId, access: trip.access, margin: trip.margin, panel: true)
     }

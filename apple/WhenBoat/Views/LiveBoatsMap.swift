@@ -170,6 +170,7 @@ struct SheetHandle: View {
 }
 
 struct BoatRow: View {
+    let selected: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
     let vessel: Vessel
     let line: String
@@ -191,7 +192,7 @@ struct BoatRow: View {
         } else if vessel.nextSailing != nil {
             Circle().strokeBorder(route, lineWidth: 2)
         } else {
-            Circle().fill(WB.rule)
+            Circle().fill(WB.ink2)
         }
     }
 
@@ -206,8 +207,12 @@ struct BoatRow: View {
                 // Beside the name's first line, also when a long name wraps.
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
                     dot.frame(width: 10, height: 10).accessibilityHidden(true)
-                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + capHalf }
+                        .alignmentGuide(.firstTextBaseline) { [capHalf] in $0[VerticalAlignment.center] + capHalf }
                     Text(verbatim: vessel.name).font(.wbStop).fontWeight(.semibold).foregroundStyle(WB.ink)
+                    if selected {
+                        Image(systemName: "checkmark").font(.wbNext).fontWeight(.bold)
+                            .foregroundStyle(WB.accent).accessibilityHidden(true)
+                    }
                 }
                 Text(verbatim: line).font(.wbNext).foregroundStyle(WB.ink2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -227,6 +232,19 @@ struct BoatRow: View {
     }
 }
 
+/// Floating controls use glass over the map. The list keeps its own background for reading.
+extension View {
+    @ViewBuilder func bayControl(in shape: some Shape, interactive: Bool = false) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            let glass = Glass.regular.tint(WB.bg.opacity(0.36))
+            glassEffect(interactive ? glass.interactive() : glass, in: shape)
+        } else {
+            background(WB.bg, in: shape)
+                .shadow(color: .black.opacity(0.2), radius: 6, y: 1)
+        }
+    }
+}
+
 /// A round button over the map, as tall as the choice of map beside it.
 struct MapIconButton: View {
     static let size: CGFloat = 50
@@ -237,13 +255,12 @@ struct MapIconButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 19, weight: .medium)).foregroundStyle(WB.accent)
+            Image(systemName: symbol).font(.system(size: 19, weight: .medium)).foregroundStyle(.primary)
                 .frame(width: Self.size, height: Self.size)
-                .background(WB.bg, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .shadow(color: .black.opacity(0.2), radius: 6, y: 1)
+        .bayControl(in: Circle(), interactive: true)
         .accessibilityLabel(label)
     }
 }
