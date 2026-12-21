@@ -306,6 +306,10 @@ paths:
           description: The range starts past the end of the file; `Content-Range` gives its size.
         "404":
           description: No such file.
+        "429":
+          description: This client asked for more uncached work than its allowance; retry after `Retry-After` seconds.
+          headers:
+            Retry-After: { schema: { type: integer } }
         "503":
           description: The bucket could not be read.
 

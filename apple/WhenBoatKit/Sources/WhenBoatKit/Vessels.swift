@@ -127,9 +127,15 @@ public struct LiveBoatsScope: Sendable, Equatable {
     public func terminals(_ all: [LiveTerminal]) -> [LiveTerminal] { all.filter { terminals.contains($0.id) } }
 
     /// The named boat, and any boat sailing between the docks, tied up at one or waiting at one for the route's next sailing.
+    /// A boat's name as feeds vary it: any case, with or without `MV`.
+    private static func plain(_ name: String) -> String {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return n.hasPrefix("mv ") ? String(n.dropFirst(3)) : n
+    }
+
     public func boats(_ all: [Vessel]) -> [Vessel] {
         all.filter { v in
-            if let boatName, v.name == boatName { return true }
+            if let boatName, Self.plain(v.name) == Self.plain(boatName) { return true }
             if let t = v.trip, let from = t.from, let to = t.to { return terminals.contains(from) && terminals.contains(to) }
             guard let at = v.at, terminals.contains(at) else { return false }
             return v.trip == nil

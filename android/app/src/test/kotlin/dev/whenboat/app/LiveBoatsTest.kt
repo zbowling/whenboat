@@ -73,7 +73,7 @@ class LiveBoatsTest {
                 terminals = listOf(LiveTerminal("a", "A", 0.0, 0.0), LiveTerminal("sf", "SF", 0.0, 0.0), LiveTerminal("b", "B", 0.0, 0.0)),
                 vessels =
                     listOf(
-                        boat("Woodstock"),
+                        boat("MV Woodstock"),
                         boat("Stand-in", trip = VesselTrip(from = "a", to = "b")),
                         boat("At the dock", at = "b"),
                         boat("Zalophus", trip = VesselTrip(from = "a", to = "sf")),
@@ -82,7 +82,7 @@ class LiveBoatsTest {
             )
         val got = LiveBoatsScope(mapOf("a" to "Landing", "b" to "Square"), boatName = "Woodstock").of(doc)
         assertEquals(listOf("Landing", "Square"), got.terminals.map { it.shortName })
-        assertEquals(listOf("Woodstock", "Stand-in", "At the dock"), got.vessels.map { it.name })
+        assertEquals(listOf("MV Woodstock", "Stand-in", "At the dock"), got.vessels.map { it.name })
     }
 
     @Test

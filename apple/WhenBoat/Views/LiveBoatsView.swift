@@ -112,7 +112,7 @@ struct LiveBoatsView: View {
                         .overlay(alignment: .topTrailing) {
                             // Back to the whole bay, once the rider has their own view.
                             if own {
-                                Button(scope == nil ? "Whole bay" : "Both docks") {
+                                Button(scope == nil ? String(localized: "Whole bay") : String(localized: "Both docks")) {
                                     own = false
                                     picking = false
                                     savedView = ""
