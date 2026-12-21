@@ -220,9 +220,9 @@ fun LiveBoatsScreen(
     onView: (BayView?) -> Unit,
     modifier: Modifier = Modifier,
     /** A one-route app's docks and boats: the map and the list show only those, with no route headings. */
-    scope: LiveBoatsScope? = null,
+    only: LiveBoatsScope? = null,
 ) {
-    val routeHeads = scope == null
+    val routeHeads = only == null
     var doc by remember { mutableStateOf<VesselsDoc?>(null) }
     var fetchedAt by remember { mutableLongStateOf(0L) }
     var loaded by remember { mutableStateOf(false) }
@@ -259,8 +259,8 @@ fun LiveBoatsScreen(
             waiting = stringResource(R.string.live_waiting),
         )
     // Every place keeps its name in the list, the scope's docks under the app's own; the map and the list show the scope's.
-    val names = remember(doc, scope) { doc?.terminals.orEmpty().associate { it.id to it.shortName } + scope?.docks.orEmpty() }
-    val d = remember(doc, scope) { doc?.let { scope?.of(it) ?: it } }
+    val names = remember(doc, only) { doc?.terminals.orEmpty().associate { it.id to it.shortName } + only?.docks.orEmpty() }
+    val d = remember(doc, only) { doc?.let { only?.of(it) ?: it } }
     val name: (String?) -> String? = { id -> id?.let { names[it] } }
     val time: (String?) -> String? = { iso -> iso?.let { clockTime(parseInstant(it), timeZone, clock) } }
     val colors = WB.colors
