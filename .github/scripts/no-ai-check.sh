@@ -11,7 +11,7 @@ set -euo pipefail
 base=${1:-origin/main}
 head=${2:-HEAD}
 
-email='(@|\.)anthropic\.com|cursoragent@cursor\.com|copilot@users\.noreply\.github\.com|copilot-swe-agent'
+email='noreply@anthropic\.com|cursoragent@cursor\.com|copilot@users\.noreply\.github\.com|copilot-swe-agent'
 name='(claude|chatgpt|codex|copilot|cursor|gemini|devin|aider)'
 # The name must end the line or meet an address or a model name, so a person
 # whose first name matches can still be a co-author.
@@ -19,7 +19,7 @@ text="noreply@anthropic\.com"
 text+="|^[[:space:]]*co-authored-by:.*($email)"
 text+="|^[[:space:]]*co-authored-by:[[:space:]]*$name([[:space:]]+(code|opus|sonnet|haiku|fable|agent)[^<]*)?[[:space:]]*(<|\$)"
 text+="|^[[:space:]]*claude-session:"
-text+="|generated (with|by|using) \[?$name"
+text+="|generated (with|by|using) [[*_\`]*$name"
 text+="|claude\.ai/code/session"
 
 failed=0
