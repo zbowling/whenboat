@@ -10,7 +10,10 @@ import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
+import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.Screen
+import dev.whenboat.app.ui.TAB_NEXT
+import dev.whenboat.app.ui.TAB_SETTINGS
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -86,6 +89,55 @@ class AppViewModelTest {
                 ?.from
                 ?.id == served.from
         }
+    }
+
+    /** The alert's `On my way`: the answer with nothing over it, wherever the app was. */
+    @Test
+    fun onMyWayFromAnAlertOpensTheAnswer() {
+        val vm = viewModel()
+        val id = coverTheAnswer(vm)
+        val parts = assertNotNull(DeepLink.sailingParts(id))
+        vm.sheets.open(parts.from, parts.to, parts.date, id)
+        runMainUntil { vm.sheets.state.value != null }
+        vm.onMyWay(null, null)
+        runMainUntil { vm.sheets.state.value == null }
+        assertEquals(listOf<Screen>(Screen.Main), vm.nav.stack.value)
+        assertAnswerUncovered(vm)
+    }
+
+    /** A plain tap on an alert: the boat's timetable and sheet, over the answer. */
+    @Test
+    fun anAlertsBoatOpensOverTheAnswer() {
+        val vm = viewModel()
+        val id = coverTheAnswer(vm)
+        val parts = assertNotNull(DeepLink.sailingParts(id))
+        val link = assertNotNull(vm.handleLink(Uri.parse("whenboat://sailing/${Uri.encode(id)}")))
+        runMainUntil { link.isCompleted }
+        assertEquals(listOf(Screen.Main, Screen.Timetable(parts.from, parts.to, parts.date)), vm.nav.stack.value)
+        assertEquals(
+            id,
+            vm.sheets.state.value
+                ?.sailingId,
+        )
+        assertAnswerUncovered(vm)
+    }
+
+    /** Settings, with a timetable, the route picker and the notices list open. Returns a boat of today. */
+    private fun coverTheAnswer(vm: AppViewModel): String {
+        val today =
+            app.graph.live.timetable.snapshot.value
+                .today(app.graph.live.now())
+        vm.nav.push(Screen.Timetable("sf-ferry-building", "alameda-seaplane", null))
+        vm.selectTab(TAB_SETTINGS)
+        vm.showRoutePicker(true)
+        vm.showAdvisoryList(true)
+        return "sfbay:$today:T1:sf-ferry-building:alameda-seaplane"
+    }
+
+    private fun assertAnswerUncovered(vm: AppViewModel) {
+        assertEquals(TAB_NEXT, vm.mainTab.value)
+        assertFalse(vm.routePicker.value, "the route picker")
+        assertFalse(vm.advisoryList.value, "the notices list")
     }
 
     /**

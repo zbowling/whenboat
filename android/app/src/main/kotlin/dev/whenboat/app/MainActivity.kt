@@ -247,13 +247,13 @@ private fun Root(vm: AppViewModel) {
     val splashSound = rememberUpdatedState(settings.reminderSound)
     val clockTick by vm.clockTick.collectAsStateWithLifecycle()
     val advisories by vm.advisories.state.collectAsStateWithLifecycle()
-    var routePicker by rememberSaveable { mutableStateOf(false) }
+    val routePicker by vm.routePicker.collectAsStateWithLifecycle()
     // "Notices for this route": the list behind the banner of the screen on top.
-    var advisoryList by rememberSaveable { mutableStateOf(false) }
+    val advisoryList by vm.advisoryList.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     val advisoryActions =
         AdvisoryActions(
-            onOpenList = { advisoryList = true },
+            onOpenList = { vm.showAdvisoryList(true) },
             onDismiss = vm.advisories::dismiss,
             // `More` opens the advisory's https link in the browser; no browser, no harm.
             onOpenUrl = { url -> runCatching { uriHandler.openUri(url) } },
@@ -580,7 +580,7 @@ private fun Root(vm: AppViewModel) {
                                                 onStopTrip = trip?.let { id -> { vm.sheets.stopTrip(id) } },
                                                 // Past the leave time the answer moves on; the rider is still on the way.
                                                 tripFerry = tripFerry.takeIf { onTrip != main?.answer?.primary?.sailingId },
-                                                onRoute = { routePicker = true },
+                                                onRoute = { vm.showRoutePicker(true) },
                                                 onAnswer = {
                                                     val m = main ?: return@MainActions
                                                     val p = m.answer?.primary ?: return@MainActions
@@ -724,10 +724,10 @@ private fun Root(vm: AppViewModel) {
 
     val listed = shownAdvisory
     if (advisoryList && listed != null) {
-        AdvisoryListSheet(listed, advisoryActions, onClose = { advisoryList = false })
+        AdvisoryListSheet(listed, advisoryActions, onClose = { vm.showAdvisoryList(false) })
     } else if (advisoryList) {
         // Every notice was dismissed (or they ended): the list closes itself.
-        LaunchedEffect(Unit) { advisoryList = false }
+        LaunchedEffect(Unit) { vm.showAdvisoryList(false) }
     }
 
     if (routePicker) {
@@ -736,9 +736,9 @@ private fun Root(vm: AppViewModel) {
             current = main?.route?.let { BrowseRoute(it.from.id, it.to.id) },
             onPick = {
                 vm.setBrowse(it)
-                routePicker = false
+                vm.showRoutePicker(false)
             },
-            onDismiss = { routePicker = false },
+            onDismiss = { vm.showRoutePicker(false) },
             // `Near you`: the engine's nearYou (the closest terminals, quickest first, at most 4), in its order.
             near = remember(snapshot, nearIds) { snapshot.nearTerminals(nearIds) },
             automatic = tripChoice?.source != dev.whenboat.core.engine.TripSource.Pick,
@@ -763,7 +763,7 @@ private fun Root(vm: AppViewModel) {
                         else -> vm.here.locateNow()
                     }
                     vm.trips.pick(null)
-                    routePicker = false
+                    vm.showRoutePicker(false)
                 }.takeIf { settings.tripModel },
             // As on Apple: the located terminal's name, else `Not found yet`, else `Location is off`.
             closestValue =

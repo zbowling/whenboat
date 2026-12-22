@@ -862,7 +862,9 @@ hardware. The chip, promotion and the Lock Screen aren't checked.
   way` link (when the engine offers it), or the `On my way` action on the
   countdown or the horn alert, an explicit, immutable intent to the
   non-exported activity alias `.OnMyWay` (which no other app can name;
-  `MainActivity` handles it only for that component). A link never starts a
+  `MainActivity` handles it only for that component). It lands on the answer
+  ([the rule](../domain/live-activity.md#starting-a-trip);
+  `AppViewModel.toAnswer`, `AppViewModelTest`). A link never starts a
   trip (`LiveTripSourceTest`).
 - **The trip** (`live/LiveTrips.kt`) lives in process memory: its follow,
   the bands, the pending "can't" (`memory`). It cancels the countdown and

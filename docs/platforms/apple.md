@@ -1037,7 +1037,11 @@ both views are unavailable on macOS, so the Mac's Settings has neither.
 
 A Spotlight terminal that cold-launches the Mac app opens its window once
 the menu-bar label is up (`MenuBarContextMenu.showMain()` waits for
-`openMain`). not checked on a Mac.
+`openMain`; with the menu-bar icon off, the main window sets it). not
+checked on a Mac. A tapped alert opens the window the same way.
+`NotificationRouter` keeps a tap that comes before the first view
+(`ready(_:)`) and handles it then
+([where it lands](../domain/live-activity.md#starting-a-trip)).
 
 **Control** (`RemindNextBoatControl`, iOS 18 and macOS 26): a
 `ControlWidgetButton` for `RemindMeToLeaveIntent` labelled "Remind me for

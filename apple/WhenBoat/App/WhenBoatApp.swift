@@ -83,6 +83,9 @@ struct WhenBoatApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var size
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
 
     var body: some View {
         @Bindable var model = model
@@ -108,6 +111,14 @@ struct RootView: View {
         // Under the first run nothing can be tapped or read (`underSetup` hides each tab's content).
         .allowsHitTesting(!covered)
         .accessibilityHidden(covered)
+        #if os(macOS)
+        // With the menu-bar icon off, this window is what can open the main window again after it closes.
+        .onAppear {
+            guard MenuBarContextMenu.shared.openMain == nil else { return }
+            let openWindow = openWindow
+            MenuBarContextMenu.shared.openMain = { MenuBarPopover.showMainWindow(openWindow) }
+        }
+        #endif
         .background(WB.bg.ignoresSafeArea())
         .tint(WB.blue)
         // The first run covers the main screen until it's answered (commute-model.md "Setting up").

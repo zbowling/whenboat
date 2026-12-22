@@ -61,6 +61,8 @@ private const val STALE_AFTER_HOURS = 6L
 private const val COMMUTE_ID_LENGTH = 8
 
 private const val SAVED_UI = "ui"
+private const val ROUTE_PICKER = "routePicker"
+private const val ADVISORY_LIST = "advisoryList"
 
 /** How long a shortcut or the tile waits for the bundled timetable on a cold start. */
 private const val PREPARE_TIMEOUT_MS = 3_000L
@@ -180,6 +182,26 @@ class AppViewModel(
                     if (mainTab.value == TAB_LIVE) trips.onHide()
                 }
         }
+    }
+
+    /** The route picker and the notices list, over whichever screen is on top. */
+    val routePicker = saved.getStateFlow(ROUTE_PICKER, false)
+    val advisoryList = saved.getStateFlow(ADVISORY_LIST, false)
+
+    fun showRoutePicker(shown: Boolean) {
+        saved[ROUTE_PICKER] = shown
+    }
+
+    fun showAdvisoryList(shown: Boolean) {
+        saved[ADVISORY_LIST] = shown
+    }
+
+    /** Next boat with nothing over it but, until its caller closes it, the reminder sheet. */
+    private fun toAnswer() {
+        nav.reset()
+        selectTab(TAB_NEXT)
+        showRoutePicker(false)
+        showAdvisoryList(false)
     }
 
     val editor = SettingsEditor(g, profile, scope) { browse.value = null }
@@ -533,8 +555,7 @@ class AppViewModel(
         val s = profile.value.settingsNow()
         val route = BrowseRoute(link.from, link.to)
         if (!shows(route)) return
-        nav.reset()
-        selectTab(TAB_NEXT)
+        toAnswer()
         // A widget's own link shows the trip the app chooses (location included): tapping a widget is never a pick.
         val automatic = if (s.tripModel) link.auto else isAutomaticCommuteRoute(link, s)
         setBrowse(route.takeUnless { automatic }, s)
@@ -550,8 +571,7 @@ class AppViewModel(
      */
     @Suppress("ReturnCount") // The commute model's pick, a commute model with no seed, then no commute yet.
     private suspend fun showCommute(direction: Direction) {
-        nav.reset()
-        selectTab(TAB_NEXT)
+        toAnswer()
         browse.value = null
         sheets.close()
         val p = profile.value
@@ -579,8 +599,7 @@ class AppViewModel(
     private suspend fun remind(sailingId: String?) {
         val p = profile.value
         if (sailingId != null && !servesSailing(sailingId)) return
-        nav.reset()
-        selectTab(TAB_NEXT)
+        toAnswer()
         browse.value = null
         sheets.close()
         // A cold start: read the stores, not the screen's defaults.
@@ -647,8 +666,7 @@ class AppViewModel(
             awaitPrepared()
             val p = g.profileFor(profileKey)?.takeIf { it === g.current } ?: return@launch
             // The answer, wherever the app was: it shows the trip and `Stop`, also when another trip already runs.
-            nav.reset()
-            selectTab(TAB_NEXT)
+            toAnswer()
             sheets.close()
             // The same mode rule as the sheet and iOS: the settings at the tap.
             g.onTheWay.start(p, reminderKey = reminderKey)
@@ -693,6 +711,8 @@ class AppViewModel(
         p: Profile = profile.value,
     ) {
         val parts = DeepLink.sailingParts(sailingId)?.takeIf { servesSailing(sailingId) } ?: return
+        // The timetable over the answer, never over another tab.
+        toAnswer()
         val s = p.settingsNow()
         val r = p.reminderStore.current().armed
         // A notification for a sailing is an explicit open of its pair: a pick, even of the trip already shown.
