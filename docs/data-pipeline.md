@@ -13,8 +13,10 @@ Swiftly vehicle positions ──(at most every 10 s, only while asked)──► 
 
 For `/vessels`, the API first asks the ingest Worker's `VesselPoller` Durable
 Object ([`vessel-poller.ts`](../service/src/ingest/vessel-poller.ts)) to
-refresh the stored positions, then reads them from R2. It fetches nothing
-from an operator itself and holds no secret.
+refresh the stored positions, then reads them from R2. It skips the ask where
+the region or the environment has no poller (local development), and still
+reads R2 when the ask fails. It fetches nothing from an operator itself and
+holds no secret.
 
 ## Static import (`lib/gtfs`, `lib/pipeline/static-import.ts`)
 

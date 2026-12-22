@@ -320,8 +320,9 @@ just do everything" didn't cover them ([§4](#4-principles)).
   ruled out. If it comes back, it stays on the device (invariant 5).
 - **Live boat positions in the answer.** The `Live boats` tab (web board,
   Android, iPhone, iPad and Mac; `/vessels`, Swiftly vehicle positions for
-  San Francisco Bay Ferry) shows where boats are. The answer, rows and
-  reminders still come from the timetable only.
+  San Francisco Bay Ferry) shows where boats are. Positions never
+  change the answer, rows or reminders; those come from the timetable and
+  the operator's updates, such as cancellations.
 
 ## 7. Coverage
 
