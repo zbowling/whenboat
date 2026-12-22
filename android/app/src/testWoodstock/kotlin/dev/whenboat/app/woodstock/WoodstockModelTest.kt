@@ -255,11 +255,11 @@ class WoodstockModelTest {
         assertEquals(board.from.name to board.to.name, named.from.name to named.to.name)
         val sailing = board.sailings.first { it.scheduledDeparture == "2026-12-08T17:26:00-08:00" }
         val plan = planReminder(named, ReminderRequest(sailing.id, Plan(8, 2), ReminderSound.Horn), ShuttleFixture.TUE, ClockFormat.H12)
-        assertEquals(parseInstant("2026-12-08T17:16:00-08:00"), plan.fireAt)
-        assertEquals("Time to leave for the ferry", plan.text.title)
-        assertEquals("Leave now for the 5:26 PM ferry from Alameda Landing to Jack London Square.", plan.text.body)
+        assertEquals(parseInstant("2026-12-08T17:11:00-08:00"), plan.fireAt)
+        assertEquals("Get ready to leave for the ferry", plan.text.title)
+        assertEquals("Leave by 5:16 PM for the 5:26 PM ferry from Alameda Landing to Jack London Square.", plan.text.body)
         assertEquals(
-            "Alameda Landing → Jack London Square · 5:26 PM ferry · 8 min travel + 2 min margin · alert at 5:16 PM",
+            "Alameda Landing → Jack London Square · 5:26 PM ferry · 8 min travel + 2 min margin · alert at 5:11 PM",
             plan.text.summary,
         )
     }

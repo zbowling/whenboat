@@ -27,6 +27,8 @@ export interface ReminderPlan {
   result: "armed" | "tooLate" | "cancelled" | "unknownSailing";
   key: string;
   fireAt: number | null;
+  /** How long before the leave time the alert sounds: `REMINDER_LEAD_MINUTES`, or 0 at the leave time. */
+  leadMinutes: number;
   alternatives: string[];
   text: {
     title: string | null;
@@ -37,6 +39,9 @@ export interface ReminderPlan {
   };
 }
 
+/** An alert sounds this long before the leave time, so the rider still has time to get going. */
+export const REMINDER_LEAD_MINUTES = 5;
+
 export const reminderKey = (region: string, serviceDate: string, tripId: string, originId: string) =>
   `${region}|${serviceDate}|${tripId}|${originId}`;
 
@@ -46,7 +51,7 @@ interface Minutes {
 }
 
 const gone = (lang: Lang) => tr(lang, "reminder.gone");
-const alertTitle = (lang: Lang) => tr(lang, "reminder.title");
+const alertTitle = (lang: Lang, soon: boolean) => tr(lang, soon ? "reminder.soonTitle" : "reminder.title");
 const cancelledMessage = (time: string, lang: Lang) => tr(lang, "reminder.cancelled", { time });
 
 /**
@@ -64,11 +69,15 @@ export function alternativesAfter(
     .slice(0, 2);
 }
 
-/** The armed alert's words: notification title and body, confirmation, summary. */
+/**
+ * The armed alert's words: notification title and body, confirmation, summary.
+ * `soon`: the leave time is still ahead when the alert shows, so it says when
+ * to leave, not to leave now.
+ */
 function alertText(
   board: DepartureBoard,
   scheduled: number,
-  fireAt: number,
+  { leaveBy, fireAt, soon }: { leaveBy: number; fireAt: number; soon: boolean },
   plan: Minutes,
   sound: ReminderSound,
   clock: Clock,
@@ -79,8 +88,10 @@ function alertText(
   const fire = fullTime(fireAt, tz, clock, lang);
   const route = { from: board.from.shortName, to: board.to.shortName };
   return {
-    title: alertTitle(lang),
-    body: tr(lang, "reminder.body", { time: dep, ...route }),
+    title: alertTitle(lang, soon),
+    body: soon
+      ? tr(lang, "reminder.soonBody", { leave: fullTime(leaveBy, tz, clock, lang), time: dep, ...route })
+      : tr(lang, "reminder.body", { time: dep, ...route }),
     confirmation: tr(lang, sound === "horn" ? "reminder.hornSet" : "reminder.quietSet", { time: fire }),
     summary: tr(lang, "reminder.summary", {
       ...route,
@@ -137,6 +148,7 @@ export function planReminder(args: {
       result: "unknownSailing",
       key: "",
       fireAt: null,
+      leadMinutes: 0,
       alternatives: [],
       text: { ...empty, message: gone(lang) },
     };
@@ -150,6 +162,7 @@ export function planReminder(args: {
       result: "cancelled",
       key,
       fireAt: null,
+      leadMinutes: 0,
       alternatives,
       text: { ...empty, message: cancelledMessage(fullTime(e.scheduled, tz, clock, lang), lang) },
     };
@@ -159,16 +172,22 @@ export function planReminder(args: {
       result: "tooLate",
       key,
       fireAt: e.leaveBy,
+      leadMinutes: 0,
       alternatives,
       text: { ...empty, message: tr(lang, "reminder.leaveNow") },
     };
   }
+  const early = e.leaveBy - REMINDER_LEAD_MINUTES * 60_000;
+  const leadMinutes = early > now ? REMINDER_LEAD_MINUTES : 0;
+  const fireAt = leadMinutes > 0 ? early : e.leaveBy;
+  const when = { leaveBy: e.leaveBy, fireAt, soon: leadMinutes > 0 };
   return {
     result: "armed",
     key,
-    fireAt: e.leaveBy,
+    fireAt,
+    leadMinutes,
     alternatives: [],
-    text: { ...alertText(board, e.scheduled, e.leaveBy, plan, sound, clock, lang), message: null },
+    text: { ...alertText(board, e.scheduled, when, plan, sound, clock, lang), message: null },
   };
 }
 
@@ -187,10 +206,16 @@ export interface SavedReminder {
   /** The timetable departure when it was armed (used when the board no longer lists the sailing). */
   scheduledDeparture: string;
   fireAt: number;
+  /** How long before the leave time `fireAt` is; absent: 0. */
+  leadMinutes?: number;
   accessMinutes: number;
   marginMinutes: number;
   sound: ReminderSound;
 }
+
+/** The leave time a saved alert is for: its lead after the alert. */
+export const alertLeaveBy = (r: { fireAt: number; leadMinutes?: number }): number =>
+  r.fireAt + (r.leadMinutes ?? 0) * 60_000;
 
 export type ReconcileAction = "keep" | "moveEarlier" | "fireNow" | "remove" | "departed";
 
@@ -292,7 +317,7 @@ const NO_TEXT: ReminderText = {
  * found first (a renamed trip re-keys silently: `rekey`). Then the first
  * matching rule wins (docs/domain/leave-time.md, "Reconcile"): departed,
  * keep (date not verified), remove (gone), remove (cancelled or skipped),
- * fireNow / keep (deadline passed), moveEarlier / keep. Never later, never
+ * fireNow / keep (the alert is due), moveEarlier / keep. Never later, never
  * twice: the same data again gives `keep`.
  * Flow: docs/flows/reminder.md#reconcile-with-new-data
  */
@@ -337,22 +362,37 @@ export function reconcile(args: {
     };
   }
 
-  // 5. The deadline is already here: sound once, now, if it hasn't yet.
-  const words = alertText(board, e.scheduled, e.leaveBy, plan, r.sound, clock, lang);
-  if (e.leaveBy <= now) {
+  // 5. The alert is already due: sound once, now, if it hasn't yet.
+  const lead = r.leadMinutes ?? 0;
+  const alertAt = e.leaveBy - lead * 60_000;
+  const soon = lead > 0 && e.leaveBy > now;
+  if (alertAt <= now) {
     if (r.fireAt <= now) return keep;
-    return {
-      action: "fireNow",
-      rekey,
-      fireAt: now,
-      alternatives: [],
-      text: { ...NO_TEXT, title: words.title, body: words.body },
-    };
+    const { title, body } = alertText(
+      board,
+      e.scheduled,
+      { leaveBy: e.leaveBy, fireAt: now, soon },
+      plan,
+      r.sound,
+      clock,
+      lang,
+    );
+    return { action: "fireNow", rekey, fireAt: now, alternatives: [], text: { ...NO_TEXT, title, body } };
   }
 
   // 6. Only earlier, never later.
-  if (e.leaveBy < r.fireAt)
-    return { action: "moveEarlier", rekey, fireAt: e.leaveBy, alternatives: [], text: { ...NO_TEXT, ...words } };
+  if (alertAt < r.fireAt) {
+    const words = alertText(
+      board,
+      e.scheduled,
+      { leaveBy: e.leaveBy, fireAt: alertAt, soon },
+      plan,
+      r.sound,
+      clock,
+      lang,
+    );
+    return { action: "moveEarlier", rekey, fireAt: alertAt, alternatives: [], text: { ...NO_TEXT, ...words } };
+  }
   return keep;
 }
 
@@ -377,8 +417,9 @@ export interface Delivered {
  * (docs/domain/leave-time.md, "Delivery"). `departed` → `drop` (nothing; the
  * reminder ends, however late the delivery). `remove` → `remove` (the
  * removal message and alternatives, never the alert). Anything else →
- * `show`: the alert's title and body, as when it was armed, which the
- * platform stamps with the delivery instant. With no board the body can't be
+ * `show`: the alert's title and body, which the platform stamps with the
+ * delivery instant. An alert armed with a lead says when to leave while its
+ * leave time is ahead, and to leave now from then on. With no board the body can't be
  * worded (no terminal names or zone), so it is null and the platform shows
  * the body it saved when it armed the alert.
  * Flow: docs/flows/reminder.md#check-again-when-its-due
@@ -391,18 +432,27 @@ export function deliver(args: {
   /** The language (docs/localization.md); `en` when absent. */
   lang?: Lang;
 }): Delivered {
-  const { reminder: r, board, clock } = args;
+  const { reminder: r, board, now, clock } = args;
   const lang = args.lang ?? "en";
   const rc = reconcile(args);
   if (rc.action === "departed") return { action: "drop", rekey: rc.rekey, alternatives: [], text: NO_TEXT };
   if (rc.action === "remove")
     return { action: "remove", rekey: rc.rekey, alternatives: rc.alternatives, text: rc.text };
+  const savedLeaveBy = alertLeaveBy(r);
+  const isSoon = (leaveBy: number) => (r.leadMinutes ?? 0) > 0 && leaveBy > now;
   if (!board)
-    return { action: "show", rekey: rc.rekey, alternatives: [], text: { ...NO_TEXT, title: alertTitle(lang) } };
+    return {
+      action: "show",
+      rekey: rc.rekey,
+      alternatives: [],
+      text: { ...NO_TEXT, title: alertTitle(lang, isSoon(savedLeaveBy)) },
+    };
   const { sailing } = findSailing(r, board);
   const scheduled = sailing ? parseInstant(sailing.scheduledDeparture) : parseInstant(r.scheduledDeparture);
   const plan: Minutes = { accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes };
-  const words = alertText(board, scheduled, rc.fireAt ?? r.fireAt, plan, r.sound, clock, lang);
+  const leaveBy = Math.min(savedLeaveBy, sailing ? evaluate(sailing, now, plan).leaveBy : savedLeaveBy);
+  const when = { leaveBy, fireAt: rc.fireAt ?? r.fireAt, soon: isSoon(leaveBy) };
+  const words = alertText(board, scheduled, when, plan, r.sound, clock, lang);
   return {
     action: "show",
     rekey: rc.rekey,

@@ -42,20 +42,20 @@ launch `com.whenboat.app.watchkitapp` with the same arguments.
 ## 2. Reminder acceptance test (iOS)
 
 The test: pick the 5:20 although an earlier boat is
-catchable, 15 min travel + 5 min margin → exactly one 5:00 PM alert with the
+catchable, 15 min travel + 5 min margin → exactly one 4:55 PM alert with the
 bundled horn.
 
 ```bash
 xcrun simctl uninstall "iPhone 17" com.whenboat.app
 cd apple && xcodebuild test -project WhenBoat.xcodeproj -scheme WhenBoatUITests \
   -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath build/UITests.xcresult \
-  -only-testing:WhenBoatUITests/ReminderAcceptanceTests/testArmThe520WithHornAtExactly500
+  -only-testing:WhenBoatUITests/ReminderAcceptanceTests/testArmThe520WithHornAtExactly455
 cat "$(xcrun simctl get_app_container 'iPhone 17' com.whenboat.app data)/Documents/pending-notifications.log.jsonl"
 ```
 
 Each log line is a snapshot of the OS queue. Expect, after arming: one entry,
 id `sfbay|2026-12-07|SEA-sf--1720|sf-ferry-building`, `fireAt`
-`2026-12-08T01:00:00Z`, `sound` `horn.caf`, `interruptionLevel` `2`; after the
+`2026-12-08T00:55:00Z`, `sound` `horn.caf`, `interruptionLevel` `2`; after the
 duplicate tap still one; after the cancellation zero. Screenshots are XCTest
 attachments: `xcrun xcresulttool export attachments --path build/UITests.xcresult --output-path <dir>`.
 

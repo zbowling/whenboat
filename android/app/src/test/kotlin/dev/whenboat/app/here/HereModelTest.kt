@@ -210,15 +210,15 @@ class HereModelTest {
         assertNotEquals(route(at1636).key, route(at1636, drive).key)
     }
 
-    /** The panel can't show a boat location says might be missed, so a tap on its row does nothing. */
+    /** A boat location says might be missed can still be caught by a rider who hurries, so a tap on its row shows it. */
     @Test
-    fun aRowLocationSaysMightBeMissedIsNoTapTarget() {
+    fun aRowLocationSaysMightBeMissedIsATapTarget() {
         val at1648 = parseInstant("2026-12-07T16:48:00-08:00")
         val m = main(at1648, located(at1648))
         assertEquals(listOf("Might make the 5:20 ferry if you leave now"), m.answer!!.text.notes)
         val row = m.rows.first()
         assertEquals("leave now · might make it", row.leave)
-        assertEquals(false, row.shows)
+        assertEquals(true, row.shows)
         assertEquals(true, m.rows[1].shows)
     }
 
@@ -240,7 +240,7 @@ class HereModelTest {
         val shown = listed.first { it.sailingId == row.sailingId }
         assertEquals("leave now · might make it", shown.middle)
         assertEquals(RowState.PastLeaveTime, shown.state)
-        assertEquals(false, shown.shows)
+        assertEquals(true, shown.shows)
         for (r in m.rows) assertEquals(r.leave, listed.first { it.sailingId == r.sailingId }.middle)
         // The other direction is not the main screen's pair: typed, no location.
         val back = timetableUiState(inputs, route.to.id, route.from.id, null, m)

@@ -4,6 +4,7 @@
 // pretend to.
 
 import {
+  alertLeaveBy,
   type Delivered,
   type Reconciled,
   type Rekey,
@@ -31,6 +32,8 @@ export interface ArmedAlert {
   serviceDate: string;
   scheduledDeparture: string;
   fireAt: number;
+  /** How long before the leave time `fireAt` is; absent on an alert saved before the lead: 0. */
+  leadMinutes?: number;
   accessMinutes: number;
   marginMinutes: number;
   sound: "horn" | "quiet";
@@ -83,6 +86,7 @@ export function alertFromPlan(args: {
     serviceDate: args.sailing.serviceDate,
     scheduledDeparture: args.sailing.scheduledDeparture,
     fireAt: plan.fireAt,
+    leadMinutes: plan.leadMinutes,
     accessMinutes: args.accessMinutes,
     marginMinutes: args.marginMinutes,
     sound: args.sound,
@@ -106,6 +110,7 @@ export function savedReminder(a: ArmedAlert): SavedReminder {
     to: a.to.id,
     scheduledDeparture: a.scheduledDeparture,
     fireAt: a.fireAt,
+    leadMinutes: a.leadMinutes ?? 0,
     accessMinutes: a.accessMinutes,
     marginMinutes: a.marginMinutes,
     sound: a.sound,
@@ -115,6 +120,22 @@ export function savedReminder(a: ArmedAlert): SavedReminder {
 /** Alerts reconcile() still looks after: armed, or sounded but the boat hasn't left (the rider may be walking). */
 export const isLive = (a: ArmedAlert | null): a is ArmedAlert =>
   a !== null && (a.state === "armed" || a.state === "fired" || a.state === "late");
+
+/**
+ * The boat of a leave alert that has sounded stays in the panel past its leave
+ * time, until it leaves or the rider goes back to the next boat (`released`,
+ * the alert's key). The engine drops one that has left or can't be reached.
+ * Null on any other trip (`route`).
+ * Flow: docs/flows/answer.md#the-boat-of-a-leave-alert
+ */
+export const heldBoat = (
+  a: ArmedAlert | null,
+  route: { from: string; to: string },
+  released: string | null,
+): string | null =>
+  isLive(a) && a.state !== "armed" && a.key !== released && a.from.id === route.from && a.to.id === route.to
+    ? a.sailingId
+    : null;
 
 /** The alert under its sailing's new trip id (a new timetable renamed it); nothing else changes. */
 const rekeyed = (a: ArmedAlert, k: Rekey | null): ArmedAlert =>
@@ -185,16 +206,27 @@ export function applyDelivery(a: ArmedAlert, d: Delivered, now: number, late: bo
 }
 
 /**
+ * A notice still on screen says what is true now (`d`, deliver()'s words at
+ * this instant): `Leave by 5:00 PM …` turns into `Leave now …` at the leave time.
+ */
+export function reworded(a: ArmedAlert, d: Delivered): ArmedAlert {
+  if (d.action !== "show" || d.text.title === null) return a;
+  const title = d.text.title;
+  const body = d.text.body ?? a.body;
+  return title === a.title && body === a.body ? a : { ...a, title, body };
+}
+
+/**
  * The next instant the stored alert needs a look with no new data: an armed
- * alert's `fireAt`, and for every live alert the moment its boat goes
- * (reconcile's rule 1, the engine's `reminderDeparture` on this board),
- * when it ends. Null when nothing live is still ahead.
+ * alert's `fireAt`, a sounded one's leave time when it came ahead of it (its
+ * words change), and for every live alert the moment its boat goes
+ * (reconcile's rule 1, the engine's `reminderDeparture` on this board), when
+ * it ends. Null when nothing live is still ahead.
  */
 export function alertWakeAt(a: ArmedAlert | null, board: DepartureBoard | null, now: number): number | null {
   if (!isLive(a)) return null;
-  const ahead = [a.state === "armed" ? a.fireAt : null, reminderDeparture(savedReminder(a), board, now)].filter(
-    (t): t is number => t !== null && t > now,
-  );
+  const words = a.state === "armed" ? a.fireAt : (a.leadMinutes ?? 0) > 0 ? alertLeaveBy(a) : 0;
+  const ahead = [words, reminderDeparture(savedReminder(a), board, now)].filter((t) => t > now);
   return ahead.length ? Math.min(...ahead) : null;
 }
 

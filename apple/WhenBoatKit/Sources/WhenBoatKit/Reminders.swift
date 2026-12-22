@@ -19,6 +19,8 @@ public struct ReminderPlan: Sendable {
     public var fireAt: Date?
     public var alternatives: [String]
     public var text: Text
+    /// How long before the leave time the alert sounds: `ReminderPlanner.leadMinutes`, or 0 at the leave time.
+    public var leadMinutes = 0
 }
 
 /// A reminder the rider armed. Persisted locally; survives route changes.
@@ -41,17 +43,22 @@ public struct ArmedReminder: Codable, Hashable, Sendable, Identifiable {
     /// reminders saved by older builds.
     public var title: String?
     public var body: String?
+    /// How long before the leave time `fireAt` is. Absent in reminders saved
+    /// by builds that alerted at the leave time.
+    public var leadMinutes: Int?
     public var id: String { key }
+    /// The leave time the alert is for.
+    public var leaveBy: Date { fireAt.addingTimeInterval(Double((leadMinutes ?? 0) * 60)) }
 
     public init(
         key: String, region: String, sailingId: String, serviceDate: String, tripId: String, from: TerminalRef, to: TerminalRef,
         scheduledDeparture: Date, fireAt: Date, accessMinutes: Int, marginMinutes: Int, sound: ReminderSound, timeZone: String,
-        title: String? = nil, body: String? = nil
+        title: String? = nil, body: String? = nil, leadMinutes: Int? = nil
     ) {
         self.key = key; self.region = region; self.sailingId = sailingId; self.serviceDate = serviceDate; self.tripId = tripId
         self.from = from; self.to = to; self.scheduledDeparture = scheduledDeparture; self.fireAt = fireAt
         self.accessMinutes = accessMinutes; self.marginMinutes = marginMinutes; self.sound = sound; self.timeZone = timeZone
-        self.title = title; self.body = body
+        self.title = title; self.body = body; self.leadMinutes = leadMinutes
     }
 }
 
@@ -63,6 +70,9 @@ public enum ReminderPlanner {
     /// Alternatives offered after a cancellation, a removal or a deadline that
     /// has passed: at most this many.
     public static let maxAlternatives = 2
+
+    /// An alert sounds this long before the leave time, so the rider still has time to get going.
+    public static let leadMinutes = 5
 
     /// Flow: docs/flows/reminder.md#plan-the-alert
     public static func plan(
@@ -91,13 +101,19 @@ public enum ReminderPlanner {
             t.message = L10n.tr(lang, "reminder.leaveNow")
             return ReminderPlan(result: .tooLate, key: k, fireAt: e.leaveBy, alternatives: alternatives, text: t)
         }
-        let fire = WBTime.full(e.leaveBy, tz, style, lang: lang)
+        // An alert that would already be due sounds at the leave time instead.
+        let early = e.leaveBy.addingTimeInterval(-Double(leadMinutes * 60))
+        let soon = early > now
+        let fireAt = soon ? early : e.leaveBy
+        let fire = WBTime.full(fireAt, tz, style, lang: lang)
+        let leave = soon ? WBTime.full(e.leaveBy, tz, style, lang: lang) : nil
         return ReminderPlan(
-            result: .armed, key: k, fireAt: e.leaveBy, alternatives: [],
+            result: .armed, key: k, fireAt: fireAt, alternatives: [],
             text: .init(
-                title: title(lang), body: body(dep, from: board.from, to: board.to, lang),
+                title: title(soon: soon, lang), body: body(dep, leaveBy: leave, from: board.from, to: board.to, lang),
                 confirmation: confirmation(sound, fire, lang),
-                summary: summary(dep, board, access: accessMinutes, margin: marginMinutes, fire: fire, lang), message: nil))
+                summary: summary(dep, board, access: accessMinutes, margin: marginMinutes, fire: fire, lang), message: nil),
+            leadMinutes: soon ? leadMinutes : 0)
     }
 
     // MARK: Reconcile
@@ -111,9 +127,10 @@ public enum ReminderPlanner {
     /// departure when the board doesn't list it) → `departed`; data that
     /// doesn't verify its date → `keep` (missing data is never a
     /// cancellation); gone from a board that verifies its date, or cancelled or
-    /// skipping the stop → `remove`, with alternatives; a new leave-by at or
-    /// before now → `fireNow` once while the saved alert is still ahead (else
-    /// `keep`); a new leave-by earlier than the saved alert → `moveEarlier`;
+    /// skipping the stop → `remove`, with alternatives; an alert (the new
+    /// leave-by less the reminder's lead) due at or before now → `fireNow` once
+    /// while the saved alert is still ahead (else `keep`); an alert earlier
+    /// than the saved one → `moveEarlier`;
     /// otherwise `keep`. Never later, and the same data twice gives `keep` the
     /// second time. Pinned by service/fixtures/reminders `reconcile`.
     /// Flow: docs/flows/reminder.md#reconcile-with-new-data
@@ -146,23 +163,28 @@ public enum ReminderPlanner {
         let dep = WBTime.full(e.scheduled, tz, style, lang: lang)
         // 4. Cancelled, or skipping this stop: the same words.
         if sailing.status == .cancelled || sailing.status == .skipped { return remove(cancelledMessage(dep, lang)) }
-        // 5. The new deadline has passed: sound the alert once, now, if it hasn't yet.
-        if e.leaveBy <= now {
+        let alertAt = e.leaveBy.addingTimeInterval(-Double((r.leadMinutes ?? 0) * 60))
+        let soon = isSoon(r, leaveBy: e.leaveBy, now: now)
+        let leave = soon ? WBTime.full(e.leaveBy, tz, style, lang: lang) : nil
+        let words = (title: title(soon: soon, lang), body: body(dep, leaveBy: leave, from: board.from, to: board.to, lang))
+        // 5. The alert is already due: sound it once, now, if it hasn't yet.
+        if alertAt <= now {
             guard r.fireAt > now else { return keep }
-            return ReminderReconcile(
-                action: .fireNow, fireAt: now, rekey: rekey,
-                text: .init(title: title(lang), body: body(dep, from: board.from, to: board.to, lang)))
+            return ReminderReconcile(action: .fireNow, fireAt: now, rekey: rekey, text: .init(title: words.title, body: words.body))
         }
         // 6. Only earlier: a delay, an estimate that went away or the same data again keeps it.
-        guard e.leaveBy < r.fireAt else { return keep }
-        let fire = WBTime.full(e.leaveBy, tz, style, lang: lang)
+        guard alertAt < r.fireAt else { return keep }
+        let fire = WBTime.full(alertAt, tz, style, lang: lang)
         return ReminderReconcile(
-            action: .moveEarlier, fireAt: e.leaveBy, rekey: rekey,
+            action: .moveEarlier, fireAt: alertAt, rekey: rekey,
             text: .init(
-                title: title(lang), body: body(dep, from: board.from, to: board.to, lang),
-                confirmation: confirmation(r.sound, fire, lang),
+                title: words.title, body: words.body, confirmation: confirmation(r.sound, fire, lang),
                 summary: summary(dep, board, access: r.accessMinutes, margin: r.marginMinutes, fire: fire, lang)))
     }
+
+    /// Whether an alert shown at `now` comes before the leave time it is for,
+    /// so it says when to leave: never for one armed at the leave time itself.
+    private static func isSoon(_ r: ArmedReminder, leaveBy: Date, now: Date) -> Bool { (r.leadMinutes ?? 0) > 0 && leaveBy > now }
 
     // MARK: A renamed terminal
 
@@ -264,8 +286,10 @@ public enum ReminderPlanner {
     /// OS was; a delay never extends it) → `drop`: nothing, and the reminder
     /// ends. Gone, cancelled or skipping the stop → `remove`: reconcile's
     /// message and alternatives, never the alert. Anything else → `show`: the
-    /// alert's title and body, as when it was armed. Pinned by
-    /// service/fixtures/reminders `deliver`.
+    /// alert's title and body, which say when to leave while the leave time
+    /// (the earlier of the board's and the saved one) is ahead, and to leave
+    /// now from then on. Without a board there is only the title: the alert
+    /// keeps the body it was armed with. Pinned by service/fixtures/reminders `deliver`.
     public static func deliver(
         _ r: ArmedReminder, board: DepartureBoard?, now: Date, style: ClockStyle, lang: String = "en"
     ) -> ReminderDelivery {
@@ -278,11 +302,18 @@ public enum ReminderPlanner {
                 action: .remove, rekey: out.rekey, alternatives: out.alternatives,
                 text: .init(message: out.text.message, alternatives: out.text.alternatives))
         case .keep, .fireNow, .moveEarlier:
-            let scheduled = locate(r, board: board).sailing.flatMap { WBTime.parse($0.scheduledDeparture) } ?? r.scheduledDeparture
-            let dep = WBTime.full(scheduled, board?.timeZone ?? r.timeZone, style, lang: lang)
+            let plan = Plan(accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes, placeLabel: nil)
+            let e = locate(r, board: board).sailing.map { Engine.evaluate($0, now: now, plan: plan) }
+            let tz = board?.timeZone ?? r.timeZone
+            let dep = WBTime.full(e?.scheduled ?? r.scheduledDeparture, tz, style, lang: lang)
+            let leaveBy = min(e?.leaveBy ?? r.leaveBy, r.leaveBy)
+            let soon = isSoon(r, leaveBy: leaveBy, now: now)
+            let leave = soon ? WBTime.full(leaveBy, tz, style, lang: lang) : nil
             return ReminderDelivery(
                 action: .show, rekey: out.rekey,
-                text: .init(title: title(lang), body: body(dep, from: board?.from ?? r.from, to: board?.to ?? r.to, lang)))
+                text: .init(
+                    title: title(soon: soon, lang),
+                    body: board.map { body(dep, leaveBy: leave, from: $0.from, to: $0.to, lang) }))
         }
     }
 
@@ -373,8 +404,8 @@ public struct ReminderReconcile: Hashable, Sendable {
     }
 
     public var action: Action
-    /// The alert instant after reconciling: `now` after `fireNow`, the new
-    /// leave-by after `moveEarlier`, unchanged after `keep`; nil once removed or ended.
+    /// The alert instant after reconciling: `now` after `fireNow`, the earlier
+    /// instant after `moveEarlier`, unchanged after `keep`; nil once removed or ended.
     public var fireAt: Date?
     /// A new timetable renamed the reminder's trip: its new ids, applied
     /// silently before the action (nil whenever the trip id didn't change).

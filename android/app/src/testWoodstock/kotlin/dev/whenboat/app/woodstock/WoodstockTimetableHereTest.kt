@@ -1,6 +1,5 @@
 package dev.whenboat.app.woodstock
 
-import dev.whenboat.app.ui.RowState
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.app.variant.variantTimetable
 import org.junit.Test
@@ -14,8 +13,8 @@ import kotlin.test.assertTrue
  * timetable saying `5:26  past leave time` (worked out without location).
  * iPhone's timetable lists the main screen's own state. Over a run of minutes around the
  * 5:04 and 5:26 shuttles, every row the main screen shows has the same words
- * in the timetable, and a row location calls `might make it` still opens the
- * reminder sheet there too.
+ * in the timetable, and a tap on a row location calls `might make it` shows its
+ * boat there too, while one it calls `can't` does nothing.
  */
 class WoodstockTimetableHereTest {
     @Test
@@ -38,8 +37,13 @@ class WoodstockTimetableHereTest {
                 val shown = listed[row.sailingId] ?: continue
                 assertEquals(row.leave, shown.middle, "$now: ${row.departs}")
                 assertEquals(row.state, shown.state, "$now: ${row.departs}")
-                if (row.state == RowState.PastLeaveTime) assertFalse(shown.shows, "$now: ${row.departs} is no tap target")
-                if (row.leave.contains("might make it") || row.leave.startsWith("can't")) reach++
+                if (row.leave.contains("might make it")) {
+                    reach++
+                    assertTrue(shown.shows, "$now: ${row.departs} is a tap target")
+                } else if (row.leave.startsWith("can't")) {
+                    reach++
+                    assertFalse(shown.shows, "$now: ${row.departs} is no tap target")
+                }
             }
         }
         assertTrue(reach > 0, "the run has a row location calls might make it or can't make it")

@@ -145,7 +145,8 @@ enum LiveFixture {
             deviceZone: st["deviceZone"] as! String, style: style)
         let alert = (i["alert"] as? [String: Any]).map {
             LiveAlert(
-                sailingId: $0["sailingId"] as! String, fireAt: Fixtures.date($0["fireAt"])!, accessMinutes: $0["accessMinutes"] as! Int,
+                sailingId: $0["sailingId"] as! String, fireAt: Fixtures.date($0["fireAt"])!,
+                leadMinutes: $0["leadMinutes"] as? Int ?? 0, accessMinutes: $0["accessMinutes"] as! Int,
                 marginMinutes: $0["marginMinutes"] as! Int)
         }
         let seen = ((i["memory"] as! [String: Any])["cannotSeen"] as? [String: Any]).map {
@@ -204,7 +205,7 @@ struct LiveFixtureTests {
         #expect(LiveConstants.hereHorizonMinutes == c["hereHorizonMinutes"] as! Int)
         #expect(LiveConstants.goneDismissMinutes == c["goneDismissMinutes"] as! Int)
         #expect(LiveConstants.estimateFreshSeconds == c["estimateFreshSeconds"] as! Int)
-        #expect(LiveCase.all.count == 220)
+        #expect(LiveCase.all.count == 222)
     }
 
     @Test(arguments: LiveCase.all)

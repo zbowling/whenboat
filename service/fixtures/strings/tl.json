@@ -361,6 +361,8 @@
     "reminder.title": "Oras na para umalis papunta sa ferry",
     "reminder.cancelled": "Kinansela ang {time} na ferry, kaya tinanggal ang paalala nito.",
     "reminder.body": "Umalis na ngayon para sa {time} na ferry mula {from} papuntang {to}.",
+    "reminder.soonTitle": "Maghanda nang umalis papunta sa ferry",
+    "reminder.soonBody": "Umalis bago mag-{leave} para sa {time} na ferry mula {from} papuntang {to}.",
     "reminder.hornSet": "Naka-set ang busina ng barko sa {time}",
     "reminder.quietSet": "Naka-set ang tahimik na alerto sa {time}",
     "reminder.summary": "{from} → {to} · {time} na ferry · {access} min na biyahe + {margin} min na palugit · alerto sa {alert}",

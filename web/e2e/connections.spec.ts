@@ -93,14 +93,14 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
 
   // Armed: the reminder state comes after the connection, and the alert itself never names the ferry.
   await page.locator("#r-arm").click();
-  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 4:55 PM");
   await page.keyboard.press("Escape");
   await expect(page.locator("#reminder")).toBeHidden();
   await expect(sailing(t, "W2").getByRole("button")).toHaveAccessibleName(
-    `5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. ${TWO_HEARD}, reminder set for 5:00 PM. Show this ferry`,
+    `5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. ${TWO_HEARD}, reminder set for 4:55 PM. Show this ferry`,
   );
   await expect(page.locator('#rows [data-sailing-row*=":W2:"]').getByRole("button")).toHaveAccessibleName(
-    "5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM, reminder set for 5:00 PM. Show this ferry",
+    "5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM, reminder set for 4:55 PM. Show this ferry",
   );
   await expect(lines(t)).toHaveText([TWO, SOUTH]);
   expect(problems).toEqual([]);
@@ -116,15 +116,15 @@ test("24-hour clock: the engine's 24 h line and heard line", async ({ page }) =>
 });
 
 test("a row without a button keeps its line, heard from a visually hidden span", async ({ page }) => {
-  // 5:06: the 5:15's leave time (5:05, the default 10 minutes) has passed; the row stays, with no button.
-  await openBoard(page, { path: SHUTTLE, at: "2026-12-07T17:06:00-08:00" });
+  // 5:16: the 5:15 has left; the row stays, with no button.
+  await openBoard(page, { path: SHUTTLE, at: "2026-12-07T17:16:00-08:00" });
   const row = sailing(today(page), "W2");
   await expect(row.getByRole("button")).toHaveCount(0);
-  await expect(row.locator("tr.words")).toContainText("past leave time");
+  await expect(row.locator("tr.words")).toContainText("departed");
   await expect(row.locator(".conn-text")).toHaveText(TWO);
   await expect(row.locator("tr.conn td > span").first()).toHaveAttribute("aria-hidden", "true");
   // Each line is heard once, with its day periods (never the shown "5:30").
-  await expect(row.locator(".vh")).toHaveText(["5:15 PM", "arrives at 5:22 PM", "past leave time", TWO_HEARD]);
+  await expect(row.locator(".vh")).toHaveText(["5:15 PM", "arrives at 5:22 PM", "departed", TWO_HEARD]);
   await expect(row.getByRole("cell", { name: TWO_HEARD, exact: true })).toHaveCount(1);
   await expect(row.getByRole("cell", { name: /5:30 ferry/ })).toHaveCount(0);
   // A row with a button never repeats it outside the button.

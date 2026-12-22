@@ -97,23 +97,18 @@ data class UiInputs(
     val boats: Map<String, LikelyBoat> = emptyMap(),
     /** The boat the rider picked from the rows (leave-time.md "A picked sailing"): the main screen only, in memory only. */
     val picked: PickedBoat? = null,
+    /** The boats of leave alerts that have sounded, latest alert first ([heldBoats]). */
+    val held: List<PickedBoat> = emptyList(),
 ) {
     /** A plan's `line` for a board from [fromId]: that terminal's windows on the timetable's clock, or null. */
     fun lineFrom(fromId: String): PlanLine? = driver.line(fromId, snapshot.timeZone)
 
+    /** The sailing the panel shows in place of the next boat on [route]: the rider's pick, else a held boat. */
+    fun panelBoat(route: RouteContext): String? = picked?.on(route) ?: held.firstNotNullOfOrNull { it.on(route) }
+
     /** The boat likely to run [sailing], in the timetable's words; null when none is known. */
     fun boat(sailing: Sailing): BoatLabel? =
         boats[likelyBoatKey(sailing.serviceDate, sailing.tripId)]?.let { boatLabel(it.name, it.people, it.bikes, lang) }
-}
-
-/** A boat picked for the main screen's panel, and the trip it was picked on: it counts on that trip only. */
-data class PickedBoat(
-    val from: String,
-    val to: String,
-    val sailingId: String,
-) {
-    /** The picked sailing while [route] is the trip it was picked on. */
-    fun on(route: RouteContext): String? = sailingId.takeIf { route.from.id == from && route.to.id == to }
 }
 
 /** The in-memory location state and the grant, for the main screen only (widgets, the tile and shortcuts never get it). */

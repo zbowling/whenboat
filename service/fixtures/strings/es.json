@@ -361,6 +361,8 @@
     "reminder.title": "Hora de salir para el ferry",
     "reminder.cancelled": "Se canceló el ferry de {time|art} {time}, así que se quitó su recordatorio.",
     "reminder.body": "Sal ahora para el ferry de {time|art} {time} de {from} a {to}.",
+    "reminder.soonTitle": "Prepárate para salir hacia el ferry",
+    "reminder.soonBody": "Sal a más tardar a {leave|art} {leave} para el ferry de {time|art} {time} de {from} a {to}.",
     "reminder.hornSet": "Bocina de barco programada para {time|art} {time}",
     "reminder.quietSet": "Alerta silenciosa programada para {time|art} {time}",
     "reminder.summary": "{from} → {to} · inicio de viaje a {time|art} {time} · {access} min para llegar + {margin} min de margen · alerta a {alert|art} {alert}",

@@ -361,6 +361,8 @@
     "reminder.title": "Đến giờ đi phà rồi",
     "reminder.cancelled": "Chuyến phà {time} đã hủy, nên lời nhắc của chuyến đó đã được xóa.",
     "reminder.body": "Đi ngay để kịp chuyến phà {time} từ {from} đến {to}.",
+    "reminder.soonTitle": "Chuẩn bị đi phà",
+    "reminder.soonBody": "Đi trước {leave} để kịp chuyến phà {time} từ {from} đến {to}.",
     "reminder.hornSet": "Đã đặt còi tàu lúc {time}",
     "reminder.quietSet": "Đã đặt lời nhắc im lặng lúc {time}",
     "reminder.summary": "{from} → {to} · chuyến phà {time} · {access} phút di chuyển + {margin} phút dự phòng · nhắc lúc {alert}",

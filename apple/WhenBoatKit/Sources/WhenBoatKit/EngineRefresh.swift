@@ -23,7 +23,8 @@ extension Engine {
         switch answer.state {
         case .leave, .leaveNow:
             let s = p.secondsRemaining
-            if s < 0 { return now }
+            // A picked boat past its leave time has no countdown: `changes` has the instant it leaves.
+            if s < 0 { return wake }
             let m = s / 60
             candidate =
                 m >= 180

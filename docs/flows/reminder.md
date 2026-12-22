@@ -1,4 +1,4 @@
-# The reminder: a horn when it's time to go
+# The reminder: a horn before it's time to go
 
 **The rider's question.** "Tell me when to leave, so I can stop checking."
 The rider arms an alert for one boat, and it stays right when the timetable
@@ -41,8 +41,10 @@ estimate from here can only make the alert earlier.
 
 ### Plan the alert
 
-The alert fires at the sailing's leave-by. When that has passed, or the boat
-is cancelled, the plan says so and offers up to two later boats.
+The alert fires 5 minutes before the sailing's leave-by and says when to
+leave. With less time than that left, it fires at the leave-by itself. When
+the leave-by has passed, or the boat is cancelled, the plan says so and offers
+up to two later boats.
 [Rules](../domain/leave-time.md#catch-this-boat-one-off-reminders).
 
 <!-- code -->
@@ -53,7 +55,7 @@ is cancelled, the plan says so and offers up to two later boats.
 
 ### Arm it with the system
 
-`Boat horn set for 5:00 PM` shows only after the system accepted the
+`Boat horn set for 4:55 PM` shows only after the system accepted the
 request. Arming the same sailing again replaces its alert.
 [Rules](../domain/leave-time.md#catch-this-boat-one-off-reminders).
 
@@ -93,7 +95,8 @@ later, and missing data changes nothing.
 
 Systems deliver late. When the alert reaches the app it is checked once
 more: dropped when the boat has left, replaced by the reason when the boat
-is cancelled, else sounded.
+is cancelled, else sounded. It says `Leave by 5:00 PM` until the leave-by and
+`Leave now` from then on.
 [Rules](../domain/leave-time.md#delivery-the-os-hands-over-a-due-alert).
 
 <!-- code -->

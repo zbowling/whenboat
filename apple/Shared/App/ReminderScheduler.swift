@@ -106,7 +106,7 @@ final class ReminderScheduler {
             key: plan.key, region: board.region, sailingId: sailing.id, serviceDate: sailing.serviceDate, tripId: sailing.tripId,
             from: board.from, to: board.to, scheduledDeparture: WBTime.parse(sailing.scheduledDeparture)!, fireAt: fireAt,
             accessMinutes: access, marginMinutes: margin, sound: sound, timeZone: board.timeZone,
-            title: plan.text.title, body: plan.text.body)
+            title: plan.text.title, body: plan.text.body, leadMinutes: plan.leadMinutes)
         // Saved, then handed to the OS (`SavedReminders.arm`): a reconcile that
         // places a request for this key meanwhile places this one. A refused
         // request leaves the alert that was armed, armed.

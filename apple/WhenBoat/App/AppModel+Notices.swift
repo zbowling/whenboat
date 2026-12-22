@@ -42,6 +42,7 @@ extension AppModel {
     /// the app goes to the background, and the widgets follow it.
     func openSailing(_ id: String, from: String?, to: String?) {
         if let from, let to { browse(from: from, to: to) }
+        holdBoat(id)
         focusedSailingId = id
         presentedSheet = .timetable
     }

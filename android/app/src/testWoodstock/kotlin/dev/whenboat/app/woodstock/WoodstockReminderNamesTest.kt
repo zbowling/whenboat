@@ -91,11 +91,11 @@ class WoodstockReminderNamesTest {
             val manager = ReminderManager(store, FakeAlarmScheduler(), FakeGate(), poster, clock)
             manager.arm(board, ReminderRequest(sailing.id, Plan(8, 2), ReminderSound.Horn), ClockFormat.H12)
             val armed = store.current().reminders.single()
-            val body = "Leave now for the 5:26 PM ferry from Alameda Landing to Jack London Square."
+            val body = "Leave by 5:16 PM for the 5:26 PM ferry from Alameda Landing to Jack London Square."
             assertEquals(body, armed.body)
             assertEquals(Docks.ALAMEDA to Docks.JACK_LONDON, armed.fromId to armed.toId)
-            // The alarm goes off at 5:16: the alert it posts says the same.
-            clock.set(parseInstant("2026-12-08T17:16:00-08:00"))
+            // The alarm goes off at 5:11: the alert it posts says the same.
+            clock.set(parseInstant("2026-12-08T17:11:00-08:00"))
             manager.onAlarm(armed.key, { board }, ClockFormat.H12)
             assertEquals(listOf(body), poster.leaves.map { it.second })
         }

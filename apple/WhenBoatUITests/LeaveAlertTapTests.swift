@@ -134,7 +134,7 @@ final class LeaveAlertTapTests: XCTestCase {
         // iOS asks once per install.
         let ask = springboard.alerts.firstMatch
         if ask.waitForExistence(timeout: 3) { ask.buttons["Allow"].tap() }
-        XCTAssertTrue(label("Boat horn set for 5:00 PM").waitForExistence(timeout: 8), "the alert is set")
+        XCTAssertTrue(label("Boat horn set for 4:55 PM").waitForExistence(timeout: 8), "the alert is set")
         app.buttons["Close"].tap()
         XCTAssertTrue(app.buttons["Close"].waitForNonExistence(timeout: 5))
     }
@@ -146,7 +146,7 @@ final class LeaveAlertTapTests: XCTestCase {
         app.terminate()
         app.launchArguments =
             demo + [
-                "-WBDemoKeep", "YES", "-WBDemoDeliverAt", "2026-12-07T17:00:00-08:00",
+                "-WBDemoKeep", "YES", "-WBDemoDeliverAt", "2026-12-07T16:55:00-08:00",
                 "-WBDemoDeliverAfter", "9",
             ]
         app.launch()
@@ -204,7 +204,8 @@ final class LeaveAlertTapTests: XCTestCase {
 
     /// SpringBoard draws the banner, also over the app.
     private var banner: XCUIElement {
-        springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Leave now for the 5:20 PM ferry'")).firstMatch
+        springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Leave by 5:00 PM for the 5:20 PM ferry'"))
+            .firstMatch
     }
 
     private func label(_ text: String) -> XCUIElement {

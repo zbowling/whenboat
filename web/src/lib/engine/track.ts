@@ -241,12 +241,14 @@ export function track(args: {
       ...t,
     });
   };
+  // A picked boat past its leave time is the answer's boat, and stays in its past-leave place.
+  const noted = answer.missed?.sailingId ?? p?.sailingId;
   for (const e of all.filter((x) => x.usable && x.leaveBy < now && now < x.retainUntil).sort(byDeparture))
-    add(e, "pastLeave", e.sailing.id === answer.missed?.sailingId, reachOf.get(e.sailing.id) ?? null);
+    add(e, "pastLeave", e.sailing.id === noted, reachOf.get(e.sailing.id) ?? null);
   let nextEntry: number | null = null;
   if (p) {
     const primary = find(p.sailingId);
-    if (primary) add(primary, "primary", false, null);
+    if (primary && primary.leaveBy >= now) add(primary, "primary", false, null);
     const n = answer.next;
     const e = n?.sailing.serviceDate === p.sailing.serviceDate ? find(n.sailingId) : null;
     if (e) {

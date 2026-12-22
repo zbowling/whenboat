@@ -192,7 +192,7 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         ) { [store] from, to in
             store.board(from: from, to: to, windowStart: c.reminder.serviceDate, days: 2, now: now)
         }
-        // A fresh estimate that moved leave-by to now: its alert sounds now, once.
+        // A fresh estimate that made the alert due: it sounds now, once.
         let due = c.reminder.fireAt > now && (next.map { $0.reminder.fireAt <= now } ?? false)
         if next != c { setCountdown(next, now: now, due: due) }
     }
@@ -292,7 +292,7 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
             let allowed = await WatchCountdownAlert.authorized()
             alertsOff = !allowed
             // The countdown as it stands after the wait (it may have stopped, ended or moved earlier meanwhile), and
-            // only a leave-by still ahead: past it, the alert has sounded (or a due one is pending and must stay).
+            // only an alert still ahead: past it, the alert has sounded (or a due one is pending and must stay).
             if allowed, let c = countdown, c.reminder.fireAt > clock.now() {
                 alertsOff = !(await WatchCountdownAlert.schedule(c, now: clock.now(), clock: clock))
             }

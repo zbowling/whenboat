@@ -86,9 +86,10 @@ describe("the board's rows say the engine's words", () => {
         // The hand-written one, where the scenario pins its rows.
         if (sc.expect.rows) expect(shown).toEqual(sc.expect.departed[clock]);
         if (d) expect([d.kind, canShow(d, false), d.isAnswer]).toEqual(["departed", false, false]);
-        // A tap shows the boats that can be caught, the answer's own too, and none when it's too far.
+        // A tap shows the boats that can be caught or might be, the answer's own too, and none when it's too far.
         for (const r of inPort) {
-          expect(canShow(r, false), r.sailingId).toBe(r.kind === "catchable");
+          const cannot = a.rows.find((x) => x.sailingId === r.sailingId)?.reach === "cannot";
+          expect(canShow(r, false), r.sailingId).toBe(r.kind === "catchable" || (r.kind === "missed" && !cannot));
           expect(canShow(r, true), r.sailingId).toBe(false);
         }
         // The hand-written expectations, where the scenario pins them (every `here-*` one does).
@@ -127,9 +128,9 @@ describe("the board's rows say the engine's words", () => {
       ["5:20", "leave now · might make it", "missed"],
       ["6:05", "leave 5:39", "catchable"],
     ]);
-    // Only the 6:05 is a tap target; a screen reader hears the departure's day period and the engine's spoken words.
+    // Both are tap targets, the 5:20 because it might still be made; a screen reader hears the departure's day period and the engine's spoken words.
     expect(rows.slice(0, 2).map((r) => [canShow(r, false), r.spoken])).toEqual([
-      [false, { dep: "5:20 PM", label: "leave now, might make it", arrival: "arrives at 5:45 PM" }],
+      [true, { dep: "5:20 PM", label: "leave now, might make it", arrival: "arrives at 5:45 PM" }],
       [true, { dep: "6:05 PM", label: "leave by 5:39 PM", arrival: "arrives at 6:30 PM" }],
     ]);
   });

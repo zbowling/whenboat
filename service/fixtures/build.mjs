@@ -1278,7 +1278,7 @@ const direction = {
 // ---------------------------------------------------------------------------
 const reminders = {
   description:
-    "One-off leave alerts keyed to a dated sailing and boarding terminal. fireAt = departure − access − margin, where only a fresh, earlier estimate may move departure. A fireAt at or before now is never armed. alternatives = up to two catchable sailings departing after the selected one.",
+    "One-off leave alerts keyed to a dated sailing and boarding terminal. leave-by = departure − access − margin, where only a fresh, earlier estimate may move departure. fireAt = leave-by − 5 min (leadMinutes 5), in the words that name the leave-by; when that is at or before now, fireAt is the leave-by itself (leadMinutes 0), in the leave-now words. A leave-by at or before now is never armed. alternatives = up to two catchable sailings departing after the selected one.",
   cases: [
     {
       id: "pick-1720-although-earlier-boat-available",
@@ -1290,21 +1290,22 @@ const reminders = {
       expect: {
         result: "armed",
         key: `sfbay|${MON}|T1720|sf-ferry-building`,
-        fireAt: at(MON, "17:00"),
+        fireAt: at(MON, "16:55"),
+        leadMinutes: 5,
         alternatives: [],
         text: {
           h12: {
-            title: "Time to leave for the ferry",
-            body: "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
-            confirmation: "Boat horn set for 5:00 PM",
-            summary: "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 5:00 PM",
+            title: "Get ready to leave for the ferry",
+            body: "Leave by 5:00 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
+            confirmation: "Boat horn set for 4:55 PM",
+            summary: "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 4:55 PM",
             message: null,
           },
           h24: {
-            title: "Time to leave for the ferry",
-            body: "Leave now for the 17:20 ferry from San Francisco to Alameda Seaplane.",
-            confirmation: "Boat horn set for 17:00",
-            summary: "San Francisco → Alameda Seaplane · 17:20 ferry · 15 min travel + 5 min margin · alert at 17:00",
+            title: "Get ready to leave for the ferry",
+            body: "Leave by 17:00 for the 17:20 ferry from San Francisco to Alameda Seaplane.",
+            confirmation: "Boat horn set for 16:55",
+            summary: "San Francisco → Alameda Seaplane · 17:20 ferry · 15 min travel + 5 min margin · alert at 16:55",
             message: null,
           },
         },
@@ -1320,21 +1321,22 @@ const reminders = {
       expect: {
         result: "armed",
         key: `sfbay|${MON}|T1720|sf-ferry-building`,
-        fireAt: at(MON, "17:00"),
+        fireAt: at(MON, "16:55"),
+        leadMinutes: 5,
         alternatives: [],
         text: {
           h12: {
-            title: "Time to leave for the ferry",
-            body: "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
-            confirmation: "Quiet alert set for 5:00 PM",
-            summary: "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 5:00 PM",
+            title: "Get ready to leave for the ferry",
+            body: "Leave by 5:00 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
+            confirmation: "Quiet alert set for 4:55 PM",
+            summary: "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 4:55 PM",
             message: null,
           },
           h24: {
-            title: "Time to leave for the ferry",
-            body: "Leave now for the 17:20 ferry from San Francisco to Alameda Seaplane.",
-            confirmation: "Quiet alert set for 17:00",
-            summary: "San Francisco → Alameda Seaplane · 17:20 ferry · 15 min travel + 5 min margin · alert at 17:00",
+            title: "Get ready to leave for the ferry",
+            body: "Leave by 17:00 for the 17:20 ferry from San Francisco to Alameda Seaplane.",
+            confirmation: "Quiet alert set for 16:55",
+            summary: "San Francisco → Alameda Seaplane · 17:20 ferry · 15 min travel + 5 min margin · alert at 16:55",
             message: null,
           },
         },
@@ -1350,7 +1352,103 @@ const reminders = {
       expect: {
         result: "armed",
         key: `sfbay|${MON}|T1720|sf-ferry-building`,
+        fireAt: at(MON, "16:55"),
+        leadMinutes: 5,
+        alternatives: [],
+        text: {
+          h12: {
+            title: "Get ready to leave for the ferry",
+            body: "Leave by 5:00 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
+            confirmation: "Boat horn set for 4:55 PM",
+            summary: "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 4:55 PM",
+            message: null,
+          },
+          h24: {
+            title: "Get ready to leave for the ferry",
+            body: "Leave by 17:00 for the 17:20 ferry from San Francisco to Alameda Seaplane.",
+            confirmation: "Boat horn set for 16:55",
+            summary: "San Francisco → Alameda Seaplane · 17:20 ferry · 15 min travel + 5 min margin · alert at 16:55",
+            message: null,
+          },
+        },
+      },
+    },
+    {
+      id: "early-estimate-moves-alert-earlier",
+      now: at(MON, "16:46"),
+      board: baseBoard({ T1720: { predicted: at(MON, "17:17"), observed: at(MON, "16:45") } }),
+      sailingId: id(MON, "T1720"),
+      plan: { accessMinutes: 15, marginMinutes: 5 },
+      sound: "horn",
+      expect: {
+        result: "armed",
+        key: `sfbay|${MON}|T1720|sf-ferry-building`,
+        fireAt: at(MON, "16:52"),
+        leadMinutes: 5,
+        alternatives: [],
+        text: {
+          h12: {
+            title: "Get ready to leave for the ferry",
+            body: "Leave by 4:57 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
+            confirmation: "Boat horn set for 4:52 PM",
+            summary: "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 4:52 PM",
+            message: null,
+          },
+          h24: {
+            title: "Get ready to leave for the ferry",
+            body: "Leave by 16:57 for the 17:20 ferry from San Francisco to Alameda Seaplane.",
+            confirmation: "Boat horn set for 16:52",
+            summary: "San Francisco → Alameda Seaplane · 17:20 ferry · 15 min travel + 5 min margin · alert at 16:52",
+            message: null,
+          },
+        },
+      },
+    },
+    {
+      id: "just-over-five-minutes-keeps-the-lead",
+      title: "16:54:59: 4:55 is still ahead",
+      now: at(MON, "16:54:59"),
+      board: baseBoard(),
+      sailingId: id(MON, "T1720"),
+      plan: { accessMinutes: 15, marginMinutes: 5 },
+      sound: "horn",
+      expect: {
+        result: "armed",
+        key: `sfbay|${MON}|T1720|sf-ferry-building`,
+        fireAt: at(MON, "16:55"),
+        leadMinutes: 5,
+        alternatives: [],
+        text: {
+          h12: {
+            title: "Get ready to leave for the ferry",
+            body: "Leave by 5:00 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
+            confirmation: "Boat horn set for 4:55 PM",
+            summary: "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 4:55 PM",
+            message: null,
+          },
+          h24: {
+            title: "Get ready to leave for the ferry",
+            body: "Leave by 17:00 for the 17:20 ferry from San Francisco to Alameda Seaplane.",
+            confirmation: "Boat horn set for 16:55",
+            summary: "San Francisco → Alameda Seaplane · 17:20 ferry · 15 min travel + 5 min margin · alert at 16:55",
+            message: null,
+          },
+        },
+      },
+    },
+    {
+      id: "exactly-five-minutes-alerts-at-the-leave-time",
+      title: "16:55:00: an alert 5 minutes early would be due now, so it sounds at the leave time",
+      now: at(MON, "16:55:00"),
+      board: baseBoard(),
+      sailingId: id(MON, "T1720"),
+      plan: { accessMinutes: 15, marginMinutes: 5 },
+      sound: "horn",
+      expect: {
+        result: "armed",
+        key: `sfbay|${MON}|T1720|sf-ferry-building`,
         fireAt: at(MON, "17:00"),
+        leadMinutes: 0,
         alternatives: [],
         text: {
           h12: {
@@ -1371,30 +1469,32 @@ const reminders = {
       },
     },
     {
-      id: "early-estimate-moves-alert-earlier",
-      now: at(MON, "16:46"),
-      board: baseBoard({ T1720: { predicted: at(MON, "17:17"), observed: at(MON, "16:45") } }),
+      id: "under-five-minutes-alerts-at-the-leave-time",
+      title: "Set at 4:57 for a 5:00 leave time: the alert is at 5:00",
+      now: at(MON, "16:57"),
+      board: baseBoard(),
       sailingId: id(MON, "T1720"),
       plan: { accessMinutes: 15, marginMinutes: 5 },
       sound: "horn",
       expect: {
         result: "armed",
         key: `sfbay|${MON}|T1720|sf-ferry-building`,
-        fireAt: at(MON, "16:57"),
+        fireAt: at(MON, "17:00"),
+        leadMinutes: 0,
         alternatives: [],
         text: {
           h12: {
             title: "Time to leave for the ferry",
             body: "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
-            confirmation: "Boat horn set for 4:57 PM",
-            summary: "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 4:57 PM",
+            confirmation: "Boat horn set for 5:00 PM",
+            summary: "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 5:00 PM",
             message: null,
           },
           h24: {
             title: "Time to leave for the ferry",
             body: "Leave now for the 17:20 ferry from San Francisco to Alameda Seaplane.",
-            confirmation: "Boat horn set for 16:57",
-            summary: "San Francisco → Alameda Seaplane · 17:20 ferry · 15 min travel + 5 min margin · alert at 16:57",
+            confirmation: "Boat horn set for 17:00",
+            summary: "San Francisco → Alameda Seaplane · 17:20 ferry · 15 min travel + 5 min margin · alert at 17:00",
             message: null,
           },
         },
@@ -1411,6 +1511,7 @@ const reminders = {
         result: "tooLate",
         key: `sfbay|${MON}|T1720|sf-ferry-building`,
         fireAt: at(MON, "17:00"),
+        leadMinutes: 0,
         alternatives: [id(MON, "T1805"), id(MON, "T1900")],
         text: {
           h12: { title: null, body: null, confirmation: null, summary: null, message: "Time to leave now" },
@@ -1429,6 +1530,7 @@ const reminders = {
         result: "tooLate",
         key: `sfbay|${MON}|T1720|sf-ferry-building`,
         fireAt: at(MON, "17:00"),
+        leadMinutes: 0,
         alternatives: [id(MON, "T1805"), id(MON, "T1900")],
         text: {
           h12: { title: null, body: null, confirmation: null, summary: null, message: "Time to leave now" },
@@ -1447,6 +1549,7 @@ const reminders = {
         result: "cancelled",
         key: `sfbay|${MON}|T1720|sf-ferry-building`,
         fireAt: null,
+        leadMinutes: 0,
         alternatives: [id(MON, "T1805"), id(MON, "T1900")],
         text: {
           h12: { title: null, body: null, confirmation: null, summary: null, message: "The 5:20 PM ferry was cancelled, so its reminder was removed." },
@@ -1497,7 +1600,7 @@ const early1715 = (seen) => baseBoard({ T1720: { predicted: at(MON, "17:15"), ob
 
 reminders.reconcile = {
   description:
-    "Whenever new timetable or realtime data arrives, every armed reminder is reconciled against a board built from it, with the reminder's saved travel time, margin and sound. In order: (1) departed — now ≥ the sailing's effective departure (a fresh earlier estimate, else the timetable time; the saved scheduled departure when the board doesn't list it): end it silently. (2) keep — the board doesn't verify the reminder's service date (status not service/noService): missing data is never a cancellation. (3) remove — the sailing is gone from a board that verifies its date: `That sailing is no longer in the timetable`. (4) remove — cancelled or skips the stop: the existing cancelled message. Both removals offer up to two catchable sailings departing after it, as `Use the … ferry` labels. (5) the new leave-by (only a fresh earlier estimate moves it) is at or before now: fireNow when the saved alert is still ahead (deliver the engine's title and body once, now; fireAt becomes now), else keep (it already sounded or is due this instant). (6) the new leave-by is earlier than the saved alert: moveEarlier, with the new confirmation and summary; otherwise keep — a delay, a cleared or stale estimate, or the same data again never postpones, re-arms or repeats an alert. fireAt is the alert instant after reconciling (null once removed or ended).",
+    "Whenever new timetable or realtime data arrives, every armed reminder is reconciled against a board built from it, with the reminder's saved travel time, margin and sound. In order: (1) departed — now ≥ the sailing's effective departure (a fresh earlier estimate, else the timetable time; the saved scheduled departure when the board doesn't list it): end it silently. (2) keep — the board doesn't verify the reminder's service date (status not service/noService): missing data is never a cancellation. (3) remove — the sailing is gone from a board that verifies its date: `That sailing is no longer in the timetable`. (4) remove — cancelled or skips the stop: the existing cancelled message. Both removals offer up to two catchable sailings departing after it, as `Use the … ferry` labels. The alert's new instant is the new leave-by (only a fresh earlier estimate moves it) minus the reminder's leadMinutes (absent: 0, a reminder saved before the lead existed). (5) that instant is at or before now: fireNow when the saved alert is still ahead (deliver the engine's title and body once, now; fireAt becomes now), else keep (it already sounded or is due this instant). fireNow and moveEarlier say `Leave by …` while the leave-by is ahead and the reminder has a lead, else `Leave now …`. (6) that instant is earlier than the saved alert: moveEarlier, with the new confirmation and summary; otherwise keep — a delay, a cleared or stale estimate, or the same data again never postpones, re-arms or repeats an alert. fireAt is the alert instant after reconciling (null once removed or ended).",
   cases: [
     {
       id: "earlier-estimate-moves-alert-earlier",
@@ -1893,6 +1996,73 @@ reminders.reconcile.cases.push(
     expect: { action: "remove", rekey: null, fireAt: null, alternatives: [id(MON, "T1805"), id(MON, "T1900")], text: GONE_1720 },
   },
 );
+// A reminder armed with its 5-minute lead: the alert is at 4:55 for the 5:00 leave time.
+const early1720 = (fireAt = at(MON, "16:55"), over = {}) => armed1720(fireAt, { leadMinutes: 5, ...over });
+const leaveBy1720 = (h12, h24) => ({
+  h12: { title: "Get ready to leave for the ferry", body: `Leave by ${h12} for the 5:20 PM ferry from San Francisco to Alameda Seaplane.` },
+  h24: { title: "Get ready to leave for the ferry", body: `Leave by ${h24} for the 17:20 ferry from San Francisco to Alameda Seaplane.` },
+});
+const BY_500 = leaveBy1720("5:00 PM", "17:00");
+const BY_457 = leaveBy1720("4:57 PM", "16:57");
+const KEEP = (fireAt) => ({ action: "keep", fireAt, alternatives: [], text: SAYS_NOTHING });
+reminders.reconcile.cases.push(
+  {
+    id: "lead-same-leave-time-keeps",
+    title: "The 4:55 alert for a 5:00 leave time, same data: nothing changes",
+    now: at(MON, "16:10"),
+    reminder: early1720(),
+    board: baseBoard(),
+    expect: KEEP(at(MON, "16:55")),
+  },
+  {
+    id: "lead-earlier-estimate-moves-the-alert",
+    title: "The leave time moves to 4:57, so the 4:55 alert moves to 4:52",
+    now: at(MON, "16:46"),
+    reminder: early1720(),
+    board: early1717(),
+    expect: {
+      action: "moveEarlier",
+      fireAt: at(MON, "16:52"),
+      alternatives: [],
+      text: reconcileText(
+        { ...BY_457.h12, confirmation: "Boat horn set for 4:52 PM", summary: "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 4:52 PM" },
+        { ...BY_457.h24, confirmation: "Boat horn set for 16:52", summary: "San Francisco → Alameda Seaplane · 17:20 ferry · 15 min travel + 5 min margin · alert at 16:52" },
+      ),
+    },
+  },
+  {
+    id: "lead-delay-never-postpones",
+    title: "A fresh estimate of 5:28 leaves the 4:55 alert where it is",
+    now: at(MON, "16:52"),
+    reminder: early1720(),
+    board: baseBoard({ T1720: { predicted: at(MON, "17:28"), observed: at(MON, "16:50") } }, { realtime: rtSeen("16:50") }),
+    expect: KEEP(at(MON, "16:55")),
+  },
+  {
+    id: "lead-gone-but-leave-time-ahead-fires-now",
+    title: "At 4:54 the leave time becomes 4:57: its alert (4:52) is due, so it sounds now and says Leave by 4:57",
+    now: at(MON, "16:54"),
+    reminder: early1720(),
+    board: baseBoard({ T1720: { predicted: at(MON, "17:17"), observed: at(MON, "16:53") } }, { realtime: rtSeen("16:53") }),
+    expect: { action: "fireNow", fireAt: at(MON, "16:54"), alternatives: [], text: reconcileText(BY_457.h12, BY_457.h24) },
+  },
+  {
+    id: "lead-leave-time-exactly-now-fires-now-in-the-leave-now-words",
+    title: "At 4:54 the leave time becomes 4:54: it sounds now and says Leave now",
+    now: at(MON, "16:54:00"),
+    reminder: early1720(),
+    board: baseBoard({ T1720: { predicted: at(MON, "17:14"), observed: at(MON, "16:53") } }, { realtime: rtSeen("16:53") }),
+    expect: { action: "fireNow", fireAt: at(MON, "16:54"), alternatives: [], text: reconcileText(LEAVE_1720.h12, LEAVE_1720.h24) },
+  },
+  {
+    id: "lead-already-sounded-no-second-alert",
+    title: "The 4:55 alert sounded; an estimate at 4:56 that makes the leave time 4:57 doesn't sound it again",
+    now: at(MON, "16:56"),
+    reminder: early1720(),
+    board: baseBoard({ T1720: { predicted: at(MON, "17:17"), observed: at(MON, "16:55") } }, { realtime: rtSeen("16:55") }),
+    expect: KEEP(at(MON, "16:55")),
+  },
+);
 // Every other case keeps its trip id: rekey is null.
 for (const c of reminders.reconcile.cases) if (!("rekey" in c.expect)) c.expect = { action: c.expect.action, rekey: null, ...c.expect };
 
@@ -1909,7 +2079,7 @@ reminders.reconcile.description +=
 const DELIVER_LEAVE = reconcileText(LEAVE_1720.h12, LEAVE_1720.h24);
 reminders.deliver = {
   description:
-    "deliver(reminder, board, now, clock) runs when the OS delivers an armed alert, with the newest board for the reminder's pair (or none) and the reminder's saved minutes. It is reconcile at now: departed (now ≥ the sailing's effective departure: a fresh earlier estimate, else the timetable time, else the saved departure; a delay never extends it) → drop: show nothing and end the reminder, however late the OS was. remove (gone from a board that verifies the date, cancelled, skips the stop) → remove: show reconcile's removal message and alternatives, never the alert. Anything else → show: the engine's alert title and body (as when it was armed), stamped with the delivery instant, never the planned one. `rekey` is reconcile's. Expectations: action (show | drop | remove), alternatives (sailing ids), text per clock (title and body for show; message and alternatives for remove; nothing for drop).",
+    "deliver(reminder, board, now, clock) runs when the OS delivers an armed alert, with the newest board for the reminder's pair (or none) and the reminder's saved minutes. It is reconcile at now: departed (now ≥ the sailing's effective departure: a fresh earlier estimate, else the timetable time, else the saved departure; a delay never extends it) → drop: show nothing and end the reminder, however late the OS was. remove (gone from a board that verifies the date, cancelled, skips the stop) → remove: show reconcile's removal message and alternatives, never the alert. Anything else → show: the engine's alert title and body, stamped with the delivery instant, never the planned one. With leadMinutes, the leave-by is the earlier of the board's and fireAt + leadMinutes: the words are `Leave by …` while it is ahead of now, else `Leave now …`; with no board only the title, by fireAt + leadMinutes. `rekey` is reconcile's. Expectations: action (show | drop | remove), alternatives (sailing ids), text per clock (title and body for show; message and alternatives for remove; nothing for drop).",
   cases: [
     {
       id: "on-time-shows-the-alert",
@@ -2001,6 +2171,52 @@ reminders.deliver = {
       reminder: armed1720(at(MON, "17:00")),
       board: board({ dates: baseDates, sailings: renamed1720("T1720N", { T1720N: { status: "cancelled" } }) }),
       expect: { action: "remove", rekey: REKEY_1720N, alternatives: [id(MON, "T1805"), id(MON, "T1900")], text: CANCELLED_1720 },
+    },
+    // With the lead, the words follow the leave time at the delivery instant.
+    {
+      id: "lead-on-time-says-leave-by",
+      title: "The 4:55 alert for a 5:00 leave time arrives at 16:55:00",
+      now: at(MON, "16:55:00"),
+      reminder: early1720(),
+      board: baseBoard(),
+      expect: { action: "show", rekey: null, alternatives: [], text: reconcileText(BY_500.h12, BY_500.h24) },
+    },
+    {
+      id: "lead-a-little-late-still-says-leave-by",
+      title: "Held until 16:59:59: the leave time is still ahead",
+      now: at(MON, "16:59:59"),
+      reminder: early1720(),
+      board: baseBoard(),
+      expect: { action: "show", rekey: null, alternatives: [], text: reconcileText(BY_500.h12, BY_500.h24) },
+    },
+    {
+      id: "lead-at-the-leave-time-says-leave-now",
+      title: "Held until 17:00:00: the leave time is here",
+      now: at(MON, "17:00:00"),
+      reminder: early1720(),
+      board: baseBoard(),
+      expect: { action: "show", rekey: null, alternatives: [], text: DELIVER_LEAVE },
+    },
+    {
+      id: "lead-a-moved-alert-keeps-its-earlier-leave-time",
+      title: "Moved to 4:52 for a 4:57 leave time, then the estimate went away: it still says Leave by 4:57, never later",
+      now: at(MON, "16:52:00"),
+      reminder: early1720(at(MON, "16:52")),
+      board: baseBoard(),
+      expect: { action: "show", rekey: null, alternatives: [], text: reconcileText(BY_457.h12, BY_457.h24) },
+    },
+    {
+      id: "lead-no-board-on-time-has-only-the-title",
+      title: "No board at hand at 16:55:00: the get-ready title, and the platform shows the body it saved",
+      now: at(MON, "16:55:00"),
+      reminder: early1720(),
+      board: null,
+      expect: {
+        action: "show",
+        rekey: null,
+        alternatives: [],
+        text: reconcileText({ title: "Get ready to leave for the ferry" }, { title: "Get ready to leave for the ferry" }),
+      },
     },
   ],
 };

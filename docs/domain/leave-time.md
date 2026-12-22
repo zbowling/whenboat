@@ -76,9 +76,14 @@ makes the answer about that boat. The engines take its sailing id as
 `picked/cases.json`.
 
 - The pick is the primary while it can still be caught. The next option is
-  the first catchable boat after it. A pick that can't be caught, isn't on
-  the board, or meets a `tooFar` answer changes nothing, and neither does
-  picking today's next boat.
+  the first catchable boat after it. A pick that isn't on the board or meets a
+  `tooFar` answer changes nothing, and neither does picking today's next boat.
+- A picked boat past its leave time is the primary until it leaves
+  (`now < retainUntil`): the state is `leaveNow` and the headline `Leave now`,
+  because the rider may be quicker than their usual minutes. It changes
+  nothing when it is cancelled, when location says it can't be reached (its
+  row says `can't …`), or when the rider is at the terminal, where the
+  answer already counts to the departure.
 - The headline, detail and spoken answer read as they do for the next boat.
   The detail of a boat of another day names the boat and its day, `For the
   7:10 AM ferry tomorrow`, and leaves the leave time to the headline. A boat
@@ -91,18 +96,25 @@ makes the answer about that boat. The engines take its sailing id as
 
 The screens share these rules:
 
-- A tap on a row whose boat can be caught shows it in the panel. The boat
-  the panel already shows stays there, and the panel comes back into view.
-- A tap on any other row does nothing: a boat past its leave time, one
-  location says might be missed, and every boat when the answer is `tooFar`.
-  The row is plain text, never a disabled button.
+- A tap on a row whose boat can be caught, or still might be, shows it in the
+  panel: `leave now · might make it` and `past leave time` are tap targets
+  while the boat is in port. The boat the panel already shows stays there, and
+  the panel comes back into view.
+- A tap on any other row does nothing: a boat location says can't be reached,
+  one that is cancelled or has left, and every boat when the answer is
+  `tooFar`. The row is plain text, never a disabled button.
+- **The boat of a leave alert.** Once a leave alert has sounded, its boat is
+  the panel's as if picked, for its own trip, until the boat leaves. `Next
+  ferry` ends that, and a tap on the alert brings it back on iPhone, iPad, Mac
+  and the web board. A pick of another boat goes before it. Time away from the
+  app doesn't end it. Where the panel has `On my way`, it is for that boat.
 - A row never opens a reminder. `Remind me to leave` in the panel does. A
   row with a reminder set shows its bell and keeps the same tap. The panel
   edits that reminder, and so does Settings on iPhone, iPad and Mac, or the
   line under the answer on the web board. Android's Settings only removes it.
 - Under a pick the panel offers `Next ferry` (heard `Back to the next
   ferry`). `Remind me to
-  leave` is for the picked boat.
+  leave` is for the picked boat, and goes once its leave time has passed.
 - Changing how you get there keeps the pick. Changing the trip or its
   direction ends it, and so does five minutes away from the app. It is
   never saved.
@@ -359,8 +371,12 @@ its own access minutes, margin, mode and place label.
 
 - The key is `{region}|{serviceDate}|{tripId}|{originTerminalId}`. Re-arming
   the same key replaces the earlier reminder; it never duplicates.
-- `fireAt` equals the per-sailing `leaveBy`. Arm only when `fireAt > now`.
-  Otherwise the result is `tooLate`: show `Time to leave now` and up to two
+- `fireAt` is 5 minutes before the per-sailing `leaveBy` (the lead), so the
+  rider has time to get ready. When that instant is not ahead of `now`,
+  `fireAt` is `leaveBy` itself, with no lead. A reminder saves its lead as
+  `leadMinutes`; one saved without it was set for the leave time (0). An
+  alert's leave time is `fireAt` plus its lead.
+- Arm only when `leaveBy > now`. Otherwise the result is `tooLate`: show `Time to leave now` and up to two
   catchable sailings departing after the chosen one.
 - A cancelled sailing returns `cancelled`, with the message `The 5:20 PM
   ferry was cancelled, so its reminder was removed.` and up to two
@@ -369,13 +385,20 @@ its own access minutes, margin, mode and place label.
 - Every offered alternative (reminder sheet, notices) is named with
   `alternativeLabel`: `Use the 6:05 PM ferry`, `Use the 7:10 AM ferry
   tomorrow` (see [Timetable lines and alternatives](#timetable-lines-and-alternatives)).
-- Notification title: `Time to leave for the ferry`. Body: `Leave now for the
-  5:20 PM ferry from San Francisco to Alameda Seaplane.`
-- Show the confirmation `Boat horn set for 5:00 PM` (or `Quiet alert set
-  for 5:00 PM`) **only after the OS accepted the schedule request**.
+- With a lead, the notification's title is `Get ready to leave for the ferry`
+  and its body `Leave by 5:00 PM for the 5:20 PM ferry from San Francisco to
+  Alameda Seaplane.` Without one, or shown at the leave time or later, they
+  are `Time to leave for the ferry` and `Leave now for the 5:20 PM ferry from
+  San Francisco to Alameda Seaplane.` The web board's notice changes from the
+  first to the second at the leave time, with no second horn.
+- Show the confirmation `Boat horn set for 4:55 PM` (or `Quiet alert set
+  for 4:55 PM`) **only after the OS accepted the schedule request**.
   Otherwise show the real permission or scheduling state.
 
 ### Reconcile (new data for an armed reminder)
+
+The alert instant below is the new `leaveBy` less the reminder's own saved
+lead.
 
 Every platform reconciles **every** armed reminder whenever new timetable or
 realtime data arrives (a sync, a realtime poll, a cache load, an overlay),
@@ -411,9 +434,9 @@ reminder as it is). The first matching rule wins:
 | 2 | the board doesn't verify the reminder's service date (status not `service`/`noService`, or no board) | `keep` | nothing. Missing data is never a cancellation. |
 | 3 | the sailing isn't on a board that verifies its date (a new timetable dropped it, or made the date `noService`) | `remove` | `That sailing is no longer in the timetable`, plus alternatives |
 | 4 | the sailing is `cancelled` or `skipped` | `remove` | `The 5:20 PM ferry was cancelled, so its reminder was removed.`, plus alternatives |
-| 5 | new `leaveBy ≤ now` and the saved alert is still ahead | `fireNow`: deliver the alert **once, now**, with the engine's title and body; the saved `fireAt` becomes `now` | `Time to leave for the ferry` / `Leave now for the 5:20 PM ferry from …` |
-| 5′ | new `leaveBy ≤ now` and the saved alert is at or before now | `keep` | nothing (it has sounded, or the OS delivers it this instant) |
-| 6 | new `leaveBy` earlier than the saved alert (only a fresh earlier estimate does that) | `moveEarlier` to `leaveBy`: replace the OS request | the new confirmation and summary (`Boat horn set for 4:57 PM`), shown only after the OS accepted it |
+| 5 | new alert instant `≤ now` and the saved alert is still ahead | `fireNow`: deliver the alert **once, now**, with the engine's title and body; the saved `fireAt` becomes `now` | `Leave by 4:57 PM …` while the leave time is ahead, else `Leave now for the 5:20 PM ferry from …` |
+| 5′ | new alert instant `≤ now` and the saved alert is at or before now | `keep` | nothing (it has sounded, or the OS delivers it this instant) |
+| 6 | new alert instant earlier than the saved alert (only a fresh earlier estimate does that) | `moveEarlier` to it: replace the OS request | the new confirmation and summary (`Boat horn set for 4:52 PM`), shown only after the OS accepted it |
 | 6′ | otherwise | `keep` | nothing |
 
 - New `leaveBy` is the per-sailing rule above with the saved minutes.
@@ -421,7 +444,7 @@ reminder as it is). The first matching rule wins:
   reminder's sailing.
 - **Never later.** A delay, an estimate that expires or goes stale, a
   realtime outage or a timetable time later than the saved alert all give
-  `keep`. Once moved to 4:57, an alert stays at 4:57.
+  `keep`. Once moved to 4:52, an alert stays at 4:52.
 - **Idempotent.** The same data delivered twice gives `keep` the second
   time: no second alert, no re-arm, no repeated confirmation. A platform may
   still re-submit an identical request the OS lost (after a restore); that
@@ -433,7 +456,7 @@ reminder as it is). The first matching rule wins:
   boat that is cancelled, gone or unverified whose time has passed ends
   silently. Rule 5′ covers a saved alert exactly at `now`. Alternatives start
   after the reminder's sailing, never after its alert (a 5:10 boat between
-  a 5:00 alert and the 5:20 isn't offered).
+  a 4:55 alert and the 5:20 isn't offered).
 - Pinned by `service/fixtures/reminders/cases.json` `reconcile` (`rekey` is
   null in every case that keeps its trip id).
 
@@ -450,7 +473,7 @@ reconcile at the delivery instant, mapped to what the rider sees:
 |---|---|---|
 | `departed` (`now ≥` the effective departure; a delay never extends it; the saved departure when the board doesn't list the sailing or there's no board) | `drop` | nothing, and the reminder ends. Never `Leave now` for a boat that has gone, however late the OS was. |
 | `remove` (gone from a board that verifies its date, cancelled, skips the stop) | `remove` | reconcile's removal message and alternatives, never the alert |
-| anything else | `show` | the alert's title and body (`Time to leave for the ferry` / `Leave now for the 5:20 PM ferry from …`), even when it's late but the boat hasn't left |
+| anything else | `show` | the alert's title and body: when to leave while the leave time is ahead, else `Leave now for the 5:20 PM ferry from …`, even when it's late but the boat hasn't left. With no board the engine gives only the title, and the alert keeps the body it was armed with. |
 
 - A shown alert is stamped with the delivery instant, never the planned
   `fireAt`, so a late alert doesn't look like an on-time one.

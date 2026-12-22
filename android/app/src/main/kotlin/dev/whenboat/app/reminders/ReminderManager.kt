@@ -268,6 +268,7 @@ class ReminderManager(
             timeZone = board.timeZone,
             scheduledDeparture = s.scheduledDeparture,
             fireAt = plan.fireAt!!.toEpochMilli(),
+            leadMinutes = plan.leadMinutes,
             accessMinutes = request.plan.accessMinutes,
             marginMinutes = request.plan.marginMinutes,
             sound = request.sound,

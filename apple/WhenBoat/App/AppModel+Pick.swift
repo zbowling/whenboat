@@ -17,8 +17,10 @@ struct BoatPick {
 /// What the answer panel shows while a boat is picked.
 struct PanelPick {
     var boat: BoatPick?
-    /// The state with the picked boat's answer; nil while there is no pick, or it can't be caught.
+    /// The state with the picked boat's answer; nil while there is no pick, or its boat has left or can't be reached.
     var state: ClockState?
+    /// Sounded leave alerts whose boat the rider left for the next one: the panel no longer holds it.
+    var released: Set<String> = []
     /// Taps on rows whose boat the panel shows: each brings the panel into view.
     var taps = 0
     /// When the last surface showing the answer went away.
@@ -37,6 +39,7 @@ extension AppModel {
 
     /// The panel shows `sailingId` of the trip on screen, or the next boat again (nil).
     func showBoat(_ sailingId: String?) {
+        if sailingId == nil { panelPick.released.formUnion(armedReminders.filter { $0.fireAt <= now }.map(\.key)) }
         panelPick.boat = sailingId.flatMap { id in state.map { BoatPick(from: $0.from.id, to: $0.to.id, sailingId: id) } }
         recompute()
     }
@@ -47,9 +50,28 @@ extension AppModel {
         panelPick.taps += 1
     }
 
+    /// The boat of a leave alert that has sounded stays in the panel past its
+    /// leave time, until it leaves or the rider goes back to the next boat.
+    /// Flow: docs/flows/answer.md#the-boat-of-a-leave-alert
+    private func heldBoat(_ next: ClockState) -> String? {
+        armedReminders
+            .filter { $0.fireAt <= now && $0.from.id == next.from.id && $0.to.id == next.to.id && !panelPick.released.contains($0.key) }
+            .max { $0.fireAt < $1.fireAt }?.sailingId
+    }
+
+    /// The rider opened this boat's leave alert: the panel holds it again.
+    func holdBoat(_ sailingId: String) {
+        let sounded = armedReminders.filter { $0.sailingId == sailingId && $0.fireAt <= now }
+        guard !sounded.isEmpty else { return }
+        panelPick.released.subtract(sounded.map(\.key))
+        panelPick.boat = nil
+        recompute()
+    }
+
     /// The pick's state over the next boat's (`next`). The pick ends with its trip.
     func pickedState(over next: ClockState?) -> ClockState? {
-        guard let pick = panelPick.boat, let next else { return nil }
+        guard let next else { return nil }
+        guard let pick = panelPick.boat else { return heldBoat(next).flatMap { next.picking($0, now: now) } }
         guard pick.from == next.from.id, pick.to == next.to.id else {
             panelPick.boat = nil
             return nil
@@ -61,7 +83,10 @@ extension AppModel {
     func pickSeen(_ visible: Bool) {
         let at = config.clock.now()
         guard visible else { return panelPick.hiddenAt = at }
-        if let hidden = panelPick.hiddenAt, at.timeIntervalSince(hidden) >= BoatPick.away, panelPick.boat != nil { showBoat(nil) }
+        if let hidden = panelPick.hiddenAt, at.timeIntervalSince(hidden) >= BoatPick.away, panelPick.boat != nil {
+            panelPick.boat = nil
+            recompute()
+        }
         panelPick.hiddenAt = nil
     }
 

@@ -126,6 +126,9 @@ class AppViewModel(
 
     /** The boat the rider picked for the panel: in memory only, for the trip it was picked on. */
     private val picked = MutableStateFlow<PickedBoat?>(null)
+
+    /** Sounded leave alerts whose boat the rider left for the next one: the panel no longer holds it. In memory only. */
+    private val released = MutableStateFlow<Set<String>>(emptySet())
     private var hiddenAt: Instant? = null
 
     /** Bumped only at the instant the visible text can change (and on return, and on a clock change): no per-second ticking. */
@@ -263,7 +266,7 @@ class AppViewModel(
             reminders,
             browse,
             combine(clockTick, g.boats.sailings) { _, boats -> boats },
-            combine(advisories.state, hereInputs, driver, trips.inputs, picked) { adv, located, d, t, boat ->
+            combine(advisories.state, hereInputs, driver, trips.inputs, combine(picked, released, ::Pair)) { adv, located, d, t, boat ->
                 Triple(adv, located, d) to (t to boat)
             },
         ) { (p, snap, s), r, b, boats, (rest, shown) ->
@@ -290,7 +293,8 @@ class AppViewModel(
                     words = ChromeWords.from(getApplication<Application>().resources),
                     lang = currentEngineLanguage(getApplication()),
                     boats = boats,
-                    picked = boat,
+                    picked = boat.first,
+                    held = heldBoats(r.reminders, boat.second),
                 )
             mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -427,6 +431,12 @@ class AppViewModel(
     /** The panel shows [sailingId] of the trip on screen, or the next boat again (null). */
     fun showBoat(sailingId: String?) {
         val route = main.value?.route
+        if (sailingId == null) {
+            released.value +=
+                reminders.value.reminders
+                    .filter { it.sounded }
+                    .map { it.key }
+        }
         picked.value = if (sailingId == null || route == null) null else PickedBoat(route.from.id, route.to.id, sailingId)
     }
 

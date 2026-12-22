@@ -59,12 +59,12 @@ class ReminderRekeyTest {
             assertEquals(newKey, r.key)
             assertEquals("T1720N", r.tripId)
             assertEquals("fx:2026-12-07:T1720N:sf-ferry-building:alameda-seaplane", r.sailingId)
-            assertEquals(parseInstant("2026-12-07T17:00:00-08:00").toEpochMilli(), r.fireAt)
+            assertEquals(parseInstant("2026-12-07T16:55:00-08:00").toEpochMilli(), r.fireAt)
             // The alarm moved to the new key at the same instant; nothing was said.
-            assertEquals(mapOf(newKey to (parseInstant("2026-12-07T17:00:00-08:00") to true)), scheduler.alarms)
+            assertEquals(mapOf(newKey to (parseInstant("2026-12-07T16:55:00-08:00") to true)), scheduler.alarms)
             assertTrue(poster.notices.isEmpty())
             assertTrue(store.current().notices.isEmpty())
-            // The same data again changes nothing; at 5:00 the alert sounds under the new key.
+            // The same data again changes nothing; the alert sounds under the new key.
             assertIs<ReconcileAction.Kept>(manager.reconcile({ renamed() }, ClockFormat.H12).single())
             clock.set(parseInstant("2026-12-07T17:00:00-08:00"))
             manager.onAlarm(newKey, { renamed() }, ClockFormat.H12)
@@ -121,10 +121,10 @@ class ReminderRekeyTest {
             assertEquals(key, r.key)
             assertEquals("fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane-lagoon", r.sailingId)
             assertEquals("sf-ferry-building" to "alameda-seaplane-lagoon", r.fromId to r.toId)
-            assertEquals(mapOf(key to (parseInstant("2026-12-07T17:00:00-08:00") to true)), scheduler.alarms)
+            assertEquals(mapOf(key to (parseInstant("2026-12-07T16:55:00-08:00") to true)), scheduler.alarms)
             assertEquals(calls, scheduler.scheduleCalls)
             assertTrue(poster.notices.isEmpty() && store.current().notices.isEmpty())
-            // The same data again changes nothing, and the alert sounds once at 5:00.
+            // The same data again changes nothing, and the alert sounds once.
             assertIs<ReconcileAction.Kept>(manager.reconcile({ lagoon }, ClockFormat.H12).single())
             assertEquals(r, store.current().reminders.single())
             clock.set(parseInstant("2026-12-07T17:00:00-08:00"))
@@ -143,9 +143,9 @@ class ReminderRekeyTest {
             assertEquals(moved, r.key)
             assertEquals("fx:2026-12-07:T1720:sf-downtown:alameda-seaplane", r.sailingId)
             assertEquals("sf-downtown" to "alameda-seaplane", r.fromId to r.toId)
-            assertEquals(parseInstant("2026-12-07T17:00:00-08:00").toEpochMilli(), r.fireAt)
+            assertEquals(parseInstant("2026-12-07T16:55:00-08:00").toEpochMilli(), r.fireAt)
             // One alarm, under the key the row for that boat now has.
-            assertEquals(mapOf(moved to (parseInstant("2026-12-07T17:00:00-08:00") to true)), scheduler.alarms)
+            assertEquals(mapOf(moved to (parseInstant("2026-12-07T16:55:00-08:00") to true)), scheduler.alarms)
             assertTrue(poster.notices.isEmpty() && store.current().notices.isEmpty())
             // New data still reaches it: a cancellation removes it, with the engine's words.
             val cancelled =
@@ -183,8 +183,8 @@ class ReminderRekeyTest {
             assertEquals(ReconcileAction.Kept(key), manager.reconcile({ renamed() }, ClockFormat.H12).single())
             val r = store.current().reminders.single()
             assertEquals(Triple(key, "T1720", t1720), Triple(r.key, r.tripId, r.sailingId))
-            // The old alarm still goes off at 5:00 (onAlarm re-keys it then).
-            assertEquals(mapOf(key to (parseInstant("2026-12-07T17:00:00-08:00") to true)), scheduler.alarms)
+            // The old alarm still goes off at 4:55 (onAlarm re-keys it then).
+            assertEquals(mapOf(key to (parseInstant("2026-12-07T16:55:00-08:00") to true)), scheduler.alarms)
             assertTrue(poster.notices.isEmpty())
             // Android accepts it on the next reconcile: it moves then.
             scheduler.fail = false
@@ -197,7 +197,7 @@ class ReminderRekeyTest {
                     .single()
                     .key,
             )
-            assertEquals(mapOf(newKey to (parseInstant("2026-12-07T17:00:00-08:00") to true)), scheduler.alarms)
+            assertEquals(mapOf(newKey to (parseInstant("2026-12-07T16:55:00-08:00") to true)), scheduler.alarms)
         }
 
     @Test
@@ -253,12 +253,12 @@ class ReminderRekeyTest {
                     .single()
                     .key,
             )
-            // Renamed, same estimate: kept at 4:57 under the new key, and its notice goes with it.
+            // Renamed, same estimate: kept at 4:52 under the new key, and its notice goes with it.
             assertEquals(ReconcileAction.Kept(newKey), manager.reconcile({ early(renamed()) }, ClockFormat.H12).single())
             val n = store.current().notices.single()
             assertEquals(Triple(newKey, newSailing, NoticeKind.Moved), Triple(n.key, n.sailingId, n.kind))
-            assertEquals("Boat horn set for 4:57 PM", n.message)
-            assertEquals(mapOf(newKey to (parseInstant("2026-12-07T16:57:00-08:00") to true)), scheduler.alarms)
+            assertEquals("Boat horn set for 4:52 PM", n.message)
+            assertEquals(mapOf(newKey to (parseInstant("2026-12-07T16:52:00-08:00") to true)), scheduler.alarms)
         }
 
     @Test

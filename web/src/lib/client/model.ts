@@ -55,17 +55,21 @@ export interface RowVM {
   spoken: { dep: string; label: string; arrival: string | null };
   estimate: string | null;
   kind: RowKind;
+  /** The engine's `cannot`: its leave time has passed and it can't be reached (`can't walk there in time`). */
+  outOfReach: boolean;
   isAnswer: boolean;
 }
 
 /**
  * Whether a tap on a row shows its boat in the panel: any the rider can still
- * catch, the one already there included. A tap on any other row (past its
- * leave time, too far) does nothing: a row never opens a reminder.
+ * catch, the one already there included, and one past its leave time that is
+ * still in port, unless it can't be reached. A tap on any other row (gone,
+ * cancelled, too far) does nothing: a row never opens a reminder.
  *
  * Flow: docs/flows/answer.md#tap-a-row
  */
-export const canShow = (r: Pick<RowVM, "kind">, tooFar: boolean): boolean => r.kind === "catchable" && !tooFar;
+export const canShow = (r: Pick<RowVM, "kind" | "outOfReach">, tooFar: boolean): boolean =>
+  !tooFar && (r.kind === "catchable" || (r.kind === "missed" && !r.outOfReach));
 
 export interface DateOption {
   date: string;
@@ -163,6 +167,7 @@ export function rowsFor(
           ? uiIn(lang, "row.estimate", { time: t(e.predicted) })
           : null,
       kind,
+      outOfReach: said?.reach === "cannot",
       isAnswer: answer?.primary?.sailingId === s.id && (answer.state === "leave" || answer.state === "leaveNow"),
       leaveBy: e.leaveBy,
       retainUntil: e.retainUntil,

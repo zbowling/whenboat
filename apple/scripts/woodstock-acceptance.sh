@@ -8,7 +8,7 @@
 # Settings' `Notifications are off` row following iOS Settings while the
 # sheet stays open (denied in context, so it needs this fresh simulator, then
 # turned on, off and on), and a horn leave alert armed from the panel
-# (`Reminder set · 5:16 PM`) through WhenBoat's shared reminder code; then
+# (`Reminder set · 5:11 PM`) through WhenBoat's shared reminder code; then
 # the OS notification queue.
 #
 #   apple/scripts/woodstock-acceptance.sh            # creates, runs, deletes a simulator
@@ -67,7 +67,7 @@ rm -rf "$RESULTS/flow.xcresult"
 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$udid" \
   -resultBundlePath "$RESULTS/flow.xcresult" -only-testing:WoodstockUITests/WoodstockFlowTests -quiet
 
-echo "OS notification queue after each change (expect one horn.caf alert at 2026-12-09T01:16:00Z while armed):"
+echo "OS notification queue after each change (expect one horn.caf alert at 2026-12-09T01:11:00Z while armed):"
 # The test run reinstalls the app, so its data container is a new one.
 python3 -I - "$(xcrun simctl get_app_container "$udid" "$BUNDLE" data)/Documents/pending-notifications.log.jsonl" <<'PY'
 import json, sys

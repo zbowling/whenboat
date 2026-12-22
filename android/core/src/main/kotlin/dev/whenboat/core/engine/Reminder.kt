@@ -34,6 +34,8 @@ data class ReminderPlan(
     val fireAt: Instant?,
     val alternatives: List<String>,
     val text: ReminderText,
+    /** How long before the leave time [fireAt] is: [REMINDER_LEAD_MINUTES], or 0 at the leave time. */
+    val leadMinutes: Int = 0,
 )
 
 /** What the rider asked for: this sailing, with these minutes, with this sound. */
@@ -42,6 +44,9 @@ data class ReminderRequest(
     val plan: Plan,
     val sound: ReminderSound,
 )
+
+/** An alert sounds this long before the leave time, so the rider still has time to get going. */
+const val REMINDER_LEAD_MINUTES = 5
 
 /** Up to this many later catchable sailings are offered when a reminder can't be armed. */
 private const val MAX_ALTERNATIVES = 2
@@ -79,6 +84,10 @@ fun planReminder(
             .take(MAX_ALTERNATIVES)
             .map { it.sailing.id }
     val dep = fullTime(e.scheduled, tz, clock, lang)
+    // An alert that would already be due sounds at the leave time instead.
+    val early = e.leaveBy.minusSeconds(REMINDER_LEAD_MINUTES * SECONDS_PER_MINUTE)
+    val lead = if (early > now) REMINDER_LEAD_MINUTES else 0
+    val fireAt = if (lead > 0) early else e.leaveBy
     return when {
         s.status != SailingStatus.Scheduled -> {
             ReminderPlan(ReminderResult.Cancelled, key, fireAt = null, alternatives, ReminderText(message = cancelledMessage(dep, lang)))
@@ -92,9 +101,10 @@ fun planReminder(
             ReminderPlan(
                 result = ReminderResult.Armed,
                 key = key,
-                fireAt = e.leaveBy,
+                fireAt = fireAt,
                 alternatives = emptyList(),
-                text = armedText(board, e, request.plan, request.sound, clock, lang),
+                text = armedText(board, e, request.plan, request.sound, AlertWhen(e.leaveBy, fireAt, lead > 0), clock, lang),
+                leadMinutes = lead,
             )
         }
     }
@@ -130,30 +140,48 @@ fun reminderLine(
         "alert" to fullTime(fireAt, timeZone, clock, lang),
     )
 
-/** Title, body, confirmation and summary of an alert for [e] at [fireAt]. */
-@Suppress("LongParameterList") // The alert's sailing, minutes, sound, clock and language.
+/** When an alert sounds, for which leave time, and whether that is still ahead as it shows ([soon]). */
+private data class AlertWhen(
+    val leaveBy: Instant,
+    val fireAt: Instant,
+    val soon: Boolean,
+)
+
+/** `Get ready to leave for the ferry` while the leave time is ahead, else `Time to leave for the ferry`. */
+private fun alertTitle(
+    soon: Boolean,
+    lang: String,
+) = tr(lang, if (soon) "reminder.soonTitle" else "reminder.title")
+
+/** Title, body, confirmation and summary of an alert for [e]: `Leave by 5:00 PM …` while that is ahead, else `Leave now …`. */
+@Suppress("LongParameterList") // The alert's sailing, minutes, sound, instants, clock and language.
 private fun armedText(
     board: DepartureBoard,
     e: Evaluated,
     plan: Plan,
     sound: ReminderSound,
+    at: AlertWhen,
     clock: ClockFormat,
     lang: String,
-    fireAt: Instant = e.leaveBy,
 ): ReminderText {
     val tz = board.timeZone
     val dep = fullTime(e.scheduled, tz, clock, lang)
-    val fire = fullTime(fireAt, tz, clock, lang)
-    val route = mapOf("from" to board.from.shortName, "to" to board.to.shortName)
+    val fire = fullTime(at.fireAt, tz, clock, lang)
+    val route = mapOf("from" to board.from.shortName, "to" to board.to.shortName, "time" to dep)
     return ReminderText(
-        title = tr(lang, "reminder.title"),
-        body = trMap(lang, "reminder.body", route + ("time" to dep)),
+        title = alertTitle(at.soon, lang),
+        body =
+            if (at.soon) {
+                trMap(lang, "reminder.soonBody", route + ("leave" to fullTime(at.leaveBy, tz, clock, lang)))
+            } else {
+                trMap(lang, "reminder.body", route)
+            },
         confirmation = tr(lang, if (sound == ReminderSound.Horn) "reminder.hornSet" else "reminder.quietSet", "time" to fire),
         summary =
             trMap(
                 lang,
                 "reminder.summary",
-                route + mapOf("time" to dep, "access" to plan.accessMinutes, "margin" to plan.marginMinutes, "alert" to fire),
+                route + mapOf("access" to plan.accessMinutes, "margin" to plan.marginMinutes, "alert" to fire),
             ),
     )
 }
@@ -175,8 +203,13 @@ data class SavedReminder(
     val accessMinutes: Int,
     val marginMinutes: Int,
     val sound: ReminderSound,
+    /** How long before the leave time [fireAt] is; 0 for a reminder saved before the lead existed. */
+    val leadMinutes: Int = 0,
 ) {
     val plan: Plan get() = Plan(accessMinutes, marginMinutes)
+
+    /** The leave time the saved alert is for. */
+    val leaveBy: Instant get() = fireAt.plusSeconds(leadMinutes * SECONDS_PER_MINUTE)
 }
 
 enum class ReconcileKind {
@@ -238,7 +271,7 @@ data class Reconciled(
  * and the rules run on it; none or several run without a sailing. The first
  * matching rule wins: departed, keep while the board doesn't verify the date,
  * remove when the sailing is gone or cancelled (or skips the stop), fire now
- * when the new deadline has passed but the alert is still ahead, move
+ * when the alert is due under the new leave time but still ahead, move
  * earlier, otherwise keep. Never later, never twice. Pinned by
  * service/fixtures/reminders/cases.json `reconcile`.
  * Flow: docs/flows/reminder.md#reconcile-with-new-data
@@ -362,8 +395,12 @@ fun deliver(
         else -> {
             val id = r.rekey?.sailingId ?: reminder.sailingId
             val e = board?.sailings?.firstOrNull { it.id == id }?.let { evaluate(it, now, reminder.plan) }
-            val text = e?.let { armedText(board, it, reminder.plan, reminder.sound, clock, lang) }
-            Delivery(DeliverKind.Show, emptyList(), ReconcileText(title = tr(lang, "reminder.title"), body = text?.body), r.rekey)
+            // The words follow the leave time at this instant; one that moved earlier never goes back.
+            val leaveBy = e?.let { minOf(it.leaveBy, reminder.leaveBy) } ?: reminder.leaveBy
+            val soon = reminder.leadMinutes > 0 && leaveBy > now
+            val at = AlertWhen(leaveBy, now, soon)
+            val text = e?.let { armedText(board, it, reminder.plan, reminder.sound, at, clock, lang) }
+            Delivery(DeliverKind.Show, emptyList(), ReconcileText(title = alertTitle(soon, lang), body = text?.body), r.rekey)
         }
     }
 }
@@ -394,7 +431,7 @@ private fun removal(
     )
 }
 
-/** 5–6. The new leave-by against the saved alert: fire once now, move earlier, or keep. Never later. */
+/** 5–6. The alert's new instant against the saved one: fire once now, move earlier, or keep. Never later. */
 @Suppress("LongParameterList") // The reminder, the data, the instant, the clock and the language.
 private fun deadline(
     reminder: SavedReminder,
@@ -403,20 +440,22 @@ private fun deadline(
     now: Instant,
     clock: ClockFormat,
     lang: String,
-): Reconciled =
-    when {
-        // The new deadline has passed: alert once, now, if the saved alert is still ahead.
-        e.leaveBy <= now && reminder.fireAt > now -> {
-            val text = armedText(board, e, reminder.plan, reminder.sound, clock, lang, fireAt = now)
+): Reconciled {
+    val alertAt = e.leaveBy.minusSeconds(reminder.leadMinutes * SECONDS_PER_MINUTE)
+    val soon = reminder.leadMinutes > 0 && e.leaveBy > now
+    return when {
+        // The alert is already due: sound it once, now, if the saved one is still ahead.
+        alertAt <= now && reminder.fireAt > now -> {
+            val text = armedText(board, e, reminder.plan, reminder.sound, AlertWhen(e.leaveBy, now, soon), clock, lang)
             Reconciled(ReconcileKind.FireNow, now, emptyList(), ReconcileText(title = text.title, body = text.body))
         }
 
-        // Only a fresh earlier estimate moves the deadline earlier; nothing moves it later.
-        e.leaveBy > now && e.leaveBy < reminder.fireAt -> {
-            val text = armedText(board, e, reminder.plan, reminder.sound, clock, lang)
+        // Only a fresh earlier estimate moves the alert earlier; nothing moves it later.
+        alertAt > now && alertAt < reminder.fireAt -> {
+            val text = armedText(board, e, reminder.plan, reminder.sound, AlertWhen(e.leaveBy, alertAt, soon), clock, lang)
             Reconciled(
                 ReconcileKind.MoveEarlier,
-                e.leaveBy,
+                alertAt,
                 emptyList(),
                 ReconcileText(text.title, text.body, text.confirmation, text.summary),
             )
@@ -426,3 +465,4 @@ private fun deadline(
             keep(reminder)
         }
     }
+}

@@ -2,13 +2,18 @@ import Foundation
 
 // The reminder's words, in the rider's language.
 extension ReminderPlanner {
-    static func title(_ lang: String) -> String { L10n.tr(lang, "reminder.title") }
+    /// `Get ready to leave for the ferry` while the leave time is ahead, else `Time to leave for the ferry`.
+    static func title(soon: Bool, _ lang: String) -> String { L10n.tr(lang, soon ? "reminder.soonTitle" : "reminder.title") }
     static func goneMessage(_ lang: String) -> String { L10n.tr(lang, "reminder.gone") }
 
     static func cancelledMessage(_ dep: String, _ lang: String) -> String { L10n.tr(lang, "reminder.cancelled", ["time": dep]) }
 
-    static func body(_ dep: String, from: TerminalRef, to: TerminalRef, _ lang: String) -> String {
-        L10n.tr(lang, "reminder.body", ["time": dep, "from": from.shortName, "to": to.shortName])
+    /// `Leave by 5:00 PM for the 5:20 PM ferry …` with a `leaveBy`, else `Leave now for the 5:20 PM ferry …`.
+    static func body(_ dep: String, leaveBy: String?, from: TerminalRef, to: TerminalRef, _ lang: String) -> String {
+        var params = ["time": dep, "from": from.shortName, "to": to.shortName]
+        guard let leaveBy else { return L10n.tr(lang, "reminder.body", params) }
+        params["leave"] = leaveBy
+        return L10n.tr(lang, "reminder.soonBody", params)
     }
 
     static func confirmation(_ sound: ReminderSound, _ fire: String, _ lang: String) -> String {

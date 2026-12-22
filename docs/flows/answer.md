@@ -55,8 +55,9 @@ departure, then scheduled time, then id. The one after it is the next option.
 
 ### Pick a later boat
 
-A tap on a later boat's row makes the answer about that boat while it can be
-caught. A pick that can't be caught, or isn't on the board, changes nothing.
+A tap on a boat's row makes the answer about that boat. A boat past its leave
+time reads `Leave now` until it leaves. A pick that can't be reached, or isn't
+on the board, changes nothing.
 Only the main screen and the timetable read a pick: widgets, Siri and the
 countdown stay on the next boat.
 [Rules](../domain/leave-time.md#a-picked-sailing).
@@ -69,15 +70,28 @@ countdown stay on the next boat.
 
 ### Tap a row
 
-Every boat that can still be caught is a tap target, the one already in the
-panel included, and the tap always does the same thing: the panel shows it.
-Other rows are plain text. Reminders are set from the panel, never from a
+Every boat the rider can catch or still might make is a tap target, the one
+already in the panel included, and the tap always does the same thing: the
+panel shows it. Other rows are plain text. Reminders are set from the panel, never from a
 row. [Rules](../domain/leave-time.md#a-picked-sailing).
 
 <!-- code -->
 - Web: `canShow` in [model.ts](../../web/src/lib/client/model.ts)
 - Apple: `canShow` in [HereController+Trip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HereController+Trip.swift)
 - Android: `showable` in [MainModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainModel.kt)
+<!-- /code -->
+
+### The boat of a leave alert
+
+Once a leave alert has sounded, its boat stays in the panel past its leave
+time, so `On my way` is still there for it. It goes when the boat leaves, or
+when the rider goes back to the next ferry or taps another boat.
+[Rules](../domain/leave-time.md#a-picked-sailing).
+
+<!-- code -->
+- Web: `heldBoat` in [alert.ts](../../web/src/lib/client/alert.ts)
+- Apple: `heldBoat` in [AppModel+Pick.swift](../../apple/WhenBoat/App/AppModel+Pick.swift)
+- Android: `heldBoats` in [PickedBoat.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/PickedBoat.kt)
 <!-- /code -->
 
 ### Decide the state

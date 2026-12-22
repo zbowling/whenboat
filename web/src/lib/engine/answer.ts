@@ -502,8 +502,8 @@ export function computeAnswer(args: {
   lang?: Lang;
   /**
    * The sailing the rider picked from the rows (leave-time.md "A picked
-   * sailing"): the answer is about it while it can still be caught, else
-   * about the next boat as without a pick.
+   * sailing"): the answer is about it while it can still be caught or might
+   * be made, else about the next boat as without a pick.
    */
   picked?: string | null;
 }): Answer {
@@ -555,17 +555,7 @@ export function computeAnswer(args: {
     primary = null;
     second = null;
   }
-  /** The rider's pick, when the answer without it would be another one. */
-  const picked = !tooFar && (pickedAt > 0 || (pickedAt === 0 && !primaryIsToday));
-  const leaving = state === "leave" || state === "leaveNow";
   const commute = plan.commute ?? null;
-  /** The at-the-terminal answer: the rider is at the gate and the answer is today's next boat. */
-  const atGate = hb.atGate && leaving && primary !== null && departsToday(primary);
-  /** The answer's sailing has a from-here leave-by (`Leave here by`). */
-  const fromHere = commute
-    ? commute.fromBand && !hb.atGate && primary !== null && departsToday(primary)
-    : hb.basis > hb.T && primary !== null && departsToday(primary);
-
   // The last boat of its day to leave: no usable boat on its service date leaves after it. A later boat that has
   // already gone doesn't count.
   const isLastOfDay = (e: Evaluated) =>
@@ -584,6 +574,34 @@ export function computeAnswer(args: {
     return band.confident && band.observedAt + band.reachMinutes * 60_000 > e.retainUntil + slack ? "cannot" : "tight";
   };
 
+  // Flow: docs/flows/answer.md#pick-a-later-boat
+  // A picked boat whose leave time has passed is still the answer's until it leaves, unless it's out of reach.
+  const late =
+    tooFar || hb.atGate || pickedAt >= 0
+      ? null
+      : (all.find(
+          (e) =>
+            e.sailing.id === args.picked &&
+            e.usable &&
+            e.leaveBy < now &&
+            e.retainUntil > now &&
+            reachOf(e) !== "cannot",
+        ) ?? null);
+  if (late) {
+    state = "leaveNow";
+    primary = late;
+    second = options[0] ?? null;
+  }
+  /** The rider's pick, when the answer without it would be another one. */
+  const picked = late !== null || (!tooFar && (pickedAt > 0 || (pickedAt === 0 && !primaryIsToday)));
+  const leaving = state === "leave" || state === "leaveNow";
+  /** The at-the-terminal answer: the rider is at the gate and the answer is today's next boat. */
+  const atGate = hb.atGate && leaving && primary !== null && departsToday(primary);
+  /** The answer's sailing has a from-here leave-by (`Leave here by`). */
+  const fromHere = commute
+    ? commute.fromBand && !hb.atGate && primary !== null && departsToday(primary)
+    : hb.basis > hb.T && primary !== null && departsToday(primary);
+
   // Rule 2's sailing: the most recent usable one whose leave time has passed but which hasn't left.
   const inPort = all
     .filter((e) => e.usable && e.leaveBy < now && e.retainUntil > now)
@@ -595,14 +613,17 @@ export function computeAnswer(args: {
   // one that departs today or is on today's service, even when a boat of tomorrow's has a later leave time.
   const chance = state === "noMoreToday" ? (inPort.find(ofToday) ?? null) : null;
   const missed = leaving ? (picked ? null : lastMissed) : chance;
-  const missedReach = missed ? reachOf(missed) : null;
+  /** The boat past its leave time the answer talks about: the pick itself, or rule 2's. */
+  const overdue = late ?? missed;
+  const missedReach = overdue ? reachOf(overdue) : null;
   // The rider's other ways that would catch it: named only beside a reach class, never at a terminal.
   const usableWays =
     here && !hb.otherEnd && !hb.atGate && !commute?.atFrom ? (here.ways ?? []).filter((w) => w.mode !== here.mode) : [];
-  const catchingWays = missed && missedReach !== null ? waysThatCatch(missed, usableWays, plan.marginMinutes, now) : [];
+  const catchingWays =
+    overdue && missedReach !== null ? waysThatCatch(overdue, usableWays, plan.marginMinutes, now) : [];
   const catchingModes = catchingWays.map((w) => w.mode);
-  /** The chance's deadline came from location (rule 2's `Past your leave time` wording). */
-  const chanceFromHere = chance !== null && (commute ? commute.fromBand : hb.basis > hb.T) && departsToday(chance);
+  /** The boat's deadline came from location (rule 2's `Past your leave time` wording). */
+  const deadlineFromHere = (e: Evaluated) => (commute ? commute.fromBand : hb.basis > hb.T) && departsToday(e);
 
   /** Which `Leave … by` the answer says: from here, from a place, or plain. */
   const who = fromHere ? "leaveHereBy" : plan.placeLabel ? "leavePlaceBy" : "leaveBy";
@@ -631,29 +652,22 @@ export function computeAnswer(args: {
       // The detail and next lines name it; only the other ways beside a `Leave now` are a note.
       if (missedReach === "tight" && catchingModes.length > 0) notes.push(otherWayNote(chance, catchingModes, t, lang));
     } else if (missed) {
-      notes.push(
-        missedNote(
-          missed,
-          missedReach,
-          here?.mode ?? null,
-          (commute ? commute.fromBand : hb.basis > hb.T) && departsToday(missed),
-          t,
-          lang,
-        ),
-      );
+      notes.push(missedNote(missed, missedReach, here?.mode ?? null, deadlineFromHere(missed), t, lang));
       // 2b. Another way that would make it.
       if (catchingModes.length > 0) notes.push(otherWayNote(missed, catchingModes, t, lang));
     }
+    if (late && catchingModes.length > 0) notes.push(otherWayNote(late, catchingModes, t, lang));
     if (leaving) {
-      // 3. Estimate for the answer itself.
-      if (p.estimate === "fresh" && p.predicted !== p.scheduled) {
+      // 3. Estimate for the answer itself (a pick past its leave time says it in the detail).
+      const estimate = late ? null : p.estimate;
+      if (estimate === "fresh" && p.predicted !== p.scheduled) {
         notes.push(
           tr(lang, p.predicted! > p.scheduled ? "note.estimateLater" : "note.estimateEarlier", {
             estimate: t(p.predicted!),
             leave: t(p.leaveBy),
           }),
         );
-      } else if (p.estimate === "stale") {
+      } else if (estimate === "stale") {
         const observed = parseInstant(p.sailing.predictionObservedAt!);
         notes.push(
           tr(lang, "note.estimateStale", {
@@ -671,6 +685,17 @@ export function computeAnswer(args: {
   /** A picked sailing of another day: `For the 7:10 AM ferry tomorrow`. */
   const pickedDay = picked && !ofToday(primary!) ? pickedDetail(primary!, today, tz, clock, lang) : null;
 
+  /** A pick past its leave time: `Might make the 5:20 ferry`, or that its usual leave time has passed. */
+  const lateDetail = (e: Evaluated, t: (ms: number) => string): string =>
+    missedReach === "tight"
+      ? withEstimate(
+          e,
+          tr(lang, "answer.mightMake", { ferry: vehicle(lang, "ferry", "theTime", t(e.scheduled)) }),
+          t,
+          lang,
+        )
+      : missedNote(e, missedReach, here?.mode ?? null, deadlineFromHere(e), t, lang);
+
   /** Detail and next lines, with times written by `t`. */
   const linesWith = (t: (ms: number) => string): { detail: string; next: string | null } => {
     if (tooFar)
@@ -678,13 +703,14 @@ export function computeAnswer(args: {
     if (leaving) {
       const p = primary!;
       return {
-        detail:
-          pickedDay ??
-          tr(lang, `answer.detail.${who}`, {
-            leave: t(p.leaveBy),
-            ferry: vehicle(lang, "ferry", "time", t(p.scheduled)),
-            place,
-          }),
+        detail: late
+          ? lateDetail(late, t)
+          : (pickedDay ??
+            tr(lang, `answer.detail.${who}`, {
+              leave: t(p.leaveBy),
+              ferry: vehicle(lang, "ferry", "time", t(p.scheduled)),
+              place,
+            })),
         next:
           second?.sailing.serviceDate === p.sailing.serviceDate
             ? tr(lang, "answer.nextOption", { time: t(second.leaveBy) })
@@ -711,7 +737,7 @@ export function computeAnswer(args: {
           detail: ahead,
           next: last
             ? withEstimate(chance, tr(lang, "answer.lastBoatLeaves", { time: t(chance.scheduled) }), t, lang)
-            : missedNote(chance, missedReach, here?.mode ?? null, chanceFromHere, t, lang),
+            : missedNote(chance, missedReach, here?.mode ?? null, deadlineFromHere(chance), t, lang),
         };
       }
       let next: string | null = null;
@@ -810,8 +836,8 @@ export function computeAnswer(args: {
     const p = primary!;
     parts = [
       headlineWords(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock, lang, true),
-      pickedDay
-        ? said(pickedDay)
+      late || pickedDay
+        ? said(late ? lateDetail(late, heard) : pickedDay!)
         : tr(lang, `answer.spoken.${who}`, {
             leave: heard(p.leaveBy),
             ferry: vehicle(lang, "ferry", "theTime", heard(p.scheduled)),
@@ -949,12 +975,12 @@ export function computeAnswer(args: {
   if (here && !hb.near && hb.typedPrimary && departsToday(hb.typedPrimary))
     refreshAt.push(hb.typedPrimary.effectiveDeparture - HERE_HORIZON_MINUTES * 60_000);
   // A boat still in port: the answer changes when it leaves.
-  if (chance) refreshAt.push(chance.retainUntil);
+  if (chance ?? late) refreshAt.push((chance ?? late)!.retainUntil);
   // Another way named: it stops counting when its band expires, its leave-by passes or the boat leaves.
   for (const w of catchingWays) {
     refreshAt.push(w.observedAt + TRAVEL_LIMITS[w.mode].maxAgeSeconds * 1000 + 1);
-    refreshAt.push(missed!.effectiveDeparture - (w.minutes + plan.marginMinutes) * 60_000 + 1);
-    refreshAt.push(missed!.retainUntil);
+    refreshAt.push(overdue!.effectiveDeparture - (w.minutes + plan.marginMinutes) * 60_000 + 1);
+    refreshAt.push(overdue!.retainUntil);
   }
   // Too far: the fix stops counting; or, not near yet, the typed boat comes near while it still counts.
   if (tooFar) refreshAt.push(tooFar.until);
@@ -1097,10 +1123,10 @@ export function nextTextChange(answer: Answer, now: number): number {
   const midnight = zonedInstant(addDays(localDate(now, tz), 1), 0, 0, tz);
   const candidates = [midnight, ...answer.refreshAt.filter((x) => x > now)];
   const p = answer.primary;
-  if (p) {
+  // A picked boat past its leave time has no countdown: `refreshAt` has the instant it leaves.
+  if (p && p.secondsRemaining >= 0) {
     if (answer.state === "leave" || answer.state === "leaveNow") {
       const s = p.secondsRemaining;
-      if (s < 0) return now;
       const m = Math.floor(s / 60);
       let candidate = m >= 180 ? p.leaveBy - 10_800_000 + 1 : p.leaveBy - m * 60_000 + 1;
       if (candidate <= now) candidate = now + 1000;

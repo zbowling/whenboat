@@ -2973,10 +2973,10 @@ number), `timetable` (subtitle `Alameda Landing → Jack London Square`),
 `reminder-sheet` (From and To in dock labels, `Time to Alameda Landing: 8
 min`; the planner's summary says `Alameda Landing → Jack London Square`, `WoodstockFlowTests` checks it),
 `reminder-sheet-armed` and `reminder-armed` (from `WoodstockFlowTests`:
-`Boat horn set for 5:16 PM`, the panel's `Reminder set · 5:16 PM` with a
+`Boat horn set for 5:11 PM`, the panel's `Reminder set · 5:11 PM` with a
 filled bell as soon as the sheet closes, the filled `ink` bell on the 5:26
 row; the OS queue then held one time-sensitive request with `horn.caf` at
-01:16Z), `alert-other-direction` (a tapped alert's Towards Alameda while
+01:11Z), `alert-other-direction` (a tapped alert's Towards Alameda while
 Towards Oakland is remembered, 20 min to Jack London Square: `Leave by 5:15
 · 5:37 ferry`, `20 min to the dock + 2 min margin`), `largest-text-stacked`
 (AX5, light: the stacked halves),

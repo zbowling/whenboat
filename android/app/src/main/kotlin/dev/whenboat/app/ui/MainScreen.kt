@@ -482,7 +482,10 @@ internal fun AnswerPanel(
 
     // With a boat to catch, the panel is a button and has the remind action; never when it is quiet, and never at
     // the gate (`atTerminal`): the rider is already there, so there is no leaving to be reminded of (as on Apple).
-    fun MainUiState.remindable() = answer?.primary != null && !quiet() && answer.atTerminal != true
+    // A picked boat past its leave time keeps `On my way`, with no leave time left to be reminded of.
+    fun MainUiState.leavable() = answer?.primary != null && !quiet() && answer.atTerminal != true
+
+    fun MainUiState.remindable() = leavable() && (answer?.primary?.secondsRemaining ?: -1) >= 0
     Column(
         Modifier
             .padding(horizontal = gutter - Space.panelOutset)
@@ -544,8 +547,9 @@ internal fun AnswerPanel(
             }
             val remindable = state.remindable()
             val picked = state.answer?.picked == true
-            val hasActions = remindable || picked || actions.onStopTrip != null
-            if (hasActions) AnswerActions(state.reminderAt, state.reminderDelivery, actions, remindable, picked)
+            val trip = actions.onStopTrip ?: actions.onMyWay.takeIf { state.leavable() }
+            val hasActions = remindable || picked || trip != null
+            if (hasActions) AnswerActions(state.reminderAt, state.reminderDelivery, actions, trip, remindable, picked)
             // The boat rises BOAT_RISE above the wave's box, so a quiet panel's 30 dp is measured to the wave itself.
             val waveTop =
                 when {
@@ -605,10 +609,10 @@ private fun AnswerActions(
     reminderAt: String?,
     delivery: ReminderDelivery,
     actions: MainActions,
+    trip: (() -> Unit)?,
     remindable: Boolean,
     picked: Boolean,
 ) {
-    val trip = (actions.onStopTrip ?: actions.onMyWay).takeIf { remindable || actions.onStopTrip != null }
     val text =
         when {
             reminderAt == null -> stringResource(R.string.action_remind)

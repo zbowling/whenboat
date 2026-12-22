@@ -259,6 +259,7 @@ extension AppModel {
             let board = store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: config.clock.now())
         else { return }
         show(from: r.from.id, to: r.to.id)
+        holdBoat(r.sailingId)
         Task { await liveTrips.onMyWay(key: r.key, board: board, sailingId: r.sailingId, access: r.accessMinutes, margin: r.marginMinutes) }
     }
 }

@@ -138,7 +138,7 @@ test("from farther away the board leaves here earlier, never later", async ({ pa
   await expect(foot(page)).toHaveText(`59 min walk from here · ${OP} · ${OSM}`);
 });
 
-test("past the leave time but within reach: `leave now · might make it`, and the row is no tap target", async ({
+test("past the leave time but within reach: `leave now · might make it`, and a tap on the row shows that boat", async ({
   page,
 }) => {
   await stubGeolocation(page, { state: "granted" });
@@ -150,12 +150,15 @@ test("past the leave time but within reach: `leave now · might make it`, and th
   await expect(notes(page).first()).toHaveText("Might make the 5:20 ferry if you leave now");
   expect(await rowTexts(page)).toEqual(["– 5:20 5:45 leave now · might make it", "5:35 6:05 6:30", "6:30 7:00 7:25"]);
   const row = page.locator("#rows [data-sailing-row]").first();
-  await expect(row.getByRole("button")).toHaveCount(0);
+  await expect(row.getByRole("button")).toHaveAccessibleName(/^5:20 PM ferry, .*might make it.*Show this ferry$/);
   await expect(page.locator("#rows [data-sailing-row]").nth(1).getByRole("button")).toHaveAccessibleName(
     "6:05 PM ferry, leave by 5:35 PM, arrives at 6:30 PM. Show this ferry",
   );
   await row.locator("td.t").click();
   await expect(page.locator("#reminder")).toBeHidden();
+  await expect(headline(page)).toHaveText("Leave now");
+  await expect(detail(page)).toContainText("5:20 ferry");
+  await page.locator("#back-to-next").click();
   await expect(detail(page)).toHaveText("Leave here by 5:35 · 6:05 ferry");
 });
 
@@ -233,7 +236,7 @@ test("by bike: the bike estimate from here, the bike's own words, and never a wa
     "16 min bike ride from here · © OpenStreetMap contributors · Demo travel times",
   );
   await expect(sheet.locator("#r-here-caption-heard")).toHaveText("16 minutes' bike ride from here");
-  await expect(sheet.locator("#r-fire-time")).toHaveText("5:04 PM");
+  await expect(sheet.locator("#r-fire-time")).toHaveText("4:59 PM");
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   // Settings: Bike is the choice, and there is no typed time to show.
@@ -301,7 +304,7 @@ test("driving to a weekday-morning boat from Alameda Seaplane: the boarding-line
   // The sheet's default is the estimate alone.
   await page.locator("#remind-answer").click();
   await expect(page.locator("#r-access")).toHaveValue("23");
-  await expect(page.locator("#r-fire")).toHaveText("Alert at 6:37 AM");
+  await expect(page.locator("#r-fire")).toHaveText("Alert at 6:32 AM");
 });
 
 test("a coarse fix (desktop or approximate location) gives no estimate: the usual time, and no comment", async ({
@@ -447,14 +450,14 @@ test("the reminder sheet starts at the from-here minutes for a boat within 90 mi
     "href",
     "https://www.openstreetmap.org/copyright",
   );
-  await expect(sheet.locator("#r-fire-time")).toHaveText("5:06 PM");
+  await expect(sheet.locator("#r-fire-time")).toHaveText("5:01 PM");
   // The rider's own number is theirs: no estimate under it.
   await sheet.locator("#r-access").fill("25");
   await expect(caption).toBeHidden();
   await sheet.locator("#r-access").fill("59");
   await expect(caption).toBeVisible();
   await sheet.locator("#r-arm").click();
-  await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 5:06 PM");
+  await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 5:01 PM");
   // Only minutes are kept with the alert.
   const stored = await page.evaluate(() => localStorage.getItem("wb:alert") ?? "");
   expect(JSON.parse(stored)).toMatchObject({ accessMinutes: 59, marginMinutes: 0 });
@@ -465,7 +468,7 @@ test("the reminder sheet starts at the from-here minutes for a boat within 90 mi
   await page.locator("#remind-answer").click();
   await expect(sheet.locator("#r-sailing")).toContainText("7:00 PM");
   await expect(sheet.locator("#r-access")).toHaveValue("59");
-  await expect(sheet.locator("#r-fire-time")).toHaveText("6:01 PM");
+  await expect(sheet.locator("#r-fire-time")).toHaveText("5:56 PM");
 });
 
 test("switching off forgets the fix at once and keeps the trips; on again asks again; Reset leaves it off", async ({

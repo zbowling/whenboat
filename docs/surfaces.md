@@ -211,12 +211,12 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
   corner `12:34` under `Leave here in`, inline `Leave here in 12:34 · 5:20 ferry`.
   From leave-by until the boat leaves they say `Leave now`, then the usual
   `Leave 5:00` comes back. The app shows the confirmation (`Boat horn set
-  for 4:57 PM`) and `Stop countdown`. A fresh [too-far flag](domain/travel-time.md#the-too-far-flag)
+  for 4:52 PM`) and `Stop countdown`. A fresh [too-far flag](domain/travel-time.md#the-too-far-flag)
   for the countdown's FROM and the way the settings give for it ends it,
   whatever trip is on screen (`WatchCountdown.tooFar`), and the
   complications show the usual answer while the flag is fresh.
-- **Alert:** one local notification at leave-by with the leave alert's
-  title and body. watchOS gives a third-party notification only the system
+- **Alert:** one local notification with the leave alert's title and body,
+  5 minutes before leave-by as every leave alert is. watchOS gives a third-party notification only the system
   sound, so in the background it is the chime and the haptic; with the app
   on screen the horn (`horn.caf`) plays through the speaker with the
   notification haptic.

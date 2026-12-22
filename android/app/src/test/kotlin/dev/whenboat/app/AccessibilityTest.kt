@@ -36,6 +36,7 @@ import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.Navigator
+import dev.whenboat.app.ui.PickedBoat
 import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.ReminderSheet
 import dev.whenboat.app.ui.ReminderSheetContent
@@ -108,19 +109,36 @@ class AccessibilityTest {
         }
 
     @Test
-    fun aRowPastItsLeaveTimeIsPlainTextNotADisabledButton() {
+    fun aRowPastItsLeaveTimeStillShowsItsBoat() {
         main(now = parseInstant("2026-12-07T17:05:00-08:00"))
-        val past = config("5:20 PM ferry, past leave time, arrives at 5:45 PM")
-        assertNull(past.getOrNull(SemanticsProperties.Role), "no role: TalkBack would say \"button\"")
-        assertFalse(SemanticsProperties.Disabled in past, "never \"disabled\"")
-        assertNull(past.getOrNull(SemanticsActions.OnClick))
-        // A boat you can still catch is a button that shows it in the panel, the one already there too.
-        val next = config("6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM")
-        assertEquals(Role.Button, next.getOrNull(SemanticsProperties.Role))
-        assertEquals("Show this ferry", next.getOrNull(SemanticsActions.OnClick)?.label)
-        // A later one shows in the panel.
-        val later = config("7:00 PM ferry, leave by 6:40 PM, arrives at 7:25 PM")
-        assertEquals("Show this ferry", later.getOrNull(SemanticsActions.OnClick)?.label)
+        // Still in port, so it might be made: a button, as a boat you can still catch, the one already in the panel too.
+        val rows =
+            listOf(
+                "5:20 PM ferry, past leave time, arrives at 5:45 PM",
+                "6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM",
+                "7:00 PM ferry, leave by 6:40 PM, arrives at 7:25 PM",
+            )
+        for (row in rows) {
+            val c = config(row)
+            assertEquals(Role.Button, c.getOrNull(SemanticsProperties.Role), row)
+            assertEquals("Show this ferry", c.getOrNull(SemanticsActions.OnClick)?.label, row)
+        }
+    }
+
+    /** The panel on a boat past its leave time offers `On my way` and the way back, and no reminder: its time has gone. */
+    @Test
+    fun aPanelPastItsLeaveTimeOffersOnMyWayAndNoReminder() {
+        val now = parseInstant("2026-12-07T17:05:00-08:00")
+        val inputs = UiInputs(Demo.snapshot(DemoConfig()), Demo.settings, emptyList(), now, tz, ClockFormat.H12)
+        val past = mainUiState(inputs, null).rows.first().sailingId
+        val state = mainUiState(inputs.copy(picked = PickedBoat("sf-ferry-building", "alameda-seaplane", past)), null)
+        assertEquals("Leave now", state.answer!!.text.headline)
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) { MainScreen(state, false, true, MainActions(onMyWay = {})) }
+        }
+        compose.onAllNodes(hasPlainText("On my way")).assertCountEquals(1)
+        compose.onAllNodes(hasPlainText("Next ferry")).assertCountEquals(1)
+        compose.onAllNodes(hasPlainText("Remind me to leave")).assertCountEquals(0)
     }
 
     /**

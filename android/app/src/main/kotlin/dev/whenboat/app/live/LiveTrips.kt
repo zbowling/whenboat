@@ -51,7 +51,6 @@ import dev.whenboat.app.settings.typedTime
 import dev.whenboat.core.engine.Band
 import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.HereStatus
-import dev.whenboat.core.engine.LiveAlert
 import dev.whenboat.core.engine.LiveBand
 import dev.whenboat.core.engine.LiveContent
 import dev.whenboat.core.engine.LiveFace
@@ -554,9 +553,11 @@ class LiveTrips(
             )
         val board = LiveUpdate.board(snapshot, r.session.fromId, r.session.toId, r.follow.sailingId, now)
         val alert =
-            p.reminderStore.current().reminders.firstOrNull { it.sailingId == r.follow.sailingId }?.let {
-                LiveAlert(it.sailingId, Instant.ofEpochMilli(it.fireAt), it.accessMinutes, it.marginMinutes)
-            }
+            p.reminderStore
+                .current()
+                .reminders
+                .firstOrNull { it.sailingId == r.follow.sailingId }
+                ?.live
         val result = liveContent(board, r.follow, now, settings, alert, r.here, r.memory)
         val content = result.content
         when {

@@ -287,7 +287,9 @@ public enum Engine {
             missed = chance
         default: missed = nil
         }
-        let catching = missed.map(ctx.catchingWays) ?? []
+        // The boat past its leave time the answer talks about: the pick itself, or rule 2's.
+        let overdue = choice.late ? primary : missed
+        let catching = overdue.map(ctx.catchingWays) ?? []
 
         // At the terminal: `Departs in 8 min`, from `Pace.atTerminalText`.
         let atGate = state == .atTerminal ? primary.map { atTerminalText(ctx, $0, then: second) } : nil
@@ -343,7 +345,7 @@ public enum Engine {
             let full = { WBTime.full($0, tz, style, lang: lang) }
             parts = [
                 spokenHeadline(seconds: secondsUntil(p.leaveBy, now: now), leaveBy: p.leaveBy, zone: tz, style: style, lang: lang),
-                choice.picked && !ctx.ofToday(p)
+                choice.late || (choice.picked && !ctx.ofToday(p))
                     ? said(heard.detail)
                     : L10n.tr(
                         lang, "answer.spoken.\(who(ctx, fromHere: fromHere))",
@@ -366,8 +368,8 @@ public enum Engine {
         changes += tripChanges(plan.trip) + [atGate?.nextChange].compactMap { $0 }
         // A boat still in port: the answer changes when it leaves. Another way named: when its band
         // expires, its own leave-by passes or the boat leaves.
-        if let chance { changes.append(chance.retainUntil) }
-        if let m = missed {
+        if let c = choice.late ? primary : chance { changes.append(c.retainUntil) }
+        if let m = overdue {
             for w in catching {
                 changes.append(w.expiry)
                 changes.append(m.effectiveDeparture.addingTimeInterval(-Double((w.minutes + plan.marginMinutes) * 60) + 0.001))

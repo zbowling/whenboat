@@ -450,11 +450,11 @@ side effects.
 - **Scheduling**: `setExactAndAllowWhileIdle` when `canScheduleExactAlarms()`.
   Otherwise Android's default inexact window opens at the trigger and can run
   an hour late, after the boat has gone, so the alert is a `setWindow` that
-  *ends* at leave-by (up to 10 minutes early, never late) plus an
-  allow-while-idle backup at leave-by for a phone in Doze. Whichever arrives
+  *ends* at the alert's time (up to 10 minutes early, never late) plus an
+  allow-while-idle backup at that time for a phone in Doze. Whichever arrives
   first posts; the other is cancelled. The sheet says exactly that and links
-  to "Alarms & reminders"; the main screen says `Reminder set · about 5:00 PM`.
-  An exact alert gets the same allow-while-idle backup at leave-by (inexact,
+  to "Alarms & reminders"; the main screen says `Reminder set · about 4:55 PM`.
+  An exact alert gets the same allow-while-idle backup at its time (inexact,
   so it never comes early); when the exact alarm fires first, posting cancels
   it.
 - **Delivery** (`:core deliver`, pinned by `reminders/cases.json` `deliver`):
@@ -831,7 +831,7 @@ hardware. The chip, promotion and the Lock Screen aren't checked.
   leaves the last post as it is (missing data is not a cancellation);
   `end` with content posts final content (non-ongoing, no chip, no bar) until
   `dismissAt`; `end` with none cancels at once.
-- **The horn** at leave-by still takes the countdown's place (same id, no
+- **The horn**, 5 minutes before leave-by, takes the countdown's place (same id, no
   tag; it removes every countdown before it posts), and gains `On my way`.
   While it shows, a look never brings the countdown back over it; its delete
   intent (dismissed) and the app opening bring the countdown back following
@@ -2313,7 +2313,7 @@ translations; Spanish has had a first native speaker's review
   decision). At 200 % it wraps as `EVENING · AUTOMATIC ·` / `FROM`.
 - **Inexact alerts.** Without "Alarms & reminders" Android can't promise a
   time; WhenBoat's inexact alert comes up to 10 minutes early (Doze: the
-  backup at leave-by, which may be late and is dropped after departure).
+  backup at the alert's time, which may be late and is dropped after departure).
   Apple has no such state.
 - **Restricted battery use.** With "Restricted" battery use Android holds
   every alarm until the app is opened, so no alert can sound on time; the
@@ -2341,7 +2341,7 @@ translations; Spanish has had a first native speaker's review
   96 sp number stays near 100 dp instead of reaching the 132 dp cap.
 - **Live countdown vs the iOS Live Activity** (see
   [Live countdown (Live Update)](#live-countdown-live-update)).
-  The horn alert takes the countdown's place at leave-by (owner decision
+  The horn alert takes the countdown's place 5 minutes before leave-by (owner decision
   16) and the countdown comes back when the horn is dismissed or the app
   opens; a cancelled alerted boat's `Reminder removed` notice takes its place
   too. Android draws one chronometer, so the old boat's timed line shows its
@@ -2359,7 +2359,7 @@ translations; Spanish has had a first native speaker's review
   countdown gets the `PROMOTED_ONGOING` flag and the status-bar chip. Android
   16.0 (API 36.0, build BE2A) draws the same `ProgressStyle` notification but
   doesn't promote it. With exact alarms denied, the horn comes up to 10
-  minutes early (or, in Doze, from the backup at leave-by), and the
+  minutes early (or, in Doze, from the backup at the alert's time), and the
   countdown posts only the engine's fallback (`Departs in`), never `Leave
   in` or `Leave now`.
 - **Moved alerts.** When a fresh earlier estimate moves an alert, Android

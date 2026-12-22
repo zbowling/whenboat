@@ -533,11 +533,11 @@ const reminders = [
     lang: "es",
     clock: "h12",
     expect: {
-      title: "Hora de salir para el ferry",
-      body: "Sal ahora para el ferry de las 5:20 p. m. de San Francisco a Alameda Seaplane.",
-      confirmation: "Bocina de barco programada para las 5:00 p. m.",
+      title: "Prepárate para salir hacia el ferry",
+      body: "Sal a más tardar a las 5:00 p. m. para el ferry de las 5:20 p. m. de San Francisco a Alameda Seaplane.",
+      confirmation: "Bocina de barco programada para las 4:55 p. m.",
       summary:
-        "San Francisco → Alameda Seaplane · inicio de viaje a las 5:20 p. m. · 15 min para llegar + 5 min de margen · alerta a las 5:00 p. m.",
+        "San Francisco → Alameda Seaplane · inicio de viaje a las 5:20 p. m. · 15 min para llegar + 5 min de margen · alerta a las 4:55 p. m.",
       message: null,
     },
   },
@@ -546,11 +546,24 @@ const reminders = [
     lang: "vi",
     clock: "h24",
     expect: {
-      title: "Đến giờ đi phà rồi",
-      body: "Đi ngay để kịp chuyến phà 17:20 từ San Francisco đến Alameda Seaplane.",
-      confirmation: "Đã đặt lời nhắc im lặng lúc 17:00",
+      title: "Chuẩn bị đi phà",
+      body: "Đi trước 17:00 để kịp chuyến phà 17:20 từ San Francisco đến Alameda Seaplane.",
+      confirmation: "Đã đặt lời nhắc im lặng lúc 16:55",
       summary:
-        "San Francisco → Alameda Seaplane · chuyến phà 17:20 · 15 phút di chuyển + 5 phút dự phòng · nhắc lúc 17:00",
+        "San Francisco → Alameda Seaplane · chuyến phà 17:20 · 15 phút di chuyển + 5 phút dự phòng · nhắc lúc 16:55",
+      message: null,
+    },
+  },
+  {
+    case: "under-five-minutes-alerts-at-the-leave-time",
+    lang: "es",
+    clock: "h12",
+    expect: {
+      title: "Hora de salir para el ferry",
+      body: "Sal ahora para el ferry de las 5:20 p. m. de San Francisco a Alameda Seaplane.",
+      confirmation: "Bocina de barco programada para las 5:00 p. m.",
+      summary:
+        "San Francisco → Alameda Seaplane · inicio de viaje a las 5:20 p. m. · 15 min para llegar + 5 min de margen · alerta a las 5:00 p. m.",
       message: null,
     },
   },

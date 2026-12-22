@@ -46,7 +46,6 @@ import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.ENGLISH
-import dev.whenboat.core.engine.LiveAlert
 import dev.whenboat.core.engine.LiveContent
 import dev.whenboat.core.engine.LiveFace
 import dev.whenboat.core.engine.LiveFollow
@@ -97,10 +96,10 @@ object LiveUpdate {
         reminders: List<ArmedReminder>,
         now: Instant,
     ): Plan {
-        // Due or past alerts are the horn's job now; a countdown starts only before leave-by.
+        // Due or past alerts are the horn's job now; a countdown starts only before the alert.
         val soonest =
             reminders.filter { !it.sounded && it.fireAt > now.toEpochMilli() }.minByOrNull { it.fireAt } ?: return Plan(null, null)
-        val start = liveUpdateStartsAt(Instant.ofEpochMilli(soonest.fireAt))
+        val start = liveUpdateStartsAt(soonest.saved.leaveBy)
         return if (start <= now) Plan(soonest, null) else Plan(null, start)
     }
 
@@ -156,10 +155,7 @@ object LiveUpdate {
         settings: LiveSettings,
     ): LiveResult {
         val board = board(snapshot, session.fromId, session.toId, follow.sailingId, now)
-        val alert =
-            reminders.firstOrNull { it.sailingId == follow.sailingId }?.let {
-                LiveAlert(it.sailingId, Instant.ofEpochMilli(it.fireAt), it.accessMinutes, it.marginMinutes)
-            }
+        val alert = reminders.firstOrNull { it.sailingId == follow.sailingId }?.live
         return liveContent(board, follow, now, settings, alert)
     }
 

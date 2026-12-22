@@ -54,6 +54,7 @@ class ReminderFixtureTest(
         assertEquals(e["result"].str, r.result.name.replaceFirstChar { it.lowercase() }, "result")
         assertEquals(e["key"].str, r.key, "key")
         assertEquals(e["fireAt"].str?.let(::parseInstant), r.fireAt, "fireAt")
+        assertEquals(e["leadMinutes"]!!.jsonPrimitive.int, r.leadMinutes, "leadMinutes")
         assertEquals(e["alternatives"]!!.jsonArray.map { it.str!! }, r.alternatives, "alternatives")
         val t = e["text"]!!.jsonObject[if (clock == ClockFormat.H12) "h12" else "h24"]!!.jsonObject
         val expected = ReminderText(t["title"].str, t["body"].str, t["confirmation"].str, t["summary"].str, t["message"].str)
