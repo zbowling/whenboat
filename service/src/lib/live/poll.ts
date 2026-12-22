@@ -4,8 +4,9 @@
 // whatever the API's traffic.
 
 import { keys } from "../publish/layout.ts";
-import { putJSON, type ObjectStore } from "../store/types.ts";
+import { getJSON, putJSON, type ObjectStore } from "../store/types.ts";
 import type { RegionConfig } from "../../regions/types.ts";
+import { recordSightings, type Sightings } from "./boats.ts";
 import type { StoredVehicles, VehicleFeed } from "./vessels.ts";
 
 export type VehiclePoll =
@@ -64,6 +65,16 @@ export async function pollVehicles(opts: {
   } catch (e) {
     // The fetch still counts against the quota: wait as after any other failure.
     return { status: "failed", detail: `store: ${e instanceof Error ? e.message : String(e)}`, nextMs: next };
+  }
+  // The likely boats' record is a guess's memory: failing to keep it never fails the positions.
+  try {
+    const seen = recordSightings(
+      (await getJSON<Sightings>(opts.store, keys.sightings(opts.region.id)))?.value ?? null,
+      body,
+    );
+    if (seen) await putJSON(opts.store, keys.sightings(opts.region.id), seen);
+  } catch (e) {
+    console.error(`sightings: ${e instanceof Error ? e.message : String(e)}`);
   }
   return { status: "stored", nextMs: next };
 }

@@ -63,6 +63,11 @@ export interface DayTrip {
   /** The operator running the trip. Present in multi-operator versions; absent means `schedule.source.id`. */
   operator?: string;
   headsign?: string | null;
+  /**
+   * The run of sailings one boat is planned to make that day (GTFS `block_id`).
+   * Present from importer 5 on, when the feed has one.
+   */
+  block?: string;
   stops: DayStop[];
 }
 

@@ -30,6 +30,18 @@ describe("pollVehicles", () => {
     expect(got?.value).toEqual({ schema: 1, fetchedAt: NOW, feed: { entity: [{ id: "a" }] } });
   });
 
+  it("remembers which boat reported which sailing", async () => {
+    const entity = [
+      { vehicle: { trip: { tripId: "t1", startDate: "20261219" }, vehicle: { id: "Argo", label: "Argo" } } },
+    ];
+    const p = poll(() => Response.json({ entity }));
+    await p.run();
+    expect((await getJSON(p.store, keys.sightings("sfbay")))?.value).toEqual({
+      schema: 1,
+      dates: { "2026-12-19": { t1: { id: "Argo", name: "Argo" } } },
+    });
+  });
+
   it("waits long after a refused key and stores nothing", async () => {
     const p = poll(() => new Response("no", { status: 401 }));
     expect(await p.run()).toEqual({ status: "refused", detail: "HTTP 401", nextMs: REFUSED_BACKOFF_MS });

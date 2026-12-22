@@ -609,6 +609,7 @@ describe("the API never fetches upstream", () => {
       "/v1/regions/sfbay/realtime",
       "/v1/regions/sfbay/alerts",
       "/v1/regions/sfbay/vessels",
+      "/v1/regions/sfbay/boats",
       "/v1/regions/sfbay/days/2031-01-01",
     ])
       await get(p);
@@ -688,6 +689,47 @@ describe("/vessels reads what the ingest Worker's poller stored", () => {
     const r = await get("/v1/regions/sfbay/vessels", failing);
     expect(r.status).toBe(200);
     expect(logged).toEqual(["vessels: poller down"]);
+  });
+});
+
+describe("/boats names the likely boat of each sailing", () => {
+  it("is off with no feed, then names the boat a sailing was reported by, and never starts the live loop", async () => {
+    const off = await get("/v1/regions/sfbay/boats");
+    expect(off.body).toMatchObject({ status: "off", sailings: [] });
+    assertMatches("/v1/regions/{region}/boats", "get", 200, off.body);
+    const date = "2026-12-07";
+    const { trips } = (await get(`/v1/regions/sfbay/days/${date}`)).body as DayFile;
+    const later = trips.find((t) => Date.parse(t.stops[0]!.departure!) > NOW)!;
+    const vehicle = {
+      position: { latitude: 37.8, longitude: -122.35, speed: 10 },
+      timestamp: String(Math.floor(NOW / 1000) - 5),
+      vehicle: { id: "Argo", label: "Argo" },
+    };
+    const asked: string[] = [];
+    try {
+      await putJSON(seeded, keys.vehicles("sfbay"), { schema: 1, fetchedAt: NOW, feed: { entity: [{ vehicle }] } });
+      await putJSON(seeded, keys.sightings("sfbay"), {
+        schema: 1,
+        dates: { [date]: { [later.tripId]: { id: "Argo", name: "Argo" } } },
+      });
+      const r = await get(
+        "/v1/regions/sfbay/boats",
+        deps({
+          glanceVessels: (x) => Promise.resolve(void asked.push(x)),
+          demandVessels: () => Promise.reject(new Error("never")),
+        }),
+      );
+      expect(asked).toEqual(["sfbay"]);
+      assertMatches("/v1/regions/{region}/boats", "get", 200, r.body);
+      expect(r.body).toMatchObject({
+        status: "live",
+        sailings: [
+          { serviceDate: date, tripId: later.tripId, name: "Argo", basis: "reported", people: 400, bikes: 50 },
+        ],
+      });
+    } finally {
+      await seeded.delete([keys.vehicles("sfbay"), keys.sightings("sfbay")]);
+    }
   });
 });
 
@@ -1010,6 +1052,7 @@ describe("rate limit on uncached work", () => {
       ["/v1/regions/{region}/terminals", "/v1/regions/sfbay/terminals"],
       ["/v1/regions/{region}/departures", SF_SEA],
       ["/v1/regions/{region}/vessels", "/v1/regions/sfbay/vessels"],
+      ["/v1/regions/{region}/boats", "/v1/regions/sfbay/boats"],
       ["/health", "/health"],
     ] as const) {
       const r = await get(path, d);

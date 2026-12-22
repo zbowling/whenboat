@@ -11,6 +11,7 @@ import { admission, type Limiter } from "./limit.ts";
 /** The poller's one method the API calls (src/ingest/vessel-poller.ts, not imported: the API stays free of it). */
 interface VesselPollerRpc extends Rpc.DurableObjectBranded {
   demand(region: string): Promise<void>;
+  glance(region: string): Promise<void>;
 }
 
 export interface Env extends ApiEnv {
@@ -46,6 +47,7 @@ export default {
         },
       ),
       demandVessels: vessels ? (region) => vessels.get(vessels.idFromName(VESSEL_POLLER)).demand(region) : undefined,
+      glanceVessels: vessels ? (region) => vessels.get(vessels.idFromName(VESSEL_POLLER)).glance(region) : undefined,
     });
   },
 } satisfies ExportedHandler<Env>;

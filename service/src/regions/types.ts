@@ -201,6 +201,10 @@ export interface RegionConfig {
      * is docked at it.
      */
     yards: { id: string; shortName: string; lat: number; lon: number }[];
+    /** `/boats` alone (nobody on Live boats) asks for a fetch at most this often. */
+    boatsSeconds: number;
+    /** The most people and bikes each boat carries, by the operator's fleet page. */
+    fleet: Record<string, { people: number; bikes: number }>;
   };
   /** Retired terminal slug → slug that replaces it (surfaced as `retired[].replacedBy`). */
   replacements: Record<string, string>;

@@ -338,6 +338,31 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
+  /v1/regions/{region}/boats:
+    get:
+      tags: [realtime]
+      summary: The likely boat of each sailing
+      description: |
+        For each sailing that hasn't finished, the boat likely to run it and
+        the most people and bikes that boat carries. A guess, never a promise:
+        boats are swapped. Worked out from the boats that reported a sailing
+        today and the timetable's runs (`DayFile.trips[].block`). Sailings
+        with nothing to go on are left out, as is every operator with no
+        position feed. `status` is as in `/vessels`; `sailings` is empty
+        unless it is `live`.
+      parameters: [{ $ref: "#/components/parameters/Region" }]
+      responses:
+        "200":
+          description: OK
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Boats" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
   /v1/regions/{region}/alerts:
     get:
       tags: [realtime]
@@ -773,6 +798,7 @@ components:
               routeId: { type: string }
               operator: { type: string, description: "The operator running the trip. Present in multi-operator versions; absent means `schedule.source.id`." }
               headsign: { type: [string, "null"] }
+              block: { type: string, description: "The run of sailings one boat is planned to make that day (GTFS `block_id`). Present from importer 5 on, when the feed has one." }
               stops:
                 type: array
                 description: In stop_sequence order.
@@ -920,6 +946,29 @@ components:
                   scheduledDeparture: { type: [string, "null"], format: date-time }
                   nextStop: { type: [string, "null"] }
                   nextStopScheduled: { type: [string, "null"], format: date-time }
+    Boats:
+      type: object
+      required: [apiVersion, region, status, observedAt, attribution, sailings]
+      properties:
+        apiVersion: { const: 1 }
+        region: { type: string }
+        status: { enum: [live, unavailable, "off"] }
+        observedAt: { type: [string, "null"], format: date-time }
+        attribution: { type: [string, "null"] }
+        sailings:
+          type: array
+          items:
+            type: object
+            required: [serviceDate, tripId, name, basis, people, bikes]
+            properties:
+              serviceDate: { type: string, format: date }
+              tripId: { type: string }
+              name: { type: string }
+              basis:
+                enum: [reported, run, dock]
+                description: "`reported`: the boat reported this sailing. `run`: it was the last to report an earlier sailing of the same run. `dock`: it waits alone at the terminal this sailing leaves from next."
+              people: { type: [integer, "null"], description: "The most people the boat carries, not free places." }
+              bikes: { type: [integer, "null"], description: "The most bikes the boat carries, not free spots." }
     Realtime:
       type: object
       required: [apiVersion, region, status, observedAt, fetchedAt, trips, alerts]

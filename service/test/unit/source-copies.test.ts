@@ -705,7 +705,7 @@ describe("a feed that starts tomorrow keeps today's boats (the import)", () => {
     expect(kept.days[0]!.trips[0]).not.toHaveProperty("operator");
     expect(kept.version).toMatch(/^sb-demo-2-[0-9a-f]{8}$/);
     expect(kept.version).not.toBe(cut.version);
-    expect(kept.meta.importer).toBe("4");
+    expect(kept.meta.importer).toBe("5");
   });
 });
 
