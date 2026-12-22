@@ -161,10 +161,10 @@ struct TimetableView: View {
                     Section {
                         if let d = departed, d.serviceDate == date {
                             tableRow(d, table, date: date, today: today, connection: connections[d.id])
-                            .listRowInsets(inset)
-                            .listRowBackground(WB.bg)
-                            .listRowSeparator(.hidden)
-                            .accessibilityIdentifier("departed-row")
+                                .listRowInsets(inset)
+                                .listRowBackground(WB.bg)
+                                .listRowSeparator(.hidden)
+                                .accessibilityIdentifier("departed-row")
                         }
                         if let line = lines[date], !rows.contains(where: { $0.serviceDate == date }) {
                             Text(line)
@@ -294,9 +294,9 @@ struct TimetableView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(text)
                 .wbLabelStyle()
-                .padding(.bottom, table == nil ? 6 : 8)
+                .padding(.bottom, 6)
                 .accessibilityAddTraits(.isHeader)
-            if let table { SailingTableHead(table) }
+            if let table { SailingTableHead(table, above: 2) }
         }
         .padding(.top, 14)
         .padding(.horizontal, WB.Metric.gutter)

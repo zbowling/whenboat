@@ -27,6 +27,8 @@ struct TableColumns: Layout {
     let table: SailingTable
     /// The row's text size as scaled.
     let em: CGFloat
+    /// The heads sit on one bottom line when one of them wraps; a row's cells are centered.
+    var bottom = false
     static let gap: CGFloat = 8
     static let boatGap: CGFloat = 3
 
@@ -57,7 +59,7 @@ struct TableColumns: Layout {
         }
         let line = frames.enumerated().filter { !under || $0.offset != times }.map(\.element.height).max() ?? 0
         for i in frames.indices {
-            frames[i].origin.y = under && i == times ? line + Self.boatGap : (line - frames[i].height) / 2
+            frames[i].origin.y = under && i == times ? line + Self.boatGap : (line - frames[i].height) / (bottom ? 1 : 2)
         }
         let boat = under ? frames[times].height : 0
         return Arranged(frames: frames, size: CGSize(width: width, height: line + (boat > 0 ? boat + Self.boatGap : 0)))
@@ -76,19 +78,29 @@ struct TableColumns: Layout {
     }
 }
 
-/// The day over its rows on the main screen: `Today`, `Tomorrow`.
+/// The day over its rows on the main screen (`Today`, `Tomorrow`), with the
+/// column heads under the first one. One heading, heard as the day alone.
 public struct SailingTableDay: View {
     let day: String
+    let heads: SailingTable?
 
-    public init(_ day: String) { self.day = day }
+    public init(_ day: String, heads: SailingTable? = nil) {
+        self.day = day
+        self.heads = heads
+    }
 
     public var body: some View {
-        Text(day)
-            .font(.wbAction).foregroundStyle(WB.ink)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, 7)
-            .accessibilityAddTraits(.isHeader)
+        VStack(spacing: 0) {
+            Text(day)
+                .font(.wbAction).foregroundStyle(WB.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 7)
+            if let heads { SailingTableHead(heads) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(day)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -98,20 +110,26 @@ public struct SailingTableDay: View {
 /// Flow: docs/flows/likely-boat.md#show-it-as-a-guess
 public struct SailingTableHead: View {
     let table: SailingTable
+    let above: CGFloat
     @ScaledMetric(relativeTo: .body) private var em: CGFloat = 17
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    public init(_ table: SailingTable) { self.table = table }
+    /// `above`: room over the heads, taken only when they are drawn.
+    public init(_ table: SailingTable, above: CGFloat = 0) {
+        self.table = table
+        self.above = above
+    }
 
     public var body: some View {
         if !typeSize.isAccessibilitySize {
-            TableColumns(table: table, em: em) {
+            TableColumns(table: table, em: em, bottom: true) {
                 head("table.leave")
                 head("table.departs")
                 if table.arrivals { head("table.arrives") }
                 if table.boats { head("table.boat") }
                 Color.clear.frame(height: 1)
             }
+            .padding(.top, above)
             .padding(.bottom, 7)
             .overlay(alignment: .bottom) { Rectangle().fill(WB.rule).frame(height: 1) }
             .accessibilityHidden(true)
@@ -143,7 +161,15 @@ public struct SailingTableRow: View {
     }
 
     public var body: some View {
-        if typeSize.isAccessibilitySize { SailingRow(row) } else { line }
+        // One element whichever layout draws it: said here, outside the choice.
+        ZStack {
+            Group {
+                if typeSize.isAccessibilitySize { SailingRow(row) } else { line }
+            }
+            .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(row.spokenLabel)
     }
 
     private var line: some View {
@@ -153,7 +179,8 @@ public struct SailingTableRow: View {
                 time(row.departure, day: row.day, font: .wbRowTime, color: row.status == nil ? WB.ink : WB.ink2, struck: row.struck)
                 if table.arrivals { time(cells.arrives?.time, day: cells.arrives?.day, font: .wbRowLeave(selected: false), color: WB.ink2) }
                 if table.boats { BoatCell(boat: row.boat) }
-                Group {
+                // Always one cell, with or without its bell: the layout counts them.
+                ZStack {
                     if row.armed { Image(systemName: "bell.fill").font(.wbNote).foregroundStyle(WB.accent) }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -165,8 +192,6 @@ public struct SailingTableRow: View {
         .frame(minHeight: WB.Metric.rowHeight)
         .overlay(alignment: .bottom) { Rectangle().fill(WB.rule).frame(height: 1) }
         .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(row.spokenLabel)
     }
 
     /// A time, or a dash when the row has none, with its day under it.
