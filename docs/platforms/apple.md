@@ -2283,7 +2283,10 @@ estimate 3 minutes early for one (an armed alert moves earlier),
 `-WBDemoRename <tripId>[,<tripId>…]` renames demo trips on the fixed day
 to `<tripId>-renamed` at the same times (an armed reminder must follow it),
 `-WBDemoDeliverAt <instant>` hands every armed alert back a second after
-launch and judges it at that instant (a late delivery), and
+launch and judges it at that instant (a late delivery),
+`-WBDemoDeliverAfter <seconds>` makes that wait longer, `-WBDemoKeep YES`
+keeps demo mode for a launch without arguments, such as one from an alert's
+tap (`NO` ends it; `LeaveAlertTapTests` uses all three), and
 `-WBDemoAdvisory YES|noService` caches two synthetic advisories (every
 header says `Demo`; `noService` makes the first a no-service notice).
 `-WBOpenURL whenboat://…` opens a deep link at launch (another pair, or a

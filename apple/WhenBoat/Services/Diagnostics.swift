@@ -260,21 +260,45 @@ enum Diagnostics {
     /// every armed leave alert, as a late delivery would, and the app judges
     /// it at `<instant>` (`AppModel.presentation`): shown while the boat is in
     /// port, nothing once it has left (docs/domain/leave-time.md "Delivery").
+    /// `-WBDemoDeliverAfter <seconds>` waits longer, so the app can be in the
+    /// background or ended by then.
     static var deliveryInstant: Date? {
         UserDefaults.standard.string(forKey: "WBDemoDeliverAt").flatMap(WBTime.parse)
     }
 
+    /// Once per launch: coming back to the app doesn't send the alerts again.
+    @MainActor private static var delivered = false
+
     @MainActor
     static func deliverArmedAlertsIfAsked(_ armed: [ArmedReminder]) async {
-        guard deliveryInstant != nil else { return }
+        guard deliveryInstant != nil, !delivered else { return }
+        delivered = true
+        let delay = max(1, UserDefaults.standard.double(forKey: "WBDemoDeliverAfter"))
         for r in armed {
             let content = UNMutableNotificationContent()
             content.title = r.title ?? ""
             content.body = r.body ?? ""
             content.interruptionLevel = .timeSensitive
+            content.categoryIdentifier = "leave-alert"
             content.userInfo = ReminderScheduler.userInfo(r)
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
             try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: r.key, content: content, trigger: trigger))
+        }
+    }
+
+    /// `-WBDemoKeep YES`: the next launch without arguments, such as the one
+    /// from an alert's tap, is in demo mode at the same instant too. `NO`
+    /// ends that.
+    static func keepDemoIfAsked() {
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: "WBDemo"), defaults.object(forKey: "WBDemoKeep") != nil else { return }
+        let keep = defaults.bool(forKey: "WBDemoKeep")
+        for key in ["WBDemo", "WBFixedNow", "WBClock"] {
+            if keep, let value = defaults.string(forKey: key) {
+                defaults.set(value, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
         }
     }
 
