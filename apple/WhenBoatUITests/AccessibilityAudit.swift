@@ -26,10 +26,14 @@ struct A11yRecord: Codable, Hashable, Sendable {
 
     /// One issue per screen however often a scroll shows it again; an issue
     /// with no element (the audit gives none for some) is kept per page. The
-    /// triage is part of it: text let through under the tab bar still fails
-    /// if it fails again once scrolled clear.
+    /// triage is part of it: text held under the tab bar still fails if it
+    /// fails again once scrolled clear.
     private var key: [String] {
         [screen, type, element, label, identifier, issue, A11yFindings.notAnIssue(self) ?? ""] + (label.isEmpty && identifier.isEmpty ? ["\(page)"] : [])
+    }
+    /// The same element at any scroll position.
+    func isSameText(as other: A11yRecord) -> Bool {
+        element == other.element && label == other.label && identifier == other.identifier
     }
     static func == (a: Self, b: Self) -> Bool { a.key == b.key }
     func hash(into h: inout Hasher) { h.combine(key) }
@@ -92,8 +96,13 @@ extension XCTestCase {
     /// Audits what is on screen, then scrolls the first scroll view (a list or
     /// a form) up to `pages` more times and audits again, so a long sheet is
     /// audited all the way down. Issues are deduplicated per screen.
+    ///
+    /// A contrast issue on text under the glass tab bar is held, not let
+    /// through: `recheck` must audit the same text clear of the bar and find
+    /// nothing. One still held at the end fails.
     func audit(_ app: XCUIApplication, _ screen: String, pages: Int = 0, file: StaticString = #filePath, line: UInt = #line) {
         var seen = Set<A11yRecord>()
+        var held: [A11yRecord] = []
         var page = 0
         sleep(2)  // the launch's cross-fades and the wave's draw-on (700 ms) finish first
         while true {
@@ -101,9 +110,14 @@ extension XCTestCase {
             shot.name = "a11y-\(screen)-\(page)"
             shot.lifetime = .keepAlways
             add(shot)
-            for var record in steadyAudit(app, screen) + labelChecks(app, screen) {
+            let audited = steadyAudit(app, screen)
+            for var record in (audited ?? []) + labelChecks(app, screen) {
                 record.page = page
                 if seen.insert(record).inserted { report(record, file: file, line: line) }
+            }
+            for var record in audited ?? [] where A11yFindings.isUnderTabBar(record) && !held.contains(where: { $0.isSameText(as: record) }) {
+                record.page = page
+                held.append(record)
             }
             page += 1
             guard page <= pages else { break }
@@ -121,22 +135,89 @@ extension XCTestCase {
             }
             if last == before { break }
         }
+        if !held.isEmpty { recheck(&held, app, screen, seen: &seen, file: file, line: line) }
+        for record in held {
+            XCTFail(
+                "\(screen) [contrast] \(record.label.isEmpty ? record.identifier : record.label): failed under the tab bar at "
+                    + "\(record.frame) (page \(record.page)) and was never checked clear of the bar",
+                file: file, line: line)
+        }
         let summary = XCTAttachment(string: seen.map(Self.json).sorted().joined(separator: "\n"))
         summary.name = "a11y-\(screen).jsonl"
         summary.lifetime = .keepAlways
         add(summary)
     }
 
+    /// After the pages: from the top again in short, slow drags (a swipe can
+    /// carry text from under the bar straight past the top), auditing contrast
+    /// alone (the full audit leaves a page at the end of its scroll 32 pt back
+    /// down, under the bar again). A held issue is dropped once its text passes
+    /// clear of the bar. Stops when none is held or the scroll ends.
+    private func recheck(
+        _ held: inout [A11yRecord], _ app: XCUIApplication, _ screen: String, seen: inout Set<A11yRecord>, file: StaticString, line: UInt
+    ) {
+        let window = app.windows.firstMatch
+        func drag(from: Double, to: Double) -> Bool {
+            let before = fingerprint(app)
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from)).press(
+                forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)),
+                withVelocity: .default, thenHoldForDuration: 0.3)
+            sleep(1)
+            return fingerprint(app) != before
+        }
+        var up = 0
+        while up < 40, drag(from: 0.25, to: 0.8) { up += 1 }
+        for step in 0..<60 {
+            let shown = shownElements(app)
+            let audited = steadyAudit(app, screen, for: .contrast)
+            let after = shownElements(app)
+            // A step the audit gave up on clears nothing.
+            if let audited {
+                held.removeAll { issue in
+                    let passes =
+                        A11yFindings.isClearOfTabBar(issue, shown: shown) && A11yFindings.isClearOfTabBar(issue, shown: after)
+                        && !audited.contains { $0.isSameText(as: issue) }
+                    if passes { print("WBA11Y-CLEARED \(screen) [contrast] \(issue.label), held at \(issue.frame)") }
+                    return passes
+                }
+                for var record in audited {
+                    record.page = step
+                    if seen.insert(record).inserted { report(record, file: file, line: line) }
+                }
+            }
+            if held.isEmpty || !drag(from: 0.75, to: 0.35) { break }
+        }
+    }
+
+    /// Every element in the tree with its frame, as records an audit's can be matched against.
+    private func shownElements(_ app: XCUIApplication) -> [A11yRecord] {
+        guard let root = try? app.snapshot() else { return [] }
+        var out: [A11yRecord] = []
+        func walk(_ el: XCUIElementSnapshot) {
+            out.append(
+                A11yRecord(
+                    screen: "", type: "", element: "\(el.elementType.rawValue)", label: el.label, identifier: el.identifier,
+                    frame: Self.describe(el.frame), issue: ""))
+            el.children.forEach(walk)
+        }
+        walk(root)
+        return out
+    }
+
     /// The contrast audit samples pixels, so a fade or a scroll still settling
     /// fails text that passes at rest (rows of #0B2545 on white, 15:1, failed
     /// so). A contrast issue counts only when a second audit, 2 s later,
-    /// reports it again, on an element that has not moved.
-    private func steadyAudit(_ app: XCUIApplication, _ screen: String) -> [A11yRecord] {
-        let first = auditOnce(app, screen)
+    /// reports it again, on an element that has not moved. Nil when the audit
+    /// never completed; when only the second one didn't, the first stands.
+    private func steadyAudit(
+        _ app: XCUIApplication, _ screen: String, for types: XCUIAccessibilityAuditType = .all
+    ) -> [A11yRecord]? {
+        guard let first = auditOnce(app, screen, for: types) else { return nil }
         guard first.contains(where: { $0.type == "contrast" }) else { return first }
         sleep(2)
         // Same issue on the same element in the same place: a list still settling moves it.
-        let again = Set(auditOnce(app, screen).filter { $0.type == "contrast" }.map { Self.json($0) })
+        guard let second = auditOnce(app, screen, for: types) else { return first }
+        let again = Set(second.filter { $0.type == "contrast" }.map { Self.json($0) })
         return first.filter { $0.type != "contrast" || again.contains(Self.json($0)) }
     }
 
@@ -164,7 +245,7 @@ extension XCTestCase {
         XCTAssertTrue(marker.isHittable, "`Demo timetable` is on screen: \(marker.frame)")
     }
 
-    private func auditOnce(_ app: XCUIApplication, _ screen: String) -> [A11yRecord] {
+    private func auditOnce(_ app: XCUIApplication, _ screen: String, for types: XCUIAccessibilityAuditType) -> [A11yRecord]? {
         // The audit sometimes gives up ("Audit failed to complete in time", -56) on a busy
         // machine (the largest forms at AX5): a fresh try, at most three.
         for attempt in 1...3 {
@@ -172,23 +253,23 @@ extension XCTestCase {
             let started = Date()
             defer { print("WBA11Y-TIME \(screen) \(Int(Date().timeIntervalSince(started))) s") }
             do {
-                try runAudit(app, screen, into: box)
+                try runAudit(app, screen, for: types, into: box)
                 return box.records
             } catch let error as NSError where error.code == -56 {
                 print("WBA11Y-RETRY \(screen) attempt \(attempt): \(error.localizedDescription)")
                 sleep(2)
             } catch {
                 XCTFail("\(screen): the audit itself failed: \(error)")
-                return box.records
+                return nil
             }
         }
         // Not a finding: this page went unaudited, which the run's log says (the label checks still ran).
         print("WBA11Y-TIMEOUT \(screen): the audit never completed in time; this page is unaudited")
-        return []
+        return nil
     }
 
-    private func runAudit(_ app: XCUIApplication, _ screen: String, into box: RecordBox) throws {
-        try app.performAccessibilityAudit(for: .all) { issue in
+    private func runAudit(_ app: XCUIApplication, _ screen: String, for types: XCUIAccessibilityAuditType, into box: RecordBox) throws {
+        try app.performAccessibilityAudit(for: types) { issue in
             let el = issue.element
             box.records.append(
                 A11yRecord(
@@ -339,14 +420,11 @@ enum A11yFindings {
         if r.type == "contrast", ["Close", "Done"].contains(r.label), r.element == "\(XCUIElement.ElementType.button.rawValue)" {
             return "the system's glass toolbar button: black on #F8F7FC, 19.7:1"
         }
-        if ["contrast", "textClipped", "elementDetection"].contains(r.type), r.page > 0, let frame = rect(r.frame), frame.minY < 130 {
+        if ["contrast", "textClipped", "elementDetection"].contains(r.type), r.page > 0, let frame = rect(r.frame), frame.minY < topBlurBottom {
             return "scrolled under the sheet's bar or the status bar, behind the scroll edge's blur"
         }
-        if r.type == "contrast", ["main", "settings", "ws-main", "ws-settings"].contains(where: r.screen.hasPrefix),
-            !["Next boat", "Live boats", "Settings"].contains(r.label), let frame = rect(r.frame), frame.maxY > tabBarTop
-        {
-            // The same text is audited again on the next page, scrolled clear of the bar.
-            return "under the system's glass tab bar at this scroll position"
+        if isUnderTabBar(r) {
+            return "under the system's glass tab bar at this scroll position: held until it is audited clear of the bar"
         }
         if r.type == "elementDetection", r.label.isEmpty, r.page > 0 {
             return "the audit names no element; seen only after a scroll, with the route scrolled under the status bar's blur"
@@ -382,6 +460,30 @@ enum A11yFindings {
         return nil
     }
 
+    /// The screens with the tab bar on them (the start of their keys).
+    static let tabBarScreens = ["main", "settings", "ws-main", "ws-settings", "ws-monday", "ws-at-dock"]
+
+    /// A contrast issue on text at least partly under the glass tab bar,
+    /// whose blur the audit samples, on a screen that has the bar.
+    static func isUnderTabBar(_ r: A11yRecord) -> Bool {
+        guard r.type == "contrast", tabBarScreens.contains(where: r.screen.hasPrefix),
+            !["Next boat", "Live boats", "Settings"].contains(r.label), let frame = rect(r.frame)
+        else { return false }
+        return frame.maxY > tabBarTop
+    }
+
+    /// Whether a held issue's text is on screen between the top blur and the
+    /// tab bar, with no copy of it still under the bar. Text taller than that
+    /// space (a paragraph at the largest size) needs its end above the bar.
+    static func isClearOfTabBar(_ held: A11yRecord, shown: [A11yRecord]) -> Bool {
+        let frames = shown.filter { $0.isSameText(as: held) }.compactMap { rect($0.frame) }
+        return frames.contains {
+            $0.maxY <= tabBarTop && $0.maxY > topBlurBottom
+                && ($0.minY >= topBlurBottom || $0.height > tabBarTop - topBlurBottom)
+        }
+            && !frames.contains { $0.maxY > tabBarTop && $0.minY < screen.height }
+    }
+
     /// Texts the textClipped check names that this run's screenshots show
     /// drawn whole (2026-12-08, iPhone 17 Pro, iOS 27.2), by label prefix.
     /// Any other named textClipped issue fails.
@@ -407,6 +509,8 @@ enum A11yFindings {
     static let screen = CGSize(width: 402, height: 874)
     static let statusBarBottom: CGFloat = 54
     static let homeIndicatorTop: CGFloat = 852
+    /// Where the scroll edge's blur under the status bar or a sheet's bar ends once scrolled.
+    static let topBlurBottom: CGFloat = 130
     static let tabBarTop: CGFloat = 790
 
     static func rect(_ s: String) -> CGRect? {
