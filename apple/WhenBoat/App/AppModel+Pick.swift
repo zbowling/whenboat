@@ -56,4 +56,13 @@ extension AppModel {
         if let hidden = panelPick.hiddenAt, at.timeIntervalSince(hidden) >= BoatPick.away, panelPick.boat != nil { showBoat(nil) }
         panelPick.hiddenAt = nil
     }
+
+    /// Shows a pair (as the timetable names it now) without persisting
+    /// anything (a reminder alternative): never a pick, never a look.
+    func show(from: String, to: String) {
+        let (from, to) = followedPair(from, to)
+        if let s = state, s.from.id == from, s.to.id == to { return }
+        transientRoute = .init(from: from, to: to)
+        recompute()
+    }
 }

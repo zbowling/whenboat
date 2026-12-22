@@ -473,15 +473,6 @@ final class AppModel {
         pickTrip(TripPair(from: from, to: to))
     }
 
-    /// Shows a pair (as the timetable names it now) without persisting
-    /// anything (a reminder alternative): never a pick, never a look.
-    func show(from: String, to: String) {
-        let (from, to) = followedPair(from, to)
-        if let s = state, s.from.id == from, s.to.id == to { return }
-        transientRoute = .init(from: from, to: to)
-        recompute()
-    }
-
     func armReminder(sailingId: String, access: Int, margin: Int, sound: ReminderSound) async -> ReminderScheduler.Outcome {
         guard let s = state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) else {
             return .failed(Voice.sentences(lang).sailingGone)
