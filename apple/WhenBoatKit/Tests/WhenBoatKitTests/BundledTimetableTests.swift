@@ -112,6 +112,9 @@ struct BundledTimetableTests {
         cached.schedule.publishedAt = "2020-01-01T00:00:00Z"
         #expect(BundledTimetable.skipReason(sidecar: s, cached: cached, now: now) == nil)
         #expect(BundledTimetable.skipReason(sidecar: s, cached: nil, now: now) == nil)
+        #expect(BundledTimetable.skipReason(sidecar: s, cached: cached, installedBundle: "sb-other", now: now) == nil)
+        #expect(BundledTimetable.skipReason(sidecar: s, cached: cached, installedBundle: s.version, now: now) != nil)
+        #expect(BundledTimetable.skipReason(sidecar: s, cached: nil, installedBundle: s.version, now: now) == nil)
 
         cached.schedule.publishedAt = "2999-01-01T00:00:00Z"
         #expect(BundledTimetable.skipReason(sidecar: s, cached: cached, now: now) == "cache is newer than the bundle")

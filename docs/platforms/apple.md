@@ -273,7 +273,9 @@ Activity, controls, App Shortcuts, live boat position.
    after Reset) `BundledTimetable.installIfNeeded` installs it into
    `SnapshotStore` when the cache is empty, or when the bundled schedule
    version is different, was built after the cached one was published, and
-   still covers today. It reads the sidecar first (no decompression when
+   still covers today. A bundle the service has already replaced on this
+   device (`state.json` keeps the version last installed, `bundleVersion`)
+   stays out, so a service rollback isn't undone at the next launch. It reads the sidecar first (no decompression when
    nothing is needed), checks the sidecar's SHA-256, decompresses with
    `NSData.decompressed(using: .zlib)` (Apple's `.zlib` is raw DEFLATE), and
    stages the terminals, the day files from yesterday on and the manifest

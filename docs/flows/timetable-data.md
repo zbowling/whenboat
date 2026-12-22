@@ -39,12 +39,12 @@ Not on: Web, Apple, Android. Clients only read what is published.
 
 Every client ships with a timetable, so the first launch answers offline.
 After an app update, a bundled timetable newer than the saved one replaces
-it. On the web what the service sent always wins, and the bundle only fills
-days it lacks.
+it. The apps remember the bundle they installed: once the service has
+replaced it, that one never comes back, so a service rollback holds. On the
+web what the service sent always wins, and the bundle only fills days it
+lacks.
 
-The apps differ in two ways. Apple also asks that the bundle covers today.
-Android also remembers a bundle the service has replaced, and never installs
-that one again.
+The apps differ in one way: Apple also asks that the bundle covers today.
 Rules: [Apple](../platforms/apple.md#data-flow),
 [Android](../platforms/android.md#bundled-snapshot).
 

@@ -154,12 +154,16 @@ public enum BundledTimetable {
     /// Why the bundle should not replace what is cached, or nil to install it.
     /// It installs when the cache is empty, or when the bundle holds a different,
     /// newer schedule version (built after the cached one was published) whose
-    /// days still cover today.
-    public static func skipReason(sidecar: Sidecar, cached: Manifest?, now: Date) -> String? {
+    /// days still cover today. `installedBundle` is the bundle version this
+    /// store installed earlier: when the cache now holds another version, a
+    /// sync replaced it, and the service is authoritative (a rollback, or
+    /// ingest that lags the app), so that bundle never goes back over it.
+    public static func skipReason(sidecar: Sidecar, cached: Manifest?, installedBundle: String? = nil, now: Date) -> String? {
         guard let cached else { return nil }
         if cached.region != sidecar.region { return "cache is for \(cached.region)" }
         if cached.schedule.version == sidecar.version { return "cache already has \(sidecar.version)" }
         if cached.schedule.synthetic { return nil }
+        if installedBundle == sidecar.version { return "the service replaced \(sidecar.version)" }
         let newer: Bool
         if let built = WBTime.parse(sidecar.generatedAt), let published = cached.schedule.publishedAt.flatMap(WBTime.parse) {
             newer = built > published
@@ -173,7 +177,8 @@ public enum BundledTimetable {
     }
 
     /// On launch: installs the bundled snapshot into `store` when the cache is
-    /// empty, or when the bundle is newer than the cache and covers today.
+    /// empty, or when the bundle is newer than the cache, covers today and
+    /// isn't one the service already replaced here.
     /// `maxDays` limits the days written (from yesterday); nil writes them all.
     @discardableResult
     public static func installIfNeeded(
@@ -197,7 +202,11 @@ public enum BundledTimetable {
             if sameVersion, let reason = extendReason(sidecar: sidecar, store: store, now: now, maxDays: maxDays) {
                 return .skipped(reason)
             }
-            if !sameVersion, let reason = skipReason(sidecar: sidecar, cached: cached, now: now) { return .skipped(reason) }
+            if !sameVersion,
+                let reason = skipReason(sidecar: sidecar, cached: cached, installedBundle: store.state.bundleVersion, now: now)
+            {
+                return .skipped(reason)
+            }
             let doc = try load(dataURL, sidecar: sidecar, region: region, selection: Selection(now: now, maxDays: maxDays))
             if sameVersion {
                 let through = try extend(store, with: doc, now: now)
@@ -305,6 +314,7 @@ public enum BundledTimetable {
         try store.commit(staging) {
             $0 = SnapshotStore.State()
             $0.cached = Coverage(start: range.lowerBound, end: range.upperBound)
+            $0.bundleVersion = doc.manifest.schedule.version
         }
     }
 }

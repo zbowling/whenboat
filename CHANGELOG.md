@@ -230,6 +230,9 @@ Landing → Jack London Square`.
 - iPhone and iPad: the reminder sheet opens with your own travel time. It
   could show 15 minutes until you scrolled down, and lose a change made
   before that.
+- iPhone, iPad, Mac and Apple Watch: when the service goes back to an
+  earlier timetable, the app keeps it. It could bring back the newer one it
+  shipped with at each launch, until the next sync.
 - iPhone: `On my way` on a leave alert no longer closes the app.
 - A tap on an alert is kept when it's what opens the app: the boat shows
   once the app is ready, also on a Mac with no window open.
