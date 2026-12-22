@@ -182,7 +182,7 @@ class LiveOfferNotificationsTest {
                 ?.primary
                 ?.sailingId == t1720
         }
-        val later = assertNotNull(vm.main.value).rows.first { it.shows }.sailingId
+        val later = assertNotNull(vm.main.value).rows.first { it.shows && it.sailingId != t1720 }.sailingId
         vm.showBoat(later)
         runMainUntil {
             vm.main.value

@@ -56,14 +56,16 @@ export interface RowVM {
   estimate: string | null;
   kind: RowKind;
   isAnswer: boolean;
-  /**
-   * The row opens the reminder sheet: a catchable sailing, and with location
-   * one the rider might still make or can't walk, bike or drive to in time (they
-   * may know better, a taxi say; the sheet says it's time to leave and
-   * offers the boats after it).
-   */
-  canRemind: boolean;
 }
+
+/**
+ * Whether a tap on a row shows its boat in the panel: any the rider can still
+ * catch, the one already there included. A tap on any other row (past its
+ * leave time, too far) does nothing: a row never opens a reminder.
+ *
+ * Flow: docs/flows/answer.md#tap-a-row
+ */
+export const canShow = (r: Pick<RowVM, "kind">, tooFar: boolean): boolean => r.kind === "catchable" && !tooFar;
 
 export interface DateOption {
   date: string;
@@ -162,8 +164,6 @@ export function rowsFor(
           : null,
       kind,
       isAnswer: answer?.primary?.sailingId === s.id && (answer.state === "leave" || answer.state === "leaveNow"),
-      // The engine gives a reach class only to today's sailings still in port.
-      canRemind: kind === "catchable" || (kind === "missed" && (said?.reach ?? null) !== null),
       leaveBy: e.leaveBy,
       retainUntil: e.retainUntil,
       scheduled: e.scheduled,
@@ -208,7 +208,6 @@ export function departedRow(
     arrival: d.arrival,
     spoken: { ...r.spoken, label: d.spoken, arrival: d.arrivalSpoken },
     isAnswer: false,
-    canRemind: false,
   };
 }
 

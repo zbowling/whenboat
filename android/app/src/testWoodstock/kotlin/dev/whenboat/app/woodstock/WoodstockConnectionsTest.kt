@@ -113,7 +113,7 @@ class WoodstockConnectionsTest {
         assertEquals("7:42", first.departs)
         assertEquals("departed", first.middle)
         assertNull(first.arrival)
-        assertFalse(first.enabled)
+        assertFalse(first.shows)
         assertNull(first.reminderAt)
         assertEquals(before.connection, first.connection)
         assertEquals(
@@ -199,7 +199,7 @@ class WoodstockConnectionsTest {
         dark: Boolean,
     ) {
         val state = timetable(now)
-        compose.setContent { WhenBoatTheme(dark = dark, highContrast = false) { TimetableScreen(state, onBack = {}, onRow = { _, _ -> }) } }
+        compose.setContent { WhenBoatTheme(dark = dark, highContrast = false) { TimetableScreen(state, onBack = {}, onRow = {}) } }
     }
 
     private fun capture(name: String) =

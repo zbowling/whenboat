@@ -22,8 +22,11 @@ data class MainActions(
     val onStopTrip: (() -> Unit)? = null,
     /** The boat [onStopTrip] is about (`5:20 ferry`), only while the panel shows another one. */
     val tripFerry: LiveLine? = null,
-    /** A row's tap: its boat in the panel, or its reminder sheet ([RowUi.shows]). */
+    /** A row's tap: its boat in the panel ([RowUi.shows]). */
     val onRow: (String) -> Unit = {},
+    /** A tapped row's boat is in the panel, which hasn't been brought into view yet; [onPanelInView] once it has. */
+    val panelAsked: Boolean = false,
+    val onPanelInView: () -> Unit = {},
     /** `Back to the next ferry` under a picked boat. */
     val onBackToNext: () -> Unit = {},
     val onTimetable: () -> Unit = {},
@@ -64,6 +67,14 @@ data class SettingsActions(
     val onRefreshLocation: () -> Unit = {},
     /** The commute model's `Forget my trips`. */
     val onForgetTrips: () -> Unit = {},
+    val armed: ArmedList = ArmedList(),
+)
+
+/** The reminders still waiting to sound, each with its `Remove`, in Settings' Leave alerts (as on iPhone). */
+data class ArmedList(
+    val reminders: List<ArmedReminder> = emptyList(),
+    val clock: ClockFormat = ClockFormat.H12,
+    val onRemove: (key: String) -> Unit = {},
 )
 
 data class SheetView(

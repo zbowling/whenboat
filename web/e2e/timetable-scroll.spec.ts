@@ -180,11 +180,14 @@ test.describe("two columns", () => {
     expect(await scrollTop(page)).toBe(at);
   });
 
-  test("setting a reminder from a row isn't scrolling: the list still follows the next boat", async ({ page }) => {
+  test("a tap on a row and the reminder sheet aren't scrolling: the list still follows the next boat", async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openBoard(page, { at: EVENING, path: SF_ALAMEDA });
     await expect.poll(async () => (await centring(page))?.misplaced).toBe(0);
     await page.locator('#tt-days [data-date="2026-12-07"] tr.sel .row-btn').click();
+    await page.locator("#remind-answer").click();
     await expect(page.locator("#reminder")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("#reminder")).toBeHidden();

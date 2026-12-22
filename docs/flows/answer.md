@@ -67,6 +67,19 @@ countdown stay on the next boat.
 - Android: `pickedAt` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
 <!-- /code -->
 
+### Tap a row
+
+Every boat that can still be caught is a tap target, the one already in the
+panel included, and the tap always does the same thing: the panel shows it.
+Other rows are plain text. Reminders are set from the panel, never from a
+row. [Rules](../domain/leave-time.md#a-picked-sailing).
+
+<!-- code -->
+- Web: `canShow` in [model.ts](../../web/src/lib/client/model.ts)
+- Apple: `canShow` in [HereController+Trip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HereController+Trip.swift)
+- Android: `showable` in [MainModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainModel.kt)
+<!-- /code -->
+
 ### Decide the state
 
 Checked in order: too far from here, at the terminal, leave or leave now, no

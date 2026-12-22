@@ -177,18 +177,15 @@ struct TimetableView: View {
                                 .listRowSeparator(.hidden)
                         }
                         ForEach(rows.filter { $0.serviceDate == date }) { r in
-                            let shows = s.canShow(r)
-                            Button {
-                                tapped(r, shows: shows)
+                            RowTapTarget(shows: s.canShow(r)) {
+                                tapped(r)
                             } label: {
                                 tableRow(r, table, date: date, today: today, connection: connections[r.id])
                             }
-                            .buttonStyle(.plain)
                             .id(r.sailing.id)
                             .listRowInsets(inset)
                             .listRowBackground(r.sailing.id == model.focusedSailingId ? WB.panel : WB.bg)
                             .listRowSeparator(.hidden)
-                            .accessibilityHint(shows ? Text("Show this ferry") : Text("Remind me to leave for this ferry"))
                             .accessibilityIdentifier("timetable-row-\(r.sailing.id)")
                             .onAppear { scroll.onScreen.insert(r.sailing.id) }
                             .onDisappear { scroll.onScreen.remove(r.sailing.id) }
@@ -219,9 +216,8 @@ struct TimetableView: View {
     }
 
     /// A boat that can still be caught shows in the panel: beside the list, or under this sheet, which closes.
-    private func tapped(_ row: SailingRowData, shows: Bool) {
-        guard shows else { return show(.reminder(sailingId: row.sailing.id)) }
-        model.showBoat(row.sailing.id)
+    private func tapped(_ row: SailingRowData) {
+        model.tapBoat(row.sailing.id)
         if showsClose { dismiss() }
     }
 

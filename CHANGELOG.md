@@ -106,6 +106,8 @@ shipped alongside.
   bike) for 10 minutes after the app does, and a boat countdown for that
   terminal ends. The app saves only the terminal, the way and the time:
   never where you are.
+- Android: Settings → Leave alerts lists the reminders you have set, each
+  with `Remove reminder`.
 - For contributors: the product's logic as short flow pages, each step linked
   to its code on the web, Apple and Android, with a check that the links hold
   and a list of steps changed on some platforms only, or without their page
@@ -202,6 +204,10 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- A tap on a boat in the list or the full timetable always shows it in the
+  answer. The boat already there used to open its reminder instead, and so
+  did boats past their leave time on iPhone, iPad and Mac. Reminders are set
+  from the answer, and a boat you can't make is no longer a tap target.
 - iPhone: `On my way` on a leave alert no longer closes the app.
 - A tap on an alert is kept when it's what opens the app: the boat shows
   once the app is ready, also on a Mac with no window open.

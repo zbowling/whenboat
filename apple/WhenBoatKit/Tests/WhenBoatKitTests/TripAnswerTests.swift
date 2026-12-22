@@ -170,15 +170,32 @@ struct TripAnswerTests {
         let rows = at.rows(limit: nil, armed: [], now: TripWiring.morning).filter { $0.kind == .atTerminal }
         let next = try #require(rows.first { $0.sailing.id == at.answer.primary?.sailing.id })
         let later = try #require(rows.first { $0.sailing.id == at.answer.next?.sailing.id })
-        #expect(!at.canShow(next))
-        #expect(at.canShow(later))
+        #expect(at.canShow(next) && at.isShowing(next.sailing.id))
+        #expect(at.canShow(later) && !at.isShowing(later.sailing.id))
 
         let picked = try #require(at.picking(later.sailing.id, now: TripWiring.morning, deviceTimeZone: TripWiring.zone))
         #expect(picked.answer.state == .atTerminal && picked.answer.picked)
         #expect(picked.answer.primary?.sailing.id == later.sailing.id)
         #expect(picked.answer.text.headline.hasPrefix("Departs"))
-        #expect(!picked.canShow(later))
-        #expect(picked.canShow(next))
+        #expect(picked.canShow(later) && picked.isShowing(later.sailing.id))
+        #expect(picked.canShow(next) && !picked.isShowing(next.sailing.id))
+    }
+
+    /// Every boat that can be caught shows in the panel, the one already
+    /// there included; one past its leave time does nothing, a reminder set
+    /// or not (docs/domain/leave-time.md "A picked sailing").
+    @Test func aRowTapShowsEveryBoatThatCanBeCaughtAndNoOther() throws {
+        let state = try Self.state(DemoData.tripSettings(UserSettings()))
+        let rows = state.rows(limit: nil, armed: [], now: TripWiring.morning)
+        #expect(rows.contains { state.isShowing($0.sailing.id) })
+        for row in rows where row.kind == .leave { #expect(state.canShow(row), "\(row.departure)") }
+
+        let first = try #require(rows.first { $0.kind == .leave })
+        let leaveBy = try #require(state.answer.primary?.leaveBy)
+        let past = try #require(
+            state.rows(limit: nil, armed: [first.reminderKey], now: leaveBy.addingTimeInterval(60)).first { $0.id == first.id })
+        #expect(past.armed && past.kind == .pastLeaveTime)
+        #expect(!state.canShow(past))
     }
 
     /// Beyond the walk table at 8:00 PM, tomorrow's 7:10 is the next boat and

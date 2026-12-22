@@ -55,12 +55,6 @@ data class TimetableRowUi(
     val state: RowState,
     /** `5:00 PM` when a reminder is armed for this sailing. */
     val reminderAt: String?,
-    /**
-     * Shows the boat or opens the reminder sheet: catchable sailings, armed ones, and those
-     * location says the rider might make or can't reach (as on the main
-     * screen: the rider may know better).
-     */
-    val enabled: Boolean,
     val spoken: String,
     /** How that reminder can actually arrive (only meaningful with [reminderAt]). */
     val reminderDelivery: ReminderDelivery = ReminderDelivery.OnTime,
@@ -79,7 +73,7 @@ data class TimetableRowUi(
      * heard form is part of [spoken].
      */
     val arrival: String? = null,
-    /** A tap shows this boat in the main screen's panel ([MainUiState.showable]); else it opens the reminder sheet. */
+    /** A tap shows this boat in the main screen's panel ([MainUiState.showable]); a tap on any other row does nothing. */
     val shows: Boolean = false,
     /** The row in the table's columns. */
     val cells: TableCells,
@@ -172,9 +166,6 @@ private fun rowState(kind: RowKind): RowState =
         RowKind.PastLeaveTime, RowKind.MightMakeIt, RowKind.CantMakeIt, RowKind.Departed -> RowState.PastLeaveTime
     }
 
-/** Location's `leave now · might make it` and `can't walk there in time`. */
-private fun RowKind.isReach(): Boolean = this == RowKind.MightMakeIt || this == RowKind.CantMakeIt
-
 /** A sailing still in port, the engine's row words for it, and its connection line if it has one. */
 private data class Listed(
     val sailing: Evaluated,
@@ -229,7 +220,6 @@ private fun row(
         middle = estimated(words.text) ?: words.text,
         state = st,
         reminderAt = reminderAt,
-        enabled = st == RowState.Catchable || reminderAt != null || words.kind.isReach(),
         spoken = spoken,
         reminderDelivery = delivery,
         connection = link?.label,
@@ -284,7 +274,6 @@ private fun departedRowUi(
         middle = row.text,
         state = RowState.PastLeaveTime,
         reminderAt = null,
-        enabled = false,
         spoken = rowSpoken(said, link?.spoken, null),
         connection = link?.label,
         connectionPlaces = link.places(inputs),
@@ -500,13 +489,15 @@ fun timetableUiState(
     val to = snapshot.terminal(toId)
     val focus = focusDate?.takeIf { d -> sections.any { it.date == d } } ?: sections.firstOrNull { it.date >= today }?.date ?: today
     val advisory = advisoryPick(snapshot, inputs.advisories, route, inputs.now, inputs.clock, inputs.words, inputs.lang)
-    // On the main screen's own trip, a tap shows a boat there.
-    val showable = main?.takeIf { it.route?.from?.id == fromId && it.route.to.id == toId }?.showable.orEmpty()
+    // The main screen's own trip shows what its panel can. A tap on another trip's boat goes to that trip.
+    val showable = main?.takeIf { it.route?.from?.id == fromId && it.route.to.id == toId }?.showable
+
+    fun shows(row: TimetableRowUi) = showable?.contains(row.sailingId) ?: (row.state == RowState.Catchable)
     return TimetableUiState(
         fromName = from?.name.orEmpty(),
         toName = to?.name.orEmpty(),
         subtitle = "${from?.shortName.orEmpty()} → ${to?.shortName.orEmpty()}",
-        sections = sections.map { s -> s.copy(rows = s.rows.map { it.copy(shows = it.sailingId in showable) }) },
+        sections = sections.map { s -> s.copy(rows = s.rows.map { it.copy(shows = shows(it)) }) },
         focusDate = focus,
         plan = plan,
         demo = snapshot.synthetic,

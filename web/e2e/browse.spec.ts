@@ -73,7 +73,7 @@ test("the boat goes with the trip, and after five minutes away", async ({ page }
   await hide(false);
   await expect(back(page)).toBeHidden();
 
-  await page.locator("#rows .row-btn[data-show]").first().click();
+  await page.locator("#rows .row-btn").nth(1).click();
   await expect(back(page)).toBeVisible();
   await page.locator("#flip").click();
   await expect(back(page)).toBeHidden();
@@ -82,7 +82,7 @@ test("the boat goes with the trip, and after five minutes away", async ({ page }
 test("a timetable row brings the panel back into view with its boat", async ({ page }) => {
   await openBoard(page);
   // The mock has no boats on Tuesday.
-  const wednesday = page.locator('#tt-days [data-date="2026-12-09"] tr:has(.row-btn[data-show])').first();
+  const wednesday = page.locator('#tt-days [data-date="2026-12-09"] tr:has(.row-btn)').first();
   const time = (await wednesday.locator("td.t > [aria-hidden]").innerText()).trim();
   await wednesday.locator("td.l").click();
   await expect(detail(page)).toHaveText(`For the ${time} PM ferry on Wed`);

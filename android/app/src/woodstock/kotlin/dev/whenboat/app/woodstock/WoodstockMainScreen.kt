@@ -92,7 +92,7 @@ import dev.whenboat.app.ui.ReturnFocus
 import dev.whenboat.app.ui.Rows
 import dev.whenboat.app.ui.SHORT_WINDOW
 import dev.whenboat.app.ui.Screen
-import dev.whenboat.app.ui.ScrollToPicked
+import dev.whenboat.app.ui.ScrollToPanel
 import dev.whenboat.app.ui.TAIL_BELOW_TO
 import dev.whenboat.app.ui.TAIL_OVERHANG
 import dev.whenboat.app.ui.TextLink
@@ -181,7 +181,7 @@ fun WoodstockMainScreen(
     val answerFirst = largeText || height < SHORT_WINDOW
     val pane = stringResource(R.string.app_name)
     val scroll = rememberScrollState()
-    ScrollToPicked(scroll, state, reduceMotion)
+    ScrollToPanel(scroll, actions, reduceMotion)
     BoxWithConstraints(
         modifier
             .fillMaxSize()

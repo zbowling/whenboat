@@ -251,7 +251,7 @@ SEE THE MAIN FEATURE
 Times are Pacific Time (the app says so in another zone). After the last boat of the day it shows tomorrow's first boats.
 
 REMIND ME TO LEAVE
-1. Tap "Remind me to leave" under the answer, or any boat in the list or in "Full timetable". After the last boat of the day, tap one of tomorrow's boats in the list or in Full timetable.
+1. Tap "Remind me to leave" under the answer. For another boat, tap it in the list or in "Full timetable" first: the answer then shows it. After the last boat of the day, tap one of tomorrow's boats.
 2. Tap "Set leave alert" and allow notifications.
 3. At the alert time the device plays a short boat horn, a real recording ("Quiet" is silent). To hear it soon, raise the travel time until "Alert at" is a minute or two away. It's a local notification; the app can be closed.
 Also from Control Center and Siri: "Remind me for the next boat".
@@ -350,7 +350,7 @@ After launch there's no Dock icon and no window yet. Look for the small boat ico
 Times are Pacific Time (the app says so on a Mac in another zone). After the last boat of the day it shows tomorrow's first boats.
 
 REMIND ME TO LEAVE
-Click "Remind me to leave", or any boat in the list or in Full Timetable (⌘T). After the last boat of the day, click one of tomorrow's boats in the list or in Full Timetable. Click "Set leave alert" and allow notifications. At the alert time macOS shows a notification with a short boat-horn sound, a real recording ("Quiet" gives a silent one). To see it soon, raise the travel time until "Alert at" is a minute or two from now.
+Click "Remind me to leave". For another boat, click it in the list or in Full Timetable (⌘T) first: the answer then shows it. After the last boat of the day, click one of tomorrow's boats. Click "Set leave alert" and allow notifications. At the alert time macOS shows a notification with a short boat-horn sound, a real recording ("Quiet" gives a silent one). To see it soon, raise the travel time until "Alert at" is a minute or two from now.
 
 WIDGETS
 Desktop and Notification Center widgets are in the widget gallery under WhenBoat.

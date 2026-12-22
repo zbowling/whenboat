@@ -55,7 +55,7 @@ import dev.whenboat.app.ui.theme.WB
 fun TimetableScreen(
     state: TimetableUiState,
     onBack: (() -> Unit)?,
-    onRow: (date: String, sailingId: String) -> Unit,
+    onRow: (sailingId: String) -> Unit,
     advisoryActions: AdvisoryActions = AdvisoryActions(),
     centerOn: String? = null,
 ) {
@@ -153,7 +153,7 @@ fun TimetableScreen(
                     }
                 }
                 items(section.rows, key = { it.sailingId }) { row ->
-                    TimetableRow(row, table, gutter, timeWidth) { onRow(row.date, row.sailingId) }
+                    TimetableRow(row, table, gutter, timeWidth) { onRow(row.sailingId) }
                 }
             }
             item { Box(Modifier.heightIn(min = 32.dp)) }
@@ -218,15 +218,11 @@ private fun TimetableRow(
     timeWidth: Dp,
     onClick: () -> Unit,
 ) {
-    val clickLabel =
-        row.reminderAt?.let { spokenReminder(it, row.reminderDelivery, rememberChromeWords()).replaceFirstChar { c -> c.uppercase() } }
-            ?: stringResource(R.string.action_remind)
-    val action = if (row.shows) stringResource(R.string.action_show_ferry) else clickLabel
     Column(
         Modifier
             .padding(horizontal = gutter)
             .fillMaxWidth()
-            .rowAction(row.enabled, row.spoken, action, onClick),
+            .rowAction(row.shows, row.spoken, stringResource(R.string.action_show_ferry), onClick),
     ) {
         // The connection line is quiet, with no glyph and no colour (connections.md, How it looks); the row's one node says it.
         TableRow(row.line(), table, timeWidth)

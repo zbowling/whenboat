@@ -180,7 +180,7 @@ class WoodstockAccessibilityAuditTest {
                 TimetableScreen(
                     variantTimetable(timetableUiState(inputs, d.from, d.to, null), d.from, d.to, inputs.snapshot),
                     onBack = {},
-                    onRow = { _, _ -> },
+                    onRow = {},
                 )
             },
         )

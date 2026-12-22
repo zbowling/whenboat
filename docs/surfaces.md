@@ -85,7 +85,7 @@ Views render `ClockState` and `Answer`; they never compute.
   `AppModel+Directions.swift`; the `Open directions in` sheet and Settings →
   Your timing → `Directions open in`; docs/design/directions.md), the answer panel (headline,
   detail, next line, up to 3 notes, zone note), the track, the next rows, the departed
-  row, the footnote, the advisory banner. A tapped later row's boat
+  row, the footnote, the advisory banner. A tapped row's boat
   ([leave-time.md](domain/leave-time.md#a-picked-sailing)). Sheets: full timetable, reminder
   sheet, notices, settings, first-run setup and the trip picker.
 - **Engine:** `ClockState.make` / `ClockState.tripLocated` (`Kit/ClockState.swift`,
@@ -439,7 +439,7 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   `timetableUiState(…, main)` takes that screen's plan (a pace from here
   included) and its `here`, so a boat location calls `leave now · might
   make it` or `can't walk there in time` says so in the timetable too, and
-  opens the reminder sheet as the main row does. This matches Apple, whose
+  is no tap target there either. This matches Apple, whose
   timetable lists the main screen's own `ClockState`, and the web board,
   whose timetable takes the answer's own rows. Before 2026-12-09 Android's
   timetable said `past leave time` beside the main screen's `might make

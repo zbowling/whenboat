@@ -189,7 +189,7 @@ fun SettingsScreen(
             }
 
             // 3. Leave alerts
-            LeaveAlertsSection(settings, actions.update, resumed)
+            LeaveAlertsSection(settings, actions.update, resumed, actions.armed) { snapshot.terminal(it)?.shortName ?: it }
             // The routine heads-up is retired with the commute model.
             if (!settings.tripModel) {
                 Toggle(stringResource(R.string.heads_up), stringResource(R.string.heads_up_explain), settings.headsUp) { on ->

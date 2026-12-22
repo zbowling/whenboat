@@ -82,6 +82,7 @@ import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.AdvisoryListSheet
 import dev.whenboat.app.ui.AdvisoryUi
 import dev.whenboat.app.ui.AppViewModel
+import dev.whenboat.app.ui.ArmedList
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.Label
@@ -230,6 +231,7 @@ private fun Root(vm: AppViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val snapshot by vm.snapshot.collectAsStateWithLifecycle()
     val reminders by vm.reminders.collectAsStateWithLifecycle()
+    val panelAsked by vm.panelAsked.collectAsStateWithLifecycle()
     val sheet by vm.sheets.state.collectAsStateWithLifecycle()
     val onTrip by vm.sheets.onTrip.collectAsStateWithLifecycle()
     val trip by vm.sheets.trip.collectAsStateWithLifecycle()
@@ -434,6 +436,7 @@ private fun Root(vm: AppViewModel) {
                     onLocation = onLocation,
                     onRefreshLocation = { vm.here.refreshAccess() },
                     onForgetTrips = vm.trips::forget,
+                    armed = ArmedList(reminders.armed, clock, vm.sheets::remove),
                 ),
             returnedFrom = returnedFrom,
             onFocusReturned = vm.nav::focusReturned,
@@ -547,7 +550,7 @@ private fun Root(vm: AppViewModel) {
                                         TimetableScreen(
                                             state = timetableFor(r.from.id, r.to.id, null),
                                             onBack = null,
-                                            onRow = { day, id -> vm.onRow(r.from.id, r.to.id, day, id) },
+                                            onRow = { id -> vm.onRow(r.from.id, r.to.id, id) },
                                             // The next boat: a tap on a row never moves the list.
                                             centerOn = main?.nextAnswer?.primary?.sailingId,
                                         )
@@ -596,9 +599,10 @@ private fun Root(vm: AppViewModel) {
                                                 },
                                                 onRow = { id ->
                                                     val m = main ?: return@MainActions
-                                                    val date = id.split(":")[1]
-                                                    vm.onRow(m.route!!.from.id, m.route.to.id, date, id)
+                                                    vm.onRow(m.route!!.from.id, m.route.to.id, id)
                                                 },
+                                                panelAsked = panelAsked,
+                                                onPanelInView = vm::panelInView,
                                                 onBackToNext = { vm.showBoat(null) },
                                                 onTimetable = vm::openTimetable,
                                                 onSetup = { vm.openEditor(null) },
@@ -633,7 +637,10 @@ private fun Root(vm: AppViewModel) {
             TimetableScreen(
                 state = state,
                 onBack = { vm.nav.pop() },
-                onRow = { day, id -> if (vm.onRow(screen.from, screen.to, day, id)) vm.nav.pop() },
+                onRow = { id ->
+                    vm.onRow(screen.from, screen.to, id)
+                    vm.nav.pop()
+                },
                 advisoryActions = advisoryActions,
             )
         }
