@@ -31,7 +31,7 @@ distributing a build that contains the study.
 The full notes for each App Store version. The copies under
 [Listing copy](#listing-copy) are the 1.0 text.
 
-### WhenBoat, iOS (3992/4000)
+### WhenBoat, iOS (3993/4000)
 
 ```text
 No account, sign-in or demo login is needed: everything works on first launch. No in-app purchases.
@@ -39,22 +39,22 @@ No account, sign-in or demo login is needed: everything works on first launch. N
 SEE THE MAIN FEATURE
 1. Open WhenBoat. The first screen asks "Where are you leaving from?". Tap "Pick a terminal myself" and choose San Francisco Ferry Building.
 2. The main screen answers, for example "Leave here in 12 min", with the boat's arrival, then a table of the next boats. Tap one to see it in the main panel. Tap a terminal to change the trip.
-Times are Pacific Time (the app says so in another zone). After the last boat of the day it shows tomorrow's first boats.
+Times are Pacific Time. After the last boat of the day it shows tomorrow's first boats.
 
 REMIND ME TO LEAVE
 1. Tap "Remind me to leave" under the answer. For another boat, tap it in the list or in "Full timetable" first.
 2. Tap "Set leave alert" and allow notifications.
-3. 5 minutes before the leave time the device plays a short boat horn ("Quiet" is silent). To hear it soon, raise the travel time until "Alert at" is a minute or two away. It's local; the app can be closed.
+3. 5 minutes before the leave time the device plays a short boat horn ("Quiet" is silent). To hear it soon, raise the travel time until "Alert at" is a minute away. It's local; the app can be closed.
 
 LIVE ACTIVITIES (iPHONE AND iPAD)
-Setting a leave alert also starts a Live Activity on the Lock Screen (and in the Dynamic Island) counting down to the leave time. "Show on Lock Screen" in the same sheet starts one without an alert. Local updates only.
+Setting a leave alert also starts a Live Activity counting down to the leave time. "Show on Lock Screen" in the same sheet starts one without an alert. "Stop" (or ✕) on it, or "Remove from Lock Screen" in the app, ends it; the alert stays set. Local updates only.
 
 ON MY WAY, AND WHY THERE IS A BACKGROUND LOCATION MODE
 For a boat leaving within 90 minutes, the main screen (and the leave alert) offers "On my way". The Live Activity then shows "You have 14 min" to reach the terminal and, with location on, whether the rider will make it (if not, the next boat they can catch). Outside service hours (late evening to early morning, Pacific Time) there is no boat within 90 minutes, so On my way isn't offered. Far from the Bay Area location still runs, but "on track" needs a nearby terminal. On iPad it is a countdown only. Location runs on iPhone only, though the shared Info.plist declares the location mode.
 WhenBoat declares the "location" background mode for this one feature only:
 • A trip starts only from the rider's tap in the app (the notification action opens the app first). No widget, Siri intent, notification or background task can start one.
 • During the trip, location keeps updating while the phone is locked, in a CLBackgroundActivitySession, so iOS shows its location indicator throughout.
-• It stops on its own at the terminal, when the boat departs, or 90 minutes after the start, and at once on "Stop" (in the app or the Dynamic Island) or when the Live Activity is dismissed.
+• It stops on its own at the terminal, when the boat departs, or 90 minutes after the start, and at once on "Stop" (in the app or on the Live Activity) or when the activity is dismissed.
 • While Using only, never Always. It needs "Use my location" on and Precise Location. Without location, On my way is a plain countdown.
 The "fetch" mode only refreshes the public timetable and widgets.
 
