@@ -1207,11 +1207,12 @@ export function boot() {
 
   /**
    * The column heads, in time order: Leave, Departs, Arrives, and Likely boat
-   * when a row has one. The words are the engine's.
+   * when a row has one. The words are the engine's. `named`: whether this
+   * day has a boat to name; without one its column keeps its width, unnamed.
    *
    * Flow: docs/flows/likely-boat.md#show-it-as-a-guess
    */
-  function tableHead(boat: boolean): HTMLTableRowElement {
+  function tableHead(boat: boolean, named = boat): HTMLTableRowElement {
     const head = (cls: string, key: string) => h("th", { class: cls, scope: "col" }, tr(uiLang(), key));
     return h(
       "tr",
@@ -1219,7 +1220,7 @@ export function boot() {
       head("l", "table.leave"),
       head("t", "table.departs"),
       head("a", "table.arrives"),
-      boat ? head("boat", "table.boat") : null,
+      boat ? (named ? head("boat", "table.boat") : h("td", { class: "boat" })) : null,
       h("td", { class: "b" }),
     );
   }
@@ -1498,9 +1499,10 @@ export function boot() {
     const options = dateOptions(board, now, uiLang());
     const listed = new Set(options.map((o) => o.date));
     drawConnectionsNote(rows.some((r) => listed.has(r.serviceDate) && lines.has(r.sailingId)));
+    // One set of columns for every day, so they line up down the list.
+    const boat = rows.some((r) => listed.has(r.serviceDate) && r.boat !== null);
     const sections = options.map((o) => {
       const day = rows.filter((r) => r.serviceDate === o.date);
-      const boat = day.some((r) => r.boat !== null);
       // Per-pair status: a service date always has a row for this pair.
       const note = dateLine(o.date, o.status, today, uiLang());
       const id = `tt-${o.date}`;
@@ -1518,7 +1520,14 @@ export function boot() {
                 ui("tt.caption", { from: board.from.name, to: board.to.name, day: o.label }),
               ),
               tableCols(boat),
-              h("thead", {}, tableHead(boat)),
+              h(
+                "thead",
+                {},
+                tableHead(
+                  boat,
+                  day.some((r) => r.boat !== null),
+                ),
+              ),
               ...day.map((r) => sailingRows(r, { boat, date: o.date, connection: lines.get(r.sailingId) ?? null })),
             )
           : null,
