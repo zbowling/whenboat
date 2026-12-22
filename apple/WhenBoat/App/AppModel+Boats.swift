@@ -11,7 +11,9 @@ extension AppModel {
     }
 
     /// Asked for only while a timetable is on screen: not under Settings,
-    /// the first run's setup or what the menu-bar popover shows in place of its clock, never in demo mode, and never by Woodstock, whose boat has the app's name.
+    /// the first run's setup or a picker, reminder or notices in the menu-bar
+    /// popover. Never in demo mode, and never by Woodstock, whose boat has the
+    /// app's name.
     func followBoats() {
         let main = visibleSurfaces.contains(Self.sceneSurface) && mainTab == .next && setupStage == .none
         let popover = visibleSurfaces.contains { $0 != Self.sceneSurface } && popoverShowsRows
