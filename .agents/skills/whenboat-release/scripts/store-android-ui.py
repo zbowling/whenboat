@@ -197,6 +197,12 @@ def pinned_tops(labelled, scrollers, ancestors):
     return tops, pinned
 
 
+# The main screen's table draws its column heads between the day heading and the first
+# row, and hides them from accessibility, so no dump lists them. From the heading's
+# bottom: the heads' top, and the first row's top (84 px in every language measured).
+HEADS = (10, 84)
+
+
 def edges(ui, package, top, bottom, required=None, required_bottom=None, boxes=None):
     """The first cut at an edge, as (kind, y, up, down, text), or None: how far to move the
     content up, or down, to mend it (hide or show the node whole), 0 when unknown (a node
@@ -321,6 +327,17 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None, boxes=N
                 continue
             if full is None or h < full - 2:
                 return ("top", b[1], h, (full - h) if full else 0, inner[0])
+
+    # The table's column heads, unseen in the dump, under a day heading (STORE_DAY_HEADS:
+    # the engine's words for it, tab-separated) that shows whole.
+    days = set(filter(None, os.environ.get("STORE_DAY_HEADS", "").split("\t")))
+    for n, b in all_nodes:
+        if label(n) not in days:
+            continue
+        for c in scrollers:
+            y0, y1 = b[3] + HEADS[0], b[3] + HEADS[1]
+            if c[0] <= b[0] and b[2] <= c[2] and c[1] <= b[1] and y0 < c[3] - 1 and y1 > c[3] + 1:
+                return ("bottom", y1, y1 - c[3], c[3] - y0, f"heads under {label(n)}")
 
     if boxes is not None:
         # For `solve`: each labelled node of a list, its whole box (y0, y1; None where
@@ -496,6 +513,28 @@ def selftest():
     cut = edges(dump([500 + i * 220 for i in range(6)], 420), "p", 80, 2100)
     if cut:
         return f"a clear list is cut: {cut}"
+
+    def day_heading(bottom):
+        # WhenBoat's main screen: the day heading over the table, the list ending at 1887.
+        f = tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-8")
+        f.write('<hierarchy><node package="p" class="android.view.View" bounds="[0,0][1080,2160]">'
+                '<node package="p" class="android.widget.ScrollView" scrollable="true" bounds="[0,74][1080,1887]">'
+                f'<node package="p" class="android.widget.TextView" text="Hoy" bounds="[63,{bottom - 53}][135,{bottom}]"/>'
+                "</node></node></hierarchy>")
+        f.close()
+        return f.name
+
+    os.environ["STORE_DAY_HEADS"] = "Hoy\tMa\u00f1ana"
+    try:
+        # The heads, 10 to 84 px under the heading, are in no dump: cut at 1872, whole at 1801.
+        cut = edges(day_heading(1872), "p", 74, 2160)
+        if not cut or cut[:4] != ("bottom", 1956, 69, 5):
+            return f"column heads cut at the bottom pass: {cut}"
+        cut = edges(day_heading(1801), "p", 74, 2160)
+        if cut:
+            return f"whole column heads are cut: {cut}"
+    finally:
+        del os.environ["STORE_DAY_HEADS"]
 
     def main_screen(pill_top):
         # Woodstock's main screen: the scroller from the status bar's bottom (74),
