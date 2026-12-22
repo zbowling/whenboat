@@ -315,7 +315,7 @@ final class LiveTripController {
             await LiveActivities.apply(action, key: key)
             // The trip's first post: the gate, the panel and the next evaluation read it from the activity.
             if follow != nil, case .update(let state, _, _) = action, let trip = LiveActivities.trip(a, state: state) {
-                started = await LiveActivities.settle { LiveActivities.trips.contains(trip) }
+                started = await LiveActivities.settle { LiveActivities.trips.contains { $0.activityId == trip.activityId } }
             }
         }
         switch r.status {
