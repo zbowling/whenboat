@@ -160,6 +160,8 @@ final class AppModel {
     /// The realtime overlay is polled only while something shows the answer:
     /// the iPhone/iPad scene while active, the Mac window or menu-bar popover.
     private(set) var visibleSurfaces: Set<String> = []
+    /// The menu-bar popover is on its clock or the timetable, not a picker, a reminder or the notices.
+    @ObservationIgnored var popoverShowsRows = true { didSet { if popoverShowsRows != oldValue { followBoats() } } }
     private var realtimePoll: Task<Void, Never>?
     /// The activation in progress: another that arrives meanwhile joins it.
     private var activation: Task<Void, Never>?

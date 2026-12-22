@@ -20,8 +20,8 @@ holds no secret. `/boats` asks the same poller for a single fetch at most once
 a minute.
 
 Each fetch also updates `regions/{r}/live/sightings.json`, the last boat to
-report each sailing on the two latest service dates. `/boats` joins it to the
-day files' `block` ([flows/likely-boat.md](flows/likely-boat.md)).
+report each sailing on the two latest service dates and the last sailing each
+boat reported. `/boats` joins it to the day files' `block` ([flows/likely-boat.md](flows/likely-boat.md)).
 
 ## Static import (`lib/gtfs`, `lib/pipeline/static-import.ts`)
 

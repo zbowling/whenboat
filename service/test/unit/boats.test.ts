@@ -29,10 +29,15 @@ const board = day(
 );
 /** The feed's clock, in seconds. */
 const T = 1_766_000_000;
-const saw = (trips: Record<string, string>): Sightings => ({
-  schema: 1,
-  dates: { [DATE]: Object.fromEntries(Object.entries(trips).map(([t, n]) => [t, { id: n, name: n, at: T }])) },
-});
+/** Reported a minute apart, in the order listed. */
+const saw = (trips: Record<string, string>): Sightings => {
+  const list = Object.entries(trips).map(([tripId, n], i) => ({ tripId, n, at: T + i * 60 }));
+  return {
+    schema: 1,
+    dates: { [DATE]: Object.fromEntries(list.map(({ tripId, n, at }) => [tripId, { id: n, name: n, at }])) },
+    boats: Object.fromEntries(list.map(({ tripId, n, at }) => [n, { date: DATE, tripId, at }])),
+  };
+};
 const run = (sightings: Sightings | null, now = "16:40", vessels: Vessel[] = [], d = board) =>
   Object.fromEntries(
     likelyBoats({
@@ -67,11 +72,23 @@ describe("likelyBoats", () => {
     });
   });
   it("goes by when a boat reported, not by when its sailings were due", () => {
-    // Argo ran sea2, then a late oa7 due before it.
-    const s = saw({ sea2: "Argo", oa7: "Argo" });
-    s.dates[DATE]!.sea2!.at = T + 600;
+    const s = saw({ oa7: "Argo", sea2: "Argo" });
     expect(run(s, "17:30")).toMatchObject({ sea4: "Argo run 400/50" });
     expect(run(s, "17:30")).not.toHaveProperty("oa8");
+  });
+  it("does not give a boat back to a run it left when another boat takes over its new one", () => {
+    const feed = (boat: string, tripId: string, at: number): VehicleFeed => ({
+      entity: [
+        {
+          id: boat,
+          vehicle: { trip: { tripId, startDate: "20261221" }, timestamp: at, vehicle: { id: boat, label: boat } },
+        },
+      ],
+    });
+    let s = recordSightings(null, feed("Argo", "sea1", T));
+    s = recordSightings(s, feed("Argo", "oa7", T + 60));
+    s = recordSightings(s, feed("Pisces", "oa7", T + 120));
+    expect(run(s, "17:30")).toEqual({ oa7: "Pisces reported 225/34", oa8: "Pisces run 225/34" });
   });
   it("lets go of yesterday's run once the boat reports today's", () => {
     const late = { ...board, date: "2026-12-20" } as DayFile;
@@ -129,14 +146,14 @@ describe("recordSightings", () => {
     // Argo's old report is still in a later feed; Pisces reports again, then Argo takes over.
     expect(recordSightings(one, on("Argo", T))).toBeNull();
     const two = recordSightings(one, on("Pisces", T + 120));
-    expect(recordSightings(two, on("Argo", T + 90))).toBeNull();
+    expect(recordSightings(two, on("Argo", T + 90))?.dates[DATE]?.sea1?.name).toBe("Pisces");
     expect(recordSightings(two, on("Argo", T + 180))?.dates[DATE]?.sea1?.name).toBe("Argo");
   });
   it("adds new sightings, keeps old ones and says when nothing changed", () => {
     const one = recordSightings(null, feed("Argo", "sea1"));
     expect(one).toEqual(saw({ sea1: "Argo" }));
     expect(recordSightings(one, feed("Argo", "sea1"))).toBeNull();
-    expect(recordSightings(one, feed("Argo", "sea2"))).toEqual(saw({ sea1: "Argo", sea2: "Argo" }));
+    expect(recordSightings(one, feed("Argo", "sea2", undefined, T + 60))).toEqual(saw({ sea1: "Argo", sea2: "Argo" }));
     expect(recordSightings(one, { entity: [{ id: "Argo", vehicle: {} }] })).toBeNull();
   });
   it("keeps two service dates", () => {
