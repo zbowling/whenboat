@@ -1,48 +1,34 @@
-# Store listings for 1.1, in every language
+# Store listings for 1.2, in every language
 
-> **Draft. Nothing here has been sent to App Store Connect or Play
-> Console.** The owner approves the English and applies it, or asks an
-> agent to with an explicit go-ahead for each store write. Every
-> non-English file is a machine translation that needs a native speaker's
-> pass: see [Native review](#native-review).
+Every non-English file is a machine translation that needs a native
+speaker's pass: see [Native review](#native-review). Each store write needs
+the owner's go-ahead.
 
-These files hold the 1.1 listing text for **WhenBoat** (iPhone, iPad, Apple
+These files hold the 1.2 listing text for **WhenBoat** (iPhone, iPad, Apple
 Watch and Mac) and **Woodstock by WhenBoat** (iPhone, iPad) on the App
 Store, and for both apps on Google Play. What's New, the Play release notes
-and the descriptions name what 1.1 adds:
+and the descriptions name what 1.2 adds:
 
-- the apps in Español, 繁體中文, 简体中文, Tagalog and Tiếng Việt, with a
-  language setting ([../../localization.md](../../localization.md));
-- **Getting there on the main screen**: a row of icons under the `You` line
-  (Walk, Bike, Drive, Bus or another way) while location is in use
-  ([../../design/mode-picker.md](../../design/mode-picker.md)), remembered
-  for each departure terminal (Woodstock: each dock). The copy lists those
-  four and never `Walk or drive`, which 1.1 removed; the check rejects it
-  in every language. The Mac copy has no Getting there, since the Mac has
-  no location;
-- **directions to the terminal**: a small button that opens the rider's
-  map app with a route to the terminal or dock
-  ([../../design/directions.md](../../design/directions.md)). The iOS copy
-  names Apple Maps, Google Maps and Waze, the Mac copy Apple Maps in the
-  window, and the Play copy "your map app";
-- **the track**: the timetable's boats keep their places on the water under
-  the answer, with a buoy at the leave time, and a tap on a boat or the
-  buoy says what it means
-  ([../../design/track-continuum.md](../../design/track-continuum.md)).
-  The copy never implies live boat positions;
-- with location on, the trip the app opens on no longer heads back toward
-  where you are (rule 5 of the trip engine). The line says only that, not
-  that the app opens on the terminal you're at, because the first fix can
-  still be pending;
-- the Angel Island Tiburon Ferry and Treasure Island Ferry timetables:
-  every WhenBoat description's "Which ferries" names them after Golden Gate
-  Ferry, in the lines the
-  [store worksheet](../store-worksheet.md#rules-this-copy-follows) gives,
-  and the not-affiliated line names all four operators. Woodstock's copy
-  names San Francisco Bay Ferry only, the shuttle's operator;
-- smaller fixes.
+- **Live boats**: where San Francisco Bay Ferry's boats are now, on a 3D map
+  and in a list (Woodstock: the shuttle and its two docks). The copy says
+  the positions never change a leave time, and that the app doesn't know
+  about delays;
+- **the headline**: `Leave here in 12 min`, in each language's own words;
+- **the timetable as a table**, and a later ferry shown in the main panel;
+- **On my way** under the countdown (WhenBoat on iPhone, iPad and Android);
+- **Custom time** in place of a bus icon in the ways of getting there. The
+  copy never says `Walk or drive`: the check rejects it in every language;
+- the watch countdown, and Settings as a tab.
 
-Check the copy against the build that ships 1.1 before applying it.
+The likely boat of each sailing isn't in the copy: the column shows only
+once the API answers `/boats`.
+
+Every WhenBoat description's "Which ferries" names all four operators, and
+so does the not-affiliated line. Woodstock's copy names San Francisco Bay
+Ferry only, the shuttle's operator. The Mac copy has no Getting there and no
+On my way, since the Mac has no location.
+
+Check the copy against the build that ships before applying it.
 
 ## Files
 
@@ -58,7 +44,7 @@ An Apple file:
 
 ```json
 {
-  "store": "app-store", "app": "whenboat", "locale": "es-MX", "version": "1.1",
+  "store": "app-store", "app": "whenboat", "locale": "es-MX", "version": "1.2",
   "review": { "status": "machine-translated", "nativeReview": "pending", "note": "..." },
   "appInfo": { "name": "WhenBoat", "subtitle": "...", "privacyPolicyUrl": "https://whenboat.com/privacy" },
   "versions": {
@@ -166,8 +152,9 @@ plus, for translations:
   Apple and `Nhắc im lặng` on Android, Chinese `静音` and `静音提醒`).
   Glossary:
   [../../localization.md](../../localization.md#glossary-use-these-words-on-every-surface).
-- **Only what the app does** ([../../state.md](../../state.md)): timetable
-  times only, no live boat positions, delays or cancellations; the
+- **Only what the app does** ([../../state.md](../../state.md)): leave times
+  from the timetable, Live boats for San Francisco Bay Ferry only, no delays
+  or cancellations; the
   not-affiliated, not-endorsed line in every language; no price words; no
   Android or web board in the App Store copy.
 - **Siri.** The Siri example phrase is quoted only in languages Siri
@@ -204,7 +191,7 @@ S=.agents/skills/whenboat-release/scripts
 L=docs/release/store-listing
 node $S/listing-check.mjs
 
-# 1. The 1.1 versions (create 1.1 in App Store Connect first) and their locales
+# 1. The 1.2 versions (create 1.2.0 in App Store Connect first) and their locales
 node $S/asc.mjs versions com.whenboat.app            # IOS and MAC_OS rows; com.whenboat.woodstock for Woodstock
 node $S/asc.mjs localizations <versionId>            # id and locale of each existing localization
 
@@ -227,13 +214,14 @@ ASC_DRY_RUN=1 node $S/asc.mjs POST /v1/appInfoLocalizations "$(info $L/apple/whe
 Repeat 2 for `macos` against the MAC_OS version, and for Woodstock
 (`apple/woodstock/*.json`, `ios`). Then drop `ASC_DRY_RUN=1` with the
 owner's yes. Promotional text can change at any time without review; the
-rest ships with the 1.1 version. Screenshots per locale are a separate
+rest ships with the version. Screenshots per locale are a separate
 step (`asc.mjs screenshots <locId> ...`). A locale without its own set
 shows the primary language's screenshots.
 
 ### Google Play Console
 
-There's no Play API script in the repo. In Play Console, for each app:
+`play-upload.mjs` sends the release notes with a bundle. The listing text
+goes in through Play Console, for each app:
 
 1. **Store presence → Main store listing → Manage translations → Add
    your own translations** (under Grow users; the menu names may have
@@ -241,7 +229,7 @@ There's no Play API script in the repo. In Play Console, for each app:
    `zh-TW`, `zh-CN`, `vi` and `fil`, and paste each file's
    `listing.title`, `listing.shortDescription` and
    `listing.fullDescription`. Update `en-US` from its file too.
-2. **The 1.1 release's notes**: paste the output of
+2. **The release's notes**: paste the output of
    `node .agents/skills/whenboat-release/scripts/listing-check.mjs --play-notes whenboat`
    (or `woodstock`) into the release notes box. It prints each language
    between `<locale>` tags, the form Play Console takes.
@@ -249,7 +237,7 @@ There's no Play API script in the repo. In Play Console, for each app:
    sent from Publishing overview). Sending for review is the owner's step.
 
 `android/store/listing.md` is the older English draft; these files
-supersede it for 1.1.
+supersede it.
 
 ## Native review
 
