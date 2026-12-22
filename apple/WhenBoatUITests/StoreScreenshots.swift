@@ -365,8 +365,12 @@ final class StoreScreenshots: XCTestCase {
         let form = app.collectionViews.containing(.any, identifier: "reminder-from").firstMatch
         guard form.waitForExistence(timeout: 20) else { return }
         sleep(2)
-        let low = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-        let high = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        // Places on the screen, not in the form: its query finds nothing once From scrolls off.
+        let frame = form.frame
+        let at = { (y: CGFloat) in
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * y))
+        }
+        let low = at(0.75), high = at(0.25)
         low.press(forDuration: 0.1, thenDragTo: high, withVelocity: .slow, thenHoldForDuration: 0.3)
         sleep(1)
         high.press(forDuration: 0.1, thenDragTo: low, withVelocity: .slow, thenHoldForDuration: 0.3)
