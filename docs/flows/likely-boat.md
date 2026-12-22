@@ -62,18 +62,19 @@ name and no numbers.
 
 ### Let go of a boat that moved
 
-A run keeps its boat only while that run is the last thing the boat was
-seen on. A boat seen on another run since has been swapped, so the rest of
-its old run loses the name.
+A run keeps its boat only while that run is the last thing the boat
+reported, on any service date. A boat that has reported another run since
+has been swapped, so the rest of its old run loses the name.
 
 ## On the screens
 
 ### Ask only while the timetable shows
 
 The apps and the web board ask once a minute while the timetable's rows are
-on screen, and never in the background, behind Live boats or Settings, or
-with the demo timetable. The list is kept in memory only. A failed request
-changes nothing, and names older than 15 minutes are dropped.
+on screen. They never ask in the background, behind Live boats, Settings or
+the first run's setup, or with the demo timetable. The list is kept in memory
+only. A failed request changes nothing, and names older than 15 minutes are
+dropped.
 
 Woodstock never asks: it has one boat, and the app is named after it.
 

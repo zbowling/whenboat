@@ -10,10 +10,10 @@ extension AppModel {
             now: { config.clock.now() }, fetch: { [base = config.apiBase] in await LikelyBoatsClient.fetch(base: base, region: $0) })
     }
 
-    /// Asked for only while a timetable is on screen: not under Settings,
-    /// never in demo mode, and never by Woodstock, whose boat has the app's name.
+    /// Asked for only while a timetable is on screen: not under Settings or
+    /// the first run's setup, never in demo mode, and never by Woodstock, whose boat has the app's name.
     func followBoats() {
-        let main = visibleSurfaces.contains(Self.sceneSurface) && mainTab == .next
+        let main = visibleSurfaces.contains(Self.sceneSurface) && mainTab == .next && setupStage == .none
         let popover = visibleSurfaces.contains { $0 != Self.sceneSurface }
         let shows = (main || popover) && !config.demo && config.fixedPair == nil
         boats.ask(for: shows ? state?.board.region ?? "sfbay" : nil)

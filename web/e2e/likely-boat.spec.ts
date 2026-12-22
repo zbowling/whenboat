@@ -74,3 +74,23 @@ for (const width of [320, 360, 390])
     expect(over).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
+
+test("text at 200 % on a 320 px phone: three whole columns of times, the boat under them", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+  await openBoard(page, { at, path, mock: { world, boats: TRIPS.map((t) => boat(t, "Mare Island", 330, 10)) } });
+  await expect(page.locator("#rows .boat-name").first()).toBeVisible();
+  for (const list of ["#rows", "#tt-days"]) {
+    const row = page.locator(`${list} tr[data-sailing-row]`).first();
+    const box = async (cell: string) => (await row.locator(cell).boundingBox())!;
+    const [leave, departs, arrives, name] = [await box(".l"), await box(".t"), await box(".a"), await box(".boat")];
+    for (const c of [leave, departs, arrives]) expect(c.width).toBeGreaterThan(80);
+    expect(departs.x).toBeGreaterThanOrEqual(leave.x + leave.width - 1);
+    expect(arrives.x).toBeGreaterThanOrEqual(departs.x + departs.width - 1);
+    expect(name.y).toBeGreaterThanOrEqual(leave.y + leave.height - 1);
+    expect(name.width).toBeGreaterThan(240);
+    const head = (await page.locator(`${list} .heads .t`).first().boundingBox())!;
+    expect(Math.abs(head.x - departs.x)).toBeLessThan(1);
+  }
+});

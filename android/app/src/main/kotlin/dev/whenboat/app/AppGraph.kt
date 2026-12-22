@@ -575,6 +575,7 @@ class AppGraph(
         // Location belongs to the data it was looked up for: a demo band never answers live data.
         here.clear()
         here.forgetTable()
+        boats.show(emptyList())
         state.value = next
         afterDataChange(next)
     }

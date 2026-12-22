@@ -716,9 +716,10 @@ describe("/boats names the likely boat of each sailing", () => {
         "/v1/regions/sfbay/boats",
         deps({
           glanceVessels: (x) => Promise.resolve(void asked.push(x)),
-          demandVessels: () => Promise.reject(new Error("never")),
+          demandVessels: (x) => Promise.resolve(void asked.push(`demand ${x}`)),
         }),
       );
+      // The slow ask only: never the one that keeps the poller running.
       expect(asked).toEqual(["sfbay"]);
       assertMatches("/v1/regions/{region}/boats", "get", 200, r.body);
       expect(r.body).toMatchObject({

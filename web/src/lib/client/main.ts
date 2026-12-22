@@ -1240,7 +1240,7 @@ export function boot() {
     );
   }
 
-  function boatCell(b: RowVM["boat"]) {
+  function boatCell(b: RowVM["boat"], heard: string | null) {
     if (!b) return h("td", { class: "boat" });
     return h(
       "td",
@@ -1254,7 +1254,7 @@ export function boot() {
             h("span", {}, capacityIcon("bikes"), b.bikes),
           )
         : null,
-      h("span", { class: "vh" }, b.spoken),
+      heard === null ? null : h("span", { class: "vh" }, heard),
     );
   }
 
@@ -1320,6 +1320,8 @@ export function boot() {
       );
       tdB.append(btn);
     }
+    // A row with a button is heard once, as the button.
+    const own = (heard: string | null) => (button ? null : heard);
     const under = (rowClass: string, text: HTMLElement | string, heard: string | null) =>
       h(
         "tr",
@@ -1338,10 +1340,10 @@ export function boot() {
       h(
         "tr",
         { class: cls || null, "data-sailing-row": r.sailingId },
-        timeCell("l", r.cells.leave, r.spoken.label),
-        timeCell("t", r.dep, r.spoken.dep, day, r.estimate),
-        timeCell("a", r.cells.arrives?.time ?? null, r.spoken.arrival, r.cells.arrives?.day ?? null),
-        opts.boat ? boatCell(r.boat) : null,
+        timeCell("l", r.cells.leave, own(r.spoken.label)),
+        timeCell("t", r.dep, own(r.spoken.dep), day, r.estimate),
+        timeCell("a", r.cells.arrives?.time ?? null, own(r.spoken.arrival), r.cells.arrives?.day ?? null),
+        opts.boat ? boatCell(r.boat, own(r.boat?.spoken ?? null)) : null,
         tdB,
       ),
       r.cells.words !== null ? under("words", r.cells.words, r.spoken.label) : null,
