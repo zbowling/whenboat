@@ -30,22 +30,21 @@ way of getting there became per departure terminal: the bands are the FROM
 terminal's way's, Walk from Seaplane Lagoon and Larkspur, Bike from Seaplane
 Lagoon in the mode-picker scene, which taps Walk again after its shot):
 
-- WhenBoat on Apple, 9:28 on Tue Dec 8 (Pacific), the default 5 min margin.
+- WhenBoat, the afternoon of Tue Dec 8 (Pacific), the default 5 min margin.
   Alameda Point (37.7788, -122.2863): 0.7 mi from Seaplane Lagoon, a
-  12-30 min walk (the journey line says the 30), 14 min by bike. The 10:10
-  ferry: leave by 9:35 on foot (`Leave here in 7 min`), 9:51 by bike (`Leave here in
-  23 min`). Larkspur (37.9443, -122.5209, Apple's timetable and dark
-  scenes): 0.7 mi from the terminal, a 30 min walk, the 10:10 Golden Gate
-  ferry, leave by 9:35 (`Leave here in 7 min`). Every value holds for a fix
-  anywhere within 15 m of the spot at an accuracy of 3 to 16 m.
-- WhenBoat on Android, 4:18 PM the same day, the same place and ways: the
-  5:00 PM ferry, leave by 4:25 on foot (`Leave here in 7 min`), 4:41 by
-  bike (`Leave here in 23 min`). The 3:50 has arrived, so the main screen's
-  table starts at the next ferry, not at a `departed` row.
-- Woodstock, 5:04 PM on Apple and 4:57 PM on Android: a 31 min walk to the
+  12-30 min walk (the journey line says the 30), 14 min by bike. The 5:00 PM
+  ferry: leave by 4:25 on foot, 4:41 by bike. On Android, at 4:18, that's
+  `Leave here in 7 min` and `23 min`; on Apple, at 4:20, 5 and 21. The 3:50
+  has arrived, so the main screen's table starts at the next ferry, not at a
+  `departed` row. Larkspur (37.9443, -122.5209, Apple's timetable and dark
+  scenes): 0.7 mi from the terminal, a 30 min walk, the 5:15 PM Golden Gate
+  ferry, leave by 4:40 (`Leave here in 20 min`); its 3:45 arrives at 4:20,
+  so Apple's instant is no earlier. Every value holds for a fix anywhere
+  within 15 m of the spot at an accuracy of 3 to 16 m.
+- Woodstock, 4:57 PM: a 31 min walk to the
   Alameda dock from Alameda Landing, 19 min from nearer (later-boats); at
   Jack London Square the rider is at the dock (no journey
-  line). The iPhone counts down at the dock (`Departs in 11 min`);
+  line). The iPhone counts down at the dock (`Departs in 18 min`);
   Android's answer says `You're at the dock`. Woodstock's route block has
   no captions on either platform, so no `NEAR YOU` is checked. Its
   surfaces are checked with the catalog's own fixed words (a ferry, a
@@ -73,11 +72,16 @@ import sys
 
 # The figures (see the docstring). `n`: the journey line's minutes (the band's
 # upper bound); `lo`: the band's lower bound; `leave`: the headline's minutes.
-WALK = {"mode": "walk", "n": 30, "lo": 12, "leave": 7}
-BIKE = {"mode": "bike", "n": 14, "lo": 3, "leave": 23}
-# Per platform, on a 24-hour clock: the boat both places leave for, and the walk's leave time.
-FERRY = {"apple": "10:10", "android": "17:00"}
-LEAVE_BY = {"apple": "9:35", "android": "16:25"}
+WALK = {"mode": "walk", "n": 30, "lo": 12}
+BIKE = {"mode": "bike", "n": 14, "lo": 3}
+# On a 24-hour clock: the boat Seaplane Lagoon's scenes leave for, and the walk's leave time.
+FERRY = "17:00"
+LEAVE_BY = "16:25"
+# The headline's minutes at each platform's instant (4:20 PM on Apple, 4:18 PM on Android).
+LEAVE_IN = {"apple": {"walk": 5, "bike": 21}, "android": {"walk": 7, "bike": 23}}
+# Apple's Larkspur scenes: the 5:15 PM Golden Gate ferry, on foot.
+LARKSPUR_WALK = {"mode": "walk", "n": 30, "lo": 12, "leave": 20}
+LARKSPUR_LEAVE_BY = "16:40"
 WOODSTOCK_WALK = {"mode": "walk", "n": 31}
 WOODSTOCK_NEAR = {"mode": "walk", "n": 19}  # Android's later-boats, nearer the dock
 # The store languages whose locale's own clock is 24-hour (see the docstring).
@@ -168,9 +172,12 @@ def whenboat(cat, platform):
     # Android's clock runs up to the shot's half minute and stops only there, so its
     # headline is checked at the shot; its footnote is below the fold (out of the UI dump).
     apple = platform == "apple"
-    boat, leave = FERRY[platform], LEAVE_BY[platform]
+    WALK, BIKE = ({**way, "leave": LEAVE_IN[platform][way["mode"]]} for way in (globals()["WALK"], globals()["BIKE"]))
+    boat, leave = FERRY, LEAVE_BY
     walk = clock(cat, leave)
-    leave_row = [fill(cat, "row.spoken.leave", time=walk), fill(cat, "row.leave", time=walk)]
+    row = clock(cat, LARKSPUR_LEAVE_BY if apple else leave)
+    leave_row = [fill(cat, "row.spoken.leave", time=row), fill(cat, "row.leave", time=row)]
+    far = place_words(cat, LARKSPUR_WALK if apple else WALK, headline=apple)
     place = place_words(cat, WALK, headline=apple)
     return {
         "answer": {"place": place_words(cat, WALK, headline=apple, footnote=apple), "shot": [] if apple else [headline(cat, WALK)]},
@@ -187,9 +194,9 @@ def whenboat(cat, platform):
         "live-update": {"place": place, "shot": [ferry(cat, boat), [walk]]},
         # The widget says the leave time itself: `Leave 9:35 AM`, then the ferry.
         "widget": {"place": place, "shot": [glance_leave(cat, leave), ferry(cat, boat)]},
-        # Apple: Golden Gate Ferry's Larkspur, the same figures as Seaplane's; Android: Seaplane's own.
-        "timetable": {"place": place, "shot": [leave_row]},
-        "dark": {"place": place, "shot": []},
+        # Apple: Golden Gate Ferry's Larkspur, with its own figures; Android: Seaplane's own.
+        "timetable": {"place": far, "shot": [leave_row]},
+        "dark": {"place": far, "shot": []},
         "bike": {"place": [[fill(cat, "trip.near.spoken")]], "shot": []},
     }
 

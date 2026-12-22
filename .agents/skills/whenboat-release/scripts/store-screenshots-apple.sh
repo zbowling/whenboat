@@ -3,7 +3,7 @@
 # bundled timetable at a pinned instant (docs/release/ship-a-build.md
 # section 7). For each app, device and language it makes a new simulator,
 # sets the device language, pins the status bar (the store instant's time,
-# 9:28, in the language's own clock; full battery), allows location, runs apple/WhenBoatUITests/StoreScreenshots.swift
+# 4:20, in the language's own clock; full battery), allows location, runs apple/WhenBoatUITests/StoreScreenshots.swift
 # (it launches the app with -AppleLanguages "(xx)", a clock that runs from
 # -WBStartNow and stops at -WBStopAt (the store instant), and a simulated
 # location, scene by scene, checking each scene's words from the engine
@@ -29,11 +29,12 @@
 #   --skip-build                    (reuse <out-dir>/DerivedData)
 #
 # Environment:
-#   STORE_NOW            the instant WhenBoat's shots show (default 2026-12-08T09:28:00-08:00,
-#                        a Tuesday morning: `Leave here in 7 min` on foot from Alameda Point, 0.7 mi
-#                        and a 30 min walk from Seaplane Lagoon, for the 10:10 ferry); the app's
+#   STORE_NOW            the instant WhenBoat's shots show (default 2026-12-08T16:20:00-08:00,
+#                        a Tuesday afternoon: `Leave here in 5 min` on foot from Alameda Point, 0.7 mi
+#                        and a 30 min walk from Seaplane Lagoon, for the 5:00 ferry; another instant
+#                        needs its figures in store-expect.py); the app's
 #                        clock runs up to it and stops there, and the status bar shows its time
-#   STORE_NOW_WOODSTOCK  Woodstock's (default 2026-12-08T17:04:00-08:00, a Tuesday evening)
+#   STORE_NOW_WOODSTOCK  Woodstock's (default 2026-12-08T16:57:00-08:00, a Tuesday afternoon)
 #   IPHONE_TYPE          default "iPhone 17 Pro Max" (1320x2868, APP_IPHONE_67, the 6.9"
 #                        size the store worksheet plans); "iPhone 16 Plus" gives 1290x2796, also
 #                        accepted, but its 932 pt can't hold Woodstock's Spanish reminder sheet
@@ -93,8 +94,8 @@ done
 OUT=$(out_dir "$1")
 mkdir -p "$OUT/raw" "$OUT/logs"
 DERIVED="$OUT/DerivedData"
-NOW_WB=${STORE_NOW:-2026-12-08T09:28:00-08:00}
-NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T17:04:00-08:00}
+NOW_WB=${STORE_NOW:-2026-12-08T16:20:00-08:00}
+NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T16:57:00-08:00}
 IPHONE_TYPE=${IPHONE_TYPE:-iPhone 17 Pro Max}
 RUN_ID=$(store_run_id)
 COMMIT=$(store_commit "$REPO")
@@ -222,7 +223,7 @@ run_ios() { # <app> <device>
   scenes=$(scenes_for "$app" "$device")
   IFS=, read -ra list <<<"$scenes"
   IFS=, read -ra langs <<<"$LANGUAGES"
-  # The status bar's time: the pinned instant's wall clock (9:28, or 09:28 on a 24-hour clock).
+  # The status bar's time: the pinned instant's wall clock (4:20, or 16:20 on a 24-hour clock).
   local clock=${now:11:5}
   for lang in "${langs[@]}"; do
     local locale; locale=$(apple_locale "$lang")

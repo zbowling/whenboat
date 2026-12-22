@@ -11,7 +11,7 @@
 # and the trip is Alameda Seaplane Lagoon to San Francisco, opened as a
 # board link (-WBOpenURL whenboat://board?…), as a widget tap would, with the
 # rider's own 30 minutes to Seaplane Lagoon (-WBStoreShotTravel 30: the
-# story's walk), so the answer is the iPhone's and Android's `Leave here in 7 min`.
+# story's walk), so the answer is the iPhone's `Leave here in 5 min`.
 #
 #   store-screenshots-mac.sh [--languages en,es,...] [--skip-build] <out-dir>
 #
@@ -23,11 +23,10 @@
 # only a pass is in the set (and a set of more than one commit, or from a
 # dirty tree, fails unless STORE_ALLOW_MIXED=1). The menu bar's clock is
 # drawn at STORE_NOW in the language's own format (store-image mac-clock:
-# `Tue Dec 8  9:28 AM`, `mar 8 dic  9:28 a. m.`), and the app's clock is the
+# `Tue Dec 8  4:20 PM`, `mar 8 dic  4:20 p. m.`), and the app's clock is the
 # language's own too, set explicitly (-WBClock from store-expect.py's clock:
 # 24-hour in zh-Hans and vi), so the Mac's own 12/24-hour setting doesn't leak in. Environment: STORE_NOW
-# (default 2026-12-08T09:28:00-08:00, the story's minute, as the iPhone's
-# and Android's), STORE_ALLOW_MIXED.
+# (default 2026-12-08T16:20:00-08:00, the story's minute, as the iPhone's), STORE_ALLOW_MIXED.
 # The build has no App Group (WB_APP_GROUP empty): unsigned, it may not write
 # the group's container (the bundled timetable failed to install and every
 # window read "Couldn't download the timetable"), so its files go
@@ -70,7 +69,7 @@ done
 [ $# -eq 1 ] || die "usage: store-screenshots-mac.sh [--languages …] [--skip-build] <out-dir>"
 OUT=$(out_dir "$1")
 mkdir -p "$OUT/raw/mac" "$OUT/logs"
-NOW=${STORE_NOW:-2026-12-08T09:28:00-08:00}
+NOW=${STORE_NOW:-2026-12-08T16:20:00-08:00}
 DERIVED="$OUT/DerivedDataMac"
 RUN_ID=$(store_run_id)
 COMMIT=$(store_commit "$REPO")
