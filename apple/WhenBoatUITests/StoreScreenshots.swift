@@ -574,6 +574,8 @@ final class StoreScreenshots: XCTestCase {
                 q.block = p.block.offsetBy(dx: 0, dy: -offset)
                 return q
             }
+            // `seenTop` below: the first snapshot showed all there is from offset 0 down, the
+            // space above a sheet's first card too, so a drag that coasted may come back to it.
             // The first required piece a clean position can show whole (none required: any clean position).
             let options: [(CGRect, CGFloat)?] = required.isEmpty
                 ? [nil] : required.compactMap { r in moving.first { !$0.card && $0.key.hasSuffix("|\(r.0)") }.map { ($0.frame, r.1) } }
@@ -586,7 +588,8 @@ final class StoreScreenshots: XCTestCase {
                     Self.edgeShift(
                         known.filter { !$0.card }.map(\.frame), top: edge, bottom: bottom, minShift: -offset,
                         mayHideUnderTop: mayHideUnderTop, required: $0, fade: band, bottomMargin: bottomMargin,
-                        cards: known.filter(\.card).map(\.frame), seenTop: known.map(\.block.minY).min(), seenBottom: seenBottom)
+                        cards: known.filter(\.card).map(\.frame),
+                        seenTop: min(visibleTop - offset, known.map(\.block.minY).min() ?? .infinity), seenBottom: seenBottom)
                 }.first
             }
             guard let t = shift(known.map(\.block.maxY).max()) ?? shift(nil)
