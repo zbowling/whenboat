@@ -308,6 +308,37 @@ struct SyncTests {
         #expect(other.state.generation != demoGeneration)
     }
 
+    /// The service goes back to an older timetable than the bundle: the sync
+    /// takes it, and later launches leave it alone, also once the store is
+    /// read afresh. A different bundle (an app update) still installs.
+    @Test func aBundleTheServiceReplacedIsNotInstalledAgain() async throws {
+        let s = try BundledTimetableTests.sidecar()
+        let now = BundledTimetableTests.ordinaryMorning(s)
+        let store = tempStore()
+        func launch(_ store: SnapshotStore) -> BundledTimetable.Outcome {
+            BundledTimetable.installIfNeeded(
+                into: store, data: BundledTimetableTests.dataURL, sidecar: BundledTimetableTests.sidecarURL, now: now)
+        }
+        #expect(launch(store) == .installed(version: s.version))
+
+        var older = try ServiceTimetable.demo(version: "sb-older", around: now)
+        var manifest = try JSONDecoder.wb.decode(Manifest.self, from: older.manifest)
+        manifest.schedule.publishedAt = "2020-01-01T00:00:00Z"
+        older.manifest = try JSONEncoder.wb.encode(manifest)
+        let service = FakeService()
+        service.serve(older)
+        let sync = SyncEngine(config: .init(baseURL: service.baseURL), store: store, session: service.session)
+        #expect(await sync.refresh(now: now) == .updated(version: "sb-older"))
+        #expect(store.manifest?.schedule.version == "sb-older")
+
+        let relaunched = SnapshotStore(directory: store.directory)
+        #expect(launch(relaunched) == .skipped("the service replaced \(s.version)"))
+        #expect(relaunched.manifest?.schedule.version == "sb-older")
+
+        relaunched.updateState { $0.bundleVersion = "sb-previous-bundle" }
+        #expect(launch(relaunched) == .installed(version: s.version))
+    }
+
     /// Reset puts back the bundled timetable without ever emptying the store:
     /// a widget or App Intent reading during the reset finds the old timetable
     /// or the new one, never nothing (it would install its own few days into

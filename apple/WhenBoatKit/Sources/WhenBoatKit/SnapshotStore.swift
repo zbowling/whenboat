@@ -30,6 +30,9 @@ public final class SnapshotStore: @unchecked Sendable {
         /// The folder under `versions/` that readers use; nil is the flat
         /// layout of stores written before staged replacement.
         public var generation: String?
+        /// The bundled timetable version last installed here. It outlives a
+        /// sync that replaces it, so the same bundle isn't installed again.
+        public var bundleVersion: String?
         public init() {}
     }
 
