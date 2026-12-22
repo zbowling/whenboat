@@ -170,7 +170,9 @@ test("arrivals: each row says when it arrives, and the boat you're on stays unti
   await expect(departedRows.filter({ has: arrival })).toHaveCount(1);
   await expect(departedRows.filter({ has: arrival }).locator("td.t > [aria-hidden]")).toHaveText("5:20");
   await expect(departedRows.filter({ has: arrival }).locator("td.a > [aria-hidden]")).toHaveText("5:45");
-  await expect(todayRows.filter({ hasText: "leave by 5:45 PM" }).locator("td.a > [aria-hidden]")).toHaveText("6:30");
+  await expect(
+    todayRows.filter({ has: page.getByRole("button", { name: /leave by 5:45 PM/ }) }).locator("td.a > [aria-hidden]"),
+  ).toHaveText("6:30");
   await page.clock.runFor(1_498_999); // 17:44:59.999
   expect((await rowTexts(page))[0]).toBe("– 5:20 5:45 departed");
   await page.clock.runFor(1); // 17:45:00.000: arrived, by the timetable
