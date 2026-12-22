@@ -90,6 +90,14 @@ describe("likelyBoats", () => {
     s = recordSightings(s, feed("Pisces", "oa7", T + 120));
     expect(run(s, "17:30")).toEqual({ oa7: "Pisces reported 225/34", oa8: "Pisces run 225/34" });
   });
+  it("never takes a sailing for a run of the same name", () => {
+    const d = day(
+      trip("r1", "R", "16:30", "16:50"),
+      trip("r2", "R", "18:00", "18:20"),
+      trip("R", undefined, "17:00", "17:20"),
+    );
+    expect(run(saw({ r1: "Argo", R: "Argo" }), "17:05", [], d)).toEqual({ R: "Argo reported 400/50" });
+  });
   it("lets go of yesterday's run once the boat reports today's", () => {
     const late = { ...board, date: "2026-12-20" } as DayFile;
     const s = saw({ oa7: "Argo" });
