@@ -331,6 +331,7 @@ dump() {
 # dump_shade: the app's own notifications as nodes, from the system's record of
 # them. The countdown ticks every second, so the open shade is rarely idle.
 dump_shade() {
+  rm -f "$OUT/raw/notifications.txt"
   A shell dumpsys notification --noredact >"$OUT/raw/notifications.txt" 2>/dev/null || true
   $UI shade "$OUT/raw/notifications.txt" "$PKG" >"$XML"
 }

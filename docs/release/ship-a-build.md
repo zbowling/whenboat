@@ -455,10 +455,11 @@ in [store-listing/](store-listing/README.md).
   with the weekday of the year 2000. In Spanish and Chinese it draws the
   real time and date. So the automatic run writes `04-lock-screen.GAP.txt`
   in each set instead of a shot. To fill it, pick a Tuesday afternoon that
-  isn't a holiday and shoot the whole set with
-  `STORE_NOW=<that date>T16:20:00-08:00`. Then, a few minutes before 4:20,
-  start one Lock Screen run per language together, into the same output
-  folder:
+  isn't a holiday and shoot the whole set on that date: `STORE_NOW` at
+  `<date>T16:20:00-08:00`, `STORE_NOW_REMINDER` at 16:18, `STORE_NOW_IPAD`
+  at 16:42 and `STORE_NOW_WOODSTOCK` at 16:57. Then, a few minutes before
+  4:20, start one Lock Screen run per language together, into the same
+  output folder:
 
   ```bash
   for l in en es zh-Hant zh-Hans vi tl; do
