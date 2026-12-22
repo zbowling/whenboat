@@ -24,7 +24,7 @@ A set is for upload only when it is whole and one run of one clean build.
   documented gap is the only stand-in);
 - has entries (its passes and gaps) from more than one run, except a
   scene whose manual step is its own run by design (SEPARATE_RUN: the Lock
-  Screen's live run on the store morning), which must still be the same
+  Screen's live run on the store afternoon), which must still be the same
   commit;
 - has entries from more than one commit, or from a tree with local changes
   (`-dirty`) or no commit.
@@ -67,12 +67,12 @@ def locked(out):
 GAPS = {
     "lock-screen": (
         "No automatic lock-screen shot: the Lock Screen's clock can't be pinned in the simulator.\n"
-        "Shoot it on the real clock on the store morning (STORE_LOCK_NOW=live), docs/release/ship-a-build.md section 7.\n"
+        "Shoot it on the real clock on the store afternoon (STORE_LOCK_NOW=live), docs/release/ship-a-build.md section 7.\n"
     ),
 }
 
 # Scenes whose manual step is a run of its own by design (the Lock Screen's live run, started
-# a few minutes before the store minute on the store morning): they may come from another run
+# a few minutes before the store minute on the store afternoon): they may come from another run
 # than the rest of their set, never from another commit.
 SEPARATE_RUN = {"lock-screen"}
 

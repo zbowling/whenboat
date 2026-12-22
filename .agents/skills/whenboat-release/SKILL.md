@@ -91,7 +91,7 @@ and the 1.1 story; `--scenes` overrides it. Then:
    `store-manifest.py assemble` rebuilds the sets from
    `<out>/manifest.jsonl` and writes `<out>/NOT-FOR-UPLOAD.txt` when a set
    is missing a scene or mixes runs, commits or a dirty tree.
-3. Shoot the iPhone Lock Screen by hand on the store morning, into the
+3. Shoot the iPhone Lock Screen by hand on the store afternoon, into the
    same `<out>`. The automatic run leaves `04-lock-screen.GAP.txt` for it.
 4. Open every PNG.
 

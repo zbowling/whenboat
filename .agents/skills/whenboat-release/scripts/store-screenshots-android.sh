@@ -223,7 +223,7 @@ shift_instant() {
 }
 # set_clock <ISO instant>: the emulator's wall clock (Pacific) and the status bar's.
 set_clock() {
-  local t=$1 # 2026-12-08T09:28:00-08:00
+  local t=$1 # 2026-12-08T16:18:00-08:00
   A shell date "${t:5:2}${t:8:2}${t:11:2}${t:14:2}${t:0:4}.${t:17:2}" >/dev/null
   status_demo
 }
@@ -798,7 +798,7 @@ scene() {
       # The widget's own box clear of the status bar, by 40 px or more (found
       # by its ferry's words, the last of the scene's shot checks: any of its
       # alternatives, case ignored, as Spanish writes `Inicio de viaje a las
-      # 10:10` at the line's start where the check's first is lower-case).
+      # 5:00` at the line's start where the check's first is lower-case).
       local words=() wtop=-1 i
       IFS=$'\t' read -ra words <<<"$(python3 -I "$HERE/store-expect.py" "$REPO" "$LANG_ID" "$FLAVOR" android widget shot | tail -1)"
       for i in 1 2 3 4 5 6 7 8 9 10; do
@@ -859,7 +859,7 @@ for app in ${APPS//,/ }; do
     system_locale "$(android_locale "$LANG_ID")"
     # Each language's own clock, as on Apple, set explicitly (store-expect.py's
     # `clock`): 12-hour in en, es, zh-Hant and tl, 24-hour in zh-Hans and vi
-    # (`09:28`, `09:35`), for the status bar and the app (`Clock: System`).
+    # (`16:18`, `16:25`), for the status bar and the app (`Clock: System`).
     # (Forced to 12 hours in every language, it disagreed with the
     # iPhone's 24-hour status bar in those two.)
     A shell settings put system time_12_24 "$([ "$(python3 -I "$HERE/store-expect.py" "$REPO" "$LANG_ID" clock)" = h24 ] && echo 24 || echo 12)"

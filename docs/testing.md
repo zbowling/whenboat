@@ -692,7 +692,7 @@ were not re-rendered.
   dock wording is pinned only by the engine.
 
 - **The store screenshots' iPhone Lock Screen and iPad.** The Lock Screen
-  scene is a manual run on a store morning
+  scene is a manual run on a store afternoon
   ([ship-a-build.md](release/ship-a-build.md#platform-notes)); its date
   check hasn't met a live Lock Screen. The iPad story hasn't run.
 

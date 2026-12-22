@@ -59,7 +59,11 @@ enum StoreShot {
                 window.setContentSize(NSSize(width: 1040, height: 652))
                 window.center()
                 try? await Task.sleep(for: .seconds(2))
-                capture(window, to: folder.appendingPathComponent("window.png"))
+                if await makeActive(window) {
+                    capture(window, to: folder.appendingPathComponent("window.png"))
+                } else {
+                    print("StoreShot: the window didn't become active: no window shot")
+                }
             }
             if let bar = statusWindow(), let button = bar.contentView.flatMap(firstButton) {
                 write(bar.contentView, to: folder.appendingPathComponent("label.png"))
@@ -123,6 +127,21 @@ enum StoreShot {
         if let b = view as? NSStatusBarButton { return b }
         for sub in view.subviews { if let b = firstButton(in: sub) { return b } }
         return nil
+    }
+
+    /// Whether the window is in front and active, with no control in focus: an inactive
+    /// one has grey buttons and dimmed tabs, and a key one gives the water track a focus
+    /// ring. macOS can turn down an activation while another app is in use, so it asks again.
+    private static func makeActive(_ window: NSWindow) async -> Bool {
+        for _ in 0..<20 {
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+            try? await Task.sleep(for: .milliseconds(500))
+            window.makeFirstResponder(nil)
+            try? await Task.sleep(for: .milliseconds(500))
+            if NSApp.isActive, window.isKeyWindow { return true }
+        }
+        return false
     }
 
     /// The window as the window server shows it, at 2x: `cacheDisplay` leaves the

@@ -39,6 +39,9 @@
 # isn't applied can't show an earlier run's minutes (they're the store
 # build's own domains, never the installed WhenBoat's). Each look is named to the app
 # (-WBStoreShotLook), so a Mac in dark mode doesn't draw the light shots dark.
+# The window shots need the Mac unlocked and the app in front (it activates
+# itself): a window that stays inactive (grey buttons, dimmed tabs) gives no
+# shot and the scene fails (no-window), so leave the Mac alone during a run.
 # The menu-bar window: the label's click opens no window in the headless
 # launch on macOS 27, so StoreShot draws the same view
 # (MenuBarPopover, on the same model) in a window of its own; the run's log

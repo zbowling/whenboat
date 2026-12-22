@@ -229,19 +229,27 @@ own emulator, with:
   `emu geo fix`), so no `Demo location` shows;
 - a clean status bar at the store minute with a full battery, set again
   before every shot;
-- one instant for every shot, `STORE_NOW` (default Tuesday 2026-12-08
-  9:28 AM PT).
+- one instant for every shot of a set, on Tuesday 2026-12-08 (PT), after
+  the ferry before the story's has arrived, so the tables start with a
+  ferry still to come:
 
-On Apple the app's clock runs from a minute before `STORE_NOW` and stops
+  | Set | Instant | Variable |
+  |---|---|---|
+  | WhenBoat, iPhone and Mac | 4:20 PM | `STORE_NOW` |
+  | WhenBoat, iPad | 4:42 PM | `STORE_NOW_IPAD` |
+  | WhenBoat, Android | 4:18 PM | `STORE_NOW` |
+  | Woodstock, all | 4:57 PM | `STORE_NOW_WOODSTOCK` |
+
+On Apple the app's clock runs from a minute before the instant and stops
 there (`-WBStartNow`, `-WBStopAt`, Debug only). The confirming location fix
 lands about 20 s after the first, and then every language shows the same
 minute. On Android each scene cold-starts the app three minutes early on
-the emulator's running clock and shoots between 9:27:30 and 9:27:55, which
-rounds to the same minutes as 9:28:00.
+the emulator's running clock and shoots between 4:17:30 and 4:17:55, which
+rounds to the same minutes as 4:18:00.
 
 Each language shows its own clock on every platform: 12-hour in en, es,
-zh-Hant and tl (`9:28`, `上午9:35`), 24-hour in zh-Hans and vi (`09:28`,
-`09:35`), as those regions default. One table holds it (`store-expect.py`'s
+zh-Hant and tl (`4:20`, `下午4:25`), 24-hour in zh-Hans and vi (`16:20`,
+`16:25`), as those regions default. One table holds it (`store-expect.py`'s
 `H24`; `store-expect.py <repo> <lang> clock`), and every script sets the
 clock explicitly: `-WBClock` on iPhone and Mac, `time_12_24` on Android.
 The iPhone's status bar follows the simulator's region, so the app follows
@@ -258,14 +266,25 @@ Every scene checks its words twice, from the engine catalog in the run's
 language (`store-expect.py`):
 
 - **`place`**, on the main screen before the scene acts: `NEAR YOU`, the
-  journey line's `30 min walk`, the answer `Leave here in 7 min` and, on Apple,
-  the footnote `30 min walk from here`. A launch that settled elsewhere
+  journey line's `30 min walk` and, on Apple, the answer `Leave here in 5 min`
+  and the footnote `30 min walk from here`. A launch that settled elsewhere
   goes again.
 - **`shot`**, on the surface just before the screenshot: the reminder
-  sheet's `10:10 AM ferry` and `9:35 AM`, the Live Activity's and the live
-  countdown's `10:10 ferry` and `9:35`, the timetable row's `leave by 9:35`,
-  the widget's leave time and ferry, and on Android the main screen's
-  headline.
+  sheet's `5:00 PM ferry` and alert time, the Live Activity's `5:00 ferry`
+  and `4:25`, the live countdown's whole line `Leave by 4:25 · 5:00 ferry`
+  (the leave alert names the same ferry and leave time), the timetable
+  row's leave time, the widget's leave time and ferry, and on Android the
+  main screen's headline.
+
+The alert time is 5 minutes before the leave time, or the leave time itself
+when less than that is left
+([leave-time.md](../domain/leave-time.md#catch-this-boat-one-off-reminders)):
+
+| | Now | Leave by | `Alert at` |
+|---|---|---|---|
+| iPhone | 4:20 | 4:25 | 4:25 |
+| iPad | 4:42 | 4:50 | 4:45 |
+| Android | 4:18 | 4:25 | 4:20 |
 
 Woodstock's scenes check the same way without `NEAR YOU`, which its route
 block doesn't show: `31 min walk` from Alameda Landing, and at Jack London
@@ -371,9 +390,10 @@ the default story; a scene outside the story numbers after it.
 
 The rider stands at Alameda Point on the Cross-Alameda Trail (37.7788,
 -122.2863), 0.7 mi from Seaplane Lagoon: `0.7 mi away · 30 min walk`, or 14
-min by bike, for the 10:10 ferry. On foot that's `Leave here in 7 min` (leave by
-9:35), by bike `Leave here in 23 min` (by 9:51). Apple's timetable and dark
-scenes stand the same distance west of Golden Gate Ferry's Larkspur
+min by bike, for the 5:00 PM ferry: leave by 4:25 on foot, by 4:41 by bike.
+That's `Leave here in 5 min` and `21 min` on iPhone, `7 min` and `23 min` on
+Android. The iPad's is the 5:25: by 4:50 and 5:06, `8 min` and `24 min`. The
+iPhone's timetable and dark scenes stand the same distance west of Golden Gate Ferry's Larkspur
 terminal (37.9443, -122.5209). Every figure holds for any fix within 15 m
 at 3 to 16 m accuracy. A place much closer reads slow
 (`0.3 mi away · 20 min walk`): the journey line shows the travel band's
@@ -384,24 +404,26 @@ The story, numbered in this order (`--scenes` overrides it):
 
 | # | WhenBoat iPhone (`APP_IPHONE_67`, 1320×2868) | WhenBoat Android phone (1080×2160) |
 |---|---|---|
-| 1 | `answer`: `Leave here in 7 min` on foot, Walk chosen in the mode row, `NEAR YOU`, `You · 0.7 mi away · 30 min walk` | `answer`, the same |
-| 2 | `mode-picker`: Bike tapped in the mode row at the same place: `Leave here in 23 min`, `14 min bike ride`. Walk is tapped again after the shot, because the way is remembered per departure terminal | `mode-picker`, the same |
+| 1 | `answer`: `Leave here in 5 min` on foot, Walk chosen in the mode row, `NEAR YOU`, `You · 0.7 mi away · 30 min walk` | `answer`, the same with `7 min` |
+| 2 | `mode-picker`: Bike tapped in the mode row at the same place: `Leave here in 21 min`, `14 min bike ride`. Walk is tapped again after the shot, because the way is remembered per departure terminal | `mode-picker`, the same with `23 min` |
 | 3 | `reminder`: the reminder sheet (boat horn, alert time, On my way), `From` whole at the top and its last button above the home indicator | `reminder`: the sheet, `Set leave alert` above the gesture bar, the travel stepper in iPhone's words (`Travel to the terminal`) |
-| 4 | `lock-screen`: Show on Lock Screen, the Live Activity on the Lock Screen at 9:28 (`Leave by 9:35 · 10:10 ferry`), in dark appearance. A manual step: the automatic run leaves `04-lock-screen.GAP.txt` (see below) | `live-update`: the alert set, the live countdown in the shade |
-| 5 | `timetable`: Golden Gate Ferry, Larkspur to San Francisco | `widget`: the home-screen widget, `Leave 9:35`, on a plain night-sky wallpaper with an empty dock |
-| 6 | `dark`: Larkspur in dark mode | `timetable`: the full timetable, `leave 9:35` on the 10:10 |
+| 4 | `lock-screen`: Show on Lock Screen, the Live Activity on the Lock Screen at 4:20 (`Leave by 4:25 · 5:00 ferry`), in dark appearance. A manual step: the automatic run leaves `04-lock-screen.GAP.txt` (see below) | `live-update`: the alert set, the live countdown in the shade |
+| 5 | `timetable`: Golden Gate Ferry, Larkspur to San Francisco | `widget`: the home-screen widget, `Leave 4:25`, on a plain night-sky wallpaper with an empty dock |
+| 6 | `dark`: Larkspur in dark mode | `timetable`: the full timetable, `4:25` on the 5:00 |
 
 Android's widget and full timetable follow the rider's own minutes
 ([surfaces.md](../surfaces.md)), so before the widget the script sets
 `Bus or another way`'s `Time to` to 30 min, the walk's figure, and taps
 Walk again. The widget, the main screen and the timetable then all say
-9:35. `bike`, a ride a mile from Larkspur on Apple or from the West End on
+4:25. `bike`, a ride a mile from Larkspur on Apple or from the West End on
 Android, is a scene outside the default story.
 
-iPad (`APP_IPAD_PRO_3GEN_129`, 2048×2732) runs the iPhone story without the
-Lock Screen; its timetable sits beside the answer. Woodstock (iPhone, iPad,
-Android) runs `towards-oakland`, `towards-alameda`, `reminder`,
-`timetable` and `dark`, and Android adds `widget`. The Mac (`APP_DESKTOP`,
+iPad (`APP_IPAD_PRO_3GEN_129`, 2048×2732) runs `answer`, `mode-picker`,
+`reminder` and `dark`, all at Seaplane Lagoon; its timetable sits beside the
+answer. Woodstock runs `towards-oakland`, `reminder`, `timetable` and `dark`
+on iPhone, the same without `timetable` on iPad, and `towards-oakland`,
+`later-boats`, `towards-alameda`, `reminder`, `widget`, `timetable` and
+`dark` on Android. The Mac (`APP_DESKTOP`,
 2880×1800) shows the menu bar with its window open, the main window, and
 the window in dark mode. A Debug hook draws them in-process
 (`-WBStoreShot`, `StoreShot.swift`) from a copy of the app with its own
@@ -428,15 +450,15 @@ in [store-listing/](store-listing/README.md).
   `simctl status_bar --time` only with the device in English, and then
   with the weekday of the year 2000. In Spanish and Chinese it draws the
   real time and date. So the automatic run writes `04-lock-screen.GAP.txt`
-  in each set instead of a shot. To fill it, pick a Tuesday morning that
+  in each set instead of a shot. To fill it, pick a Tuesday afternoon that
   isn't a holiday and shoot the whole set with
-  `STORE_NOW=<that date>T09:28:00-08:00`. Then, a few minutes before 9:28,
+  `STORE_NOW=<that date>T16:20:00-08:00`. Then, a few minutes before 4:20,
   start one Lock Screen run per language together, into the same output
   folder:
 
   ```bash
   for l in en es zh-Hant zh-Hans vi tl; do
-    STORE_NOW=<date>T09:28:00-08:00 STORE_LOCK_NOW=live $S/store-screenshots-apple.sh \
+    STORE_NOW=<date>T16:20:00-08:00 STORE_LOCK_NOW=live $S/store-screenshots-apple.sh \
       --skip-build --apps whenboat --devices iphone --languages $l --scenes lock-screen $OUT &
   done; wait
   ```
@@ -444,7 +466,7 @@ in [store-listing/](store-listing/README.md).
   Each run starts on the real clock, so its place check reads only
   `NEAR YOU` and `30 min walk`, never the headline. The test sets up the
   Live Activity, locks, waits up to 15 min (`WB_STORE_LOCK_WAIT`) for the
-  Lock Screen to read 9:28, and checks the weekday and date in the run's
+  Lock Screen to read 4:20, and checks the weekday and date in the run's
   language (`Tuesday, December 8`, `martes, 8 de diciembre`,
   `12月8日 星期二`) and the Live Activity's words before it shoots.
   Assembling the run replaces the gap. A run that misses the minute or the
@@ -463,7 +485,7 @@ in [store-listing/](store-listing/README.md).
   finding it by any of its ferry check's words, case ignored.
 - **The Mac** builds with no App Group: an unsigned build can't write the
   group's container, and the bundled timetable wouldn't install. Its answer
-  is the story's `Leave here in 7 min`, through `-WBStoreShotTravel 30`, the
+  is the story's `Leave here in 5 min`, through `-WBStoreShotTravel 30`, the
   rider's own 30 minutes, since the Mac has no location. The menu-bar
   label's click opens no window in a headless launch, so `StoreShot` draws
   `MenuBarPopover`, the view `MenuBarExtra` shows, in a borderless 340 pt
@@ -473,7 +495,9 @@ in [store-listing/](store-listing/README.md).
   store build's bundle id, so the script deletes those domains
   (`dev.storeshots.app`, `group.dev.storeshots.shared`) before every launch
   and at the end. A launch whose `-WBStoreShotTravel` found no trip fails
-  its shots (`travel-not-applied`). The Mac checks no words or edges.
+  its shots (`travel-not-applied`). The windows are shot active, so the Mac must be
+  unlocked and left alone during a run; an inactive window gives no shot
+  (`no-window`). The Mac checks no words or edges.
 - **Sizes and storage.** Play phone screenshots stay 1080×2160 (2:1). Raw
   captures and every output folder live outside the repo. Commit only
   downscaled ones under `docs/screenshots/`

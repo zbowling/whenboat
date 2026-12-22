@@ -86,7 +86,7 @@ final class StoreScreenshots: XCTestCase {
     }
 
     enum Scene: String {
-        /// WhenBoat: the answer from where you are, on foot (`Leave here in 7 min`, the journey line, Walk in the mode row).
+        /// WhenBoat: the answer from where you are, on foot (`Leave here in 5 min`, the journey line, Walk in the mode row).
         case answer
         /// The journey line by bike, a mile north of Larkspur (`You · 1 mi away · … min bike ride`; out of the
         /// default story, so `store-expect.py` checks only `NEAR YOU`).
@@ -199,7 +199,6 @@ final class StoreScreenshots: XCTestCase {
         switch scene {
         case .reminder:
             waitFor(app, "remind-me", 20).tap()
-            if UIDevice.current.userInterfaceIdiom == .pad { readSheet(app) }
             waitFor(app, "reminder-set-alert", 20)
             sleep(2)
             settleSheet(app)
@@ -309,7 +308,7 @@ final class StoreScreenshots: XCTestCase {
     /// or keeps its place: read in the left ear's pixels (3x, rows 50–125)
     /// against the status bar's own background between the clock and the
     /// Dynamic Island. The clock is the first run of solid ink from the left
-    /// (its glyphs' gaps are under 12 px; `9:28` or `09:28`); the arrow is
+    /// (its glyphs' gaps are under 12 px; `4:20` or `16:20`); the arrow is
     /// any ink, however faint, in the 72 px after it, and while iOS keeps the
     /// arrow's place the clock stands left of its own (its middle left of 17.8%
     /// of the width; 239 to 242 px without, 209 to 219 with, on 1290 px).
@@ -357,25 +356,6 @@ final class StoreScreenshots: XCTestCase {
     }
 
     // MARK: Edges
-
-    /// The iPad's sheet ends above its buttons: read to its end and back, as a rider
-    /// does before setting the alert (the sheet takes the trip's minutes once its last
-    /// section shows).
-    private func readSheet(_ app: XCUIApplication) {
-        let form = app.collectionViews.containing(.any, identifier: "reminder-from").firstMatch
-        guard form.waitForExistence(timeout: 20) else { return }
-        sleep(2)
-        // Places on the screen, not in the form: its query finds nothing once From scrolls off.
-        let frame = form.frame
-        let at = { (y: CGFloat) in
-            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * y))
-        }
-        let low = at(0.75), high = at(0.25)
-        low.press(forDuration: 0.1, thenDragTo: high, withVelocity: .slow, thenHoldForDuration: 0.3)
-        sleep(1)
-        high.press(forDuration: 0.1, thenDragTo: low, withVelocity: .slow, thenHoldForDuration: 0.3)
-        sleep(1)
-    }
 
     /// The reminder sheet: its last button (On my way, or Show on Lock Screen)
     /// wholly above the home indicator (long translations, `Voy en camino`,
@@ -817,7 +797,7 @@ final class StoreScreenshots: XCTestCase {
     private func launch(_ s: Setup) -> XCUIApplication {
         let moved = lastLocation.map { $0.distance(from: s.location) > 50 } ?? true
         lastLocation = s.location
-        let now = env["WB_STORE_NOW"] ?? "2026-12-08T09:28:00-08:00"
+        let now = env["WB_STORE_NOW"] ?? "2026-12-08T16:20:00-08:00"
         // The journey line names the way (`25 min walk`) only for a time this
         // device learned on an earlier day (`pastDate`); a look from today alone
         // reads `25 min to the terminal`. So the first visit to each terminal and
@@ -859,7 +839,7 @@ final class StoreScreenshots: XCTestCase {
     /// Terminal and launch arguments visited the day before (`launch`).
     private var learned: Set<String> = []
 
-    /// `2026-12-08T09:28:00-08:00` → `2026-12-07T09:28:00-08:00`.
+    /// `2026-12-08T16:20:00-08:00` → `2026-12-07T16:20:00-08:00`.
     static func dayBefore(_ instant: String) -> String? { shifted(instant, by: -86_400) }
 
     /// `instant` moved by `seconds`, written in its own offset.
@@ -950,16 +930,10 @@ final class StoreScreenshots: XCTestCase {
 
     /// Sets a leave alert from the sheet, then shows the Live Activity on the Lock Screen.
     private func lockScreen(_ app: XCUIApplication) {
-        // `Show on Lock Screen` alone: no leave alert, so no alert banner can
-        // land on the shot when the real clock reaches the leave time.
-        let show = app.buttons["reminder-show-lock-screen"]
-        if show.waitForExistence(timeout: 20) {
-            show.tap()
-        } else {
-            waitFor(app, "reminder-set-alert", 5).tap()
-            // Notifications: `Allow` is the alert's second button in every language.
-            allowSystemAlert(preferring: 1)
-        }
+        // `Show on Lock Screen` alone, never a leave alert: set a few minutes
+        // before the shot, it would ring at the shot's own minute, 5 minutes
+        // before the leave time.
+        waitFor(app, "reminder-show-lock-screen", 20).tap()
         sleep(3)
         XCUIDevice.shared.press(.home)
         sleep(2)
@@ -977,7 +951,7 @@ final class StoreScreenshots: XCTestCase {
         // reaches it only with the device in English, and then with the weekday
         // of the year 2000: Fri Dec 8 for Tue Dec 8 2026), so this scene runs
         // only on the real clock (`WB_STORE_LOCK_NOW=live`, on the store
-        // morning): it waits, waking the screen now and then, until the Lock
+        // afternoon): it waits, waking the screen now and then, until the Lock
         // Screen reads the store minute. Anything else goes to rejected/.
         if env["WB_STORE_LOCK_NOW"] == "live", let minute = storeMinute {
             let clock = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", minute)).firstMatch
@@ -992,7 +966,7 @@ final class StoreScreenshots: XCTestCase {
                 dump(springboard, "lock-screen-not-\(minute)", fail: false)
                 reject("clock-not-\(minute)")
             } else if let date = storeDate {
-                // The real clock on the wrong morning reads 9:28 too: the Lock
+                // The real clock on the wrong afternoon reads 4:20 too: the Lock
                 // Screen's weekday and date must be STORE_NOW's, in its language.
                 let day = springboard.descendants(matching: .any).matching(date.predicate).firstMatch
                 if !day.waitForExistence(timeout: 5) {
@@ -1037,11 +1011,12 @@ final class StoreScreenshots: XCTestCase {
         return (NSCompoundPredicate(andPredicateWithSubpredicates: [anyDay, anyDate]), Self.fileSafe(format("EEEMMMd")))
     }
 
-    /// The store instant's wall-clock time as the Lock Screen draws it (`9:28`).
+    /// The store instant's wall-clock time as the Lock Screen draws it (`4:20`, `16:20` on a 24-hour clock).
     private var storeMinute: String? {
         guard let now = env["WB_STORE_NOW"], now.count >= 16 else { return nil }
-        let hm = String(now.dropFirst(11).prefix(5))
-        return hm.hasPrefix("0") ? String(hm.dropFirst()) : hm
+        let parts = now.dropFirst(11).prefix(5).split(separator: ":")
+        guard parts.count == 2, let hour = Int(parts[0]) else { return nil }
+        return "\(env["WB_STORE_CLOCK"] == "h24" ? hour : (hour + 11) % 12 + 1):\(parts[1])"
     }
 
     /// `Allow` in the languages the store sets use (SpringBoard follows the device language).

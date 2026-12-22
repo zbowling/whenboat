@@ -20,7 +20,7 @@ of some element's accessibility label (Apple) or text or content
 description (Android's UI dump): the spoken form where the element speaks
 its own words (the panel, FROM, the footnote), the visible one where it
 shows them (the sheet's summary, the Lock Screen, the shade, a widget,
-whose description says `Leave 9:35 AM. 10:10 AM ferry`). Android binds a
+whose description says `Leave 4:25 PM. 5:00 PM ferry`). Android binds a
 time to its period with a no-break space; the check reads it as a space.
 
 The figures are the store instant's (docs/release/ship-a-build.md section
@@ -41,6 +41,11 @@ Lagoon in the mode-picker scene, which taps Walk again after its shot):
   ferry, leave by 4:40 (`Leave here in 20 min`); its 3:45 arrives at 4:20,
   so Apple's instant is no earlier. Every value holds for a fix anywhere
   within 15 m of the spot at an accuracy of 3 to 16 m.
+- The reminder sheet's alert is 5 minutes before the leave time, or at the
+  leave time when that instant isn't ahead of the app's clock (`alert_at`,
+  docs/domain/leave-time.md). On Android, at 4:17:30, it's 4:20. The iPhone's
+  clock stops at 4:20:00, so its alert is at the leave time, 4:25. The iPad's,
+  at 4:42, is 4:45.
 - WhenBoat on iPad, 4:42 PM, the same place: the 5:00 can still be made by
   leaving now, and the headline is the 5:25's, leave by 4:50 on foot (`Leave
   here in 8 min`), 5:06 by bike (`24 min`). The 5:00 row's second line puts the
@@ -60,9 +65,9 @@ them with the engine (the travel band and the departures) before a run.
 
 The clock is each language's own default on both platforms (the app's
 `Clock: System`, and the status bar, which follows the device): 12-hour in
-en, es, zh-Hant and tl (`9:35 AM`, `上午9:35`), 24-hour in zh-Hans and vi,
+en, es, zh-Hant and tl (`4:25 PM`, `下午4:25`), 24-hour in zh-Hans and vi,
 whose regions (zh_CN, vi_VN; Android's zh-Hans-CN, vi-VN) default to it
-(`09:35`; CLDR's hour cycle, as iOS, macOS and Android read it).
+(`16:25`; CLDR's hour cycle, as iOS, macOS and Android read it).
 H24 lists them; the figures are written in the language's clock, and the
 scripts set that clock explicitly (`store-expect.py <repo> <lang> clock`:
 the app's -WBClock on Apple, `time_12_24` on Android), so no setting on the
@@ -87,6 +92,9 @@ LEAVE_IN = {"apple": {"walk": 5, "bike": 21}, "ipad": {"walk": 8, "bike": 24}, "
 # The iPad's, at 4:42 PM.
 IPAD_FERRY = "17:25"
 IPAD_LEAVE_BY = "16:50"
+# The app's clock at each platform's reminder shot (Android's from half a minute before its status bar's).
+CLOCK_AT = {"apple": "16:20:00", "ipad": "16:42:00", "android": "16:17:30"}
+LEAD_MINUTES = 5  # an alert's lead (ReminderPlanner.leadMinutes)
 # Apple's Larkspur scenes: the 5:15 PM Golden Gate ferry, on foot.
 LARKSPUR_WALK = {"mode": "walk", "n": 30, "lo": 12, "leave": 20}
 LARKSPUR_LEAVE_BY = "16:40"
@@ -110,6 +118,17 @@ def clock(cat, hm):
     if not cat.get("_h24"):
         return f"{(int(h) - 1) % 12 + 1}:{m}"
     return f"{int(h):02d}:{m}"
+
+
+def alert_at(platform, leave):
+    """When the leave alert sounds, as the engine plans it: LEAD_MINUTES before `leave`,
+    or at `leave` when that instant isn't ahead of the platform's clock."""
+    h, m = (int(x) for x in leave.split(":"))
+    early = h * 60 + m - LEAD_MINUTES
+    ch, cm, cs = (int(x) for x in CLOCK_AT[platform].split(":"))
+    if early * 60 <= ch * 3600 + cm * 60 + cs:
+        return leave
+    return f"{early // 60:02d}:{early % 60:02d}"
 
 
 def form_index(value):
@@ -142,8 +161,8 @@ def literal(cat, key):
 
 
 def full_time(cat, hm):
-    """A time with its period, as the sheet shows it (`9:35 AM`, `9:35 a. m.`, `上午9:35`);
-    on a 24-hour clock the time alone (`09:35`)."""
+    """A time with its period, as the sheet shows it (`4:25 PM`, `4:25 p. m.`, `下午4:25`);
+    on a 24-hour clock the time alone (`16:25`)."""
     if cat.get("_h24"):
         return clock(cat, hm)
     period = "time.am" if int(hm.split(":")[0]) < 12 else "time.pm"
@@ -162,7 +181,7 @@ def place_words(cat, way, headline=True, footnote=False):
 
 def ferry(cat, hm):
     """The ferry's label, on the clock (the Lock Screen, a row) or with its period (the sheet),
-    mid-line or starting a line (`ferry.timeStart`: Spanish `Inicio de viaje a las 10:10`, a widget's line)."""
+    mid-line or starting a line (`ferry.timeStart`: Spanish `Inicio de viaje a las 5:00`, a widget's line)."""
     return list(dict.fromkeys(fill(cat, key, time=t) for key in ("ferry.time", "ferry.timeStart") for t in (clock(cat, hm), full_time(cat, hm))))
 
 
@@ -170,8 +189,14 @@ def headline(cat, way):
     return [fill(cat, "answer.leaveInMin", n=way["leave"]), fill(cat, "answer.spoken.leaveInMin", n=way["leave"])]
 
 
+def countdown(cat, leave, boat):
+    """Android's live countdown's own line, whole (`Leave by 4:25 · 5:00 ferry`). The leave alert names
+    the same ferry and leave time in a sentence, so either one alone would pass with the alert in the shade."""
+    return fill(cat, "answer.detail.leaveBy", leave=clock(cat, leave), ferry=fill(cat, "ferry.time", time=clock(cat, boat)))
+
+
 def glance_leave(cat, hm):
-    """The widget's leave line: the row's words, capitalised (`Leave 9:35 AM`, `Sal a las 9:35`)."""
+    """The widget's leave line: the row's words, capitalised (`Leave 4:25 PM`, `Sal a las 4:25`)."""
     cap = lambda t: t[:1].upper() + t[1:]
     return list(dict.fromkeys([cap(fill(cat, "row.leave", time=full_time(cat, hm))), cap(fill(cat, "row.leave", time=clock(cat, hm)))]))
 
@@ -195,13 +220,13 @@ def whenboat(cat, platform):
             "place": [],
             "shot": place_words(cat, BIKE, headline=apple, footnote=apple) + ([] if apple else [headline(cat, BIKE)]),
         },
-        "reminder": {"place": place, "shot": [ferry(cat, boat), [full_time(cat, leave)]]},
-        # The Lock Screen runs on the real clock, started a few minutes before 9:28
-        # (`Leave here in 11 min` at 9:24): its place leaves the headline out, and the
+        "reminder": {"place": place, "shot": [ferry(cat, boat), [full_time(cat, alert_at(platform, leave))]]},
+        # The Lock Screen runs on the real clock, started a few minutes before 4:20
+        # (`Leave here in 9 min` at 4:16): its place leaves the headline out, and the
         # figures are checked at the shot, the Live Activity's ferry and leave-by.
         "lock-screen": {"place": place_words(cat, WALK, headline=False), "shot": [ferry(cat, boat), [walk]]},
-        "live-update": {"place": place, "shot": [ferry(cat, boat), [walk]]},
-        # The widget says the leave time itself: `Leave 9:35 AM`, then the ferry.
+        "live-update": {"place": place, "shot": [[countdown(cat, leave, boat)]]},
+        # The widget says the leave time itself: `Leave 4:25 PM`, then the ferry.
         "widget": {"place": place, "shot": [glance_leave(cat, leave), ferry(cat, boat)]},
         # Apple: Golden Gate Ferry's Larkspur, with its own figures; Android: Seaplane's own.
         "timetable": {"place": far, "shot": [leave_row]},
@@ -218,7 +243,7 @@ def woodstock(cat, platform):
     walk = [[fill(cat, "leg.spoken.band", n=WOODSTOCK_WALK["n"], mode=mode)]]
     near = [[fill(cat, "leg.spoken.band", n=WOODSTOCK_NEAR["n"], mode=mode)]]
     # At Jack London Square the rider is at the dock: no journey line. The
-    # iPhone counts down (`Departs in 11 min`); Android says `You're at the dock`.
+    # iPhone counts down (`Departs in 18 min`); Android says `You're at the dock`.
     if platform in ("apple", "ipad"):
         at_dock = [[literal(cat, "gate.departsInMin"), literal(cat, "gate.spoken.departsInMin")]]
     else:
