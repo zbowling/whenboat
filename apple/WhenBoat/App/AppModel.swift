@@ -264,6 +264,8 @@ final class AppModel {
         var wake = shown.map { $0.nextRefresh(now: now, track: $0.track(now: now), rail: rail($0)) } ?? now.addingTimeInterval(3600)
         // An advisory starts, ends, or its cached list reaches 48 hours.
         if let change = advisories.nextChange, change < wake { wake = change }
+        // A leave alert sounds: the panel holds its boat.
+        if let sounds = armedReminders.map(\.fireAt).filter({ $0 > now }).min(), sounds < wake { wake = sounds }
         // A confirmation's boat leaves.
         if let end = confirmationsEnd, end < wake { wake = end }
         #if os(iOS)

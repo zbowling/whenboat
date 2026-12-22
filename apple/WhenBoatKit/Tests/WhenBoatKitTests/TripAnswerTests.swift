@@ -181,10 +181,18 @@ struct TripAnswerTests {
         #expect(picked.canShow(next) && !picked.isShowing(next.sailing.id))
     }
 
+    /// `state` answered again at `now`, as the app does each minute.
+    static func moved(_ state: ClockState, to now: Date) -> ClockState? {
+        var s = state
+        s.answer = Engine.answer(
+            board: s.board, now: now, plan: s.plan, here: s.here, deviceTimeZone: TripWiring.zone, style: s.style, lang: s.lang)
+        return s
+    }
+
     /// Every boat that can be caught shows in the panel, the one already
-    /// there included; one past its leave time does nothing, a reminder set
-    /// or not (docs/domain/leave-time.md "A picked sailing").
-    @Test func aRowTapShowsEveryBoatThatCanBeCaughtAndNoOther() throws {
+    /// there included, and so does one past its leave time that hasn't left
+    /// (docs/domain/leave-time.md "A picked sailing").
+    @Test func aRowTapShowsEveryBoatThatMightBeCaughtAndNoOther() throws {
         let state = try Self.state(DemoData.tripSettings(UserSettings()))
         let rows = state.rows(limit: nil, armed: [], now: TripWiring.morning)
         #expect(rows.contains { state.isShowing($0.sailing.id) })
@@ -195,7 +203,19 @@ struct TripAnswerTests {
         let past = try #require(
             state.rows(limit: nil, armed: [first.reminderKey], now: leaveBy.addingTimeInterval(60)).first { $0.id == first.id })
         #expect(past.armed && past.kind == .pastLeaveTime)
-        #expect(!state.canShow(past))
+        let late = leaveBy.addingTimeInterval(60)
+        let next = try #require(TripAnswerTests.moved(state, to: late))
+        #expect(next.answer.primary?.sailing.id != past.id)
+        #expect(next.canShow(past))
+        let held = try #require(next.picking(past.id, now: late, deviceTimeZone: TripWiring.zone))
+        #expect(held.answer.isPastLeaveTime && !next.answer.isPastLeaveTime, "nothing left to be reminded of")
+        #expect(held.isShowing(past.id) && held.answer.text.headline == "Leave now")
+        let gone = try #require(WBTime.parse(past.sailing.scheduledDeparture))
+        #expect(next.picking(past.id, now: gone, deviceTimeZone: TripWiring.zone) == nil, "it has left")
+
+        var cannot = past
+        cannot.kind = .cannot
+        #expect(!next.canShow(cannot))
     }
 
     /// Beyond the walk table at 8:00 PM, tomorrow's 7:10 is the next boat and

@@ -102,8 +102,8 @@ struct WoodstockTests {
     /// An alert the OS hands to the app is judged with the dock labels
     /// (`ReminderPlanner.deliver(_:following:named:…)`), as the app's
     /// `ReminderScheduler.deliver` calls it: the body names the docks as the
-    /// armed alert did, with the pair's board and without one (never the saved
-    /// reminder's data names). The saved reminder keeps the data's names, a
+    /// armed alert did. Without the pair's board there is no body, and the alert
+    /// keeps the words it was armed with. The saved reminder keeps the data's names, a
     /// rekey never carries a label, and no labels (WhenBoat) give the data's
     /// names as before.
     @Test func aDeliveredAlertNamesTheDocksWithOrWithoutABoard() throws {
@@ -121,24 +121,26 @@ struct WoodstockTests {
         let saved = ArmedReminder(
             key: plan.key, region: board.region, sailingId: sailing.id, serviceDate: sailing.serviceDate, tripId: sailing.tripId,
             from: board.from, to: board.to, scheduledDeparture: try #require(WBTime.parse(sailing.scheduledDeparture)), fireAt: fireAt,
-            accessMinutes: 8, marginMinutes: 2, sound: .horn, timeZone: board.timeZone, title: plan.text.title, body: plan.text.body)
+            accessMinutes: 8, marginMinutes: 2, sound: .horn, timeZone: board.timeZone, title: plan.text.title, body: plan.text.body,
+            leadMinutes: plan.leadMinutes)
         #expect(saved.named(labels).from.id == saved.from.id && saved.named(labels).key == saved.key)
         #expect(saved.named([:]) == saved)
+        #expect(plan.text.body?.hasSuffix(" from Alameda Landing to Jack London Square.") == true, "\(plan.text.body ?? "")")
         for (when, b) in [("with the board", Optional(board)), ("without a board", nil)] {
             let out = ReminderPlanner.deliver(saved, following: store.terminals, named: labels, now: fireAt, style: .h12) { _, _ in b }
             #expect(out.action == .show, "\(when)")
-            #expect(out.text.body == plan.text.body, "\(when): as when it was armed")
-            #expect(out.text.body?.hasSuffix(" from Alameda Landing to Jack London Square.") == true, "\(when): \(out.text.body ?? "")")
+            #expect(out.text.title == plan.text.title, "\(when): as when it was armed")
+            #expect(out.text.body == (b == nil ? nil : plan.text.body), "\(when)")
             #expect(out.rekey == nil)
-            let plain = ReminderPlanner.deliver(saved, following: store.terminals, now: fireAt, style: .h12) { _, _ in b }
-            #expect(plain.text.body?.contains("Alameda Landing") == false, "\(when): no labels, the data's names")
         }
+        let plain = ReminderPlanner.deliver(saved, following: store.terminals, now: fireAt, style: .h12) { _, _ in board }
+        #expect(plain.text.body?.contains("Alameda Landing") == false, "no labels, the data's names")
         // Reconcile's own words (an alert sounded now) name the docks too.
         let late = fireAt.addingTimeInterval(60)
         let early = ArmedReminder(
             key: saved.key, region: saved.region, sailingId: saved.sailingId, serviceDate: saved.serviceDate, tripId: saved.tripId,
             from: saved.from, to: saved.to, scheduledDeparture: saved.scheduledDeparture, fireAt: late.addingTimeInterval(60),
-            accessMinutes: 8, marginMinutes: 2, sound: .horn, timeZone: saved.timeZone)
+            accessMinutes: 8, marginMinutes: 2, sound: .horn, timeZone: saved.timeZone, leadMinutes: plan.leadMinutes)
         let now2 = ReminderPlanner.reconcile(early, following: store.terminals, named: labels, now: late, style: .h12) { _, _ in board }
         #expect(now2.action == .fireNow)
         #expect(now2.text.body?.hasSuffix(" from Alameda Landing to Jack London Square.") == true, "\(now2.text.body ?? "")")

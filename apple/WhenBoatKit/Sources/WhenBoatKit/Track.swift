@@ -217,10 +217,12 @@ extension Engine {
                 departsAt: t.departsAt)
         }
 
+        // A picked boat past its leave time is the answer's boat, and stays in its past-leave place.
+        let noted = answer.missed?.id ?? primary?.sailing.id
         var boats = ctx.all.filter { $0.usable && $0.leaveBy < now && now < $0.retainUntil }
             .sorted(by: departsBefore)
             .map { e in
-                boat(e, .pastLeave, noted: e.sailing.id == answer.missed?.id, reach: ctx.reach(e).map { $0 == .tight ? .tight : .cannot })
+                boat(e, .pastLeave, noted: e.sailing.id == noted, reach: ctx.reach(e).map { $0 == .tight ? .tight : .cannot })
             }
         // The answer's next, when it shares the primary's service date: another day's boat is never listed.
         let next = primary.flatMap { p in
@@ -228,7 +230,7 @@ extension Engine {
         }
         var nextEntry: Date?
         var leaveMarkMinutes: Int?
-        if let p = primary, let e = find(p.sailing.id) {
+        if let p = primary, let e = find(p.sailing.id), e.leaveBy >= now {
             let b = boat(e, .primary)
             boats.append(b)
             let mark = max(0, floorDiv(WBTime.millis(b.dockAt) - WBTime.millis(p.leaveBy), minuteMillis))

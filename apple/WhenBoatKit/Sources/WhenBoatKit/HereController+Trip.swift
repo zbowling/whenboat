@@ -436,7 +436,7 @@ extension ClockState {
 
     /// This state with its answer about the sailing the rider picked from the
     /// rows (docs/domain/leave-time.md "A picked sailing"); nil when the pick
-    /// changes nothing: it can't be caught any more, isn't on this board, or
+    /// changes nothing: it has left or can't be reached, isn't on this board, or
     /// is the next boat. Only the app's main screen shows one.
     public func picking(_ sailingId: String, now: Date, deviceTimeZone: String = TimeZone.current.identifier) -> Self? {
         var s = self
@@ -449,12 +449,13 @@ extension ClockState {
     }
 
     /// Whether a tap on `row` shows its boat in the panel: any the rider can
-    /// still catch, the one already there included. A tap on any other row
-    /// (past its leave time, too far) does nothing: a row never opens a reminder.
+    /// still catch, the one already there included, and one past its leave
+    /// time that is still in port, unless it can't be reached. A tap on any
+    /// other row (cancelled, too far) does nothing: a row never opens a reminder.
     /// Flow: docs/flows/answer.md#tap-a-row
     public func canShow(_ row: SailingRowData) -> Bool {
         // At the terminal today's rows say only when they arrive (`atTerminal`): those boats can be caught too.
-        (row.kind == .leave || row.kind == .atTerminal) && answer.state != .tooFar
+        [.leave, .mightMakeIt, .pastLeaveTime, .atTerminal].contains(row.kind) && answer.state != .tooFar
     }
 
     /// The panel is about this boat now.

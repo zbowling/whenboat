@@ -108,4 +108,8 @@ extension Answer {
     public func offersReminder(quiet: Bool) -> Bool {
         primary != nil && state != .atTerminal && !(quiet && state == .noServiceToday)
     }
+
+    /// The panel shows a picked boat past its leave time: it can still start
+    /// `On my way`, but there is no leave time left to be reminded of.
+    public var isPastLeaveTime: Bool { primary.map { $0.secondsRemaining < 0 } ?? false }
 }

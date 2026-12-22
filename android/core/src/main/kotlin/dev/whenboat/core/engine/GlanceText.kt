@@ -105,15 +105,15 @@ fun liveUpdateText(
  * saved minutes and alert instant): the per-sailing line
  * service/fixtures/glance/cases.json `live` pins (leave-by from the
  * per-sailing rule: a fresh earlier estimate moves it, a delay doesn't) for
- * that sailing on [board], with leave-by never later than the alert
- * itself: once a fresh earlier estimate has moved the alert to 4:57, the
+ * that sailing on [board], with leave-by never later than the alert's own:
+ * once a fresh earlier estimate has moved the alert's to 4:57, the
  * countdown keeps counting to 4:57 after the estimate clears, like the alert
  * ("Never later", docs/domain/leave-time.md) and like the iOS Live Activity,
  * which never moves an earlier leave-by later. An earlier per-sailing
- * leave-by than the alert (a move reconcile hasn't made, or AlarmManager
+ * leave-by than the alert's (a move reconcile hasn't made, or AlarmManager
  * refused) shows as is. When [board] doesn't list the sailing (missing data
  * is never a cancellation; reconcile alone removes reminders), the saved
- * alert and departure in [timeZone], with the board's route; without a board
+ * leave-by and departure in [timeZone], with the board's route; without a board
  * (a terminal the data no longer knows), no route.
  */
 fun liveCountdownText(
@@ -126,9 +126,9 @@ fun liveCountdownText(
     val stops = board?.let { it.from.shortName to it.to.shortName }
     val s =
         board?.sailings?.firstOrNull { it.id == saved.sailingId }
-            ?: return liveUpdateText(saved.fireAt, saved.scheduledDeparture, stops, timeZone, clock)
+            ?: return liveUpdateText(saved.leaveBy, saved.scheduledDeparture, stops, timeZone, clock)
     val e = evaluate(s, now, saved.plan)
-    return liveUpdateText(minOf(e.leaveBy, saved.fireAt), e.scheduled, stops, board.timeZone, clock)
+    return liveUpdateText(minOf(e.leaveBy, saved.leaveBy), e.scheduled, stops, board.timeZone, clock)
 }
 
 /**

@@ -361,6 +361,8 @@
     "reminder.title": "该出发坐渡轮了",
     "reminder.cancelled": "{time} 的渡轮已取消，因此已移除它的提醒。",
     "reminder.body": "现在出发，乘坐{time} 从 {from} 到 {to} 的渡轮。",
+    "reminder.soonTitle": "准备出发坐渡轮",
+    "reminder.soonBody": "{leave} 前出发，乘坐{time} 从 {from} 到 {to} 的渡轮。",
     "reminder.hornSet": "已设置{time} 响起船笛",
     "reminder.quietSet": "已设置{time} 的静音提醒",
     "reminder.summary": "{from} → {to} · {time} 的渡轮 · 交通 {access} 分钟 + 缓冲 {margin} 分钟 · {alert} 提醒",

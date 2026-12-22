@@ -516,15 +516,22 @@ internal class AnswerContext(
     val options = all.filter { it.usable && it.leaveBy >= now }.sortedWith(catchableOrder)
 
     /**
-     * Where the picked sailing is among [options], or -1: a pick that can't be caught changes nothing.
+     * Where the picked sailing is among [options], or -1.
      * Flow: docs/flows/answer.md#pick-a-later-boat
      */
     private val pickedAt = if (picked == null) -1 else options.indexOfFirst { it.sailing.id == picked }
-    val primary = options.getOrNull(maxOf(pickedAt, 0))
-    val second = options.getOrNull(maxOf(pickedAt, 0) + 1)
+
+    /** A picked boat whose leave time has passed is still the answer's until it leaves, unless it's out of reach. */
+    val late =
+        all.firstOrNull {
+            it.sailing.id == picked && loc.tooFar == null && it.usable && it.leaveBy < now && it.retainUntil > now &&
+                loc.reach(it) != Reach.Cannot
+        }
+    val primary = late ?: options.getOrNull(maxOf(pickedAt, 0))
+    val second = options.getOrNull(if (late != null) 0 else maxOf(pickedAt, 0) + 1)
 
     /** The rider's pick, when the answer without it would be another one. */
-    val isPicked = loc.tooFar == null && (pickedAt > 0 || (pickedAt == 0 && !loc.ofToday(primary!!)))
+    val isPicked = late != null || (loc.tooFar == null && (pickedAt > 0 || (pickedAt == 0 && !loc.ofToday(primary!!))))
     val coverage = board.schedule.coverage
 
     fun t(at: Instant) = if (heard) fullTime(at, tz, clock, lang) else clockTime(at, tz, clock)
@@ -535,7 +542,7 @@ internal class AnswerContext(
         val todayStatus = board.dates.firstOrNull { it.date == today }?.status ?: DateStatus.Unknown
         val p = primary
         return when {
-            p != null && (loc.ofToday(p) || pickedAt >= 0) -> {
+            p != null && (loc.ofToday(p) || isPicked) -> {
                 if (secondsUntil(p.leaveBy, now) <
                     LEAVE_NOW_SECONDS
                 ) {
@@ -578,15 +585,20 @@ internal class AnswerContext(
     /**
      * `Leave work by 5:00 · 5:20 ferry` (the detail), or [spoken] the sentence
      * `Leave work by 5:00 PM for the 5:20 PM ferry`. A picked sailing of
-     * another day: `For the 7:10 AM ferry tomorrow`.
+     * another day: `For the 7:10 AM ferry tomorrow`. One past its leave time:
+     * [lateLine].
      */
     fun leaveLine(
         p: Evaluated,
         spoken: Boolean = false,
     ): String {
-        if (isPicked && !loc.ofToday(p)) {
-            return pickedDetail(p, today, tz, clock, lang).let { if (spoken) said(lang, it) else it }
-        }
+        val picked =
+            when {
+                late != null -> lateLine(late)
+                isPicked && !loc.ofToday(p) -> pickedDetail(p, today, tz, clock, lang)
+                else -> null
+            }
+        if (picked != null) return if (spoken) said(lang, picked) else picked
         val form = if (spoken) VehicleForm.THE_TIME else VehicleForm.TIME
         val params =
             listOfNotNull(
@@ -596,6 +608,14 @@ internal class AnswerContext(
             ).toMap()
         return trMap(lang, "answer.${if (spoken) "spoken." else "detail."}${who(p)}", params)
     }
+
+    /** `Might make the 5:20 ferry` within reach, else `Past your usual leave time for the 5:20 ferry`. */
+    private fun lateLine(e: Evaluated): String =
+        if (loc.reach(e) == Reach.Tight) {
+            withEstimate(e, tr(lang, "answer.mightMake", "ferry" to vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME, t(e.scheduled))))
+        } else {
+            missedNote(e)
+        }
 
     /**
      * `Next option: leave 5:45` when the next boat has the same service date,
@@ -613,7 +633,13 @@ internal class AnswerContext(
     fun leave(p: Evaluated): Lines {
         val missed = if (isPicked) null else missed()
         val notes =
-            cancellationNotes(p) + listOfNotNull(missed?.let { missedNote(it) }, missed?.let { otherWayNote(it) }, estimateNote(p)) +
+            cancellationNotes(p) +
+                listOfNotNull(
+                    missed?.let { missedNote(it) },
+                    (late ?: missed)?.let { otherWayNote(it) },
+                    // A pick past its leave time says its estimate in the detail.
+                    if (late == null) estimateNote(p) else null,
+                ) +
                 listOfNotNull(tr(lang, "note.coverageUnknown").takeIf { coverage == null })
         return Lines(
             headlineFor(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock, lang),
@@ -804,8 +830,8 @@ internal class AnswerContext(
  * (docs/domain/travel-time.md); with null every rule is as without location.
  * Surfaces that can't hold it (widgets, the tile, notifications) never pass it.
  * [picked] is the sailing the rider picked from the rows (leave-time.md "A
- * picked sailing"): the answer is about it while it can still be caught, else
- * about the next boat as without a pick.
+ * picked sailing"): the answer is about it while it can still be caught or
+ * might be made, else about the next boat as without a pick.
  */
 @Suppress("LongParameterList") // The board, the instant, the plan, how it is shown, and the rider's pick.
 fun computeAnswer(
@@ -970,8 +996,12 @@ fun nextTextChange(
     val base =
         when {
             p == null -> midnight
+
+            // A picked boat past its leave time has no countdown: `hereChanges` has the instant it leaves.
+            p.secondsRemaining < 0 -> midnight
+
             !leaving -> minOf(p.leaveBy.plusMillis(1), midnight)
-            p.secondsRemaining < 0 -> return now
+
             else -> minOf(countdownBoundary(p, now), midnight)
         }
     return (answer.estimateExpiries + answer.hereChanges + listOfNotNull(answer.departedUntil)).filter { it > now }.fold(base, ::minOf)

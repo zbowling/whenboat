@@ -17,6 +17,7 @@ import {
   applyDelivery,
   applyReconcile,
   checkAlert,
+  heldBoat,
   isLive,
   LATE_LIMIT_MS,
   savedReminder,
@@ -676,6 +677,7 @@ describe("foreground alert: reconciling with new data (reminders/cases.json reco
     expect(savedReminder(stored("earlier-estimate-moves-alert-earlier"))).toEqual({
       ...reminder,
       fireAt: parseInstant(reminder.fireAt),
+      leadMinutes: 0,
     });
   });
 
@@ -770,6 +772,21 @@ describe("foreground alert: reconciling with new data (reminders/cases.json reco
     });
     expect(savedReminder(r.alert!).tripId).toBe("T1720N");
     expect(step(r.alert!, id)).toEqual({ alert: r.alert, changed: false, announce: null });
+  });
+
+  it("sounded ahead of its leave time, wakes then to change its words, and holds its boat until released", () => {
+    const id = "earlier-estimate-moves-alert-earlier";
+    const { board } = fixture(id);
+    const t = (hms: string) => parseInstant(`2026-12-07T${hms}-08:00`);
+    const a = { ...stored(id, "fired"), fireAt: t("16:55:00"), leadMinutes: 5 };
+    expect(alertWakeAt(a, board, t("16:56:00"))).toBe(t("17:00:00"));
+    expect(alertWakeAt(a, null, t("17:00:00"))).toBe(t("17:20:00"));
+    const route = { from: a.from.id, to: a.to.id };
+    expect(heldBoat(a, route, null)).toBe(a.sailingId);
+    expect(heldBoat(a, route, a.key)).toBeNull();
+    expect(heldBoat(a, { from: a.to.id, to: a.from.id }, null)).toBeNull();
+    expect(heldBoat({ ...a, state: "armed" }, route, null)).toBeNull();
+    expect(heldBoat({ ...a, state: "cancelled" }, route, null)).toBeNull();
   });
 
   it("a renamed trip then follows the normal rules: re-keyed and moved to 4:57", () => {

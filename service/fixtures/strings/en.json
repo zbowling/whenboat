@@ -361,6 +361,8 @@
     "reminder.title": "Time to leave for the ferry",
     "reminder.cancelled": "The {time} ferry was cancelled, so its reminder was removed.",
     "reminder.body": "Leave now for the {time} ferry from {from} to {to}.",
+    "reminder.soonTitle": "Get ready to leave for the ferry",
+    "reminder.soonBody": "Leave by {leave} for the {time} ferry from {from} to {to}.",
     "reminder.hornSet": "Boat horn set for {time}",
     "reminder.quietSet": "Quiet alert set for {time}",
     "reminder.summary": "{from} → {to} · {time} ferry · {access} min travel + {margin} min margin · alert at {alert}",

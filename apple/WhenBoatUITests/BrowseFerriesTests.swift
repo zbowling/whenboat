@@ -74,30 +74,32 @@ final class BrowseFerriesTests: XCTestCase {
         }
     }
 
-    /// 5:12 PM: the 5:20 is still in port, past its leave time. Its row is
-    /// text in both lists, and a tap on it changes nothing.
-    func testARowThatCantBeCaughtDoesNothing() throws {
+    /// 5:12 PM: the 5:20 is still in port, past its leave time. A tap on its
+    /// row in either list shows it in the panel, as one to leave for now.
+    func testARowPastItsLeaveTimeShowsItsBoat() throws {
         let app = launch(["-WBFixedNow", "2026-12-07T17:12:00-08:00"])
-        let spoken = "for the 6:05 PM ferry."
         let answer = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label BEGINSWITH 'Leave ' AND label CONTAINS %@", spoken))
+            NSPredicate(format: "label BEGINSWITH 'Leave ' AND label CONTAINS 'for the 6:05 PM ferry.'"))
         XCTAssertTrue(answer.firstMatch.waitForExistence(timeout: 10), "the 6:05 is the answer")
         for inTimetable in [false, true] {
             if inTimetable { openTimetable(app) }
             let scope = inTimetable ? app.collectionViews.firstMatch : app
-            // Today's: the timetable also lists tomorrow's 5:20, which can be caught.
+            // Today's: the timetable also lists tomorrow's 5:20.
             let past = NSPredicate(
                 format: inTimetable
                     ? "identifier BEGINSWITH 'timetable-row-sfbay:2026-12-07:' AND label BEGINSWITH '5:20 PM ferry'"
                     : "label BEGINSWITH '5:20 PM ferry' AND identifier != 'track-boat'")
-            let text = scope.descendants(matching: .any).matching(past).firstMatch
-            XCTAssertTrue(text.waitForExistence(timeout: 10), "the 5:20 row")
-            XCTAssertFalse(scope.buttons.matching(past).firstMatch.exists, "not a button")
-            text.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            let button = scope.buttons.matching(past).firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 10), "the 5:20 row")
+            button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            XCTAssertTrue(app.buttons["back-to-next"].waitForExistence(timeout: 5), "the panel shows the 5:20")
+            XCTAssertTrue(app.buttons["clock-on-my-way"].waitForExistence(timeout: 5), "On my way is for it")
+            XCTAssertFalse(app.buttons["remind-me"].exists, "no leave time left to be reminded of")
+            XCTAssertFalse(app.buttons["Done"].exists, "the timetable closes")
             expectNoReminder(app)
-            XCTAssertEqual(app.buttons["Done"].exists, inTimetable, "the timetable stays as it was")
-            XCTAssertFalse(app.buttons["back-to-next"].exists, "no pick")
             attach(app, inTimetable ? "past-row-timetable" : "past-row-main")
+            app.buttons["back-to-next"].tap()
+            XCTAssertTrue(answer.firstMatch.waitForExistence(timeout: 5), "the 6:05 again")
         }
     }
 

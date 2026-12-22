@@ -68,6 +68,7 @@ internal fun JsonObject.savedReminder(): SavedReminder {
         accessMinutes = r["accessMinutes"]!!.jsonPrimitive.int,
         marginMinutes = r["marginMinutes"]!!.jsonPrimitive.int,
         sound = if (r["sound"].str == "horn") ReminderSound.Horn else ReminderSound.Quiet,
+        leadMinutes = r["leadMinutes"]?.jsonPrimitive?.int ?: 0,
     )
 }
 

@@ -292,6 +292,7 @@ class LiveFixtureTest {
                     inst(it["fireAt"])!!,
                     it["accessMinutes"]!!.jsonPrimitive.int,
                     it["marginMinutes"]!!.jsonPrimitive.int,
+                    it["leadMinutes"]?.jsonPrimitive?.int ?: 0,
                 )
             }
         val seen =
@@ -358,7 +359,7 @@ class LiveFixtureTest {
                 n++
             }
         }
-        assertEquals(110, n)
+        assertEquals(111, n)
     }
 
     /** liveContent replaces liveCountdownText, whose glance/cases.json `live` line and route it reproduces exactly. */

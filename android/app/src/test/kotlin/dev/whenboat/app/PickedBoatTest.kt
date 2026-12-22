@@ -4,6 +4,7 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.PickedBoat
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.heldBoats
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.core.engine.ClockFormat
@@ -52,13 +53,46 @@ class PickedBoatTest {
     }
 
     @Test
-    fun aPickOnAnotherTripOrPastItsLeaveTimeIsTheNextBoatAgain() {
+    fun aPickOnAnotherTripOrOnABoatThatHasLeftIsTheNextBoatAgain() {
         val other = mainUiState(inputs(PickedBoat("alameda-seaplane", "sf-ferry-building", later)), null)
         assertEquals(next.answer, other.answer)
-        val late = parseInstant("2026-12-07T17:46:00-08:00")
+        val late = parseInstant("2026-12-07T18:05:00-08:00")
         val passed = mainUiState(inputs(pick(later), now = late), null)
         assertFalse(passed.answer!!.picked)
         assertEquals(mainUiState(inputs(now = late), null).answer, passed.answer)
+    }
+
+    @Test
+    fun aPickPastItsLeaveTimeStaysUntilItsBoatLeaves() {
+        val late = parseInstant("2026-12-07T17:46:00-08:00")
+        val passed = mainUiState(inputs(pick(later), now = late), null)
+        assertEquals(later, passed.shown())
+        assertEquals("Leave now", passed.answer!!.text.headline)
+    }
+
+    /** The boat of a leave alert that has sounded: held in the panel until it leaves, or the rider goes back to the next one. */
+    @Test
+    fun aSoundedAlertHoldsItsBoat() {
+        val sounded =
+            Demo.reminder.copy(
+                sailingId = later,
+                fromId = "sf-ferry-building",
+                toId = "alameda-seaplane",
+                sounded = true,
+            )
+        val late = parseInstant("2026-12-07T17:46:00-08:00")
+
+        fun panel(held: List<PickedBoat>) = mainUiState(inputs(now = late).copy(held = held), null)
+        assertEquals(later, panel(heldBoats(listOf(sounded), emptySet())).shown())
+        assertTrue(heldBoats(listOf(sounded), setOf(sounded.key)).isEmpty(), "back to the next ferry")
+        assertTrue(heldBoats(listOf(sounded.copy(sounded = false)), emptySet()).isEmpty(), "not before it sounds")
+        // A boat the rider picks comes first.
+        val other = panel(emptyList()).shown()!!
+        val both = inputs(pick(other), now = late).copy(held = heldBoats(listOf(sounded), emptySet()))
+        assertEquals(other, mainUiState(both, null).shown())
+        // Gone at 6:05.
+        val gone = inputs(now = parseInstant("2026-12-07T18:05:00-08:00")).copy(held = heldBoats(listOf(sounded), emptySet()))
+        assertFalse(mainUiState(gone, null).answer!!.picked)
     }
 
     @Test

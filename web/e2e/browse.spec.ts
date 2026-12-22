@@ -107,3 +107,15 @@ test("at the terminal a later boat counts to its departure, and the way back kee
   await expect(detail(page)).toHaveText(first);
   await expect(page.locator("#rows .row-btn").first()).toBeFocused();
 });
+
+test("a boat past its leave time but still in port shows in the panel, as one to leave for now", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:05:00-08:00" });
+  await expect(headline(page)).not.toHaveText("Leave now");
+  await row(page, "5:20").locator("td.t").click();
+  await expect(headline(page)).toHaveText("Leave now");
+  await expect(detail(page)).toContainText("5:20 ferry");
+  await expect(row(page, "5:20")).toHaveClass(/sel/);
+  await expect(back(page)).toBeVisible();
+  // No leave time left to be reminded of.
+  await expect(page.locator("#remind-answer")).toBeHidden();
+});

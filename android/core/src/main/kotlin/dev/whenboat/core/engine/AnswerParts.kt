@@ -196,7 +196,7 @@ internal fun AnswerContext.hereChanges(footnote: Footnote): List<Instant> =
 /** The sailing rule 2 talks about in this answer: the missed boat while leaving, else a boat still in port. */
 private fun AnswerContext.noted(): Evaluated? {
     val state = state()
-    return if (state == AnswerState.Leave || state == AnswerState.LeaveNow) missed() else chance(state)
+    return late ?: if (state == AnswerState.Leave || state == AnswerState.LeaveNow) missed() else chance(state)
 }
 
 /** Whether the answer names another way of getting there (its band is then a text source). */
@@ -208,7 +208,7 @@ internal fun AnswerContext.waysShown(): Boolean = catchingWays(noted()).isNotEmp
  */
 private fun AnswerContext.stillInPortChanges(): List<Instant> {
     val m = noted()
-    val leaves = chance(state())?.retainUntil
+    val leaves = (late ?: chance(state()))?.retainUntil
     val ways =
         catchingWays(m).flatMap { w ->
             listOf(

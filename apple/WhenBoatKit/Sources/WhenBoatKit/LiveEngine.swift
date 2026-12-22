@@ -96,7 +96,7 @@ final class LiveEngine {
         let saved = follow.boats[s.id]?.floor.map(liveMs)
         // An armed alert sets the floor only when it has the activity's own minutes and margin.
         let alertFloor = alert.flatMap { a in
-            a.sailingId == s.id && a.accessMinutes == t && a.marginMinutes == m ? liveMs(a.fireAt) : nil
+            a.sailingId == s.id && a.accessMinutes == t && a.marginMinutes == m ? liveMs(a.leaveBy) : nil
         }
         let leaveBy = liveEarliest(liveMs(e.effectiveDeparture) - planMs, liveEarliest(saved, alertFloor))!
         let departure = leaveBy + planMs

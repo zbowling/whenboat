@@ -154,6 +154,7 @@ describe("catch-this-boat reminders", () => {
         expect(r.result).toBe(c.expect.result);
         expect(r.key).toBe(c.expect.key);
         expect(r.fireAt).toBe(inst(c.expect.fireAt));
+        expect(r.leadMinutes).toBe(c.expect.leadMinutes);
         expect(r.alternatives).toEqual(c.expect.alternatives);
         expect(r.text).toEqual(c.expect.text[clock]);
       });

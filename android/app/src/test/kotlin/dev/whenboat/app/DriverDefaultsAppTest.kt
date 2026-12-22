@@ -106,7 +106,7 @@ class DriverDefaultsAppTest {
             )
         assertEquals("Leave 6:39", w.headline)
 
-        // The sheet's travel stepper starts at the plan (4 + 12; the line adds nothing), no caption: an alert at 6:39.
+        // The sheet's travel stepper starts at the plan (4 + 12; the line adds nothing), no caption: an alert 5 minutes before 6:39.
         val sailing = main.answer!!.primary!!
         vm.sheets.open(seaplane, sf, sailing.sailing.serviceDate, sailing.sailingId)
         val sheet = vm.sheets.state.value!!
@@ -126,7 +126,7 @@ class DriverDefaultsAppTest {
         val armed =
             vm.reminders.value.armed
                 .single()
-        assertEquals(parseInstant("2026-12-07T06:39:00-08:00").toEpochMilli(), armed.fireAt)
+        assertEquals(parseInstant("2026-12-07T06:34:00-08:00").toEpochMilli(), armed.fireAt)
         assertEquals(16, armed.accessMinutes)
 
         // Reopened: the armed minutes, and nothing added on top.

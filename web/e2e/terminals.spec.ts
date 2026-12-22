@@ -28,7 +28,7 @@ test("a renamed terminal: the migrated commute keeps its own minutes, never the 
   // The reminder sheet starts at the commute's minutes too.
   await page.locator("#remind-answer").click();
   await expect(page.locator("#reminder #r-access")).toHaveValue("15");
-  await expect(page.locator("#reminder #r-fire-time")).toHaveText("5:00 PM");
+  await expect(page.locator("#reminder #r-fire-time")).toHaveText("4:55 PM");
   expect(problems).toEqual([]);
 });
 

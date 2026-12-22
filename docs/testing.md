@@ -180,21 +180,21 @@ scheme again, the index XcodeGen's 1.7.
 The reminder acceptance test drives the real UI on a fresh install, with
 the clock pinned to 15:30, while the 4:35 boat is still catchable. The
 rider opens the timetable, picks the **5:20** (15 min travel, 5 min margin,
-alert at 5:00 PM), taps Set leave alert and allows notifications in
+alert at 4:55 PM), taps Set leave alert and allows notifications in
 context. The grant test fails unless the permission prompt appears. The OS
 queue, read back by the debug dump after each step:
 
 | # | Step | Pending |
 |---|---|---|
-| 1 | arm the 5:20 | **exactly one**: `sfbay\|2026-12-07\|SEA-sf--1720\|sf-ferry-building` at `2026-12-08T01:00:00Z` (17:00 PT), sound **`horn.caf`**, time-sensitive; the screen says "Boat horn set for 5:00 PM" |
+| 1 | arm the 5:20 | **exactly one**: `sfbay\|2026-12-07\|SEA-sf--1720\|sf-ferry-building` at `2026-12-08T00:55:00Z` (16:55 PT), sound **`horn.caf`**, time-sensitive; the screen says "Boat horn set for 4:55 PM" |
 | 2 | duplicate tap | the same one |
 | 3 | Remove reminder | none; the confirmation and the bell go |
-| 4 | arm it again | the 01:00Z request |
-| 5 | relaunch with a fresh 5:17 estimate | moved to `2026-12-08T00:57:00Z`; only then "Boat horn set for 4:57 PM" with the summary |
+| 4 | arm it again | the 00:55Z request |
+| 5 | relaunch with a fresh 5:17 estimate | moved to `2026-12-08T00:52:00Z`; only then "Boat horn set for 4:52 PM" with the summary |
 | 6 | Remove reminder | none; that confirmation goes too |
-| 7 | arm it again (now 4:57) | the 00:57Z request |
+| 7 | arm it again (now 4:52) | the 00:52Z request |
 | 8 | relaunch with the 5:20 cancelled | none; "The 5:20 PM ferry was cancelled, so its reminder was removed." with `Use the 6:05 PM ferry` / `Use the 7:00 PM ferry`; the row reads `cancelled` |
-| 9–10 | arm the 5:20 again, relaunch with its trip renamed (`-WBDemoRename`) | the same 01:00Z request, `horn.caf`, now under `…\|SEA-sf--1720-renamed\|…`, the old one gone; the row keeps its bell, no notice; the Live Activity moves to the new key with its timer start unchanged |
+| 9–10 | arm the 5:20 again, relaunch with its trip renamed (`-WBDemoRename`) | the same 00:55Z request, `horn.caf`, now under `…\|SEA-sf--1720-renamed\|…`, the old one gone; the row keeps its bell, no notice; the Live Activity moves to the new key with its timer start unchanged |
 | 11 | the alert handed over at 5:12 (`-WBDemoDeliverAt`) | the banner `Time to leave for the ferry` / `Leave now for the 5:20 PM ferry …`; the reminder stays (`reminder-8-late-delivery-in-port.png`) |
 | 12 | handed over at 5:21, after the boat left | no banner, no bell, none pending (`reminder-9-late-delivery-gone.png`) |
 | 13–15 | arm the 5:20 and the 6:05, take the 5:20 off the Lock Screen, rename both | both requests under their renamed keys at the same instants; only the 6:05's activity, under its new key; the 5:20 still offers `Show on Lock Screen` (`reminder-10-…`, `reminder-11-…`) |

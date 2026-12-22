@@ -1,5 +1,6 @@
 package dev.whenboat.app.reminders
 
+import dev.whenboat.core.engine.LiveAlert
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.SavedReminder
 import dev.whenboat.core.engine.parseInstant
@@ -48,6 +49,8 @@ data class ArmedReminder(
      * field existed get the same value from their key.
      */
     val notificationId: Int = key.hashCode(),
+    /** How long before the leave time the alert sounds; 0 for a reminder saved before the lead existed. */
+    val leadMinutes: Int = 0,
 ) {
     /** What the engine reconciles: the saved sailing, alert instant, minutes and sound. */
     val saved: SavedReminder
@@ -64,7 +67,12 @@ data class ArmedReminder(
                 accessMinutes = accessMinutes,
                 marginMinutes = marginMinutes,
                 sound = sound,
+                leadMinutes = leadMinutes,
             )
+
+    /** What the live countdown reads: the leave time the alert is for never moves later. */
+    val live: LiveAlert
+        get() = LiveAlert(sailingId, Instant.ofEpochMilli(fireAt), accessMinutes, marginMinutes, leadMinutes)
 }
 
 @Serializable

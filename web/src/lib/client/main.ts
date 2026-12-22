@@ -59,7 +59,7 @@ import {
 } from "../engine/trip";
 import { distanceUnits, youLine } from "../engine/journey";
 import { alternativeLabel, dateLine, operatorLine, tableDay } from "../engine/labels";
-import { alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
+import { alertLeaveBy, alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
 import { fullTime, localDate, parseInstant } from "../engine/time";
 import { tr, vehicle } from "../engine/i18n";
 import type { Here, TravelTable } from "../engine/travel";
@@ -74,11 +74,13 @@ import {
   applyReconcile,
   type ArmedAlert,
   checkAlert,
+  heldBoat,
   isLive,
   loadAlert,
   notifyIfGranted,
   playHorn,
   primeAudio,
+  reworded,
   saveAlert,
   savedReminder,
 } from "./alert";
@@ -368,6 +370,8 @@ export function boot() {
    * trip, once its boat has left, and after BROWSE_AWAY_MS out of sight.
    */
   let browsed: { route: string; id: string } | null = null;
+  /** The sounded alert whose boat the rider left for the next one (its key): the panel no longer holds it. */
+  let released: string | null = null;
   let hiddenAt: number | null = null;
   /** The panel says it's too far from here: no boat has a leave time to show. */
   let panelTooFar = false;
@@ -861,6 +865,13 @@ export function boot() {
       }
     }
     const c = checkAlert(alert, now);
+    if (c === "handled" && isLive(alert)) {
+      const said = reworded(
+        alert,
+        deliver({ reminder: savedReminder(alert), board, now, clock: clock(), lang: uiLang() }),
+      );
+      if (said !== alert) setAlert(said);
+    }
     if ((c === "fire" || c === "late") && alert) {
       const prev = alert;
       const d = deliver({ reminder: savedReminder(prev), board, now, clock: clock(), lang: uiLang() });
@@ -893,6 +904,8 @@ export function boot() {
     selectTab("next", { quiet: true });
     // A notification for a sailing is an explicit open of its pair: a pick, even of the trip already shown.
     pickRoute({ from: a.from.id, to: a.to.id }, false);
+    browsed = { route: `${a.from.id}|${a.to.id}`, id: a.sailingId };
+    released = null;
     selectedDate = a.serviceDate;
     // Not a location trigger (a hidden page brought forward is a show anyway).
     here.quiet();
@@ -937,8 +950,13 @@ export function boot() {
     const banner = $("alert-banner");
     const a = alert && alert.state !== "armed" ? alert : null;
     show(banner, !!a);
+    // `Leave now` only from the leave time on; until then the alert's own title.
     document.title =
-      a && a.state !== "cancelled" ? ui("alert.titleLeaveNow", { title: ui("page.title") }) : ui("page.title");
+      !a || a.state === "cancelled"
+        ? ui("page.title")
+        : now >= alertLeaveBy(a)
+          ? ui("alert.titleLeaveNow", { title: ui("page.title") })
+          : `${a.title} · ${ui("page.title")}`;
     if (!a) return;
     const alts = $("alert-alts");
     alts.replaceChildren();
@@ -1128,8 +1146,11 @@ export function boot() {
     // Reminder entry point and the armed line.
     const remind = $("remind-answer", HTMLButtonElement);
     // Never at the gate (`atTerminal`): the rider is already there, so there is no leaving to be reminded of.
+    // Nor for a picked boat past its leave time.
     const primaryId =
-      (answer.state === "leave" || answer.state === "leaveNow") && answer.atTerminal !== true
+      (answer.state === "leave" || answer.state === "leaveNow") &&
+      answer.atTerminal !== true &&
+      (answer.primary?.secondsRemaining ?? -1) >= 0
         ? (answer.primary?.sailingId ?? null)
         : null;
     const canRemind = primaryId !== null;
@@ -1943,7 +1964,9 @@ export function boot() {
     // The next boat's answer decides which rows show; the panel answers for the boat the rider tapped, if any.
     const nextAnswer = answering(null);
     if (browsed && (browsed.route !== `${route.from}|${route.to}` || !nextAnswer.rows.some(isBrowsed))) browsed = null;
-    const answer = browsed ? answering(browsed.id) : nextAnswer;
+    // Without a pick, the boat of a leave alert that has sounded.
+    const boat = browsed?.id ?? heldBoat(alert, route, released);
+    const answer = boat ? answering(boat) : nextAnswer;
     panelTooFar = answer.state === "tooFar";
     panelBoat = answer.state === "leave" || answer.state === "leaveNow" ? (answer.primary?.sailingId ?? null) : null;
     const rows = rowsFor(board, now, pc.plan, ck, answer, located, uiLang(), boats.of);
@@ -2769,6 +2792,7 @@ export function boot() {
   /** Tapped in the rows or the timetable: the panel answers for that boat (`null`: the next one again). */
   const showSailing = (id: string | null) => {
     const r = current(Date.now()).route;
+    if (id === null) released = alert?.key ?? null;
     // The boat already there stays, and is no pick of its own.
     if (id === null || id !== panelBoat) browsed = r && id ? { route: `${r.from}|${r.to}`, id } : null;
     render();

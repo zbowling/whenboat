@@ -151,8 +151,9 @@ test("arrivals: each row says when it arrives, and the boat you're on stays unti
   expect((await rowTexts(page))[0]).toBe("– 5:20 5:45 past leave time");
   // Heard in the engine's spoken form, never the shown "5:45".
   const first = page.locator("#rows tr[data-sailing-row]").first();
-  await expect(first.locator("td.a .vh")).toHaveText("arrives at 5:45 PM");
-  await expect(first.locator("td.a > span").first()).toHaveAttribute("aria-hidden", "true");
+  await expect(first.getByRole("button")).toHaveAccessibleName(
+    "5:20 PM ferry, past leave time, arrives at 5:45 PM. Show this ferry",
+  );
   // Gone from port: one quiet row above the next three, no button, until 5:45.
   await page.clock.runFor(61_000); // 17:20:01
   expect(await rowTexts(page)).toEqual(["– 5:20 5:45 departed", "5:45 6:05 6:30", "6:40 7:00 7:25", "7:50 8:10 8:35"]);
@@ -334,14 +335,14 @@ test("a row with an estimate and no button is heard cell by cell, each once: the
 }) => {
   await openBoard(page, {
     prefs: COMMUTE_PREFS,
-    at: "2026-12-07T17:01:00-08:00",
-    mock: { realtime: "fixture", realtimeAt: "2026-12-07T17:00:00-08:00" },
+    at: "2026-12-07T17:29:00-08:00",
+    mock: { realtime: "fixture", realtimeAt: "2026-12-07T17:28:00-08:00" },
   });
   const row = page.locator('#rows tr[data-sailing-row*=":A1:"]');
   await expect(row.getByRole("button")).toHaveCount(0);
-  expect((await rowTexts(page))[0]).toBe("– 5:20 est. 5:28 5:45 past leave time");
+  expect((await rowTexts(page))[0]).toBe("– 5:20 est. 5:28 5:45 departed");
   const cells = page.locator("#rows tbody").first().getByRole("cell");
-  await expect(cells.filter({ hasText: "past leave time" })).toHaveCount(1);
+  await expect(cells.filter({ hasText: "departed" })).toHaveCount(1);
   await expect(row.getByRole("cell", { name: /^5:20 PM\s*est\. 5:28$/ })).toHaveCount(1);
   await expect(row.getByRole("cell", { name: "arrives at 5:45 PM", exact: true })).toHaveCount(1);
 });

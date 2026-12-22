@@ -239,7 +239,7 @@ test("a migrated morning drive from Alameda Seaplane: one typed time, the boardi
   const sheet = page.locator("#reminder");
   await expect(sheet.locator("#r-access")).toHaveValue("15");
   await expect(sheet.locator("#r-margin")).toHaveValue("5");
-  await expect(sheet.locator("#r-fire")).toHaveText("Alert at 6:40 AM");
+  await expect(sheet.locator("#r-fire")).toHaveText("Alert at 6:35 AM");
   // The switch is off: the window is the bundled driver defaults' (the travel table loads once, for
   // the directions link only, and never feeds the answer).
   expect(table.length).toBeLessThanOrEqual(1);

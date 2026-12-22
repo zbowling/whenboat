@@ -177,7 +177,7 @@ struct DriverDefaultsTests {
         let alert = ReminderPlanner.plan(
             board: with.board, sailingId: a.sailing.id, now: Self.early, accessMinutes: sheet.minutes, marginMinutes: 5, sound: .horn,
             style: .h12)
-        #expect(alert.fireAt == a.leaveBy)
+        #expect(alert.fireAt == a.leaveBy.addingTimeInterval(-5 * 60))
     }
 
     @Test func aWalkerAndADriveThatIncludesParkingGetTheNoteToo() throws {

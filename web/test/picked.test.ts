@@ -11,7 +11,13 @@ type Json = any;
 const cases = loadJSON<Json>("picked/cases.json").cases;
 const band = (b: Json) => b && { ...b, observedAt: parseInstant(b.observedAt) };
 const hereIn = (h: Json): Here | null =>
-  h && { ...h, band: band(h.band), other: band(h.other), held: h.held && { ...h.held, band: band(h.held.band) } };
+  h && {
+    ...h,
+    band: band(h.band),
+    other: band(h.other),
+    held: h.held && { ...h.held, band: band(h.held.band) },
+    ...(h.ways ? { ways: h.ways.map(band) } : {}),
+  };
 
 describe("a picked sailing", () => {
   for (const c of cases) {

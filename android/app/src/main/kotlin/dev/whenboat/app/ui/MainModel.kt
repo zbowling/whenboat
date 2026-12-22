@@ -315,7 +315,8 @@ private fun departedRow(
 
 /**
  * The sailings a tap shows in the panel: any the rider can still catch, the
- * one already there included. Too far, the panel can show none of them.
+ * one already there included, and one past its leave time that is still in
+ * port, unless it can't be reached. Too far, the panel can show none of them.
  * Flow: docs/flows/answer.md#tap-a-row
  */
 private fun showable(answer: Answer): Set<String> =
@@ -323,7 +324,7 @@ private fun showable(answer: Answer): Set<String> =
         emptySet()
     } else {
         answer.rows
-            .filter { it.kind == RowKind.Leave }
+            .filter { it.kind == RowKind.Leave || it.kind == RowKind.MightMakeIt || it.kind == RowKind.PastLeaveTime }
             .map { it.sailingId }
             .toSet()
     }
@@ -595,7 +596,7 @@ private fun offered(
         r?.let {
             val here = it.travel?.second?.here
             val plan = it.route.plan
-            val picked = inputs.picked?.on(it.route)
+            val picked = inputs.panelBoat(it.route)
             val a =
                 computeAnswer(it.board, inputs.now, plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang, picked = picked)
             Offered(a, it, here, effectiveMinutes(a, plan, inputs.now))
@@ -698,10 +699,10 @@ fun mainUiState(
     val located = if (travel != null) travel.first to travel.second?.here else hereOf(inputs, route, board)
     val here = located.second
     val nextAnswer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang)
-    // The rider's pick while it can be caught; otherwise it is the next boat's answer again.
+    // The rider's pick, or a sounded alert's boat, until it leaves or can't be reached; otherwise the next boat's answer.
     val answer =
-        inputs.picked
-            ?.on(route)
+        inputs
+            .panelBoat(route)
             ?.let { computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang, picked = it) }
             ?: nextAnswer
     val (trackUi, boats) = trackUi(answer, board, route, inputs, located.second, offered(inputs, browse, route))

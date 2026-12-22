@@ -191,7 +191,7 @@ test("reminder sheet armed, and the bell on the row", async ({ page }) => {
   await board(page);
   await page.locator("#remind-answer").click();
   await page.locator("#r-arm").click();
-  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 4:55 PM");
   await shot(page, "mobile-reminder-sheet");
   await page.keyboard.press("Escape");
   await expect(page.locator("#rows button[data-armed]")).toHaveCount(1);
@@ -231,10 +231,10 @@ test("a fired alert: the notice under the panel", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
   await page.locator("#remind-answer").click();
   await page.locator("#r-arm").click();
-  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 4:55 PM");
   await page.keyboard.press("Escape");
-  await page.clock.runFor("01:30:00");
-  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await page.clock.runFor("01:25:00");
+  await expect(page.locator("#alert-title")).toHaveText("Get ready to leave for the ferry");
   await page.locator("#alert-banner").scrollIntoViewIfNeeded();
   await shot(page, "mobile-alert-notice");
 });
@@ -245,9 +245,9 @@ test("a late alert: delivered after its time, the alert's own words, no horn", a
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
   await page.locator("#remind-answer").click();
   await page.locator("#r-arm").click();
-  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 4:55 PM");
   await page.keyboard.press("Escape");
-  // The page slept through 5:00 (a closed laptop): the timer runs at 17:03, the 5:20 still in port.
+  // The page slept through 4:55 (a closed laptop): the timer runs at 17:03, the 5:20 still in port.
   await page.clock.setSystemTime(new Date("2026-12-07T17:03:00-08:00"));
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.locator("#alert-sound")).toContainText("no horn played");
@@ -261,7 +261,7 @@ test("a removed alert: the cancellation and the later boats, in the engine's wor
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
   await page.locator("#remind-answer").click();
   await page.locator("#r-arm").click();
-  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 4:55 PM");
   await page.keyboard.press("Escape");
   // Live updates cancel the 5:20 (the fixture's also cancel the 7:00 PM); the board syncs on `online`.
   api.set({ realtime: "fixture", realtimeAt: "2026-12-07T15:30:00-08:00", a1: { cancelled: true } });
@@ -280,7 +280,7 @@ test("a reminder sheet on a sailing a new timetable dropped: the notice's offers
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
   await page.locator("#remind-answer").click();
   await page.locator("#r-arm").click();
-  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 4:55 PM");
   // A new timetable without the 5:20 (trip A1), with the sheet still open on it.
   api.set({ version: "fixture-2", drop: ["A1"] });
   await page.evaluate(() => window.dispatchEvent(new Event("online")));

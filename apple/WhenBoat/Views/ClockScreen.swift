@@ -222,7 +222,8 @@ struct ClockPanel: View {
             let remind = s.answer.offersReminder(quiet: model.config.fixedPair != nil)
             if let p = s.answer.primary, remind {
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
-                    let links = PanelLinks(remind: remindAction(s, p.sailing), back: s.answer.picked ? backToNext : nil)
+                    let links = PanelLinks(
+                        remind: s.answer.isPastLeaveTime ? nil : remindAction(s, p.sailing), back: s.answer.picked ? backToNext : nil)
                     #if os(iOS) && !WOODSTOCK
                     ClockActions(state: s, reminder: links).padding(.top, 4)
                     #else

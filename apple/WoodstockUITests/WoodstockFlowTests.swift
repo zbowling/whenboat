@@ -439,7 +439,7 @@ final class WoodstockFlowTests: XCTestCase {
 
     /// A leave alert with the horn, through WhenBoat's shared reminder code:
     /// the 5:26 from Alameda Landing, 8 min to the dock + 2 min margin, alerts
-    /// at 5:16 PM. The panel's action turns into `Reminder set · 5:16 PM` at
+    /// at 5:11 PM. The panel's action turns into `Reminder set · 5:11 PM` at
     /// once. The OS queue is written by `-WBDumpNotifications` and read from
     /// the app's container afterwards (docs/platforms/apple.md).
     func testLeaveAlertWithTheHorn() throws {
@@ -452,7 +452,7 @@ final class WoodstockFlowTests: XCTestCase {
         remind.tap()
         XCTAssertTrue(answer(app, containing: "Alameda Landing").waitForExistence(timeout: 5), "From uses the dock label")
         XCTAssertTrue(answer(app, containing: "Time to Alameda Landing: 8 min").exists)
-        XCTAssertTrue(answer(app, containing: "alert at 5:16 PM").exists, "the planner's summary")
+        XCTAssertTrue(answer(app, containing: "alert at 5:11 PM").exists, "the planner's summary")
         // The card names the docks as the From and To rows do, never the data's names.
         XCTAssertTrue(answer(app, containing: "Alameda Landing → Jack London Square").exists, "the summary uses the dock labels")
         XCTAssertFalse(answer(app, containing: "Bohol Circle →").exists, "not the data's names")
@@ -467,13 +467,13 @@ final class WoodstockFlowTests: XCTestCase {
             }
         }
         XCTAssertTrue(
-            answer(app, containing: "Boat horn set for 5:16 PM").waitForExistence(timeout: 10), "confirmed once the OS accepted it")
+            answer(app, containing: "Boat horn set for 5:11 PM").waitForExistence(timeout: 10), "confirmed once the OS accepted it")
         attach("alert-1-armed")
         app.buttons["Close"].tap()
-        let set = app.buttons["Reminder set · 5:16 PM"]
+        let set = app.buttons["Reminder set · 5:11 PM"]
         XCTAssertTrue(set.waitForExistence(timeout: 5), "the panel's action says so at once (a filled bell)")
         XCTAssertFalse(app.buttons["Remind me to leave"].exists)
-        XCTAssertTrue(answer(app, containing: "Reminder set for 5:16 PM").exists, "the row's bell")
+        XCTAssertTrue(answer(app, containing: "Reminder set for 5:11 PM").exists, "the row's bell")
         attach("alert-2-main")
         set.tap()
         let remove = app.buttons["Remove reminder"]
@@ -488,7 +488,7 @@ final class WoodstockFlowTests: XCTestCase {
     /// part way), from wherever the app is.
     private func removeLeftoverAlert(_ app: XCUIApplication) {
         for close in ["Close", "Done"] where app.buttons[close].exists { app.buttons[close].tap() }
-        // `Remind me to leave`, or `Reminder set · 5:16 PM` when one is armed.
+        // `Remind me to leave`, or `Reminder set · 5:11 PM` when one is armed.
         let action = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remind'")).firstMatch
         guard action.waitForExistence(timeout: 10), action.label.hasPrefix("Reminder set") else { return }
         action.tap()

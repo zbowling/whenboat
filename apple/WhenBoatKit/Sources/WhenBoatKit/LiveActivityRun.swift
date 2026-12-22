@@ -92,7 +92,9 @@ public enum LiveActivityRun {
     /// on Android. The engine sets no floor from an alert with other minutes.
     public static func alert(_ armed: [ArmedReminder], sailingId: String) -> LiveAlert? {
         armed.first { $0.sailingId == sailingId }.map {
-            LiveAlert(sailingId: $0.sailingId, fireAt: $0.fireAt, accessMinutes: $0.accessMinutes, marginMinutes: $0.marginMinutes)
+            LiveAlert(
+                sailingId: $0.sailingId, fireAt: $0.fireAt, leadMinutes: $0.leadMinutes ?? 0, accessMinutes: $0.accessMinutes,
+                marginMinutes: $0.marginMinutes)
         }
     }
 

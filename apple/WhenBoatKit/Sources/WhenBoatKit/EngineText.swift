@@ -148,11 +148,13 @@ extension Engine {
         let headline = Self.headline(
             seconds: secondsUntil(p.leaveBy, now: ctx.now), leaveBy: p.leaveBy, zone: ctx.board.timeZone, style: ctx.style, lang: lang)
         let detail =
-            choice.picked && !ctx.ofToday(p)
-            ? pickedDetail(ctx, p)
-            : L10n.tr(
-                lang, "answer.detail.\(who(ctx, fromHere: fromHere))",
-                whoParams(ctx, leave: t(p.leaveBy), ferry: L10n.vehicle(lang, .ferry, .time, time: t(p.scheduled))))
+            choice.late
+            ? lateDetail(ctx, t, p)
+            : choice.picked && !ctx.ofToday(p)
+                ? pickedDetail(ctx, p)
+                : L10n.tr(
+                    lang, "answer.detail.\(who(ctx, fromHere: fromHere))",
+                    whoParams(ctx, leave: t(p.leaveBy), ferry: L10n.vehicle(lang, .ferry, .time, time: t(p.scheduled))))
         let next: String
         if let n = choice.second, n.sailing.serviceDate == p.sailing.serviceDate {
             next = L10n.tr(lang, "answer.nextOption", ["time": t(n.leaveBy)])
@@ -170,9 +172,11 @@ extension Engine {
         }
         if let m = missed {
             notes.append(missedNote(ctx, t, m))
-            if let other = otherWayNote(ctx, t, m) { notes.append(other) }
         }
-        if p.estimate == .fresh, let pred = p.predicted, pred != p.scheduled {
+        if let m = choice.late ? p : missed, let other = otherWayNote(ctx, t, m) { notes.append(other) }
+        // A pick past its leave time says its estimate in the detail.
+        if choice.late {
+        } else if p.estimate == .fresh, let pred = p.predicted, pred != p.scheduled {
             notes.append(
                 L10n.tr(
                     lang, pred > p.scheduled ? "note.estimateLater" : "note.estimateEarlier",
@@ -184,22 +188,40 @@ extension Engine {
         if ctx.coverage == nil { notes.append(L10n.tr(lang, "note.coverageUnknown")) }
         return (headline, detail, next, notes)
     }
+
+    /// A pick past its leave time: `Might make the 5:20 ferry` within reach, else that its leave time has passed.
+    static func lateDetail(_ ctx: Context, _ t: (Date) -> String, _ e: Evaluated) -> String {
+        guard ctx.reach(e) == .tight else { return missedNote(ctx, t, e) }
+        let ferry = L10n.vehicle(ctx.lang, .ferry, .theTime, time: t(e.scheduled))
+        return withEstimate(ctx, t, e, L10n.tr(ctx.lang, "answer.mightMake", ["ferry": ferry]))
+    }
+
     /// The answer's sailing and the one after it.
     struct Choice {
         var primary: Evaluated?
         var second: Evaluated?
         /// The rider's pick, when the answer without it would be another one.
         var picked = false
+        /// The pick's leave time has passed, but it hasn't left.
+        var late = false
     }
 
     /// The next boat, or the sailing the rider picked from the rows
-    /// (leave-time.md "A picked sailing") while it can still be caught. A pick
-    /// that can't be, isn't on the board or meets a too-far answer changes nothing.
+    /// (leave-time.md "A picked sailing") while it can still be caught, or is
+    /// past its leave time, in port and not out of reach. A pick that has
+    /// left, isn't on the board or meets a too-far answer changes nothing.
     /// Flow: docs/flows/answer.md#choose-the-boat
     /// Flow: docs/flows/answer.md#pick-a-later-boat
     static func choose(_ ctx: Context, picked: String?) -> Choice {
         let options = order(ctx.all, now: ctx.now)
         let found = picked.flatMap { id in options.firstIndex { $0.sailing.id == id } }
+        if found == nil, ctx.tooFar == nil, !ctx.atFrom,
+            let e = ctx.all.first(where: {
+                $0.sailing.id == picked && $0.usable && $0.leaveBy < ctx.now && $0.retainUntil > ctx.now && ctx.reach($0) != .cannot
+            })
+        {
+            return Choice(primary: e, second: options.first, picked: true, late: true)
+        }
         let at = found ?? 0
         guard at < options.count else { return Choice() }
         let isPick = ctx.tooFar == nil && found != nil && (at > 0 || !ctx.ofToday(options[at]))

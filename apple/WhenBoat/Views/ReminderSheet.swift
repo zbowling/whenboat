@@ -147,14 +147,6 @@ struct ReminderSheet: View {
                             "\(model.config.appName) asks for notification permission the first time you set an alert. Alerts are scheduled on this device and work offline and with the app closed. Your Focus and sound settings still apply."
                         ).font(.wbZone).wbFormNote()
                     }
-                    .onAppear {
-                        if !loaded {
-                            access = sheetDefault.access.minutes
-                            margin = sheetDefault.margin
-                            sound = armed?.sound ?? model.settings.reminderSound
-                            loaded = true
-                        }
-                    }
                 } else {
                     Text(Voice.sentences(model.lang).sailingGone)
                         .listRowBackground(WB.panel)
@@ -173,6 +165,22 @@ struct ReminderSheet: View {
             #endif
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
+        // On the sheet itself, never on a section: a form's lower sections appear only once scrolled to.
+        .onAppear(perform: start)
+        .onChange(of: model.state == nil) { start() }
+    }
+
+    /// The rider's minutes and sound, once, as the sheet opens (or as soon as there is a timetable).
+    private func start() {
+        guard !loaded, let s = model.state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) else { return }
+        let key = ReminderPlanner.key(
+            region: s.board.region, serviceDate: sailing.serviceDate, tripId: sailing.tripId, originId: s.from.id)
+        let armed = model.armedReminders.first { $0.key == key }
+        let timing = s.reminderTiming(sailingId: sailingId, armed: armed, now: model.now)
+        access = timing.access.minutes
+        margin = timing.margin
+        sound = armed?.sound ?? model.settings.reminderSound
+        loaded = true
     }
 }
 

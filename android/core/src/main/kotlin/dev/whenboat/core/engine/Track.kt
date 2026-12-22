@@ -260,9 +260,17 @@ private class TrackBuilder(
                 .filter { it.usable && it.leaveBy < now && now < it.retainUntil }
                 .sortedWith(catchableOrder)
                 .forEach { e ->
-                    add(boat(e, BoatRole.PastLeave, e.sailing.id == answer.missed?.sailingId, loc.reach(e)?.let(::boatReach)))
+                    // A picked boat past its leave time is the answer's boat, and stays in its past-leave place.
+                    add(
+                        boat(
+                            e,
+                            BoatRole.PastLeave,
+                            e.sailing.id == (answer.missed?.sailingId ?: primary?.sailingId),
+                            loc.reach(e)?.let(::boatReach),
+                        ),
+                    )
                 }
-            primary?.let { find(it.sailingId) }?.let { add(boat(it, BoatRole.Primary)) }
+            primary?.let { find(it.sailingId) }?.takeIf { it.leaveBy >= now }?.let { add(boat(it, BoatRole.Primary)) }
             next?.takeIf { grid.minutes(timing(it).dockAt) < window }?.let { add(boat(it, BoatRole.Next)) }
         }
 

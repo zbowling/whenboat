@@ -49,7 +49,8 @@ extension Fixtures {
             from: terminal(r["from"] as! String, board?.from), to: terminal(r["to"] as! String, board?.to),
             scheduledDeparture: try #require(date(r["scheduledDeparture"])), fireAt: try #require(date(r["fireAt"])),
             accessMinutes: r["accessMinutes"] as! Int, marginMinutes: r["marginMinutes"] as! Int,
-            sound: ReminderSound(rawValue: r["sound"] as! String)!, timeZone: board?.timeZone ?? "America/Los_Angeles")
+            sound: ReminderSound(rawValue: r["sound"] as! String)!, timeZone: board?.timeZone ?? "America/Los_Angeles",
+            leadMinutes: r["leadMinutes"] as? Int)
     }
 
     static func board(_ c: [String: Any]) -> DepartureBoard? {

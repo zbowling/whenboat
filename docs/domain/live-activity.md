@@ -120,7 +120,7 @@ and [design/surfaces.md](../design/surfaces.md)):
   removal, or when the horn alert takes its place. Its start alarm is a
   non-waking, inexact `AlarmManager.set(RTC)`.
 - **Never later, on both.** Android's `liveCountdownText` shows
-  `minOf(per-sailing leave-by, saved.fireAt)` (`GlanceText.kt`). iOS's
+  `minOf(per-sailing leave-by, the alert's leave time)` (`GlanceText.kt`). iOS's
   `LiveActivities.content(_:start:offset:previous:)` keeps the previous
   state's leave-by and its text when the new one is later. Both keep an
   earlier estimate's leave-by after the estimate goes, like the alert
@@ -264,7 +264,8 @@ margin and `B` the boarding lead:
 
 - **The floor (never later).** `floor(s)` is the earliest of: the
   leave-by the activity already showed for `s` (kept per sailing in
-  `follow.boats`), and the armed alert's `fireAt` for `s` when that alert
+  `follow.boats`), and the armed alert's leave time for `s` (`fireAt` plus
+  its `leadMinutes`) when that alert
   has the same minutes and margin as the activity. So a leave-by that a
   fresh earlier estimate moved to 4:57 stays at 4:57 after the estimate
   goes, like the alert reconcile moved ("Once moved to 4:57, an alert
@@ -326,8 +327,7 @@ The design spends it where it matters most.
   switch on every surface that has buttons. Owner decision 5.
 - **Words never say "missed".** The motion draft's "fun" moment is the
   bar: the new boat comes in from the left (Android: a repost).
-- **Why not at leave-by**, as the main screen does: the leave alert says
-  `Leave now for the 5:20 PM ferry` at leave-by, and the rider may still
+- **Why not at leave-by**, as the main screen does: the rider may still
   go. **Why not at departure:** a rider who stayed at the office would see
   `Leave now` for a boat they can't reach by their own minutes.
 - **Several at once.** Rolls repeat in one evaluation until the followed
@@ -690,7 +690,7 @@ follow   = {
   alerted:   boolean,                                     // the trip's one alert was sent
   trip:      { startedAt, located: boolean, stopped: null | "arrived" | "lastBoat" | "cap" } | null,
 }
-alert    = { sailingId, fireAt, accessMinutes, marginMinutes } | null          // the armed alert, for the floor
+alert    = { sailingId, fireAt, leadMinutes, accessMinutes, marginMinutes } | null          // the armed alert, for the floor
 settings = { plan: { accessMinutes, marginMinutes, mode }, adjustMinutes, clock: "h12" | "h24",
              variant: "whenboat" | "woodstock", noun: "ferry" | "shuttle", deviceZone }
 here     = { status: "pending" | "off" | "band", band: Band | null, other: Band | null, offReason?,
@@ -1250,7 +1250,7 @@ updating it by id. The horn alert keeps its own (null tag, reminder id).
 - **One chronometer.** Android can't draw the old-boat line's timer
   inside the text, so it shows the plain form. Recorded as a platform
   difference.
-- **The horn at leave-by** keeps taking the countdown's place, as built.
+- **The horn** (5 minutes before leave-by) keeps taking the countdown's place, as built.
   It gains the `On my way` action. When it's dismissed or the app opens,
   the countdown comes back following the boat the engine names (after
   `lastCall`, the next one). Owner decision 16.

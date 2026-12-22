@@ -2,7 +2,7 @@ import XCTest
 
 /// The "Catch this boat" acceptance test from the brief, driven through the real UI:
 /// pick the 5:20 sailing although an earlier boat (4:35) is still catchable, keep
-/// 15 min travel + 5 min margin, and expect exactly one 5:00 PM horn alert.
+/// 15 min travel + 5 min margin, and expect exactly one 4:55 PM horn alert.
 /// The OS-level request is verified separately from the app's debug dump
 /// (Documents/pending-notifications.json, see docs/testing.md).
 @MainActor
@@ -22,7 +22,7 @@ final class ReminderAcceptanceTests: XCTestCase {
         app.launchArguments = base + ["-WBDemoFresh", "YES"]
     }
 
-    func testArmThe520WithHornAtExactly500() throws {
+    func testArmThe520WithHornAtExactly455() throws {
         app.launch()
         // The earlier boat is the current answer at 15:30 …
         expect(element(containing: "for the 4:35 PM ferry"), "for the 4:35 PM ferry")
@@ -36,32 +36,32 @@ final class ReminderAcceptanceTests: XCTestCase {
         expect(element(containing: "Ferry, 5:20 PM · Mon Dec 7"), "the 5:20 sailing in the sheet")
         expect(element(containing: "Travel to the terminal: 15 min"), "Travel to the terminal: 15 min")
         expect(element(containing: "Boarding margin: 5 min"), "Boarding margin: 5 min")
-        expect(element(containing: "15 min travel + 5 min margin · alert at 5:00 PM"), "15 min travel + 5 min margin · alert at 5:00 PM")
+        expect(element(containing: "15 min travel + 5 min margin · alert at 4:55 PM"), "15 min travel + 5 min margin · alert at 4:55 PM")
         attach("reminder-sheet-before")
 
         app.buttons["Set leave alert"].tap()
         answerPermissionAlert(allow: true)
-        expect(element(containing: "Boat horn set for 5:00 PM"), "Boat horn set for 5:00 PM")
+        expect(element(containing: "Boat horn set for 4:55 PM"), "Boat horn set for 4:55 PM")
         attach("reminder-armed")
 
         // Duplicate tap: same key, still one request (verified via the dump).
         app.buttons["Update leave alert"].tap()
-        expect(element(containing: "Boat horn set for 5:00 PM"), "Boat horn set for 5:00 PM")
+        expect(element(containing: "Boat horn set for 4:55 PM"), "Boat horn set for 4:55 PM")
 
         // Bell marker on the selected sailing back on the main screen.
         app.buttons["Close"].tap()
         if app.buttons["Done"].exists { app.buttons["Done"].tap() }
-        let bellRow = element(containing: "Reminder set for 5:00 PM")
+        let bellRow = element(containing: "Reminder set for 4:55 PM")
         expect(bellRow, "bell row")
-        expect(element(containing: "Boat horn set for 5:00 PM"), "the confirmation under the panel")
+        expect(element(containing: "Boat horn set for 4:55 PM"), "the confirmation under the panel")
         attach("main-with-bell")
 
         // A confirmation is shown only while its alert is set: removing the
         // reminder takes it away (and the bell). Then arm the 5:20 again.
         removeReminder(from: bellRow)
-        expectGone(element(containing: "Boat horn set for 5:00 PM"), "confirmation after Remove reminder")
+        expectGone(element(containing: "Boat horn set for 4:55 PM"), "confirmation after Remove reminder")
         expectGone(element(containing: "Reminder set for"), "bell after Remove reminder")
-        armThe520(confirmation: "Boat horn set for 5:00 PM")
+        armThe520(confirmation: "Boat horn set for 4:55 PM")
         expect(bellRow, "bell row")
 
         // Switching the viewed route keeps the armed reminder.
@@ -70,23 +70,23 @@ final class ReminderAcceptanceTests: XCTestCase {
         app.buttons["Switch direction"].tap()
         expect(bellRow, "bell row")
 
-        // A fresh estimate of 5:17 moves the alert to 4:57, and the new
+        // A fresh estimate of 5:17 moves the alert to 4:52, and the new
         // confirmation shows only once the OS accepted the moved request.
         app.terminate()
         app.launchArguments = base + ["-WBDemoEarlier", "SEA-sf--1720"]
         app.launch()
-        expect(element(containing: "Boat horn set for 4:57 PM"), "moved-earlier confirmation")
-        expect(element(containing: "alert at 4:57 PM"), "moved-earlier summary")
-        let movedRow = expect(element(containing: "Reminder set for 4:57 PM"), "bell row at the new time")
+        expect(element(containing: "Boat horn set for 4:52 PM"), "moved-earlier confirmation")
+        expect(element(containing: "alert at 4:52 PM"), "moved-earlier summary")
+        let movedRow = expect(element(containing: "Reminder set for 4:52 PM"), "bell row at the new time")
         attach("moved-earlier")
         // The moved-earlier confirmation ends with its alert too.
         removeReminder(from: movedRow)
-        expectGone(element(containing: "Boat horn set for 4:57 PM"), "moved-earlier confirmation after Remove reminder")
-        expectGone(element(containing: "alert at 4:57 PM"), "moved-earlier summary after Remove reminder")
+        expectGone(element(containing: "Boat horn set for 4:52 PM"), "moved-earlier confirmation after Remove reminder")
+        expectGone(element(containing: "alert at 4:52 PM"), "moved-earlier summary after Remove reminder")
         attach("moved-earlier-removed")
-        // Armed again (now at 4:57, from the same estimate) for the cancellation below.
-        armThe520(confirmation: "Boat horn set for 4:57 PM")
-        expect(element(containing: "Reminder set for 4:57 PM"), "bell row at 4:57")
+        // Armed again (now at 4:52, from the same estimate) for the cancellation below.
+        armThe520(confirmation: "Boat horn set for 4:52 PM")
+        expect(element(containing: "Reminder set for 4:52 PM"), "bell row at 4:52")
 
         // Cancellation: a realtime update cancels the 5:20. On launch the app reconciles,
         // removes the OS request, explains why, and offers the next sailing explicitly.
@@ -107,7 +107,7 @@ final class ReminderAcceptanceTests: XCTestCase {
     }
 
     /// Arming the answer's own sailing from the panel: once the OS accepted
-    /// it, the panel's action reads `Reminder set · 5:00 PM` (a filled bell)
+    /// it, the panel's action reads `Reminder set · 4:55 PM` (a filled bell)
     /// as soon as the sheet closes, and `Remind me to leave` again after
     /// Remove reminder. At 4:48 PM the answer is the 5:20 (leave by 5:00).
     /// Asks for permission on a fresh simulator; after the grant flow it
@@ -122,10 +122,10 @@ final class ReminderAcceptanceTests: XCTestCase {
         expect(app.buttons["Remind me to leave"], "the panel's action").tap()
         expect(element(containing: "Ferry, 5:20 PM · Mon Dec 7"), "the answer's sailing in the sheet")
         expect(app.buttons["Set leave alert"], "Set leave alert").tap()
-        allowIfAsked(until: element(containing: "Boat horn set for 5:00 PM"))
-        expect(element(containing: "Boat horn set for 5:00 PM"), "Boat horn set for 5:00 PM")
+        allowIfAsked(until: element(containing: "Boat horn set for 4:55 PM"))
+        expect(element(containing: "Boat horn set for 4:55 PM"), "Boat horn set for 4:55 PM")
         app.buttons["Close"].tap()
-        let panel = expect(app.buttons["Reminder set · 5:00 PM"], "the panel's action once armed")
+        let panel = expect(app.buttons["Reminder set · 4:55 PM"], "the panel's action once armed")
         XCTAssertFalse(app.buttons["Remind me to leave"].exists, "the panel still offered to remind")
         attach("panel-reminder-set")
         panel.tap()
@@ -133,7 +133,7 @@ final class ReminderAcceptanceTests: XCTestCase {
         expectGone(app.buttons["Remove reminder"], "Remove reminder after tapping it")
         app.buttons["Close"].tap()
         expect(app.buttons["Remind me to leave"], "the panel's action after Remove reminder")
-        XCTAssertFalse(app.buttons["Reminder set · 5:00 PM"].exists)
+        XCTAssertFalse(app.buttons["Reminder set · 4:55 PM"].exists)
     }
 
     /// Taps Allow if the permission prompt comes before `done` shows (a fresh
@@ -154,21 +154,21 @@ final class ReminderAcceptanceTests: XCTestCase {
 
     /// A new timetable renames the 5:20's trip id: the reminder follows it
     /// silently (the same bell, no removal notice, and the OS request moves
-    /// to the new key at the same 5:00 PM, read from the dump). Then the OS
+    /// to the new key at the same 4:55 PM, read from the dump). Then the OS
     /// hands the alert over late (docs/domain/leave-time.md "Delivery"): at
     /// 5:12 the boat is still in port, so it shows; at 5:21 it has left, so
     /// nothing shows and the reminder ends. Runs after the grant flow, on a
     /// simulator that already allows notifications.
     func testRenamedTripThenLateDelivery() throws {
         app.launch()
-        armThe520(confirmation: "Boat horn set for 5:00 PM")
-        expect(element(containing: "Reminder set for 5:00 PM"), "bell row")
+        armThe520(confirmation: "Boat horn set for 4:55 PM")
+        expect(element(containing: "Reminder set for 4:55 PM"), "bell row")
 
         app.terminate()
         let renamed = base + ["-WBDemoRename", "SEA-sf--1720"]
         app.launchArguments = renamed
         app.launch()
-        expect(element(containing: "Reminder set for 5:00 PM"), "the bell on the renamed 5:20")
+        expect(element(containing: "Reminder set for 4:55 PM"), "the bell on the renamed 5:20")
         XCTAssertFalse(element(containing: "no longer in the timetable").exists, "a renamed trip is not a removal")
         XCTAssertFalse(element(containing: "was cancelled").exists, "a renamed trip is not a cancellation")
         attach("renamed-keeps-the-reminder")
@@ -177,18 +177,18 @@ final class ReminderAcceptanceTests: XCTestCase {
         app.terminate()
         app.launchArguments = renamed + ["-WBDemoDeliverAt", "2026-12-07T17:12:00-08:00"]
         app.launch()
-        let leaveNow = banner(containing: "Leave now for the 5:20 PM ferry")
-        expect(leaveNow, "the late alert while the boat is in port", timeout: 12)
+        let alert = banner(containing: "Leave by 5:00 PM for the 5:20 PM ferry")
+        expect(alert, "the late alert while the boat is in port", timeout: 12)
         attach("late-delivery-in-port")
-        expect(element(containing: "Reminder set for 5:00 PM"), "the reminder after it sounded")
-        expectGone(leaveNow, "the late alert's banner", timeout: 20)
+        expect(element(containing: "Reminder set for 4:55 PM"), "the reminder after it sounded")
+        expectGone(alert, "the late alert's banner", timeout: 20)
 
         // After the boat has left: nothing, and the reminder ends.
         app.terminate()
         app.launchArguments = renamed + ["-WBDemoDeliverAt", "2026-12-07T17:21:00-08:00"]
         app.launch()
         expectGone(element(containing: "Reminder set for"), "the bell after a late delivery for a gone boat", timeout: 12)
-        XCTAssertFalse(leaveNow.waitForExistence(timeout: 6), "no Leave now for a boat that has gone")
+        XCTAssertFalse(alert.waitForExistence(timeout: 6), "no alert for a boat that has gone")
         attach("late-delivery-gone")
     }
 
@@ -200,8 +200,8 @@ final class ReminderAcceptanceTests: XCTestCase {
     /// grant flow, on a simulator that already allows notifications.
     func testRenamedTripKeepsTheLockScreenChoice() throws {
         app.launch()
-        arm("5:20 PM ferry", confirmation: "Boat horn set for 5:00 PM")
-        arm("6:05 PM ferry", confirmation: "Boat horn set for 5:45 PM")
+        arm("5:20 PM ferry", confirmation: "Boat horn set for 4:55 PM")
+        arm("6:05 PM ferry", confirmation: "Boat horn set for 5:40 PM")
         openFromTimetable("5:20 PM ferry")
         expect(app.buttons["Remove from Lock Screen"], "the 5:20 on the Lock Screen once armed").tap()
         expect(app.buttons["Show on Lock Screen"], "the 5:20 off the Lock Screen")
@@ -210,7 +210,7 @@ final class ReminderAcceptanceTests: XCTestCase {
         app.terminate()
         app.launchArguments = base + ["-WBDemoRename", "SEA-sf--1720,SEA-sf--1805"]
         app.launch()
-        expect(element(containing: "Reminder set for 5:00 PM"), "the bell on the renamed 5:20")
+        expect(element(containing: "Reminder set for 4:55 PM"), "the bell on the renamed 5:20")
         openFromTimetable("5:20 PM ferry")
         expect(app.buttons["Show on Lock Screen"], "the renamed 5:20 still off the Lock Screen")
         XCTAssertFalse(app.buttons["Remove from Lock Screen"].exists, "a removed activity is never brought back by itself")
@@ -421,11 +421,13 @@ final class TripSetupTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Where do you catch the boat?"].waitForExistence(timeout: 5), "the list")
         attach(app, "setup-pick-a-terminal")
         app.buttons["setup-terminal-oakland"].tap()
-        let from = app.buttons.matching(identifier: "route-from").matching(NSPredicate(format: "label CONTAINS %@", "Oakland Ferry Terminal"))
+        let from = app.buttons.matching(identifier: "route-from").matching(
+            NSPredicate(format: "label CONTAINS %@", "Oakland Ferry Terminal"))
         XCTAssertTrue(from.firstMatch.waitForExistence(timeout: 10), "the pick is where the trip leaves from")
         XCTAssertFalse(app.buttons["setup-use-location"].exists, "setup is over")
         XCTAssertTrue(app.buttons["Live boats"].firstMatch.waitForExistence(timeout: 5), "the tab bar is back")
-        let note = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "10 minutes to the terminal")).firstMatch
+        let note = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "10 minutes to the terminal"))
+            .firstMatch
         XCTAssertTrue(note.waitForExistence(timeout: 5), "the default time, as the engine's footnote")
         attach(app, "setup-picked")
     }

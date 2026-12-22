@@ -64,7 +64,7 @@ enum WatchCountdownAlert {
         String(Int(c.startedAt.timeIntervalSince1970.rounded(.down)))
     }
 
-    /// The countdown and its leave-by, in whole seconds.
+    /// The countdown and its alert's instant, in whole seconds.
     nonisolated static func alertId(_ c: WatchCountdown) -> String {
         "\(countdownId(c))@\(Int(c.reminder.fireAt.timeIntervalSince1970.rounded(.down)))"
     }
@@ -80,7 +80,7 @@ enum WatchCountdownAlert {
         // Withdrawn only when nothing replaces it: a new request under the same id replaces it once the OS accepts it.
         // The boat still ahead by the time of placing too, however long the request waited.
         guard let c = countdown, max(now, placed) < c.departure, due || c.reminder.fireAt > now else {
-            // Past leave-by with the boat still ahead and an alert of this countdown still pending (a due one
+            // Past the alert's instant with the boat still ahead and an alert of this countdown still pending (a due one
             // waiting its second, or an earlier one kept when its replacement was refused): it stays to sound.
             if let c = countdown, max(now, placed) < c.departure {
                 // ...and it sounds before the boat leaves.
@@ -94,8 +94,8 @@ enum WatchCountdownAlert {
             placedAlert = nil
             return true
         }
-        // Leave-by passed while this request waited behind an earlier one: the alert sounds now, unless the one
-        // already placed for this leave-by has sounded (it is no longer pending, cleared from the list or not).
+        // The alert's instant passed while this request waited behind an earlier one: the alert sounds now, unless the one
+        // already placed for this instant has sounded (it is no longer pending, cleared from the list or not).
         if !due, c.reminder.fireAt.timeIntervalSince(placed) <= 1, placedAlert == alertId(c) {
             let waiting = await center.pendingNotificationRequests().contains { $0.identifier == requestId }
             if !waiting { return true }
@@ -107,7 +107,7 @@ enum WatchCountdownAlert {
         content.interruptionLevel = .timeSensitive
         content.threadIdentifier = "leave-alerts"
         content.userInfo = [countdownKey: countdownId(c)]
-        // At leave-by itself (an absolute instant, whole seconds); in a second when it is due, or when leave-by
+        // At its instant (an absolute instant, whole seconds); in a second when it is due, or when that
         // passed (or is under a second away) while the request waited behind an earlier one.
         let trigger: UNNotificationTrigger
         if c.reminder.fireAt.timeIntervalSince(placed) > 1 {

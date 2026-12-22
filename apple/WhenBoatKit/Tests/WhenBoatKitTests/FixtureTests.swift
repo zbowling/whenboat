@@ -172,6 +172,7 @@ struct ReminderTests {
         #expect(r.result.rawValue == e["result"] as! String)
         #expect(r.key == e["key"] as! String)
         #expect(r.fireAt == Fixtures.date(e["fireAt"]))
+        #expect(r.leadMinutes == e["leadMinutes"] as! Int)
         #expect(r.alternatives == e["alternatives"] as! [String])
         let t = (e["text"] as! [String: Any])[rc.style.rawValue] as! [String: Any]
         #expect(r.text.title == t["title"] as? String)

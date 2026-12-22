@@ -102,10 +102,16 @@ public struct LiveFollow: Codable, Hashable, Sendable {
 public struct LiveAlert: Hashable, Sendable {
     public var sailingId: String
     public var fireAt: Date
+    /// How long before the leave time the alert sounds.
+    public var leadMinutes: Int
     public var accessMinutes: Int
     public var marginMinutes: Int
-    public init(sailingId: String, fireAt: Date, accessMinutes: Int, marginMinutes: Int) {
-        self.sailingId = sailingId; self.fireAt = fireAt; self.accessMinutes = accessMinutes; self.marginMinutes = marginMinutes
+    /// The leave time the alert is for.
+    public var leaveBy: Date { fireAt.addingTimeInterval(Double(leadMinutes * 60)) }
+
+    public init(sailingId: String, fireAt: Date, leadMinutes: Int = 0, accessMinutes: Int, marginMinutes: Int) {
+        self.sailingId = sailingId; self.fireAt = fireAt; self.leadMinutes = leadMinutes
+        self.accessMinutes = accessMinutes; self.marginMinutes = marginMinutes
     }
 }
 

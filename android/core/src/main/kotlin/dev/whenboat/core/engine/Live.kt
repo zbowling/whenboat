@@ -114,7 +114,12 @@ data class LiveAlert(
     val fireAt: Instant,
     val accessMinutes: Int,
     val marginMinutes: Int,
-)
+    /** How long before the leave time the alert sounds. */
+    val leadMinutes: Int = 0,
+) {
+    /** The leave time the alert is for. */
+    val leaveBy: Instant get() = fireAt.plus(Duration.ofMinutes(leadMinutes.toLong()))
+}
 
 /** travelBand's minutes plus `floorMinutes`, `precise` and `agrees`. In memory only. */
 data class LiveBand(
@@ -404,7 +409,7 @@ private class Live(
         val planMinutes = (t + m).toLong()
         val saved = follow.boats[s.id]?.floor
         // An armed alert sets the floor only when it has the activity's own minutes and margin.
-        val alertFloor = alert?.takeIf { it.sailingId == s.id && it.accessMinutes == t && it.marginMinutes == m }?.fireAt
+        val alertFloor = alert?.takeIf { it.sailingId == s.id && it.accessMinutes == t && it.marginMinutes == m }?.leaveBy
         val leaveBy = earliest(e.effectiveDeparture.minusMinutes(planMinutes), earliest(saved, alertFloor))!!
         val departure = leaveBy.plusMinutes(planMinutes)
         val lead = boardingLeadMinutes(s.routeId)

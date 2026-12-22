@@ -11,6 +11,7 @@ import { evaluate, type Evaluated, FRESH_ESTIMATE_SECONDS } from "./answer";
 import { type Lang, nounOf, type Noun, said as saidIn, tr, vehicle, type VehicleForm } from "./i18n";
 import { routeLine } from "./labels";
 import { pacedMinutes } from "./pace";
+import { alertLeaveBy } from "./reminder";
 import {
   addDays,
   clockTime,
@@ -101,6 +102,8 @@ export interface LiveFollow {
 export interface LiveAlert {
   sailingId: string;
   fireAt: number;
+  /** How long before the leave time the alert sounds; absent: 0. */
+  leadMinutes?: number;
   accessMinutes: number;
   marginMinutes: number;
 }
@@ -269,7 +272,7 @@ class Live {
     const saved = this.follow.boats[s.id]?.floor ?? null;
     const a = this.alert;
     const alertFloor =
-      a?.sailingId === s.id && a.accessMinutes === this.T && a.marginMinutes === this.M ? a.fireAt : null;
+      a?.sailingId === s.id && a.accessMinutes === this.T && a.marginMinutes === this.M ? alertLeaveBy(a) : null;
     const leaveBy = minOf(e.effectiveDeparture - plan, minOf(saved, alertFloor))!;
     const departure = leaveBy + plan;
     const lead = boardingLeadMinutes(s.routeId);

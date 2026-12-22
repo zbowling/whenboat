@@ -47,12 +47,12 @@ class ReminderManagerTest {
         runTest {
             val out = arm()
             assertIs<ArmOutcome.Armed>(out)
-            assertEquals("Boat horn set for 5:00 PM", out.confirmation)
+            assertEquals("Boat horn set for 4:55 PM", out.confirmation)
             assertTrue(out.confirmed)
-            assertEquals(mapOf(key to (parseInstant("2026-12-07T17:00:00-08:00") to true)), scheduler.alarms)
+            assertEquals(mapOf(key to (parseInstant("2026-12-07T16:55:00-08:00") to true)), scheduler.alarms)
             assertEquals(listOf(key), store.current().reminders.map { it.key })
             assertEquals(
-                "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
+                "Leave by 5:00 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
                 store
                     .current()
                     .reminders
@@ -87,7 +87,7 @@ class ReminderManagerTest {
                 ReminderManager(full, scheduler, gate, poster, clock)
                     .arm(board, ReminderRequest(t1720, Plan(25, 5), ReminderSound.Horn), ClockFormat.H12)
             assertEquals(ArmOutcome.StorageFull, again)
-            assertEquals(parseInstant("2026-12-07T17:00:00-08:00"), scheduler.alarms[key]?.first)
+            assertEquals(parseInstant("2026-12-07T16:55:00-08:00"), scheduler.alarms[key]?.first)
         }
 
     @Test
@@ -128,7 +128,7 @@ class ReminderManagerTest {
             assertIs<ArmOutcome.Armed>(out)
             assertEquals(false, out.exact)
             assertEquals(false, out.confirmed)
-            assertEquals("5:00 PM", out.fireAtText)
+            assertEquals("4:55 PM", out.fireAtText)
         }
 
     @Test
@@ -136,7 +136,7 @@ class ReminderManagerTest {
         runTest {
             val out = arm(sound = ReminderSound.Quiet)
             assertIs<ArmOutcome.Armed>(out)
-            assertEquals("Quiet alert set for 5:00 PM", out.confirmation)
+            assertEquals("Quiet alert set for 4:55 PM", out.confirmation)
         }
 
     @Test
@@ -193,15 +193,15 @@ class ReminderManagerTest {
                 withT1720 { it.copy(predictedDeparture = "2026-12-07T17:17:00-08:00", predictionObservedAt = "2026-12-07T16:45:00-08:00") }
             val action = assertIs<ReconcileAction.MovedEarlier>(manager.reconcile({ early }, ClockFormat.H12).single())
             // The engine's confirmation and summary, once the OS accepted the earlier alarm.
-            assertEquals("Boat horn set for 4:57 PM", action.confirmation)
+            assertEquals("Boat horn set for 4:52 PM", action.confirmation)
             assertEquals(
-                "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 4:57 PM",
+                "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 4:52 PM",
                 action.summary,
             )
             assertTrue(action.exact)
-            assertEquals(parseInstant("2026-12-07T16:57:00-08:00"), scheduler.alarms[key]!!.first)
+            assertEquals(parseInstant("2026-12-07T16:52:00-08:00"), scheduler.alarms[key]!!.first)
             assertEquals(
-                parseInstant("2026-12-07T16:57:00-08:00").toEpochMilli(),
+                parseInstant("2026-12-07T16:52:00-08:00").toEpochMilli(),
                 store
                     .current()
                     .reminders
@@ -210,7 +210,7 @@ class ReminderManagerTest {
             )
             val notice = store.current().notices.single()
             assertEquals(NoticeKind.Moved, notice.kind)
-            assertEquals("Boat horn set for 4:57 PM", notice.message)
+            assertEquals("Boat horn set for 4:52 PM", notice.message)
             assertEquals(action.summary, notice.detail)
 
             // The same data again: no re-arm and no second confirmation.
@@ -222,10 +222,10 @@ class ReminderManagerTest {
             // The estimate later clears: the alert never moves back later.
             clock.set(parseInstant("2026-12-07T16:50:00-08:00"))
             manager.reconcile({ board }, ClockFormat.H12)
-            assertEquals(parseInstant("2026-12-07T16:57:00-08:00"), scheduler.alarms[key]!!.first)
+            assertEquals(parseInstant("2026-12-07T16:52:00-08:00"), scheduler.alarms[key]!!.first)
 
             // When it sounds, the "moved" notice has done its job.
-            clock.set(parseInstant("2026-12-07T16:57:00-08:00"))
+            clock.set(parseInstant("2026-12-07T16:52:00-08:00"))
             manager.onAlarm(key, { board }, ClockFormat.H12)
             assertTrue(store.current().notices.isEmpty())
         }
@@ -239,7 +239,7 @@ class ReminderManagerTest {
             val early =
                 withT1720 { it.copy(predictedDeparture = "2026-12-07T17:17:00-08:00", predictionObservedAt = "2026-12-07T16:45:00-08:00") }
             assertIs<ReconcileAction.Kept>(manager.reconcile({ early }, ClockFormat.H12).single())
-            assertEquals(parseInstant("2026-12-07T17:00:00-08:00"), scheduler.alarms[key]!!.first)
+            assertEquals(parseInstant("2026-12-07T16:55:00-08:00"), scheduler.alarms[key]!!.first)
             assertTrue(store.current().notices.isEmpty())
         }
 
@@ -251,24 +251,24 @@ class ReminderManagerTest {
             val late =
                 withT1720 { it.copy(predictedDeparture = "2026-12-07T17:28:00-08:00", predictionObservedAt = "2026-12-07T16:51:00-08:00") }
             assertIs<ReconcileAction.Kept>(manager.reconcile({ late }, ClockFormat.H12).single())
-            assertEquals(parseInstant("2026-12-07T17:00:00-08:00"), scheduler.alarms[key]!!.first)
+            assertEquals(parseInstant("2026-12-07T16:55:00-08:00"), scheduler.alarms[key]!!.first)
         }
 
     @Test
     fun anEstimateThatPullsTheDeadlineIntoThePastAlertsNow() =
         runTest {
             arm()
-            clock.set(parseInstant("2026-12-07T16:58:00-08:00"))
+            clock.set(parseInstant("2026-12-07T16:53:00-08:00"))
             val early =
-                withT1720 { it.copy(predictedDeparture = "2026-12-07T17:15:00-08:00", predictionObservedAt = "2026-12-07T16:57:00-08:00") }
+                withT1720 { it.copy(predictedDeparture = "2026-12-07T17:15:00-08:00", predictionObservedAt = "2026-12-07T16:52:00-08:00") }
             assertIs<ReconcileAction.FiredNow>(manager.reconcile({ early }, ClockFormat.H12).single())
             assertEquals(1, poster.leaves.size)
-            assertEquals("Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.", poster.leaves.single().second)
+            assertEquals("Leave by 4:55 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane.", poster.leaves.single().second)
             assertTrue(scheduler.alarms.isEmpty())
             // Sounded once, now: kept (no alarm) until the boat leaves, never shown as "Reminder set".
             val kept = store.current().reminders.single()
             assertTrue(kept.sounded)
-            assertEquals(parseInstant("2026-12-07T16:58:00-08:00").toEpochMilli(), kept.fireAt)
+            assertEquals(parseInstant("2026-12-07T16:53:00-08:00").toEpochMilli(), kept.fireAt)
             assertTrue(store.current().armed.isEmpty())
             // The same data again: no second alert.
             assertIs<ReconcileAction.Kept>(manager.reconcile({ early }, ClockFormat.H12).single())
@@ -339,7 +339,7 @@ class ReminderManagerTest {
             arm()
             scheduler.alarms.clear() // a reboot drops every alarm
             assertEquals(1, manager.rearmAll({ board }, ClockFormat.H12))
-            assertEquals(parseInstant("2026-12-07T17:00:00-08:00"), scheduler.alarms[key]!!.first)
+            assertEquals(parseInstant("2026-12-07T16:55:00-08:00"), scheduler.alarms[key]!!.first)
 
             scheduler.alarms.clear()
             clock.set(parseInstant("2026-12-07T17:05:00-08:00")) // off through the alert, boat not gone yet
@@ -385,6 +385,15 @@ class ReminderManagerTest {
         }
 
     @Test
+    fun onTimeItSaysWhenToLeave() =
+        runTest {
+            arm()
+            clock.set(parseInstant("2026-12-07T16:55:00-08:00"))
+            manager.onAlarm(key, { board }, ClockFormat.H12)
+            assertEquals("Leave by 5:00 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane.", poster.leaves.single().second)
+        }
+
+    @Test
     fun removingCancelsTheAlarm() =
         runTest {
             arm()
@@ -418,7 +427,7 @@ class ReminderManagerTest {
     fun aLateAlertSaysWhenItArrivedNotWhenItWasPlanned() =
         runTest {
             arm()
-            // Doze held the 5:00 alert until 5:12; the 5:20 hasn't left, so it still says Leave now.
+            // Doze held the 4:55 alert until 5:12; the 5:20 hasn't left, so it still says Leave now.
             clock.set(parseInstant("2026-12-07T17:12:00-08:00"))
             manager.onAlarm(key, { board }, ClockFormat.H12)
             assertEquals("Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.", poster.leaves.single().second)

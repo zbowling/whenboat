@@ -36,7 +36,8 @@ struct WatchCountdownTests {
             return
         }
         #expect(c.reminder.sailingId == p.sailing.id)
-        #expect(c.reminder.fireAt == p.leaveBy)
+        #expect(c.leaveBy == p.leaveBy)
+        #expect(c.reminder.fireAt == p.leaveBy.addingTimeInterval(-5 * 60))
         #expect(c.reminder.sound == .horn)
         #expect(c.startedAt == now)
         #expect(confirmation.hasPrefix("Boat horn set for "))
@@ -102,6 +103,23 @@ struct WatchCountdownTests {
         c.leavesUntil = early
         #expect(c.departure == c.reminder.scheduledDeparture)
         #expect(c.phase(at: early) == .leaveNow)
+    }
+
+    /// An estimate that makes the alert due sounds it now, and the countdown still ends at the real leave-by.
+    @Test func aDueAlertNeverMovesTheLeaveByLater() throws {
+        let (store, s) = try scene()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let c = try started(s)
+        let at = c.leaveBy.addingTimeInterval(-6 * 60)
+        let board = store.board(from: c.reminder.from.id, to: c.reminder.to.id, windowStart: c.reminder.serviceDate, days: 2, now: at)
+        var early = try #require(board)
+        let i = try #require(early.sailings.firstIndex { $0.id == c.reminder.sailingId })
+        early.sailings[i].predictedDeparture = BoardBuilder.isoUTC(c.reminder.scheduledDeparture.addingTimeInterval(-4 * 60))
+        early.sailings[i].predictionObservedAt = BoardBuilder.isoUTC(at)
+        let moved = try #require(c.reconciled(following: nil, now: at, style: .h12, lang: "en") { _, _ in early })
+        #expect(moved.reminder.fireAt == at)
+        #expect(moved.leaveBy == c.leaveBy.addingTimeInterval(-4 * 60))
+        #expect(moved.phase(at: at) == .counting(to: moved.leaveBy))
     }
 
     @Test func missingDataKeepsIt() throws {

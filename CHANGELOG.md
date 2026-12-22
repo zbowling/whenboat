@@ -120,8 +120,11 @@ shipped alongside.
   It read `Leave in 12 min`, which could mean the boat.
 - Tapping a later ferry, in the rows or the full timetable, shows when to
   leave for it in the main panel, where walking, biking and driving are one
-  tap away. `Next ferry` returns. Reminders are set from the panel, or by
-  tapping the ferry it already shows.
+  tap away. `Next ferry` returns. Reminders are set from the panel.
+- Leave alerts sound 5 minutes before you need to leave, and say when that
+  is: `Leave by 5:00 PM for the 5:20 PM ferry`. With less time than that
+  left, they sound at the leave time as before. Alerts already set keep
+  their time.
 - A ferry on another day says which one it is, `For the 8:04 AM ferry
   tomorrow`, and no longer repeats the leave time under the headline.
 - The terminals on the main screen line up without the words From and To.
@@ -208,6 +211,14 @@ Landing → Jack London Square`.
   answer. The boat already there used to open its reminder instead, and so
   did boats past their leave time on iPhone, iPad and Mac. Reminders are set
   from the answer, and a boat you can't make is no longer a tap target.
+- A boat you still might make can be shown in the answer until it leaves,
+  with `On my way` on iPhone, iPad and Android. It reads `Leave now`.
+- After a leave alert sounds, the answer stays on its boat until it leaves.
+  It used to move on to the next ferry a minute later, too soon for
+  `On my way`.
+- iPhone and iPad: the reminder sheet opens with your own travel time. It
+  could show 15 minutes until you scrolled down, and lose a change made
+  before that.
 - iPhone: `On my way` on a leave alert no longer closes the app.
 - A tap on an alert is kept when it's what opens the app: the boat shows
   once the app is ready, also on a Mac with no window open.
