@@ -131,7 +131,9 @@ Spec, rules and files:
 - **Zone note:** `Times in Pacific Time` as a 13 pt `ink2` line.
 - **Trip action.** In WhenBoat on iPhone, iPad and Android, show a filled
   blue `On my way` button for an eligible departure. Show `Stop` for the
-  trip in progress. Put the reminder beside it or below when space is tight.
+  trip in progress. While the panel shows another boat (past the leave
+  time, or one the rider picked), `On my way · 5:20 ferry` above `Stop`
+  names the trip's. Put the reminder beside it or below when space is tight.
 - **Remind action:** a bell plus `Remind me to leave` in `blue`. When set,
   a filled bell plus `Reminder set · 5:00 PM`. When it's set but **can't
   sound** (notifications are off for WhenBoat), a **struck-through bell**

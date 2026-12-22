@@ -95,6 +95,20 @@ final class LiveTripController {
         let running = LiveActivities.activity(key).map {
             (onTrip: $0.content.state.follow.trip != nil, sameMinutes: Self.sameMinutes($0.attributes, access: access, margin: margin))
         }
+        let before = LiveActivities.activity(key)?.attributes
+        var replaced = false
+        // A refusal after the countdown was started or replaced puts back what was there.
+        func refuse() async -> Bool {
+            ended(key: key)
+            guard replaced else { return false }
+            if let before {
+                await model.showLiveActivity(
+                    key: key, board: board, sailingId: sailingId, access: before.accessMinutes, margin: before.marginMinutes)
+            } else {
+                await model.endLiveActivity(key: key)
+            }
+            return false
+        }
         let offered = canStart(key: key, board: board, sailingId: sailingId, access: access, margin: margin, panel: panel)
         switch LiveActivityRun.onMyWayStart(running: running, offered: offered) {
         case .refuse:
@@ -105,10 +119,11 @@ final class LiveTripController {
             guard await model.showLiveActivity(key: key, board: board, sailingId: sailingId, access: access, margin: margin) else {
                 return false
             }
+            replaced = true
         }
         guard LiveActivities.available, LiveActivities.trips.isEmpty,
             offersOnMyWay(key: key, board: board, panelSailing: panel ? sailingId : nil)
-        else { return false }
+        else { return await refuse() }
         let m = model.liveMoment
         let mode = tripMode(from: board.from.id, to: board.to.id)
         let demo = Self.demoTrip(model.config)
@@ -119,7 +134,7 @@ final class LiveTripController {
                 phone: UIDevice.current.userInterfaceIdiom == .phone)
         guard let follow = LiveActivities.tripFollow(key: key, located: located, now: m.now),
             let attributes = LiveActivities.activity(key)?.attributes
-        else { return false }
+        else { return await refuse() }
         stopSource()
         session = nil
         if located {
@@ -131,8 +146,7 @@ final class LiveTripController {
         // The first post: the trip, before any fix (`You have`, no claim), with
         // the mode chosen at this tap, which a relaunch resumes with.
         guard await evaluate(key: key, follow: follow, force: true, tripMode: session?.mode, panelSailing: panel ? sailingId : nil) else {
-            ended(key: key)
-            return false
+            return await refuse()
         }
         if let demo {
             // Debug: a scripted trip in place of OS location (`Demo location`).
@@ -143,8 +157,10 @@ final class LiveTripController {
             }
         } else if let s = session, let source = model.location.tripSource {
             if let stop = gate(key) {
+                // The trip goes on without location, unless its activity is gone.
                 await gateStopped(stop, key: key)
-                return false
+                model.liveActivitiesChanged()
+                return LiveActivities.trips.contains { $0.key == key }
             }
             self.source = source
             source.startTrip(mode: s.mode) { [weak self] fix in self?.fix(fix) }
@@ -159,6 +175,7 @@ final class LiveTripController {
         guard LiveActivities.trips.contains(trip) else { return }
         ended(key: trip.key)
         await LiveActivities.end(id: trip.activityId)
+        await LiveActivities.settle { !LiveActivities.trips.contains { $0.activityId == trip.activityId } }
     }
 
     /// The activity under `key` is ending (Stop, Reset).
@@ -292,7 +309,14 @@ final class LiveTripController {
         if !force, case .update(let s, _, let alert) = action, alert == nil {
             post = LiveActivityRun.changes(s, from: previous) || LiveActivityRun.needsRenewal(previous, next: s, now: m.now)
         }
-        if post { await LiveActivities.apply(action, key: key) }
+        var started = false
+        if post {
+            await LiveActivities.apply(action, key: key)
+            // The trip's first post: the gate, the panel and the next evaluation read it from the activity.
+            if follow != nil, case .update(let state, _, _) = action, let trip = LiveActivities.trip(a, state: state) {
+                started = await LiveActivities.settle { LiveActivities.trips.contains(trip) }
+            }
+        }
         switch r.status {
         case .end:
             // Final content or gone: the trip is over.
@@ -306,8 +330,7 @@ final class LiveTripController {
         }
         model.liveActivitiesChanged()
         scheduleWake(r.content?.face.nextChangeAt)
-        guard case .update(let state, _, _) = action, state.follow.trip != nil else { return false }
-        return model.lockScreenTrips.contains { $0.activityId == a.id && $0.sailingId == state.follow.sailingId }
+        return started
     }
 
     /// While a trip runs the app keeps running (its updates), so it looks

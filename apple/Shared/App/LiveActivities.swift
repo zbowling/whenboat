@@ -43,7 +43,19 @@ enum LiveActivities {
     static var keys: Set<String> { Set(running.map(\.attributes.key)) }
 
     static var trips: Set<LiveActivityRun.ActiveTrip> {
-        Set(running.compactMap { LiveActivityRun.ActiveTrip(activityId: $0.id, key: $0.attributes.key, follow: $0.content.state.follow) })
+        Set(running.compactMap { trip($0, state: $0.content.state) })
+    }
+
+    static func trip(_ a: Running, state: State) -> LiveActivityRun.ActiveTrip? {
+        LiveActivityRun.ActiveTrip(activityId: a.id, key: a.attributes.key, follow: state.follow, ferry: state.face.ferry)
+    }
+
+    /// ActivityKit can return from `update` or `end` before `content` and
+    /// `activityState` show the change. Waits for `done`, for at most 3 seconds.
+    @discardableResult
+    static func settle(_ done: () -> Bool) async -> Bool {
+        for _ in 0..<60 where !done() { try? await Task.sleep(for: .milliseconds(50)) }
+        return done()
     }
 
     static func activity(_ key: String) -> Running? { running.first { $0.attributes.key == key } }

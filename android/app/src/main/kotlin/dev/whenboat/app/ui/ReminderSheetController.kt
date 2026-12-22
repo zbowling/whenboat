@@ -15,6 +15,7 @@ import dev.whenboat.app.settings.gettingThereFrom
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.LiveFollow
+import dev.whenboat.core.engine.LiveLine
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.PlanLine
 import dev.whenboat.core.engine.ReminderRequest
@@ -277,6 +278,9 @@ class ReminderSheetController(
 
     private val lockScreen = MutableStateFlow<String?>(null)
     val onTrip: StateFlow<String?> = graph.onTheWay.sailing
+
+    /** The trip's boat in the engine's words (`5:20 ferry`). */
+    val tripFerry: StateFlow<LiveLine?> = graph.onTheWay.ferry
 
     private val liveAskDenied = MutableStateFlow(false)
 

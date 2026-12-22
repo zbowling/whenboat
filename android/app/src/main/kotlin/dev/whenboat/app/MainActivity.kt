@@ -228,6 +228,7 @@ private fun Root(vm: AppViewModel) {
     val reminders by vm.reminders.collectAsStateWithLifecycle()
     val sheet by vm.sheets.state.collectAsStateWithLifecycle()
     val onTrip by vm.sheets.onTrip.collectAsStateWithLifecycle()
+    val tripFerry by vm.sheets.tripFerry.collectAsStateWithLifecycle()
     val liveAsk by vm.sheets.liveAsk.collectAsStateWithLifecycle()
     val editing by vm.editing.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
@@ -554,7 +555,6 @@ private fun Root(vm: AppViewModel) {
                                         remember(main, profile, clockTick, settings, snapshot, reminders, onTrip, liveAsk) {
                                             vm.sheets.answerStart(main)
                                         }
-                                    val stop = onTrip?.takeIf { it == main?.answer?.primary?.sailingId }
                                     // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
                                     VariantMainScreen(
                                         state = main,
@@ -576,7 +576,9 @@ private fun Root(vm: AppViewModel) {
                                                             }
                                                         }
                                                     },
-                                                onStopTrip = stop?.let { id -> { vm.sheets.stopTrip(id) } },
+                                                onStopTrip = onTrip?.let { id -> { vm.sheets.stopTrip(id) } },
+                                                // Past the leave time the answer moves on; the rider is still on the way.
+                                                tripFerry = tripFerry.takeIf { onTrip != main?.answer?.primary?.sailingId },
                                                 onRoute = { routePicker = true },
                                                 onAnswer = {
                                                     val m = main ?: return@MainActions

@@ -86,6 +86,7 @@ import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.capped
 import dev.whenboat.app.ui.theme.fixedSize
 import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.LiveLine
 import kotlinx.coroutines.delay
 
 /** From this system font scale on, the answer panel moves above the route (design: AX1+). */
@@ -651,6 +652,7 @@ private fun AnswerActions(
             delivery == ReminderDelivery.About -> timedString(R.string.reminder_set_short_inexact, reminderAt)
             else -> stringResource(R.string.reminder_set_short, reminderAt)
         }.keepNumbersWhole()
+    if (actions.onStopTrip != null) actions.tripFerry?.let { TripBoat(it) }
     FlowRow(
         Modifier.padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -680,6 +682,20 @@ private fun AnswerActions(
             icon = reminderIcon(reminderAt != null, delivery) ?: WhenBoatIcons.Bell,
         )
     }
+}
+
+/** `On my way · 5:20 ferry`: which boat `Stop` is about, while the panel shows another one. */
+@Composable
+private fun TripBoat(ferry: LiveLine) {
+    val label = stringResource(R.string.on_my_way)
+    Text(
+        "$label · ${ferry.text}".forWrapping(),
+        Modifier
+            .padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = 12.dp)
+            .clearAndSetSemantics { contentDescription = "$label, ${ferry.spoken}" },
+        style = WB.type.zoneNote,
+        color = WB.colors.ink,
+    )
 }
 
 /**
