@@ -15,6 +15,7 @@ import {
   type StoredVehicles,
   type VesselsDoc,
 } from "../lib/live/vessels.ts";
+import { likelyBoats, type BoatsDoc, type Sightings } from "../lib/live/boats.ts";
 import { statusAt } from "../lib/realtime/normalize.ts";
 import type { ObjectStore } from "../lib/store/types.ts";
 import { addDays, daysBetween, formatInstant, localDate, parseInstant } from "../lib/time.ts";
@@ -73,6 +74,8 @@ export interface ApiDeps {
    * reads them; it returns once a due fetch is stored. Absent: `/vessels` only reads.
    */
   demandVessels?: ((region: string) => Promise<void>) | undefined;
+  /** The same for `/boats`, which asks far less often and never keeps the poller going. */
+  glanceVessels?: ((region: string) => Promise<void>) | undefined;
   /**
    * Admits one request that does uncached work (a storage read, the poller, a
    * basemap range, a telemetry post): false once this client has used its
@@ -405,7 +408,12 @@ function liveTerminals(r: RegionConfig, catalog: TerminalCatalog | null): LiveTe
   return out;
 }
 
-async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
+/** The positions document, and the day files it was joined to. `ask` wakes the poller first. */
+async function positions(
+  d: Data,
+  r: RegionConfig,
+  ask: ((region: string) => Promise<void>) | undefined,
+): Promise<{ doc: VesselsDoc; days: Map<string, DayFile> }> {
   const cfg = r.vessels;
   const p = await d.requirePointer(r.id);
   const catalog = await d.json<TerminalCatalog>(keys.terminals(r.id, p.current.version));
@@ -425,21 +433,18 @@ async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
   };
   // The ingest Worker's poller fetches on demand and stores the feed (lib/live/poll.ts);
   // nothing stored means no key there.
-  if (cfg && d.deps.demandVessels) {
+  if (cfg && ask) {
     try {
-      await d.deps.demandVessels(r.id);
+      await ask(r.id);
     } catch (e) {
       logger(d.deps)(`vessels: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
     }
   }
   const got = cfg ? await d.json<StoredVehicles>(keys.vehicles(r.id)) : null;
-  if (!cfg || !got) return json(empty, CACHE.vessels);
-  if (d.deps.now() - got.fetchedAt > FEED_STALE_SECONDS * 1000)
-    return json(
-      { ...empty, status: "unavailable", fetchedAt: formatInstant(got.fetchedAt, r.timeZone) },
-      CACHE.vessels,
-    );
   const days = new Map<string, DayFile>();
+  if (!cfg || !got) return { doc: empty, days };
+  if (d.deps.now() - got.fetchedAt > FEED_STALE_SECONDS * 1000)
+    return { doc: { ...empty, status: "unavailable", fetchedAt: formatInstant(got.fetchedAt, r.timeZone) }, days };
   // Yesterday's, today's and tomorrow's day files too: a docked boat with no trip is matched to its
   // terminal's next sailing within 30 min, which near midnight can be on either neighbouring service date.
   const today = localDate(d.deps.now(), r.timeZone);
@@ -459,7 +464,36 @@ async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
     fetchedAt: got.fetchedAt,
     format: (ms) => formatInstant(ms, r.timeZone),
   });
-  return json(doc, CACHE.vessels);
+  return { doc, days };
+}
+
+async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
+  return json((await positions(d, r, d.deps.demandVessels)).doc, CACHE.vessels);
+}
+
+/** The likely boat of each sailing (lib/live/boats.ts, docs/flows/likely-boat.md). */
+async function boats(d: Data, r: RegionConfig): Promise<Payload> {
+  const { doc, days } = await positions(d, r, d.deps.glanceVessels);
+  const cfg = r.vessels;
+  const body: BoatsDoc = {
+    apiVersion: 1,
+    region: r.id,
+    status: doc.status,
+    observedAt: doc.observedAt,
+    attribution: doc.attribution,
+    sailings:
+      cfg && doc.status === "live"
+        ? likelyBoats({
+            operator: cfg.source,
+            days: days.values(),
+            sightings: await d.json<Sightings>(keys.sightings(r.id)),
+            vessels: doc.vessels,
+            fleet: cfg.fleet,
+            now: d.deps.now(),
+          })
+        : [],
+  };
+  return json(body, CACHE.boats);
 }
 
 interface Route {
@@ -559,6 +593,10 @@ function route(url: URL, d: Data): Route | null {
   if (rest.length === 1 && a === "vessels") {
     P.strictQuery(url, []);
     return { key: `${base}/vessels`, cacheable: true, run: () => vessels(d, r) };
+  }
+  if (rest.length === 1 && a === "boats") {
+    P.strictQuery(url, []);
+    return { key: `${base}/boats`, cacheable: true, run: () => boats(d, r) };
   }
   if (rest.length === 1 && a === "alerts") {
     P.strictQuery(url, []);

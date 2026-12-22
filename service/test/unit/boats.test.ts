@@ -1,0 +1,105 @@
+// The likely boat of each sailing (src/lib/live/boats.ts).
+import { describe, expect, it } from "vitest";
+import { likelyBoats, recordSightings, type Sightings } from "../../src/lib/live/boats.ts";
+import type { VehicleFeed, Vessel } from "../../src/lib/live/vessels.ts";
+import type { DayFile } from "../../src/lib/types.ts";
+import { sfbay } from "../../src/regions/sfbay.ts";
+
+const DATE = "2026-12-21";
+const at = (hm: string) => `${DATE}T${hm}:00-08:00`;
+const trip = (tripId: string, block: string | undefined, dep: string, arr: string, operator = "sfbayferry") => ({
+  tripId,
+  routeId: "r",
+  operator,
+  ...(block ? { block } : {}),
+  stops: [
+    { terminal: "a", stopId: "a", arrival: null, departure: at(dep), pickup: "normal", dropOff: "none" },
+    { terminal: "b", stopId: "b", arrival: at(arr), departure: null, pickup: "none", dropOff: "normal" },
+  ],
+});
+const day = (...trips: ReturnType<typeof trip>[]) =>
+  ({ date: DATE, schedule: { source: { id: "sfbayferry" } }, trips }) as unknown as DayFile;
+// Two evening runs of the published timetable.
+const board = day(
+  trip("sea1", "SEA PM1", "16:30", "16:50"),
+  trip("sea2", "SEA PM1", "17:00", "17:20"),
+  trip("sea4", "SEA PM1", "18:00", "18:20"),
+  trip("oa7", "OA PM2", "17:25", "17:45"),
+  trip("oa8", "OA PM2", "18:30", "18:55"),
+);
+const saw = (trips: Record<string, string>): Sightings => ({
+  schema: 1,
+  dates: { [DATE]: Object.fromEntries(Object.entries(trips).map(([t, n]) => [t, { id: n, name: n }])) },
+});
+const run = (sightings: Sightings | null, now = "16:40", vessels: Vessel[] = [], d = board) =>
+  Object.fromEntries(
+    likelyBoats({
+      operator: "sfbayferry",
+      days: [d],
+      sightings,
+      vessels,
+      fleet: sfbay.vessels!.fleet,
+      now: Date.parse(at(now)),
+    }).map((b) => [b.tripId, `${b.name} ${b.basis} ${b.people}/${b.bikes}`]),
+  );
+
+describe("likelyBoats", () => {
+  it("names a boat for its sailing and the rest of its run, and nothing else", () => {
+    expect(run(saw({ sea1: "Argo" }))).toEqual({
+      sea1: "Argo reported 400/50",
+      sea2: "Argo run 400/50",
+      sea4: "Argo run 400/50",
+    });
+  });
+  it("follows a swap from the sailing it happened on", () => {
+    expect(run(saw({ sea1: "Argo", sea2: "Pisces" }))).toEqual({
+      sea1: "Argo reported 400/50",
+      sea2: "Pisces reported 225/34",
+      sea4: "Pisces run 225/34",
+    });
+  });
+  it("lets go of a boat seen on another run since", () => {
+    expect(run(saw({ sea2: "Argo", oa7: "Argo" }), "17:30")).toEqual({
+      oa7: "Argo reported 400/50",
+      oa8: "Argo run 400/50",
+    });
+  });
+  it("never names a boat backwards in its run", () => {
+    expect(run(saw({ sea4: "Argo" }))).toEqual({ sea4: "Argo reported 400/50" });
+  });
+  it("uses the boat alone at the dock when the run says nothing", () => {
+    const waiting = {
+      id: "Karl",
+      name: "Karl",
+      nextSailing: { tripId: "oa7", scheduledDeparture: at("17:25") },
+    } as unknown as Vessel;
+    expect(run(null, "17:10", [waiting])).toEqual({ oa7: "Karl dock 320/25" });
+  });
+  it("has no capacity for a boat outside the fleet list, and ignores other operators and trips without a run", () => {
+    const d = day(
+      trip("x", undefined, "17:00", "17:20"),
+      trip("y", undefined, "18:00", "18:20"),
+      trip("z", "Z", "17:00", "17:20", "goldengate"),
+    );
+    expect(run(saw({ x: "Newboat", z: "Argo" }), "16:40", [], d)).toEqual({ x: "Newboat reported null/null" });
+  });
+});
+
+describe("recordSightings", () => {
+  const feed = (boat: string, tripId: string, startDate = "20261221"): VehicleFeed => ({
+    entity: [{ id: boat, vehicle: { trip: { tripId, startDate }, vehicle: { id: boat, label: boat } } }],
+  });
+  it("adds new sightings, keeps old ones and says when nothing changed", () => {
+    const one = recordSightings(null, feed("Argo", "sea1"));
+    expect(one).toEqual(saw({ sea1: "Argo" }));
+    expect(recordSightings(one, feed("Argo", "sea1"))).toBeNull();
+    expect(recordSightings(one, feed("Argo", "sea2"))).toEqual(saw({ sea1: "Argo", sea2: "Argo" }));
+    expect(recordSightings(one, { entity: [{ id: "Argo", vehicle: {} }] })).toBeNull();
+  });
+  it("keeps two service dates", () => {
+    let s = recordSightings(null, feed("Argo", "t", "20261219"));
+    s = recordSightings(s, feed("Argo", "t", "20261220"));
+    s = recordSightings(s, feed("Argo", "t", "20261221"));
+    expect(Object.keys(s!.dates)).toEqual(["2026-12-20", "2026-12-21"]);
+  });
+});

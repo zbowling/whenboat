@@ -3,7 +3,8 @@
 // and then reads what it stored in R2 (lib/live/poll.ts). It fetches at most
 // once every `vessels.pollSeconds`, only while riders are asking, and stops
 // `vessels.idleSeconds` after the last request; with nobody on the Live boats
-// tab it makes no requests at all. Secret: SWIFTLY_API_KEY (without it nothing
+// tab it makes no requests at all, except that `/boats` (the timetable's likely
+// boats) asks for one when the last is `vessels.boatsSeconds` old (`glance()`). Secret: SWIFTLY_API_KEY (without it nothing
 // is fetched and `/vessels` is `off`).
 
 import { DurableObject } from "cloudflare:workers";
@@ -104,6 +105,21 @@ export class VesselPoller extends DurableObject<VesselPollerEnv> {
     }
     await this.save();
     if (Number.isFinite(next)) await this.ctx.storage.setAlarm(Math.max(next, Date.now() + 1000));
+  }
+
+  /**
+   * A rider is looking at sailings (`/boats`), not at the map: one fetch when
+   * the last is `vessels.boatsSeconds` old, and the 10 s loop isn't started.
+   */
+  async glance(region: string): Promise<void> {
+    const cfg = this.config(region);
+    if (!cfg?.vessels || !swiftlyKey(this.env)) return;
+    const s = this.state(region);
+    if (s.running) await s.running;
+    else if (Date.now() >= s.nextAt + (cfg.vessels.boatsSeconds - cfg.vessels.pollSeconds) * 1000) {
+      await this.poll(cfg, s);
+      await this.save();
+    }
   }
 
   private async poll(cfg: RegionConfig, s: Region): Promise<void> {

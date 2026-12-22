@@ -38,8 +38,10 @@ import { DEFAULT_UNZIP_LIMITS, unzipTables, ZipError, type UnzipLimits } from ".
 //    Stamped only on a snapshot that uses any of it (see `usesOperatorOptions`): a single source
 //    with none of those options is still importer 3, hash input and output byte for byte, so SF Bay
 //    Ferry's published version id stays the same.
-export const IMPORTER_VERSION = "4";
-/** What a single source that uses none of importer 4's options is stamped with, and hashed as. */
+// 5: day-file trips carry their GTFS block (the run one boat is planned to make), on a snapshot
+//    that isn't legacy.
+export const IMPORTER_VERSION = "5";
+/** What a single source that uses none of the options added since importer 4 is stamped with, and hashed as. */
 export const LEGACY_IMPORTER_VERSION = "3";
 
 /**
@@ -144,6 +146,8 @@ interface TripTemplate {
   /** Source id. */
   operator: string;
   headsign: string | null;
+  /** GTFS block_id, with the source's id prefix. */
+  block: string | null;
   firstDep: number;
   stops: StopTemplate[];
 }
@@ -375,6 +379,7 @@ function stayAboardTemplates(
             routeId: a.tpl.routeId,
             operator: a.tpl.operator,
             headsign: null,
+            block: a.tpl.block,
             // Sorted by its own first departure (the boarding stop's), not A's.
             firstDep: on.dep,
             stops: [
@@ -706,6 +711,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
           routeId: ns + trip.routeId,
           operator: cfg.id,
           headsign: trip.headsign,
+          block: trip.blockId === null ? null : ns + trip.blockId,
           firstDep: sts[0]?.dep ?? 0,
           stops: sts.map((st) => ({
             terminal: terminalFor(st.stopId),
@@ -783,6 +789,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
         routeId: t.routeId,
         ...(multi ? { operator: t.operator } : {}),
         headsign: t.headsign,
+        ...(legacy || t.block === null ? {} : { block: t.block }),
         stops: t.stops.map((s) => {
           const arrival = fmt(s.arr);
           const departure = s.dep === s.arr ? arrival : fmt(s.dep);

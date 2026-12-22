@@ -72,7 +72,7 @@ describe("a single source that uses none of the multi-operator options keeps its
   it("sfbay's first source is SF Bay Ferry, with none of those options", () => {
     expect(only.id).toBe("sfbayferry");
     expect(usesOperatorOptions(only)).toBe(false);
-    expect([LEGACY_IMPORTER_VERSION, IMPORTER_VERSION]).toEqual(["3", "4"]);
+    expect([LEGACY_IMPORTER_VERSION, IMPORTER_VERSION]).toEqual(["3", "5"]);
   });
 
   it.each(Object.entries(PINNED))("%s imports as %s, stamped importer 3", async (feed, version) => {
@@ -83,7 +83,25 @@ describe("a single source that uses none of the multi-operator options keeps its
     expect(s.meta.schedule).not.toHaveProperty("operators");
   });
 
-  it("each multi-operator option moves a source to importer 4 and a different id", async () => {
+  it("carries each trip's block, except in a legacy snapshot", async () => {
+    const feed = loadFeed("stay-aboard");
+    const config = production.sources[0]!;
+    const load = (extra: Partial<typeof only>) =>
+      importFeeds({
+        region: { ...production, sources: [{ ...config, ...extra }] },
+        sources: [
+          { config: { ...config, ...extra }, bytes: zipFeed(feed), url: null, fetchedAt: "2026-12-06T00:00:00.000Z" },
+        ],
+        now: parseInstant("2026-11-05T12:00:00-08:00"),
+      });
+    const blocks = (s: Awaited<ReturnType<typeof load>>) => new Set(s.days.flatMap((d) => d.trips.map((t) => t.block)));
+    expect(blocks(await load({}))).toEqual(new Set([undefined]));
+    const prefixed = [...blocks(await load({ idPrefix: "x:" }))].filter((b) => b !== undefined);
+    expect(prefixed.length).toBeGreaterThan(0);
+    expect(prefixed.every((b) => b.startsWith("x:"))).toBe(true);
+  });
+
+  it("each multi-operator option moves a source to the current importer and a different id", async () => {
     const variants: [string, Partial<typeof only>][] = [
       ["idPrefix", { idPrefix: "x:" }],
       ["routeTypes", { routeTypes: [4] }],
@@ -103,7 +121,7 @@ describe("a single source that uses none of the multi-operator options keeps its
     for (const [name, extra] of variants) {
       expect(usesOperatorOptions({ ...only, ...extra }), name).toBe(true);
       const s = await importOne("demo", { ...only, ...extra });
-      expect(s.meta.importer, name).toBe("4");
+      expect(s.meta.importer, name).toBe("5");
       expect(s.version, name).not.toBe(PINNED.demo);
     }
     // Empty lists and an empty prefix are the defaults, and `enabledIn` is not content.
