@@ -112,7 +112,8 @@ shipped alongside.
 - The main screen shows shorter terminal names so the countdown sits
   higher. The pickers still show full names.
 - On iPhone, iPad and Android, tap `On my way` under the countdown to
-  start a trip for the ferry shown. Tap `Stop` there to end the trip.
+  start a trip for the ferry shown. Tap `Stop` there to end the trip,
+  also after the screen has moved on to the next ferry.
   You can still set a reminder separately.
 - Live boats on iPhone, iPad and Mac keeps the map colors out of the list
   and marks the selected boat with a checkmark. The map controls use

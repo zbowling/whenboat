@@ -525,12 +525,13 @@ extension LiveActivityRunTests {
 
     @Test func stopFollowsTheCurrentSailingAndKeepsTheActivityIdentity() throws {
         var follow = LiveFollow(picked: "first", sailingId: "second")
-        #expect(LiveActivityRun.ActiveTrip(activityId: "A", key: "original", follow: follow) == nil)
+        let ferry = LiveLine("5:20 ferry", "The 5:20 PM ferry")
+        #expect(LiveActivityRun.ActiveTrip(activityId: "A", key: "original", follow: follow, ferry: ferry) == nil)
         follow.trip = LiveTrip(startedAt: Self.gateNow, located: false)
-        let trip = try #require(LiveActivityRun.ActiveTrip(activityId: "A", key: "original", follow: follow))
-        #expect(trip.sailingId == "second" && trip.key == "original")
-        #expect(trip != LiveActivityRun.ActiveTrip(activityId: "B", key: "original", follow: follow))
+        let trip = try #require(LiveActivityRun.ActiveTrip(activityId: "A", key: "original", follow: follow, ferry: ferry))
+        #expect(trip.sailingId == "second" && trip.key == "original" && trip.ferry == ferry)
+        #expect(trip != LiveActivityRun.ActiveTrip(activityId: "B", key: "original", follow: follow, ferry: ferry))
         follow.sailingId = "third"
-        #expect(trip != LiveActivityRun.ActiveTrip(activityId: "A", key: "original", follow: follow))
+        #expect(trip != LiveActivityRun.ActiveTrip(activityId: "A", key: "original", follow: follow, ferry: ferry))
     }
 }

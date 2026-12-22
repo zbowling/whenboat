@@ -220,10 +220,10 @@ struct ClockPanel: View {
         Group {
             // Woodstock (a fixed pair) is quiet on a day with no trips; WhenBoat offers the next boat's every day.
             let remind = s.answer.offersReminder(quiet: model.config.fixedPair != nil)
-            if let p = s.answer.primary, remind || model.lockScreenTrips.contains(where: { $0.sailingId == p.sailing.id }) {
+            if let p = s.answer.primary, remind {
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
                     #if os(iOS) && !WOODSTOCK
-                    ClockActions(state: s, sailing: p.sailing, reminder: remind ? remindAction(s, p.sailing) : nil)
+                    ClockActions(state: s, reminder: remindAction(s, p.sailing))
                         .padding(.top, 4)
                     #else
                     remindAction(s, p.sailing).padding(.top, 4)
@@ -236,10 +236,13 @@ struct ClockPanel: View {
                     #endif
                     if s.answer.picked { backToNext }
                 }
-            } else if s.answer.picked {
-                // At the terminal: no leave time to be reminded of, but a way back.
+            } else if s.answer.picked || !model.lockScreenTrips.isEmpty {
+                // No leave time to be reminded of (at the terminal, no more boats), but a trip to stop or a way back.
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
-                    backToNext.padding(.top, 4)
+                    #if os(iOS) && !WOODSTOCK
+                    ClockActions(state: s, reminder: EmptyView?.none)
+                    #endif
+                    if s.answer.picked { backToNext.padding(.top, 4) }
                 }
             } else {
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, footSpacing: waveGap, track: track)
