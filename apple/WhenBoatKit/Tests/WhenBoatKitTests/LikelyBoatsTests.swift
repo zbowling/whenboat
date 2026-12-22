@@ -21,6 +21,14 @@ import Testing
         }
     }
 
+    /// Holds every request until the test answers it.
+    private actor SlowServer {
+        private var waiting: [CheckedContinuation<LikelyBoatsDoc?, Never>] = []
+        var count: Int { waiting.count }
+        func next() async -> LikelyBoatsDoc? { await withCheckedContinuation { waiting.append($0) } }
+        func answer(_ i: Int, _ doc: LikelyBoatsDoc) { waiting[i].resume(returning: doc) }
+    }
+
     private func rows(limit: Int? = 3) throws -> [SailingRowData] {
         let now = DemoData.screenshotInstant
         let (state, dir) = try ArrivalRowTests.demoState(at: now)
@@ -28,8 +36,8 @@ import Testing
         return state.rows(limit: limit, armed: [], now: now)
     }
 
-    private func argo(_ s: Sailing) -> LikelyBoatsDoc {
-        LikelyBoatsDoc(sailings: [LikelyBoat(serviceDate: s.serviceDate, tripId: s.tripId, name: "Argo", people: 400, bikes: 50)])
+    private func argo(_ s: Sailing, name: String = "Argo") -> LikelyBoatsDoc {
+        LikelyBoatsDoc(sailings: [LikelyBoat(serviceDate: s.serviceDate, tripId: s.tripId, name: name, people: 400, bikes: 50)])
     }
 
     @Test func asksOnceAMinuteAndDropsNamesAfterAQuarterOfAnHour() async throws {
@@ -51,6 +59,26 @@ import Testing
         #expect(boats.boat(sailing, lang: "en") != nil, "15 minutes old")
         clock.now += 1
         #expect(boats.boat(sailing, lang: "en") == nil)
+    }
+
+    /// The screen is left mid-request and comes back a minute later: the first
+    /// request's late answer never replaces the second's.
+    @Test(.timeLimit(.minutes(1))) func aLateAnswerNeverReplacesANewerOne() async throws {
+        let sailing = try rows()[0].sailing
+        let clock = Clock()
+        let server = SlowServer()
+        let boats = LikelyBoats(now: { clock.now }, fetch: { _ in await server.next() })
+        let first = Task { await boats.turn(region: "sfbay") }
+        while await server.count < 1 { await Task.yield() }
+        clock.now += 60
+        let second = Task { await boats.turn(region: "sfbay") }
+        while await server.count < 2 { await Task.yield() }
+        await server.answer(1, argo(sailing))
+        _ = await second.value
+        #expect(boats.boat(sailing, lang: "en")?.name == "Argo")
+        await server.answer(0, argo(sailing, name: "Pisces"))
+        _ = await first.value
+        #expect(boats.boat(sailing, lang: "en")?.name == "Argo")
     }
 
     @Test func aBoatIsForItsOwnSailingOnItsOwnDate() throws {
