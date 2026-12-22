@@ -27,14 +27,78 @@ final class BrowseFerriesTests: XCTestCase {
         XCTAssertFalse(app.buttons["Close"].exists, "no reminder sheet")
         attach(app, "browse-later-ferry")
 
-        // The boat already shown opens its reminder sheet.
+        // The boat already shown stays there: no reminder sheet.
         row(app, "6:05 PM ferry").tap()
-        XCTAssertTrue(app.buttons["Set leave alert"].waitForExistence(timeout: 5), "the reminder sheet")
-        app.buttons["Close"].tap()
+        expectNoReminder(app)
+        expect(app, "Leave here in 57 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
 
         app.buttons["back-to-next"].tap()
         expect(app, "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry.")
         XCTAssertTrue(app.buttons["back-to-next"].waitForNonExistence(timeout: 5))
+    }
+
+    /// The next boat's own row, then the panel's action: only the second opens the reminder.
+    func testOnlyThePanelOpensAReminder() throws {
+        let app = launch()
+        row(app, "5:20 PM ferry").tap()
+        expectNoReminder(app)
+        XCTAssertFalse(app.buttons["back-to-next"].exists, "the next boat is no pick")
+        openTimetable(app)
+        timetableRow(app, "5:20 PM ferry").tap()
+        XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 5), "the timetable closed")
+        expectNoReminder(app)
+        expect(app, "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry.")
+        app.buttons["remind-me"].tap()
+        XCTAssertTrue(app.buttons["Set leave alert"].waitForExistence(timeout: 5), "the reminder sheet")
+    }
+
+    /// Scrolled down at a large text size, a tap brings the panel back into
+    /// view, also for the boat it already shows.
+    func testARowTapScrollsThePanelIntoView() throws {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        let remind = app.buttons["remind-me"]
+        XCTAssertTrue(remind.waitForExistence(timeout: 10))
+        let top = remind.frame.minY
+        for _ in 0..<2 {
+            app.swipeUp()
+            XCTAssertLessThan(remind.frame.minY, top - 100, "scrolled away from the panel")
+            row(app, "6:05 PM ferry").tap()
+            XCTAssertTrue(app.buttons["back-to-next"].waitForExistence(timeout: 5), "the panel shows the 6:05")
+            let back = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in
+                    MainActor.assumeIsolated { app.buttons["back-to-next"].isHittable && app.frame.contains(remind.frame) }
+                },
+                object: nil)
+            XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5), .completed, "the panel is back in view")
+            expectNoReminder(app)
+        }
+    }
+
+    /// 5:12 PM: the 5:20 is still in port, past its leave time. Its row is
+    /// text in both lists, and a tap on it changes nothing.
+    func testARowThatCantBeCaughtDoesNothing() throws {
+        let app = launch(["-WBFixedNow", "2026-12-07T17:12:00-08:00"])
+        let spoken = "for the 6:05 PM ferry."
+        let answer = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH 'Leave ' AND label CONTAINS %@", spoken))
+        XCTAssertTrue(answer.firstMatch.waitForExistence(timeout: 10), "the 6:05 is the answer")
+        for inTimetable in [false, true] {
+            if inTimetable { openTimetable(app) }
+            let scope = inTimetable ? app.collectionViews.firstMatch : app
+            // Today's: the timetable also lists tomorrow's 5:20, which can be caught.
+            let past = NSPredicate(
+                format: inTimetable
+                    ? "identifier BEGINSWITH 'timetable-row-sfbay:2026-12-07:' AND label BEGINSWITH '5:20 PM ferry'"
+                    : "label BEGINSWITH '5:20 PM ferry' AND identifier != 'track-boat'")
+            let text = scope.descendants(matching: .any).matching(past).firstMatch
+            XCTAssertTrue(text.waitForExistence(timeout: 10), "the 5:20 row")
+            XCTAssertFalse(scope.buttons.matching(past).firstMatch.exists, "not a button")
+            text.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            expectNoReminder(app)
+            XCTAssertEqual(app.buttons["Done"].exists, inTimetable, "the timetable stays as it was")
+            XCTAssertFalse(app.buttons["back-to-next"].exists, "no pick")
+            attach(app, inTimetable ? "past-row-timetable" : "past-row-main")
+        }
     }
 
     func testOnMyWayFollowsThePickedFerry() throws {
@@ -82,10 +146,9 @@ final class BrowseFerriesTests: XCTestCase {
 
     func testATimetableRowShowsInThePanel() throws {
         let app = launch()
-        if app.buttons["full-timetable"].waitForExistence(timeout: 5) { app.buttons["full-timetable"].tap() }
-        let later = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH '7:00 PM ferry'")).firstMatch
-        XCTAssertTrue(later.waitForExistence(timeout: 10))
-        later.tap()
+        openTimetable(app)
+        attach(app, "browse-timetable")
+        timetableRow(app, "7:00 PM ferry").tap()
         XCTAssertTrue(app.buttons["back-to-next"].waitForExistence(timeout: 5), "the panel shows the 7:00")
         XCTAssertFalse(app.buttons["Done"].exists, "the timetable closed")
         attach(app, "browse-from-timetable")
@@ -105,6 +168,22 @@ final class BrowseFerriesTests: XCTestCase {
         let el = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND identifier != 'track-boat'", text)).firstMatch
         XCTAssertTrue(el.waitForExistence(timeout: 10), "row \(text)")
         return el
+    }
+
+    private func openTimetable(_ app: XCUIApplication) {
+        let link = app.buttons["full-timetable"]
+        if link.waitForExistence(timeout: 5) { link.tap() }
+    }
+
+    private func timetableRow(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        let el = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+        XCTAssertTrue(el.waitForExistence(timeout: 10), "timetable row \(text)")
+        return el
+    }
+
+    /// A sheet would be up within two seconds of the tap.
+    private func expectNoReminder(_ app: XCUIApplication) {
+        XCTAssertFalse(app.buttons["Set leave alert"].waitForExistence(timeout: 2), "no reminder sheet")
     }
 
     private func expect(_ app: XCUIApplication, _ spoken: String) {
