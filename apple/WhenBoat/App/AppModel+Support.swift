@@ -183,20 +183,33 @@ extension AppModel {
 final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
     weak var model: AppModel?
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    // Completion handlers, not `async`: an `async` one answers the system off
+    // the main thread, and UIKit then ends the app when an alert's action opened it.
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler done: @escaping @Sendable () -> Void
+    ) {
         let info = response.notification.request.content.userInfo
-        guard let id = info["sailingId"] as? String else { return }
+        let id = info["sailingId"] as? String
         let from = info["from"] as? String
         let to = info["to"] as? String
         #if os(iOS) && !WOODSTOCK
-        // The leave alert's `On my way` action (`.foreground`): a rider's tap, delivered here, never through a URL.
-        if response.actionIdentifier == LeaveAlertCategory.onMyWay {
-            let carried = ArmedReminder(userInfoValue: info[ArmedReminder.userInfoKey])
-            await MainActor.run { model?.onMyWayFromAlert(carried, sailingId: id) }
-            return
-        }
+        let action = response.actionIdentifier
+        let carried = ArmedReminder(userInfoValue: info[ArmedReminder.userInfoKey])
         #endif
-        await MainActor.run { model?.openSailing(id, from: from, to: to) }
+        Task { @MainActor in
+            defer { done() }
+            guard let id else { return }
+            #if os(iOS) && !WOODSTOCK
+            // The leave alert's `On my way` action (`.foreground`): a rider's tap, delivered here, never through a URL.
+            if action == LeaveAlertCategory.onMyWay {
+                model?.onMyWayFromAlert(carried, sailingId: id)
+                return
+            }
+            #endif
+            model?.openSailing(id, from: from, to: to)
+        }
     }
 
     /// The app is in front when the alert arrives: it runs the engine's
@@ -204,15 +217,20 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
     /// nothing, and one for a cancelled boat shows the removal instead. The
     /// request carries its reminder, for an alert no longer armed under its key.
     func userNotificationCenter(
-        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        let identifier = notification.request.identifier
-        let carried = ArmedReminder(userInfoValue: notification.request.content.userInfo[ArmedReminder.userInfoKey])
-        let options: UNNotificationPresentationOptions =
-            if let model { await model.presentation(identifier: identifier, carried: carried) } else { [.banner, .sound, .list] }
-        // The track's tap splash keeps quiet around an alert that sounds (motion spec §17.1).
-        if options.contains(.sound), notification.request.content.sound != nil { await MainActor.run { TapFeedback.alertSounded() } }
-        return options
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+        withCompletionHandler done: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
+    ) {
+        let request = notification.request
+        let identifier = request.identifier
+        let sounds = request.content.sound != nil
+        let carried = ArmedReminder(userInfoValue: request.content.userInfo[ArmedReminder.userInfoKey])
+        Task { @MainActor in
+            let options: UNNotificationPresentationOptions =
+                if let model { await model.presentation(identifier: identifier, carried: carried) } else { [.banner, .sound, .list] }
+            // The track's tap splash keeps quiet around an alert that sounds (motion spec §17.1).
+            if options.contains(.sound), sounds { TapFeedback.alertSounded() }
+            done(options)
+        }
     }
 }
 

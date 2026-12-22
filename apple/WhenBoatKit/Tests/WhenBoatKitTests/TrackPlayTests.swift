@@ -127,9 +127,8 @@ struct TrackTapTests {
         #expect(screen.contains("taps.echo = { [model, inPopover] id in if !inPopover { model.trackEcho = id } }"))
         let router = Src.code(try Src.read("WhenBoat/App/AppModel+Support.swift"))
         #expect(
-            router.contains(
-                "if options.contains(.sound), notification.request.content.sound != nil { await MainActor.run { TapFeedback.alertSounded() } }"
-            ))
+            router.contains("let sounds = request.content.sound != nil")
+                && router.contains("if options.contains(.sound), sounds { TapFeedback.alertSounded() }"))
         // The asset: the synthesized master's CAF, copied by `make assets`, in both apps' bundles.
         let brand = try Data(contentsOf: Src.apple.appendingPathComponent("../web/brand/splash/splash.caf"))
         let bundled = try Data(contentsOf: Src.apple.appendingPathComponent("WhenBoat/Resources/splash.caf"))
