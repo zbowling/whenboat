@@ -310,6 +310,20 @@ enum Diagnostics {
         model.open(url)
     }
 
+    /// `-WBDemoBoats YES` (demo mode): today's sailings get likely boats, for
+    /// the timetable's screenshots and UI tests.
+    @MainActor
+    static func showDemoBoatsIfAsked(_ model: AppModel) {
+        guard model.config.demo, UserDefaults.standard.bool(forKey: "WBDemoBoats"), let board = model.state?.board else { return }
+        let fleet = [("Argo", 400, 50), ("Pisces", 225, 34), ("Mare Island", 330, 10)]
+        let today = WBTime.localDate(model.now, board.timeZone)
+        model.boats.show(
+            board.sailings.filter { $0.serviceDate == today }.enumerated().map { i, s in
+                let (name, people, bikes) = fleet[i % fleet.count]
+                return LikelyBoat(serviceDate: s.serviceDate, tripId: s.tripId, name: name, people: people, bikes: bikes)
+            })
+    }
+
     /// `-WBDemoAdvisory YES|noService` (demo mode): a synthetic `/alerts` list,
     /// confirmed at `now`, for the advisory banner's screenshots and UI tests.
     /// Every header says `Demo`. `YES` gives a reduced-service notice on the

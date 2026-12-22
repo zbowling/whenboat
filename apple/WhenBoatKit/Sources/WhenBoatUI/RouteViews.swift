@@ -12,7 +12,6 @@ public struct RouteView: View {
     let to: String
     private var shortFrom: String?
     private var shortTo: String?
-    @Environment(\.dynamicTypeSize) private var typeSize
     let onFlip: (() -> Void)?
     let onChooseRoute: (() -> Void)?
     /// The commute model's route: each stop is its own button (a picker
@@ -123,40 +122,21 @@ public struct RouteView: View {
         }
     }
 
-    /// Centre the dots on each stop's first line, or the caption above FROM.
+    /// Centre the dots on each stop's name, or on the caption above FROM.
     private var fromDotTop: CGFloat {
-        if caption != nil || typeSize.isAccessibilitySize { return max(0, (WB.Metric.tapTarget - stopLine) / 2 - 6) }
+        if caption != nil { return max(0, (WB.Metric.tapTarget - stopLine) / 2 - 6) }
         return Self.dotInset
     }
 
     static let dotInset: CGFloat = (WB.Metric.tapTarget - 12) / 2
 
-    /// Both names start after the wider of the two localized labels.
-    private func stopRow<Name: View>(_ label: LocalizedStringKey, @ViewBuilder name: () -> Name) -> some View {
-        let stacked = typeSize.isAccessibilitySize
-        let layout =
-            stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
-        return layout {
-            ZStack(alignment: .leading) {
-                if !stacked {
-                    Text("From", bundle: .module).hidden()
-                    Text("To", bundle: .module).hidden()
-                }
-                Text(label, bundle: .module)
-            }
-            .wbLabelStyle().fixedSize()
-            name()
-        }
-    }
-
+    /// The dots show which stop is which: `From` and `To` are heard, not shown.
     private func stopButtons(_ onFrom: @escaping () -> Void, _ onTo: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onFrom) {
                 VStack(alignment: .leading, spacing: 2) {
                     if let caption { DotSeparatedText(caption).wbLabelStyle() }
-                    stopRow("From") { fromName }
+                    fromName
                 }
                 .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
                 .contentShape(Rectangle())
@@ -171,10 +151,9 @@ public struct RouteView: View {
             .accessibilityIdentifier("route-from")
             .directionsButton(directionsAtFrom, font: .wbStop)
             Button(action: onTo) {
-                stopRow("To") {
-                    StopChevron.name(shortTo ?? to).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(
-                        horizontal: false, vertical: true)
-                }
+                StopChevron.name(shortTo ?? to).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(
+                    horizontal: false, vertical: true
+                )
                 .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
                 .contentShape(Rectangle())
             }

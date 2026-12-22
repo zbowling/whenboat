@@ -159,6 +159,7 @@ extension AppModel {
         }
         #if DEBUG
         Diagnostics.openURLIfAsked(self)
+        Diagnostics.showDemoBoatsIfAsked(self)
         #endif
     }
 

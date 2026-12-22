@@ -71,10 +71,10 @@ struct ArrivalRowTests {
         // Armed, with no alert time known (a widget's keys only): the leave-by, as before.
         #expect(state.rows(limit: 1, armed: [first.reminderKey], now: now)[0].armedAt == "5:00 PM")
         // The app's rows read the alert's time.
-        let clock = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockScreen.swift"))
         let built = HereSourceChecks.code(try HereSourceChecks.read("WhenBoatKit/Sources/WhenBoatUI/Rows.swift"))
         #expect(built.contains("armedAt: armed ? armedAt ?? spokenLeaveBy : nil"))
-        #expect(clock.contains("alerts: model.armedAlerts"))
+        let main = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockRows.swift"))
+        #expect(main.contains("alerts: model.armedAlerts"))
         #expect(
             HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/TimetableView.swift")).contains("alerts: model.armedAlerts"))
     }
@@ -145,7 +145,8 @@ struct ArrivalRowTests {
         }
         #expect(
             mentioning == [
-                "WhenBoat/Views/ClockScreen.swift", "WhenBoat/Views/TimetableView.swift", "Shared/Widgets/CatchLiveActivity.swift",
+                "WhenBoat/App/AppModel+Boats.swift", "WhenBoat/Views/ClockRows.swift", "WhenBoat/Views/ClockScreen.swift",
+                "WhenBoat/Views/TimetableView.swift", "Shared/Widgets/CatchLiveActivity.swift",
             ])
         let live = HereSourceChecks.code(try HereSourceChecks.read("Shared/Widgets/CatchLiveActivity.swift"))
         #expect(!live.contains("departedRow") && !live.contains("showsArrivals") && !live.contains("Labels.arrival"))

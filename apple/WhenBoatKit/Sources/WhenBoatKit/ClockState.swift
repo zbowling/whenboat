@@ -93,7 +93,11 @@ public struct ClockState: Sendable {
                 armedAt: armed.contains(key) ? WBTime.full(alerts[key] ?? e.leaveBy, tz, style, lang: lang) : nil,
                 spoken: Voice.rowSentence(
                     departure: e.scheduled, now: now, timeZone: tz, style: style, spokenStatus: row.spoken, lang: lang),
-                lang: lang)
+                lang: lang,
+                cells: Labels.tableCells(
+                    status: row.text, arrival: row.arrival, leaveBy: e.leaveBy, sailing: e.sailing, now: now, timeZone: tz, clock: style,
+                    lang: lang),
+                tableDay: Labels.tableDay(departure: e.scheduled, now: now, timeZone: tz, lang: lang))
         }
     }
 
@@ -119,7 +123,11 @@ public struct ClockState: Sendable {
             armed: false, serviceDate: sailing.serviceDate, departureDate: WBTime.localDate(scheduled, tz),
             arrival: row.arrival, spokenArrival: row.arrivalSpoken, armedAt: nil,
             spoken: Voice.rowSentence(departure: scheduled, now: now, timeZone: tz, style: style, spokenStatus: row.spoken, lang: lang),
-            lang: lang)
+            lang: lang,
+            cells: Labels.tableCells(
+                status: row.text, arrival: row.arrival, leaveBy: row.leaveBy, sailing: sailing, now: now, timeZone: tz, clock: style,
+                lang: lang),
+            tableDay: Labels.tableDay(departure: scheduled, now: now, timeZone: tz, lang: lang))
     }
 
     /// The footnote's operator words, from the engine (`Labels.operatorLine`):
@@ -335,5 +343,9 @@ public struct SailingRowData: Identifiable, Hashable, Sendable {
     public var spoken: String = ""
     /// The engine language the row's words are in.
     public var lang: String = "en"
+    /// The row in the timetable's columns (`Labels.tableCells`).
+    public var cells = Labels.TableCells()
+    /// The heading over the rows of the day the boat departs (`Labels.tableDay`).
+    public var tableDay = ""
     public var id: String { sailing.id }
 }

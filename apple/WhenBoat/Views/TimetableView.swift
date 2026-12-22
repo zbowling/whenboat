@@ -157,13 +157,10 @@ struct TimetableView: View {
             List {
                 leadRows(noted: listed.contains(where: { connections[$0.id] != nil }), inset: inset)
                 ForEach(dates, id: \.self) { date in
+                    let table = model.table(listed.filter { $0.serviceDate == date })
                     Section {
                         if let d = departed, d.serviceDate == date {
-                            SailingRow(
-                                d.model(
-                                    day: d.departureDate == date ? nil : WBTime.dayLabel(d.departureDate, today: today, lang: s.lang),
-                                    connection: connections[d.id])
-                            )
+                            tableRow(d, table, date: date, today: today, connection: connections[d.id])
                             .listRowInsets(inset)
                             .listRowBackground(WB.bg)
                             .listRowSeparator(.hidden)
@@ -183,12 +180,7 @@ struct TimetableView: View {
                             Button {
                                 tapped(r, shows: shows)
                             } label: {
-                                // The section is the service date: a boat leaving on
-                                // another day (a GTFS 24:30 trip) says which.
-                                SailingRow(
-                                    r.model(
-                                        day: r.departureDate == date ? nil : WBTime.dayLabel(r.departureDate, today: today, lang: s.lang),
-                                        connection: connections[r.id]))
+                                tableRow(r, table, date: date, today: today, connection: connections[r.id])
                             }
                             .buttonStyle(.plain)
                             .id(r.sailing.id)
@@ -201,7 +193,7 @@ struct TimetableView: View {
                             .onDisappear { scroll.onScreen.remove(r.sailing.id) }
                         }
                     } header: {
-                        dayHeader(header(date, s))
+                        dayHeader(header(date, s), listed.contains { $0.serviceDate == date } ? table : nil)
                     }
                 }
             }
@@ -211,6 +203,17 @@ struct TimetableView: View {
             .accessibilityIdentifier("timetable-list")
             .modifier(scrolling(proxy, center))
         }
+    }
+
+    /// The section is the service date: a boat leaving on another day (a
+    /// GTFS 24:30 trip) says which under its time.
+    private func tableRow(
+        _ r: SailingRowData, _ table: SailingTable, date: String, today: String, connection: ConnectionRow?
+    ) -> SailingTableRow {
+        var row = r.model(
+            day: r.departureDate == date ? nil : WBTime.dayLabel(r.departureDate, today: today, lang: table.lang), connection: connection)
+        row.boat = table.boats ? model.boats.boat(r.sailing, lang: table.lang) : nil
+        return SailingTableRow(row, cells: r.cells, table: table)
     }
 
     /// A boat that can still be caught shows in the panel: beside the list, or under this sheet, which closes.
@@ -285,17 +288,21 @@ struct TimetableView: View {
     /// A day's header, pinned at the top while its rows pass under it: on the
     /// page's own ground (opaque), edge to edge, so the rows never show
     /// through its words (A11Y-IOS-05), with room under the words so a row's
-    /// clipped glyphs never touch them.
-    private func dayHeader(_ text: String) -> some View {
-        Text(text)
-            .wbLabelStyle()
-            .padding(.top, 14)
-            .padding(.bottom, 6)
-            .padding(.horizontal, WB.Metric.gutter)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(WB.bg)
-            .listRowInsets(EdgeInsets())
-            .accessibilityAddTraits(.isHeader)
+    /// clipped glyphs never touch them. With rows under it, the column heads
+    /// are pinned with it.
+    private func dayHeader(_ text: String, _ table: SailingTable?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(text)
+                .wbLabelStyle()
+                .padding(.bottom, table == nil ? 6 : 8)
+                .accessibilityAddTraits(.isHeader)
+            if let table { SailingTableHead(table) }
+        }
+        .padding(.top, 14)
+        .padding(.horizontal, WB.Metric.gutter)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(WB.bg)
+        .listRowInsets(EdgeInsets())
     }
 
     /// `today · Mon Dec 7` (shown uppercase), or just the date further out.

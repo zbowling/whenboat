@@ -292,10 +292,12 @@ targets:
       - path: Woodstock
       - path: WhenBoat/App/AppModel.swift
       - path: WhenBoat/App/AppModel+Background.swift
+      - path: WhenBoat/App/AppModel+Boats.swift
       - path: WhenBoat/App/AppModel+Location.swift
       - path: WhenBoat/App/AppModel+Notices.swift
       - path: WhenBoat/App/AppModel+Support.swift
       - path: WhenBoat/App/SceneSupport.swift
+      - path: WhenBoat/Views/ClockRows.swift
       - path: WhenBoat/Views/ClockScreen.swift
       - path: WhenBoat/Views/GettingThereRow.swift
       - path: WhenBoat/Views/Footnote.swift

@@ -40,6 +40,8 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     public var arrival: String?
     /// The same as heard: `arrives at 5:45 PM`.
     public var spokenArrival: String?
+    /// The boat likely to run the sailing; the main rows and the timetable only.
+    public var boat: Labels.Boat?
     /// The engine language the row's words are in (its joins and fallbacks).
     public var lang: String
 
@@ -47,7 +49,7 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
         id: String, departure: String, day: String? = nil, leaveBy: String, status: String?, statusText: String? = nil,
         spokenStatus: String? = nil, struck: Bool = false, selected: Bool, armed: Bool, spokenDeparture: String, spokenRow: String? = nil,
         spokenLeaveBy: String, armedAt: String?, connection: String? = nil, spokenConnection: String? = nil,
-        arrival: String? = nil, spokenArrival: String? = nil, lang: String = "en"
+        arrival: String? = nil, spokenArrival: String? = nil, boat: Labels.Boat? = nil, lang: String = "en"
     ) {
         self.id = id
         self.departure = departure
@@ -67,6 +69,7 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
         self.spokenConnection = spokenConnection
         self.arrival = arrival
         self.spokenArrival = spokenArrival
+        self.boat = boat
         self.lang = lang
     }
 
@@ -77,7 +80,8 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
 
     /// The row's one accessibility element: `5:20 PM ferry, leave by 5:00 PM,
     /// arrives at 5:45 PM, Reminder set for 5:00 PM` (`4:35 PM ferry,
-    /// departed, arrives at 5:00 PM`). With a connection, its heard line comes
+    /// departed, arrives at 5:00 PM`). A likely boat is heard after the
+    /// arrival (`likely the Argo, up to 400 people and 50 bikes`). With a connection, its heard line comes
     /// after the time and status and before the reminder, as sentences:
     /// `7:42 AM ferry, leave by 7:32 AM. For the 8:00 AM ferry to San
     /// Francisco and the 8:05 AM to South San Francisco. Reminder set for
@@ -89,7 +93,7 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     public var spokenLabel: String {
         let comma = L10n.tr(lang, "punct.spokenSeparator")
         let row = spokenRow ?? L10n.tr(lang, "voice.row", ["time": spokenDeparture, "status": spokenStatus])
-        let head = [row, spokenArrival].compactMap { $0 }.joined(separator: comma)
+        let head = [row, spokenArrival, boat?.spoken].compactMap { $0 }.joined(separator: comma)
         // A translation that puts an article before the time says `{time|art}`
         // (Spanish `para la 1:00`, `para las 5:00`): the engine fills it.
         let reminder = armedAt.map { L10n.fill(lang, String(localized: "Reminder set for \($0)", bundle: .module), ["time": $0]) }
@@ -114,6 +118,7 @@ public struct SailingRow: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             line
+            if let boat = row.boat { BoatCell(boat: boat) }
             // The connection line: from the time's leading edge to the bell
             // column, in the size and color of the day under the time. Words
             // only, no glyph and no accent (the glyph is an open open question).

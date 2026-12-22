@@ -222,11 +222,11 @@ struct ClockPanel: View {
             let remind = s.answer.offersReminder(quiet: model.config.fixedPair != nil)
             if let p = s.answer.primary, remind {
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
+                    let links = PanelLinks(remind: remindAction(s, p.sailing), back: s.answer.picked ? backToNext : nil)
                     #if os(iOS) && !WOODSTOCK
-                    ClockActions(state: s, reminder: remindAction(s, p.sailing))
-                        .padding(.top, 4)
+                    ClockActions(state: s, reminder: links).padding(.top, 4)
                     #else
-                    remindAction(s, p.sailing).padding(.top, 4)
+                    links.padding(.top, 4)
                     #endif
                     #if WOODSTOCK && os(iOS)
                     // The next shuttle's, whichever boat the panel shows.
@@ -234,7 +234,6 @@ struct ClockPanel: View {
                         WoodstockLockScreenLink(state: next, sailing: sailing)
                     }
                     #endif
-                    if s.answer.picked { backToNext }
                 }
             } else if s.answer.picked || !model.lockScreenTrips.isEmpty {
                 // No leave time to be reminded of (at the terminal, no more boats), but a trip to stop or a way back.
@@ -289,14 +288,14 @@ struct ClockPanel: View {
         return TrackMotionContext(waveMotion: model.settings.waveMotion, visible: showing && !covered, still: AppModel.stillTrack)
     }
 
-    /// Under a boat picked from the rows: the next boat again.
+    /// With a boat picked from the rows: the next boat again.
     private var backToNext: some View {
         Button {
             model.showBoat(nil)
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: "arrow.uturn.backward").accessibilityHidden(true)
-                Text("Back to the next ferry").fixedSize(horizontal: false, vertical: true)
+                Text("Next ferry").fixedSize(horizontal: false, vertical: true)
             }
         }
         .buttonStyle(WBLinkButtonStyle(font: .wbAction))
@@ -367,7 +366,7 @@ struct ClockFooter: View {
         notices.padding(.horizontal, gutter)
         if showsRows {
             if listsRows {
-                rows(state).padding(.horizontal, gutter).padding(.top, WB.Metric.panelToRows)
+                ClockRows(state: state, limit: rowsLimit).padding(.horizontal, gutter).padding(.top, WB.Metric.panelToRows)
             }
             Button {
                 show(.timetable)
@@ -406,33 +405,6 @@ struct ClockFooter: View {
         }
         if let toast = model.reminderToast {
             NoticeView(text: toast.message, symbol: "bell.fill") { model.reminderToast = nil }.padding(.top, 14)
-        }
-    }
-
-    private func rows(_ s: ClockState) -> some View {
-        VStack(spacing: 0) {
-            // The boat you're on, one quiet row above the rows until its
-            // timetable arrival: no reminder, so not a button.
-            if let d = SailingRowData.departed(s, now: model.now) {
-                SailingRow(d.model).accessibilityIdentifier("departed-row")
-            }
-            ForEach(s.rows(limit: rowsLimit, armed: model.armedKeys, alerts: model.armedAlerts, now: model.now)) { r in
-                let shows = s.canShow(r)
-                Button {
-                    if shows { model.showBoat(r.sailing.id) } else { show(.reminder(sailingId: r.sailing.id)) }
-                } label: {
-                    SailingRow(r.model)
-                }
-                .buttonStyle(.plain)
-                // A track caption for this sailing: an 8 % wash, the row's echo of it (track-continuum.md §5).
-                .background {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(WB.sea.opacity(model.trackEcho == r.sailing.id ? TrackTiming.rowEcho : 0))
-                        .padding(.horizontal, -8)
-                        .animation(.easeInOut(duration: TrackTiming.captionFade), value: model.trackEcho == r.sailing.id)
-                }
-                .accessibilityHint(shows ? Text("Show this ferry") : Text("Remind me to leave for this ferry"))
-            }
         }
     }
 }

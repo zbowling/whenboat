@@ -140,6 +140,8 @@ final class AppModel {
     /// WhenBoat advisories for the pair on screen (docs/domain/advisories.md).
     let advisoryModel: AdvisoryModel
     @ObservationIgnored private(set) lazy var location = makeLocation()  // From where you are (AppModel+Location)
+    /// The timetable's likely boats (AppModel+Boats).
+    @ObservationIgnored private(set) lazy var boats = Self.makeBoats(config)
     /// The directions button (AppModel+Directions): the tap's flow and the travel table's points.
     @ObservationIgnored private(set) lazy var directions = makeDirections()
     #if DEBUG
@@ -338,6 +340,7 @@ final class AppModel {
         } else if realtimePoll == nil {
             startRealtimePolling()
         }
+        followBoats()
     }
 
     /// (Re)starts polling: after a manifest sync, the region may have gained
