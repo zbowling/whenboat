@@ -924,7 +924,9 @@ for app in ${APPS//,/ }; do
       # 4:25 leave), under the status bar's 4:18.
       # Every scene starts with a cold launch: after the clock goes back, the
       # app must not hold a fix from "later".
-      set_clock "$(shift_instant "$NOW" -180)"
+      # The reminder's starts 6 min before: its sheet can take 20 or more small moves
+      # to settle (Traditional Chinese), past the shot's minute with 3.
+      set_clock "$(shift_instant "$NOW" $([ "$s" = reminder ] && echo -360 || echo -180))"
       SHOT_AT=$(shift_instant "$NOW" -30)
       # The app's own place for every scene that doesn't set one: Woodstock's
       # reminder, widget, timetable and dark walk from Alameda Landing, never
