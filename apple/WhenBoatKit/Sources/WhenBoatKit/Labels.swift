@@ -98,6 +98,42 @@ public enum Labels {
         return date == today ? nil : WBTime.dayLabel(date, today: today, lang: lang)
     }
 
+    /// The heading over the rows that depart on one terminal-local date:
+    /// `Today`, `Tomorrow`, else `Mon Dec 14`. Pinned by
+    /// service/fixtures/labels `tableDays`.
+    public static func tableDay(departure: Date, now: Date, timeZone: String, lang: String = "en") -> String {
+        let date = WBTime.localDate(departure, timeZone)
+        switch WBTime.dayKind(date, today: WBTime.localDate(now, timeZone)) {
+        case .today: return L10n.tr(lang, "table.today")
+        case .tomorrow: return L10n.tr(lang, "table.tomorrow")
+        case .weekday, .date: return WBTime.absoluteDate(date, lang: lang)
+        }
+    }
+
+    /// A likely boat as the timetable shows it and as it is heard.
+    public struct Boat: Hashable, Sendable {
+        public var name: String
+        /// The most people and bikes it carries, as digits; nil unless both are known.
+        public var people: String?
+        public var bikes: String?
+        /// `likely the Argo, up to 400 people and 50 bikes`
+        public var spoken: String
+    }
+
+    /// The Likely boat cell's words. Always heard as `likely`: boats get
+    /// swapped. Pinned by service/fixtures/labels `boats`.
+    ///
+    /// Flow: docs/flows/likely-boat.md#show-it-as-a-guess
+    public static func boat(name: String, people: Int?, bikes: Int?, lang: String = "en") -> Boat {
+        guard let people, let bikes else {
+            return Boat(name: name, people: nil, bikes: nil, spoken: L10n.tr(lang, "boat.spoken", ["name": name]))
+        }
+        let (p, b) = (String(people), String(bikes))
+        return Boat(
+            name: name, people: p, bikes: b,
+            spoken: L10n.tr(lang, "boat.spokenCapacity", ["name": name, "people": p, "bikes": b]))
+    }
+
     /// `arrives 5:45` (a row, the timetable) or `Arrives 5:45` (a line of its own).
     public enum ArrivalStyle: String, Hashable, Sendable { case row, line }
 
@@ -122,6 +158,30 @@ public enum Labels {
     public static func arrival(
         _ sailing: Sailing, now: Date, timeZone: String, clock: ClockStyle, style: ArrivalStyle = .row, lang: String = "en"
     ) -> Arrival? {
+        guard let (t, day) = arrivalAt(sailing, now: now, timeZone: timeZone, lang: lang) else { return nil }
+        let key = style.rawValue + (day == nil ? "" : "Day")
+        var shown = ["time": WBTime.clock(t, timeZone, clock)]
+        var heard = ["time": WBTime.full(t, timeZone, clock, lang: lang)]
+        if let day { shown["day"] = day; heard["day"] = day }
+        return Arrival(text: L10n.tr(lang, "arrival.\(key)", shown), spoken: L10n.tr(lang, "arrival.spoken.\(key)", heard))
+    }
+
+    /// The timetable's Arrives column: `5:45`, and the day under it.
+    public struct ArrivalCell: Hashable, Sendable {
+        public var time: String
+        public var day: String?
+    }
+
+    /// The same arrival as `arrival`, its time and day apart.
+    public static func arrivalCell(
+        _ sailing: Sailing, now: Date, timeZone: String, clock: ClockStyle, lang: String = "en"
+    ) -> ArrivalCell? {
+        arrivalAt(sailing, now: now, timeZone: timeZone, lang: lang).map {
+            ArrivalCell(time: WBTime.clock($0.t, timeZone, clock), day: $0.day)
+        }
+    }
+
+    private static func arrivalAt(_ sailing: Sailing, now: Date, timeZone: String, lang: String) -> (t: Date, day: String?)? {
         guard sailing.status == .scheduled, sailing.boarding != .none, sailing.alighting != .none,
             let t = sailing.scheduledArrival.flatMap(WBTime.parse),
             let departure = WBTime.parse(sailing.scheduledDeparture), t > departure
@@ -129,11 +189,7 @@ public enum Labels {
         let date = WBTime.localDate(t, timeZone)
         let today = WBTime.localDate(now, timeZone)
         let day = date != WBTime.localDate(departure, timeZone) && date != today ? WBTime.dayLabel(date, today: today, lang: lang) : nil
-        let key = style.rawValue + (day == nil ? "" : "Day")
-        var shown = ["time": WBTime.clock(t, timeZone, clock)]
-        var heard = ["time": WBTime.full(t, timeZone, clock, lang: lang)]
-        if let day { shown["day"] = day; heard["day"] = day }
-        return Arrival(text: L10n.tr(lang, "arrival.\(key)", shown), spoken: L10n.tr(lang, "arrival.spoken.\(key)", heard))
+        return (t, day)
     }
 }
 

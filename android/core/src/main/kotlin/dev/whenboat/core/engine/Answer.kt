@@ -566,7 +566,7 @@ internal class AnswerContext(
     /**
      * `Leave work by 5:00 · 5:20 ferry` (the detail), or [spoken] the sentence
      * `Leave work by 5:00 PM for the 5:20 PM ferry`. A picked sailing of
-     * another day: `Tomorrow 7:10 AM ferry · leave by 6:50 AM`.
+     * another day: `For the 7:10 AM ferry tomorrow`.
      */
     fun leaveLine(
         p: Evaluated,
@@ -863,7 +863,11 @@ internal fun nextDetail(
     return tr(lang, "answer.nextDetail", "ferry" to ferry, "leave" to leave)
 }
 
-/** `Tomorrow 7:10 AM ferry · leave by 6:50 AM`: a picked sailing of another day, labelled as [nextDetail] labels it. */
+/**
+ * `For the 7:10 AM ferry tomorrow`: a picked sailing of another day. The
+ * headline already says when to leave, unless the leave-by is on another date
+ * than the departure: `Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`.
+ */
 private fun pickedDetail(
     p: Evaluated,
     today: String,
@@ -871,6 +875,14 @@ private fun pickedDetail(
     clock: ClockFormat,
     lang: String,
 ): String {
+    val date = localDate(p.scheduled, timeZone)
+    if (localDate(p.leaveBy, timeZone) == date) {
+        val time = fullTime(p.scheduled, timeZone, clock, lang)
+        return when (dayKind(date, today)) {
+            DayKind.TOMORROW -> tr(lang, "answer.dayDetail.tomorrow", "time" to time)
+            else -> tr(lang, "answer.dayDetail.on", "time" to time, "day" to dayLabel(date, today, lang))
+        }
+    }
     val (ferry, leave) = dayParts(p, today, timeZone, clock, lang)
     return tr(lang, "live.dayCaption", "ferry" to ferry.replaceFirstChar { it.uppercase() }, "leave" to leave)
 }

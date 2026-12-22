@@ -208,7 +208,7 @@
     ]
   },
   "arrivals": {
-    "description": "arrivalLabel(sailing, now, timeZone, clock, style) (docs/domain/commute-model.md section 4, \"Arrival\"): null when status ≠ scheduled, boarding = none, alighting = none, scheduledArrival is null, or scheduledArrival ≤ scheduledDeparture as instants. Otherwise t = scheduledArrival (the timetable; estimates are ignored). day = the engine's day label of t's terminal-local date relative to now's (`tomorrow`, `Wed`, `Mon Dec 14`, as rowDay) when that date differs from both the scheduled departure's and now's, else none. row: text `arrives {main-screen time of t}[ {day}]`, spoken `arrives at {time with day period}[ {day}]`. line: the same capitalised (`Arrives 5:45`, `Arrives at 5:45 PM`). timeZone is the board's zone. The day word is the same on screen and heard.",
+    "description": "arrivalLabel(sailing, now, timeZone, clock, style) (docs/domain/commute-model.md section 4, \"Arrival\"): null when status ≠ scheduled, boarding = none, alighting = none, scheduledArrival is null, or scheduledArrival ≤ scheduledDeparture as instants. Otherwise t = scheduledArrival (the timetable; estimates are ignored). day = the engine's day label of t's terminal-local date relative to now's (`tomorrow`, `Wed`, `Mon Dec 14`, as rowDay) when that date differs from both the scheduled departure's and now's, else none. row: text `arrives {main-screen time of t}[ {day}]`, spoken `arrives at {time with day period}[ {day}]`. line: the same capitalised (`Arrives 5:45`, `Arrives at 5:45 PM`). timeZone is the board's zone. The day word is the same on screen and heard. cell: arrivalCell(sailing, now, timeZone, clock), the same instant and day apart, for the timetable's Arrives column.",
     "cases": [
       {
         "id": "b0-5-20",
@@ -229,6 +229,16 @@
           "alertIds": []
         },
         "expect": {
+          "cell": {
+            "h12": {
+              "time": "5:45",
+              "day": null
+            },
+            "h24": {
+              "time": "17:45",
+              "day": null
+            }
+          },
           "row": {
             "h12": {
               "text": "arrives 5:45",
@@ -271,6 +281,16 @@
           "alertIds": []
         },
         "expect": {
+          "cell": {
+            "h12": {
+              "time": "12:10",
+              "day": "tomorrow"
+            },
+            "h24": {
+              "time": "00:10",
+              "day": "tomorrow"
+            }
+          },
           "row": {
             "h12": {
               "text": "arrives 12:10 tomorrow",
@@ -313,6 +333,16 @@
           "alertIds": []
         },
         "expect": {
+          "cell": {
+            "h12": {
+              "time": "12:10",
+              "day": null
+            },
+            "h24": {
+              "time": "00:10",
+              "day": null
+            }
+          },
           "row": {
             "h12": {
               "text": "arrives 12:10",
@@ -355,6 +385,16 @@
           "alertIds": []
         },
         "expect": {
+          "cell": {
+            "h12": {
+              "time": "7:35",
+              "day": null
+            },
+            "h24": {
+              "time": "07:35",
+              "day": null
+            }
+          },
           "row": {
             "h12": {
               "text": "arrives 7:35",
@@ -397,6 +437,16 @@
           "alertIds": []
         },
         "expect": {
+          "cell": {
+            "h12": {
+              "time": "12:15",
+              "day": "Wed"
+            },
+            "h24": {
+              "time": "00:15",
+              "day": "Wed"
+            }
+          },
           "row": {
             "h12": {
               "text": "arrives 12:15 Wed",
@@ -439,6 +489,16 @@
           "alertIds": []
         },
         "expect": {
+          "cell": {
+            "h12": {
+              "time": "12:15",
+              "day": "Mon Dec 14"
+            },
+            "h24": {
+              "time": "00:15",
+              "day": "Mon Dec 14"
+            }
+          },
           "row": {
             "h12": {
               "text": "arrives 12:15 Mon Dec 14",
@@ -481,6 +541,16 @@
           "alertIds": []
         },
         "expect": {
+          "cell": {
+            "h12": {
+              "time": "1:15",
+              "day": null
+            },
+            "h24": {
+              "time": "01:15",
+              "day": null
+            }
+          },
           "row": {
             "h12": {
               "text": "arrives 1:15",
@@ -523,6 +593,16 @@
           "alertIds": []
         },
         "expect": {
+          "cell": {
+            "h12": {
+              "time": "5:45",
+              "day": null
+            },
+            "h24": {
+              "time": "17:45",
+              "day": null
+            }
+          },
           "row": {
             "h12": {
               "text": "arrives 5:45",
@@ -564,6 +644,16 @@
           "alertIds": []
         },
         "expect": {
+          "cell": {
+            "h12": {
+              "time": "5:45",
+              "day": null
+            },
+            "h24": {
+              "time": "17:45",
+              "day": null
+            }
+          },
           "row": {
             "h12": {
               "text": "arrives 5:45",
@@ -606,6 +696,16 @@
           "alertIds": []
         },
         "expect": {
+          "cell": {
+            "h12": {
+              "time": "6:40",
+              "day": null
+            },
+            "h24": {
+              "time": "18:40",
+              "day": null
+            }
+          },
           "row": {
             "h12": {
               "text": "arrives 6:40",
@@ -648,6 +748,16 @@
           "alertIds": []
         },
         "expect": {
+          "cell": {
+            "h12": {
+              "time": "9:55",
+              "day": null
+            },
+            "h24": {
+              "time": "09:55",
+              "day": null
+            }
+          },
           "row": {
             "h12": {
               "text": "arrives 9:55",
@@ -690,6 +800,16 @@
           "alertIds": []
         },
         "expect": {
+          "cell": {
+            "h12": {
+              "time": "12:10",
+              "day": "tomorrow"
+            },
+            "h24": {
+              "time": "00:10",
+              "day": "tomorrow"
+            }
+          },
           "row": {
             "h12": {
               "text": "arrives 12:10 tomorrow",
@@ -811,6 +931,16 @@
           "alertIds": []
         },
         "expect": {
+          "cell": {
+            "h12": {
+              "time": "5:45",
+              "day": null
+            },
+            "h24": {
+              "time": "17:45",
+              "day": null
+            }
+          },
           "row": {
             "h12": {
               "text": "arrives 5:45",
@@ -892,6 +1022,101 @@
           "alertIds": []
         },
         "expect": null
+      }
+    ]
+  },
+  "tableDays": {
+    "description": "tableDay(departure, now, timeZone): the heading over the main screen's rows that depart on one terminal-local date: `Today`, `Tomorrow`, else the date (`Mon Dec 14`). Never the service date. Identical in 12 h and 24 h.",
+    "cases": [
+      {
+        "id": "today",
+        "now": "2026-12-07T16:10:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-07T18:05:00-08:00",
+        "expect": "Today"
+      },
+      {
+        "id": "tomorrow",
+        "now": "2026-12-07T21:50:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T07:10:00-08:00",
+        "expect": "Tomorrow"
+      },
+      {
+        "id": "after-midnight-is-tomorrow",
+        "note": "Monday's 24:30 trip.",
+        "now": "2026-12-07T23:50:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T00:30:00-08:00",
+        "expect": "Tomorrow"
+      },
+      {
+        "id": "after-midnight-seen-after-midnight-is-today",
+        "now": "2026-12-08T00:10:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T00:30:00-08:00",
+        "expect": "Today"
+      },
+      {
+        "id": "later-this-week-names-the-date",
+        "now": "2026-12-12T21:50:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-14T07:00:00-08:00",
+        "expect": "Mon Dec 14"
+      },
+      {
+        "id": "days-come-from-the-terminal-zone",
+        "now": "2026-12-08T01:30:00-05:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T07:10:00-08:00",
+        "expect": "Tomorrow"
+      }
+    ]
+  },
+  "boats": {
+    "description": "boatLabel(boat): the Likely boat cell (docs/flows/likely-boat.md). name as the feed gives it; people and bikes are the most the boat carries, as digits, null unless both are known. spoken always says `likely`: `likely the Argo, up to 400 people and 50 bikes`, `likely the Argo` without the numbers.",
+    "cases": [
+      {
+        "id": "with-capacity",
+        "boat": {
+          "name": "Argo",
+          "people": 400,
+          "bikes": 50
+        },
+        "expect": {
+          "name": "Argo",
+          "people": "400",
+          "bikes": "50",
+          "spoken": "likely the Argo, up to 400 people and 50 bikes"
+        }
+      },
+      {
+        "id": "not-in-the-fleet-list",
+        "boat": {
+          "name": "Encinal",
+          "people": null,
+          "bikes": null
+        },
+        "expect": {
+          "name": "Encinal",
+          "people": null,
+          "bikes": null,
+          "spoken": "likely the Encinal"
+        }
+      },
+      {
+        "id": "half-known-shows-neither",
+        "boat": {
+          "name": "Encinal",
+          "people": 388,
+          "bikes": null
+        },
+        "expect": {
+          "name": "Encinal",
+          "people": null,
+          "bikes": null,
+          "spoken": "likely the Encinal"
+        }
       }
     ]
   },

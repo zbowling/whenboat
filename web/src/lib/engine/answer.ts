@@ -30,6 +30,8 @@ import {
   parseInstant,
   zonedInstant,
   zoneName,
+  dayKind,
+  dayLabel,
 } from "./time";
 import { arrivalLabel } from "./labels";
 import { atTerminalText, rowBasis, rowTravel, travelFootnote } from "./pace";
@@ -653,7 +655,7 @@ export function computeAnswer(args: {
     return notes;
   };
 
-  /** A picked sailing of another day: `Tomorrow 7:10 AM ferry · leave by 6:50 AM`. */
+  /** A picked sailing of another day: `For the 7:10 AM ferry tomorrow`. */
   const pickedDay = picked && !ofToday(primary!) ? pickedDetail(primary!, today, tz, clock, lang) : null;
 
   /** Detail and next lines, with times written by `t`. */
@@ -1018,8 +1020,19 @@ export function nextDetail(p: Evaluated, today: string, tz: string, clock: Clock
   return tr(lang, "answer.nextDetail", dayParts(p, today, tz, clock, lang));
 }
 
-/** `Tomorrow 7:10 AM ferry · leave by 6:50 AM`: a picked sailing of another day, labelled as `nextDetail` labels it. */
+/**
+ * `For the 7:10 AM ferry tomorrow`: a picked sailing of another day. The
+ * headline already says when to leave, unless the leave-by is on another date
+ * than the departure: `Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`.
+ */
 function pickedDetail(p: Evaluated, today: string, tz: string, clock: Clock, lang: Lang): string {
+  const date = localDate(p.scheduled, tz);
+  if (localDate(p.leaveBy, tz) === date) {
+    const time = fullTime(p.scheduled, tz, clock, lang);
+    return dayKind(date, today) === "tomorrow"
+      ? tr(lang, "answer.dayDetail.tomorrow", { time })
+      : tr(lang, "answer.dayDetail.on", { time, day: dayLabel(date, today, lang) });
+  }
   const { ferry, leave } = dayParts(p, today, tz, clock, lang);
   return tr(lang, "live.dayCaption", { ferry: ferry.charAt(0).toUpperCase() + ferry.slice(1), leave });
 }

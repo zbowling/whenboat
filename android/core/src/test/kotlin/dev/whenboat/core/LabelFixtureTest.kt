@@ -1,17 +1,22 @@
 package dev.whenboat.core
 
+import dev.whenboat.core.engine.ArrivalCell
 import dev.whenboat.core.engine.ArrivalStyle
+import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.FootnoteKind
 import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.alternativeLabel
+import dev.whenboat.core.engine.arrivalCell
 import dev.whenboat.core.engine.arrivalLabel
+import dev.whenboat.core.engine.boatLabel
 import dev.whenboat.core.engine.dateLine
 import dev.whenboat.core.engine.departedRow
 import dev.whenboat.core.engine.footnotePlan
 import dev.whenboat.core.engine.inLineWindow
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.rowDay
+import dev.whenboat.core.engine.tableDay
 import dev.whenboat.core.model.DateStatus
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.Sailing
@@ -45,7 +50,7 @@ class LabelFixtureTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}/{1} [{2}]")
         fun cases(): List<Array<Any>> =
-            listOf("dateLines", "alternatives", "rowDays", "footnotePlans", "lineNote", "arrivals", "departedRows").flatMap { f ->
+            listOf("dateLines", "alternatives", "rowDays", "footnotePlans", "lineNote", "arrivals", "departedRows", "tableDays", "boats").flatMap { f ->
                 cases(f).flatMap { c -> ClockFormat.entries.map { arrayOf<Any>(f, c["id"].str!!, it) } }
             }
     }
@@ -87,6 +92,11 @@ class LabelFixtureTest(
                     val got = arrivalLabel(sailing, now, c["timeZone"].str!!, clock, style)
                     assertEquals(want?.let { it["text"].str to it["spoken"].str }, got?.let { it.text to it.spoken }, style.name)
                 }
+                val cell = (c["expect"] as? JsonObject)?.get("cell")?.jsonObject?.get(Fixtures.clockKey(clock))?.jsonObject
+                assertEquals(
+                    cell?.let { ArrivalCell(it["time"].str!!, it["day"].str) },
+                    arrivalCell(sailing, now, c["timeZone"].str!!, clock),
+                )
             }
 
             "departedRows" -> {
@@ -95,6 +105,20 @@ class LabelFixtureTest(
                 val want = c["expect"]!!.jsonObject[Fixtures.clockKey(clock)] as? JsonObject
                 assertEquals(want?.let(Fixtures::rowWords), got?.let(Fixtures::rowWords))
                 got?.let { assertEquals(RowKind.Departed, it.kind) }
+            }
+
+            "tableDays" -> {
+                // Identical in 12 h and 24 h: a day word, no time.
+                val got = tableDay(parseInstant(c["departure"].str!!), parseInstant(c["now"].str!!), c["timeZone"].str!!)
+                assertEquals(c["expect"].str, got)
+            }
+
+            "boats" -> {
+                // Identical in 12 h and 24 h: no time is shown.
+                val b = c["boat"]!!.jsonObject
+                val e = c["expect"]!!.jsonObject
+                val got = boatLabel(b["name"].str!!, b["people"].str?.toInt(), b["bikes"].str?.toInt())
+                assertEquals(BoatLabel(e["name"].str!!, e["people"].str, e["bikes"].str, e["spoken"].str!!), got)
             }
 
             "rowDays" -> {

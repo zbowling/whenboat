@@ -4924,6 +4924,7 @@ const advisories = {
 const arrLabel = (h12, h24, heard12, day = null) => {
   const d = day ? ` ${day}` : "";
   return {
+    cell: { h12: { time: h12, day }, h24: { time: h24, day } },
     row: { h12: { text: `arrives ${h12}${d}`, spoken: `arrives at ${heard12}${d}` }, h24: { text: `arrives ${h24}${d}`, spoken: `arrives at ${h24}${d}` } },
     line: { h12: { text: `Arrives ${h12}${d}`, spoken: `Arrives at ${heard12}${d}` }, h24: { text: `Arrives ${h24}${d}`, spoken: `Arrives at ${h24}${d}` } },
   };
@@ -5017,7 +5018,7 @@ const labels = {
   },
   arrivals: {
     description:
-      "arrivalLabel(sailing, now, timeZone, clock, style) (docs/domain/commute-model.md section 4, \"Arrival\"): null when status ≠ scheduled, boarding = none, alighting = none, scheduledArrival is null, or scheduledArrival ≤ scheduledDeparture as instants. Otherwise t = scheduledArrival (the timetable; estimates are ignored). day = the engine's day label of t's terminal-local date relative to now's (`tomorrow`, `Wed`, `Mon Dec 14`, as rowDay) when that date differs from both the scheduled departure's and now's, else none. row: text `arrives {main-screen time of t}[ {day}]`, spoken `arrives at {time with day period}[ {day}]`. line: the same capitalised (`Arrives 5:45`, `Arrives at 5:45 PM`). timeZone is the board's zone. The day word is the same on screen and heard.",
+      "arrivalLabel(sailing, now, timeZone, clock, style) (docs/domain/commute-model.md section 4, \"Arrival\"): null when status ≠ scheduled, boarding = none, alighting = none, scheduledArrival is null, or scheduledArrival ≤ scheduledDeparture as instants. Otherwise t = scheduledArrival (the timetable; estimates are ignored). day = the engine's day label of t's terminal-local date relative to now's (`tomorrow`, `Wed`, `Mon Dec 14`, as rowDay) when that date differs from both the scheduled departure's and now's, else none. row: text `arrives {main-screen time of t}[ {day}]`, spoken `arrives at {time with day period}[ {day}]`. line: the same capitalised (`Arrives 5:45`, `Arrives at 5:45 PM`). timeZone is the board's zone. The day word is the same on screen and heard. cell: arrivalCell(sailing, now, timeZone, clock), the same instant and day apart, for the timetable's Arrives column.",
     cases: [
       { id: "b0-5-20", now: at(MON, "16:48"), timeZone: PT, sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20")), expect: arrLabel("5:45", "17:45", "5:45 PM") },
       {
@@ -5115,6 +5116,27 @@ const labels = {
       { id: "null-arrival", now: at(MON, "16:48"), timeZone: PT, sailing: { ...sailing(SF, SEA, MON, "T1720", at(MON, "17:20")), scheduledArrival: null }, expect: null },
       { id: "arrival-equals-departure", now: at(MON, "16:48"), timeZone: PT, sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20"), { arrival: at(MON, "17:20") }), expect: null },
       { id: "arrival-before-departure", now: at(MON, "16:48"), timeZone: PT, sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20"), { arrival: at(MON, "17:10") }), expect: null },
+    ],
+  },
+  tableDays: {
+    description:
+      "tableDay(departure, now, timeZone): the heading over the main screen's rows that depart on one terminal-local date: `Today`, `Tomorrow`, else the date (`Mon Dec 14`). Never the service date. Identical in 12 h and 24 h.",
+    cases: [
+      { id: "today", now: at(MON, "16:10"), timeZone: PT, departure: at(MON, "18:05"), expect: "Today" },
+      { id: "tomorrow", now: at(MON, "21:50"), timeZone: PT, departure: at(TUE, "07:10"), expect: "Tomorrow" },
+      { id: "after-midnight-is-tomorrow", note: "Monday's 24:30 trip.", now: at(MON, "23:50"), timeZone: PT, departure: at(TUE, "00:30"), expect: "Tomorrow" },
+      { id: "after-midnight-seen-after-midnight-is-today", now: at(TUE, "00:10"), timeZone: PT, departure: at(TUE, "00:30"), expect: "Today" },
+      { id: "later-this-week-names-the-date", now: at(SAT12, "21:50"), timeZone: PT, departure: at(MON14, "07:00"), expect: "Mon Dec 14" },
+      { id: "days-come-from-the-terminal-zone", now: "2026-12-08T01:30:00-05:00", timeZone: PT, departure: at(TUE, "07:10"), expect: "Tomorrow" },
+    ],
+  },
+  boats: {
+    description:
+      "boatLabel(boat): the Likely boat cell (docs/flows/likely-boat.md). name as the feed gives it; people and bikes are the most the boat carries, as digits, null unless both are known. spoken always says `likely`: `likely the Argo, up to 400 people and 50 bikes`, `likely the Argo` without the numbers.",
+    cases: [
+      { id: "with-capacity", boat: { name: "Argo", people: 400, bikes: 50 }, expect: { name: "Argo", people: "400", bikes: "50", spoken: "likely the Argo, up to 400 people and 50 bikes" } },
+      { id: "not-in-the-fleet-list", boat: { name: "Encinal", people: null, bikes: null }, expect: { name: "Encinal", people: null, bikes: null, spoken: "likely the Encinal" } },
+      { id: "half-known-shows-neither", boat: { name: "Encinal", people: 388, bikes: null }, expect: { name: "Encinal", people: null, bikes: null, spoken: "likely the Encinal" } },
     ],
   },
   departedRows: {

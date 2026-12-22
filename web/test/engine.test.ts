@@ -11,7 +11,7 @@ import {
   sheetCannotLine,
 } from "../src/lib/engine/reminder";
 import { accessTotal, walkEstimate } from "../src/lib/engine/estimate";
-import { alternativeLabel, arrivalLabel, dateLine, rowDay } from "../src/lib/engine/labels";
+import { alternativeLabel, arrivalCell, arrivalLabel, boatLabel, dateLine, rowDay, tableDay } from "../src/lib/engine/labels";
 import { parseInstant } from "../src/lib/engine/time";
 import {
   type Band,
@@ -424,9 +424,17 @@ describe("arrivals", () => {
             c.expect === null ? null : c.expect[style][clock],
           );
         }
+        expect(arrivalCell(c.sailing, parseInstant(c.now), c.timeZone, clock)).toEqual(c.expect?.cell[clock] ?? null);
       });
     }
   }
+});
+
+describe("the timetable's day headings and likely boats", () => {
+  const doc = loadJSON("labels/cases.json");
+  for (const c of doc.tableDays.cases)
+    it(c.id, () => expect(tableDay(parseInstant(c.departure), parseInstant(c.now), c.timeZone)).toBe(c.expect));
+  for (const c of doc.boats.cases) it(c.id, () => expect(boatLabel(c.boat)).toEqual(c.expect));
 });
 
 describe("the boat you're on", () => {

@@ -22,7 +22,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
 
   return {
     description:
-      "computeAnswer({ …, picked }): picked is the id of a sailing the rider tapped in the rows, or null. Each case is the scenario's board, plan, here and tooFar with `picked`, at `now` (the scenario's own when absent). A picked sailing that is catchable (usable, leaveBy ≥ now on the minutes the answer uses for it) is the answer's primary, whatever its day: state leave or leaveNow, next the catchable sailing after it, missed null, and none of notes rules 1 and 2 (a cancelled sailing before it, the boat still in port); its own estimate and the coverage note stay. A picked sailing that neither departs today nor is on today's service has the detail `Tomorrow 7:10 AM ferry · leave by 6:50 AM`, labelled as `Next: …` labels it, and says the same in the spoken answer. expect.picked is true when the answer without the pick would be another one. A pick that isn't catchable, isn't on the board, or meets a too-far answer changes nothing (`like`: the scenario's own expectations, picked false). rail: continuum() under that answer: `lit` the primary's id (null when it isn't today's), `next` the boat marked the next option, always one that leaves after the lit one; a lit boat at or beyond W takes the one place there.",
+      "computeAnswer({ …, picked }): picked is the id of a sailing the rider tapped in the rows, or null. Each case is the scenario's board, plan, here and tooFar with `picked`, at `now` (the scenario's own when absent). A picked sailing that is catchable (usable, leaveBy ≥ now on the minutes the answer uses for it) is the answer's primary, whatever its day: state leave or leaveNow, next the catchable sailing after it, missed null, and none of notes rules 1 and 2 (a cancelled sailing before it, the boat still in port); its own estimate and the coverage note stay. A picked sailing that neither departs today nor is on today's service has the detail `For the 7:10 AM ferry tomorrow` (`… on Mon`, the day as `Next: …` names it), since the headline already says when to leave; when its leave-by is on another date than its departure, `Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`. The spoken answer says the same. expect.picked is true when the answer without the pick would be another one. A pick that isn't catchable, isn't on the board, or meets a too-far answer changes nothing (`like`: the scenario's own expectations, picked false). rail: continuum() under that answer: `lit` the primary's id (null when it isn't today's), `next` the boat marked the next option, always one that leaves after the lit one; a lit boat at or beyond W takes the one place there.",
     cases: [
       {
         id: "a-later-boat-today",
@@ -91,18 +91,47 @@ export function pickedFixtures({ at, MON, TUE, id }) {
           text: both(
             {
               headline: "Leave at 6:50",
-              detail: "Tomorrow 7:10 AM ferry · leave by 6:50 AM",
+              detail: "For the 7:10 AM ferry tomorrow",
               next: "Next option: leave 8:20",
             },
             {
               headline: "Leave at 06:50",
-              detail: "Tomorrow 07:10 ferry · leave by 06:50",
+              detail: "For the 07:10 ferry tomorrow",
               next: "Next option: leave 08:20",
             },
           ),
           spoken: {
-            h12: "Leave at 6:50 AM. Tomorrow 7:10 AM ferry, leave by 6:50 AM. Next option: leave at 8:20 AM.",
-            h24: "Leave at 06:50. Tomorrow 07:10 ferry, leave by 06:50. Next option: leave at 08:20.",
+            h12: "Leave at 6:50 AM. For the 7:10 AM ferry tomorrow. Next option: leave at 8:20 AM.",
+            h24: "Leave at 06:50. For the 07:10 ferry tomorrow. Next option: leave at 08:20.",
+          },
+        },
+        rail: { lit: null, next: null },
+      },
+      {
+        id: "a-boat-whose-leave-day-differs",
+        note: "Saturday 10:00: Sunday's 24:15 departs 12:15 AM Monday, and its leave time is 11:55 PM Sunday. The detail says both days.",
+        scenario: "next-ferry-after-midnight",
+        picked: id("2026-12-13", "N2415"),
+        expect: {
+          picked: true,
+          state: "leave",
+          primary: { ...sail("N2415", at("2026-12-13", "23:55"), "2026-12-13"), secondsRemaining: 136_500 },
+          next: null,
+          text: both(
+            {
+              headline: "Leave at 11:55",
+              detail: "Mon 12:15 AM ferry · leave by tomorrow 11:55 PM",
+              next: "Last boat of the day",
+            },
+            {
+              headline: "Leave at 23:55",
+              detail: "Mon 00:15 ferry · leave by tomorrow 23:55",
+              next: "Last boat of the day",
+            },
+          ),
+          spoken: {
+            h12: "Leave at 11:55 PM. Mon 12:15 AM ferry, leave by tomorrow 11:55 PM. Last boat of the day.",
+            h24: "Leave at 23:55. Mon 00:15 ferry, leave by tomorrow 23:55. Last boat of the day.",
           },
         },
         rail: { lit: null, next: null },
