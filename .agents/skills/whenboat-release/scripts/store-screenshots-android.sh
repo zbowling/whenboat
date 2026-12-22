@@ -917,6 +917,8 @@ for app in ${APPS//,/ }; do
       echo "   $s: status bar bottom $STATUS_BOTTOM" >>"$OUT/logs/$TAG.log"
       # Each row's whole height as the edge check sees it, from this scene's dumps only.
       export STORE_HEIGHTS="$OUT/raw/.heights"
+      STORE_DAY_HEADS=$(printf '%s\t%s' "$($UI engine "$REPO" "$LANG_ID" table.today)" "$($UI engine "$REPO" "$LANG_ID" table.tomorrow)")
+      export STORE_DAY_HEADS
       rm -f "$STORE_HEIGHTS"
       nn=$(story_nn "$s" "$story" "$ALL_SCENES")
       file="$OUT/$runs/$nn-$s.png"
