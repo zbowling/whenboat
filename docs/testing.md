@@ -691,10 +691,10 @@ were not re-rendered.
   or device: no Apple UI test or screenshot shows it, and the Woodstock
   dock wording is pinned only by the engine.
 
-- **The store screenshots' iPhone Lock Screen and iPad.** The Lock Screen
+- **The store screenshots' iPhone Lock Screen.** The Lock Screen
   scene is a manual run on a store afternoon
   ([ship-a-build.md](release/ship-a-build.md#platform-notes)); its date
-  check hasn't met a live Lock Screen. The iPad story hasn't run.
+  check hasn't met a live Lock Screen.
 
 - **Siri by voice, and the Mac control.** The phase 1 intents ran through
   AppIntentsTesting on an iPhone 17 simulator (iOS 27.2), not by voice on a

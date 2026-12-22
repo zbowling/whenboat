@@ -109,8 +109,8 @@ of apple". A run cancelled by a newer push needs `gh run rerun <id>`.
 
 ## What has been exercised
 
-The store screenshot scripts have shot every set but the iPad and the
-iPhone Lock Screen; [testing.md](../../../docs/testing.md#screenshots)
+The store screenshot scripts have shot every set but the iPhone Lock
+Screen; [testing.md](../../../docs/testing.md#screenshots)
 lists the runs. Of the upload scripts, only `asc.mjs what-to-test` has
 made a real write. The rest have run offline (usage, missing env, dry-run
 writes, the CI check against a real commit; for `play-upload.mjs`, dry
