@@ -24,8 +24,20 @@ import Testing
     /// Holds every request until the test answers it.
     private actor SlowServer {
         private var waiting: [CheckedContinuation<LikelyBoatsDoc?, Never>] = []
-        var count: Int { waiting.count }
-        func next() async -> LikelyBoatsDoc? { await withCheckedContinuation { waiting.append($0) } }
+        private var watcher: (count: Int, resume: CheckedContinuation<Void, Never>)?
+        func next() async -> LikelyBoatsDoc? {
+            await withCheckedContinuation {
+                waiting.append($0)
+                guard let watcher, waiting.count >= watcher.count else { return }
+                self.watcher = nil
+                watcher.resume.resume()
+            }
+        }
+        /// Returns once this many requests have arrived.
+        func requests(_ count: Int) async {
+            guard waiting.count < count else { return }
+            await withCheckedContinuation { watcher = (count, $0) }
+        }
         func answer(_ i: Int, _ doc: LikelyBoatsDoc) { waiting[i].resume(returning: doc) }
     }
 
@@ -63,16 +75,16 @@ import Testing
 
     /// The screen is left mid-request and comes back a minute later: the first
     /// request's late answer never replaces the second's.
-    @Test(.timeLimit(.minutes(1))) func aLateAnswerNeverReplacesANewerOne() async throws {
+    @Test func aLateAnswerNeverReplacesANewerOne() async throws {
         let sailing = try rows()[0].sailing
         let clock = Clock()
         let server = SlowServer()
         let boats = LikelyBoats(now: { clock.now }, fetch: { _ in await server.next() })
         let first = Task { await boats.turn(region: "sfbay") }
-        while await server.count < 1 { await Task.yield() }
+        await server.requests(1)
         clock.now += 60
         let second = Task { await boats.turn(region: "sfbay") }
-        while await server.count < 2 { await Task.yield() }
+        await server.requests(2)
         await server.answer(1, argo(sailing))
         _ = await second.value
         #expect(boats.boat(sailing, lang: "en")?.name == "Argo")
