@@ -98,8 +98,8 @@ The screens share these rules:
   The row is plain text, never a disabled button.
 - A row never opens a reminder. `Remind me to leave` in the panel does. A
   row with a reminder set shows its bell and keeps the same tap. The panel
-  edits that reminder, and so does Settings on iPhone, iPad, Mac and Android,
-  or the line under the answer on the web board.
+  edits that reminder, and so does Settings on iPhone, iPad and Mac, or the
+  line under the answer on the web board. Android's Settings only removes it.
 - Under a pick the panel offers `Next ferry` (heard `Back to the next
   ferry`). `Remind me to
   leave` is for the picked boat.

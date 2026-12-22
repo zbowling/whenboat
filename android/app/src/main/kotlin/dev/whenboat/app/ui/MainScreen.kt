@@ -171,8 +171,12 @@ internal fun ScrollToPanel(
     val inView by rememberUpdatedState(actions.onPanelInView)
     LaunchedEffect(actions.panelAsked) {
         if (!actions.panelAsked) return@LaunchedEffect
-        if (reduceMotion) scroll.scrollTo(0) else scroll.animateScrollTo(0)
-        inView()
+        try {
+            if (reduceMotion) scroll.scrollTo(0) else scroll.animateScrollTo(0)
+        } finally {
+            // Also when the rider's own drag stops the scroll, so the next tap starts another.
+            inView()
+        }
     }
 }
 

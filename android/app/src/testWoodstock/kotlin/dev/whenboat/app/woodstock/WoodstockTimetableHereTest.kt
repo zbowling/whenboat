@@ -1,5 +1,6 @@
 package dev.whenboat.app.woodstock
 
+import dev.whenboat.app.ui.RowState
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.app.variant.variantTimetable
 import org.junit.Test
@@ -37,10 +38,8 @@ class WoodstockTimetableHereTest {
                 val shown = listed[row.sailingId] ?: continue
                 assertEquals(row.leave, shown.middle, "$now: ${row.departs}")
                 assertEquals(row.state, shown.state, "$now: ${row.departs}")
-                if (row.leave.contains("might make it") || row.leave.startsWith("can't")) {
-                    reach++
-                    assertFalse(shown.shows, "$now: ${row.departs} is no tap target")
-                }
+                if (row.state == RowState.PastLeaveTime) assertFalse(shown.shows, "$now: ${row.departs} is no tap target")
+                if (row.leave.contains("might make it") || row.leave.startsWith("can't")) reach++
             }
         }
         assertTrue(reach > 0, "the run has a row location calls might make it or can't make it")

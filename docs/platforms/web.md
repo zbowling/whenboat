@@ -324,7 +324,7 @@ answer, a row's words, the reminder sheet, an alert or a notification.
   - A two-ferry line takes two lines on a phone.
   - Each sailing is its own `<tbody>`, so a tap on either line is the row
     button's and the focus ring is drawn around both. Clicking the line
-    shows that sailing in the panel.
+    of a row with a button shows that sailing in the panel.
 - **The note.** `#tt-conn-note` holds `WhenBoat's connections, from the
 timetable. Not guaranteed.` (`CONNECTIONS_NOTE`) in 12 px `ink2`, shown
   once. It sits under the subtitle and the timetable's banner copy, before
