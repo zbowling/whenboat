@@ -50,7 +50,7 @@
 #                        only with the device in English, and even then with the weekday of
 #                        the year 2000 (Fri Dec 8 for Tue Dec 8 2026); Spanish and Chinese draw
 #                        the real time. live: the scene on the real clock and status bar, on
-#                        the morning of STORE_NOW (the manual step, docs/release/ship-a-build.md
+#                        the afternoon of STORE_NOW (the manual step, docs/release/ship-a-build.md
 #                        section 7): the test waits for the Lock Screen to read the minute.
 #   STORE_ALLOW_MIXED=1  a test run: starts from a tree with local changes, and a set that
 #                        isn't whole, one run and one clean commit is a note (NOT-FOR-UPLOAD.txt)
