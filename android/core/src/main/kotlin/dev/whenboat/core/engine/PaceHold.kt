@@ -61,6 +61,7 @@ sealed interface PaceHoldCall {
 /**
  * What a band offers the hold: a firm band its own paced minutes, any other
  * never less than `T`. An unfirm tie goes to `T`.
+ * Flow: docs/flows/time-to-terminal.md#hold-the-estimate
  */
 fun holdCandidate(
     band: PaceBand,
@@ -106,6 +107,7 @@ private fun lookedUp(
  * with another key counts as none. A fix that isn't near departure, or has no
  * usable band, changes nothing; a show more than 15 minutes after the held
  * band releases it. Pinned by pace `hold`.
+ * Flow: docs/flows/time-to-terminal.md#hold-the-estimate
  */
 fun paceHold(
     held: PaceHeld?,
@@ -129,6 +131,7 @@ data class PaceBasis(
  * the band in hand is firm, else `T`. [held] is the hold whose key matches;
  * [hereBand] the current usable band. `fromBand` replaces every `basis > T`
  * test.
+ * Flow: docs/flows/time-to-terminal.md#give-each-sailing-its-minutes
  */
 fun paceBasis(
     near: Boolean,
@@ -143,7 +146,10 @@ fun paceBasis(
     )
 }
 
-/** For one of today's sailings: a below-`T` basis applies only inside the 90-minute horizon. */
+/**
+ * For one of today's sailings: a below-`T` basis applies only inside the 90-minute horizon.
+ * Flow: docs/flows/time-to-terminal.md#give-each-sailing-its-minutes
+ */
 fun rowBasis(
     basis: Int,
     usualMinutes: Int,

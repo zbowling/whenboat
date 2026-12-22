@@ -97,7 +97,10 @@ export interface LiveBoatsDeps {
   onTab?: (tab: "next" | "live") => void;
 }
 
-/** One boat's line under its name, in the board's words. */
+/**
+ * One boat's line under its name, in the board's words.
+ * Flow: docs/flows/live-boats.md#say-what-a-boat-is-doing
+ */
 export function vesselLine(
   v: Vessel,
   name: (id: string | null) => string | null,
@@ -190,6 +193,7 @@ const routeOf = (v: Vessel) => v.trip ?? v.nextSailing;
 /**
  * Boats by route (each route's boats under its name, routes by name), then
  * the boats on no route: the way riders look for a boat.
+ * Flow: docs/flows/live-boats.md#group-boats-by-route
  */
 export function byRoute(vessels: readonly Vessel[]): {
   routes: { name: string; color: string | null; boats: Vessel[] }[];
@@ -644,6 +648,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
 
   // One request at a time, so an older answer never lands after a newer one.
   let inFlight = false;
+  /** Flow: docs/flows/live-boats.md#poll-while-the-tab-is-open */
   async function refresh() {
     if (inFlight || !open || document.hidden) return;
     if (deps.positionsAllowed && !deps.positionsAllowed()) {

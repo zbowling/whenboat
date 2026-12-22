@@ -346,6 +346,7 @@ class TripController(
                 snap.tripInput(p.now(), d.memory, d.pick, located(s), tripSeed(snap, s), also, g.engineLanguage(), tripFix(s))
             }
 
+    /** Flow: docs/flows/trip.md#hold-the-trip-on-screen */
     @Suppress("CyclomaticComplexMethod") // The first frame's wait, the settle, the announcement and the visit's first choice.
     private suspend fun choose(
         p: Profile,

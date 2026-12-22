@@ -1,0 +1,49 @@
+name: flows
+
+# The flow pages and the code link to each other (docs/flows/README.md).
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+      - "web/**"
+      - "apple/**"
+      - "android/**"
+      - "service/**"
+      - ".github/workflows/flows.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "web/**"
+      - "apple/**"
+      - "android/**"
+      - "service/**"
+      - ".github/workflows/flows.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The drift list compares with the base branch.
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3 # keep in sync with service/mise.toml
+      - run: make flows-check
+      # Information only: a fix to one platform can be right.
+      - name: Steps to compare across platforms
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: node docs/flows/flows.mjs drift "$BASE" | tee -a "$GITHUB_STEP_SUMMARY"

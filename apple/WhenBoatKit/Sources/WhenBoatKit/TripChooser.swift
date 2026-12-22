@@ -24,6 +24,7 @@ extension TripChooser {
     /// Rules 1 to 4.
     static func byRules(_ input: Input, _ scene: Scene) -> TripChoice {
         let catalog = input.catalog
+        // Flow: docs/flows/trip.md#keep-a-trip-in-progress
         // 1. A trip in progress keeps its terminals until it ends.
         if let trip = input.trip { return scene.result(TripPair(from: catalog.current(trip.from), to: catalog.current(trip.to)), .trip) }
         // 2. A manual pick that is still live.
@@ -43,6 +44,7 @@ extension TripChooser {
 
     /// A manual pick is live while the rider keeps coming back to it and
     /// hasn't been seen at a different terminal.
+    /// Flow: docs/flows/trip.md#settle-a-pick
     static func pickLive(_ pick: TripPick, located: Located?, now: Int64) -> Bool {
         guard now < WBTime.millis(pick.lastShownAt) + Int64(TripConstants.keepHours) * 3_600_000 else { return false }
         if now < WBTime.millis(pick.setAt) + Int64(TripConstants.pickGraceMinutes) * 60_000 { return true }
@@ -177,6 +179,7 @@ extension TripChooser {
 
         // MARK: 3. Located
 
+        /// Flow: docs/flows/trip.md#start-from-the-located-terminal
         func near(_ located: Located) -> TripChoice? {
             let catalog = input.catalog
             let here = located.terminal.map { [$0] } ?? located.candidates
@@ -239,6 +242,7 @@ extension TripChooser {
         /// slower (`usable`). Such a trip is turned round, or failing a pair
         /// back, shows the nearer end's default destination. A trip in
         /// progress and a pick are the rider's own: unchanged.
+        /// Flow: docs/flows/trip.md#never-head-towards-the-rider
         func neverTowardsHere(_ choice: TripChoice) -> TripChoice {
             guard let from = choice.from, let to = choice.to,
                 [.near, .recent, .wayBack, .timeOfDay].contains(choice.source)
@@ -279,6 +283,7 @@ extension TripChooser {
         // MARK: 4. No location
 
         /// The trip last looked at today, then its way back.
+        /// Flow: docs/flows/trip.md#choose-without-a-location
         func lookedAt() -> TripChoice? {
             guard let latest = Placed.latest(todays) else { return nil }
             let looked = at(today, latest.entry.lastAt) + keep
@@ -293,6 +298,7 @@ extension TripChooser {
         }
 
         /// Out in the morning, back from noon until the last boat back.
+        /// Flow: docs/flows/trip.md#choose-without-a-location
         func timeOfDay() -> TripChoice {
             let morning = Placed.top(scored.filter { $0.entry.firstAt < TripConstants.noonMinutes })?.pair
             guard let first = morning ?? Placed.top(scored)?.pair.reversed else {

@@ -1,0 +1,66 @@
+# Advisories: tell riders what the timetable can't
+
+**The rider's question.** "Is something wrong today?" A banner carries an
+operator's alert or a WhenBoat advisory. It changes no answer, row or
+reminder.
+
+```mermaid
+flowchart LR
+  P[Service publishes the list] --> F[Fetch while the view is on screen]
+  F --> S[Select for the pair and the clock]
+  S --> B[One banner, and how many more]
+  B --> D[The rider dismisses it]
+  D --> S
+```
+
+Full rules: [advisories.md](../domain/advisories.md). Fixtures:
+`service/fixtures/advisories/`.
+
+## Steps
+
+### Publish the list
+
+The service returns the operator's alerts and the advisories for the whole
+region, with or without realtime. [Rules](../api.md#alerts-and-advisories).
+Not on: Web, Apple, Android. Clients only read the list.
+
+<!-- code -->
+- Service: `alertsFeed` in [advisories.ts](../../service/src/lib/advisories.ts)
+<!-- /code -->
+
+### Fetch while someone is looking
+
+A view that shows banners asks when it appears, then every five minutes. The
+request names no route or terminal. A failure keeps the last list, for 48
+hours. [Rules](../domain/advisories.md#fetching-and-offline-cache).
+
+<!-- code -->
+- Web: `syncAdvisories` in [main.ts](../../web/src/lib/client/main.ts)
+- Apple: `refreshAdvisories`, `pollAdvisories` in [Sync.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Sync.swift)
+- Android: `refresh` in [Advisories.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/Advisories.kt)
+<!-- /code -->
+
+### Select the banner
+
+Items for this pair's routes or terminals, active at this moment and not
+dismissed, are ordered by severity, then by the newest start. The first is
+the banner, and the rest are a count.
+[Rules](../domain/advisories.md#rules).
+
+<!-- code -->
+- Web: `selectAdvisories` in [advisory.ts](../../web/src/lib/engine/advisory.ts)
+- Apple: `select` in [Advisories.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Advisories.swift)
+- Android: `selectAdvisories` in [Advisory.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Advisory.kt)
+<!-- /code -->
+
+### Dismiss it
+
+A dismissal is kept on the device under a key made from the text. Editing
+the text shows the advisory again.
+[Rules](../domain/advisories.md#dismissal).
+
+<!-- code -->
+- Web: `addDismissed`, `pruneDismissed` in [advisories.ts](../../web/src/lib/client/advisories.ts); `dismissKey` in [advisory.ts](../../web/src/lib/engine/advisory.ts)
+- Apple: `dismissKey` in [Advisories.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Advisories.swift)
+- Android: `dismissing`, `pruned` in [Advisories.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/Advisories.kt); `advisoryDismissKey` in [Advisory.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Advisory.kt)
+<!-- /code -->

@@ -152,7 +152,10 @@ data class LiveWords(
     val waiting: String,
 )
 
-/** One boat's line under its name. */
+/**
+ * One boat's line under its name.
+ * Flow: docs/flows/live-boats.md#say-what-a-boat-is-doing
+ */
 fun vesselLine(
     v: Vessel,
     name: (String?) -> String?,
@@ -202,7 +205,10 @@ private fun Vessel.route(): Triple<String, String, String?>? =
     trip?.let { Triple(it.routeId, it.routeName, it.routeColor) }
         ?: nextSailing?.let { Triple(it.routeId, it.routeName, it.routeColor) }
 
-/** Boats by route (routes by name), then the boats on no route: the way riders look for a boat. */
+/**
+ * Boats by route (routes by name), then the boats on no route: the way riders look for a boat.
+ * Flow: docs/flows/live-boats.md#group-boats-by-route
+ */
 fun byRoute(vessels: List<Vessel>): Pair<List<RouteGroup>, List<Vessel>> {
     val groups =
         vessels

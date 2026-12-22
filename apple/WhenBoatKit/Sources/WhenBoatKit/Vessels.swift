@@ -92,6 +92,7 @@ public enum LiveBoatsList {
     public static let viewKey = "WBLiveBoatsView"
 
     /// Boats by route (routes by name), then the boats on no route: the way riders look for a boat.
+    /// Flow: docs/flows/live-boats.md#group-boats-by-route
     public static func byRoute(_ vessels: [Vessel]) -> (routes: [RouteGroup], idle: [Vessel]) {
         var groups: [String: RouteGroup] = [:]
         var order: [String] = []
@@ -196,6 +197,7 @@ public enum VesselsClient {
     }
 
     /// One request; nil when the API can't be reached or answers anything but a document.
+    /// Flow: docs/flows/live-boats.md#poll-while-the-tab-is-open
     public static func fetch(base: URL, region: String, session: URLSession = .shared) async -> VesselsDoc? {
         guard let (data, response) = try? await session.data(for: request(base: base, region: region)),
             (response as? HTTPURLResponse)?.statusCode == 200
@@ -218,6 +220,7 @@ public enum VesselLine: Equatable, Sendable {
     case idle
 
     /// `name` turns a terminal id into its short name; `time` an ISO instant into a clock time.
+    /// Flow: docs/flows/live-boats.md#say-what-a-boat-is-doing
     public static func of(_ v: Vessel, name: (String?) -> String?, time: (String?) -> String?) -> Self {
         let t = v.trip
         let to = name(t?.to)

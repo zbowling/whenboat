@@ -63,6 +63,7 @@ public struct NearHold: Hashable, Sendable, LocationRedacted {
     }
 
     /// `nearHold(held, call)`.
+    /// Flow: docs/flows/where-you-are.md#hold-the-terminal
     public static func next(_ held: Self?, _ call: Call) -> Self? {
         switch call {
         case .show(let now): shown(held, now: now)

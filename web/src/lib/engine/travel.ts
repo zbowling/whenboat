@@ -263,6 +263,7 @@ export const isTravelMode = (m: string): m is TravelMode => m === "walk" || m ==
  * parking minutes, or null for the table's park-and-walk default;
  * `previous` is the last usable band for this terminal and mode, used only
  * for `confident`.
+ * Flow: docs/flows/time-to-terminal.md#look-the-fix-up
  */
 export function travelBand(args: {
   table: TravelTable | null;
@@ -450,6 +451,7 @@ export interface Straight {
  * (walk, bike): the fix's disk is beyond the grid, or every cell with a
  * network in the disk grown by one cell is 254. Drive is never too far: its
  * 254 also marks a toll-bridge route the table doesn't estimate.
+ * Flow: docs/flows/time-to-terminal.md#know-when-its-too-far
  */
 export function straightFromHere(args: {
   table: TravelTable | null;

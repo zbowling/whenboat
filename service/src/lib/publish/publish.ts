@@ -268,6 +268,7 @@ async function completeVersion(
   return { writes: writes + 1, catalog };
 }
 
+/** Flow: docs/flows/timetable-data.md#publish-the-timetable */
 export async function publishSnapshot(
   store: ObjectStore,
   snapshot: Snapshot,

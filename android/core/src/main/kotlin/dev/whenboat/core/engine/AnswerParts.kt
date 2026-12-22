@@ -44,7 +44,10 @@ internal fun AnswerContext.missedNote(m: Evaluated): String {
     }
 }
 
-/** Each sailing still in port, in board order, with its status as shown and as heard (`leave by 5:00 PM`). */
+/**
+ * Each sailing still in port, in board order, with its status as shown and as heard (`leave by 5:00 PM`).
+ * Flow: docs/flows/answer.md#list-the-rows
+ */
 internal fun AnswerContext.rows(): List<RowStatus> =
     all.filter { it.retainUntil > now }.map { e ->
         if (loc.tooFar != null && e.usable && loc.departsToday(e)) {
@@ -72,6 +75,7 @@ internal fun AnswerContext.rows(): List<RowStatus> =
  * own row instead, never both. No leave-by, reach class or reminder; it never
  * changes the answer. Pinned by labels `departedRows` and every scenario's
  * `departed`.
+ * Flow: docs/flows/answer.md#show-the-boat-youre-on
  */
 fun departedRow(
     board: DepartureBoard,

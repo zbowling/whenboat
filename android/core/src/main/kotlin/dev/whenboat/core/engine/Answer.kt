@@ -232,6 +232,7 @@ private fun estimateOf(
 /**
  * One sailing's deadline with [accessMinutes] (today's typed `T` unless a
  * from-here basis applies) and the plan's margin.
+ * Flow: docs/flows/answer.md#time-each-sailing
  */
 fun evaluate(
     s: Sailing,
@@ -275,7 +276,10 @@ private val WAY_ORDER = listOf(TravelMode.Walk, TravelMode.Bike, TravelMode.Driv
 
 internal val catchableOrder = compareBy<Evaluated>({ it.effectiveDeparture }, { it.scheduled }, { it.sailing.id })
 
-/** Catchable sailings in departure order: usable and leave-by at or after now. */
+/**
+ * Catchable sailings in departure order: usable and leave-by at or after now.
+ * Flow: docs/flows/answer.md#time-each-sailing
+ */
 fun catchable(
     board: DepartureBoard,
     now: Instant,
@@ -445,6 +449,7 @@ internal class HereContext(
      * band and not at the other end: `cannot` when a confident band's running
      * bound, counted from the fix, arrives after it leaves (plus 5 min on the
      * day's last boat), else `tight`.
+     * Flow: docs/flows/time-to-terminal.md#say-whether-a-boat-can-be-reached
      */
     fun reach(e: Evaluated): Reach? {
         val b = band?.takeIf { !otherEnd }
@@ -463,6 +468,7 @@ internal class HereContext(
      * The rider's other ways that would catch [e] with the buffer (leave-time.md
      * "A boat still in port"): each usable way whose minutes plus the margin
      * still leave from now, walk, bike, drive. None at a terminal.
+     * Flow: docs/flows/answer.md#a-boat-still-in-port
      */
     fun catchingWays(e: Evaluated): List<OtherWay> {
         val h = here?.takeIf { !otherEnd && paced?.atFrom != true } ?: return emptyList()
@@ -505,9 +511,14 @@ internal class AnswerContext(
     val tz = board.timeZone
     val today = loc.today
     val all = loc.all
+
+    /** Flow: docs/flows/answer.md#choose-the-boat */
     val options = all.filter { it.usable && it.leaveBy >= now }.sortedWith(catchableOrder)
 
-    /** Where the picked sailing is among [options], or -1: a pick that can't be caught changes nothing. */
+    /**
+     * Where the picked sailing is among [options], or -1: a pick that can't be caught changes nothing.
+     * Flow: docs/flows/answer.md#pick-a-later-boat
+     */
     private val pickedAt = if (picked == null) -1 else options.indexOfFirst { it.sailing.id == picked }
     val primary = options.getOrNull(maxOf(pickedAt, 0))
     val second = options.getOrNull(maxOf(pickedAt, 0) + 1)
@@ -518,6 +529,7 @@ internal class AnswerContext(
 
     fun t(at: Instant) = if (heard) fullTime(at, tz, clock, lang) else clockTime(at, tz, clock)
 
+    /** Flow: docs/flows/answer.md#decide-the-state */
     fun state(): AnswerState {
         if (loc.tooFar != null) return AnswerState.TooFar
         val todayStatus = board.dates.firstOrNull { it.date == today }?.status ?: DateStatus.Unknown
@@ -624,13 +636,17 @@ internal class AnswerContext(
                 }
             }
 
-    /** 2. The outgoing sailing whose leave time has passed but which has not left. */
+    /**
+     * 2. The outgoing sailing whose leave time has passed but which has not left.
+     * Flow: docs/flows/answer.md#word-the-answer
+     */
     fun missed(): Evaluated? = all.filter { it.usable && it.leaveBy < now && it.retainUntil > now }.maxByOrNull { it.leaveBy }
 
     /**
      * A boat still in port (leave-time.md): with no boat today on the plan's
      * minutes, the most recent one past its leave time that departs today or is
      * on today's service, even when a boat of tomorrow's has a later leave time.
+     * Flow: docs/flows/answer.md#a-boat-still-in-port
      */
     fun chance(state: AnswerState): Evaluated? =
         if (state != AnswerState.NoMoreToday) {
@@ -710,6 +726,7 @@ internal class AnswerContext(
      * `Too late to walk` when a confident band says they can't, else `Past
      * your leave time`; then another way that would, or tomorrow and the last
      * boat. Never `No more boats today`.
+     * Flow: docs/flows/answer.md#a-boat-still-in-port
      */
     private fun stillInPort(
         c: Evaluated,
@@ -764,6 +781,7 @@ internal class AnswerContext(
 
     fun unverified() = Lines(tr(lang, "answer.unverified"), primary?.let(::nextDetail) ?: tr(lang, "answer.coverageUnknown"), null)
 
+    /** Flow: docs/flows/answer.md#word-the-answer */
     fun lines(state: AnswerState): Lines =
         when (state) {
             AnswerState.Leave, AnswerState.LeaveNow -> leave(primary!!)
@@ -904,6 +922,7 @@ private fun dayParts(
  * With no catchable sailing ahead, count only verified dates (service or
  * noService) after [today], in order. "No boats" is never stretched over
  * dates without a verified timetable.
+ * Flow: docs/flows/answer.md#word-the-answer
  */
 fun noBoatsAhead(
     board: DepartureBoard,
@@ -939,6 +958,7 @@ private const val THREE_HOURS_SECONDS = COUNTDOWN_LIMIT_MINUTES * SECONDS_PER_MI
  * shows, or the instant the typed answer comes near; and the departed row's
  * timetable arrival, when it goes. Surfaces schedule exactly
  * one refresh here instead of polling. Pinned by `expect.nextChange`.
+ * Flow: docs/flows/answer.md#wake-at-the-next-change
  */
 fun nextTextChange(
     answer: Answer,

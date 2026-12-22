@@ -17,6 +17,10 @@ Keep or write a comment when a careful reader would otherwise get it wrong:
 - **A regex or a non-obvious algorithm:** what it matches, or the idea in
   one line.
 
+- **The step it carries out:** `Flow: docs/flows/answer.md#choose-the-boat`,
+  last in the doc comment. Keep the line when you edit or move the code, and
+  run `make flows` ([flows](../../../../docs/flows/README.md)).
+
 Doc comments on a type or a public function say what it is for, what it
 returns and what it never does. Keep them to the behavior a caller needs.
 

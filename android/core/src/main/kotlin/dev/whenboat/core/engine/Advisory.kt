@@ -139,7 +139,10 @@ fun fnv1a32(s: String): String {
     return Integer.toUnsignedString(h, HEX).padStart(HASH_DIGITS, '0')
 }
 
-/** `{region}|{source}|{id}|{hash}`; the hash covers header and description, as received. */
+/**
+ * `{region}|{source}|{id}|{hash}`; the hash covers header and description, as received.
+ * Flow: docs/flows/advisories.md#dismiss-it
+ */
 fun advisoryDismissKey(
     region: String,
     source: AdvisorySource,
@@ -372,6 +375,7 @@ private val visibleOrder =
         .thenBy { it.first.id }
         .thenBy { if (it.first.source == AdvisorySource.WhenBoat) 0 else 1 }
 
+/** Flow: docs/flows/advisories.md#select-the-banner */
 fun selectAdvisories(input: AdvisoryInput): AdvisorySelection {
     val now = input.now
     val view = input.view

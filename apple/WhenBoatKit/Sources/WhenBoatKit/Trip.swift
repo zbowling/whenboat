@@ -220,6 +220,7 @@ public enum TripChooser {
     /// most sailings on today's date; when none has one today, on the next
     /// later date that has; ties, and no such date at all, go to the
     /// catalog's terminal order. Nil when the catalog has no pair from it.
+    /// Flow: docs/flows/trip.md#guess-the-destination
     public static func defaultDestination(
         catalog: TripCatalog, boards: [TripBoard], terminal: String, now: Date, timeZone: String
     )
@@ -251,6 +252,7 @@ public enum TripChooser {
     /// the date isn't covered; `none` for no service or no sailing a rider
     /// can board and leave. Status and predictions are ignored, so realtime
     /// never moves the direction.
+    /// Flow: docs/flows/trip.md#choose-without-a-location
     public static func lastDeparture(board: DepartureBoard, serviceDate: String) -> LastDeparture {
         guard let status = board.dates.first(where: { $0.date == serviceDate })?.status, status != .notCovered, status != .unknown
         else { return .unknown }
@@ -269,6 +271,7 @@ public enum TripChooser {
     /// the rider was and the exact time of the tap don't stay on the device.
     /// Otherwise it fills in where the rider was when they picked, once
     /// location knows.
+    /// Flow: docs/flows/trip.md#settle-a-pick
     public static func settle(_ pick: TripPick?, located: Located?, now: Date) -> TripPick? {
         guard var settled = pick else { return nil }
         if WBTime.millis(now) >= WBTime.millis(settled.lastShownAt) + Int64(TripConstants.keepHours) * 3_600_000 { return nil }
@@ -285,6 +288,7 @@ public enum TripChooser {
     /// confirmed terminal, else the candidates, else unknown (a terminal
     /// only carried from an earlier visit doesn't count; `settle` fills it
     /// in).
+    /// Flow: docs/flows/trip.md#settle-a-pick
     public static func pick(_ input: Input, choice: TripPair?) -> Picked {
         guard let choice else { return Picked(pick: nil, look: nil) }
         var at: [String] = []

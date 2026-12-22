@@ -85,6 +85,7 @@ struct LeaveProvider: TimelineProvider {
     /// ("today" moves and "No more boats today" becomes the first morning
     /// boat), the decision's next leg, a listed row's boat leaving,
     /// and a fresh estimate going stale.
+    /// Flow: docs/flows/glance.md#redraw-when-the-glance-changes
     func entries(now: Date, limit: Int) -> Plan {
         let defaults = appGroup.flatMap(UserDefaults.init(suiteName:)) ?? .standard
         let settings = SettingsStore(defaults: defaults).load()

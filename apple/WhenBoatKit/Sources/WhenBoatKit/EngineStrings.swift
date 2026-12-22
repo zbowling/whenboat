@@ -75,6 +75,7 @@ extension Engine {
     }
 
     /// `rows`, each with its sailing as evaluated for the answer.
+    /// Flow: docs/flows/answer.md#list-the-rows
     static func rowItems(
         board: DepartureBoard, now: Date, plan: Plan, here: Here?, style: ClockStyle, lang: String = "en"
     ) -> [(Evaluated, RowStatus)] {
@@ -140,6 +141,7 @@ extension Engine {
     /// keeps it there) has its own row instead, never both. No leave-by,
     /// reach class or reminder; it never changes the answer. Pinned by labels
     /// `departedRows` and every scenario's `departed`.
+    /// Flow: docs/flows/answer.md#show-the-boat-youre-on
     public static func departedRow(board: DepartureBoard, now: Date, style: ClockStyle, lang: String = "en") -> RowStatus? {
         let tz = board.timeZone
         let bare = Plan(accessMinutes: 0, marginMinutes: 0, placeLabel: nil)

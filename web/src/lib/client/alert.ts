@@ -60,6 +60,7 @@ export function checkAlert(a: ArmedAlert | null, now: number): AlertCheck {
   return now - a.fireAt > LATE_LIMIT_MS ? "late" : "fire";
 }
 
+/** Flow: docs/flows/reminder.md#arm-it-with-the-system */
 export function alertFromPlan(args: {
   plan: ReminderPlan;
   sailing: { id: string; serviceDate: string; scheduledDeparture: string };
@@ -129,6 +130,7 @@ const rekeyed = (a: ArmedAlert, k: Rekey | null): ArmedAlert =>
  * earlier or sounds now. `announce` is the confirmation to announce once the
  * timer holds the new instant (a move only). A removal notice is no longer
  * live and is never reconciled again.
+ * Flow: docs/flows/reminder.md#reconcile-with-new-data
  */
 export function applyReconcile(
   a: ArmedAlert,
@@ -167,6 +169,7 @@ export function applyReconcile(
  * engine's title and body (the saved body when there was no board to word
  * it), `fired`, or `late` (no horn) when the delivery was late; it is stamped
  * with the delivery instant (`handledAt`).
+ * Flow: docs/flows/reminder.md#check-again-when-its-due
  */
 export function applyDelivery(a: ArmedAlert, d: Delivered, now: number, late: boolean): ArmedAlert | null {
   if (d.action === "drop") return null;

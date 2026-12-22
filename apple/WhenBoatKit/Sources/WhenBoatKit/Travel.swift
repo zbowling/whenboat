@@ -452,6 +452,7 @@ public enum Travel {
     /// `confident` uses it). Off reasons are checked in the order
     /// notEstimated, noTable, future, stale, moving, rough, outOfArea, noRoute,
     /// noNetwork, barrier.
+    /// Flow: docs/flows/time-to-terminal.md#look-the-fix-up
     public static func band(
         table: TravelTable?, terminal: String, mode: AccessMode, fix: HereFix, now: Date, parking: Int?, previous: TravelBand?
     ) -> TravelLookup {

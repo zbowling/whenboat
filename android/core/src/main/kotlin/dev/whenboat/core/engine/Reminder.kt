@@ -53,6 +53,7 @@ fun reminderKey(
     originId: String,
 ) = "$region|$serviceDate|$tripId|$originId"
 
+/** Flow: docs/flows/reminder.md#plan-the-alert */
 fun planReminder(
     board: DepartureBoard,
     request: ReminderRequest,
@@ -240,6 +241,7 @@ data class Reconciled(
  * when the new deadline has passed but the alert is still ahead, move
  * earlier, otherwise keep. Never later, never twice. Pinned by
  * service/fixtures/reminders/cases.json `reconcile`.
+ * Flow: docs/flows/reminder.md#reconcile-with-new-data
  */
 fun reconcile(
     reminder: SavedReminder,
@@ -262,7 +264,10 @@ fun reconcile(
     return rules(subject, board, (listed ?: renamed)?.let { evaluate(it, now, reminder.plan) }, now, clock, lang).copy(rekey = rekey)
 }
 
-/** The one sailing on [board] with the reminder's service date and saved scheduled departure; null for none or several. */
+/**
+ * The one sailing on [board] with the reminder's service date and saved scheduled departure; null for none or several.
+ * Flow: docs/flows/reminder.md#find-the-same-sailing
+ */
 private fun sameSailing(
     reminder: SavedReminder,
     board: DepartureBoard,
@@ -270,6 +275,7 @@ private fun sameSailing(
     .filter { it.serviceDate == reminder.serviceDate && parseInstant(it.scheduledDeparture) == reminder.scheduledDeparture }
     .singleOrNull()
 
+/** Flow: docs/flows/reminder.md#reconcile-with-new-data */
 @Suppress("LongParameterList") // The reminder, the data, the instant, the clock and the language.
 private fun rules(
     reminder: SavedReminder,
@@ -334,6 +340,7 @@ data class Delivery(
  * the reminder's pair (or none). Departed drops it silently, a removal shows
  * the removal and never the alert, anything else shows the alert. Pinned by
  * service/fixtures/reminders/cases.json `deliver`.
+ * Flow: docs/flows/reminder.md#check-again-when-its-due
  */
 fun deliver(
     reminder: SavedReminder,

@@ -371,6 +371,7 @@ extension UserSettings {
     /// The way of getting to `terminal`: its own choice, else the default
     /// (pace/cases.json `gettingThereFor`). Every reader of `Getting there`
     /// reads it through this for the leg's FROM.
+    /// Flow: docs/flows/time-to-terminal.md#read-the-way-for-this-terminal
     public func gettingThere(from terminal: String) -> GettingThere {
         GettingThere(own: terminals[terminal]?.gettingThere, default: gettingThere)
     }

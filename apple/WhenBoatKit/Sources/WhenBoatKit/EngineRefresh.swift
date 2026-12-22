@@ -14,6 +14,7 @@ extension Engine {
     /// row's timetable arrival, when it goes. Surfaces
     /// schedule exactly one refresh here instead of polling. Pinned by
     /// `expect.nextChange` in every scenario.
+    /// Flow: docs/flows/answer.md#wake-at-the-next-change
     public static func nextTextChange(_ answer: Answer, now: Date) -> Date {
         var wake = WBTime.nextMidnight(after: now, answer.timeZone)
         for c in answer.changes where c > now && c < wake { wake = c }

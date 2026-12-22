@@ -101,6 +101,7 @@ public enum Labels {
     /// The heading over the rows that depart on one terminal-local date:
     /// `Today`, `Tomorrow`, else `Mon Dec 14`. Pinned by
     /// service/fixtures/labels `tableDays`.
+    /// Flow: docs/flows/answer.md#set-the-rows-out-as-a-table
     public static func tableDay(departure: Date, now: Date, timeZone: String, lang: String = "en") -> String {
         let date = WBTime.localDate(departure, timeZone)
         switch WBTime.dayKind(date, today: WBTime.localDate(now, timeZone)) {
@@ -193,6 +194,7 @@ public enum Labels {
 
     /// A row's status and arrival, as the answer's rows give them, set out in
     /// the timetable's columns. Pinned by service/fixtures/labels `tableCells`.
+    /// Flow: docs/flows/answer.md#set-the-rows-out-as-a-table
     public static func tableCells(
         status: String, arrival: String?, leaveBy: Date, sailing: Sailing, now: Date, timeZone: String, clock: ClockStyle,
         lang: String = "en"

@@ -184,6 +184,7 @@ extension Engine {
     }
 
     /// A sailing's phase at `now`; nil when it isn't usable (cancelled, skips the stop, no boarding or drop-off).
+    /// Flow: docs/flows/track.md#tell-each-boats-phase
     public static func boatPhase(_ s: Sailing, plan: Plan, now: Date) -> BoatPhase? {
         phase(evaluate(s, now: now, plan: plan), now: now)
     }

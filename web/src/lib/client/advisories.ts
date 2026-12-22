@@ -51,7 +51,10 @@ export function loadDismissed(kv: KV): string[] {
   return Array.isArray(x) ? x.filter((k): k is string => typeof k === "string").slice(-DISMISSED_MAX) : [];
 }
 
-/** Adds a key (moving it to the newest end) and keeps at most 50, dropping the oldest. */
+/**
+ * Adds a key (moving it to the newest end) and keeps at most 50, dropping the oldest.
+ * Flow: docs/flows/advisories.md#dismiss-it
+ */
 export function addDismissed(kv: KV, key: string): void {
   const keys = loadDismissed(kv).filter((k) => k !== key);
   keys.push(key);
@@ -65,7 +68,10 @@ function sourceAndId(key: string): string | null {
   return `${parts[1]}|${parts.slice(2, -1).join("|")}`;
 }
 
-/** After a 200: drop keys whose (source, id) is no longer in the response. */
+/**
+ * After a 200: drop keys whose (source, id) is no longer in the response.
+ * Flow: docs/flows/advisories.md#dismiss-it
+ */
 export function pruneDismissed(kv: KV, alerts: readonly unknown[]): void {
   const keys = loadDismissed(kv);
   if (!keys.length) return;

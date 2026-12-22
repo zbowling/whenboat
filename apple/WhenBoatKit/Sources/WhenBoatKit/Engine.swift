@@ -194,6 +194,7 @@ public enum Engine {
         return line.windows.contains { $0.days.contains(day) && $0.from <= hhmm && hhmm <= $0.to }
     }
 
+    /// Flow: docs/flows/answer.md#time-each-sailing
     public static func evaluate(_ s: Sailing, now: Date, plan: Plan) -> Evaluated {
         let scheduled = WBTime.parse(s.scheduledDeparture) ?? .distantPast
         let predicted = s.predictedDeparture.flatMap(WBTime.parse)
@@ -224,6 +225,7 @@ public enum Engine {
     }
 
     /// The catchable ones of `all`: by effective departure, then timetable time, then id.
+    /// Flow: docs/flows/answer.md#choose-the-boat
     static func order(_ all: [Evaluated], now: Date) -> [Evaluated] {
         all.filter { $0.usable && $0.leaveBy >= now }
             .sorted {
@@ -535,6 +537,7 @@ public enum Engine {
         /// band is confident and its reach, counted from the fix, arrives
         /// after the boat leaves (plus 5 min on the day's last boat; strict),
         /// else `tight`. Never for a catchable boat, and never without a band.
+        /// Flow: docs/flows/time-to-terminal.md#say-whether-a-boat-can-be-reached
         func reach(_ e: Evaluated) -> Reach? {
             guard let band, !otherEnd, ofToday(e), e.usable, now < e.retainUntil, e.leaveBy < now else { return nil }
             // At another tabled terminal no reach class; at FROM the boat is right there, never out of reach.
@@ -550,6 +553,7 @@ public enum Engine {
         /// a reach class only (leave-time.md "A boat still in port"): each
         /// usable way whose minutes plus the margin still leave from now, in
         /// the order walk, bike, drive.
+        /// Flow: docs/flows/answer.md#a-boat-still-in-port
         func catchingWays(_ e: Evaluated) -> [OtherWay] {
             guard let here, !atFrom, reach(e) != nil else { return [] }
             return [TravelMode.walk, .bike, .drive].compactMap { mode in
@@ -567,6 +571,7 @@ public enum Engine {
     }
 
     /// The state table in docs/domain/leave-time.md, evaluated in order.
+    /// Flow: docs/flows/answer.md#decide-the-state
     static func decideState(_ ctx: Context, _ choice: Choice) -> AnswerState {
         if ctx.tooFar != nil { return .tooFar }
         let todayStatus = ctx.board.dates.first { $0.date == ctx.today }?.status ?? .unknown
@@ -580,19 +585,5 @@ public enum Engine {
         case .service: return .noMoreToday
         default: return coverage.end <= ctx.today ? .expired : .unverified
         }
-    }
-
-    /// Which `Leave … by` the answer says, as its key's last part: `leaveHereBy`
-    /// (a from-here basis), `leavePlaceBy` (`Leave work by`), or `leaveBy`.
-    static func who(_ ctx: Context, fromHere: Bool) -> String {
-        if fromHere { return "leaveHereBy" }
-        return ctx.plan.placeLabel == nil ? "leaveBy" : "leavePlaceBy"
-    }
-
-    /// The `who` template's values: the leave-by, the ferry and the place, if any.
-    static func whoParams(_ ctx: Context, leave: String, ferry: String) -> [String: String] {
-        var params = ["leave": leave, "ferry": ferry]
-        if let place = ctx.plan.placeLabel { params["place"] = place }
-        return params
     }
 }

@@ -154,6 +154,7 @@ const summary = (failures: Record<string, string>, tail: string): string =>
     .map(([id, message]) => `${id}: ${message}`)
     .join("; ")}${tail}`;
 
+/** Flow: docs/flows/timetable-data.md#publish-the-timetable */
 export async function runStaticImport(
   store: ObjectStore,
   region: RegionConfig,

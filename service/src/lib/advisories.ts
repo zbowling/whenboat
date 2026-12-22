@@ -359,6 +359,7 @@ export function projectAdvisory(a: StoredAdvisory, timeZone: string): FeedAlert 
  * The `/alerts` list: operator alerts first, in realtime-document order, then
  * advisories that haven't ended, by id. Advisories that start later are kept
  * so offline clients show them on time.
+ * Flow: docs/flows/advisories.md#publish-the-list
  */
 export function alertsFeed(
   realtime: readonly RealtimeAlert[],

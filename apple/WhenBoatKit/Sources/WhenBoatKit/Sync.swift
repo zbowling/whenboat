@@ -81,6 +81,7 @@ public actor SyncEngine {
         return outcome
     }
 
+    /// Flow: docs/flows/timetable-data.md#sync-the-timetable
     private func performRefresh(now: Date) async -> Outcome {
         do {
             let st = store.state
@@ -187,6 +188,7 @@ public actor SyncEngine {
     /// manifest on disk: nil when the region has no realtime. Read after each
     /// manifest sync, so a bundled manifest without realtime doesn't stop a
     /// region that has it. At least 15 s, whatever the service says.
+    /// Flow: docs/flows/timetable-data.md#read-the-realtime-document
     public func realtimePollInterval() -> TimeInterval? {
         guard let rt = store.manifest?.realtime, rt.supported else { return nil }
         return TimeInterval(max(15, rt.pollSeconds ?? 60))
@@ -194,6 +196,7 @@ public actor SyncEngine {
 
     /// Fetches the realtime overlay (only while someone is looking). True when
     /// a new document was stored.
+    /// Flow: docs/flows/timetable-data.md#read-the-realtime-document
     @discardableResult
     public func refreshRealtime() async -> Bool {
         guard let manifest = store.manifest, manifest.realtime.supported else { return false }
@@ -253,6 +256,7 @@ public actor SyncEngine {
     /// valid document replaces the cached list and sets `fetchedAt = now`; a
     /// 304 sets `fetchedAt = now`; anything else leaves the cache untouched.
     /// The request names no route, terminal or rider.
+    /// Flow: docs/flows/advisories.md#fetch-while-someone-is-looking
     @discardableResult
     public func refreshAdvisories(now: Date) async -> AdvisoryRefresh {
         lastAdvisoryFetch = uptime()
@@ -278,6 +282,7 @@ public actor SyncEngine {
     /// when the last try was at least a minute ago (otherwise when the
     /// interval since it is up), then every 5 minutes, until the task is
     /// cancelled. `now` is the injected clock; `onResult` runs after each try.
+    /// Flow: docs/flows/advisories.md#fetch-while-someone-is-looking
     public func pollAdvisories(
         now: @Sendable () -> Date,
         sleep: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },

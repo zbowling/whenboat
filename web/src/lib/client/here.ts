@@ -357,6 +357,7 @@ export class HereState {
    * When the next re-fix is due for `route` (pace.ts `refixAt`): before the
    * band the answer uses expires (beyond the walk table, the drive band whose
    * floor it uses), and before a gate fix with no band goes stale. Null: none.
+   * Flow: docs/flows/where-you-are.md#fix-again-before-it-expires
    */
   refixDue(route: HereRoute, now: number): number | null {
     const walkBand = this.#band(route.from, "walk", now);

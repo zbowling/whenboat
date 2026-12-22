@@ -274,7 +274,10 @@ export function cachedRange(
   );
 }
 
-/** Dates to download: today..+7, plus yesterday before 04:00 (after-midnight trips). */
+/**
+ * Dates to download: today..+7, plus yesterday before 04:00 (after-midnight trips).
+ * Flow: docs/flows/timetable-data.md#sync-the-timetable
+ */
 export function wantedDates(now: number, timeZone: string): string[] {
   const today = localDate(now, timeZone);
   const out = Array.from({ length: 8 }, (_, i) => addDays(today, i));

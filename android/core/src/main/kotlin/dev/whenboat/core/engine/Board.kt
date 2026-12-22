@@ -68,7 +68,10 @@ private fun intersect(
     cached: Coverage?,
 ): Coverage? = if (feed != null && cached != null) Coverage(maxOf(feed.start, cached.start), minOf(feed.end, cached.end)) else null
 
-/** Realtime joins on (serviceDate, tripId) only: cancellation, skipped stops, prediction at `from`. */
+/**
+ * Realtime joins on (serviceDate, tripId) only: cancellation, skipped stops, prediction at `from`.
+ * Flow: docs/flows/timetable-data.md#lay-realtime-over-it
+ */
 private fun overlay(
     sailing: Sailing,
     rt: RealtimeTrip?,
@@ -132,6 +135,7 @@ private fun boardAlerts(
  * The operators serving both terminals, in the [from] terminal's order
  * (docs/domain/leave-time.md "Several operators"). Null when the catalog
  * names no operator for either terminal.
+ * Flow: docs/flows/timetable-data.md#know-whose-boats-these-are
  */
 fun pairOperators(
     from: PairTerminal,
@@ -177,7 +181,10 @@ fun operatorAlerts(board: DepartureBoard): OperatorAlerts {
     return OperatorAlerts(show = live.isNotEmpty(), name = live.singleOrNull()?.name)
 }
 
-/** The pair's coverage: feed ∩ cache ∩ every pair operator's own range (one the list doesn't name covers nothing). */
+/**
+ * The pair's coverage: feed ∩ cache ∩ every pair operator's own range (one the list doesn't name covers nothing).
+ * Flow: docs/flows/timetable-data.md#know-whose-boats-these-are
+ */
 private fun pairCoverage(
     base: Coverage?,
     pair: List<String>?,
@@ -230,6 +237,7 @@ private fun pairOf(input: BuildInput): PairRules {
     return PairRules(operators, sold = operators == null || (input.from.id != input.to.id && listed))
 }
 
+/** Flow: docs/flows/timetable-data.md#build-the-board */
 fun buildBoard(input: BuildInput): DepartureBoard {
     val from = input.from.ref()
     val to = input.to.ref()
@@ -322,7 +330,10 @@ fun visitsInOrder(
     return i >= 0 && trip.stops.drop(i + 1).any { it.terminal == toId }
 }
 
-/** A sailing exists when the trip visits `from` and later visits `to`. */
+/**
+ * A sailing exists when the trip visits `from` and later visits `to`.
+ * Flow: docs/flows/timetable-data.md#build-the-board
+ */
 fun sailingFor(
     region: String,
     date: String,

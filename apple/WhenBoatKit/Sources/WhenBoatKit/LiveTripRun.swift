@@ -49,6 +49,7 @@ public enum LiveTripGate {
     }
 
     /// The first condition that fails, or nil when location may continue.
+    /// Flow: docs/flows/live-countdown.md#check-that-location-may-run
     public static func check(_ i: Inputs) -> Stop? {
         guard i.activityRunning else { return .activityGone }
         guard let trip = i.follow?.trip, trip.located else { return .notLocated }

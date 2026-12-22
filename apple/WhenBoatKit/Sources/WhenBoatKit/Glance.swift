@@ -95,6 +95,7 @@ public extension Answer {
     /// countdown) in `leave` **and** `leaveNow`; otherwise the engine headline
     /// (`No more boats today`, `Timetable expired`, …). Pinned by
     /// service/fixtures/glance `answers`.
+    /// Flow: docs/flows/glance.md#say-it-as-a-clock-time
     func absoluteTitle(style: ClockStyle, lang: String = "en", tooFarWay: TravelMode? = nil) -> String {
         // Too far from here: the short form (`Too far to walk`), the hint is the line under it.
         if state == .tooFar, let way = tooFarWay { return L10n.tr(lang, "answer.tooFarShort.\(way.rawValue)") }
@@ -112,6 +113,7 @@ public extension Answer {
     /// `5:20 ferry`: the primary's timetable departure (never the estimate),
     /// in `leave` and `leaveNow` only. Otherwise nil: a time with no day label
     /// must not describe another day's boat.
+    /// Flow: docs/flows/glance.md#say-it-as-a-clock-time
     func ferry(style: ClockStyle, lang: String = "en") -> String? {
         guard let p = primary, state == .leave || state == .leaveNow else { return nil }
         return L10n.vehicle(lang, .ferry, .timeStart, time: WBTime.clock(p.departure, timeZone, style))

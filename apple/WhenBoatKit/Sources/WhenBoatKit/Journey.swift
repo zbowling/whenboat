@@ -148,6 +148,7 @@ public enum Journey {
     /// the same fix gave a band to FROM (`hereBand`), so a learned look never
     /// drops the leg. Nil for a held estimate, a usual time with no estimate
     /// from here, and at the terminal.
+    /// Flow: docs/flows/where-you-are.md#draw-the-journey-line
     public static func legLabel(
         basis: FootnoteBasis, ownWay: Bool, hereBand: Bool, accessTo: AccessTarget, lang: String = "en"
     ) -> Said? {
@@ -181,6 +182,7 @@ public enum Journey {
     /// The line above FROM, or nil for today's route; and what a screen
     /// reader hears on the FROM stop (`From San Francisco Ferry Building, 0.6
     /// miles away in a straight line, 15 minutes' walk`).
+    /// Flow: docs/flows/where-you-are.md#draw-the-journey-line
     public static func youLine(_ input: YouLineInput, lang: String = "en") -> YouLineResult {
         let hidden = YouLineResult(line: nil, spokenFrom: L10n.tr(lang, "you.from", ["from": input.from]))
         guard input.location == .fresh, !input.atFrom, !input.atTo, let crowMm = input.crowMm else { return hidden }

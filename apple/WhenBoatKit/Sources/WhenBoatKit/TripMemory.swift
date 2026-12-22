@@ -134,6 +134,7 @@ public enum TripMemory {
     /// from, to), moved to the end of the list, then pruned (56 days, entries
     /// dated after today, seeded entries once five real ones exist, at most
     /// 120).
+    /// Flow: docs/flows/trip.md#remember-the-look
     public static func record(_ memory: [TripEntry], look: TripLook, now: Date, timeZone: String) -> [TripEntry] {
         let keeps = TripConstants.memoryShape == .nearAndEst
         let slot = TripLook.Slot(near: keeps ? look.near : nil, from: look.from, to: look.to)

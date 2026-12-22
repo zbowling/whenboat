@@ -75,6 +75,7 @@ const sameKey = (held: PaceHeld, from: string, mode: TravelMode, T: number, pace
  * (`paceBasis`: more time than the usual time only from a firm, current
  * fix), whether it is from the band, the footnote's travel segment and the
  * at-the-terminal test.
+ * Flow: docs/flows/time-to-terminal.md#put-the-plan-together
  */
 export function commutePlan(now: CommuteNow): Plan {
   const { from, usual, pace, mode } = now;

@@ -63,6 +63,7 @@ extension LiveContent {
         var follow = follow0
         guard let board else { return (LiveResult(status: .keep, content: nil, follow: follow, memory: memory0), []) }
 
+        // Flow: docs/flows/live-countdown.md#find-the-followed-boat
         // Find the followed sailing: by id, else the same boat under a new trip id on a date the board verifies.
         var sailing = board.sailings.first { $0.id == follow.sailingId }
         if sailing == nil {
@@ -96,6 +97,7 @@ extension LiveContent {
         let live = LiveEngine(board: board, follow: follow, now: now, settings: settings, alert: alert, here: here)
         var memory = memory0
 
+        // Flow: docs/flows/live-countdown.md#go-back-to-the-first-boat
         // On my way undoes the lastCall rolls that assumed the rider hadn't left (Pinned 15).
         if let trip = live.follow.trip {
             let startedAt = liveMs(trip.startedAt)
@@ -116,6 +118,7 @@ extension LiveContent {
         if let band { live.instants.insert(live.bandExpiry(band)) }
         if let other = here?.other { live.instants.insert(live.bandExpiry(other)) }
 
+        // Flow: docs/flows/live-countdown.md#go-back-to-the-first-boat
         // Back again: a newer usable, confident band for which the rolled-from boat is reachable undoes a cannot roll.
         if let trip = live.follow.trip, let band, band.confident, trip.stopped == nil, let last = live.follow.rolls.last,
             last.reason == .cannot, let from = live.byId(last.from), now < from.departure, !live.cannotRaw(from, band)
@@ -125,6 +128,7 @@ extension LiveContent {
             cur = from
         }
 
+        // Flow: docs/flows/live-countdown.md#roll-to-the-next-boat
         // Rolls: a cancellation at once; with no trip, the next-boat switch at last call (exclusive), repeated.
         func roll(_ from: String, _ to: String, _ reason: LiveRollReason) {
             live.follow.rolls.append(LiveRoll(from: from, to: to, reason: reason))

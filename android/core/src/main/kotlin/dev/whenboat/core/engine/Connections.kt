@@ -125,6 +125,7 @@ private fun gap(
  * Towards Oakland: shuttles by (scheduledArrival, id), ferries by
  * (scheduledDeparture, id). A shuttle names the first ferry it makes, and
  * connects if the wait is within M and no later shuttle makes that ferry.
+ * Flow: docs/flows/connections.md#pair-shuttle-and-ferry
  */
 private fun pairToFerry(
     shuttles: List<Timed>,
@@ -156,6 +157,7 @@ private fun pairToFerry(
  * Towards Alameda: shuttles by (scheduledDeparture, id), ferries by
  * (scheduledArrival, id). A shuttle names the last ferry in time, and
  * connects if the wait is within M and no earlier shuttle makes that ferry.
+ * Flow: docs/flows/connections.md#pair-shuttle-and-ferry
  */
 private fun pairFromFerry(
     shuttles: List<Timed>,
@@ -200,6 +202,7 @@ private fun early(x: Timed): Duration {
  * so does a late feeder or an early onward boat that leaves under T. A late
  * onward boat and an early feeder are ignored, so nothing is ever rescued.
  * Freshness doesn't matter.
+ * Flow: docs/flows/connections.md#drop-what-realtime-breaks
  */
 private fun survives(
     kind: ConnectionKind,
@@ -316,6 +319,7 @@ fun connections(
  * `For the 8:00 ferry to San Francisco and the 8:05 to South San Francisco`
  * (heard `8:00 AM`, `8:05 AM`), or `After the 9:20 ferry from San Francisco`
  * towards Alameda, rendered in [timeZone].
+ * Flow: docs/flows/connections.md#show-it-on-the-row
  */
 fun connectionText(
     kind: ConnectionKind,

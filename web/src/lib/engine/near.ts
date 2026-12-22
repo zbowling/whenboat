@@ -341,6 +341,7 @@ function atAmong(terminals: Map<string, TravelTerminal[]>, fix: Fix, crow: (id: 
  * `future`, `stale`, `moving`) or when its accuracy is over 30 m. pace.ts
  * `atFrom` takes this result, so "at the terminal" has the same grant gate
  * as `nearestTerminal`.
+ * Flow: docs/flows/where-you-are.md#check-for-a-terminals-gate
  */
 export function atTerminal(args: { table: TravelTable | null; fix: Fix; grant: Grant; now: number }): string | null {
   const { table, fix, grant, now } = args;
@@ -403,6 +404,7 @@ function pairRule(a: View, b: View, r: number, accuracyMeters: number, close: bo
  * (commute-model.md, "Which of two is nearer"). The walk table decides
  * first; the straight line is a last step, floored by walk paths.
  * Mode-independent: it never uses the shown terminal's mode, parking or plan.
+ * Flow: docs/flows/where-you-are.md#compare-two-terminals
  */
 export function nearerEnd(args: {
   table: TravelTable | null;
@@ -443,6 +445,7 @@ export function nearerEnd(args: {
  * in the table, or the candidates when no one terminal wins
  * (commute-model.md, "Closest terminal"). `ambiguous` is normal between
  * terminals a short way apart.
+ * Flow: docs/flows/where-you-are.md#name-the-closest-terminal
  */
 export function nearestTerminal(args: { table: TravelTable | null; fix: Fix; grant: Grant; now: number }): Nearest {
   const { table, fix, grant, now } = args;
@@ -540,6 +543,7 @@ function byWay(x: View, y: View): number {
  * terminal the picker lists. `fix` is the last fix `nearHold` acted on, with
  * the `now` it was read at. Names only; it changes no trip or answer. In
  * memory only.
+ * Flow: docs/flows/where-you-are.md#list-the-terminals-near-you
  */
 export function nearYou(args: {
   table: TravelTable | null;
@@ -645,6 +649,7 @@ function ambiguousFix(held: NearHold | null, result: Nearest): NearHold | null {
  * visit; close ones need two precise fixes at least 20 s apart, and a
  * confirmed terminal needs two fixes of another one to switch. While a fix
  * waits for its second, what was known stays, so the screen never goes blank.
+ * Flow: docs/flows/where-you-are.md#hold-the-terminal
  */
 export function nearHold(held: NearHold | null, call: NearCall): NearHold | null {
   if (call.event === "show") {

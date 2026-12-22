@@ -160,6 +160,7 @@ extension Engine {
     }
 
     /// The window W: per route and plan, never per mode.
+    /// Flow: docs/flows/track.md#set-the-window
     public static func continuumWindow(headway: Int?, slowestMinutes: Int, boardingLead: Int) -> RailWindow {
         let c = ContinuumConstants.self
         let want = min(
@@ -228,6 +229,7 @@ extension Engine {
     /// The rail under `answer` (spec §3): which sailings are on it, their roles,
     /// looks and minutes, the buoy, and every caption. `slowestMinutes` is the
     /// largest T_eff the mode picker offers (nil: the plan's own).
+    /// Flow: docs/flows/track.md#place-boats-by-time-alone
     public static func continuum(  // swiftlint:disable:this function_body_length
         answer: Answer, board: DepartureBoard, plan: Plan, here: Here? = nil, now: Date, style: ClockStyle, lang: String = "en",
         noun: L10n.Noun = .ferry, slowestMinutes: Int? = nil
@@ -425,6 +427,7 @@ extension Engine {
     }
 
     /// Positions and crowding at a panel width (spec §3.5): time only, never the mode.
+    /// Flow: docs/flows/track.md#fit-it-to-the-panel
     public static func continuumLayout(_ rail: Rail, width: Double) -> RailLayout {
         let c = ContinuumConstants.self
         let xBerth = width - c.berthInset

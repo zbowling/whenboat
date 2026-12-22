@@ -68,6 +68,7 @@ public struct PaceHold: Hashable, Sendable, LocationRedacted {
     /// `holdCandidate(band, T, pace)`: a firm band gives its own paced value;
     /// any other never gives more time than the usual time. An unfirm tie
     /// goes to `T`.
+    /// Flow: docs/flows/time-to-terminal.md#hold-the-estimate
     public static func candidate(band: PaceBand, usual: Int, pace: String) -> Candidate {
         let paced = Pace.pacedMinutes(band.minutes, pace: pace)
         return Candidate(minutes: band.firm ? paced : max(usual, paced), source: band.firm || paced > usual ? .band : .usual)
@@ -75,6 +76,7 @@ public struct PaceHold: Hashable, Sendable, LocationRedacted {
 
     /// `paceHold(held, call)`: the hold after a fix or a show. A held value
     /// whose key differs from the call's counts as none.
+    /// Flow: docs/flows/time-to-terminal.md#hold-the-estimate
     public static func next(_ held: Self?, _ call: Call) -> Self? {
         let current = held.flatMap { $0.key == call.key ? $0 : nil }
         switch call {
@@ -108,6 +110,7 @@ public struct PaceHold: Hashable, Sendable, LocationRedacted {
     /// `paceBasis`: `held` is the hold whose key matches, `hereBand` the
     /// current usable band. More time than the usual time needs a firm fix
     /// that is current.
+    /// Flow: docs/flows/time-to-terminal.md#give-each-sailing-its-minutes
     public static func basis(near: Bool, held: Self?, usual: Int, hereBand: PaceBand?) -> Basis {
         guard near, let held else { return Basis(basis: usual, fromBand: false) }
         let stands = held.minutes >= usual || (hereBand?.firm ?? false)

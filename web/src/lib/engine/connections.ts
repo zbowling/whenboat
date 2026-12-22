@@ -91,6 +91,7 @@ function timed(sailings: Sailing[], date: string, timeZone: string): Timed[] {
 /**
  * The timetable pairing for one rule, terminal and date: shuttle id → the
  * ferry it connects with. Status and estimates are ignored here.
+ * Flow: docs/flows/connections.md#pair-shuttle-and-ferry
  */
 function pairDate(kind: ConnectionKind, shuttles: Timed[], ferries: Timed[], T: number, M: number): Map<string, Timed> {
   const out = new Map<string, Timed>();
@@ -134,6 +135,7 @@ function early(s: Sailing, scheduled: number): number {
  * so does a late feeder or an early onward boat that leaves under T. A late
  * onward boat and an early feeder are ignored, so nothing is ever rescued.
  * Freshness doesn't matter.
+ * Flow: docs/flows/connections.md#drop-what-realtime-breaks
  */
 function survives(kind: ConnectionKind, s: Timed, f: Timed, T: number): boolean {
   if (s.sailing.status !== "scheduled" || f.sailing.status !== "scheduled") return false;
@@ -220,6 +222,7 @@ export function connections(
  * (heard `8:00 AM`, `8:05 AM`), or `After the 9:20 ferry from San Francisco`
  * towards Alameda. `place` is the ferry terminal's catalog shortName and
  * `departure` the ferry's scheduled departure, rendered in `timeZone`.
+ * Flow: docs/flows/connections.md#show-it-on-the-row
  */
 export function connectionText(
   kind: ConnectionKind,

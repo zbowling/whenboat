@@ -151,6 +151,7 @@ data class AtFrom(
  * it is firm (precise AND agrees: stricter than the spec's `confident`,
  * because basis 0 is the least conservative state in the model), and never
  * with no estimate mode ([mode] null).
+ * Flow: docs/flows/time-to-terminal.md#notice-the-rider-is-at-the-terminal
  */
 fun atFrom(
     mode: TravelMode?,
@@ -240,6 +241,7 @@ private fun gateHeadline(
  * same service date. No pace, no buffer, no leave-by. `nextChange` is the
  * headline's next boundary; the caller adds the band's expiry when the gate
  * came from a band. Pinned by pace `atTerminalText`.
+ * Flow: docs/flows/time-to-terminal.md#notice-the-rider-is-at-the-terminal
  */
 @Suppress("LongParameterList", "LongMethod") // The pinned inputs (pace `atTerminalText`), how to render a time, and the language.
 fun atTerminalText(
