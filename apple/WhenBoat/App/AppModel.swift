@@ -165,6 +165,7 @@ final class AppModel {
     init(config: AppConfig = .current) {
         self.config = config
         #if DEBUG
+        Diagnostics.keepDemoIfAsked()
         if config.demo { Diagnostics.resetDemoIfAsked(suite: config.settingsSuite) }
         #endif
         // Demo mode never touches the rider's real settings or cache.
