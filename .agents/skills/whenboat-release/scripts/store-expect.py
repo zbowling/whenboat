@@ -41,6 +41,11 @@ Lagoon in the mode-picker scene, which taps Walk again after its shot):
   ferry, leave by 4:40 (`Leave here in 20 min`); its 3:45 arrives at 4:20,
   so Apple's instant is no earlier. Every value holds for a fix anywhere
   within 15 m of the spot at an accuracy of 3 to 16 m.
+- WhenBoat on iPad, 4:42 PM, the same place: the 5:00 can still be made by
+  leaving now, and the headline is the 5:25's, leave by 4:50 on foot (`Leave
+  here in 8 min`), 5:06 by bike (`24 min`). The 5:00 row's second line puts the
+  screen's bottom between two rows of the timetable beside the clock, on foot
+  and by bike; at 4:20 it cuts one in half.
 - Woodstock, 4:57 PM: a 31 min walk to the
   Alameda dock from Alameda Landing, 19 min from nearer (later-boats); at
   Jack London Square the rider is at the dock (no journey
@@ -77,8 +82,11 @@ BIKE = {"mode": "bike", "n": 14, "lo": 3}
 # On a 24-hour clock: the boat Seaplane Lagoon's scenes leave for, and the walk's leave time.
 FERRY = "17:00"
 LEAVE_BY = "16:25"
-# The headline's minutes at each platform's instant (4:20 PM on Apple, 4:18 PM on Android).
-LEAVE_IN = {"apple": {"walk": 5, "bike": 21}, "android": {"walk": 7, "bike": 23}}
+# The headline's minutes at each platform's instant (4:20 PM on the iPhone and the Mac, 4:42 PM on the iPad, 4:18 PM on Android).
+LEAVE_IN = {"apple": {"walk": 5, "bike": 21}, "ipad": {"walk": 8, "bike": 24}, "android": {"walk": 7, "bike": 23}}
+# The iPad's, at 4:42 PM.
+IPAD_FERRY = "17:25"
+IPAD_LEAVE_BY = "16:50"
 # Apple's Larkspur scenes: the 5:15 PM Golden Gate ferry, on foot.
 LARKSPUR_WALK = {"mode": "walk", "n": 30, "lo": 12, "leave": 20}
 LARKSPUR_LEAVE_BY = "16:40"
@@ -171,13 +179,14 @@ def glance_leave(cat, hm):
 def whenboat(cat, platform):
     # Android's clock runs up to the shot's half minute and stops only there, so its
     # headline is checked at the shot; its footnote is below the fold (out of the UI dump).
-    apple = platform == "apple"
+    ipad = platform == "ipad"
+    apple = ipad or platform == "apple"
     WALK, BIKE = ({**way, "leave": LEAVE_IN[platform][way["mode"]]} for way in (globals()["WALK"], globals()["BIKE"]))
-    boat, leave = FERRY, LEAVE_BY
+    boat, leave = (IPAD_FERRY, IPAD_LEAVE_BY) if ipad else (FERRY, LEAVE_BY)
     walk = clock(cat, leave)
-    row = clock(cat, LARKSPUR_LEAVE_BY if apple else leave)
+    row = clock(cat, LARKSPUR_LEAVE_BY if apple and not ipad else leave)
     leave_row = [fill(cat, "row.spoken.leave", time=row), fill(cat, "row.leave", time=row)]
-    far = place_words(cat, LARKSPUR_WALK if apple else WALK, headline=apple)
+    far = place_words(cat, LARKSPUR_WALK if apple and not ipad else WALK, headline=apple)
     place = place_words(cat, WALK, headline=apple)
     return {
         "answer": {"place": place_words(cat, WALK, headline=apple, footnote=apple), "shot": [] if apple else [headline(cat, WALK)]},
@@ -210,7 +219,7 @@ def woodstock(cat, platform):
     near = [[fill(cat, "leg.spoken.band", n=WOODSTOCK_NEAR["n"], mode=mode)]]
     # At Jack London Square the rider is at the dock: no journey line. The
     # iPhone counts down (`Departs in 11 min`); Android says `You're at the dock`.
-    if platform == "apple":
+    if platform in ("apple", "ipad"):
         at_dock = [[literal(cat, "gate.departsInMin"), literal(cat, "gate.spoken.departsInMin")]]
     else:
         at_dock = [[literal(cat, "gate.spoken.atDock"), literal(cat, "gate.atDock")]]
@@ -235,7 +244,7 @@ def main():
     repo, lang, app, platform = sys.argv[1:5]
     cat = catalog(repo, lang)
     scenes = whenboat(cat, platform) if app == "whenboat" else woodstock(cat, platform)
-    if platform == "apple":
+    if platform in ("apple", "ipad"):
         print(json.dumps(scenes, ensure_ascii=False))
         return
     scene, phase = sys.argv[5], sys.argv[6]

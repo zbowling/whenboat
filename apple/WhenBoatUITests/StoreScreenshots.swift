@@ -158,6 +158,11 @@ final class StoreScreenshots: XCTestCase {
             return Setup(
                 location: Spot.alamedaPoint, arguments: walk, liveClock: env["WB_STORE_LOCK_NOW"] == "live", from: Terminal.seaplane)
         case .timetable, .dark:
+            // The iPad's dark scene stays at Seaplane Lagoon: Larkspur's timetable has no
+            // instant that ends between two rows there (ship-a-build.md section 7).
+            if !woodstock, scene == .dark, UIDevice.current.userInterfaceIdiom == .pad {
+                return Setup(location: Spot.alamedaPoint, arguments: walk, from: Terminal.seaplane)
+            }
             return woodstock
                 ? Setup(location: Spot.alamedaLanding, arguments: oakland)
                 : Setup(location: Spot.larkspur, arguments: walk, from: Terminal.larkspur)
@@ -194,6 +199,7 @@ final class StoreScreenshots: XCTestCase {
         switch scene {
         case .reminder:
             waitFor(app, "remind-me", 20).tap()
+            if UIDevice.current.userInterfaceIdiom == .pad { readSheet(app) }
             waitFor(app, "reminder-set-alert", 20)
             sleep(2)
             settleSheet(app)
@@ -352,6 +358,21 @@ final class StoreScreenshots: XCTestCase {
 
     // MARK: Edges
 
+    /// The iPad's sheet ends above its buttons: read to its end and back, as a rider
+    /// does before setting the alert (the sheet takes the trip's minutes once its last
+    /// section shows).
+    private func readSheet(_ app: XCUIApplication) {
+        let form = app.collectionViews.containing(.any, identifier: "reminder-from").firstMatch
+        guard form.waitForExistence(timeout: 20) else { return }
+        sleep(2)
+        let low = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        let high = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        low.press(forDuration: 0.1, thenDragTo: high, withVelocity: .slow, thenHoldForDuration: 0.3)
+        sleep(1)
+        high.press(forDuration: 0.1, thenDragTo: low, withVelocity: .slow, thenHoldForDuration: 0.3)
+        sleep(1)
+    }
+
     /// The reminder sheet: its last button (On my way, or Show on Lock Screen)
     /// wholly above the home indicator (long translations, `Voy en camino`,
     /// push it below the fold), nothing under the sheet's bar (From shows
@@ -444,7 +465,7 @@ final class StoreScreenshots: XCTestCase {
             // texts. Counted by its frame, a 48 pt row would straddle any edge inside
             // the list (a pinned header's bottom) unless the rows lined up with it.
             let rowButton = e.elementType == .button && block.map { abs($0.height - e.frame.height) < 1 } == true
-                && e.frame.width >= width * 0.8 && hasText(e)
+                && e.frame.width >= (block?.width ?? width) * 0.8 && hasText(e)
             // Not a scroll bar's indicator or a container as tall as the screen.
             let piece = e.frame.width > 1 && e.frame.height > 1 && e.frame.height < snap.frame.height * 0.5
             // A text with texts or links inside counts by them: the footnote's

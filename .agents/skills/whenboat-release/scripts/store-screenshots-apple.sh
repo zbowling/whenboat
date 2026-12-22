@@ -34,6 +34,7 @@
 #                        and a 30 min walk from Seaplane Lagoon, for the 5:00 ferry; another instant
 #                        needs its figures in store-expect.py); the app's
 #                        clock runs up to it and stops there, and the status bar shows its time
+#   STORE_NOW_IPAD       WhenBoat's on iPad (default 2026-12-08T16:42:00-08:00: `Leave here in 8 min`)
 #   STORE_NOW_WOODSTOCK  Woodstock's (default 2026-12-08T16:57:00-08:00, a Tuesday afternoon)
 #   IPHONE_TYPE          default "iPhone 17 Pro Max" (1320x2868, APP_IPHONE_67, the 6.9"
 #                        size the store worksheet plans); "iPhone 16 Plus" gives 1290x2796, also
@@ -95,6 +96,7 @@ OUT=$(out_dir "$1")
 mkdir -p "$OUT/raw" "$OUT/logs"
 DERIVED="$OUT/DerivedData"
 NOW_WB=${STORE_NOW:-2026-12-08T16:20:00-08:00}
+NOW_IPAD=${STORE_NOW_IPAD:-2026-12-08T16:42:00-08:00}
 NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T16:57:00-08:00}
 IPHONE_TYPE=${IPHONE_TYPE:-iPhone 17 Pro Max}
 RUN_ID=$(store_run_id)
@@ -123,7 +125,8 @@ scenes_for() { # <app> <device>
 story_for() { # <app> <device>: the default story (its order numbers the files)
   case "$1/$2" in
     whenboat/iphone) echo answer,mode-picker,reminder,lock-screen,timetable,dark ;;
-    whenboat/ipad) echo answer,mode-picker,reminder,timetable,dark ;;
+    # No timetable scene: it's beside the clock in every iPad shot.
+    whenboat/ipad) echo answer,mode-picker,reminder,dark ;;
     woodstock/*) echo towards-oakland,towards-alameda,reminder,timetable,dark ;;
   esac
 }
@@ -214,7 +217,7 @@ run_ios() { # <app> <device>
     ipad) type=$IPAD_TYPE; display=APP_IPAD_PRO_3GEN_129 ;;
   esac
   case $app in
-    whenboat) scheme=WhenBoatUITests; bundle=com.whenboat.app; now=$NOW_WB ;;
+    whenboat) scheme=WhenBoatUITests; bundle=com.whenboat.app; now=$NOW_WB; if [ "$device" = ipad ]; then now=$NOW_IPAD; fi ;;
     woodstock) scheme=WoodstockUITests; bundle=com.whenboat.woodstock; now=$NOW_WS ;;
   esac
   xctestrun=$(find "$DERIVED/Build/Products" -maxdepth 1 -name "${scheme}_*.xctestrun" | head -1)
@@ -260,7 +263,7 @@ run_ios() { # <app> <device>
     # marker for any file written during it: a scene's shot is in its pass, so
     # it's recorded with its own pass's reading, not the last pass's.
     local commit_light="" commit_dark="" commit_lock="" refused_light="" refused_dark="" refused_lock=""
-    expect=$(python3 -I "$HERE/store-expect.py" "$REPO" "$lang" "$app" apple) || die "store-expect.py failed"
+    expect=$(python3 -I "$HERE/store-expect.py" "$REPO" "$lang" "$app" "$([ "$device" = ipad ] && echo ipad || echo apple)") || die "store-expect.py failed"
     for pass in light dark lock; do
       case $pass in
         light) names=$(IFS=,; echo "${light[*]:-}") ;;
