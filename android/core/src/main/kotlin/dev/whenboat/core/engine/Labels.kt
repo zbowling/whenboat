@@ -98,54 +98,6 @@ fun rowDay(
     return if (departs == today) null else dayLabel(departs, today, lang)
 }
 
-/**
- * The heading over the rows that depart on one terminal-local date: `Today`,
- * `Tomorrow`, else `Mon Dec 14`. Pinned by service/fixtures/labels/cases.json
- * `tableDays`.
- */
-fun tableDay(
-    departure: Instant,
-    now: Instant,
-    timeZone: String,
-    lang: String = ENGLISH,
-): String {
-    val date = localDate(departure, timeZone)
-    return when (dayKind(date, localDate(now, timeZone))) {
-        DayKind.TODAY -> tr(lang, "table.today")
-        DayKind.TOMORROW -> tr(lang, "table.tomorrow")
-        else -> absoluteDate(date, lang)
-    }
-}
-
-/**
- * A likely boat as the timetable shows it and as it is heard ([spoken]:
- * `likely the Argo, up to 400 people and 50 bikes`). [people] and [bikes] are
- * the most it carries, as digits; null unless both are known.
- */
-data class BoatLabel(
-    val name: String,
-    val people: String?,
-    val bikes: String?,
-    val spoken: String,
-)
-
-/**
- * The Likely boat cell's words. Always heard as `likely`: boats get swapped.
- * Pinned by service/fixtures/labels/cases.json `boats`.
- *
- * Flow: docs/flows/likely-boat.md#show-it-as-a-guess
- */
-fun boatLabel(
-    name: String,
-    people: Int?,
-    bikes: Int?,
-    lang: String = ENGLISH,
-): BoatLabel {
-    if (people == null || bikes == null) return BoatLabel(name, null, null, tr(lang, "boat.spoken", "name" to name))
-    val (p, b) = people.toString() to bikes.toString()
-    return BoatLabel(name, p, b, tr(lang, "boat.spokenCapacity", "name" to name, "people" to p, "bikes" to b))
-}
-
 /** [Row]: `arrives 5:45` (a row, the timetable). [Line]: `Arrives 5:45` (a line of its own). */
 enum class ArrivalStyle { Row, Line }
 
@@ -184,60 +136,8 @@ fun arrivalLabel(
     )
 }
 
-/** The timetable's Arrives column: `5:45`, and the day under it. */
-data class ArrivalCell(
-    val time: String,
-    val day: String?,
-)
-
-/** The same arrival as [arrivalLabel], its time and day apart. */
-fun arrivalCell(
-    sailing: Sailing,
-    now: Instant,
-    timeZone: String,
-    clock: ClockFormat,
-    lang: String = ENGLISH,
-): ArrivalCell? = arrivalAt(sailing, now, timeZone, lang)?.let { (t, day) -> ArrivalCell(clockTime(t, timeZone, clock), day) }
-
-/**
- * A row in the timetable's columns. [leave] is null (a dash) on a row that
- * doesn't say `leave 5:00`; [words] is the line under the times, the row's
- * words when they are neither the leave time nor the arrival.
- */
-data class TableCells(
-    val leave: String?,
-    val words: String?,
-    val arrives: ArrivalCell?,
-)
-
-/**
- * A row's [status] and [arrival], as the answer's rows give them, set out in
- * the timetable's columns. Pinned by service/fixtures/labels/cases.json
- * `tableCells`.
- */
-fun tableCells(
-    status: String,
-    arrival: String?,
-    leaveBy: Instant,
-    sailing: Sailing,
-    now: Instant,
-    timeZone: String,
-    clock: ClockFormat,
-    lang: String = ENGLISH,
-): TableCells {
-    val time = clockTime(leaveBy, timeZone, clock)
-    val leave = time.takeIf { status == tr(lang, "row.leave", "time" to time) }
-    val shown = arrivalLabel(sailing, now, timeZone, clock, lang = lang)?.text
-    val says = shown != null && status == shown
-    val arrives = says || (shown != null && arrival == shown)
-    return TableCells(
-        leave = leave,
-        words = status.takeUnless { leave != null || says || it.isEmpty() },
-        arrives = if (arrives) arrivalCell(sailing, now, timeZone, clock, lang) else null,
-    )
-}
-
-private fun arrivalAt(
+/** When the boat arrives and, on another day than it departs, that day; null as [arrivalLabel] says. */
+internal fun arrivalAt(
     sailing: Sailing,
     now: Instant,
     timeZone: String,

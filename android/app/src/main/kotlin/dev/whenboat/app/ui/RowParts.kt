@@ -22,7 +22,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import dev.whenboat.app.ui.theme.WB
 
-private const val ROW_DOT = " · "
+internal const val ROW_DOT = " · "
 private const val ARRIVES = "arrives "
 private const val ARRIVES_GLUED = "arrives\u00A0"
 

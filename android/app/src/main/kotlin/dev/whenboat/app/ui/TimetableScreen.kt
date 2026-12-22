@@ -1,16 +1,14 @@
 // The full timetable (docs/design/components.md): title, the short route, then
-// one section per service date with every sailing as a plain row. No chips,
-// no cards: headers are small uppercase labels marked as headings. For the
+// one section per service date with every sailing as a row of the table
+// (SailingTable.kt). No chips, no cards: headers are small uppercase labels marked as headings. For the
 // shuttle towards Oakland a row may carry WhenBoat's connection line, with the
 // note once above the list (docs/domain/connections.md).
 package dev.whenboat.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,13 +39,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -72,11 +67,9 @@ fun TimetableScreen(
                 .toDp()
         }
     val gutter = if (width <= NARROW_WIDTH) Space.gutterNarrow else Space.gutter
-    val timeWidth =
-        timeColumnWidth(
-            remember(state) { state.sections.flatMap { s -> s.rows.map { it.departs } }.distinct() },
-            remember(state) { state.sections.flatMap { s -> s.rows.mapNotNull { it.day } }.distinct() },
-        )
+    val rows = remember(state) { state.sections.flatMap { it.rows } }
+    val table = TableColumns(boats = rows.any { it.boat != null })
+    val timeWidth = stackedTimeWidth(remember(rows) { rows.map { it.line() } })
     // Items before the sections: the title block, the advisory banner and the connections note.
     // Each section is a header item, then its rows.
     val advisory = state.advisory.takeIf { !beside }
@@ -142,13 +135,10 @@ fun TimetableScreen(
             }
             state.sections.forEach { section ->
                 item(key = "h-${section.date}") {
-                    Label(
-                        section.header,
-                        Modifier
-                            .padding(horizontal = gutter)
-                            .padding(top = 24.dp, bottom = 4.dp)
-                            .semantics { heading() },
-                    )
+                    Column(Modifier.padding(horizontal = gutter).padding(top = 24.dp)) {
+                        Label(section.header, Modifier.padding(bottom = 4.dp).semantics { heading() })
+                        if (section.rows.isNotEmpty()) TableHead(table, Modifier.padding(top = 4.dp))
+                    }
                 }
                 section.message?.let { msg ->
                     item(key = "m-${section.date}") {
@@ -161,7 +151,7 @@ fun TimetableScreen(
                     }
                 }
                 items(section.rows, key = { it.sailingId }) { row ->
-                    TimetableRow(row, gutter, timeWidth) { onRow(row.date, row.sailingId) }
+                    TimetableRow(row, table, gutter, timeWidth) { onRow(row.date, row.sailingId) }
                 }
             }
             item { Box(Modifier.heightIn(min = 32.dp)) }
@@ -221,6 +211,7 @@ private fun FollowAnswer(
 @Composable
 private fun TimetableRow(
     row: TimetableRowUi,
+    table: TableColumns,
     gutter: Dp,
     timeWidth: Dp,
     onClick: () -> Unit,
@@ -229,49 +220,13 @@ private fun TimetableRow(
         row.reminderAt?.let { spokenReminder(it, row.reminderDelivery, rememberChromeWords()).replaceFirstChar { c -> c.uppercase() } }
             ?: stringResource(R.string.action_remind)
     val action = if (row.shows) stringResource(R.string.action_show_ferry) else clickLabel
-    val muted = row.state != RowState.Catchable
-    val struck = row.state == RowState.Cancelled || row.state == RowState.SkipsStop
-    val line = Modifier.fillMaxWidth().heightIn(min = Space.rowHeight).padding(vertical = 8.dp)
     Column(
         Modifier
             .padding(horizontal = gutter)
             .fillMaxWidth()
             .rowAction(row.enabled, row.spoken, action, onClick),
     ) {
-        val connection = row.connection
-        if (connection == null) {
-            Row(line, verticalAlignment = Alignment.CenterVertically) { RowLine(row, timeWidth, muted, struck) }
-        } else {
-            // connections.md, How it looks: one quiet line under everything else in the row,
-            // from the time's leading edge to the bell column, in rowDay's 12 sp ink2. No glyph,
-            // no colour (never Woodstock's yellow). The row's one node says it (row.spoken).
-            Column(line) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { RowLine(row, timeWidth, muted, struck) }
-                Text(
-                    connection.keepPhrasesTogether(row.connectionPlaces),
-                    Modifier.padding(top = 2.dp, end = Space.rowTrailingColumn),
-                    style = WB.type.footnote,
-                    color = WB.colors.ink2,
-                )
-            }
-        }
-        Hairline()
-    }
-}
-
-/** The row's time, its words and the bell. */
-@Composable
-private fun RowScope.RowLine(
-    row: TimetableRowUi,
-    timeWidth: Dp,
-    muted: Boolean,
-    struck: Boolean,
-) {
-    RowTime(row.departs, row.day, timeWidth, muted, struck)
-    RowWords(row.middle, row.arrival, style = WB.type.rowLeave, color = WB.colors.ink2, modifier = Modifier.weight(1f))
-    Box(Modifier.width(Space.rowTrailingColumn), contentAlignment = Alignment.CenterEnd) {
-        reminderIcon(row.reminderAt != null, row.reminderDelivery)?.let { icon ->
-            Icon(icon, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(20.dp))
-        }
+        // The connection line is quiet, with no glyph and no colour (connections.md, How it looks); the row's one node says it.
+        TableRow(row.line(), table, timeWidth)
     }
 }

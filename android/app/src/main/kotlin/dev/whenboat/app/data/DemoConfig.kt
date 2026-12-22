@@ -29,6 +29,9 @@ data class DemoConfig(
 
         /** `<latE6>,<lonE6>,<accuracy m>`: the demo's injected fix (`Demo location`). */
         const val EXTRA_LOCATION = "whenboat.demo.location"
+
+        /** `--ez whenboat.demo.boats true`: a likely boat on each of the demo day's sailings. */
+        const val EXTRA_BOATS = "whenboat.demo.boats"
     }
 }
 

@@ -165,6 +165,12 @@ object WhenBoatIcons {
     val BellSlash =
         lineIcon("bellSlash", "M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2h-14Z", "M10 20.5a2 2 0 0 0 4 0", "M4 4l16 16", width = 1.7f)
 
+    /** Back to where it was, as Apple's `arrow.uturn.backward`. */
+    val Undo = lineIcon("undo", "M8.5 5L4 9.5L8.5 14", "M4 9.5H15a5 5 0 0 1 0 10H10.5", width = 1.8f)
+
+    /** How many people a boat carries, as `person.fill`. */
+    val Person = lineIcon("person", "M15.6 7.6a3.6 3.6 0 1 1-7.2 0a3.6 3.6 0 1 1 7.2 0Z", "M5 20a7 7 0 0 1 14 0Z", width = 1.8f)
+
     /** ⓘ for notes and notices. */
     val Info = lineIcon("info", "M20.5 12a8.5 8.5 0 1 1-17 0a8.5 8.5 0 1 1 17 0Z", "M12 11v6", "M12 7.6v.1", width = 1.7f)
 

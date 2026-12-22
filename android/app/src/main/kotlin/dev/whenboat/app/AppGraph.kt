@@ -19,6 +19,7 @@ import dev.whenboat.app.data.DemoSupport
 import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.DriverDefaultsCache
 import dev.whenboat.app.data.HttpWhenBoatApi
+import dev.whenboat.app.data.LikelyBoats
 import dev.whenboat.app.data.NoAdvisories
 import dev.whenboat.app.data.SyncOutcome
 import dev.whenboat.app.data.SyncWorker
@@ -26,6 +27,7 @@ import dev.whenboat.app.data.TimetableCache
 import dev.whenboat.app.data.TimetableRepository
 import dev.whenboat.app.data.TimetableSource
 import dev.whenboat.app.data.WhenBoatApi
+import dev.whenboat.app.data.fetchLikelyBoats
 import dev.whenboat.app.here.AndroidLocationAccess
 import dev.whenboat.app.here.AndroidLocationSource
 import dev.whenboat.app.here.AndroidLocationUpdates
@@ -206,6 +208,9 @@ class AppGraph(
 
     /** The tap splash's rate limit and its quiet around a leave alert (motion spec §17.1). */
     val splashGate = SplashGate(::elapsedMillis)
+
+    /** The timetable's Likely boat column, in memory only. */
+    val boats = LikelyBoats(::elapsedMillis) { fetchLikelyBoats(api, BuildConfig.REGION) }
 
     // Lazy: even looking up filesDir touches the disk, and the graph is built on the main thread.
     private val rootDir by lazy { root ?: app.filesDir }
