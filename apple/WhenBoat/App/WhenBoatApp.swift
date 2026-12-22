@@ -28,7 +28,7 @@ struct WhenBoatApp: App {
         WindowGroup(id: "main") {
             RootView()
                 .environment(model)
-                .onAppear { router.model = model }
+                .onAppear { router.ready(model) }
                 .onOpenURL { model.open($0) }
                 .task { await model.becameActive() }
                 // Realtime is polled only while the answer is on screen.
@@ -53,7 +53,8 @@ struct WhenBoatApp: App {
         MenuBarExtra(isInserted: menuBarInserted) {
             MenuBarPopover().environment(model).frame(width: 340)
         } label: {
-            MenuBarLabel(model: model)
+            // With no window at launch, the menu bar is what makes an alert's tap land.
+            MenuBarLabel(model: model).onAppear { router.ready(model) }
         }
         .menuBarExtraStyle(.window)
 
