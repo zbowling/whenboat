@@ -50,7 +50,10 @@ for commit in $(sort -u <<<"$authors"$'\n'"$committers"); do
 done
 
 check_text "the pull request title" "${PR_TITLE:-}"
-check_text "the pull request description" "${PR_BODY:-}"
+# Cursor Bugbot writes a summary into the description, and it can quote the
+# patterns above when a change is about them. The rest is still checked.
+body=$(sed '/<!-- CURSOR_SUMMARY -->/,/<!-- \/CURSOR_SUMMARY -->/d' <<<"${PR_BODY:-}")
+check_text "the pull request description" "$body"
 
 if [ "$failed" -ne 0 ]; then
   echo "Remove the lines above, amend or rebase the commits, and push again."
