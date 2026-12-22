@@ -81,8 +81,8 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     /// The row's one accessibility element: `5:20 PM ferry, leave by 5:00 PM,
     /// arrives at 5:45 PM, Reminder set for 5:00 PM` (`4:35 PM ferry,
     /// departed, arrives at 5:00 PM`). A likely boat is heard after the
-    /// arrival (`likely the Argo, up to 400 people and 50 bikes`). With a connection, its heard line comes
-    /// after the time and status and before the reminder, as sentences:
+    /// arrival (`likely the Argo, up to 400 people and 50 bikes`). With a
+    /// connection, its heard line comes after the time and status and before the reminder, as sentences:
     /// `7:42 AM ferry, leave by 7:32 AM. For the 8:00 AM ferry to San
     /// Francisco and the 8:05 AM to South San Francisco. Reminder set for
     /// 7:32 AM` (docs/domain/connections.md, Screen readers). Never a separate

@@ -25,9 +25,8 @@ struct ClockRows: View {
         VStack(spacing: 0) {
             ForEach(Array(listed.enumerated()), id: \.element.id) { i, r in
                 if i == 0 || listed[i - 1].tableDay != r.tableDay {
-                    SailingTableDay(r.tableDay).padding(.top, i == 0 ? 0 : 18)
+                    SailingTableDay(r.tableDay, heads: i == 0 ? table : nil).padding(.top, i == 0 ? 0 : 18)
                 }
-                if i == 0 { SailingTableHead(table) }
                 if r.id == departed?.id {
                     line(r, table).accessibilityIdentifier("departed-row")
                 } else {

@@ -6,7 +6,8 @@ import WhenBoatUI
 
 extension AppModel {
     static func makeBoats(_ config: AppConfig) -> LikelyBoats {
-        LikelyBoats(now: { config.clock.now() }, fetch: { [base = config.apiBase] in await LikelyBoatsClient.fetch(base: base, region: $0) })
+        LikelyBoats(
+            now: { config.clock.now() }, fetch: { [base = config.apiBase] in await LikelyBoatsClient.fetch(base: base, region: $0) })
     }
 
     /// Asked for only while a timetable is on screen: not under Settings,

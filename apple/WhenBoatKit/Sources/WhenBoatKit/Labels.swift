@@ -199,7 +199,7 @@ public enum Labels {
     ) -> TableCells {
         let time = WBTime.clock(leaveBy, timeZone, clock)
         let leave = status == L10n.tr(lang, "row.leave", ["time": time]) ? time : nil
-        let shown = Labels.arrival(sailing, now: now, timeZone: timeZone, clock: clock, lang: lang)?.text
+        let shown = Self.arrival(sailing, now: now, timeZone: timeZone, clock: clock, lang: lang)?.text
         let says = shown != nil && status == shown
         let words = leave != nil || says || status.isEmpty ? nil : status
         let arrives = says || (shown != nil && arrival == shown)
