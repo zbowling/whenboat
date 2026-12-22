@@ -445,8 +445,10 @@ Narrowed (2026-12-08):
   `textClipped` (drawn whole, wrapping at AX5). App Intents draws the tip;
   the app can't size it, and `Siri & Shortcuts` stays below it.
 - Contrast of text under the glass tab bar, on the main screen and Settings:
-  the audit samples the bar's blur. The next page audits the same text
-  scrolled clear of it, and it fails there if it still fails.
+  the audit samples the bar's blur. The issue is held. After the pages, the test
+  scrolls from the top again in short steps, auditing contrast alone, until
+  the same text passes clear of the bar. One still held at the end fails the
+  run, and a step the audit timed out on clears nothing.
 - The status bar and home indicator bounds are an iPhone 17 Pro's
   (`A11yFindings.screen`); `a11yLaunch` now fails on any other screen size.
 
