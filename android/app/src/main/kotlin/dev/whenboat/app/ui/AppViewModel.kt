@@ -646,6 +646,10 @@ class AppViewModel(
         scope.launch {
             awaitPrepared()
             val p = g.profileFor(profileKey)?.takeIf { it === g.current } ?: return@launch
+            // The answer, wherever the app was: it shows the trip and `Stop`, also when another trip already runs.
+            nav.reset()
+            selectTab(TAB_NEXT)
+            sheets.close()
             // The same mode rule as the sheet and iOS: the settings at the tap.
             g.onTheWay.start(p, reminderKey = reminderKey)
             sheets.readLockScreen()
