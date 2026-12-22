@@ -133,6 +133,8 @@ Spec, rules and files:
   trip in progress. While the panel shows another boat (past the leave
   time, or one the rider picked), `On my way · 5:20 ferry` above `Stop`
   names the trip's. Put the reminder beside it or below when space is tight.
+  On iPhone and iPad the button is its words plus 8 pt above and below (about
+  36 pt tall) in a 44 pt tap area, and never touches the boats on the wave.
 - **Remind action:** a bell plus `Remind me to leave` in `blue`. When set,
   a filled bell plus `Reminder set · 5:00 PM`. When it's set but **can't
   sound** (notifications are off for WhenBoat), a **struck-through bell**

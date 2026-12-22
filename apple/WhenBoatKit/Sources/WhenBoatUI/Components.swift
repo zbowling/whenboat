@@ -419,6 +419,26 @@ public struct WBPrimaryButtonStyle: ButtonStyle {
     }
 }
 
+/// The answer panel's filled button (`On my way`, `Stop`): as tall as its
+/// words and 8 pt above and below, about 36, in a tap area at least 44 tall.
+public struct WBPanelButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.wbButton)
+            .foregroundStyle(WB.bg)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: WB.Metric.buttonRadius, style: .continuous).fill(WB.accent))
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
+            .frame(minHeight: WB.Metric.tapTarget)
+            .contentShape(Rectangle())
+    }
+}
+
 /// Text actions and links in `accent` (`blue`): `Full timetable`, `Try again`.
 public struct WBLinkButtonStyle: ButtonStyle {
     let font: Font
