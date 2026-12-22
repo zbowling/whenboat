@@ -27,7 +27,7 @@ struct WoodstockApp: App {
             WoodstockRootView()
                 .environment(model)
                 .environment(\.terminalLabels, Woodstock.dockLabels)
-                .onAppear { router.model = model }
+                .onAppear { router.ready(model) }
                 .task { await model.becameActive() }
                 // Realtime and advisories are polled only while the answer is on screen.
                 .modifier(AnswerVisibility(model: model, phase: phase))

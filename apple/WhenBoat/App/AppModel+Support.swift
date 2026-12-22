@@ -181,7 +181,23 @@ extension AppModel {
 /// Opens the right sailing when a leave alert or heads-up is tapped, without
 /// switching the app (or the widgets and watch) into browsing.
 final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
-    weak var model: AppModel?
+    @MainActor private weak var model: AppModel?
+    /// Taps that came before the app's first view, on a launch from an alert.
+    @MainActor private var waiting: [@MainActor (AppModel) -> Void] = []
+
+    /// The app has something to show: taps go to `model` from now on, first the ones that waited.
+    @MainActor
+    func ready(_ model: AppModel) {
+        self.model = model
+        let taps = waiting
+        waiting = []
+        for tap in taps { tap(model) }
+    }
+
+    @MainActor
+    private func deliver(_ tap: @escaping @MainActor (AppModel) -> Void) {
+        if let model { tap(model) } else { waiting.append(tap) }
+    }
 
     // Completion handlers, not `async`: an `async` one answers the system off
     // the main thread, and UIKit then ends the app when an alert's action opened it.
@@ -204,11 +220,19 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
             #if os(iOS) && !WOODSTOCK
             // The leave alert's `On my way` action (`.foreground`): a rider's tap, delivered here, never through a URL.
             if action == LeaveAlertCategory.onMyWay {
-                model?.onMyWayFromAlert(carried, sailingId: id)
+                deliver { $0.onMyWayFromAlert(carried, sailingId: id) }
                 return
             }
             #endif
-            model?.openSailing(id, from: from, to: to)
+            deliver { model in
+                // The boat's timetable over the answer, never behind another tab.
+                model.mainTab = .next
+                model.openSailing(id, from: from, to: to)
+                #if os(macOS)
+                // The menu-bar app may have no window open.
+                MenuBarContextMenu.shared.showMain()
+                #endif
+            }
         }
     }
 

@@ -188,6 +188,8 @@ Landing → Jack London Square`.
 ### Fixed
 
 - iPhone: `On my way` on a leave alert no longer closes the app.
+- A tap on an alert is kept when it's what opens the app: the boat shows
+  once the app is ready, also on a Mac with no window open.
 - `On my way` on a leave alert always opens the answer, where the trip and
   `Stop` are, instead of leaving you on Settings or the map.
 - On the 3D Live boats map, the pier sheds north of the Ferry Building
