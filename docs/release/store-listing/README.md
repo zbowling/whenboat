@@ -18,6 +18,7 @@ and the descriptions name what 1.2 adds:
 - **On my way** under the countdown (WhenBoat on iPhone, iPad and Android);
 - **Custom time** in place of a bus icon in the ways of getting there. The
   copy never says `Walk or drive`: the check rejects it in every language;
+- **leave alerts** that ring 5 minutes before the leave time;
 - the watch countdown, and Settings as a tab.
 
 The likely boat of each sailing isn't in the copy: the column shows only
