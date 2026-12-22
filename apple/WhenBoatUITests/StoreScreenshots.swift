@@ -333,9 +333,13 @@ final class StoreScreenshots: XCTestCase {
             return abs(Int(px[i]) - bg.0) + abs(Int(px[i + 1]) - bg.1) + abs(Int(px[i + 2]) - bg.2)
         }
         let earEnd = width * 500 / 1290
+        // Behind a sheet the bar lies on the dimmed, blurred screen (a grey, neither the light
+        // look's white nor the dark one's navy), whose controls read as a faint arrow: there
+        // only solid ink counts.
+        let dimmed = (300..<740).contains(bg.0 + bg.1 + bg.2)
         var first: Int?
         var last: Int?
-        for x in 60..<earEnd where (55..<120).contains(where: { ink(x, $0) > 120 }) {
+        for x in 60..<earEnd where (55..<120).contains(where: { ink(x, $0) > (dimmed ? 300 : 120) }) {
             if let l = last, x - l >= 12 { break }
             if first == nil { first = x }
             last = x
@@ -344,7 +348,7 @@ final class StoreScreenshots: XCTestCase {
         if Double(left + right) / 2 < Double(width) * 0.178 { return true }
         var faint = 0
         for y in 50..<125 {
-            for x in (right + 8)..<min(right + 80, earEnd) where ink(x, y) > 24 { faint += 1 }
+            for x in (right + 8)..<min(right + 80, earEnd) where ink(x, y) > (dimmed ? 300 : 24) { faint += 1 }
         }
         return faint > 10
     }
@@ -535,9 +539,16 @@ final class StoreScreenshots: XCTestCase {
         // solver plans with all of them, not just the last snapshot's.
         var seen: [String: Piece] = [:]
         var everPinned: Set<String> = []
+        // The lowest edge a pinned header has made. A header at its own place in the
+        // content isn't pinned yet, but any move up pins it again: planned against the
+        // bare top, a move put a row half under it, the next moved back, and the tries
+        // ran out (Woodstock's timetable after a drag that coasted).
+        var headerEdge = visibleTop
         let attempts = 8
         for attempt in 0..<attempts {
-            let (edge, pinned) = Self.pinnedTop(now.filter { !$0.card }, top: visibleTop, known: stayed)
+            let (pinnedEdge, pinned) = Self.pinnedTop(now.filter { !$0.card }, top: visibleTop, known: stayed)
+            headerEdge = max(headerEdge, pinnedEdge)
+            let edge = headerEdge
             let moving = now.filter { !pinned.contains($0.key) }
             everPinned.formUnion(pinned)
             for p in moving {
