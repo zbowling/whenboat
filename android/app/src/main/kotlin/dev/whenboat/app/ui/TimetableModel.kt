@@ -446,6 +446,13 @@ private fun nextRowChange(
         .filter { it > inputs.now }
         .minOrNull()
 
+/** The boats the main screen's panel can show, when it shows [route] itself; null on another trip. */
+private fun MainUiState?.showableOn(route: BrowseRoute): Set<String>? =
+    this?.takeIf { it.route?.from?.id == route.from && it.route.to.id == route.to }?.showable
+
+/** The main screen's own trip shows what its panel can. A tap on another trip's boat goes to that trip. */
+private fun TimetableRowUi.canShow(showable: Set<String>?): Boolean = showable?.contains(sailingId) ?: (state == RowState.Catchable)
+
 /**
  * The full timetable: one section per cached, verified service date from today
  * on. Yesterday's service date is included only while one of its boats (past
@@ -489,15 +496,12 @@ fun timetableUiState(
     val to = snapshot.terminal(toId)
     val focus = focusDate?.takeIf { d -> sections.any { it.date == d } } ?: sections.firstOrNull { it.date >= today }?.date ?: today
     val advisory = advisoryPick(snapshot, inputs.advisories, route, inputs.now, inputs.clock, inputs.words, inputs.lang)
-    // The main screen's own trip shows what its panel can. A tap on another trip's boat goes to that trip.
-    val showable = main?.takeIf { it.route?.from?.id == fromId && it.route.to.id == toId }?.showable
-
-    fun shows(row: TimetableRowUi) = showable?.contains(row.sailingId) ?: (row.state == RowState.Catchable)
+    val showable = main.showableOn(route)
     return TimetableUiState(
         fromName = from?.name.orEmpty(),
         toName = to?.name.orEmpty(),
         subtitle = "${from?.shortName.orEmpty()} → ${to?.shortName.orEmpty()}",
-        sections = sections.map { s -> s.copy(rows = s.rows.map { it.copy(shows = shows(it)) }) },
+        sections = sections.map { s -> s.copy(rows = s.rows.map { it.copy(shows = it.canShow(showable)) }) },
         focusDate = focus,
         plan = plan,
         demo = snapshot.synthetic,
