@@ -292,6 +292,10 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None, boxes=N
         if len(hs) != 1:
             return None, False
         x = hs.pop()
+        # Short siblings are text, not rows: a heading of another size shares the title's
+        # left edge and width, and says nothing about its height.
+        if x < 100:
+            return None, False
         return (x if h < x - 2 else h), True
 
     # A control's own box on a main screen: an unlabelled container (a selected
@@ -565,6 +569,18 @@ def selftest():
             cut = edges(rows([129] * 12, 2097 - peek - 11 * 129), "p", 74, 2160)
             if (cut and cut[4]) != want:
                 return f"a row showing {peek} px at the bottom: {cut}"
+        # A timetable's title, 90 px tall, with its last 36 px under the list's top, over a
+        # 37 px day heading of the same width (WhenBoat's in Vietnamese): cut.
+        f = tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-8")
+        f.write('<hierarchy><node package="p" class="android.view.View" bounds="[0,0][1080,2160]">'
+                '<node package="p" class="android.view.View" scrollable="true" bounds="[0,211][1080,2160]">'
+                '<node package="p" class="android.widget.TextView" text="Timetable" bounds="[63,211][1017,247]"/>'
+                '<node package="p" class="android.widget.TextView" text="TODAY" bounds="[63,400][1017,437]"/>'
+                "</node></node></hierarchy>")
+        f.close()
+        cut = edges(f.name, "p", 74, 2160)
+        if not cut or cut[4] != "Timetable":
+            return f"a title clipped to a heading's height passes: {cut}"
         # 40 px of the first row under the top: cut (its text).
         cut = edges(rows(day, 171), "p", 74, 2160)
         if not cut or cut[0] != "top" or cut[4] != "row 0":
