@@ -21,12 +21,12 @@ light/dark toggle.
 - **Line:** a 2 pt dashed `blue` stroke at 55 % opacity between the dots.
   FROM is a 12 pt hollow dot (2.5 pt `blue` ring); TO is a 12 pt filled
   `blue` dot.
-- **Labels** sit beside the names where space allows. They can move above
-  the names for captions, large type or narrow screens. FROM carries the engine's trip
-  caption (`NEAR YOU · FROM`, `YOUR WAY BACK · FROM`, `ON YOUR WAY · FROM`,
-  or `FROM` alone; commute-model.md "Captions"), and the TO label just says
-  `TO`. A trip the rider picked has no caption: the controls are the
-  explanation.
+- **No FROM or TO words** beside the names. The dots and the line show the
+  direction, both names start on one edge with the caption, and screen
+  readers hear `From … to …`. The engine's trip caption (`NEAR YOU`, `YOUR
+  WAY BACK`, `ON YOUR WAY`; commute-model.md "Captions") sits above the
+  first name. A trip the rider picked has no caption: the controls are the
+  explanation. FROM and TO on this page mean the two stops.
 - **Names** use the terminal's short name on editable routes and wrap as
   needed. Keep full names in the picker and for screen readers.
   Compare the [iPhone route before](../screenshots/ios/picked-ferry-light.png)
@@ -85,7 +85,6 @@ comes after. Spec and states:
   order stays FROM, TO, swap.
 - **Unchanged:** the route caption (`NEAR YOU · FROM`) stays on FROM;
   the chevrons, the swap button and `Not your trip? Tap to change.` stay.
-  Rows keep no column headers.
 
 ## Getting there row (the mode row)
 On iPhone, iPad, Android and the web board, in WhenBoat and Woodstock.
@@ -144,6 +143,9 @@ Spec, rules and files:
   and `Reminder set · battery use restricted`, with the struck-through
   bell, when the rider has restricted WhenBoat's battery use (Android then
   holds every alarm until the app is opened).
+- **Back from a picked boat:** `Next ferry` with a turned-back arrow, at the
+  far end of the reminder's line, or under it where both don't fit. Screen
+  readers hear `Back to the next ferry`.
 - **The track** at the foot (below).
 - **Accessibility:** one element whose label is the engine's spoken
   summary. Trip and reminder actions are separate buttons.
@@ -182,28 +184,49 @@ flavors) and the web board. Glyphs and colors are in [tokens.md](tokens.md).
   still wave alone.
 
 ## Rows
-| State | Time | Middle | Trailing | Notes |
+The main screen's next sailings and the full timetable are one table, on
+Apple, Android and the web. The columns are in the order a trip happens:
+
+| Column | Shows | Style |
+|---|---|---|
+| `Leave` | `5:00` | regular `ink2`; medium `ink` on the answer's row |
+| `Departs` | `5:20`, with a fresh estimate (Android, web) or the day of a boat past midnight under it | bold `ink` |
+| `Arrives` | `5:45`, with the day under it when it isn't the departure's | regular `ink2` |
+| `Likely boat` | the name, then people and bikes with their glyphs | 15 `ink`, 13 `ink2` |
+| (no head) | the bell of a set reminder | `blue` |
+
+Cells are always times, or `–` where the row has none. Any other words go on
+one 13 `ink2` line under the times.
+
+| State | `Leave` | `Departs` | Words under the times | Tap |
 |---|---|---|---|---|
-| catchable | bold `ink` | `leave 5:00` regular `ink2` | — | tap → the panel shows this boat; the one it already shows → reminder sheet |
-| selected (the answer) | bold `ink` | `leave 5:00` medium `ink` | — | |
-| armed | as above | as above | filled bell, `blue` | label adds "Reminder set for 5:00 PM" |
-| armed, can't sound | as above | as above | struck-through bell, `blue` (Android) | Android's label adds "…, reminder set for 5:00 PM, but notifications are off" |
-| past leave time | bold `ink2` | `past leave time` | — | main list shows it only while the sailing is still in port |
-| cancelled / skips stop | `ink2` + strike-through | `cancelled` / `skips this stop` | — | the word always shows |
-| no boarding / no drop-off | `ink2` | `no boarding here` / `no drop-off at …` | — | |
+| catchable | the time | bold `ink` | none | shows this boat in the panel; the one it already shows opens the reminder sheet |
+| past leave time | `–` | bold `ink2` | `past leave time` | none, or the reminder sheet when one is set |
+| cancelled / skips stop | `–` | `ink2` + strike-through | `cancelled` / `skips this stop` | none |
+| no boarding / no drop-off | `–` | `ink2` | `no boarding here` / `no drop-off at …` | none |
+| the boat you're on | `–` | bold `ink2` | `departed` | none |
 
-The main screen shows up to three rows. The timetable shows them all.
+- **Words.** The engine splits each row into cells (`tableCells`) and gives
+  the heads and day headings (`table.*`, `tableDay`), pinned by
+  `labels/cases.json`. Screen readers skip the heads and hear each row whole:
+  `6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM`.
+- **Day.** The main screen shows up to three rows under one heading per day
+  (`Today`, `Tomorrow`, `Mon Dec 14`), with the heads once above the first
+  row. The full timetable shows every row, and repeats the heads under each
+  date.
+- **Likely boat.** The column is there only when a listed row has a boat
+  ([likely-boat.md](../flows/likely-boat.md)). Without it the times share
+  the width in thirds.
+- **Narrow or large text.** The boat takes its own line under the times. At
+  accessibility text sizes on Apple and Android each row is its departure
+  and its words (`leave 5:00 · arrives 5:45`), with no heads.
+- **Woodstock** has `Leave` and `Departs` only.
+- **Bell.** Filled for a set reminder, and the label adds `Reminder set for
+  5:00 PM`. Android strikes it through when the reminder can't sound, and
+  the label says why.
 
-**A row from another day.** A main-screen row whose
-boat departs on another terminal-local day than today carries the engine's
-day under its time (`rowDay`, pinned by `labels/cases.json` `rowDays`:
-`tomorrow`, `Mon`, `Mon Dec 14`; nothing for today), in the small `ink2`
-size, on Apple, Android and the web, and the Apple large widget's rows do
-the same. A timetable row carries one only when its boat departs on
-another date than its section's (a GTFS 24:30 trip). On Apple and Android
-the spoken row says the day after the ferry (`7:10 AM ferry tomorrow`); on
-the web the day is in the time cell, but the row button's label (`… ferry,
-leave …. Remind me to leave`, `main.ts` `rowEl`) doesn't name it.
+Widgets and other small surfaces keep the row in words, with the engine's day
+(`rowDay`) under the time of a boat from another day.
 
 **The struck-through bell.** It marks a reminder
 that is set but can't sound, never a missing one, and it is never shown by

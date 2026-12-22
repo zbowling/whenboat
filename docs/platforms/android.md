@@ -1018,8 +1018,9 @@ Built from [docs/domain/commute-model.md](../domain/commute-model.md)
 section 4, with owner question 9's recommended answers only (no route
 model, adjustment or direction changes).
 
-- **Rows.** Each main row and each timetable row carries the engine's
-  timetable arrival after its status, joined by ` · ` (layout, not pinned):
+- **Rows.** Main rows and timetable rows are one table (`ui/SailingTable.kt`,
+  [components.md](../design/components.md#rows)). At a font scale of 1.5 and
+  up each row is its time and words, joined by ` · `:
   `5:20  leave 5:00 · arrives 5:45`, h24 `arrives 17:45`, another day
   `arrives 12:10 tomorrow`. The words are `RowStatus.arrival` (main rows) and
   `:core arrivalLabel` row style (timetable rows), verbatim; null, and so

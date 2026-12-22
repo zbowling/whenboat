@@ -143,6 +143,7 @@ adb shell cmd shortcut get-shortcuts --flags 15 com.whenboat.app
 Demo extras (debug only): `whenboat.demo` true/false, `whenboat.fixedNow`
 (RFC 3339), `whenboat.startNow` (RFC 3339: the clock starts there and runs,
 to watch a departure), `whenboat.demo.cancel=T1720` (synthetic realtime cancellation),
+`--ez whenboat.demo.boats true` (a likely boat on each of the day's sailings),
 `whenboat.demo.location=37795500,-122418700,10` (the injected fix, `Demo
 location`; the switch and the grant still apply).
 Emulators: create your own AVD for a run and delete it afterwards; never
@@ -264,8 +265,11 @@ advisory banner").
   gate (`TripGate`) holds, and nothing restores a trip with location after
   the process ends.
 - A row time never describes another day's boat without its day: main rows
-  show `:core rowDay` under the time (labels fixture `rowDays`), timetable
-  rows after midnight `:core dayLabel`, as on the web.
+  sit under a `:core tableDay` heading (labels fixture `tableDays`),
+  timetable rows after midnight show `:core dayLabel`, as on the web.
+- Rows are a table (`ui/SailingTable.kt`). Its Likely boat column comes from
+  `data/LikelyBoats.kt` and never changes an answer or a row's words
+  (`../docs/flows/likely-boat.md`).
 - "Boat horn set for …" only after AlarmManager accepted an exact alarm on an
   enabled horn channel; otherwise show the real state. Every "Reminder set"
   (remind action, rows, timetable rows, sheet, tile) goes through

@@ -11,6 +11,13 @@ shipped alongside.
 
 ### Added
 
+- The timetable is a table with column heads: when to leave, when the boat
+  departs and when it arrives, under `Today` or `Tomorrow`. On iPhone,
+  iPad, Mac, Android and the web board.
+- The timetable names the boat likely to run each San Francisco Bay Ferry
+  sailing, and how many people and bikes it carries. Boats get swapped, so
+  it is a guess, and a sailing nobody can tell about has no name
+  ([docs/flows/likely-boat.md](docs/flows/likely-boat.md)).
 - The API answers `429 rate_limited` with `Retry-After` when one address
   asks for more uncached work than its allowance (200 a minute per
   Cloudflare location). Cached answers never count, and the apps and the
@@ -107,8 +114,12 @@ shipped alongside.
   It read `Leave in 12 min`, which could mean the boat.
 - Tapping a later ferry, in the rows or the full timetable, shows when to
   leave for it in the main panel, where walking, biking and driving are one
-  tap away. `Back to the next ferry` returns. Reminders are set from the
-  panel, or by tapping the ferry it already shows.
+  tap away. `Next ferry` returns. Reminders are set from the panel, or by
+  tapping the ferry it already shows.
+- A ferry on another day says which one it is, `For the 8:04 AM ferry
+  tomorrow`, and no longer repeats the leave time under the headline.
+- The terminals on the main screen line up without the words From and To.
+  The dots show the direction, and screen readers still hear it.
 - The main screen shows shorter terminal names so the countdown sits
   higher. The pickers still show full names.
 - On iPhone, iPad and Android, tap `On my way` under the countdown to

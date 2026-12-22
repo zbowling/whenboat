@@ -163,9 +163,8 @@ Regenerate the models in `brand/bay` and run `make assets` at the root.
   It is display only. Rules and tests: `../docs/platforms/web.md` "The
   timetable beside the answer".
 - Arrivals (`../docs/domain/commute-model.md` section 4): each row shows
-  the engine's `arrival` after its words (`leave 5:00 · arrives 5:45`; the
-  join is layout, `.lw` in `board.css`, wrapping whole with its dot
-  clipped; the selected row emphasises its words, not its arrival), heard
+  the engine's `tableCells` in a table with column heads
+  (`../docs/design/components.md` "Rows"), with the arrival heard
   as `arrivalSpoken` in the row button or a `.vh` span straight after the
   words. The
   answer's `departed` is one row above the main rows until its timetable
