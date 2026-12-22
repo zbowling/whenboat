@@ -236,8 +236,8 @@ struct ClockPanel: View {
                     }
                     #endif
                 }
-            } else if s.answer.picked || !model.lockScreenTrips.isEmpty {
-                // No leave time to be reminded of (at the terminal, no more boats), but a trip to stop or a way back.
+            } else if s.answer.picked || !model.lockScreenTrips.isEmpty || !model.lockScreenCountdowns.isEmpty {
+                // No leave time to be reminded of (at the terminal, no more boats), but a trip or countdown to stop, or a way back.
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
                     #if os(iOS) && !WOODSTOCK
                     ClockActions(state: s, reminder: EmptyView?.none)

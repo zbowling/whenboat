@@ -3,8 +3,10 @@ import AppIntents
 import Foundation
 
 /// `Stop` on the Live Activity (the Lock Screen and the expanded Dynamic
-/// Island) during a trip with location: ends the trip's activity, and with it
-/// location (`LiveTripGate`'s first condition; the app checks at once). It
+/// Island), before and during a trip: ends the activity and any other
+/// countdown showing the same boat (`LiveActivityRun.stops`), and with a trip
+/// location (`LiveTripGate`'s first condition; the app checks at once). The
+/// leave alert stays armed. It
 /// runs in the app's process (`LiveActivityIntent`), also in the background.
 /// It only ends: nothing here starts a trip or location.
 struct StopTripIntent: LiveActivityIntent {
@@ -19,7 +21,7 @@ struct StopTripIntent: LiveActivityIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        await LiveActivities.end(key: key)
+        await LiveActivities.stop(key: key)
         IntentContext.changed()
         return .result()
     }

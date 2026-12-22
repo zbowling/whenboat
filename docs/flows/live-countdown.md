@@ -129,12 +129,13 @@ does `On my way` for a boat that rolled away at last call.
 ### End it
 
 It ends when the followed boat has left, with the arrival and the next boat
-as its last words. On the last boat it says `No more boats today`.
+as its last words. On the last boat it says `No more boats today`. The
+rider can stop it at any time, and every countdown showing that boat goes.
 [Rules](../domain/live-activity.md#ending).
 
 <!-- code -->
 - Web: `cancelledLast`, `ended`, `gone` in [live.ts](../../web/src/lib/engine/live.ts)
-- Apple: `cancelledLast`, `ended` in [LiveCountdown.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/LiveCountdown.swift); `gone` in [LiveTrip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/LiveTrip.swift)
+- Apple: `stops` in [LiveActivityRun.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/LiveActivityRun.swift); `cancelledLast`, `ended` in [LiveCountdown.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/LiveCountdown.swift); `gone` in [LiveTrip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/LiveTrip.swift)
 - Android: `cancelledLast`, `ended`, `gone` in [Live.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Live.kt)
 <!-- /code -->
 

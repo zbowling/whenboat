@@ -46,6 +46,15 @@ enum LiveActivities {
         Set(running.compactMap { trip($0, state: $0.content.state) })
     }
 
+    /// The countdowns without a trip, and the boat each one shows now.
+    static var countdowns: Set<LiveActivityRun.ActiveCountdown> {
+        Set(
+            running.compactMap {
+                LiveActivityRun.ActiveCountdown(
+                    activityId: $0.id, key: $0.attributes.key, follow: $0.content.state.follow, ferry: $0.content.state.face.ferry)
+            })
+    }
+
     static func trip(_ a: Running, state: State) -> LiveActivityRun.ActiveTrip? {
         LiveActivityRun.ActiveTrip(activityId: a.id, key: a.attributes.key, follow: state.follow, ferry: state.face.ferry)
     }
@@ -267,6 +276,19 @@ enum LiveActivities {
     static func endAll(defaults: UserDefaults) async {
         for key in keys { await end(key: key) }
         defaults.removeObject(forKey: shownKey)
+    }
+
+    /// The rider's `Stop`: the activity under `key`, and every countdown
+    /// showing the same boat (`LiveActivityRun.stops`), so none is left in its
+    /// place. Their keys stay shown, so `showDue` doesn't bring them back.
+    static func stop(key: String) async {
+        let sailingId = activity(key)?.content.state.follow.sailingId
+        let ending = running.filter {
+            LiveActivityRun.stops(
+                key: $0.attributes.key, follow: $0.content.state.follow, stoppedKey: key, sailingId: sailingId)
+        }.map(\.id)
+        for id in ending { await end(id: id) }
+        await settle { !running.contains { ending.contains($0.id) } }
     }
 
     // `Activity` isn't Sendable: it is looked up and changed by key.

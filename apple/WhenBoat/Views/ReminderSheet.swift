@@ -103,14 +103,17 @@ struct ReminderSheet: View {
                             }
                             // The Live Activity on its own, without an alert (iOS, boats within 8 hours).
                             // During a trip the sheet offers only `Stop` (as on Android).
-                            if plan.result == .armed,
-                                !model.lockScreenTrips.contains(where: { $0.key == plan.key || $0.sailingId == sailingId }),
-                                let departure = WBTime.parse(sailing.scheduledDeparture), model.canShowOnLockScreen(departure: departure)
-                            {
-                                if model.lockScreenKeys.contains(plan.key) {
-                                    Button("Remove from Lock Screen") { model.removeFromLockScreen(key: plan.key) }
+                            if !model.lockScreenTrips.contains(where: { $0.key == plan.key || $0.sailingId == sailingId }) {
+                                // Also a countdown that moved on to this boat, and once it's too late to set an alert.
+                                if let countdown = LiveActivityRun.countdown(
+                                    model.lockScreenCountdowns, key: plan.key, sailingId: sailingId)
+                                {
+                                    Button("Remove from Lock Screen") { model.stopCountdown(countdown) }
                                         .buttonStyle(WBLinkButtonStyle())
-                                } else {
+                                        .accessibilityIdentifier("reminder-remove-lock-screen")
+                                } else if plan.result == .armed, let departure = WBTime.parse(sailing.scheduledDeparture),
+                                    model.canShowOnLockScreen(departure: departure)
+                                {
                                     Button("Show on Lock Screen") {
                                         Task { await model.showOnLockScreen(sailingId: sailingId, access: access, margin: margin) }
                                     }

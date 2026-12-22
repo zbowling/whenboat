@@ -401,6 +401,7 @@ targets:
       - path: Shared/Widgets/LeaveTimeline.swift
       - path: Shared/Widgets/WidgetParts.swift
       - path: Shared/Widgets/CatchLiveActivity.swift
+      - path: Shared/Widgets/LiveButton.swift
       - path: Shared/App/LiveActivityAttributes.swift
     dependencies:
       - package: WhenBoatKit

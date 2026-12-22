@@ -116,6 +116,46 @@ public enum LiveActivityRun {
         }
     }
 
+    /// A countdown with no trip, and the boat it shows now (after a next-boat
+    /// switch, not the one its key names).
+    public struct ActiveCountdown: Hashable, Sendable {
+        public let activityId: String
+        public let key: String
+        public let sailingId: String
+        /// The boat as the activity names it (`5:20 ferry`).
+        public let ferry: LiveLine
+
+        public init?(activityId: String, key: String, follow: LiveFollow, ferry: LiveLine) {
+            guard follow.trip == nil else { return nil }
+            self.activityId = activityId
+            self.key = key
+            self.sailingId = follow.sailingId
+            self.ferry = ferry
+        }
+    }
+
+    /// The countdowns the app lists, each boat once, in a stable order.
+    public static func listed(_ countdowns: Set<ActiveCountdown>) -> [ActiveCountdown] {
+        var seen: Set<String> = []
+        return countdowns.sorted { ($0.sailingId, $0.key) < ($1.sailingId, $1.key) }.filter { seen.insert($0.sailingId).inserted }
+    }
+
+    /// The countdown a boat's reminder sheet can remove: the one showing that
+    /// boat now, else the one started for it (`key`).
+    public static func countdown(_ countdowns: Set<ActiveCountdown>, key: String, sailingId: String) -> ActiveCountdown? {
+        let all = countdowns.sorted { $0.key < $1.key }
+        return all.first { $0.sailingId == sailingId } ?? all.first { $0.key == key }
+    }
+
+    /// Whether the activity under `key` ends when the rider stops the one
+    /// under `stoppedKey`, which showed `sailingId`: that one, and every
+    /// countdown showing the same boat (two alerts can end up on one boat
+    /// after a next-boat switch). A trip ends only by its own `Stop`.
+    /// Flow: docs/flows/live-countdown.md#end-it
+    public static func stops(key: String, follow: LiveFollow, stoppedKey: String, sailingId: String?) -> Bool {
+        key == stoppedKey || (follow.trip == nil && follow.sailingId == sailingId)
+    }
+
     /// The panel names one sailing. Ask the engine which boat a tap would
     /// follow: starting a trip can undo a last-call switch, never a cancellation.
     /// Flow: docs/flows/live-countdown.md#start-a-trip

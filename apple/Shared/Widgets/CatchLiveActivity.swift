@@ -330,61 +330,6 @@ struct LiveTags: View {
     }
 }
 
-/// `On my way` before a trip (filled in `leaveNow` and after the next-boat
-/// switch), `Stop` during a trip with location. UI labels, not engine
-/// strings. `On my way` only opens the reminder sheet; `Stop` ends the
-/// activity (`StopTripIntent`), which ends location.
-struct LiveButton: View {
-    @Environment(\.livePalette) private var palette
-    let attributes: CatchActivityAttributes
-    let state: LiveActivityState
-    let face: LiveFace
-
-    var body: some View {
-        if state.follow.trip?.located == true, !state.stopLocation, face.phase != .ended {
-            #if !WOODSTOCK
-            Button(intent: StopTripIntent(key: attributes.key)) {
-                // The outlined capsule of `On my way`: the words sit on the palette's ground, never on a
-                // system-tinted fill whose contrast nobody measured.
-                Text("Stop")
-                    .font(.helvetica(14, .medium, relativeTo: .footnote))
-                    .lineLimit(1)
-                    .fixedSize()
-                    .foregroundStyle(palette.accent)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 6)
-                    .overlay(Capsule().stroke(palette.accent, lineWidth: 1.2))
-            }
-            .buttonStyle(.plain)
-            .tapTarget()
-            #endif
-        } else if face.onMyWay, let url = CatchLiveActivity.remindURL(attributes, face) {
-            let prominent = face.phase == .leaveNow || state.follow.rolls.contains { $0.reason == .lastCall }
-            Link(destination: url) {
-                Text("On my way")
-                    .font(.helvetica(14, .bold, relativeTo: .footnote))
-                    .lineLimit(1)
-                    .fixedSize()
-                    .foregroundStyle(prominent ? palette.onAccent : palette.accent)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(prominent ? palette.accent : Color.clear))
-                    .overlay(Capsule().stroke(palette.accent, lineWidth: prominent ? 0 : 1.2))
-                    .tapTarget()
-            }
-        }
-    }
-}
-
-extension View {
-    /// A 44 pt tall tap area around a smaller capsule, without taking more of
-    /// the 160 pt layout (the frame's extra height is padded back out).
-    /// Whether a device's Lock Screen honors the larger area is probe P17.
-    fileprivate func tapTarget() -> some View {
-        frame(minHeight: 44).contentShape(Rectangle()).padding(.vertical, -8)
-    }
-}
-
 /// The thin track with the dock at its trailing end (docs/domain/live-activity.md
 /// "The bar"): the OS fills it between two engine instants; the buoy marks
 /// leave-by or be-there-by; the boat waits at the dock (on a trip it is the

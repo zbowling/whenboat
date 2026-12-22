@@ -249,7 +249,8 @@ struct HereSourceChecks {
     /// draws the fallback once the content is stale: none reads the content
     /// without that branch.
     @Test func everyPresentationHasAStaleBranch() throws {
-        let views = Self.code(try Self.read("Shared/Widgets/CatchLiveActivity.swift"))
+        let views = Self.code(
+            try Self.read("Shared/Widgets/CatchLiveActivity.swift") + "\n" + Self.read("Shared/Widgets/LiveButton.swift"))
         #expect(views.components(separatedBy: "shown(stale: context.isStale)").count - 1 >= 3)
         #expect(!views.contains("context.state.face"), "the content itself, without the stale branch")
         #expect(views.contains("LiveLockScreenOrWatch(context: context)"))
@@ -264,7 +265,8 @@ struct HereSourceChecks {
     /// The tags never truncate, and the Lock Screen's text scales with Dynamic
     /// Type (only the island's compact and minimal keep fixed sizes).
     @Test func everyPresentationMarksDemoAndZone() throws {
-        let views = Self.code(try Self.read("Shared/Widgets/CatchLiveActivity.swift"))
+        let views = Self.code(
+            try Self.read("Shared/Widgets/CatchLiveActivity.swift") + "\n" + Self.read("Shared/Widgets/LiveButton.swift"))
         func body(_ name: String) throws -> Substring {
             let start = try #require(views.range(of: "struct \(name): View"))
             let rest = views[start.upperBound...]
@@ -291,7 +293,8 @@ struct HereSourceChecks {
     /// VoiceOver reaches it on a device's Lock Screen is probe P18
     /// (docs/domain/live-activity.md).
     @Test func theLockScreenButtonIsReachableWithVoiceOver() throws {
-        let views = Self.code(try Self.read("Shared/Widgets/CatchLiveActivity.swift"))
+        let views = Self.code(
+            try Self.read("Shared/Widgets/CatchLiveActivity.swift") + "\n" + Self.read("Shared/Widgets/LiveButton.swift"))
         let start = try #require(views.range(of: "struct LiveBody: View"))
         let rest = views[start.upperBound...]
         let body = rest[..<(rest.range(of: "\nstruct ")?.lowerBound ?? rest.endIndex)]
