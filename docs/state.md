@@ -25,7 +25,7 @@
 | **Departure board** | any browser | <https://whenboat.app> | Live; deploys from `main` after the web workflow passes |
 | **Marketing site** | any browser | <https://whenboat.com> | Live, with the private beta sign-up, in English, Spanish, Chinese (Traditional, Simplified), Tagalog and Vietnamese ([localization.md](localization.md)). Store badges for both apps on both stores ([marketing/site.md](marketing/site.md#store-links)). Deploys from `main` with the board |
 | **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06; Live boats and its basemap since 2026-12-20, the rate limit since 2026-12-21. Deployed by hand |
-| **For AI assistants** | the `whenboat` command (npm), an agent skill, an MCP server | `npx whenboat`, `https://mcp.whenboat.app/mcp`, <https://whenboat.com/assistants> | Live since 2026-12-21; npm version 0.0.1 |
+| **For AI assistants** | the `whenboat` command (npm), an agent skill, an MCP server | `npx whenboat`, `https://mcp.whenboat.app/mcp`, <https://whenboat.com/assistants> | Live since 2026-12-21; 0.0.1 is the version published on npm (`web/agent/package.json` is at 0.1.0) |
 
 The [Quest debug study](design/studies/bay/README.md) adds a Spatial SDK
 activity for Live boats. Device coverage is in [testing.md](testing.md).
@@ -184,7 +184,7 @@ panel's spoken label.
 |---|---|---|
 | Board | whenboat.app (Worker `whenboat-web`, static assets) | Deployed by `.github/workflows/web-deploy.yml` after the web workflow passes on a push to main ([release/checklist.md](release/checklist.md#automatic-deploys)) |
 | Marketing site | whenboat.com, www.whenboat.com (Worker `whenboat-site`) | Static pages; a Worker for `/api/*` only: the beta sign-up (D1 and Cloudflare Email Service). Two long-form domains redirect here ([release/checklist.md](release/checklist.md)). Deployed with the board by `web-deploy.yml`; D1 migrations stay manual |
-| API | api.whenboat.com (Worker `whenboat-api`) | Reads R2, and asks the ingest Worker for boat positions; Workers Logs off. Deployed by hand, never on a merge |
+| API | api.whenboat.com (Worker `whenboat-api`) | Reads R2; for `/vessels` it first asks the ingest Worker's poller to refresh the stored positions. Workers Logs off. Deployed by hand, never on a merge |
 | Ingest | Worker `whenboat-ingest` (realtime cron) + `.github/workflows/ingest.yml` (daily static import, 10:17 UTC) | Realtime needs the 511 token |
 | MCP server | mcp.whenboat.app (Worker `whenboat-mcp`) | Deployed by hand (`npm run deploy:mcp:production` in `web/`); no storage, Workers Logs off |
 | Bundled snapshot refresh | `.github/workflows/bundle-timetable.yml` (Mondays) | Uploads an artifact; a person commits it |

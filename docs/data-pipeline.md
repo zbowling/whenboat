@@ -7,8 +7,14 @@ Workers and Node). Operating it: [operations.md](operations.md).
 ```
 operator GTFS ZIP (or a transcription in the region config) ──(daily)──► importer ──► R2 regions/{r}/versions/{v}/…  ──► current.json (CAS)
 511 GTFS-RT ──(every 3 min, service hours, production token only)──► normalizer ──► regions/{r}/realtime.json
-                                                         whenboat-api reads R2 only ──► clients
+Swiftly vehicle positions ──(at most every 10 s, only while asked)──► VesselPoller (ingest Worker) ──► R2
+                                                         whenboat-api reads R2 ──► clients
 ```
+
+For `/vessels`, the API first asks the ingest Worker's `VesselPoller` Durable
+Object ([`vessel-poller.ts`](../service/src/ingest/vessel-poller.ts)) to
+refresh the stored positions, then reads them from R2. It fetches nothing
+from an operator itself and holds no secret.
 
 ## Static import (`lib/gtfs`, `lib/pipeline/static-import.ts`)
 

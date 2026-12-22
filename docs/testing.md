@@ -16,8 +16,9 @@ variant: [its own section](#woodstock-by-whenboat), plus the WhenBoat
 checks it touched. Unless a row says CI, every result below is from the
 dev machine, its simulators or its emulators.
 
-**GitHub Actions** runs on every push to `main` (one workflow per
-product); the Actions tab has the current results. Current state of the
+**GitHub Actions** has one workflow per product. Each runs on a push to
+`main` that touches the paths it lists, so a docs-only push starts none of
+them. The Actions tab has the current results. Current state of the
 apps: [state.md](state.md).
 
 ## Shared spec (golden fixtures)
