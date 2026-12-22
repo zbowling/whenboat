@@ -112,6 +112,8 @@ shipped alongside.
   to its code on the web, Apple and Android, with a check that the links hold
   and a list of steps changed on some platforms only, or without their page
   ([docs/flows/](docs/flows/README.md)).
+- Pull requests fail a check when a commit, the title or the description
+  carries AI attribution (`.github/scripts/no-ai-check.sh`).
 
 ### Changed
 

@@ -98,7 +98,9 @@ branches delete themselves on merge). Bring a branch up to date with
 `git rebase origin/main`, never `git merge`. Commits carry no AI
 attribution: no Co-Authored-By or session trailers, no "Generated with"
 lines, no AI author identity. A branch whose commits do (for example from
-another agent harness) lands as new clean commits, not as is.
+another agent harness) lands as new clean commits, not as is. The
+`no-ai-check` workflow fails a pull request whose commits, title or
+description carry any; `.github/scripts/no-ai-check.sh` runs it locally.
 
 ## Skills (agent-neutral, `.agents/skills/`)
 
