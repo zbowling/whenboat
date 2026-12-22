@@ -191,7 +191,10 @@ Landing → Jack London Square`.
 - A tap on an alert is kept when it's what opens the app: the boat shows
   once the app is ready, also on a Mac with no window open.
 - `On my way` on a leave alert always opens the answer, where the trip and
-  `Stop` are, instead of leaving you on Settings or the map.
+  `Stop` are, instead of leaving you on Settings, the map or behind an open
+  list.
+- Android: closing the timetable a leave alert opened brings you to the
+  answer, not back to Settings or the map.
 - On the 3D Live boats map, the pier sheds north of the Ferry Building
   sit on their piers and leave the Embarcadero clear.
 - On iPhone and iPad, VoiceOver can no longer reach the screen and tabs

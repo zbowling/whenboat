@@ -14,7 +14,8 @@ import AppKit
 final class MenuBarContextMenu: NSObject {
     static let shared = MenuBarContextMenu()
 
-    /// Set by the menu-bar label, which has SwiftUI's window and settings actions.
+    /// Set by the menu-bar label, which has SwiftUI's window and settings actions,
+    /// or by the main window when the menu-bar icon is off.
     /// A `showMain()` asked before then (Spotlight cold-launching the app on a
     /// terminal) waits here and opens the window as soon as it is set.
     var openMain: (() -> Void)? {

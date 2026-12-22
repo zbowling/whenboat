@@ -367,7 +367,8 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
   widgets); horn preview `apple/WhenBoat/Services/HornPreview.swift`.
 - **Tests:** `ReminderTests`, `ReconcileTests`, `DeliverTests`,
   `ReminderConfirmationTests`, `RenamedTripTests`, `SavedRemindersTests`,
-  `ReminderQueueTests`; UI `ReminderAcceptanceTests` and
+  `ReminderQueueTests`; UI `ReminderAcceptanceTests`, `LeaveAlertTapTests`
+  (a tap and `On my way`, with the app in front, in the background and ended) and
   `apple/scripts/reminder-acceptance.sh`.
 - **WS:** the same reminders and horn; no On my way action. The
   reminder's words (the sheet's alert card, the notification body, a moved

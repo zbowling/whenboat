@@ -394,6 +394,11 @@ a UI label, not an engine string.
 | Automatically when the rider starts moving | needs background location or motion data | **not in v1** ([Later](#later)) |
 | Woodstock | none in v1 | decision 13b |
 
+- **Where an alert's tap lands** (iPhone, iPad and Android). `On my way`
+  opens the answer on Next boat and closes whatever covers it (a sheet, the
+  timetable, the route picker, the notices), so the trip and `Stop` show. A
+  trip already running stays as it is. A plain tap opens the sailing in the
+  timetable over Next boat and starts nothing.
 - **Opening a URL never starts location.** Deep links, `widgetURL`,
   `Link`, `onOpenURL` and Android `ACTION_VIEW` intents navigate only. A
   web page or another app that opens WhenBoat's URL can't start a
