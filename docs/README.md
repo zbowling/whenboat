@@ -21,6 +21,10 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      whenboat.com), what feeds it from the engine, its code and tests, and
      the cross-surface rules (where advisories, location, arrivals and the
      track may appear).
+   - [Flows](flows/README.md): what the product does, one rider question
+     per page (the answer, the trip, reminders, the live countdown …). Each
+     step links to its rules and to its code on every platform, and the
+     code links back.
    - [Adding a feature on every surface](guides/add-a-feature.md): the
      recipe (spec → fixtures → three engines → surfaces → privacy →
      stores → verify), the parity checklist and the pitfalls.

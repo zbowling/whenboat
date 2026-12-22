@@ -144,7 +144,10 @@ function phaseOf(e: Evaluated, now: number): BoatPhase | null {
   return "atDock";
 }
 
-/** A sailing's phase at `now`; null when it isn't usable (cancelled, skips the stop, no boarding or drop-off). */
+/**
+ * A sailing's phase at `now`; null when it isn't usable (cancelled, skips the stop, no boarding or drop-off).
+ * Flow: docs/flows/track.md#tell-each-boats-phase
+ */
 export function boatPhase(
   s: Sailing,
   plan: Pick<Plan, "accessMinutes" | "marginMinutes">,
@@ -421,7 +424,10 @@ export function typicalHeadwayMinutes(board: DepartureBoard, date: string): numb
   return gaps[Math.floor((gaps.length - 1) / 2)]!;
 }
 
-/** The window W: per route and plan, never per mode (spec §3.1). */
+/**
+ * The window W: per route and plan, never per mode (spec §3.1).
+ * Flow: docs/flows/track.md#set-the-window
+ */
 export function continuumWindow(
   headway: number | null,
   slowestMinutes: number,
@@ -517,6 +523,7 @@ function buoyPlan(plan: Plan, here: Here | null, e: Evaluated, lang: Lang) {
   };
 }
 
+/** Flow: docs/flows/track.md#place-boats-by-time-alone */
 export function continuum(args: {
   answer: Answer;
   board: DepartureBoard;
@@ -756,7 +763,10 @@ export interface RailLayout {
   glyphs: RailGlyph[];
 }
 
-/** Positions and crowding at a panel width (spec §3.5): time only, never the mode. */
+/**
+ * Positions and crowding at a panel width (spec §3.5): time only, never the mode.
+ * Flow: docs/flows/track.md#fit-it-to-the-panel
+ */
 export function continuumLayout(rail: Rail, width: number): RailLayout {
   const xBerth = width - TRACK_BERTH_INSET;
   const xStartBow = TRACK_START_BOW;

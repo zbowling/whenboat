@@ -304,6 +304,7 @@ function topPair(list: readonly Placed[]): { pair: TripPair; score: number } | n
  * sailings on today's date; when none has one today, on the next later date
  * that has; ties, and no such date at all, go to the catalog's terminal
  * order. Null when the catalog has no pair from the terminal.
+ * Flow: docs/flows/trip.md#guess-the-destination
  */
 export function defaultDestination(
   catalog: TripCatalog,
@@ -349,6 +350,7 @@ export function defaultDestination(
  * date isn't covered (missing data is never "no boat"); `none` for no
  * service or no sailing a rider can board and leave. Status and predictions
  * are ignored, so realtime never moves the direction.
+ * Flow: docs/flows/trip.md#choose-without-a-location
  */
 export function lastDeparture(board: DepartureBoard, serviceDate: string): LastDeparture {
   const status = board.dates.find((d) => d.date === serviceDate)?.status;
@@ -365,7 +367,10 @@ export function lastDeparture(board: DepartureBoard, serviceDate: string): LastD
 
 // ─── chooseTrip ───
 
-/** A manual pick is live while the rider keeps coming back to it and hasn't been seen at a different terminal. */
+/**
+ * A manual pick is live while the rider keeps coming back to it and hasn't been seen at a different terminal.
+ * Flow: docs/flows/trip.md#settle-a-pick
+ */
 function pickLive(pick: TripPick, located: Located | null, now: number): boolean {
   if (!(now < pick.lastShownAt + TRIP.keepHours * 60 * MINUTE)) return false;
   if (now < pick.setAt + TRIP.pickGraceMinutes * MINUTE) return true;
@@ -422,6 +427,7 @@ function usableFix(fix: TripFix | null | undefined, now: number): fix is TripFix
  * land at walking pace or slower (`usableFix`). Such a trip is turned round,
  * or failing a pair back, shows the nearer end's default destination. A trip
  * in progress and a pick are the rider's own: unchanged.
+ * Flow: docs/flows/trip.md#never-head-towards-the-rider
  */
 export function neverTowardsHere(input: ChooseTripInput, choice: TripChoice): TripChoice {
   const { from, to, source } = choice;
@@ -481,6 +487,7 @@ function chooseByRules(input: ChooseTripInput): TripChoice {
     nextChange,
   });
 
+  // Flow: docs/flows/trip.md#keep-a-trip-in-progress
   // 1. A trip in progress keeps its terminals until it ends.
   if (input.trip) return result({ from: id(input.trip.from), to: id(input.trip.to) }, "trip");
 
@@ -505,6 +512,7 @@ function chooseByRules(input: ChooseTripInput): TripChoice {
     return age >= 0 && age <= TRIP.scoreDays;
   });
 
+  // Flow: docs/flows/trip.md#start-from-the-located-terminal
   // 3. A located terminal, or the candidates it is between.
   if (located && (located.terminal !== null || located.candidates.length > 0)) {
     const here = located.terminal !== null ? [located.terminal] : located.candidates;
@@ -538,6 +546,7 @@ function chooseByRules(input: ChooseTripInput): TripChoice {
     }
   }
 
+  // Flow: docs/flows/trip.md#choose-without-a-location
   // 4. No located terminal: memory and the time of day.
   const midnight = zonedInstant(addDays(today, 1), 0, 0, timeZone);
   const noon = atMinutes(today, TRIP.noonMinutes, timeZone);
@@ -603,6 +612,7 @@ function chooseByRules(input: ChooseTripInput): TripChoice {
  * lapsed (two hours after it was last shown) is null, so where the rider was
  * and the exact time of the tap don't stay on the device. Otherwise it fills
  * in where the rider was when they picked, once location knows.
+ * Flow: docs/flows/trip.md#settle-a-pick
  */
 export function settlePick(pick: TripPick | null, located: Located | null, now: number): TripPick | null {
   if (!pick) return null;
@@ -628,6 +638,7 @@ export interface PickedLook extends TripPair {
  * automatic, nothing to record. `at` is where the rider was: a confirmed
  * terminal, else the candidates, else unknown (a terminal only carried from
  * an earlier visit doesn't count; settlePick fills it in).
+ * Flow: docs/flows/trip.md#settle-a-pick
  */
 export function pickTrip(
   input: ChooseTripInput,
@@ -670,6 +681,7 @@ const sameSlot = (e: Entry, date: string, k: { near: string | null; from: string
  * The memory after a look at a trip: one entry per (date, near, from, to),
  * moved to the end of the list, then pruned (56 days, entries dated after
  * today, seeded entries once five real ones exist, at most 120).
+ * Flow: docs/flows/trip.md#remember-the-look
  */
 export function recordLook(memory: readonly Entry[], look: Look, now: number, timeZone: string): Entry[] {
   const keeps = TRIP.memoryShape === "nearAndEst";

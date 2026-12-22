@@ -10,6 +10,9 @@ Before any user-visible change, read [docs/product.md](docs/product.md)
 - [docs/state.md](docs/state.md): what's built, shipped and deployed today.
 - [docs/surfaces.md](docs/surfaces.md): every surface that shows or speaks
   an answer, its engine inputs, code and tests, and the cross-surface rules.
+- [docs/flows/](docs/flows/README.md): the logic as short flows, one rider
+  question per page. Each step links to its rules and its code on every
+  platform, and the code links back with a `Flow:` comment.
 - [docs/guides/add-a-feature.md](docs/guides/add-a-feature.md): the recipe
   and parity checklist for changing behavior on every surface.
 
@@ -30,7 +33,9 @@ Before any user-visible change, read [docs/product.md](docs/product.md)
    that every client passes: Swift, Kotlin and TypeScript. To change
    behavior, edit `service/fixtures/build.mjs` first, run `make fixtures`,
    and then make all three pass. Never generate expectations from an
-   implementation.
+   implementation. A step's logic, its page in
+   [docs/flows/](docs/flows/README.md) and its `Flow:` markers change
+   together; `make flows` updates the links.
 2. **Strings come from the engine.** UI code never rephrases
    "Leave here in 12 min" and friends. Rules:
    [docs/domain/leave-time.md](docs/domain/leave-time.md). The one exception
@@ -118,6 +123,7 @@ verify, then one integration branch:
 ```bash
 make help            # everything
 make fixtures        # regenerate fixture JSON from service/fixtures/build.mjs
+make flows           # update and check the links between docs/flows and the code
 make demo            # seed local API with synthetic demo data
 make test-contracts  # fixtures in sync + service + web against fixtures/OpenAPI
 make dev             # API :8787 + web board :4321

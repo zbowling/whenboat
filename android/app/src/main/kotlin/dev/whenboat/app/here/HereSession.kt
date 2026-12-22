@@ -71,6 +71,7 @@ class HereSession(
      * all: no fix could give an estimate, so it is simply off (`noTable`).
      * [route] is read again when the fix arrives, since the screen may have
      * moved on. Cancelling (hide, switch off) cancels the request.
+     * Flow: docs/flows/where-you-are.md#take-a-fix
      */
     suspend fun locate(
         source: LocationSource,

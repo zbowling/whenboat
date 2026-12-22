@@ -415,6 +415,7 @@ public final class HereController {
     /// a tie, the first when the retry is rougher or brings nothing). Each
     /// request has its own `fixTimeout`, so an ask with its retry can take
     /// twice that (`FindingWait.maxSeconds`).
+    /// Flow: docs/flows/where-you-are.md#take-a-fix
     func requestFix() {
         guard let provider, enabled, visible, attempt == nil, permission == .granted(precise: true) else { return }
         if !findsTerminal {
@@ -456,6 +457,7 @@ public final class HereController {
     /// at `band.observedAt + maxAge − 45 s` (never sooner than the timeout, so
     /// fixes that arrive old can't loop). No band, no re-fix: the next show,
     /// pull to refresh or new route asks again.
+    /// Flow: docs/flows/where-you-are.md#fix-again-before-it-expires
     func scheduleRefix() {
         refix?.cancel()
         refix = nil

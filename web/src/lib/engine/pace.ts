@@ -110,6 +110,7 @@ export const firm = (band: Pick<PaceBand, "precise" | "agrees">) => band.precise
  * for a bike the minute to wheel it aboard and, for a drive, parking.
  * `parkingMinutes` is what the band's `hi` used (the rider's, or the table's
  * park-and-walk minutes); a bike never reads it, nor the approach delay.
+ * Flow: docs/flows/time-to-terminal.md#scale-by-pace
  */
 export function bandFloor(args: {
   mode: TravelMode;
@@ -135,7 +136,10 @@ export function bandFloor(args: {
 export const scaleMinutes = (band: PaceBandMinutes, percent: number): number =>
   Math.max(band.floorMinutes, ceilDiv(band.hiMinutes * percent, 100));
 
-/** The estimate at the rider's pace. */
+/**
+ * The estimate at the rider's pace.
+ * Flow: docs/flows/time-to-terminal.md#scale-by-pace
+ */
 export const pacedMinutes = (band: PaceBandMinutes, pace: string): number => scaleMinutes(band, pacePercent(pace));
 
 /** The floor won: the scaled estimate fell below it. */
@@ -194,6 +198,7 @@ export interface TerminalWay {
  * this build doesn't know is the walk (`auto` included), and a terminal's own
  * unknown value never falls through to the default. Every reader of the
  * setting reads it through this for the leg's FROM.
+ * Flow: docs/flows/time-to-terminal.md#read-the-way-for-this-terminal
  */
 export function gettingThereFor(
   settings: { gettingThere: string; terminals: Readonly<Record<string, TerminalWay | undefined>> },
@@ -212,6 +217,7 @@ export const gettingThereFrom = (terminalName: string, lang: Lang = "en"): strin
  * walk the walk (however long), bike the bike, drive the drive, `Custom
  * time` none. A setting this build doesn't know is the walk: WhenBoat
  * never assumes a car.
+ * Flow: docs/flows/time-to-terminal.md#read-the-way-for-this-terminal
  */
 export function chooseMode(args: {
   setting: string;
@@ -230,6 +236,7 @@ export function chooseMode(args: {
  * Beyond the walk table (the walk setting, no usable walk band, a usable
  * drive band): the usual time, raised to the drive figure when that is
  * longer. The drive figure can only add time. A tie is the usual time.
+ * Flow: docs/flows/time-to-terminal.md#know-when-its-too-far
  */
 export function beyondWalkBasis(args: { usual: number; driveBand: PaceBandMinutes; pace: string }): {
   minutes: number;
@@ -278,6 +285,7 @@ export interface Usual {
  * rider's pace. A learned time can only add time until five dates exist,
  * and is the rider's usual (`pastDate`) only once the dates before today
  * give it too.
+ * Flow: docs/flows/time-to-terminal.md#know-the-usual-time
  */
 export function usualMinutes(args: {
   terminal: string;
@@ -371,7 +379,10 @@ export type PaceHoldCall =
 const sameKey = (a: PaceHoldKey, b: PaceHoldKey) =>
   a.terminal === b.terminal && a.mode === b.mode && a.T === b.T && a.pace === b.pace;
 
-/** A firm band gives its own paced value; any other never gives more time than the usual time. An unfirm tie goes to `T`. */
+/**
+ * A firm band gives its own paced value; any other never gives more time than the usual time. An unfirm tie goes to `T`.
+ * Flow: docs/flows/time-to-terminal.md#hold-the-estimate
+ */
 export function holdCandidate(band: PaceBand, T: number, pace: string): { minutes: number; source: "band" | "T" } {
   const paced = pacedMinutes(band, pace);
   const isFirm = firm(band);
@@ -382,6 +393,7 @@ export function holdCandidate(band: PaceBand, T: number, pace: string): { minute
  * The hold after a fix or a `show` (commute-model.md, "The candidate, the
  * hold and the basis"). Pure and idempotent. A held value whose key differs
  * from the call's counts as none.
+ * Flow: docs/flows/time-to-terminal.md#hold-the-estimate
  */
 export function paceHold(held: PaceHeld | null, call: PaceHoldCall): PaceHeld | null {
   const current = held && sameKey(held.key, call.key) ? held : null;
@@ -410,6 +422,7 @@ export function paceHold(held: PaceHeld | null, call: PaceHoldCall): PaceHeld | 
  * replaces every `basis > T` test). `held` is the hold whose key matches;
  * `hereBand` the current usable band. More time than the usual time needs a
  * firm fix that is current.
+ * Flow: docs/flows/time-to-terminal.md#give-each-sailing-its-minutes
  */
 export function paceBasis(args: { near: boolean; held: PaceHeld | null; T: number; hereBand: PaceBand | null }): {
   basis: number;
@@ -421,7 +434,10 @@ export function paceBasis(args: { near: boolean; held: PaceHeld | null; T: numbe
   return { basis: stands ? held.minutes : T, fromBand: stands && held.source === "band" };
 }
 
-/** A below-`T` basis applies only inside the 90-minute horizon. For today's sailings; other days use `T`. */
+/**
+ * A below-`T` basis applies only inside the 90-minute horizon. For today's sailings; other days use `T`.
+ * Flow: docs/flows/time-to-terminal.md#give-each-sailing-its-minutes
+ */
 export function rowBasis(args: { basis: number; T: number; effectiveDeparture: number; now: number }): number {
   const { basis, T, effectiveDeparture, now } = args;
   return basis < T && effectiveDeparture > now + PACE.hereHorizonMinutes * 60_000 ? T : basis;
@@ -487,6 +503,7 @@ const REFIX_LEAD_MS = 45_000;
  * A fix with no band in the setting's way but a straight line (too far, or
  * the straight-line floor: `straightAt`) is refreshed before it stops
  * counting too. Null: none is due.
+ * Flow: docs/flows/where-you-are.md#fix-again-before-it-expires
  */
 export function refixAt(args: {
   setting: string;
@@ -608,6 +625,7 @@ export function travelFootnote(args: {
  * precise grant). A band counts only when it is firm (precise AND agrees:
  * stricter than the spec's `confident`, because basis 0 is the least
  * conservative state in the model), and never for mode none.
+ * Flow: docs/flows/time-to-terminal.md#notice-the-rider-is-at-the-terminal
  */
 export function atFrom(args: {
   mode: TravelMode | "none";
@@ -640,6 +658,7 @@ export interface AtTerminalText {
  * the primary's effective departure, `ferry` its scheduled departure (the
  * boat's name), `next` the sailing after it on the same service date. Basis
  * 0, no pace, no buffer.
+ * Flow: docs/flows/time-to-terminal.md#notice-the-rider-is-at-the-terminal
  */
 export function atTerminalText(args: {
   now: number;

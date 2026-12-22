@@ -526,6 +526,7 @@ class HereState private constructor(
      * paced basis near departure, the gate, and beyond the walk table the
      * drive figure as a floor. Every branch can only keep `T` or follow the
      * engine's own rule.
+     * Flow: docs/flows/time-to-terminal.md#put-the-plan-together
      */
     @Suppress("CyclomaticComplexMethod", "ReturnCount") // The spec's table, row by row: off, the gate, a band, beyond the walk table.
     fun travel(
@@ -657,6 +658,7 @@ class HereState private constructor(
      * the band the answer uses expires (beyond the walk table, the drive band
      * whose floor it uses), and before a gate fix with no band goes stale.
      * `Custom time` refreshes only the gate. Null: none is due.
+     * Flow: docs/flows/where-you-are.md#fix-again-before-it-expires
      */
     fun tripRefixAt(
         route: HereRoute,

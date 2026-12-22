@@ -97,6 +97,7 @@ extension Engine {
     }
 
     /// `Departs in 8 min`, `You're at the terminal · 5:20 ferry`, and the next boat the same day.
+    /// Flow: docs/flows/time-to-terminal.md#notice-the-rider-is-at-the-terminal
     static func atTerminalText(_ ctx: Context, _ p: Evaluated, then second: Evaluated?) -> AtTerminalText {
         let then = second.flatMap { $0.sailing.serviceDate == p.sailing.serviceDate ? $0 : nil }
         return Pace.atTerminalText(

@@ -610,6 +610,7 @@ export class HereSession {
    * a tap's fix taken after the table (useMyLocation with the grant given):
    * like an automatic one, except that the switch being saved as on isn't
    * required (the tap is what is turning it on).
+   * Flow: docs/flows/where-you-are.md#take-a-fix
    */
   #locate(tap: boolean, before: number | null = null, byTap = false): Promise<void> {
     if (this.#pending) return this.#pending;

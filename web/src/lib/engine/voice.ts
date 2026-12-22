@@ -56,6 +56,7 @@ const withDemo = (d: VoiceDialog, demo: boolean, lang: Lang): VoiceDialog => {
 /**
  * The answer as Siri says it: full `{route}. {answer.spoken}[ {also}][ Demo
  * timetable.]`, supporting `{route}. {headline in words}.[ {also}][ Demo timetable.]`.
+ * Flow: docs/flows/voice.md#say-the-answer
  */
 export function answerDialog(args: {
   answer: Pick<Answer, "spoken">;
@@ -103,6 +104,7 @@ export const SPOKEN_ROWS = 3;
  * Next ferries: full `{route}. {three rows}.`, supporting `{route}. {first
  * row}.`; with no rows, the answer dialog. `rows` are the answer's (every
  * sailing still in port); departures come from the board.
+ * Flow: docs/flows/voice.md#say-the-next-ferries
  */
 export function nextFerriesDialog(args: {
   answer: Pick<Answer, "spoken">;
@@ -148,6 +150,7 @@ const byName = (a: TerminalRef, b: TerminalRef) => (a.name < b.name ? -1 : a.nam
  * One terminal named ("Next ferry from Larkspur"): the rider's usual other
  * end when it is an option, else the most served (ties by name); the
  * others with sailings, most first, named in `also`.
+ * Flow: docs/flows/voice.md#work-out-the-other-terminal
  */
 export function terminalChoice<T extends TerminalRef>(args: {
   fixed: Named;
@@ -175,7 +178,10 @@ function alsoSentence(fixed: Named, end: "from" | "to", others: readonly Named[]
   return tr(lang, end === "from" ? "voice.alsoGoTo" : "voice.alsoComeFrom", { terminal: fixed.shortName, list });
 }
 
-/** `{route}. {text}`, ending with one `.`: a reminder's confirmation with the way it goes. */
+/**
+ * `{route}. {text}`, ending with one `.`: a reminder's confirmation with the way it goes.
+ * Flow: docs/flows/voice.md#say-the-alert-is-set
+ */
 export function reminded(from: Named, to: Named, text: string, lang: Lang = "en"): string {
   return sentences(lang, [routeLine(from, to, lang).spoken, text]);
 }
@@ -191,6 +197,7 @@ export interface VoiceAlert {
 /**
  * Which armed alert "Cancel my boat alert" removes, what Siri asks first
  * (`ask`), and what it says once it is removed (`text`).
+ * Flow: docs/flows/voice.md#cancel-an-alert
  */
 export function cancelChoice(
   alerts: readonly VoiceAlert[],
@@ -258,6 +265,7 @@ export interface ShuttleDirection {
 /**
  * Woodstock's "When's the next shuttle?": the direction from the dock the
  * rider is at when known (`at`), else both in the order the app shows them.
+ * Flow: docs/flows/voice.md#say-the-next-shuttle
  */
 export function shuttleDialog(
   directions: readonly ShuttleDirection[],

@@ -49,6 +49,7 @@ private fun straightMinutes(
  * outside the earth. [Straight.tooFar] (walk, bike): the disk is beyond the
  * grid, or every cell with a network in the disk grown by one cell is 254.
  * Drive is never too far: its 254 also marks a toll-bridge route.
+ * Flow: docs/flows/time-to-terminal.md#know-when-its-too-far
  */
 @Suppress("ReturnCount", "CyclomaticComplexMethod") // One return per reason there is no straight line, in the lookup's order.
 fun straightFromHere(

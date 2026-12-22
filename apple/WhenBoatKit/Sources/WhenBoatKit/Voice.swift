@@ -68,6 +68,7 @@ public enum Voice {
 
     /// full `{route}. {answer.spoken}[ {also}][ Demo timetable.]`; supporting
     /// `{route}. {headline in words}.[ {also}][ Demo timetable.]`.
+    /// Flow: docs/flows/voice.md#say-the-answer
     public static func answer(
         _ answer: Answer, from: TerminalRef, to: TerminalRef, demo: Bool, also: String? = nil, lang: String = "en"
     ) -> VoiceDialog {
@@ -99,6 +100,7 @@ public enum Voice {
     /// Next ferries: full `{route}. {three rows}.`, supporting `{route}.
     /// {first row}.`; with no rows, the answer dialog. `rows` are the main
     /// screen's (`Engine.rows`, every sailing still in port).
+    /// Flow: docs/flows/voice.md#say-the-next-ferries
     public static func nextFerries(
         answer: Answer, rows: [RowStatus], board: DepartureBoard, now: Date, style: ClockStyle, demo: Bool, lang: String = "en"
     ) -> VoiceDialog {
@@ -139,6 +141,7 @@ public enum Voice {
     /// One terminal named: the rider's usual other end (`remembered`) when it
     /// is an option, else the most served (ties by name, code-unit order);
     /// the others with sailings, most first, named in `also`.
+    /// Flow: docs/flows/voice.md#work-out-the-other-terminal
     public static func terminalChoice(
         fixed: TerminalRef, end: End, options: [Option], remembered: String?, lang: String = "en"
     ) -> TerminalPick {
@@ -167,6 +170,7 @@ public enum Voice {
     // MARK: Reminders
 
     /// `{route}. {text}`, ending with one `.`: a reminder's confirmation with the way it goes.
+    /// Flow: docs/flows/voice.md#say-the-alert-is-set
     public static func reminded(from: TerminalRef, to: TerminalRef, text: String, lang: String = "en") -> String {
         L10n.sentences(lang, [Labels.routeLine(from: from, to: to, lang: lang).spoken, text])
     }
@@ -188,6 +192,7 @@ public enum Voice {
 
     /// Which armed alert "Cancel my boat alert" removes (nil: none), what Siri
     /// asks before removing it (nil: none), and what it says once it is removed.
+    /// Flow: docs/flows/voice.md#cancel-an-alert
     public static func cancelChoice(
         _ alerts: [ArmedAlert], now: Date, style: ClockStyle, lang: String = "en"
     ) -> (key: String?, ask: String?, text: String) {
@@ -251,6 +256,7 @@ public enum Voice {
 
     /// Woodstock's "When's the next shuttle?": the direction from the dock the
     /// rider is `at` when known, else both in the order the app shows them.
+    /// Flow: docs/flows/voice.md#say-the-next-shuttle
     public static func shuttle(_ directions: [ShuttleDirection], at: String?, demo: Bool, lang: String = "en") -> VoiceDialog {
         let chosen = directions.first { $0.from.id == at }.map { [$0] } ?? directions
         let said = chosen.map { answer($0.answer, from: $0.from, to: $0.to, demo: false, lang: lang) }

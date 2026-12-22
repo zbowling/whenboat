@@ -7,7 +7,7 @@
 #   .agents/skills/whenboat-verify/scripts/verify.sh web apple  # just these
 #   FAST=1 …                                                    # skip slow steps (builds, e2e)
 #
-# Products: fixtures web service apple android. A product whose toolchain is
+# Products: flows fixtures web service apple android. A product whose toolchain is
 # missing is reported as SKIPPED with the reason, never silently passed.
 
 set -uo pipefail
@@ -60,6 +60,10 @@ products_for() {
     apple/WhenBoat/Resources/Travel/*|android/app/src/main/assets/travel/*|web/src/pages/licenses.md|\
     *.ttf|*.otf|*.woff|*.woff2) echo service ;;
   esac
+  # The flow pages link to code, rules and fixtures (.github/workflows/flows.yml).
+  case "$1" in
+    docs/*|web/*|apple/*|android/*|service/*|.github/workflows/flows.yml) echo flows ;;
+  esac
 }
 
 changed_products() {
@@ -81,12 +85,18 @@ if [ $# -eq 0 ]; then
   set -- $(changed_products)
   [ $# -eq 0 ] && { echo "Nothing changed relative to origin/main. Pass 'all' or product names."; exit 0; }
 elif [ "$1" = "all" ]; then
-  set -- fixtures web service apple android
+  set -- flows fixtures web service apple android
 fi
 echo "Verifying: $*"
 
 for product in "$@"; do
   case "$product" in
+    flows)
+      if ! command -v node >/dev/null; then record flows "node toolchain" "SKIPPED (no node)"; continue; fi
+      step flows "docs/flows and code linked both ways" make -s flows-check
+      # Information only: a change on one platform can be right.
+      note "flows: steps to compare across platforms"; make -s flows-drift || true
+      ;;
     fixtures)
       step fixtures "fixtures in sync with build.mjs" node service/fixtures/build.mjs --check
       ;;
@@ -161,7 +171,7 @@ for product in "$@"; do
         step android "assemble debug APKs (every flavor)" bash -c "cd android && ./gradlew -q :app:assembleWhenboatDebug :app:assembleWoodstockDebug :app:assembleQuestDebug"
       fi
       ;;
-    *) echo "unknown product: $product (use fixtures web service apple android all)"; exit 2 ;;
+    *) echo "unknown product: $product (use flows fixtures web service apple android all)"; exit 2 ;;
   esac
 done
 

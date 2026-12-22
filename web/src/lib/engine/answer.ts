@@ -83,6 +83,7 @@ export function inLineWindow(line: Plan["line"], scheduledDeparture: number): bo
   return line.windows.some((w) => w.days.includes(day) && w.from <= hhmm && hhmm <= w.to);
 }
 
+/** Flow: docs/flows/answer.md#time-each-sailing */
 export function evaluate(s: Sailing, now: number, plan: LeavePlan): Evaluated {
   const scheduled = parseInstant(s.scheduledDeparture);
   const predicted = s.predictedDeparture ? parseInstant(s.predictedDeparture) : null;
@@ -122,7 +123,10 @@ const byDeparture = (a: Evaluated, b: Evaluated) =>
 const catchableOf = (all: Evaluated[], now: number) =>
   all.filter((e) => e.usable && e.leaveBy >= now).sort(byDeparture);
 
-/** Catchable sailings in departure order: usable and leave-by at or after now. */
+/**
+ * Catchable sailings in departure order: usable and leave-by at or after now.
+ * Flow: docs/flows/answer.md#time-each-sailing
+ */
 export function catchable(board: DepartureBoard, now: number, plan: LeavePlan): Evaluated[] {
   return catchableOf(
     board.sailings.map((s) => evaluate(s, now, plan)),
@@ -200,6 +204,7 @@ export function footnotePlan(
  * here`, `no drop-off at Alameda Seaplane`; with location a reach class
  * (`leave now · might make it`, `can't walk there in time`); `past leave
  * time`; else `leave 5:00` (heard `leave by 5:00 PM`).
+ * Flow: docs/flows/answer.md#list-the-rows
  */
 export function rowStatus(
   e: Evaluated,
@@ -238,6 +243,7 @@ export function rowStatus(
  * `mode`), else `Past your leave time for …` when the deadline came from
  * location (`fromHere`), else `Past your usual leave time for …`. Each takes
  * ` · est. 5:28` for a fresh estimate that moved it.
+ * Flow: docs/flows/answer.md#word-the-answer
  */
 export function missedNote(
   e: Evaluated,
@@ -277,6 +283,7 @@ const wayKey = (modes: readonly TravelMode[]) =>
  * The rider's other ways that would catch `e` with the buffer (leave-time.md
  * "A boat still in port"): each usable way in `ways` whose minutes plus the
  * margin still leave from now, in the order walk, bike, drive.
+ * Flow: docs/flows/answer.md#a-boat-still-in-port
  */
 export function waysThatCatch(e: Evaluated, ways: readonly OtherWay[], marginMinutes: number, now: number): OtherWay[] {
   return WAY_ORDER.flatMap((mode) =>
@@ -506,13 +513,16 @@ export function computeAnswer(args: {
   const departsToday = (e: Evaluated) => departsOn(e, today, tz);
   const hb = hereBasis(board, now, plan, here);
   const all = evaluateAll(board, now, plan, hb);
+  // Flow: docs/flows/answer.md#choose-the-boat
   const options = catchableOf(all, now);
+  // Flow: docs/flows/answer.md#pick-a-later-boat
   const pickedAt = args.picked ? options.findIndex((e) => e.sailing.id === args.picked) : -1;
   let primary = options[Math.max(pickedAt, 0)] ?? null;
   let second = options[Math.max(pickedAt, 0) + 1] ?? null;
   const coverage = board.schedule.coverage;
   const todayStatus = board.dates.find((d) => d.date === today)?.status ?? "unknown";
 
+  // Flow: docs/flows/answer.md#decide-the-state
   // Which state are we in?
   let state: AnswerState;
   const primaryIsToday =
@@ -560,6 +570,7 @@ export function computeAnswer(args: {
     !all.some((x) => x.usable && x.sailing.serviceDate === e.sailing.serviceDate && x.retainUntil > e.retainUntil);
   // A boat of today: it departs today or runs on today's service (a boat after midnight on today's timetable).
   const ofToday = (e: Evaluated) => departsToday(e) || e.sailing.serviceDate === today;
+  // Flow: docs/flows/time-to-terminal.md#say-whether-a-boat-can-be-reached
   // Reach classes: today's usable sailings in port whose leave time has passed, with a usable band.
   const reachOf = (e: Evaluated): "tight" | "cannot" | null => {
     const band = hb.band;
@@ -576,6 +587,7 @@ export function computeAnswer(args: {
     .filter((e) => e.usable && e.leaveBy < now && e.retainUntil > now)
     .sort((a, b) => b.leaveBy - a.leaveBy);
   const lastMissed = inPort[0] ?? null;
+  // Flow: docs/flows/answer.md#a-boat-still-in-port
   // A boat still in port (leave-time.md "A boat still in port"): no boat today can be made on the plan's
   // minutes, but this one hasn't left. The answer talks about it, never `No more boats today`. The most recent
   // one that departs today or is on today's service, even when a boat of tomorrow's has a later leave time.
@@ -594,6 +606,7 @@ export function computeAnswer(args: {
   const who = fromHere ? "leaveHereBy" : plan.placeLabel ? "leavePlaceBy" : "leaveBy";
   const place = plan.placeLabel ?? undefined;
 
+  // Flow: docs/flows/answer.md#word-the-answer
   /** The notes, with times written by `t` (on screen without a day period; heard with one). */
   const notesWith = (t: (ms: number) => string): string[] => {
     const notes: string[] = [];
@@ -814,6 +827,7 @@ export function computeAnswer(args: {
   if (zoneNote) parts.push(zoneNote);
   const spoken = sentences(lang, parts);
 
+  // Flow: docs/flows/answer.md#list-the-rows
   // Rows: every sailing still in port, in board order.
   const rows: RowStatus[] = all
     .filter((e) => e.retainUntil > now)
@@ -921,6 +935,7 @@ export function computeAnswer(args: {
   if (bandShown) footnote.push(attributionSegment(lang));
   footnote.push(...demoSegments(tooFar ?? here, locationShown, bandShown, lang));
 
+  // Flow: docs/flows/answer.md#wake-at-the-next-change
   // Instants the text can change at without new data (nextTextChange).
   const refreshAt: number[] = [];
   for (const e of all) {
@@ -985,6 +1000,7 @@ export function computeAnswer(args: {
  * later estimate keeps it there) has its own row instead, never both. No
  * leave-by, reach class or reminder; it never changes the answer. Pinned by
  * labels `departedRows` and every scenario's `departed`.
+ * Flow: docs/flows/answer.md#show-the-boat-youre-on
  */
 export function departedRow(board: DepartureBoard, now: number, clock: Clock, lang: Lang = "en"): RowStatus | null {
   const tz = board.timeZone;
@@ -1036,6 +1052,7 @@ function dayParts(p: Evaluated, today: string, tz: string, clock: Clock, lang: L
 /**
  * With no catchable sailing ahead: count only verified dates (service or
  * noService). Never stretch "no boats" over dates without a verified timetable.
+ * Flow: docs/flows/answer.md#word-the-answer
  */
 export function noBoatsAhead(board: DepartureBoard, today: string, lang: Lang = "en"): string {
   const after = board.dates.filter((d) => d.date > today).sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -1060,6 +1077,7 @@ export function noBoatsAhead(board: DepartureBoard, today: string, lang: Lang = 
  * departed row's timetable arrival, when it goes. Surfaces
  * schedule exactly one refresh here instead of polling. Pinned by
  * `expect.nextChange`.
+ * Flow: docs/flows/answer.md#wake-at-the-next-change
  */
 export function nextTextChange(answer: Answer, now: number): number {
   const tz = answer.timeZone;

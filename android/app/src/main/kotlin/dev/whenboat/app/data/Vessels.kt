@@ -87,7 +87,10 @@ data class LiveBoatsScope(
     }
 }
 
-/** One request; null when the API can't be reached or answers anything but a document. */
+/**
+ * One request; null when the API can't be reached or answers anything but a document.
+ * Flow: docs/flows/live-boats.md#poll-while-the-tab-is-open
+ */
 suspend fun fetchVessels(
     api: WhenBoatApi,
     region: String,

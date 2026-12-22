@@ -42,6 +42,7 @@ extension ClockState {
 
     /// The plan for a trip from `from`: the usual time, the buffer, the pace
     /// and (never for Woodstock's dock) the terminal's line windows.
+    /// Flow: docs/flows/time-to-terminal.md#put-the-plan-together
     public static func tripPlan(
         settings: UserSettings, usual: UsualTime, from: String, timeZone: String, accessTo: AccessTarget = .terminal
     ) -> Plan {

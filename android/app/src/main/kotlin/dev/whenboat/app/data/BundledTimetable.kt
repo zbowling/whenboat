@@ -69,6 +69,7 @@ enum class BundleAction {
  * authoritative (a rollback, or ingest that lags the APK), so the same bundle
  * is never installed over it again. Only a different bundle (an app update)
  * that is newer than the cache is.
+ * Flow: docs/flows/timetable-data.md#start-from-the-bundled-copy
  */
 fun bundleAction(
     cached: Manifest?,

@@ -546,7 +546,10 @@ class Live {
     return { start: startedAt, end: b.departure, marks };
   }
 
-  /** On my way: WhenBoat, no trip, a usable boat departing today within the horizon and still ahead. */
+  /**
+   * On my way: WhenBoat, no trip, a usable boat departing today within the horizon and still ahead.
+   * Flow: docs/flows/live-countdown.md#start-a-trip
+   */
   offer(b: Boat): boolean {
     return (
       !this.woodstock &&
@@ -663,6 +666,7 @@ class Live {
 
   // ── The countdown (layer 1) ──
 
+  /** Flow: docs/flows/live-countdown.md#count-down-to-the-leave-time */
   countdown(b: Boat): Shown {
     const now = this.now;
     const next = this.next(b);
@@ -794,7 +798,10 @@ class Live {
     };
   }
 
-  /** A followed boat that won't sail, with no next boat today (Pinned 11). */
+  /**
+   * A followed boat that won't sail, with no next boat today (Pinned 11).
+   * Flow: docs/flows/live-countdown.md#end-it
+   */
   cancelledLast(b: Boat): Shown {
     if (this.now >= b.endAt) return this.ended(b, null);
     const nd = this.nextDayLine(b);
@@ -850,7 +857,10 @@ class Live {
     };
   }
 
-  /** Final content once the followed boat can't roll and has reached its endAt. */
+  /**
+   * Final content once the followed boat can't roll and has reached its endAt.
+   * Flow: docs/flows/live-countdown.md#end-it
+   */
   ended(b: Boat, arrival: { line: LiveLine; at: number } | null): Shown {
     const next = b.usable ? this.next(b) : null;
     const last = this.follow.trip?.stopped === "lastBoat" || !next;
@@ -916,12 +926,16 @@ class Live {
 
   bandExpiry = (band: LiveBand) => band.observedAt + TRAVEL_LIMITS[this.here!.mode].maxAgeSeconds * 1000 + 1;
 
+  /** Flow: docs/flows/live-countdown.md#judge-the-trip-from-a-fix */
   cannotRaw(b: Boat, band: LiveBand) {
     const slack = this.next(b) ? 0 : LIVE.lastBoatSlackMinutes * MINUTE;
     return band.observedAt + band.reachMinutes * MINUTE > b.endAt + slack;
   }
 
-  /** The claim for `b` from `band` (the order arrived, cannot, onTrack, close, none), and the memory after it. */
+  /**
+   * The claim for `b` from `band` (the order arrived, cannot, onTrack, close, none), and the memory after it.
+   * Flow: docs/flows/live-countdown.md#judge-the-trip-from-a-fix
+   */
   classify(b: Boat, band: LiveBand, memory: LiveMemory): { claim: LiveClaim; memory: LiveMemory } {
     const raw = this.cannotRaw(b, band);
     const firm = band.precise && band.agrees;
@@ -952,6 +966,7 @@ class Live {
     return n.arrivalAt !== null ? this.ifYouMiss(n, n.arrivalAt) : this.then(n);
   }
 
+  /** Flow: docs/flows/live-countdown.md#word-the-trip */
   tripContent(
     b: Boat,
     p: {
@@ -1122,7 +1137,10 @@ class Live {
     };
   }
 
-  /** `That sailing is no longer in the timetable`, from the saved departure (Pinned 20). */
+  /**
+   * `That sailing is no longer in the timetable`, from the saved departure (Pinned 20).
+   * Flow: docs/flows/live-countdown.md#end-it
+   */
   gone(id: string, scheduled: number): Shown {
     const plan = (this.T + this.M) * MINUTE;
     const saved = this.follow.boats[id]?.floor ?? null;
@@ -1202,6 +1220,7 @@ function build(
   });
   if (!board) return none("keep");
 
+  // Flow: docs/flows/live-countdown.md#find-the-followed-boat
   // Find the followed sailing: by id, else the same boat under a new trip id on a date the board verifies.
   let sailing = board.sailings.find((x) => x.id === follow.sailingId) ?? null;
   if (!sailing) {
@@ -1235,6 +1254,7 @@ function build(
   const trip = follow.trip;
   let memory: LiveMemory = memory0;
 
+  // Flow: docs/flows/live-countdown.md#go-back-to-the-first-boat
   // On my way undoes the lastCall rolls that assumed the rider hadn't left (Pinned 15).
   if (trip) {
     const i = follow.rolls.findIndex((r) => {
@@ -1257,6 +1277,7 @@ function build(
   if (band) live.instants.add(live.bandExpiry(band));
   if (here?.other) live.instants.add(here.other.observedAt + TRAVEL_LIMITS[here.mode].maxAgeSeconds * 1000 + 1);
 
+  // Flow: docs/flows/live-countdown.md#go-back-to-the-first-boat
   // Back again: a newer usable, confident band for which the rolled-from boat is reachable undoes a cannot roll.
   if (trip && band && band.confident && trip.stopped === null) {
     const last = follow.rolls.at(-1);
@@ -1270,6 +1291,7 @@ function build(
     }
   }
 
+  // Flow: docs/flows/live-countdown.md#roll-to-the-next-boat
   // Rolls: a cancellation at once; with no trip, the next-boat switch at last call (exclusive), repeated.
   const roll = (from: { id: string }, to: { id: string }, reason: RollReason) => {
     follow.rolls.push({ from: from.id, to: to.id, reason });

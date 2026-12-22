@@ -271,6 +271,7 @@ extension HereController {
     /// of getting there `chooseMode` picks, the pace hold, and whether the
     /// rider is at the terminal. Nil when location isn't in use. Idempotent
     /// between fixes. `near` is `Engine.near` for the trip's board and plan.
+    /// Flow: docs/flows/time-to-terminal.md#put-the-plan-together
     public func tripHere(from: String, to: String, usualMinutes t: Int, settings: UserSettings, near: Bool, now: Date) -> TripHere? {
         guard available, enabled, permission == .granted(precise: true) else {
             follow(nil)

@@ -35,6 +35,19 @@ dev: ## Run the API (http://localhost:8787) and the web board (http://localhost:
 fixtures: ## Regenerate the golden fixture JSON from service/fixtures/build.mjs
 	node service/fixtures/build.mjs
 
+.PHONY: flows
+flows: ## Rewrite the code links in docs/flows from the markers in the code, then check them
+	node docs/flows/flows.mjs
+
+.PHONY: flows-check
+flows-check: ## Check that docs/flows and the code link to each other (what CI runs)
+	node --test docs/flows/flows.test.mjs
+	node docs/flows/flows.mjs --check
+
+.PHONY: flows-drift
+flows-drift: ## List flow steps whose code changed on some platforms only (vs origin/main)
+	node docs/flows/flows.mjs drift
+
 .PHONY: assets
 assets: ## Re-render icons, marks and copy the horn into every platform (from web/brand)
 	cd web && node brand/sync-assets.mjs

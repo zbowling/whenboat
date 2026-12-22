@@ -464,6 +464,7 @@ fun planLine(
  * noRoute, noNetwork, barrier. [parking] is the rider's parking minutes for a
  * drive (null: the table's park-and-walk). [previous] is the last usable band
  * for this terminal and mode, used only to decide `confident`.
+ * Flow: docs/flows/time-to-terminal.md#look-the-fix-up
  */
 @Suppress("LongParameterList", "ReturnCount") // The spec's signature; one return per off reason, in the pinned order.
 fun travelBand(

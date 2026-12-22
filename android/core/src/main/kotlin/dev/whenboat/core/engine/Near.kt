@@ -589,6 +589,7 @@ private fun nearFixOff(
  * table, without a precise [grant] (the platform's, never inferred from the
  * reported accuracy), when the fix fails a gate (no accuracy, future, stale,
  * moving) or is rougher than 30 m, and on a tie. Pinned by near `atTerminal`.
+ * Flow: docs/flows/where-you-are.md#check-for-a-terminals-gate
  */
 fun atTerminal(
     table: TravelTable?,
@@ -604,6 +605,7 @@ fun atTerminal(
  * straight line, floored by walk paths. It abstains wherever the answer is
  * unclear, and doesn't depend on which end is called [a]. Mode-independent.
  * Pinned by near `nearerEnd`.
+ * Flow: docs/flows/where-you-are.md#compare-two-terminals
  */
 @Suppress("LongParameterList") // The spec's signature.
 fun nearerEnd(
@@ -657,6 +659,7 @@ fun onLand(
  * 20 km away; else `ambiguous` with the unbeaten terminals, quickest first
  * (normal between terminals a short way apart). Pinned by near
  * `nearestTerminal`.
+ * Flow: docs/flows/where-you-are.md#name-the-closest-terminal
  */
 fun nearestTerminal(
     table: TravelTable?,
@@ -703,6 +706,7 @@ val Nearest.places: Boolean get() = (terminal != null || candidates.isNotEmpty()
  * it) or every terminal in [listed]. [fix] is the
  * last fix [nearHold] acted on, with the [now] it was read at. Names only; it
  * changes no trip or answer. In memory only.
+ * Flow: docs/flows/where-you-are.md#list-the-terminals-near-you
  */
 @Suppress("LongParameterList") // The spec's signature.
 fun nearYou(

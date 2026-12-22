@@ -27,6 +27,7 @@ export function isFeed(v: unknown): v is VehicleFeed {
 /** After a refused key (401/403) the poller waits this long. */
 export const REFUSED_BACKOFF_MS = 10 * 60 * 1000;
 
+/** Flow: docs/flows/live-boats.md#ask-the-feed-once-for-everyone */
 export async function pollVehicles(opts: {
   store: ObjectStore;
   region: RegionConfig;

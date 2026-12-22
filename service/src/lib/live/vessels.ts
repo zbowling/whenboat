@@ -273,6 +273,7 @@ export function feedDates(feed: VehicleFeed): string[] {
  * terminal's next sailing within NEXT_SAILING_MINUTES that no boat reports
  * (a boat about to board or boarding). Several idle boats at one terminal (a
  * maintenance yard) get none: which one runs the sailing is unknown.
+ * Flow: docs/flows/live-boats.md#name-the-sailing-a-docked-boat-waits-for
  */
 function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: Map<string, RouteInfo>, now: number) {
   const claimed = new Set(vessels.flatMap((v) => (v.trip ? [v.trip.tripId] : [])));
@@ -305,6 +306,7 @@ function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: Map<stri
   }
 }
 
+/** Flow: docs/flows/live-boats.md#join-each-boat-to-its-sailing */
 export function buildVessels(input: BuildInput): VesselsDoc {
   const { feed, terminals, now } = input;
   const byTrip = new Map<string, DayTrip>();

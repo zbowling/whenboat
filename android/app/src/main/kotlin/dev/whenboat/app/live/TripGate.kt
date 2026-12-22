@@ -56,7 +56,10 @@ data class GateInputs(
     val exactAlarms: Boolean,
 )
 
-/** Location may continue only if every condition holds; the first that doesn't is the answer. */
+/**
+ * Location may continue only if every condition holds; the first that doesn't is the answer.
+ * Flow: docs/flows/live-countdown.md#check-that-location-may-run
+ */
 fun tripGate(i: GateInputs): GateStop? =
     when {
         !i.notificationPosted -> GateStop.NotificationGone

@@ -138,6 +138,7 @@ public enum Connections {
     /// order: `For the 8:00 ferry to San Francisco and the 8:05 to South San
     /// Francisco` (heard `8:00 AM`, `8:05 AM`), or `After the 9:20 ferry from
     /// San Francisco` towards Alameda, rendered in `timeZone`.
+    /// Flow: docs/flows/connections.md#show-it-on-the-row
     public static func text(
         kind: ConnectionKind, ferries: [ConnectionPlace], timeZone: String, style: ClockStyle, lang: String = "en"
     ) -> ConnectionText {
@@ -216,6 +217,7 @@ public enum Connections {
     /// (scheduledDeparture, id). A shuttle names the first ferry it makes,
     /// and connects if the wait is within M and no later shuttle makes that
     /// ferry. Status and estimates are ignored here.
+    /// Flow: docs/flows/connections.md#pair-shuttle-and-ferry
     private static func pairToFerry(_ shuttles: [Timed], _ ferries: [Timed], t: Int64, m: Int64) -> [String: Timed] {
         let ss = ordered(shuttles.filter { $0.arr != nil }) { $0.arr! }
         let fs = ordered(ferries) { $0.dep }
@@ -235,6 +237,7 @@ public enum Connections {
     /// (scheduledArrival, id). A shuttle names the last ferry in time, and
     /// connects if the wait is within M and no earlier shuttle makes that
     /// ferry. Status and estimates are ignored here.
+    /// Flow: docs/flows/connections.md#pair-shuttle-and-ferry
     private static func pairFromFerry(_ shuttles: [Timed], _ ferries: [Timed], t: Int64, m: Int64) -> [String: Timed] {
         let ss = ordered(shuttles) { $0.dep }
         let fs = ordered(ferries.filter { $0.arr != nil }) { $0.arr! }
@@ -266,6 +269,7 @@ public enum Connections {
     /// and so does a late feeder or an early onward boat that leaves under T.
     /// A late onward boat and an early feeder are ignored, so nothing is ever
     /// rescued. Freshness doesn't matter.
+    /// Flow: docs/flows/connections.md#drop-what-realtime-breaks
     private static func survives(_ kind: ConnectionKind, _ s: Timed, _ f: Timed, t: Int64) -> Bool {
         guard s.sailing.status == .scheduled, f.sailing.status == .scheduled else { return false }
         switch kind {

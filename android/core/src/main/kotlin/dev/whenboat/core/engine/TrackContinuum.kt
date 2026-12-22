@@ -201,7 +201,10 @@ fun typicalHeadwayMinutes(
     return gaps[(gaps.size - 1) / 2]
 }
 
-/** The window W: per route and plan, never per mode. */
+/**
+ * The window W: per route and plan, never per mode.
+ * Flow: docs/flows/track.md#set-the-window
+ */
 fun continuumWindow(
     headway: Int?,
     slowestMinutes: Int,
@@ -425,6 +428,7 @@ private fun RailRole.look(): RailLook =
  * The rail under [answer] (spec §3): which sailings are on it, their roles,
  * looks and minutes, the buoy, and every caption. [slowestMinutes] is the
  * largest T_eff the mode picker offers (null: the plan's own).
+ * Flow: docs/flows/track.md#place-boats-by-time-alone
  */
 @Suppress("LongParameterList") // The answer's inputs, the language, the noun and the picker's slowest mode.
 fun continuum(
@@ -634,7 +638,10 @@ private fun glyphAt(
     return RailGlyph(b.sailingId, b.look.glyph(), bow, bow - TRACK_BOW_TO_CENTER, opacity, false)
 }
 
-/** Positions and crowding at a panel width (spec §3.5): time only, never the mode. */
+/**
+ * Positions and crowding at a panel width (spec §3.5): time only, never the mode.
+ * Flow: docs/flows/track.md#fit-it-to-the-panel
+ */
 fun continuumLayout(
     rail: Rail,
     width: Double,

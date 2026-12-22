@@ -154,6 +154,7 @@ class ReminderManager(
 ) {
     private val lock = Mutex()
 
+    /** Flow: docs/flows/reminder.md#arm-it-with-the-system */
     suspend fun arm(
         board: DepartureBoard,
         request: ReminderRequest,
@@ -302,6 +303,7 @@ class ReminderManager(
     /**
      * Brings every stored reminder in line with freshly loaded data, with its
      * saved minutes and sound (:core reconcile, docs/domain/leave-time.md).
+     * Flow: docs/flows/reminder.md#reconcile-with-new-data
      */
     suspend fun reconcile(
         boardFor: BoardLookup,
@@ -496,6 +498,7 @@ class ReminderManager(
      * gets its notice; anything else posts the alert, stamped with now. An
      * alert sounds once: the idle backup of an alert already delivered posts
      * nothing.
+     * Flow: docs/flows/reminder.md#check-again-when-its-due
      */
     suspend fun onAlarm(
         key: String,

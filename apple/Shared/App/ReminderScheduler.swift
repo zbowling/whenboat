@@ -90,6 +90,7 @@ final class ReminderScheduler {
 
     // MARK: Arming
 
+    /// Flow: docs/flows/reminder.md#arm-it-with-the-system
     func arm(
         plan: ReminderPlan, board: DepartureBoard, sailing: Sailing, access: Int, margin: Int, sound: ReminderSound, now: Date
     ) async -> Outcome {
@@ -228,6 +229,7 @@ final class ReminderScheduler {
     /// of the same store (an App Intent's scheduler), stays as the rider left
     /// it, in the saved list and in the OS queue (`ReminderPlanner.merge`,
     /// `SavedReminders`).
+    /// Flow: docs/flows/reminder.md#reconcile-with-new-data
     func reconcile(store: SnapshotStore, now: Date, style: ClockStyle) async -> Reconciled {
         // The edit version and the list in one locked read.
         let (start, snapshot) = reminders.snapshot()
@@ -406,6 +408,7 @@ final class ReminderScheduler {
     /// a rename re-keyed it the second its alert was due). A routine heads-up
     /// is presented unchanged, and so is a leave alert with no reminder to
     /// judge (a request from an older build), as before delivery was judged.
+    /// Flow: docs/flows/reminder.md#check-again-when-its-due
     func deliver(key: String, carried: ArmedReminder?, store: SnapshotStore, now: Date, style: ClockStyle) -> Delivery {
         if key.hasPrefix(HeadsUpPlanner.identifierPrefix) { return .present(nil) }
         guard let saved = ReminderPlanner.delivered(key, armed: armed, carried: carried) else { return .present(nil) }

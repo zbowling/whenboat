@@ -28,6 +28,7 @@ public struct TooFarFlag: Codable, Hashable, Sendable {
     /// What a surface without location passes the answer as `plan.tooFar`:
     /// the flag when it names `terminal` and `mode`, and is fresh at `now`.
     /// Nil otherwise, so the usual answer shows (invariant 4).
+    /// Flow: docs/flows/time-to-terminal.md#tell-surfaces-that-have-no-location
     public static func tooFar(_ flag: Self?, terminal: String, mode: TravelMode?, now: Date) -> TooFar? {
         guard let flag, flag.v == Self.version, flag.way != .drive, flag.terminal == terminal, flag.way == mode else { return nil }
         let taken = WBTime.millis(flag.takenAt)
@@ -57,6 +58,7 @@ public struct TooFarFlag: Codable, Hashable, Sendable {
 
     /// What the app does with the saved flag after it works out the main
     /// screen's answer; `tooFar` is whether that answer is `tooFar` for `terminal` in `mode`.
+    /// Flow: docs/flows/time-to-terminal.md#tell-surfaces-that-have-no-location
     public static func next(
         _ prev: Self?, locationOn: Bool, terminal: String, mode: TravelMode?, tooFar: Bool, now: Date
     ) -> Action {

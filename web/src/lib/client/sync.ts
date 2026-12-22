@@ -103,7 +103,10 @@ export class TimetableSync {
 
   constructor(private readonly d: SyncDeps) {}
 
-  /** One full sync: manifest (ETag), terminals, the day files still wanted, realtime. */
+  /**
+   * One full sync: manifest (ETag), terminals, the day files still wanted, realtime.
+   * Flow: docs/flows/timetable-data.md#sync-the-timetable
+   */
   async run(): Promise<SyncResult> {
     const { cache, region } = this.d;
     const started = this.d.now();
@@ -199,7 +202,10 @@ export class TimetableSync {
     );
   }
 
-  /** The latest realtime document, when the manifest offers one. */
+  /**
+   * The latest realtime document, when the manifest offers one.
+   * Flow: docs/flows/timetable-data.md#read-the-realtime-document
+   */
   private async realtime(m: Manifest, get: SyncDeps["get"]): Promise<void> {
     if (!m.realtime.supported) return;
     const { cache } = this.d;
@@ -227,6 +233,7 @@ export class TimetableSync {
    * How long until the next poll: the end of a Retry-After hold, else a due
    * retry, realtime (never faster than the service polls upstream) or the
    * manifest poll, whichever comes first.
+   * Flow: docs/flows/timetable-data.md#read-the-realtime-document
    */
   pollDelay(): number {
     const now = this.d.now();

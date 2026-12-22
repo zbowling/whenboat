@@ -148,6 +148,7 @@ data class SheetAccess(
  * `T`, raised to the hold only for a sailing today within the horizon while
  * the typed answer is near. It only ever moves an alert earlier than the sheet
  * would without location. Pinned by reminders `sheet`.
+ * Flow: docs/flows/reminder.md#start-from-the-right-minutes
  */
 @Suppress("LongParameterList", "ReturnCount") // The spec's inputs with the board and clock; the commute model's own function.
 fun sheetAccessMinutes(
@@ -268,6 +269,7 @@ data class RemindTarget(
  * sheet's own default ([sheetAccessMinutes]) is still ahead; without location
  * the typed choice, as before. [armedMinutes] gives a sailing's armed minutes,
  * if any. Pinned by reminders `remindTarget`.
+ * Flow: docs/flows/reminder.md#start-from-the-right-minutes
  */
 fun remindTarget(
     board: DepartureBoard,

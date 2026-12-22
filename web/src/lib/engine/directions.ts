@@ -29,7 +29,10 @@ export interface DirectionsLink {
   name: string | null;
 }
 
-/** The neutral mode for a stored `gettingThere` id; a leftover `auto` or anything unknown walks. */
+/**
+ * The neutral mode for a stored `gettingThere` id; a leftover `auto` or anything unknown walks.
+ * Flow: docs/flows/directions.md#turn-the-way-into-a-travel-mode
+ */
 export function directionsMode(gettingThere: string): DirectionsMode {
   if (gettingThere === "drive") return "driving";
   if (gettingThere === "bike") return "cycling";
@@ -37,7 +40,10 @@ export function directionsMode(gettingThere: string): DirectionsMode {
   return "walking";
 }
 
-/** The destination: the first point of the first non-empty layer, in the way's order. Null: no button. */
+/**
+ * The destination: the first point of the first non-empty layer, in the way's order. Null: no button.
+ * Flow: docs/flows/directions.md#pick-the-gate
+ */
 export function directionsPoint(layers: DirectionsLayers | null, gettingThere: string): PointE6 | null {
   if (!layers) return null;
   const order: (keyof DirectionsLayers)[] =
@@ -84,7 +90,10 @@ const GOOGLE_MODE: Record<DirectionsMode, string> = {
   transit: "transit",
 };
 
-/** What a tap opens in `app`, or null when the app can't route that way (Waze off Drive). */
+/**
+ * What a tap opens in `app`, or null when the app can't route that way (Waze off Drive).
+ * Flow: docs/flows/directions.md#build-the-link
+ */
 export function directionsLink(
   app: DirectionsApp,
   gettingThere: string,
@@ -164,6 +173,7 @@ export function directionsWords(
  * way the answer uses, and that way is walk, bike or drive (an unknown id is
  * walk). Nothing then says the rider can get there that way from here. Bus or
  * another way keeps the button: it never has an estimate.
+ * Flow: docs/flows/directions.md#hide-it-when-theres-no-way
  */
 export function directionsHidden(gettingThere: string, location: string, hereBand: boolean): boolean {
   const way = gettingThere === "bike" || gettingThere === "drive" || gettingThere === "other" ? gettingThere : "walk";

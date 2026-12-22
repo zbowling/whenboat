@@ -144,6 +144,7 @@ object Voice {
     /**
      * full `{route}. {answer.spoken}[ {also}][ Demo timetable.]`; supporting
      * `{route}. {headline in words}.[ {also}][ Demo timetable.]`.
+     * Flow: docs/flows/voice.md#say-the-answer
      */
     fun answerDialog(
         answer: Answer,
@@ -184,6 +185,7 @@ object Voice {
     /**
      * Next ferries from the answer's rows: full `{route}. {three rows}.`,
      * supporting `{route}. {first row}.`; no rows: the answer dialog.
+     * Flow: docs/flows/voice.md#say-the-next-ferries
      */
     @Suppress("LongParameterList") // The fixture's inputs, and the language.
     fun nextFerriesDialog(
@@ -209,6 +211,7 @@ object Voice {
      * One terminal named: the rider's usual other end ([remembered]) when it
      * is an option, else the most served (ties by name, code-unit order);
      * the others with sailings, most first, named in `also`.
+     * Flow: docs/flows/voice.md#work-out-the-other-terminal
      */
     fun terminalChoice(
         fixed: TerminalRef,
@@ -242,7 +245,10 @@ object Voice {
         return tr(lang, key, "terminal" to fixed.shortName, "list" to list)
     }
 
-    /** `{route}. {text}`, ending with one `.`: a reminder's confirmation with the way it goes. */
+    /**
+     * `{route}. {text}`, ending with one `.`: a reminder's confirmation with the way it goes.
+     * Flow: docs/flows/voice.md#say-the-alert-is-set
+     */
     fun reminded(
         from: TerminalRef,
         to: TerminalRef,
@@ -250,7 +256,10 @@ object Voice {
         lang: String = ENGLISH,
     ): String = sentences(lang, listOf(routeLine(from, to, lang).spoken, text))
 
-    /** Which armed alert "Cancel my boat alert" removes, what to ask first, and what to say once it is removed. */
+    /**
+     * Which armed alert "Cancel my boat alert" removes, what to ask first, and what to say once it is removed.
+     * Flow: docs/flows/voice.md#cancel-an-alert
+     */
     fun cancelChoice(
         alerts: List<VoiceAlert>,
         now: Instant,
@@ -309,7 +318,10 @@ object Voice {
         )
     }
 
-    /** Woodstock's next shuttle: the direction from the dock the rider is [at] when known, else both in the order shown. */
+    /**
+     * Woodstock's next shuttle: the direction from the dock the rider is [at] when known, else both in the order shown.
+     * Flow: docs/flows/voice.md#say-the-next-shuttle
+     */
     fun shuttleDialog(
         directions: List<ShuttleDirection>,
         at: String?,

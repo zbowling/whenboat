@@ -49,7 +49,10 @@ private data class FetchedManifest(
     val etag: String?,
 )
 
-/** Service dates to keep on hand: yesterday (trips past midnight) through today + [DAYS_AHEAD], inside coverage. */
+/**
+ * Service dates to keep on hand: yesterday (trips past midnight) through today + [DAYS_AHEAD], inside coverage.
+ * Flow: docs/flows/timetable-data.md#sync-the-timetable
+ */
 fun wantedDates(
     manifest: Manifest,
     today: String,
@@ -101,6 +104,7 @@ class TimetableRepository(
         loaded = true
     }
 
+    /** Flow: docs/flows/timetable-data.md#read-the-realtime-document */
     override fun realtimePollSeconds(): Long? {
         val m = state.value.manifest?.takeIf { it.realtime.supported } ?: return null
         return maxOf(m.realtime.pollSeconds?.toLong() ?: DEFAULT_REALTIME_POLL_SECONDS, MIN_REALTIME_POLL_SECONDS)
@@ -117,6 +121,7 @@ class TimetableRepository(
             withContext(Dispatchers.IO) { installBundledLocked() }
         }
 
+    /** Flow: docs/flows/timetable-data.md#start-from-the-bundled-copy */
     private fun installBundledLocked(): Boolean {
         loadLocked()
         val current = state.value
@@ -185,6 +190,7 @@ class TimetableRepository(
         cache.prune(version, oldest = addDays(localDate(clock.instant(), contents.manifest.timeZone), -1), keep = keep)
     }
 
+    /** Flow: docs/flows/timetable-data.md#sync-the-timetable */
     override suspend fun sync(): SyncOutcome =
         lock.withLock {
             withContext(Dispatchers.IO) {
@@ -331,6 +337,7 @@ class TimetableRepository(
      * Holds the lock for the whole poll, like a sync, so a Reset either waits
      * for it or comes first (and then there is no manifest to poll for): the
      * old realtime document never lands in a freshly reset cache.
+     * Flow: docs/flows/timetable-data.md#read-the-realtime-document
      */
     override suspend fun refreshRealtime(): Boolean =
         lock.withLock {

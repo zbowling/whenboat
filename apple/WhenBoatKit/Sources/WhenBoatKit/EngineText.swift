@@ -6,6 +6,7 @@ extension Engine {
     /// still in port: its reach class, or `Past your leave time` when the
     /// deadline came from location, else `Past your usual leave time`; each
     /// with ` · est. 5:28` when a fresh estimate differs.
+    /// Flow: docs/flows/answer.md#word-the-answer
     static func missedNote(_ ctx: Context, _ t: (Date) -> String, _ m: Evaluated) -> String {
         let lang = ctx.lang
         let ferry = L10n.vehicle(lang, .ferry, .theTime, time: t(m.scheduled))
@@ -57,6 +58,7 @@ extension Engine {
     /// it, `Too late to walk` when a confident band says they can't, else
     /// `Past your leave time`; then another way that would, or tomorrow and
     /// the last boat. Never `No more boats today`.
+    /// Flow: docs/flows/answer.md#a-boat-still-in-port
     static func stillInPortText(
         _ ctx: Context, _ t: (Date) -> String, chance c: Evaluated, primary: Evaluated?
     )
@@ -112,6 +114,7 @@ extension Engine {
     /// With no catchable sailing ahead: count only verified dates (service or
     /// noService) after today. "No boats" is never stretched over dates without
     /// a verified timetable.
+    /// Flow: docs/flows/answer.md#word-the-answer
     public static func noBoatsAhead(_ board: DepartureBoard, today: String, lang: String = "en") -> String {
         let after = board.dates.filter { $0.date > today }.sorted { $0.date < $1.date }
         func verified(_ s: DateStatus) -> Bool { s == .service || s == .noService }
@@ -123,6 +126,7 @@ extension Engine {
         return L10n.tr(lang, "answer.noVerifiedAfter", ["date": WBTime.absoluteDate(after[k - 1].date, lang: lang)])
     }
 
+    /// Flow: docs/flows/answer.md#word-the-answer
     static func leaveText(
         _ ctx: Context, _ t: (Date) -> String, _ choice: Choice, primary p: Evaluated, missed: Evaluated?, fromHere: Bool
     )
@@ -179,6 +183,8 @@ extension Engine {
     /// The next boat, or the sailing the rider picked from the rows
     /// (leave-time.md "A picked sailing") while it can still be caught. A pick
     /// that can't be, isn't on the board or meets a too-far answer changes nothing.
+    /// Flow: docs/flows/answer.md#choose-the-boat
+    /// Flow: docs/flows/answer.md#pick-a-later-boat
     static func choose(_ ctx: Context, picked: String?) -> Choice {
         let options = order(ctx.all, now: ctx.now)
         let found = picked.flatMap { id in options.firstIndex { $0.sailing.id == id } }
@@ -186,5 +192,19 @@ extension Engine {
         guard at < options.count else { return Choice() }
         let isPick = ctx.tooFar == nil && found != nil && (at > 0 || !ctx.ofToday(options[at]))
         return Choice(primary: options[at], second: at + 1 < options.count ? options[at + 1] : nil, picked: isPick)
+    }
+
+    /// Which `Leave … by` the answer says, as its key's last part: `leaveHereBy`
+    /// (a from-here basis), `leavePlaceBy` (`Leave work by`), or `leaveBy`.
+    static func who(_ ctx: Context, fromHere: Bool) -> String {
+        if fromHere { return "leaveHereBy" }
+        return ctx.plan.placeLabel == nil ? "leaveBy" : "leavePlaceBy"
+    }
+
+    /// The `who` template's values: the leave-by, the ferry and the place, if any.
+    static func whoParams(_ ctx: Context, leave: String, ferry: String) -> [String: String] {
+        var params = ["leave": leave, "ferry": ferry]
+        if let place = ctx.plan.placeLabel { params["place"] = place }
+        return params
     }
 }

@@ -184,6 +184,7 @@ public enum BundledTimetable {
     }
 
     /// `installIfNeeded(into:from:)` with explicit file locations.
+    /// Flow: docs/flows/timetable-data.md#start-from-the-bundled-copy
     @discardableResult
     public static func installIfNeeded(
         into store: SnapshotStore, data dataURL: URL, sidecar sidecarURL: URL, region: String = "sfbay", now: Date, maxDays: Int? = nil

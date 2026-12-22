@@ -66,7 +66,10 @@ data class AdvisoryState(
 
     fun fetchedAt(region: String): Instant? = lists[region]?.fetchedAt?.let(Instant::ofEpochMilli)
 
-    /** Adds [key] at the newest end (moving it there if present) and keeps at most [DISMISSED_MAX]. */
+    /**
+     * Adds [key] at the newest end (moving it there if present) and keeps at most [DISMISSED_MAX].
+     * Flow: docs/flows/advisories.md#dismiss-it
+     */
     fun dismissing(key: String): AdvisoryState = copy(dismissed = (dismissed.filterNot { it == key } + key).takeLast(DISMISSED_MAX))
 }
 
@@ -99,7 +102,10 @@ private fun keyParts(key: String): Pair<String, String>? {
     return parts[0] to "${parts[1]}|${parts.subList(2, parts.size - 1).joinToString("|")}"
 }
 
-/** After a 200 for [region]: drop that region's keys whose (source, id) is no longer in the response. */
+/**
+ * After a 200 for [region]: drop that region's keys whose (source, id) is no longer in the response.
+ * Flow: docs/flows/advisories.md#dismiss-it
+ */
 fun AdvisoryState.pruned(
     region: String,
     alerts: List<JsonElement>,
@@ -171,6 +177,7 @@ class AdvisoryRepository(
 
     override suspend fun current(): AdvisoryState = store.data.first()
 
+    /** Flow: docs/flows/advisories.md#fetch-while-someone-is-looking */
     override suspend fun refresh(force: Boolean): Boolean =
         lock.withLock {
             val now = clock.instant()

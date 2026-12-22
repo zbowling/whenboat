@@ -39,6 +39,7 @@ extension Travel {
     /// (drive) km/h, rounded down. `tooFar` (walk, bike): the disk is beyond
     /// the grid, or every cell with a network in the disk grown by one cell
     /// is 254. Drive is never too far: its 254 also marks a toll-bridge route.
+    /// Flow: docs/flows/time-to-terminal.md#know-when-its-too-far
     public static func straightFromHere(table: TravelTable?, terminal: String, mode: AccessMode, fix: HereFix, now: Date) -> Straight? {
         guard let m = TravelMode(mode), let table, table.apiVersion == TravelTable.supportedApiVersion,
             let t = table.terminals[terminal], let layer = t.layer(m)

@@ -11,9 +11,12 @@ three honest is a single written spec plus hand-written golden fixtures that
 every implementation must pass. A change that lands on one platform only is a
 bug the other riders will find, so the workflow always starts from the spec.
 
-Before you start, read the three maps:
+Before you start, read the four maps:
 
 - [docs/state.md](../../../docs/state.md): what is built and shipped today.
+- [docs/flows/](../../../docs/flows/README.md): the logic as steps, each with
+  its rules and its code on every platform. A step's page, code and markers
+  change together.
 - [docs/surfaces.md](../../../docs/surfaces.md): every surface that shows or
   speaks an answer, the engine function behind it, its code, its tests, and
   the cross-surface rules (where advisories, location, arrivals, connections
@@ -75,6 +78,10 @@ rule change is:
 2. Swift — `apple/WhenBoatKit/Sources/WhenBoatKit/*.swift` (`make test-apple`)
 3. Kotlin — `android/core/src/main/kotlin/dev/whenboat/core/engine/` (`cd android && ./gradlew :core:test`)
 4. Service board builder if boards are affected — `service/src/lib/board.ts`
+
+Give the code for a new or moved step its marker,
+`Flow: docs/flows/<page>.md#<step>`, on each platform and run `make flows`.
+`make flows-drift` lists the steps you changed on some platforms only.
 
 Then every surface in [docs/surfaces.md](../../../docs/surfaces.md). On
 Apple that is more than `apple/WhenBoat`: `apple/Shared/App` (intents, Live

@@ -69,6 +69,7 @@ export const snapshotVersion = (s: Snapshot) => s.manifest.schedule.version;
  * its day files), and the snapshot only fills dates nothing cached covers, as
  * one more schedule version — the same rule that lets an older cached version
  * answer until the new one has today's file.
+ * Flow: docs/flows/timetable-data.md#start-from-the-bundled-copy
  */
 export function withSnapshot(c: CacheView, s: Snapshot | null): CacheView {
   if (!s) return c;

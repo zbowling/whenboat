@@ -202,6 +202,7 @@ private val LAST_NONE = LastDeparture(LastKind.None, null)
  * moves the direction; an after-midnight trip and a stay-aboard through trip
  * on that service date count. Unknown when the date isn't on the board, isn't
  * covered or has unknown status.
+ * Flow: docs/flows/trip.md#choose-without-a-location
  */
 fun lastDeparture(
     board: DepartureBoard,
@@ -242,6 +243,7 @@ private fun TripCatalog.current(pair: TripPair) = TripPair(current(pair.from), c
  * most sailings on today's terminal-local date; when none runs today, on the
  * next date one does; ties, and no such date, go to the catalog's terminal
  * order. Null when the catalog has no pair from the terminal.
+ * Flow: docs/flows/trip.md#guess-the-destination
  */
 fun defaultDestination(
     catalog: TripCatalog,
@@ -366,6 +368,7 @@ private class TripScene(
      * trip is turned round, or failing a pair back, shows the nearer end's
      * default destination. A trip in progress and a pick are the rider's own:
      * unchanged.
+     * Flow: docs/flows/trip.md#never-head-towards-the-rider
      */
     fun neverTowardsHere(choice: TripChoice): TripChoice {
         val automatic = choice.source in setOf(TripSource.Near, TripSource.Recent, TripSource.Return, TripSource.TimeOfDay)
@@ -417,10 +420,16 @@ private class TripScene(
         return f != null && t != null && t <= TripTuning.DIRECTION_NEAR_WITHIN_METERS * MM_PER_METER.toLong() && f - t > margin
     }
 
-    /** Rule 1: a trip in progress keeps its terminals; location never changes them. */
+    /**
+     * Rule 1: a trip in progress keeps its terminals; location never changes them.
+     * Flow: docs/flows/trip.md#keep-a-trip-in-progress
+     */
     fun inProgress(): TripChoice? = input.trip?.let { choice(catalog.current(it), TripSource.Trip) }
 
-    /** Rule 2: a manual pick, while the rider keeps coming back to it and hasn't been seen at another terminal. */
+    /**
+     * Rule 2: a manual pick, while the rider keeps coming back to it and hasn't been seen at another terminal.
+     * Flow: docs/flows/trip.md#settle-a-pick
+     */
     fun picked(): TripChoice? {
         val pick = input.pick ?: return null
         val pair = catalog.current(TripPair(pick.from, pick.to))
@@ -461,6 +470,7 @@ private class TripScene(
      * Rule 3: a located terminal, or the candidates between which the rider
      * stands. Today's way back, then habit, then the default destination
      * (a guess).
+     * Flow: docs/flows/trip.md#start-from-the-located-terminal
      */
     fun near(): TripChoice? {
         val places = located?.terminal?.let(::listOf) ?: located?.candidates.orEmpty()
@@ -516,6 +526,7 @@ private class TripScene(
      * Rule 4: no located terminal. The trip last looked at today for two
      * hours (and never before the boat shown has left); then its way back
      * while one applies; else the time of day.
+     * Flow: docs/flows/trip.md#choose-without-a-location
      */
     fun unlocated(): TripChoice {
         val latest = todays.maxWithOrNull(RECENCY) ?: return timeOfDay()
@@ -533,7 +544,10 @@ private class TripScene(
         }
     }
 
-    /** The learned first trip of the day before noon and after the last boat back; its reverse in between. */
+    /**
+     * The learned first trip of the day before noon and after the last boat back; its reverse in between.
+     * Flow: docs/flows/trip.md#choose-without-a-location
+     */
     private fun timeOfDay(): TripChoice {
         val (morning, later) = scoring.partition { it.entry.firstAt < TripTuning.NOON_MINUTES }
         val first = best(morning, above = -1) ?: best(later, above = -1)?.reversed
@@ -590,6 +604,7 @@ fun neverTowardsHere(
  * and the exact time of the tap don't stay on the device. Otherwise an
  * unknown `at` is filled by the first confirmed terminal after the pick, and
  * a pick made between candidates is narrowed to the one that is confirmed.
+ * Flow: docs/flows/trip.md#settle-a-pick
  */
 fun settlePick(
     pick: Pick?,
@@ -618,6 +633,7 @@ data class PickResult(
  * automatic, nothing to record. The pick's `at` is where the rider was: a
  * confirmed terminal, else the candidates, else unknown (a terminal only
  * carried from an earlier visit doesn't count; [settlePick] fills it in).
+ * Flow: docs/flows/trip.md#settle-a-pick
  */
 fun pickTrip(
     input: TripInput,

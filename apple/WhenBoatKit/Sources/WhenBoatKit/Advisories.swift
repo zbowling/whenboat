@@ -159,6 +159,7 @@ public enum Advisories {
     }
 
     /// `{region}|{source}|{id}|{hash}`; the hash covers header and description, as received.
+    /// Flow: docs/flows/advisories.md#dismiss-it
     public static func dismissKey(region: String, source: AdvisorySource, id: String, header: String, description: String?) -> String {
         "\(region)|\(source.rawValue)|\(id)|\(fnv1a32("\(header)\u{0}\(description ?? "")"))"
     }
@@ -377,6 +378,7 @@ public enum Advisories {
 
     /// The visible notices for a view (docs/domain/advisories.md, "Rules"),
     /// evaluated in order.
+    /// Flow: docs/flows/advisories.md#select-the-banner
     public static func select(_ input: Input) -> AdvisorySelection {
         let (now, view, timeZone, style) = (input.now, input.view, input.timeZone, input.style)
         // 1. Cache age.

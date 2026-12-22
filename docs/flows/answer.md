@@ -1,0 +1,143 @@
+# The answer: when do I leave, and for which boat
+
+**The rider's question.** "Can I finish this, or do I go?" The rider opens
+the app, or glances at a widget, and reads one line: `Leave here in 12 min`.
+
+**What goes in.** A board for the pair ([timetable-data.md](timetable-data.md)),
+the injected `now`, the minutes to the terminal with the arrive-early buffer
+([time-to-terminal.md](time-to-terminal.md)), and a picked boat when the
+rider tapped one. The same inputs give the same words on every surface.
+
+```mermaid
+flowchart TD
+  B[Board, now, minutes] --> T[Time each sailing]
+  T --> C[Choose the boat]
+  P[Rider tapped a later boat] --> C
+  C --> S{Decide the state}
+  S -->|a boat to catch| W[Word the answer]
+  S -->|none left to catch| I[A boat still in port?]
+  I --> W
+  W --> R[List the rows and the boat you're on]
+  R --> N[Wake at the next change]
+```
+
+Full rules: [leave-time.md](../domain/leave-time.md). Fixtures:
+`service/fixtures/scenarios/`, `picked/`, `labels/`.
+
+## Steps
+
+### Time each sailing
+
+The leave-by is the departure less the minutes to the terminal and the
+buffer. A fresh estimate counts only when it is earlier than the timetable,
+so a delay never gives extra time. A cancelled or skipped sailing can't be
+caught, and a missing update cancels nothing. The deadline is inclusive.
+[Rules](../domain/leave-time.md#per-sailing).
+
+<!-- code -->
+- Web: `evaluate`, `catchable` in [answer.ts](../../web/src/lib/engine/answer.ts)
+- Apple: `evaluate` in [Engine.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Engine.swift)
+- Android: `evaluate`, `catchable` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
+<!-- /code -->
+
+### Choose the boat
+
+The answer is about the first sailing that can still be caught, by
+departure, then scheduled time, then id. The one after it is the next option.
+[Rules](../domain/leave-time.md#choosing-the-answer).
+
+<!-- code -->
+- Web: `computeAnswer` in [answer.ts](../../web/src/lib/engine/answer.ts)
+- Apple: `order` in [Engine.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Engine.swift); `choose` in [EngineText.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineText.swift)
+- Android: `options` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
+<!-- /code -->
+
+### Pick a later boat
+
+A tap on a later boat's row makes the answer about that boat while it can be
+caught. A pick that can't be caught, or isn't on the board, changes nothing.
+Only the main screen and the timetable read a pick: widgets, Siri and the
+countdown stay on the next boat.
+[Rules](../domain/leave-time.md#a-picked-sailing).
+
+<!-- code -->
+- Web: `computeAnswer` in [answer.ts](../../web/src/lib/engine/answer.ts)
+- Apple: `choose` in [EngineText.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineText.swift)
+- Android: `pickedAt` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
+<!-- /code -->
+
+### Decide the state
+
+Checked in order: too far from here, at the terminal, leave or leave now, no
+service today, no more today, expired, unverified. Expired or missing data
+never reads as "no boats".
+[Rules](../domain/leave-time.md#choosing-the-answer).
+
+<!-- code -->
+- Web: `computeAnswer` in [answer.ts](../../web/src/lib/engine/answer.ts)
+- Apple: `decideState` in [Engine.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Engine.swift)
+- Android: `state` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
+<!-- /code -->
+
+### A boat still in port
+
+When no boat today can be caught on the rider's minutes, one may still be at
+the dock. The answer then talks about that boat (`Leave now`, `Too late to
+walk`) and never says `No more boats today`.
+[Rules](../domain/leave-time.md#a-boat-still-in-port).
+
+<!-- code -->
+- Web: `waysThatCatch`, `computeAnswer` in [answer.ts](../../web/src/lib/engine/answer.ts)
+- Apple: `catchingWays` in [Engine.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Engine.swift); `stillInPortText` in [EngineText.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineText.swift)
+- Android: `catchingWays`, `chance`, `stillInPort` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
+<!-- /code -->
+
+### Word the answer
+
+The engine writes the headline, the detail, the next option, the notes and
+the spoken sentence from the string catalog. Screens show them as they are.
+[Rules](../domain/leave-time.md#text-english-identical-on-every-platform).
+
+<!-- code -->
+- Web: `missedNote`, `computeAnswer`, `noBoatsAhead` in [answer.ts](../../web/src/lib/engine/answer.ts)
+- Apple: `missedNote`, `noBoatsAhead`, `leaveText` in [EngineText.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineText.swift)
+- Android: `missed`, `lines`, `noBoatsAhead` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
+<!-- /code -->
+
+### List the rows
+
+Each sailing still in port gets a row. Its status says why it can't be
+boarded, whether it can still be reached from here, or its leave-by, with
+the arrival beside it.
+[Rules](../domain/leave-time.md#spoken-answer-footnote-and-rows-engine-strings).
+
+<!-- code -->
+- Web: `rowStatus`, `computeAnswer` in [answer.ts](../../web/src/lib/engine/answer.ts)
+- Apple: `rowItems` in [EngineStrings.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineStrings.swift)
+- Android: `rows` in [AnswerParts.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/AnswerParts.kt)
+<!-- /code -->
+
+### Show the boat you're on
+
+The latest boat that has left and hasn't arrived by the timetable gets one
+quiet line above the rows: `departed · arrives 5:45`. It is never called
+live. [Rules](../domain/commute-model.md#the-boat-youre-on).
+
+<!-- code -->
+- Web: `departedRow` in [answer.ts](../../web/src/lib/engine/answer.ts)
+- Apple: `departedRow` in [EngineStrings.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineStrings.swift)
+- Android: `departedRow` in [AnswerParts.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/AnswerParts.kt)
+<!-- /code -->
+
+### Wake at the next change
+
+The answer names the next instant its text can change: a minute boundary, an
+estimate going stale, a fix expiring, a boat leaving, midnight at the
+terminal. Surfaces redraw then and never poll.
+[Rules](../domain/leave-time.md#widgets-and-other-surfaces-that-cant-tick).
+
+<!-- code -->
+- Web: `computeAnswer`, `nextTextChange` in [answer.ts](../../web/src/lib/engine/answer.ts)
+- Apple: `nextTextChange` in [EngineRefresh.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineRefresh.swift)
+- Android: `nextTextChange` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
+<!-- /code -->

@@ -1,0 +1,85 @@
+# Live boats: where the boats are
+
+**The rider's question.** "Where's my boat?" The Live boats tab shows each
+boat under its route. Positions are shown and never used: they change no
+answer, row or reminder.
+
+```mermaid
+flowchart LR
+  T[Tab on screen] --> A[Ask the WhenBoat API]
+  A --> P[One poller asks the operator's feed]
+  P --> J[Join each boat to its sailing]
+  J --> G[Group by route]
+  G --> L[One line per boat]
+```
+
+Response and limits: [api.md, `vessels`](../api.md#endpoints).
+
+## Steps
+
+### Ask the feed once for everyone
+
+One poller calls the operator's feed, at most every 10 seconds and only while
+riders are asking. No client calls the feed itself.
+[Rules](../api.md#endpoints).
+Not on: Web, Apple, Android. Clients call the WhenBoat API only.
+
+<!-- code -->
+- Service: `demand`, `poll` in [vessel-poller.ts](../../service/src/ingest/vessel-poller.ts); `pollVehicles` in [poll.ts](../../service/src/lib/live/poll.ts)
+<!-- /code -->
+
+### Join each boat to its sailing
+
+A boat's trip is looked up in the published timetable, which gives its route,
+its ends and its next stop. Reports that are too old are left out.
+[Rules](../api.md#endpoints).
+Not on: Web, Apple, Android. The service sends each boat with its sailing.
+
+<!-- code -->
+- Service: `buildVessels` in [vessels.ts](../../service/src/lib/live/vessels.ts)
+<!-- /code -->
+
+### Name the sailing a docked boat waits for
+
+A docked boat that reports no trip, alone at its terminal, gets that
+terminal's next sailing within 30 minutes. It says what leaves next, not that
+this boat runs it. [Rules](../api.md#endpoints).
+Not on: Web, Apple, Android. The service sends it as `nextSailing`.
+
+<!-- code -->
+- Service: `matchNextSailings` in [vessels.ts](../../service/src/lib/live/vessels.ts)
+<!-- /code -->
+
+### Poll while the tab is open
+
+A client asks every 15 seconds while the tab is on screen, and stops when it
+isn't. Old positions are taken away, never shown as live.
+[Rules](../api.md#endpoints).
+
+<!-- code -->
+- Web: `refresh` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
+- Apple: `fetch` in [Vessels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Vessels.swift)
+- Android: `fetchVessels` in [Vessels.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/Vessels.kt)
+<!-- /code -->
+
+### Group boats by route
+
+Riders look for a route, not a hull. Boats are listed under their route,
+routes by name, and boats on no route come last.
+
+<!-- code -->
+- Web: `byRoute` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
+- Apple: `byRoute` in [Vessels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Vessels.swift)
+- Android: `byRoute` in [LiveBoatsScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LiveBoatsScreen.kt)
+<!-- /code -->
+
+### Say what a boat is doing
+
+One line per boat: docked and when it leaves, under way and when it is due,
+arrived, or waiting.
+
+<!-- code -->
+- Web: `vesselLine` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
+- Apple: `of` in [Vessels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Vessels.swift)
+- Android: `vesselLine` in [LiveBoatsScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LiveBoatsScreen.kt)
+<!-- /code -->
