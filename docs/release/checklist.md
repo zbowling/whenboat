@@ -278,8 +278,8 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
   the real feed; the daily import's GitHub secrets are set and a run
   succeeded. The staging bucket is seeded from a local import of the real feeds (`sfbay-8a802553`, uploaded with
   `wrangler r2 object put`, pointer last); the staging ingest Worker is
-  deployed and polls 511 with `API_KEY_511_NONPROD`. The staging API Worker
-  is not deployed. The full list: R2 buckets `whenboat-data-staging` and
+  deployed and polls 511 with `API_KEY_511_NONPROD`, and the staging API
+  Worker is deployed. The full list: R2 buckets `whenboat-data-staging` and
   `whenboat-data-production`, Analytics Engine datasets
   `whenboat_telemetry_staging` and `whenboat_telemetry_production`, and the
   staging Workers (on workers.dev).

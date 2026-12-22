@@ -318,11 +318,10 @@ just do everything" didn't cover them ([§4](#4-principles)).
   passive tracking: "that's background processing, really makes the app way
   more complicated. So we keep it simple." Put off for complexity, not
   ruled out. If it comes back, it stays on the device (invariant 5).
-- **Live boat positions.** "Not now" (2026-12-05): ship the timetable
-  first. Prototyped since: a `Live boats` tab on the web board, Android
-  and the iPhone, iPad and Mac app (`/vessels`, Swiftly vehicle positions for San Francisco Bay
-  Ferry). The tab shows where boats are; the answer, rows and reminders
-  still come from the timetable only.
+- **Live boat positions in the answer.** The `Live boats` tab (web board,
+  Android, iPhone, iPad and Mac; `/vessels`, Swiftly vehicle positions for
+  San Francisco Bay Ferry) shows where boats are. The answer, rows and
+  reminders still come from the timetable only.
 
 ## 7. Coverage
 

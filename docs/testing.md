@@ -17,11 +17,8 @@ checks it touched. Unless a row says CI, every result below is from the
 dev machine, its simulators or its emulators.
 
 **GitHub Actions** runs on every push to `main` (one workflow per
-product). As of 2026-12-07: service and web green at `9074283`; Android
-green at `f56e1b7`; Apple green at build 3 (`cad2aaa`) and red at
-`f56e1b7` on one test, `HereLocationTests` `driveAsksAHundredMetres`,
-possibly timing-flaky (UNVERIFIED). Current state of the apps:
-[state.md](state.md).
+product); the Actions tab has the current results. Current state of the
+apps: [state.md](state.md).
 
 ## Shared spec (golden fixtures)
 
