@@ -911,10 +911,12 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   5:20`, the tags. Not seen on a watch (probe P5, not checked).
 - **Buttons** (UI labels). `On my way` (filled in `leaveNow` and after the
   switch) is a `Link` to `whenboat://remind/<sailing>`, which opens that
-  sailing's reminder sheet: a URL only navigates (`openReminder`). `Stop`,
-  during a trip with location, is `StopTripIntent` (a `LiveActivityIntent`
-  that ends the activity, in the background too; the app's gate then stops
-  location at once).
+  sailing's reminder sheet: a URL only navigates (`openReminder`). `Stop`
+  (`LiveButton`: a ✕ beside `On my way`, the word when alone and on a trip)
+  is `StopTripIntent`, a `LiveActivityIntent` that ends the activity and any
+  other countdown showing that boat, in the background too; the app's gate
+  then stops a trip's location at once. In the app, `Remove from Lock
+  Screen` under the answer names the boat each countdown shows.
 - **On my way (layer 2, WhenBoat only).** In
   the reminder sheet beside Show on Lock Screen (`On my way`, then `Stop`)
   while the engine offers it, and as the leave alert's `On my way` action

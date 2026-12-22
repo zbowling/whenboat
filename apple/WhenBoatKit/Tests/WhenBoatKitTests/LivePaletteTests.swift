@@ -97,19 +97,23 @@ struct LivePaletteTests {
     /// The activity's views never use the app's dynamic tokens (`WB.*`): every color comes from the palette.
     @Test func liveActivityViewsDrawOnlyThePalette() throws {
         let views = try HereSourceChecks.read("Shared/Widgets/CatchLiveActivity.swift")
+        let button = try HereSourceChecks.read("Shared/Widgets/LiveButton.swift")
         let glyphs = try HereSourceChecks.read("WhenBoatKit/Sources/WhenBoatUI/LiveGlyphs.swift")
         // WidgetParts.swift: its iOS-only tail holds the activity's smaller views (the widgets above it use `WB`).
         let parts = try HereSourceChecks.read("Shared/Widgets/WidgetParts.swift")
         let liveParts = parts.components(separatedBy: "#if os(iOS)").last ?? ""
         #expect(liveParts.contains("struct LiveCompactTrailing"), "the activity's views moved: check them here")
-        for (file, text) in [("CatchLiveActivity.swift", views), ("LiveGlyphs.swift", glyphs), ("WidgetParts.swift", liveParts)] {
+        for (file, text) in [
+            ("CatchLiveActivity.swift", views), ("LiveButton.swift", button), ("LiveGlyphs.swift", glyphs),
+            ("WidgetParts.swift", liveParts),
+        ] {
             let uses = text.components(separatedBy: .newlines).filter {
                 !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//")
                     && $0.range(of: #"\bWB\.[a-z]"#, options: .regularExpression) != nil
             }
             #expect(uses.isEmpty, "\(file) uses a dynamic token: \(uses)")
         }
-        #expect(!views.contains(".buttonStyle(.bordered)"), "a system-tinted button fill nobody measured")
+        #expect(!(views + button).contains(".buttonStyle(.bordered)"), "a system-tinted button fill nobody measured")
     }
 
     static func hex(_ v: Int) -> String { String(format: "#%06X", v) }

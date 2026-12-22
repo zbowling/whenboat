@@ -300,7 +300,8 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
   `AppModel+Live.swift` (`LeaveAlertCategory`), location through
   `CLBackgroundActivitySession` in `CoreLocationProvider` (`#if !WOODSTOCK`),
   checked by `LiveTripGate.check` (`Kit/LiveTripRun.swift`) at most every
-  20 s; stop button `StopTripIntent` (`apple/Shared/App/LiveTripIntents.swift`).
+  20 s; buttons `apple/Shared/Widgets/LiveButton.swift`, `Stop` on every countdown and trip through
+  `StopTripIntent` (`apple/Shared/App/LiveTripIntents.swift`).
 - **Starts:** from the reminder sheet (arming, or Show on Lock Screen), the
   control or `RemindMeToLeaveIntent`, for a boat within 8 hours. On my way
   starts only when the rider taps the answer panel button, the reminder

@@ -38,6 +38,16 @@ extension AppModel {
         Task { await endLiveActivity(key: key) }
     }
 
+    /// The rider stops a countdown: it goes, with any other showing the same boat. The leave alert stays.
+    func stopCountdown(_ c: LiveActivityRun.ActiveCountdown) {
+        #if os(iOS)
+        Task {
+            await LiveActivities.stop(key: c.key)
+            liveActivitiesChanged()
+        }
+        #endif
+    }
+
     @discardableResult
     func showLiveActivity(key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int) async -> Bool {
         #if os(iOS)
@@ -110,6 +120,8 @@ extension AppModel {
         if keys != lockScreenKeys { lockScreenKeys = keys }
         let trips = LiveActivities.trips
         if trips != lockScreenTrips { lockScreenTrips = trips }
+        let countdowns = LiveActivities.countdowns
+        if countdowns != lockScreenCountdowns { lockScreenCountdowns = countdowns }
     }
 
     func showDueLiveActivities() async {

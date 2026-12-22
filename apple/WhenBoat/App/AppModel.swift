@@ -126,6 +126,8 @@ final class AppModel {
     var lockScreenKeys: Set<String> = []
     /// Trips and the dated sailing each one follows, including switches to another boat.
     var lockScreenTrips: Set<LiveActivityRun.ActiveTrip> = []
+    /// Countdowns without a trip, and the boat each one shows now.
+    var lockScreenCountdowns: Set<LiveActivityRun.ActiveCountdown> = []
     /// The last instant the open app looked at the activities (`lookAtLiveActivitiesIfDue`).
     @ObservationIgnored var liveLastLook: Date?
     #if os(iOS) && !WOODSTOCK

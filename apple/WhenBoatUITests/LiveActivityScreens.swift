@@ -83,6 +83,31 @@ final class LiveActivityScreens: XCTestCase {
         XCTAssertTrue(app.buttons["reminder-on-my-way"].waitForExistence(timeout: 8), "Stop ended it")
     }
 
+    /// A countdown without a trip: the main screen and the sheet both remove it.
+    func testACountdownIsRemovedFromTheMainScreenAndTheSheet() throws {
+        try XCTSkipIf(woodstock, "Woodstock has no countdown (decision 13a)")
+        let app = launch(["-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBOpen", "reminder"])
+        let show = app.buttons["reminder-show-lock-screen"]
+        let removeInSheet = app.buttons["reminder-remove-lock-screen"]
+        func showIt() {
+            if !show.waitForExistence(timeout: 10) { app.swipeUp() }
+            XCTAssertTrue(show.waitForExistence(timeout: 5))
+            show.tap()
+            XCTAssertTrue(removeInSheet.waitForExistence(timeout: 8), "the countdown runs")
+        }
+        showIt()
+        removeInSheet.tap()
+        XCTAssertTrue(show.waitForExistence(timeout: 8), "removed from the sheet")
+        showIt()
+        app.buttons["Close"].firstMatch.tap()
+        let remove = app.buttons["clock-remove-lock-screen"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["The 5:20 PM ferry"].exists || app.staticTexts["5:20 PM ferry"].exists, "names its boat")
+        attach("countdown-panel")
+        remove.tap()
+        XCTAssertTrue(remove.waitForNonExistence(timeout: 8), "removed from the main screen")
+    }
+
     /// Woodstock (decision 13a): the next shuttle's `Show on Lock Screen` is
     /// built but off (docs/design/woodstock.md
     /// "Not in v1", `LiveFeatures.woodstockCountdown`): never offered.

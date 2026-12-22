@@ -524,6 +524,36 @@ extension LiveActivityRunTests {
         }
     }
 
+    /// Two alerts can end up on one boat after a next-boat switch: `Stop` on
+    /// either ends both, never another boat's countdown or another's trip.
+    @Test func stopEndsEveryCountdownShowingThatBoat() {
+        let switched = LiveFollow(picked: "s1", sailingId: "s2")
+        let own = LiveFollow(picked: "s2")
+        #expect(LiveActivityRun.stops(key: "k1", follow: switched, stoppedKey: "k1", sailingId: "s2"))
+        #expect(LiveActivityRun.stops(key: "k2", follow: own, stoppedKey: "k1", sailingId: "s2"), "the same boat's other countdown")
+        #expect(!LiveActivityRun.stops(key: "k3", follow: LiveFollow(picked: "s3"), stoppedKey: "k1", sailingId: "s2"))
+        #expect(!LiveActivityRun.stops(key: "k2", follow: own, stoppedKey: "k1", sailingId: nil))
+        var trip = own
+        trip.trip = LiveTrip(startedAt: Self.gateNow, located: false)
+        #expect(!LiveActivityRun.stops(key: "k2", follow: trip, stoppedKey: "k1", sailingId: "s2"), "a trip has its own Stop")
+        #expect(LiveActivityRun.stops(key: "k2", follow: trip, stoppedKey: "k2", sailingId: "s2"))
+    }
+
+    @Test func aCountdownThatMovedOnIsFoundByTheBoatItShows() throws {
+        func countdown(_ key: String, _ follow: LiveFollow) throws -> LiveActivityRun.ActiveCountdown {
+            try #require(LiveActivityRun.ActiveCountdown(activityId: key, key: key, follow: follow, ferry: LiveLine("a", "b")))
+        }
+        let moved = try countdown("k1", LiveFollow(picked: "s1", sailingId: "s2"))
+        #expect(LiveActivityRun.countdown([moved], key: "k2", sailingId: "s2") == moved, "on the new boat's sheet")
+        #expect(LiveActivityRun.countdown([moved], key: "k1", sailingId: "s1") == moved, "on the first boat's sheet")
+        #expect(LiveActivityRun.countdown([moved], key: "k3", sailingId: "s3") == nil)
+        let own = try countdown("k2", LiveFollow(picked: "s2"))
+        #expect(LiveActivityRun.listed([own, moved]) == [moved], "each boat once")
+        var trip = LiveFollow(picked: "s1")
+        trip.trip = LiveTrip(startedAt: Self.gateNow, located: false)
+        #expect(LiveActivityRun.ActiveCountdown(activityId: "A", key: "k1", follow: trip, ferry: LiveLine("a", "b")) == nil)
+    }
+
     @Test func stopFollowsTheCurrentSailingAndKeepsTheActivityIdentity() throws {
         var follow = LiveFollow(picked: "first", sailingId: "second")
         let ferry = LiveLine("5:20 ferry", "The 5:20 PM ferry")

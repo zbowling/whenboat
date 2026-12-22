@@ -209,6 +209,12 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- iPhone and iPad: `Stop` is on every countdown on the Lock Screen and in
+  the Dynamic Island, not only on a trip, and the main screen offers
+  `Remove from Lock Screen` with the boat it shows. It ends every countdown
+  showing that boat; the leave alert still sounds.
+- iPhone and iPad: a countdown that moved on to the next ferry can be
+  removed from that ferry's reminder sheet.
 - A tap on a boat in the list or the full timetable always shows it in the
   answer. The boat already there used to open its reminder instead, and so
   did boats past their leave time on iPhone, iPad and Mac. Reminders are set

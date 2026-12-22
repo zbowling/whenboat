@@ -169,14 +169,13 @@ final class LiveTripController {
         return true
     }
 
-    /// `Stop` in the app: ends the trip's activity, and location with it. The
+    /// `Stop` in the app: ends the trip's activity, location with it, and any countdown showing its boat. The
     /// trip is known by its activity: the boat it follows can change first.
     func stop(_ trip: LiveActivityRun.ActiveTrip) async {
         defer { model.liveActivitiesChanged() }
         guard LiveActivities.trips.contains(where: { $0.activityId == trip.activityId }) else { return }
         ended(key: trip.key)
-        await LiveActivities.end(id: trip.activityId)
-        await LiveActivities.settle { !LiveActivities.trips.contains { $0.activityId == trip.activityId } }
+        await LiveActivities.stop(key: trip.key)
     }
 
     /// The activity under `key` is ending (Stop, Reset).

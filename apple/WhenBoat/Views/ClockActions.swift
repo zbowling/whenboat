@@ -17,7 +17,24 @@ struct ClockActions<Reminder: View>: View {
         return trips.first { $0.sailingId == state.answer.primary?.sailing.id } ?? trips.first
     }
 
+    /// The countdowns on the Lock Screen, but not one on the trip's boat: the trip's `Stop` ends it.
+    private var countdowns: [LiveActivityRun.ActiveCountdown] {
+        LiveActivityRun.listed(model.lockScreenCountdowns).filter { $0.sailingId != trip?.sailingId }
+    }
+
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            tripActions
+            ForEach(countdowns, id: \.sailingId) { countdown($0) }
+        }
+        .alert("On my way", isPresented: $failed) {
+            Button("Close", role: .cancel) {}
+        } message: {
+            Text("Try again")
+        }
+    }
+
+    @ViewBuilder private var tripActions: some View {
         Group {
             if let trip {
                 VStack(alignment: .leading, spacing: 0) {
@@ -43,10 +60,25 @@ struct ClockActions<Reminder: View>: View {
                 reminder
             }
         }
-        .alert("On my way", isPresented: $failed) {
-            Button("Close", role: .cancel) {}
-        } message: {
-            Text("Try again")
+    }
+
+    /// `5:20 ferry` and `Remove from Lock Screen`: the boat a running countdown shows, whichever one the panel shows.
+    private func countdown(_ c: LiveActivityRun.ActiveCountdown) -> some View {
+        let remove = Button("Remove from Lock Screen") { model.stopCountdown(c) }
+            .buttonStyle(WBLinkButtonStyle())
+            .accessibilityIdentifier("clock-remove-lock-screen")
+        let ferry = Text(verbatim: c.ferry.text)
+            .font(.wbNext).foregroundStyle(WB.ink)
+            .accessibilityLabel(Text(verbatim: c.ferry.spoken))
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                ferry.fixedSize()
+                remove.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                ferry
+                remove
+            }
         }
     }
 

@@ -371,6 +371,7 @@ and returns a `status`:
 | The followed boat reaches `endAt` while it can't roll (a trip, or the last boat) | ends with **final content**: the ferry, `Arrives 5:45` (when reachable, below), and `Then 6:05 ferry · arrives 6:30`, always; dismissed at the boat's scheduled arrival (so the person on board can still read it), at the next terminal-local midnight if the content names a day, or at `endAt` when there's no arrival |
 | The last boat reaches `endAt` | ends with `No more boats today` · `Next: tomorrow 7:10 AM ferry · leave by 6:50 AM`, dismissed at the earlier of its scheduled arrival and the next midnight |
 | The rider swipes it away, removes the alert, or Reset | ends, as today |
+| The rider taps **Stop** (iPhone and iPad: ✕ or `Stop` on the Lock Screen and the expanded Dynamic Island; `Remove from Lock Screen` under the answer and in the boat's reminder sheet) | ends at once, with every other countdown showing the same boat (`LiveActivityRun.stops`), so none is left in its place. The leave alert stays armed, and the countdown isn't started again by itself |
 | 8 hours after it started | iOS ends it |
 | The app runs at or after `dismissAt` (a late relaunch) | ends at once (`.immediate`) |
 
@@ -1131,7 +1132,7 @@ largest text sizes; probe P11):
 
 | Row | Content |
 |---|---|
-| 1 | route (14 medium `ink2`; it truncates at its end when the trailing side needs the room, and VoiceOver reads it whole); trailing: `On my way` before a trip (a filled button in `leaveNow` and after a switch), `Stop` during a trip with location (UI labels). With `tags`, the tags take the trailing side and the button moves to row 4's trailing side. |
+| 1 | route (14 medium `ink2`; it truncates at its end when the trailing side needs the room, and VoiceOver reads it whole); trailing: `On my way` before a trip (a filled button in `leaveNow` and after a switch), then `Stop` as a ✕; `Stop` as a word when it is alone, and during a trip (UI labels). With `tags`, the tags take the trailing side and the button moves to row 4's trailing side. |
 | 2 | the big row: lead (17 medium) and timer (40 bold), or the headline (36 bold; scaled to fit one line, so `No more boats today` is 29); trailing: `Arrives 5:45` (bold; smaller beside a long lead, left out when it doesn't fit). The timer has a fixed width (`00:00` or `0:00:00`), so the lead gets the rest of the row and shrinks to 70% at most |
 | 3 | `lines[0]`: bold when it's a claim or the `cannot` sentence, else medium |
 | 4 | `lines[1]`, `ink2`; bold when it's the `Next: …` line after a `cannot` |
@@ -1922,7 +1923,9 @@ more than the evidence supports. Each is pinned by a test on each platform
   first and refuses (the plain countdown stays) when `offers.onMyWay` is
   false: a boat that won't sail (Pinned 22) or beyond the 90-minute horizon.
 - **During a trip the sheet offers only `Stop`** (no On my way, Show or
-  Remove). `Show on Lock Screen` is offered only while the alert can still
+  Remove). On iOS the sheet offers `Remove from Lock Screen` for the boat a
+  countdown shows now, also after a next-boat switch, and for the boat it
+  started on. `Show on Lock Screen` is offered only while the alert can still
   be armed (before leave-by), on both.
 - **Removing a leave alert** ends that boat's countdown, whichever started
   it (iOS shares one activity per boat), and never a trip. After a
@@ -1964,7 +1967,7 @@ more than the evidence supports. Each is pinned by a test on each platform
 | When a countdown starts | at arming, for a boat within 8 hours (the OS limit) | 3 hours before leave-by |
 | How many at once | one per boat (two alerts, two activities) | one countdown, the soonest alert's; `Show on Lock Screen` on another boat replaces it |
 | `On my way` on the Lock Screen | opens the reminder sheet (a URL never starts location) | starts the trip at once (an explicit, immutable intent to the visible app) |
-| `Stop` on the Lock Screen | on a trip with location | on every trip |
+| `Stop` on the Lock Screen | on every countdown and trip | on every trip; a countdown is swiped away |
 | The bar's boat | the fill moves by itself | moves only when the notification is reposted (at most once a minute on a trip, at `nextChangeAt` otherwise) |
 | `Leave now` text | in its slots | the two lines may wrap under the headline; whether the expanded template keeps the bar then is not checked on a device |
 | On my way with other minutes than the running countdown | a new activity with the tapped minutes replaces it (ActivityKit's attributes can't change), only after the engine offers On my way with them; its follow starts afresh | the running countdown takes the sheet's minutes and keeps its follow |
