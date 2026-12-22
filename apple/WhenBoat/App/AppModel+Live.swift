@@ -42,7 +42,8 @@ extension AppModel {
     func stopCountdown(_ c: LiveActivityRun.ActiveCountdown) {
         #if os(iOS)
         Task {
-            await LiveActivities.stop(key: c.key)
+            // `On my way` tapped just before can have made it a trip, which ends only by its own Stop.
+            if LiveActivities.activity(c.key)?.content.state.follow.trip == nil { await LiveActivities.stop(key: c.key) }
             liveActivitiesChanged()
         }
         #endif
