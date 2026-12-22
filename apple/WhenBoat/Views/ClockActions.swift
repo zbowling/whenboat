@@ -61,7 +61,7 @@ struct ClockActions<Reminder: View>: View {
     }
 
     private func actions(@ViewBuilder _ trip: () -> some View) -> some View {
-        let button = trip().buttonStyle(WBPrimaryButtonStyle()).fixedSize(horizontal: false, vertical: true)
+        let button = trip().buttonStyle(WBPanelButtonStyle()).fixedSize(horizontal: false, vertical: true)
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 16) {
                 button.fixedSize()
@@ -73,6 +73,8 @@ struct ClockActions<Reminder: View>: View {
             }
         }
         .padding(.top, 8)
+        // A boat on a crest reaches past the panel's gap above the wave: this keeps it clear of the button.
+        .padding(.bottom, 8)
     }
 }
 #endif
