@@ -96,6 +96,22 @@ class LikelyBoatsTest {
         }
 
     @Test
+    fun aRequestThatHangsDoesNotKeepOldNames() =
+        runTest {
+            val hang = CompletableDeferred<Unit>()
+            val boats = LikelyBoats({ currentTime }) { if (asked++ > 0) hang.await().let { answer } else answer }
+            backgroundScope.launch { boats.askWhile(shown) }
+            advanceTimeBy(15 * 60_000L)
+            assertEquals(1, boats.sailings.value.size)
+            advanceTimeBy(1)
+            assertEquals(2, asked)
+            assertTrue(boats.sailings.value.isEmpty())
+            hang.complete(Unit)
+            runCurrent()
+            assertEquals(1, boats.sailings.value.size)
+        }
+
+    @Test
     fun readsTheApisDocument() =
         runTest {
             var path = ""

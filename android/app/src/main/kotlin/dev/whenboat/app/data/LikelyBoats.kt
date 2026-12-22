@@ -4,6 +4,7 @@
 package dev.whenboat.app.data
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import java.time.Instant
 
@@ -70,14 +72,26 @@ class LikelyBoats(
      */
     suspend fun askWhile(shown: Flow<Boolean>) {
         shown.distinctUntilChanged().collectLatest { on ->
-            while (on) pause(minOf(turn(), untilTooOld()))
+            if (on) {
+                coroutineScope {
+                    launch { list.collectLatest { dropWhenTooOld() } }
+                    while (true) pause(turn())
+                }
+            }
+        }
+    }
+
+    /** On its own clock, so a request that takes long never keeps old names. */
+    private suspend fun dropWhenTooOld() {
+        while (list.value.isNotEmpty()) {
+            val left = (fetchedAt ?: return) + MAX_AGE_MS - elapsed()
+            if (left > 0) pause(left) else list.value = emptyMap()
         }
     }
 
     /** Asks if the last try was a minute ago; the milliseconds until the next one is due. */
     private suspend fun turn(): Long {
         val start = elapsed()
-        if (untilTooOld() <= 0) list.value = emptyMap()
         triedAt?.let { tried -> if (start - tried < POLL_MS) return POLL_MS - (start - tried) }
         triedAt = start
         val doc =
@@ -91,9 +105,6 @@ class LikelyBoats(
         if (doc != null) show(doc.sailings)
         return POLL_MS
     }
-
-    /** Milliseconds until the names are too old to show; a full wait when there are none. */
-    private fun untilTooOld(): Long = fetchedAt?.takeIf { list.value.isNotEmpty() }?.let { it + MAX_AGE_MS - elapsed() } ?: MAX_AGE_MS
 
     /** The list as of this instant. */
     fun show(sailings: List<LikelyBoat>) {
