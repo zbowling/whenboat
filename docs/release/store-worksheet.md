@@ -31,7 +31,7 @@ distributing a build that contains the study.
 The full notes for each App Store version. The copies under
 [Listing copy](#listing-copy) are the 1.0 text.
 
-### WhenBoat, iOS (3993/4000)
+### WhenBoat, iOS (3992/4000)
 
 ```text
 No account, sign-in or demo login is needed: everything works on first launch. No in-app purchases.
@@ -44,7 +44,7 @@ Times are Pacific Time (the app says so in another zone). After the last boat of
 REMIND ME TO LEAVE
 1. Tap "Remind me to leave" under the answer. For another boat, tap it in the list or in "Full timetable" first.
 2. Tap "Set leave alert" and allow notifications.
-3. At the alert time the device plays a short boat horn ("Quiet" is silent). To hear it soon, raise the travel time until "Alert at" is a minute or two away. It's a local notification; the app can be closed.
+3. 5 minutes before the leave time the device plays a short boat horn ("Quiet" is silent). To hear it soon, raise the travel time until "Alert at" is a minute or two away. It's local; the app can be closed.
 
 LIVE ACTIVITIES (iPHONE AND iPAD)
 Setting a leave alert also starts a Live Activity on the Lock Screen (and in the Dynamic Island) counting down to the leave time. "Show on Lock Screen" in the same sheet starts one without an alert. Local updates only.
@@ -72,7 +72,7 @@ DATA
 Timetables are the public GTFS feeds of San Francisco Bay Ferry and Golden Gate Ferry and the posted schedules of Angel Island Tiburon Ferry and Treasure Island Ferry, built in and refreshed from our server, api.whenboat.com. Travel estimates use OpenStreetMap data (ODbL). WhenBoat isn't affiliated with or endorsed by any operator. Leave times use the timetable only: no delays or cancellations.
 ```
 
-### WhenBoat, macOS (2599/4000)
+### WhenBoat, macOS (2613/4000)
 
 ```text
 No account, no sign-in and no demo login are needed: everything works on first launch. There are no in-app purchases.
@@ -85,7 +85,7 @@ After launch there's no Dock icon and no window yet. Look for the small boat ico
 Times are Pacific Time (the app says so on a Mac in another zone). After the last boat of the day it shows tomorrow's first boats.
 
 REMIND ME TO LEAVE
-Click "Remind me to leave". For another boat, click it in the list or in Full Timetable (⌘T) first. Click "Set leave alert" and allow notifications. At the alert time macOS shows a notification with a short boat-horn sound, a real recording ("Quiet" gives a silent one). To see it soon, raise the travel time until "Alert at" is a minute or two from now.
+Click "Remind me to leave". For another boat, click it in the list or in Full Timetable (⌘T) first. Click "Set leave alert" and allow notifications. 5 minutes before the leave time macOS shows a notification with a short boat-horn sound, a real recording ("Quiet" gives a silent one). To see it soon, raise the travel time until "Alert at" is a minute or two from now.
 
 WIDGETS
 Desktop and Notification Center widgets are in the widget gallery under WhenBoat.
@@ -100,7 +100,7 @@ DATA
 Timetables are the public GTFS feeds of San Francisco Bay Ferry and Golden Gate Ferry and the posted schedules of Angel Island Tiburon Ferry and Treasure Island Ferry. A copy is built into the app, and it refreshes from our own server (api.whenboat.com). WhenBoat is independent and isn't affiliated with or endorsed by any operator; the app says so in Settings. Leave times use the timetable only: no delays or cancellations.
 ```
 
-### Woodstock, iOS (3068/4000)
+### Woodstock, iOS (3082/4000)
 
 ```text
 No account, no sign-in and no demo login are needed: everything works on first launch. There are no in-app purchases.
@@ -113,7 +113,7 @@ SEE THE MAIN FEATURE (ABOUT 10 SECONDS)
 Times are Pacific Time. The shuttle doesn't run on Mondays or on December 25: on those days the app says "No boats today" with the next boat, and "Full timetable" lists the next day's boats.
 
 REMIND ME TO LEAVE
-Tap "Remind me to leave". For another boat, tap it in the list or in "Full timetable" first. Tap "Set leave alert" and allow notifications. At the alert time the phone plays a short boat horn, a real recording ("Quiet" gives a silent alert). To hear it soon, raise the travel time until "Alert at" is a minute or two from now. It's a local notification, so it works with the app closed.
+Tap "Remind me to leave". For another boat, tap it in the list or in "Full timetable" first. Tap "Set leave alert" and allow notifications. 5 minutes before the leave time the phone plays a short boat horn, a real recording ("Quiet" gives a silent alert). To hear it soon, raise the travel time until "Alert at" is a minute or two from now. It's a local notification, so it works with the app closed.
 
 LOCATION, PLAINLY
 • Optional. Asked only when the rider taps "Use my location" (first launch or Settings), While Using the App only. Declining is fine: the rider picks the direction and sets their own minutes.
