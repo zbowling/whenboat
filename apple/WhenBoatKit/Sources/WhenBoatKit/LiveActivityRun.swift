@@ -156,6 +156,19 @@ public enum LiveActivityRun {
         key == stoppedKey || (follow.trip == nil && follow.sailingId == sailingId)
     }
 
+    /// Whether a running activity can stay when the rider shows its boat again
+    /// getting there by `way`: the same way, one an older build didn't record,
+    /// or a trip, which keeps the way chosen at its start.
+    public static func keepsWay(_ running: GettingThere?, _ way: GettingThere, onTrip: Bool) -> Bool {
+        onTrip || running == nil || running == way
+    }
+
+    /// The way of getting there drawn beside the leave time: while the first
+    /// line is the leave time, never on a trip or over a boat that has gone.
+    public static func shownWay(_ way: GettingThere?, phase: LivePhase) -> GettingThere? {
+        phase == .leave || phase == .leaveNow ? way : nil
+    }
+
     /// The panel names one sailing. Ask the engine which boat a tap would
     /// follow: starting a trip can undo a last-call switch, never a cancellation.
     /// Flow: docs/flows/live-countdown.md#start-a-trip

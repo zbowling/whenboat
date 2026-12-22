@@ -1134,7 +1134,7 @@ largest text sizes; probe P11):
 |---|---|
 | 1 | route (14 medium `ink2`; it truncates at its end when the trailing side needs the room, and VoiceOver reads it whole); trailing: `On my way` before a trip (a filled button in `leaveNow` and after a switch), then `Stop` as a ✕; `Stop` as a word when it is alone, and during a trip (UI labels). With `tags`, the tags take the trailing side and the button moves to row 4's trailing side. |
 | 2 | the big row: lead (17 medium) and timer (40 bold), or the headline (36 bold; scaled to fit one line, so `No more boats today` is 29); trailing: `Arrives 5:45` (bold; smaller beside a long lead, left out when it doesn't fit). The timer has a fixed width (`00:00` or `0:00:00`), so the lead gets the rest of the row and shrinks to 70% at most |
-| 3 | `lines[0]`: bold when it's a claim or the `cannot` sentence, else medium |
+| 3 | `lines[0]`: bold when it's a claim or the `cannot` sentence, else medium. While it is the leave time (`leave`, `leaveNow`), the way of getting there its minutes are for comes first, as the main screen's symbol (walk, bike, drive, custom time), and VoiceOver says it. Android's notification text has no place for a symbol and leaves it out |
 | 4 | `lines[1]`, `ink2`; bold when it's the `Next: …` line after a `cannot` |
 | 5 | the bar, with `Likely boarding` (12 medium `ink2`) under it at the dock end while the boat boards |
 

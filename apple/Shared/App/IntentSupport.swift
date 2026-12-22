@@ -149,7 +149,7 @@ enum ReminderActions {
             await LiveActivities.show(
                 key: reminder.key, board: board, sailingId: target,
                 plan: Plan(accessMinutes: access, marginMinutes: plan.marginMinutes, placeLabel: nil), pace: settings.pace,
-                mode: settings.gettingThere(from: board.from.id).liveMode, armed: scheduler.armed,
+                way: settings.gettingThere(from: board.from.id), armed: scheduler.armed,
                 at: LiveActivityMoment(now: ctx.now, style: settings.clockStyle, offset: ctx.timerOffset), defaults: ctx.defaults)
             #endif
             IntentContext.changed()
