@@ -91,7 +91,7 @@ class LikelyBoatsTest {
             answer = null
             advanceTimeBy(15 * 60_000L)
             assertEquals(1, boats.sailings.value.size)
-            advanceTimeBy(61_000)
+            advanceTimeBy(1)
             assertTrue(boats.sailings.value.isEmpty())
         }
 

@@ -61,7 +61,7 @@ final class AppModel {
     /// The device file: whether setup was shown, the trip memory, the pick.
     var tripDevice = TripDevice()
     /// What setup shows over the main screen.
-    var setupStage: SetupStage = .none
+    var setupStage: SetupStage = .none { didSet { if setupStage != oldValue { followBoats() } } }
     /// The one-time note after the move from commutes (`TripSetup.note`).
     var migrationNote: TripSetup.Note?
     /// `Not your trip? Tap to change.` shows (`updateHint`); the rest of the visit's screen state (`TripScreen`).

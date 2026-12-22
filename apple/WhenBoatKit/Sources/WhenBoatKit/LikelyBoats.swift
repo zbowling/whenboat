@@ -96,7 +96,8 @@ public final class LikelyBoats {
         triedAt = start
         // Its own task: leaving the screen mid-request keeps the answer for the way back.
         let doc = await Task { [fetch] in await fetch(region) }.value
-        if let doc { show(doc.sailings) }
+        // A newer request has started since (the screen was left and came back): its answer counts.
+        if let doc, triedAt == start { show(doc.sailings) }
         return Self.poll
     }
 

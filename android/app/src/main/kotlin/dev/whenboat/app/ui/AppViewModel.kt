@@ -151,16 +151,6 @@ class AppViewModel(
             BayStage(if (variantLiveBoats == null) BayHome.Bay else BayHome.Estuary, g::elapsedMillis)
         }
 
-    /** The answer's rows or the full timetable are on screen: not Live boats, Settings or a commute's editor. */
-    private val timetableShown =
-        combine(nav.stack, mainTab) { stack, tab ->
-            when (stack.last()) {
-                Screen.Main -> tab == TAB_NEXT
-                is Screen.Timetable -> true
-                is Screen.EditCommute -> false
-            }
-        }
-
     private var showJob: Job? = null
 
     /** Where the rider is, for the 3D Live boats map (latitude, longitude): one fix, kept only by the map while it shows. */
@@ -247,6 +237,16 @@ class AppViewModel(
                 },
                 m?.est,
             )
+        }
+
+    /** The answer's rows or the full timetable are on screen: not Live boats, Settings, the first run's setup or a commute's editor. */
+    private val timetableShown =
+        combine(nav.stack, mainTab, trips.setup) { stack, tab, setup ->
+            when (stack.last()) {
+                Screen.Main -> tab == TAB_NEXT && setup == SetupUi.None
+                is Screen.Timetable -> true
+                is Screen.EditCommute -> false
+            }
         }
 
     /** The in-memory location state and the grant: the main screen and the reminder sheet only. */

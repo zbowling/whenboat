@@ -1469,11 +1469,22 @@ button.adv-header:hover {
 }
 
 /* Narrow for its text (a phone at 200 %): the boat takes a line of its own
-   under the three times, its name and numbers side by side. */
+   under the three times, its name and numbers side by side. The whole table
+   leaves table layout: a grid row alone would be squeezed into one column. */
 @container rows (max-width: 17.5em) {
+  :is(.rows, .tt):has(> .with-boat),
+  :is(.rows, .tt):has(> .with-boat) :is(thead, tbody, tr, tr > *) {
+    display: block;
+  }
+
+  .with-boat {
+    display: none;
+  }
+
   :is(.rows, .tt) tr:has(> .boat) {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr)) 28px;
+    align-items: center;
   }
 
   :is(.rows, .tt) tr:has(> .boat) > * {
@@ -1487,6 +1498,11 @@ button.adv-header:hover {
     flex-wrap: wrap;
     align-items: baseline;
     column-gap: 12px;
+    padding-top: 0;
+  }
+
+  :is(.rows, .tt):has(> .with-boat) :is(.words, .conn) > .b {
+    display: none;
   }
 }
 
@@ -1503,6 +1519,10 @@ button.adv-header:hover {
 
   :is(.rows, .tt) col:last-child {
     width: 20px;
+  }
+
+  .heads th {
+    font-size: 0.6875rem;
   }
 }
 

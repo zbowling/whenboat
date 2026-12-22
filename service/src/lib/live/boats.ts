@@ -121,22 +121,23 @@ export function likelyBoats(input: LikelyInput): LikelyBoat[] {
   const fleet = new Map(Object.entries(input.fleet).map(([n, c]) => [fleetKey(n), c]));
   const out: LikelyBoat[] = [];
   const waiting = new Map(input.vessels.flatMap((v) => (v.nextSailing ? [[v.nextSailing.tripId, v] as const] : [])));
-  for (const day of input.days) {
+  const days = [...input.days].map((day) => ({
+    day,
+    trips: sailings(day, input.operator, input.sightings?.dates[day.date] ?? {}),
+  }));
+  const latest = latestRuns(days, input.sightings);
+  for (const { day, trips } of days) {
     const seen = input.sightings?.dates[day.date] ?? {};
-    const trips = day.trips
-      .filter((t) => (t.operator ?? day.schedule.source.id) === input.operator && !Number.isNaN(departs(t)))
-      .sort((a, b) => departs(a) - departs(b));
-    const latest = latestSailing(trips, seen);
     /** The last boat seen on each run, up to the sailing being looked at. */
-    const onRun = new Map<string, { boat: Sighting; tripId: string }>();
+    const onRun = new Map<string, Sighting>();
     for (const t of trips) {
       const own = seen[t.tripId];
-      if (own && t.block) onRun.set(t.block, { boat: own, tripId: t.tripId });
+      if (own && t.block) onRun.set(t.block, own);
       const run = t.block ? onRun.get(t.block) : undefined;
       let found: { boat: { name: string }; basis: BoatBasis } | null = null;
       if (own) found = { boat: own, basis: "reported" };
       // Only while that run is the last thing the boat was seen on: a boat seen on another run since has left this one.
-      else if (run && latest.get(run.boat.id) === run.tripId) found = { boat: run.boat, basis: "run" };
+      else if (run && latest.get(run.id) === runKey(day.date, t)) found = { boat: run, basis: "run" };
       else {
         const v = waiting.get(t.tripId);
         // The dock match looks 30 min ahead, so it can only be about the date whose sailing leaves then.
@@ -158,16 +159,26 @@ export function likelyBoats(input: LikelyInput): LikelyBoat[] {
   return out;
 }
 
+/** The operator's sailings by departure. Of two that leave together (a stay-aboard trip and its first leg), the one seen first. */
+const sailings = (day: DayFile, operator: string, seen: Record<string, Sighting>) =>
+  day.trips
+    .filter((t) => (t.operator ?? day.schedule.source.id) === operator && !Number.isNaN(departs(t)))
+    .sort((a, b) => departs(a) - departs(b) || Number(b.tripId in seen) - Number(a.tripId in seen));
+
+/** A run on its service date; a sailing with no block is a run of its own. */
+const runKey = (date: string, t: DayTrip) => `${date}|${t.block ?? t.tripId}`;
+
 /**
- * Each boat's latest sailing it was seen on, by departure.
+ * The run each boat was last seen on, on any date, by when it reported.
  *
  * Flow: docs/flows/likely-boat.md#let-go-of-a-boat-that-moved
  */
-function latestSailing(sorted: readonly DayTrip[], seen: Record<string, Sighting>): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const t of sorted) {
-    const s = seen[t.tripId];
-    if (s) out.set(s.id, t.tripId);
-  }
-  return out;
+function latestRuns(days: { day: DayFile; trips: DayTrip[] }[], sightings: Sightings | null): Map<string, string> {
+  const out = new Map<string, { at: number; run: string }>();
+  for (const { day, trips } of days)
+    for (const t of trips) {
+      const s = sightings?.dates[day.date]?.[t.tripId];
+      if (s && s.at >= (out.get(s.id)?.at ?? 0)) out.set(s.id, { at: s.at, run: runKey(day.date, t) });
+    }
+  return new Map([...out].map(([id, { run }]) => [id, run]));
 }

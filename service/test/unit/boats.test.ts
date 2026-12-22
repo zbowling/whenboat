@@ -66,6 +66,36 @@ describe("likelyBoats", () => {
       oa8: "Argo run 400/50",
     });
   });
+  it("goes by when a boat reported, not by when its sailings were due", () => {
+    // Argo ran sea2, then a late oa7 due before it.
+    const s = saw({ sea2: "Argo", oa7: "Argo" });
+    s.dates[DATE]!.sea2!.at = T + 600;
+    expect(run(s, "17:30")).toMatchObject({ sea4: "Argo run 400/50" });
+    expect(run(s, "17:30")).not.toHaveProperty("oa8");
+  });
+  it("lets go of yesterday's run once the boat reports today's", () => {
+    const late = { ...board, date: "2026-12-20" } as DayFile;
+    const s = saw({ oa7: "Argo" });
+    s.dates["2026-12-20"] = { sea1: { id: "Argo", name: "Argo", at: T - 60 } };
+    const names = likelyBoats({
+      operator: "sfbayferry",
+      days: [late, board],
+      sightings: s,
+      vessels: [],
+      fleet: {},
+      now: Date.parse(at("16:40")),
+    }).map((b) => `${b.serviceDate} ${b.tripId}`);
+    expect(names).toEqual(["2026-12-20 sea1", `${DATE} oa7`, `${DATE} oa8`]);
+  });
+  it("keeps a stay-aboard sailing's boat through both legs", () => {
+    const through = day(
+      trip("a+b", "OA PM2", "17:25", "18:55"),
+      trip("a", "OA PM2", "17:25", "17:45"),
+      trip("b", "OA PM2", "18:00", "18:55"),
+    );
+    expect(run(saw({ a: "Argo" }), "17:30", [], through)).toMatchObject({ "a+b": "Argo run 400/50" });
+    expect(run(saw({ a: "Argo", b: "Argo" }), "18:10", [], through)).toMatchObject({ "a+b": "Argo run 400/50" });
+  });
   it("never names a boat backwards in its run", () => {
     expect(run(saw({ sea4: "Argo" }))).toEqual({ sea4: "Argo reported 400/50" });
   });
