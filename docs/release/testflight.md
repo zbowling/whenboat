@@ -49,6 +49,7 @@ them for Beta App Review.
 | 1.2.0 (8) | 2026-12-20 | All three products from `main` at `77972f0` (the build bump `76c5e2c` and the version bump to 1.2.0; 1.1.0 was already on the App Store, so its train took no new builds). Uploaded, added to Public beta with What to Test notes (Woodstock's without the Live boats sentence), submitted for Beta App Review (`WAITING_FOR_REVIEW`, as App Store Connect showed it on 2026-12-20); in beta testing for Public beta on 2026-12-21. |
 | 1.2.0 (9), (10) | 2026-12-20, 2026-12-21 | All three products, for the Team group only. |
 | 1.2.0 (11) | 2026-12-21 | All three products from `main` at `edebe3e`. Uploaded for the Team group, with What to Test notes. Not submitted for Beta App Review. |
+| 1.2.0 (12) | 2026-12-21 | All three products from `main` at `8ce0f63c`. Uploaded for the Team group, with What to Test notes for each app. Android `versionCode` 12 (from `ab41f6c8`) is on both apps' closed testing track. |
 
 What each build added: [../state.md](../state.md#build-and-beta-history).
 Update both tables when a build ships.
