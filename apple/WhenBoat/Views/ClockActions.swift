@@ -8,15 +8,24 @@ struct ClockActions<Reminder: View>: View {
     @State private var working = false
     @State private var failed = false
     let state: ClockState
-    let sailing: Sailing
     let reminder: Reminder?
+
+    /// The trip in progress, also while the panel shows another boat: past
+    /// the leave time the answer moves on, and the rider is still on the way.
+    private var trip: LiveActivityRun.ActiveTrip? {
+        let trips = model.lockScreenTrips
+        return trips.first { $0.sailingId == state.answer.primary?.sailing.id } ?? trips.first
+    }
 
     var body: some View {
         Group {
-            if let trip = model.lockScreenTrips.first(where: { $0.sailingId == sailing.id }) {
-                actions {
-                    Button("Stop") { model.stopTrip(trip) }
-                        .accessibilityIdentifier("clock-stop-trip")
+            if let trip {
+                VStack(alignment: .leading, spacing: 0) {
+                    if trip.sailingId != state.answer.primary?.sailing.id { otherBoat(trip) }
+                    actions {
+                        Button("Stop") { model.stopTrip(trip) }
+                            .accessibilityIdentifier("clock-stop-trip")
+                    }
                 }
             } else if let trip = model.panelTrip(state) {
                 actions {
@@ -39,6 +48,16 @@ struct ClockActions<Reminder: View>: View {
         } message: {
             Text("Try again")
         }
+    }
+
+    /// `On my way · 5:20 ferry`: which boat `Stop` is about.
+    private func otherBoat(_ trip: LiveActivityRun.ActiveTrip) -> some View {
+        let label = String(localized: "On my way")
+        return DotSeparatedText(label + DotSeparatedText.separator + trip.ferry.text)
+            .font(.wbNext).foregroundStyle(WB.ink)
+            .padding(.top, 8)
+            .accessibilityLabel(Text(verbatim: "\(label), \(trip.ferry.spoken)"))
+            .accessibilityIdentifier("clock-trip-boat")
     }
 
     private func actions(@ViewBuilder _ trip: () -> some View) -> some View {

@@ -22,6 +22,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -52,6 +53,7 @@ import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.app.ui.windowTime
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.LiveLine
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.parseInstant
@@ -399,6 +401,24 @@ class AccessibilityTest {
         compose.onNodeWithText("Remind me to leave").performClick()
         assertEquals(1, reminders)
         assertFalse(active)
+    }
+
+    @Test
+    fun stopNamesItsBoatWhileThePanelShowsAnotherOne() {
+        val state = mainUiState(UiInputs(Demo.snapshot(), Demo.settings, emptyList(), Demo.now, tz, ClockFormat.H12), null)
+        var stopped = 0
+        var ferry by mutableStateOf<LiveLine?>(LiveLine("5:20 ferry", "The 5:20 PM ferry"))
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                MainScreen(state, false, true, MainActions(onStopTrip = { stopped++ }, tripFerry = ferry))
+            }
+        }
+        compose.onNodeWithContentDescription("On my way, The 5:20 PM ferry").assertExists()
+        compose.onNodeWithText("Stop").performClick()
+        assertEquals(1, stopped)
+        ferry = null
+        compose.onNodeWithContentDescription("On my way, The 5:20 PM ferry").assertDoesNotExist()
+        compose.onNodeWithText("Stop").assertExists()
     }
 
     @Test

@@ -102,12 +102,15 @@ public enum LiveActivityRun {
         public let activityId: String
         public let key: String
         public let sailingId: String
+        /// The boat as the activity names it (`5:20 ferry`), for a panel that shows another one.
+        public let ferry: LiveLine
 
-        public init?(activityId: String, key: String, follow: LiveFollow) {
+        public init?(activityId: String, key: String, follow: LiveFollow, ferry: LiveLine) {
             guard follow.trip != nil else { return nil }
             self.activityId = activityId
             self.key = key
             self.sailingId = follow.sailingId
+            self.ferry = ferry
         }
     }
 

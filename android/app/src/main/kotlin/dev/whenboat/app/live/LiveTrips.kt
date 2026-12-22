@@ -32,6 +32,7 @@ import dev.whenboat.app.Profile
 import dev.whenboat.app.ProfileKind
 import dev.whenboat.app.R
 import dev.whenboat.app.Variant
+import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.FIX_TIMEOUT
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.here.LocationUpdates
@@ -56,6 +57,7 @@ import dev.whenboat.core.engine.LiveContent
 import dev.whenboat.core.engine.LiveFace
 import dev.whenboat.core.engine.LiveFollow
 import dev.whenboat.core.engine.LiveHere
+import dev.whenboat.core.engine.LiveLine
 import dev.whenboat.core.engine.LiveMemory
 import dev.whenboat.core.engine.LiveStatus
 import dev.whenboat.core.engine.LiveTrip
@@ -111,6 +113,7 @@ class LiveTrips(
         /** The trip ever had location: then nothing of it is written down. */
         val everLocated: Boolean = false,
         val departure: Instant? = null,
+        val ferry: LiveLine? = null,
     ) {
         override fun toString(): String = "Running(redacted)"
     }
@@ -121,10 +124,16 @@ class LiveTrips(
     /** Also follows in-memory changes during a located trip, including a stop from the notification. */
     val sailing = followed.asStateFlow()
 
+    private val named = MutableStateFlow<LiveLine?>(null)
+
+    /** The trip's boat as its notification names it (`5:20 ferry`), for a panel that shows another one. */
+    val ferry = named.asStateFlow()
+
     private var running: Running? = null
         set(value) {
             field = value
             followed.value = value?.follow?.sailingId
+            named.value = value?.ferry
         }
     private var stopUpdates: AutoCloseable? = null
     private var demoFixes: Job? = null
@@ -191,14 +200,16 @@ class LiveTrips(
         val mode =
             start?.mode?.takeIf { !s.tripModel }
                 ?: liveTripMode(s.gettingThereFrom(session.fromId).wire, s.typedTime(session.fromId)?.ownTime == true)
-        // Only when the engine offers it: never for a boat that won't sail, or beyond the 90-minute horizon.
-        if (!offersOnMyWay(p, session, mode, now, start?.sailingId.takeIf { fromAnswer })) return false
         val locate = canLocate(p, s, mode)
         val follow = session.liveFollow(trip = null).copy(trip = LiveTrip(now, located = locate))
         val noted = session.copy(mode = mode.wire, onTrip = true, tripStartedAt = if (locate) null else now.toEpochMilli())
         lock.withLock {
             // A trip may have started while the answer was asking for notification permission.
             if (running != null || graph.current !== p || !channelEnabled()) return false
+            // Only when the engine offers it: never for a boat that won't sail, or beyond the 90-minute horizon.
+            // The trip's first look reads this same timetable, so a newer one can't move it to another boat here.
+            val snapshot = p.timetable.snapshot.value
+            if (!offersOnMyWay(p, snapshot, session, mode, now, start?.sailingId.takeIf { fromAnswer })) return false
             LiveUpdate.cancelCountdown(app, session.notificationId)
             p.live.set(noted)
             close()
@@ -212,15 +223,17 @@ class LiveTrips(
                     locating = locate,
                     everLocated = locate,
                 )
-            look(p, now)
+            look(p, now, snapshot)
         }
         if (locate) startLocation(p, mode)
         return true
     }
 
     /** The engine's `offers.onMyWay` for [session]'s boat now, as the sheet offers it. */
+    @Suppress("LongParameterList") // The engine's inputs.
     private suspend fun offersOnMyWay(
         p: Profile,
+        snapshot: TimetableSnapshot,
         session: LiveSession,
         mode: TravelMode,
         now: Instant,
@@ -237,7 +250,6 @@ class LiveTrips(
                 graph.engineLanguage(),
             )
         val reminders = p.reminderStore.current().reminders
-        val snapshot = p.timetable.snapshot.value
         val follow = session.liveFollow(trip = null)
         val r = LiveUpdate.evaluate(session, follow, snapshot, reminders, now, settings)
         if (r.status != LiveStatus.Show || r.content?.face?.onMyWay != true) return false
@@ -515,10 +527,10 @@ class LiveTrips(
     private suspend fun look(
         p: Profile,
         now: Instant,
+        snapshot: TimetableSnapshot = p.timetable.snapshot.value,
     ) {
         val r = running ?: return
         val s = p.settingsNow()
-        val snapshot = p.timetable.snapshot.value
         val settings =
             LiveUpdate.settings(
                 r.session.accessMinutes,
@@ -562,7 +574,7 @@ class LiveTrips(
                 return
             }
         }
-        var next = r.copy(follow = result.follow, memory = result.memory, departure = content.face.departure)
+        var next = r.copy(follow = result.follow, memory = result.memory, departure = content.face.departure, ferry = content.face.ferry)
         if (content.stopLocation && next.locating) {
             running = next
             withoutLocationKeepingClaims()

@@ -390,7 +390,7 @@ a UI label, not an engine string.
 | Reminder sheet, beside Show on Lock Screen | starts or reuses the activity and starts the trip | **(recommended)** |
 | The leave alert's notification action `On my way` | iOS: `UNNotificationAction` with `.foreground`; the app's notification delegate receives the action (not a URL) after unlock and starts the trip. Android: an explicit, immutable `PendingIntent` to the app's own non-exported component. Whether either keeps while-in-use access: not checked (probes P3, A2) | **(recommended)** |
 | The `On my way` button on the Live Activity | opens WhenBoat to that sailing's reminder sheet, where the rider taps **On my way**. The link only navigates. | **(recommended)** |
-| WhenBoat answer panel on iPhone, iPad and Android | Recheck the displayed sailing and the reminder sheet's timing defaults on tap. Show `Stop` for the trip in progress. | Built |
+| WhenBoat answer panel on iPhone, iPad and Android | Recheck the displayed sailing and the reminder sheet's timing defaults on tap. Show `Stop` for as long as the trip runs. When the panel shows another boat, the line `On my way · 5:20 ferry` names the trip's. | Built |
 | Automatically when the rider starts moving | needs background location or motion data | **not in v1** ([Later](#later)) |
 | Woodstock | none in v1 | decision 13b |
 

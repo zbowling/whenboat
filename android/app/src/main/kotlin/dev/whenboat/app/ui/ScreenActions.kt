@@ -8,6 +8,7 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.GettingThere
+import dev.whenboat.core.engine.LiveLine
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.model.DepartureBoard
@@ -19,6 +20,8 @@ data class MainActions(
     val onAnswer: () -> Unit = {},
     val onMyWay: (() -> Unit)? = null,
     val onStopTrip: (() -> Unit)? = null,
+    /** The boat [onStopTrip] is about (`5:20 ferry`), only while the panel shows another one. */
+    val tripFerry: LiveLine? = null,
     /** A row's tap: its boat in the panel, or its reminder sheet ([RowUi.shows]). */
     val onRow: (String) -> Unit = {},
     /** `Back to the next ferry` under a picked boat. */
