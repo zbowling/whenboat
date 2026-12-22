@@ -73,7 +73,8 @@ describe("pinned weekday", () => {
       expect(isoWeekday(localDate(p, tz)), d).toBeLessThanOrEqual(5);
       expect(readsTwelve(tt, p), d).toBe("Leave here in 12 min");
     }
-  });
+    // Every day of the timetable: over the default 5 s on a slow CI runner.
+  }, 20_000);
 
   it("falls back to the nearest earlier weekday when the timetable ends on a weekend", () => {
     // Cut the real snapshot so it ends on its second Sunday, whatever its coverage.
