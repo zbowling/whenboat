@@ -368,8 +368,13 @@ final class StoreScreenshots: XCTestCase {
     /// cut at the bottom edge: the notification footnote is either whole and
     /// clear of the screen's bottom by the timetable's margin, or wholly below
     /// the fold (Woodstock es: its last line, `aplicando.`, ended 3
-    /// to 5 pt above the bottom and read as running off the screen).
+    /// to 5 pt above the bottom and read as running off the screen). WhenBoat's
+    /// iPhone sheet in Chinese has no such position (its footnote needs 51 pt and
+    /// From stays whole for 35), so there the footnote alone may be cut.
     private func settleSheet(_ app: XCUIApplication) {
+        noteMayBeCut =
+            !woodstock && UIDevice.current.userInterfaceIdiom == .phone && ["zh-Hans", "zh-Hant"].contains(env["WB_STORE_LANGUAGE"])
+        defer { noteMayBeCut = false }
         let form = app.descendants(matching: .any).matching(
             NSPredicate(format: "elementType IN %@", [XCUIElement.ElementType.collectionView.rawValue, XCUIElement.ElementType.table.rawValue])
         ).containing(.any, identifier: "reminder-from").firstMatch
@@ -482,8 +487,14 @@ final class StoreScreenshots: XCTestCase {
             e.children.forEach { walk($0, block: lists ? $0.frame : block) }
         }
         walk(snap, block: nil)
+        if noteMayBeCut, let last = out.first(where: { $0.key.hasSuffix("|reminder-on-my-way") }) {
+            out.removeAll { !$0.card && $0.key.hasPrefix("\(XCUIElement.ElementType.staticText.rawValue)|") && $0.frame.minY >= last.frame.maxY }
+        }
         return out
     }
+
+    /// The text under the sheet's last button isn't checked (`settleSheet`).
+    private var noteMayBeCut = false
 
     /// Scrolls `root`'s content (by slow drags, measured after each) to the
     /// nearest position where every text and control is wholly inside

@@ -231,11 +231,13 @@ own emulator, with:
   before every shot;
 - one instant for every shot of a set, on Tuesday 2026-12-08 (PT), after
   the ferry before the story's has arrived, so the tables start with a
-  ferry still to come:
+  ferry still to come. The iPhone's reminder sheet is 2 minutes earlier, so
+  its alert is 5 minutes before the leave time; Larkspur's table needs 4:20:
 
   | Set | Instant | Variable |
   |---|---|---|
   | WhenBoat, iPhone and Mac | 4:20 PM | `STORE_NOW` |
+  | WhenBoat, iPhone's `reminder` | 4:18 PM | `STORE_NOW_REMINDER` |
   | WhenBoat, iPad | 4:42 PM | `STORE_NOW_IPAD` |
   | WhenBoat, Android | 4:18 PM | `STORE_NOW` |
   | Woodstock, all | 4:57 PM | `STORE_NOW_WOODSTOCK` |
@@ -282,7 +284,7 @@ when less than that is left
 
 | | Now | Leave by | `Alert at` |
 |---|---|---|---|
-| iPhone | 4:20 | 4:25 | 4:25 |
+| iPhone | 4:18 | 4:25 | 4:20 |
 | iPad | 4:42 | 4:50 | 4:45 |
 | Android | 4:18 | 4:25 | 4:20 |
 
@@ -307,6 +309,8 @@ or control straddles the top or the bottom of the view:
   reaches its frame's bottom;
 - no timetable or reminder-sheet text ending within 12 pt of the screen's
   bottom (9 pt with its leading), where it reads as running off the screen.
+  One exception: the footnote of WhenBoat's iPhone reminder sheet in zh-Hans
+  and zh-Hant, where no position shows both it and `From` whole.
 
 A text's frame may pass any other edge by its 3 pt leading. On Android up
 to 24 px of a row's padding may pass under the list's edge, never its
@@ -374,7 +378,7 @@ commit. `assemble` exits 1 and writes `<out>/NOT-FOR-UPLOAD.txt` when:
 
 Each scene's commit is read before and right after its shot, because bash
 reads a running script as it goes. On the iPhone that's the test pass that
-shot it (light, dark, Lock Screen). A shot is refused when the tree was
+shot it (reminder, light, dark, Lock Screen). A shot is refused when the tree was
 dirty (`dirty-tree`), HEAD moved (`commit-changed`) or a file in the
 checkout was written during it (`tree-touched`), and a run doesn't start
 from a dirty tree. `STORE_ALLOW_MIXED=1` turns these into notes for a test

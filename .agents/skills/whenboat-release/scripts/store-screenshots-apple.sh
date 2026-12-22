@@ -17,7 +17,7 @@
 # when it is whole (every story scene passed, or is a documented gap), from
 # one run and one clean commit, read before and right after the test pass
 # that shot each scene, with no file in the checkout written during it
-# (light, dark and Lock Screen are three passes). Simulators are named
+# (the reminder sheet, light, dark and Lock Screen are four passes). Simulators are named
 # <STORE_SIM_PREFIX>-<app>-<device>-<language>-<pid> (default wb-store).
 #
 #   store-screenshots-apple.sh [options] <out-dir>
@@ -34,6 +34,8 @@
 #                        and a 30 min walk from Seaplane Lagoon, for the 5:00 ferry; another instant
 #                        needs its figures in store-expect.py); the app's
 #                        clock runs up to it and stops there, and the status bar shows its time
+#   STORE_NOW_REMINDER   the iPhone's reminder sheet (default 2026-12-08T16:18:00-08:00, so its alert,
+#                        4:20, is 5 minutes before the leave time; the timetable's Larkspur needs 4:20)
 #   STORE_NOW_IPAD       WhenBoat's on iPad (default 2026-12-08T16:42:00-08:00: `Leave here in 8 min`)
 #   STORE_NOW_WOODSTOCK  Woodstock's (default 2026-12-08T16:57:00-08:00, a Tuesday afternoon)
 #   IPHONE_TYPE          default "iPhone 17 Pro Max" (1320x2868, APP_IPHONE_67, the 6.9"
@@ -96,6 +98,7 @@ OUT=$(out_dir "$1")
 mkdir -p "$OUT/raw" "$OUT/logs"
 DERIVED="$OUT/DerivedData"
 NOW_WB=${STORE_NOW:-2026-12-08T16:20:00-08:00}
+NOW_REMINDER=${STORE_NOW_REMINDER:-2026-12-08T16:18:00-08:00}
 NOW_IPAD=${STORE_NOW_IPAD:-2026-12-08T16:42:00-08:00}
 NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T16:57:00-08:00}
 IPHONE_TYPE=${IPHONE_TYPE:-iPhone 17 Pro Max}
@@ -251,23 +254,26 @@ run_ios() { # <app> <device>
     done
     xcrun simctl bootstatus "$udid" -b >/dev/null
     xcrun simctl privacy "$udid" grant location "$bundle" 2>/dev/null || true
-    local res="$OUT/raw/$tag" light=() lock=() dark=()
+    local res="$OUT/raw/$tag" sheet=() light=() lock=() dark=()
     rm -rf "$res" "$res".*.xcresult
     for scene in "${list[@]}"; do
-      case $scene in dark) dark+=(dark) ;; lock-screen) lock+=(lock-screen) ;; *) light+=("$scene") ;; esac
+      case $scene in dark) dark+=(dark) ;; lock-screen) lock+=(lock-screen) ;;
+        reminder) if [ "$app-$device" = whenboat-iphone ]; then sheet+=(reminder); else light+=(reminder); fi ;; *) light+=("$scene") ;; esac
     done
-    # Three test runs: the light scenes, dark mode, then the Lock Screen (dark
-    # too: the default wallpaper's calm, dark variant), all at the store
-    # instant. The Lock Screen goes last: a dark run after it once came up on
+    # Up to four test runs: WhenBoat's iPhone reminder sheet at its own, earlier
+    # instant, then at the store instant the light scenes, dark mode and the Lock
+    # Screen (dark too: the default wallpaper's calm, dark variant). The Lock Screen goes last: a dark run after it once came up on
     # the real clock.
     local pass names expect pre mark
     # Each pass's commit, read before it and right after it (shot_commit), with a
     # marker for any file written during it: a scene's shot is in its pass, so
     # it's recorded with its own pass's reading, not the last pass's.
-    local commit_light="" commit_dark="" commit_lock="" refused_light="" refused_dark="" refused_lock=""
+    local commit_sheet="" commit_light="" commit_dark="" commit_lock="" refused_sheet="" refused_light="" refused_dark="" refused_lock=""
     expect=$(python3 -I "$HERE/store-expect.py" "$REPO" "$lang" "$app" "$([ "$device" = ipad ] && echo ipad || echo apple)") || die "store-expect.py failed"
-    for pass in light dark lock; do
+    for pass in sheet light dark lock; do
+      local at=$now
       case $pass in
+        sheet) names=$(IFS=,; echo "${sheet[*]:-}"); at=$NOW_REMINDER ;;
         light) names=$(IFS=,; echo "${light[*]:-}") ;;
         lock) names=$(IFS=,; echo "${lock[*]:-}") ;;
         dark) names=$(IFS=,; echo "${dark[*]:-}") ;;
@@ -275,14 +281,14 @@ run_ios() { # <app> <device>
       [ -n "$names" ] || continue
       # The Lock Screen only on the real clock (STORE_LOCK_NOW above).
       [ $pass = lock ] && [ "${STORE_LOCK_NOW:-gap}" != live ] && continue
-      status_bar "$udid" "$([ $pass = lock ] && echo real || echo "$now")"
-      xcrun simctl ui "$udid" appearance "$([ $pass = light ] && echo light || echo dark)"
+      status_bar "$udid" "$([ $pass = lock ] && echo real || echo "$at")"
+      xcrun simctl ui "$udid" appearance "$([ $pass = light ] || [ $pass = sheet ] && echo light || echo dark)"
       local rc=0
       mark="$OUT/raw/$tag.$pass.mark"
       store_mark "$mark"
       pre=$(store_commit "$REPO")
       env TEST_RUNNER_WB_STORE=1 TEST_RUNNER_WB_STORE_APP="$app" TEST_RUNNER_WB_STORE_LANGUAGE="$lang" \
-        TEST_RUNNER_WB_STORE_LOCALE="$locale" TEST_RUNNER_WB_STORE_NOW="$now" TEST_RUNNER_WB_STORE_SCENES="$names" \
+        TEST_RUNNER_WB_STORE_LOCALE="$locale" TEST_RUNNER_WB_STORE_NOW="$at" TEST_RUNNER_WB_STORE_SCENES="$names" \
         TEST_RUNNER_WB_STORE_SLOW="${STORE_SLOW:-1}" TEST_RUNNER_WB_STORE_LOCK_NOW="${STORE_LOCK_NOW:-gap}" \
         TEST_RUNNER_WB_STORE_LEAD="${STORE_LEAD:-60}" TEST_RUNNER_WB_STORE_EXPECT="$expect" \
         TEST_RUNNER_WB_STORE_CLOCK="$(python3 -I "$HERE/store-expect.py" "$REPO" "$lang" clock)" \
@@ -304,7 +310,8 @@ run_ios() { # <app> <device>
       nn=$(story_nn "$scene" "$story" "$ALL_SCENES")
       rejected=$(find "$res" -maxdepth 1 -name "rejected-$scene *.png" | head -1)
       # The reading of the pass that shot it; a scene no pass ran (the Lock Screen's gap) reads now.
-      case $scene in dark) pass=dark ;; lock-screen) pass=lock ;; *) pass=light ;; esac
+      case $scene in dark) pass=dark ;; lock-screen) pass=lock ;;
+        reminder) pass=$([ "$app-$device" = whenboat-iphone ] && echo sheet || echo light) ;; *) pass=light ;; esac
       eval "SHOT_COMMIT=\$commit_$pass SHOT_REFUSED=\$refused_$pass"
       [ -n "$SHOT_COMMIT" ] || shot_commit "$REPO" "$COMMIT"
       local rec=(run="$RUN_ID" commit="$SHOT_COMMIT" app="$app" display="$display" lang="$lang" story="$story" nn="$nn" scene="$scene")

@@ -44,8 +44,9 @@ Lagoon in the mode-picker scene, which taps Walk again after its shot):
 - The reminder sheet's alert is 5 minutes before the leave time, or at the
   leave time when that instant isn't ahead of the app's clock (`alert_at`,
   docs/domain/leave-time.md). On Android, at 4:17:30, it's 4:20. The iPhone's
-  clock stops at 4:20:00, so its alert is at the leave time, 4:25. The iPad's,
-  at 4:42, is 4:45.
+  sheet has its own instant, 4:18 (`Leave here in 7 min` before it opens),
+  so its alert is 4:20 too: at 4:20:00 it would be at the leave time. The
+  iPad's, at 4:42, is 4:45.
 - WhenBoat on iPad, 4:42 PM, the same place: the 5:00 can still be made by
   leaving now, and the headline is the 5:25's, leave by 4:50 on foot (`Leave
   here in 8 min`), 5:06 by bike (`24 min`). The 5:00 row's second line puts the
@@ -93,7 +94,8 @@ LEAVE_IN = {"apple": {"walk": 5, "bike": 21}, "ipad": {"walk": 8, "bike": 24}, "
 IPAD_FERRY = "17:25"
 IPAD_LEAVE_BY = "16:50"
 # The app's clock at each platform's reminder shot (Android's from half a minute before its status bar's).
-CLOCK_AT = {"apple": "16:20:00", "ipad": "16:42:00", "android": "16:17:30"}
+CLOCK_AT = {"apple": "16:18:00", "ipad": "16:42:00", "android": "16:17:30"}
+IPHONE_REMINDER_LEAVE_IN = 7  # the headline before the iPhone's sheet opens, at 4:18 PM
 LEAD_MINUTES = 5  # an alert's lead (ReminderPlanner.leadMinutes)
 # Apple's Larkspur scenes: the 5:15 PM Golden Gate ferry, on foot.
 LARKSPUR_WALK = {"mode": "walk", "n": 30, "lo": 12, "leave": 20}
@@ -213,6 +215,7 @@ def whenboat(cat, platform):
     leave_row = [fill(cat, "row.spoken.leave", time=row), fill(cat, "row.leave", time=row)]
     far = place_words(cat, LARKSPUR_WALK if apple and not ipad else WALK, headline=apple)
     place = place_words(cat, WALK, headline=apple)
+    sheet = place_words(cat, {**WALK, "leave": IPHONE_REMINDER_LEAVE_IN}) if platform == "apple" else place
     return {
         "answer": {"place": place_words(cat, WALK, headline=apple, footnote=apple), "shot": [] if apple else [headline(cat, WALK)]},
         # Bike, tapped in the mode row: its words once the row has it.
@@ -220,7 +223,7 @@ def whenboat(cat, platform):
             "place": [],
             "shot": place_words(cat, BIKE, headline=apple, footnote=apple) + ([] if apple else [headline(cat, BIKE)]),
         },
-        "reminder": {"place": place, "shot": [ferry(cat, boat), [full_time(cat, alert_at(platform, leave))]]},
+        "reminder": {"place": sheet, "shot": [ferry(cat, boat), [full_time(cat, alert_at(platform, leave))]]},
         # The Lock Screen runs on the real clock, started a few minutes before 4:20
         # (`Leave here in 9 min` at 4:16): its place leaves the headline out, and the
         # figures are checked at the shot, the Live Activity's ferry and leave-by.
