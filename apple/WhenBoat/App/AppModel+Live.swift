@@ -254,6 +254,9 @@ extension AppModel {
         guard let r = scheduler.armed.first(where: { $0.sailingId == sailingId }) ?? carried,
             let board = store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: config.clock.now())
         else { return }
+        // The answer, wherever the app was: it shows the trip and `Stop`, also when another trip already runs.
+        mainTab = .next
+        presentedSheet = nil
         show(from: r.from.id, to: r.to.id)
         Task { await liveTrips.onMyWay(key: r.key, board: board, sailingId: r.sailingId, access: r.accessMinutes, margin: r.marginMinutes) }
     }

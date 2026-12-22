@@ -187,6 +187,8 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- `On my way` on a leave alert always opens the answer, where the trip and
+  `Stop` are, instead of leaving you on Settings or the map.
 - On the 3D Live boats map, the pier sheds north of the Ferry Building
   sit on their piers and leave the Embarcadero clear.
 - On iPhone and iPad, VoiceOver can no longer reach the screen and tabs
