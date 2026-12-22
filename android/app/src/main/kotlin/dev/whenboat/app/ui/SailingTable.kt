@@ -162,6 +162,7 @@ internal fun TableDay(
 internal fun TableHead(
     table: TableColumns,
     modifier: Modifier = Modifier,
+    named: Boolean = true,
 ) {
     if (largeText()) return
     val lang = rememberEngineLanguage()
@@ -173,7 +174,9 @@ internal fun TableHead(
             Head("table.leave")
             Head("table.departs")
             if (table.arrivals) Head("table.arrives")
-            if (table.boats) Head("table.boat")
+            if (table.boats) {
+                if (named) Head("table.boat") else Box(Modifier)
+            }
             Box(Modifier)
         }
         Box(Modifier.padding(top = 7.dp)) { Hairline() }

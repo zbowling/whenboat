@@ -218,7 +218,9 @@ one 13 `ink2` line under the times.
   date.
 - **Likely boat.** The column is there only when a listed row has a boat
   ([likely-boat.md](../flows/likely-boat.md)). Without it the times share
-  the width in thirds.
+  the width in thirds. The full timetable's dates share one set of columns,
+  so they line up, and a date with no boat to name leaves out the
+  `Likely boat` head.
 - **Narrow or large text.** The boat takes its own line under the times. At
   accessibility text sizes on Apple and Android each row is its departure
   and its words (`leave 5:00 · arrives 5:45`), with no heads.

@@ -110,13 +110,17 @@ public struct SailingTableDay: View {
 /// Flow: docs/flows/likely-boat.md#show-it-as-a-guess
 public struct SailingTableHead: View {
     let table: SailingTable
+    let named: Bool
     let above: CGFloat
     @ScaledMetric(relativeTo: .body) private var em: CGFloat = 17
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// `above`: room over the heads, taken only when they are drawn.
-    public init(_ table: SailingTable, above: CGFloat = 0) {
+    /// `named`: whether a row under these heads has a boat; without one its
+    /// column keeps its width, unnamed. `above`: room over the heads, taken
+    /// only when they are drawn.
+    public init(_ table: SailingTable, named: Bool = true, above: CGFloat = 0) {
         self.table = table
+        self.named = named
         self.above = above
     }
 
@@ -126,7 +130,10 @@ public struct SailingTableHead: View {
                 head("table.leave")
                 head("table.departs")
                 if table.arrivals { head("table.arrives") }
-                if table.boats { head("table.boat") }
+                if table.boats {
+                    // Always one cell: the layout counts them.
+                    ZStack { if named { head("table.boat") } }
+                }
                 Color.clear.frame(height: 1)
             }
             .padding(.top, above)

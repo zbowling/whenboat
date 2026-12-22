@@ -153,11 +153,12 @@ struct TimetableView: View {
             key: .init(from: s.from.id, to: s.to.id, focused: model.focusedSailingId),
             target: TimetableCentering.target(
                 ids: rows.map(\.sailing.id), selected: rows.first { $0.id == next }?.sailing.id, focused: model.focusedSailingId))
+        // One set of columns for every day, so they line up down the list.
+        let table = model.table(listed)
         return ScrollViewReader { proxy in
             List {
                 leadRows(noted: listed.contains(where: { connections[$0.id] != nil }), inset: inset)
                 ForEach(dates, id: \.self) { date in
-                    let table = model.table(listed.filter { $0.serviceDate == date })
                     Section {
                         if let d = departed, d.serviceDate == date {
                             tableRow(d, table, date: date, today: today, connection: connections[d.id])
@@ -193,7 +194,8 @@ struct TimetableView: View {
                             .onDisappear { scroll.onScreen.remove(r.sailing.id) }
                         }
                     } header: {
-                        dayHeader(header(date, s), listed.contains { $0.serviceDate == date } ? table : nil)
+                        let day = listed.filter { $0.serviceDate == date }
+                        dayHeader(header(date, s), day.isEmpty ? nil : table, named: model.table(day).boats)
                     }
                 }
             }
@@ -290,13 +292,13 @@ struct TimetableView: View {
     /// through its words (A11Y-IOS-05), with room under the words so a row's
     /// clipped glyphs never touch them. With rows under it, the column heads
     /// are pinned with it.
-    private func dayHeader(_ text: String, _ table: SailingTable?) -> some View {
+    private func dayHeader(_ text: String, _ table: SailingTable?, named: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(text)
                 .wbLabelStyle()
                 .padding(.bottom, 6)
                 .accessibilityAddTraits(.isHeader)
-            if let table { SailingTableHead(table, above: 2) }
+            if let table { SailingTableHead(table, named: named, above: 2) }
         }
         .padding(.top, 14)
         .padding(.horizontal, WB.Metric.gutter)

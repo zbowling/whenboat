@@ -35,8 +35,13 @@ test("a known boat shows its name, people and bikes, and is heard as likely", as
   await expect(argo.getByRole("button")).toHaveAccessibleName(/likely the Argo, up to 400 people and 50 bikes\./);
   const encinal = page.locator("#tt-days tbody", { has: page.locator(".boat-name", { hasText: "Encinal" }) }).first();
   await expect(encinal.locator(".cap")).toHaveCount(0);
-  // Tomorrow has none, so its table has no boat column.
+  // Tomorrow has none: no boat head, and its columns line up with today's.
   await expect(page.locator(heads("#tt-days .tt-day:nth-child(2)"))).toHaveText(["Leave", "Departs", "Arrives"]);
+  const arrives = (day: number) =>
+    page
+      .locator(`#tt-days .tt-day:nth-child(${day}) .heads .a`)
+      .evaluate((el) => Math.round(el.getBoundingClientRect().left));
+  expect(await arrives(2)).toBe(await arrives(1));
   // Asked for once a minute, not on every draw, and with nothing about the rider.
   const asked = () => api.urls.filter((u) => u.endsWith("/v1/regions/sfbay/boats")).length;
   expect(asked()).toBeLessThanOrEqual(2);

@@ -137,7 +137,9 @@ fun TimetableScreen(
                 item(key = "h-${section.date}") {
                     Column(Modifier.padding(horizontal = gutter).padding(top = 24.dp)) {
                         Label(section.header, Modifier.padding(bottom = 4.dp).semantics { heading() })
-                        if (section.rows.isNotEmpty()) TableHead(table, Modifier.padding(top = 4.dp))
+                        if (section.rows.isNotEmpty()) {
+                            TableHead(table, Modifier.padding(top = 4.dp), named = section.rows.any { it.boat != null })
+                        }
                     }
                 }
                 section.message?.let { msg ->
