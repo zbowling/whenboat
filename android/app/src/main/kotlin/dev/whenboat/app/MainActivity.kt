@@ -228,6 +228,7 @@ private fun Root(vm: AppViewModel) {
     val reminders by vm.reminders.collectAsStateWithLifecycle()
     val sheet by vm.sheets.state.collectAsStateWithLifecycle()
     val onTrip by vm.sheets.onTrip.collectAsStateWithLifecycle()
+    val trip by vm.sheets.trip.collectAsStateWithLifecycle()
     val tripFerry by vm.sheets.tripFerry.collectAsStateWithLifecycle()
     val liveAsk by vm.sheets.liveAsk.collectAsStateWithLifecycle()
     val editing by vm.editing.collectAsStateWithLifecycle()
@@ -576,7 +577,7 @@ private fun Root(vm: AppViewModel) {
                                                             }
                                                         }
                                                     },
-                                                onStopTrip = onTrip?.let { id -> { vm.sheets.stopTrip(id) } },
+                                                onStopTrip = trip?.let { id -> { vm.sheets.stopTrip(id) } },
                                                 // Past the leave time the answer moves on; the rider is still on the way.
                                                 tripFerry = tripFerry.takeIf { onTrip != main?.answer?.primary?.sailingId },
                                                 onRoute = { routePicker = true },
@@ -715,7 +716,7 @@ private fun Root(vm: AppViewModel) {
                         onShow = { withNotifications(vm.sheets::showOnLockScreen) },
                         onRemove = vm.sheets::removeFromLockScreen,
                         onMyWay = { withNotifications(vm.sheets::onMyWay) },
-                        onStop = { vm.sheets.stopTrip(st.sailingId) },
+                        onStop = { vm.sheets.stopTrip(trip) },
                     ),
             )
         }

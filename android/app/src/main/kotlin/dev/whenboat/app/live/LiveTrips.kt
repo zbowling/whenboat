@@ -93,6 +93,8 @@ class LiveTrips(
 ) {
     /** What runs, in memory only. */
     private data class Running(
+        /** This trip, whichever boat it follows by now. */
+        val id: Long,
         val profile: String,
         val session: LiveSession,
         val mode: TravelMode,
@@ -124,6 +126,12 @@ class LiveTrips(
     /** Also follows in-memory changes during a located trip, including a stop from the notification. */
     val sailing = followed.asStateFlow()
 
+    private var lastId = 0L
+    private val identified = MutableStateFlow<Long?>(null)
+
+    /** The running trip, the same for as long as it runs: its boat can change, so [stop] is given this. */
+    val trip = identified.asStateFlow()
+
     private val named = MutableStateFlow<LiveLine?>(null)
 
     /** The trip's boat as its notification names it (`5:20 ferry`), for a panel that shows another one. */
@@ -132,6 +140,7 @@ class LiveTrips(
     private var running: Running? = null
         set(value) {
             field = value
+            identified.value = value?.id
             followed.value = value?.follow?.sailingId
             named.value = value?.ferry
         }
@@ -215,6 +224,7 @@ class LiveTrips(
             close()
             running =
                 Running(
+                    id = ++lastId,
                     profile = p.kind.key,
                     session = noted,
                     mode = mode,
@@ -283,6 +293,7 @@ class LiveTrips(
             }
             running =
                 Running(
+                    id = ++lastId,
                     profile = p.kind.key,
                     session = session,
                     mode = TravelMode.of(session.mode) ?: TravelMode.Walk,
@@ -322,10 +333,10 @@ class LiveTrips(
     }
 
     /** `Stop` (the notification's action) or the rider swiping it away: location stops and the trip ends. */
-    suspend fun stop(expectedSailing: String? = null) {
+    suspend fun stop(expectedTrip: Long? = null) {
         lock.withLock {
             val r = running ?: return@withLock
-            if (expectedSailing != null && r.follow.sailingId != expectedSailing) return@withLock
+            if (expectedTrip != null && r.id != expectedTrip) return@withLock
             val p = profileOf(r)
             close()
             TripService.finish(keepNotification = false)

@@ -122,8 +122,11 @@ class LiveOfferNotificationsTest {
         vm.sheets.startAnswerTrip(main, tapped.copy(accessMinutes = 1)) { refused++ }
         assertEquals(3, refused)
         assertFalse(app.graph.onTheWay.active)
+        // A second tap, while the first one's trip starts or once it runs, is not a failure.
+        vm.sheets.startAnswerTrip(main, tapped) { refused++ }
         vm.sheets.startAnswerTrip(main, tapped) { refused++ }
         runMainUntil { vm.sheets.onTrip.value == t1720 }
+        vm.sheets.startAnswerTrip(main, tapped) { refused++ }
         assertEquals(3, refused)
         assertNull(vm.sheets.answerStart(main))
         // The trip finishes its disk write on the main dispatcher. Let it resume while reading the session.
@@ -137,9 +140,10 @@ class LiveOfferNotificationsTest {
         assertEquals(18, running.accessMinutes)
         assertEquals(7, running.marginMinutes)
         assertFalse(runBlocking { app.graph.onTheWay.start(app.graph.current, tapped, fromAnswer = true) })
-        vm.sheets.stopTrip("other")
+        val trip = assertNotNull(vm.sheets.trip.value)
+        vm.sheets.stopTrip(trip - 1)
         assertEquals(t1720, vm.sheets.onTrip.value)
-        vm.sheets.stopTrip(t1720)
+        vm.sheets.stopTrip(trip)
         runMainUntil { vm.sheets.onTrip.value == null }
         assertNotNull(vm.sheets.answerStart(main))
     }

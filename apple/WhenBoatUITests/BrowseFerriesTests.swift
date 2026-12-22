@@ -47,7 +47,7 @@ final class BrowseFerriesTests: XCTestCase {
         go.tap()
         XCTAssertTrue(stop.waitForExistence(timeout: 10))
         XCTAssertFalse(app.alerts.firstMatch.exists, "a trip that started never says to try again")
-        let boat = app.staticTexts["clock-trip-boat"]
+        let boat = app.descendants(matching: .any)["clock-trip-boat"].firstMatch
         XCTAssertFalse(boat.exists, "the panel already names the trip's boat")
         // Another boat in the panel, as when the answer moves on past the leave time: Stop stays, with the trip's boat.
         app.buttons["back-to-next"].tap()
