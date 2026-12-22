@@ -11,11 +11,12 @@ extension AppModel {
     }
 
     /// Asked for only while a timetable is on screen: not under Settings,
-    /// the first run's setup or a picker, reminder or notices in the menu-bar
-    /// popover. Never in demo mode, and never by Woodstock, whose boat has the
+    /// the first run's setup, or a picker, a reminder or the notices, in a
+    /// sheet or in the menu-bar popover. Never in demo mode, and never by Woodstock, whose boat has the
     /// app's name.
     func followBoats() {
-        let main = visibleSurfaces.contains(Self.sceneSurface) && mainTab == .next && setupStage == .none
+        let uncovered = setupStage == .none && (presentedSheet == nil || presentedSheet == .timetable)
+        let main = visibleSurfaces.contains(Self.sceneSurface) && mainTab == .next && uncovered
         let popover = visibleSurfaces.contains { $0 != Self.sceneSurface } && popoverShowsRows
         let shows = (main || popover) && !config.demo && config.fixedPair == nil
         boats.ask(for: shows ? state?.board.region ?? "sfbay" : nil)

@@ -180,7 +180,7 @@ const sailings = (day: DayFile, operator: string, seen: Record<string, Sighting>
     .sort((a, b) => departs(a) - departs(b) || Number(b.tripId in seen) - Number(a.tripId in seen));
 
 /** A run on its service date; a sailing with no block is a run of its own. */
-const runKey = (date: string, t: DayTrip) => `${date}|${t.block ?? t.tripId}`;
+const runKey = (date: string, t: DayTrip) => `${date}|${t.block ? `block ${t.block}` : `trip ${t.tripId}`}`;
 
 /**
  * The run each boat was last seen on, on any date.
