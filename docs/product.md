@@ -321,8 +321,7 @@ just do everything" didn't cover them ([§4](#4-principles)).
 - **Live boat positions in the answer.** The `Live boats` tab (web board,
   Android, iPhone, iPad and Mac; `/vessels`, Swiftly vehicle positions for
   San Francisco Bay Ferry) shows where boats are. Positions never
-  change the answer, rows or reminders; those come from the timetable and
-  the operator's updates, such as cancellations.
+  change the answer, rows or reminders.
 
 ## 7. Coverage
 
