@@ -1,8 +1,9 @@
 # Live boats: where the boats are
 
 **The rider's question.** "Where's my boat?" The Live boats tab shows each
-boat under its route. Positions are shown and never used: they change no
-answer, row or reminder.
+boat under its route. Positions change no answer, leave time or reminder.
+The same reports name the timetable's likely boats
+([likely-boat.md](likely-boat.md)).
 
 ```mermaid
 flowchart LR

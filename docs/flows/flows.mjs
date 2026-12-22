@@ -5,7 +5,7 @@
 //   node docs/flows/flows.mjs            rewrite each step's code links
 //   node docs/flows/flows.mjs --check    fail on a broken, stale or missing link
 //   node docs/flows/flows.mjs drift [base]
-//                                        steps whose code changed on some platforms only
+//                                        steps to compare: code changed on some platforms, or the page didn't
 //
 // Node's standard library only, so it runs without an install.
 import { execFileSync } from "node:child_process";
@@ -160,7 +160,8 @@ export function stepsIn(text) {
       const next = all.find((o) => o.line > h.line && o.level <= 3);
       const end = next ? next.line : lines.length;
       const body = lines.slice(h.line + 1, end).join("\n");
-      const not = /^Not on: ([^.]+)\.\s+\S/m.exec(body);
+      // The reason follows on the same line or the next; the generated block isn't one.
+      const not = /^Not on: ([^.\n]+)\.[ \t]*(?:\n[ \t]*)?(?!<!--)[^\s]/m.exec(body);
       return { ...h, end, body, notOn: not ? not[1].split(",").map((p) => p.trim()) : [] };
     });
 }
@@ -256,41 +257,59 @@ export function brokenLinks(file, text, read) {
   return out;
 }
 
-/** The lines (in the changed file) that a `git diff -U0` touches, without comment-only and blank lines. */
+/**
+ * The lines a `git diff -U0 --no-renames` touches, without comment-only and
+ * blank lines: `now` by line in the changed files, `was` by line in the base's.
+ */
 export function changedLines(diff) {
-  const files = new Map();
-  let path = null;
+  const now = new Map();
+  const was = new Map();
+  let from = null;
+  let to = null;
+  let old = 0;
   let at = 0;
+  const pathIn = (line, side) => (line.endsWith("/dev/null") ? null : line.slice(`${side} a/`.length));
+  const add = (files, path, n) => path && files.set(path, (files.get(path) ?? new Set()).add(n));
   for (const line of diff.split("\n")) {
-    if (line.startsWith("+++ ")) {
-      path = line === "+++ /dev/null" ? null : line.slice(6);
-      if (path && !files.has(path)) files.set(path, new Set());
-      continue;
+    if (line.startsWith("diff --git ")) from = to = null;
+    else if (from === null && to === null && line.startsWith("--- ")) from = pathIn(line, "---") ?? "";
+    else if (to === null && line.startsWith("+++ ")) to = pathIn(line, "+++") ?? "";
+    else if (to !== null) {
+      const hunk = /^@@ -(\d+)\S* \+(\d+)/.exec(line);
+      if (hunk) [old, at] = [Number(hunk[1]), Number(hunk[2])];
+      else if (/^[-+]/.test(line)) {
+        const text = line.slice(1);
+        const added = line[0] === "+";
+        const counts = !isBlank(text) && ((to || from).endsWith(".md") || !isComment(text));
+        if (counts) add(added ? now : was, added ? to : from, added ? at : old);
+        if (added) at++;
+        else old++;
+      }
     }
-    const hunk = /^@@ -\S+ \+(\d+)/.exec(line);
-    if (hunk) {
-      at = Number(hunk[1]);
-      continue;
-    }
-    if (!path || !/^[-+]/.test(line) || line.startsWith("--- ")) continue;
-    const text = line.slice(1);
-    if (!isBlank(text) && (path.endsWith(".md") || !isComment(text))) files.get(path).add(at);
-    if (line[0] === "+") at++;
   }
-  return files;
+  return { now, was };
 }
 
-/** Steps whose code changed on some of their platforms and not on others. */
-export function drift(pages, markers, changed) {
+/**
+ * Steps whose code changed on some of their platforms and not on others, or on
+ * all of them with the page left as it was. `before` holds the base's markers,
+ * so code deleted together with its marker counts too.
+ */
+export function drift(pages, markers, before, { now, was }) {
   const out = [];
+  const hit = (files, m) => [...(files.get(m.path) ?? [])].some((l) => l >= m.from && l <= m.to);
   for (const [flow, text] of pages)
     for (const s of stepsIn(text)) {
-      const mine = markers.filter((m) => m.flow === flow && m.step === s.anchor);
-      const touched = (m) => [...(changed.get(m.path) ?? [])].some((l) => l >= m.from && l <= m.to);
-      const on = PLATFORMS.filter((p) => mine.some((m) => m.path.startsWith(p.dir)));
-      const moved = on.filter((p) => mine.some((m) => m.path.startsWith(p.dir) && touched(m)));
+      const here = (m) => m.flow === flow && m.step === s.anchor;
+      const mine = markers.filter(here);
+      const old = before.filter(here);
+      const on = PLATFORMS.filter((p) => [...mine, ...old].some((m) => m.path.startsWith(p.dir)));
+      const moved = on.filter(
+        (p) =>
+          mine.some((m) => m.path.startsWith(p.dir) && hit(now, m)) || old.some((m) => m.path.startsWith(p.dir) && hit(was, m)),
+      );
       if (!moved.length) continue;
-      const page = [...(changed.get(`${FLOWS}/${flow}.md`) ?? [])].some((l) => l > s.line && l <= s.end);
+      const page = [...(now.get(`${FLOWS}/${flow}.md`) ?? [])].some((l) => l > s.line && l <= s.end);
       const still = on.filter((p) => !moved.includes(p));
       if (!still.length && page) continue;
       out.push({
@@ -303,6 +322,7 @@ export function drift(pages, markers, changed) {
   return out;
 }
 
+const isSource = (f) => CODE.test(f) && !TEST.test(f) && PLATFORMS.some((p) => f.startsWith(p.dir));
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 });
 
 function load() {
@@ -323,7 +343,7 @@ function load() {
   );
   const markers = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...PLATFORMS.map((p) => p.dir))
     .split("\0")
-    .filter((f) => CODE.test(f) && !TEST.test(f) && existsSync(join(ROOT, f)))
+    .filter((f) => isSource(f) && existsSync(join(ROOT, f)))
     .sort()
     .flatMap((f) => markersIn(f, read(f)));
   return { pages, markers, read: readAny };
@@ -333,8 +353,10 @@ function main([command, base = "origin/main"]) {
   const { pages, markers, read } = load();
   if (command === "drift") {
     const from = git("merge-base", base, "HEAD").trim();
-    const found = drift(pages, markers, changedLines(git("diff", "-U0", "--no-color", "--no-ext-diff", from)));
-    if (!found.length) return console.log(`No flow step changed on one platform only since ${base}.`);
+    const lines = changedLines(git("diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", from));
+    const before = [...lines.was.keys()].filter(isSource).flatMap((f) => markersIn(f, git("show", `${from}:${f}`)));
+    const found = drift(pages, markers, before, lines);
+    if (!found.length) return console.log(`No flow step to compare since ${base}.`);
     console.log("Flow steps to compare: the code changed on some platforms, or the page didn't.\n");
     for (const d of found) {
       const rest = d.unchanged.length ? `unchanged on ${d.unchanged.join(", ")}` : "changed on every platform";

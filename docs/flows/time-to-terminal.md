@@ -1,7 +1,8 @@
 # Time to the terminal: the minutes behind every leave-by
 
-**The rider's question.** "How long will it take me?" Near departure the
-answer comes from where the rider is. Everywhere else it is their usual time.
+**The rider's question.** "How long will it take me?" Near departure,
+with location on and a travel time known from there, the answer comes from
+where the rider is. Everywhere else it is their usual time.
 
 **What goes in.** The fix, the bundled travel table, how the rider gets to
 this terminal, their pace and buffer, and past looks in the trip memory.

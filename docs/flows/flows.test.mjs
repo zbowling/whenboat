@@ -107,18 +107,48 @@ test("reports broken links, and leaves links in code alone", () => {
   ]);
 });
 
-test("a diff counts code lines and not comments", () => {
-  const diff = "--- a/web/a.ts\n+++ b/web/a.ts\n@@ -1,0 +2 @@\n+ * words\n@@ -6 +7 @@\n-  return 1;\n+  return 2;\n";
-  assert.deepEqual([...changedLines(diff).get("web/a.ts")], [7]);
+test("an exclusion needs a written reason, and the code list isn't one", () => {
+  const body = (line) => stepsIn(`## Steps\n\n### A step\n\n${line}\n\n<!-- code -->\n<!-- /code -->\n`)[0].notOn;
+  assert.deepEqual(body("Not on: Web, Android."), []);
+  assert.deepEqual(body("Not on: Web, Android. No voice there."), ["Web", "Android"]);
+  assert.deepEqual(body("Not on: Web, Android.\nNo voice there."), ["Web", "Android"]);
 });
 
+const diffOf = (path, hunks) => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n${hunks}`;
+
+test("a diff counts code lines and not comments, on both sides", () => {
+  const { now, was } = changedLines(diffOf("web/a.ts", "@@ -1,0 +2 @@\n+ * words\n@@ -6 +7 @@\n-  return 1;\n+  return 2;\n"));
+  assert.deepEqual([...now.get("web/a.ts")], [7]);
+  assert.deepEqual([...was.get("web/a.ts")], [6]);
+});
+
+test("a diff counts a deleted file, and content that looks like a file header", () => {
+  const { was } = changedLines("diff --git a/web/a.ts b/web/a.ts\n--- a/web/a.ts\n+++ /dev/null\n@@ -1,2 +0,0 @@\n--- x;\n-y;\n");
+  assert.deepEqual([...was.get("web/a.ts")], [1, 2]);
+});
+
+const lines = (now, was = {}) => ({
+  now: new Map(Object.entries(now).map(([p, l]) => [p, new Set(l)])),
+  was: new Map(Object.entries(was).map(([p, l]) => [p, new Set(l)])),
+});
+const step = "docs/flows/answer.md#choose-the-boat";
+const pages = new Map([["answer", synced]]);
+
 test("drift names the platforms that changed and the ones that didn't", () => {
-  const pages = new Map([["answer", synced]]);
-  const one = drift(pages, markersOf(files), new Map([["web/a.ts", new Set([6])]]));
-  assert.deepEqual(one, [
-    { step: "docs/flows/answer.md#choose-the-boat", changed: ["Web"], unchanged: ["Apple", "Android"], page: false },
+  assert.deepEqual(drift(pages, markersOf(files), [], lines({ "web/a.ts": [6] })), [
+    { step, changed: ["Web"], unchanged: ["Apple", "Android"], page: false },
   ]);
+});
+
+test("drift counts code deleted together with its marker", () => {
+  const gone = markersIn("web/b.ts", `/** ${CHOOSE} */\nfunction second() {\n  return 2;\n}\n`);
+  assert.deepEqual(drift(pages, markersOf(files), gone, lines({}, { "web/b.ts": [2, 3, 4] }))[0]?.changed, ["Web"]);
+});
+
+test("a step changed on every platform is listed until its page changes", () => {
+  const code = { "web/a.ts": [6], "apple/A.swift": [5], "android/A.kt": [2] };
+  const listed = (l) => drift(pages, markersOf(files), [], l).filter((d) => d.step === step);
+  assert.deepEqual(listed(lines(code)), [{ step, changed: ["Web", "Apple", "Android"], unchanged: [], page: false }]);
   const page = stepsIn(synced)[0].line + 3;
-  const all = new Map([["web/a.ts", new Set([6])], ["apple/A.swift", new Set([5])], ["android/A.kt", new Set([2])], ["docs/flows/answer.md", new Set([page])]]);
-  assert.ok(!drift(pages, markersOf(files), all).some((d) => d.step.endsWith("#choose-the-boat")));
+  assert.deepEqual(listed(lines({ ...code, "docs/flows/answer.md": [page] })), []);
 });

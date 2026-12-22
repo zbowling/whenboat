@@ -108,7 +108,7 @@ shipped alongside.
   never where you are.
 - For contributors: the product's logic as short flow pages, each step linked
   to its code on the web, Apple and Android, with a check that the links hold
-  and a list of steps changed on some platforms only
+  and a list of steps changed on some platforms only, or without their page
   ([docs/flows/](docs/flows/README.md)).
 
 ### Changed
