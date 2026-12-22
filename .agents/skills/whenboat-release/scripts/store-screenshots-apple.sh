@@ -127,7 +127,9 @@ story_for() { # <app> <device>: the default story (its order numbers the files)
     whenboat/iphone) echo answer,mode-picker,reminder,lock-screen,timetable,dark ;;
     # No timetable scene: it's beside the clock in every iPad shot.
     whenboat/ipad) echo answer,mode-picker,reminder,dark ;;
-    woodstock/*) echo towards-oakland,towards-alameda,reminder,timetable,dark ;;
+    # Not towards-alameda (still a scene): at the dock its Leave column is only dashes.
+    woodstock/iphone) echo towards-oakland,reminder,timetable,dark ;;
+    woodstock/ipad) echo towards-oakland,reminder,dark ;;
   esac
 }
 
