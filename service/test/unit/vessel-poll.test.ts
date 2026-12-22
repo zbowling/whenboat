@@ -39,6 +39,7 @@ describe("pollVehicles", () => {
     expect((await getJSON(p.store, keys.sightings("sfbay")))?.value).toEqual({
       schema: 1,
       dates: { "2026-12-19": { t1: { id: "Argo", name: "Argo", at: 1_766_000_000 } } },
+      boats: { Argo: { date: "2026-12-19", tripId: "t1", at: 1_766_000_000 } },
     });
   });
 

@@ -103,6 +103,8 @@ struct MenuBarPopover: View {
                 if visible { Task { await model.becameActive() } } else { inPlace.shown = nil }
             }
         )
+        // The likely boats are asked for only while sailings show.
+        .onChange(of: inPlace.shown) { _, sheet in model.popoverShowsRows = sheet == nil || sheet == .timetable }
         // Dismissing the last advisory leaves no notices to show: back to the clock.
         .onChange(of: model.advisories.list.isEmpty) { _, empty in
             if empty, inPlace.shown == .notices { inPlace.shown = nil }

@@ -14,10 +14,13 @@ export interface Sighting {
   at: number;
 }
 
-/** `keys.sightings`: per service date, the last boat that reported each trip. */
+/** `keys.sightings` */
 export interface Sightings {
   schema: 1;
+  /** Per service date, the last boat that reported each trip. */
   dates: Record<string, Record<string, Sighting>>;
+  /** Per boat, the last trip it reported: kept when another boat takes that trip over. */
+  boats: Record<string, { date: string; tripId: string; at: number }>;
 }
 
 export interface Capacity {
@@ -67,6 +70,7 @@ const DATES_KEPT = 2;
 export function recordSightings(prev: Sightings | null, feed: VehicleFeed): Sightings | null {
   const dates: Sightings["dates"] = {};
   for (const [d, trips] of Object.entries(prev?.dates ?? {})) dates[d] = { ...trips };
+  const boats = { ...prev?.boats };
   let changed = false;
   for (const e of feed.entity ?? []) {
     const v = e.vehicle;
@@ -79,13 +83,23 @@ export function recordSightings(prev: Sightings | null, feed: VehicleFeed): Sigh
     const at = num(v.timestamp) ?? num(feed.header?.timestamp) ?? 0;
     const day = (dates[date] ??= {});
     const known = day[tripId];
-    if (known && at <= known.at) continue;
-    day[tripId] = { id, name, at };
-    changed = true;
+    if (!known || at > known.at) {
+      day[tripId] = { id, name, at };
+      changed = true;
+    }
+    const last = boats[id];
+    if (!last || at > last.at) {
+      boats[id] = { date, tripId, at };
+      changed = true;
+    }
   }
   if (!changed) return null;
   const kept = Object.keys(dates).sort().slice(-DATES_KEPT);
-  return { schema: 1, dates: Object.fromEntries(kept.map((d) => [d, dates[d] ?? {}])) };
+  return {
+    schema: 1,
+    dates: Object.fromEntries(kept.map((d) => [d, dates[d] ?? {}])),
+    boats: Object.fromEntries(Object.entries(boats).filter(([, b]) => kept.includes(b.date))),
+  };
 }
 
 const fleetKey = (name: string) =>
@@ -125,7 +139,7 @@ export function likelyBoats(input: LikelyInput): LikelyBoat[] {
     day,
     trips: sailings(day, input.operator, input.sightings?.dates[day.date] ?? {}),
   }));
-  const latest = latestRuns(days, input.sightings);
+  const latest = latestRuns(days, input.sightings?.boats ?? {});
   for (const { day, trips } of days) {
     const seen = input.sightings?.dates[day.date] ?? {};
     /** The last boat seen on each run, up to the sailing being looked at. */
@@ -169,16 +183,18 @@ const sailings = (day: DayFile, operator: string, seen: Record<string, Sighting>
 const runKey = (date: string, t: DayTrip) => `${date}|${t.block ?? t.tripId}`;
 
 /**
- * The run each boat was last seen on, on any date, by when it reported.
+ * The run each boat was last seen on, on any date.
  *
  * Flow: docs/flows/likely-boat.md#let-go-of-a-boat-that-moved
  */
-function latestRuns(days: { day: DayFile; trips: DayTrip[] }[], sightings: Sightings | null): Map<string, string> {
-  const out = new Map<string, { at: number; run: string }>();
-  for (const { day, trips } of days)
-    for (const t of trips) {
-      const s = sightings?.dates[day.date]?.[t.tripId];
-      if (s && s.at >= (out.get(s.id)?.at ?? 0)) out.set(s.id, { at: s.at, run: runKey(day.date, t) });
-    }
-  return new Map([...out].map(([id, { run }]) => [id, run]));
+function latestRuns(days: { day: DayFile; trips: DayTrip[] }[], boats: Sightings["boats"]): Map<string, string> {
+  const runs = new Map(
+    days.flatMap(({ day, trips }) => trips.map((t) => [`${day.date}|${t.tripId}`, runKey(day.date, t)])),
+  );
+  return new Map(
+    Object.entries(boats).flatMap(([id, { date, tripId }]) => {
+      const run = runs.get(`${date}|${tripId}`);
+      return run ? [[id, run] as const] : [];
+    }),
+  );
 }
