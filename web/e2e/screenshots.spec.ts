@@ -189,7 +189,7 @@ test("mobile offline: the one status line", async ({ page }) => {
 test("reminder sheet armed, and the bell on the row", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 1000 });
   await board(page);
-  await page.locator('#rows tr[data-sailing-row*=":A1:"] button').click();
+  await page.locator("#remind-answer").click();
   await page.locator("#r-arm").click();
   await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
   await shot(page, "mobile-reminder-sheet");
@@ -229,7 +229,7 @@ test("a fired alert: the notice under the panel", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
-  await page.locator('#rows tr[data-sailing-row*=":A1:"] button').click();
+  await page.locator("#remind-answer").click();
   await page.locator("#r-arm").click();
   await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
   await page.keyboard.press("Escape");
@@ -243,7 +243,7 @@ test("a late alert: delivered after its time, the alert's own words, no horn", a
   await page.setViewportSize(MOBILE);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
-  await page.locator('#rows tr[data-sailing-row*=":A1:"] button').click();
+  await page.locator("#remind-answer").click();
   await page.locator("#r-arm").click();
   await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
   await page.keyboard.press("Escape");
@@ -259,7 +259,7 @@ test("a removed alert: the cancellation and the later boats, in the engine's wor
   await page.setViewportSize(MOBILE);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
-  await page.locator('#rows tr[data-sailing-row*=":A1:"] button').click();
+  await page.locator("#remind-answer").click();
   await page.locator("#r-arm").click();
   await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
   await page.keyboard.press("Escape");
@@ -278,7 +278,7 @@ test("a reminder sheet on a sailing a new timetable dropped: the notice's offers
   await page.setViewportSize(MOBILE);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
-  await page.locator('#rows tr[data-sailing-row*=":A1:"] button').click();
+  await page.locator("#remind-answer").click();
   await page.locator("#r-arm").click();
   await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
   // A new timetable without the 5:20 (trip A1), with the sheet still open on it.
