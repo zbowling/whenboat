@@ -80,7 +80,8 @@ Only a tap starts it. Opening a link never does.
 
 Before every fix, and at every launch, one gate asks whether the trip is
 still running, the boat hasn't left, the 90 minutes aren't up and permission
-still stands. If not, location stops and the trip goes on without it.
+still stands. If not, location stops. The trip goes on without it until its
+boat leaves.
 [Rules](../domain/live-activity.md#the-gate-when-location-must-stop).
 Not on: Web. The board runs no trips.
 

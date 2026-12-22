@@ -2,7 +2,9 @@
 
 **The rider's question.** "What time do I leave?", asked of a Home Screen, a
 wrist or a menu bar. These surfaces redraw rarely, so they show a clock time
-and never a countdown that could be wrong.
+and never a countdown that could be wrong. A watch complication shows the
+system's own timer while a
+[watch countdown](../surfaces.md#watch-countdown) runs.
 
 **What goes in.** The same answer as the main screen
 ([answer.md](answer.md)), for the trip chosen without a location

@@ -117,7 +117,7 @@ holds no coordinates and is never sent.
 ### Hold the trip on screen
 
 While the screen stays up, the trip changes only on a tap, a confirmed
-terminal, or a fix that turns it round. Rules that follow the clock wait for
+terminal, a new timetable, or a fix that turns it round. Rules that follow the clock wait for
 the next time the screen is shown.
 [Rules](../domain/commute-model.md#precedence).
 

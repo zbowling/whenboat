@@ -62,7 +62,7 @@ fixtures, its steps and a row in the table above.
 |---|---|
 | `make flows` | Rewrites the code lists, then checks every link |
 | `make flows-check` | Runs the tests and the check without writing. CI fails on it |
-| `make flows-drift` | Lists steps whose code changed on some platforms only since `origin/main` |
+| `make flows-drift` | Lists steps whose code changed since `origin/main` on some platforms only, or without a change to the page |
 
 The check fails when a marker names a step that doesn't exist, when a step
 lacks code on a platform without a `Not on:` line, when a code list is out of

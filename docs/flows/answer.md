@@ -6,7 +6,8 @@ the app, or glances at a widget, and reads one line: `Leave here in 12 min`.
 **What goes in.** A board for the pair ([timetable-data.md](timetable-data.md)),
 the injected `now`, the minutes to the terminal with the arrive-early buffer
 ([time-to-terminal.md](time-to-terminal.md)), and a picked boat when the
-rider tapped one. The same inputs give the same words on every surface.
+rider tapped one. The same inputs give the same answer everywhere.
+Surfaces that can't tick word it as a clock time ([glance.md](glance.md)).
 
 ```mermaid
 flowchart TD

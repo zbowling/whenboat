@@ -38,8 +38,15 @@ Not on: Web, Apple, Android. Clients only read what is published.
 ### Start from the bundled copy
 
 Every client ships with a timetable, so the first launch answers offline.
-Whatever the service sent later wins over it.
-[Rules](../architecture.md).
+After an app update, a bundled timetable newer than the saved one replaces
+it. On the web what the service sent always wins, and the bundle only fills
+days it lacks.
+
+The apps differ in two ways. Apple also asks that the bundle covers today.
+Android also remembers a bundle the service has replaced, and never installs
+that one again.
+Rules: [Apple](../platforms/apple.md#data-flow),
+[Android](../platforms/android.md#bundled-snapshot).
 
 <!-- code -->
 - Web: `withSnapshot` in [snapshot.ts](../../web/src/lib/client/snapshot.ts)
