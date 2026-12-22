@@ -6,8 +6,8 @@ import Foundation
 /// Island), before and during a trip: ends the activity and any other
 /// countdown showing the same boat (`LiveActivityRun.stops`), and with a trip
 /// location (`LiveTripGate`'s first condition; the app checks at once). The
-/// leave alert stays armed. It
-/// runs in the app's process (`LiveActivityIntent`), also in the background.
+/// leave alert stays armed. It runs in the app's process
+/// (`LiveActivityIntent`), also in the background.
 /// It only ends: nothing here starts a trip or location.
 struct StopTripIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Stop"

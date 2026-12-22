@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The Live Activity (docs/domain/live-activity.md) on a fresh iPhone 17
 # simulator, demo mode: each state on the Lock Screen and in the Dynamic
-# Island (compact, then expanded), after the button flow (`On my way` →
-# `Stop`) and Woodstock's check that it offers none (decision 13a). Every
+# Island (compact, then expanded), after the button flows (`On my way` →
+# `Stop`, then `Stop` on the Lock Screen) and Woodstock's check that it offers none (decision 13a). Every
 # state in light and again in dark; with Increase Contrast on, the countdown
 # and the busiest trip in light and every trip in dark; the appearance
 # switched while it runs (`light-to-dark`, `dark-to-light`); then 24-hour
@@ -86,6 +86,18 @@ W="WoodstockUITests/LiveActivityScreens"
 D=2026-12-07
 # The button flows first, before any activity is left from a state.
 run on-my-way-flow "$WB_RUN" "${D}T16:58:00-08:00" "$T/testOnMyWayStartsATrip"
+# ready: a fresh install the notification daemon has answered (its dump exists). Until it does, a just-installed
+# app can't ask for permission, so no alert is set (as in reminder-acceptance.sh; 2 minutes seen on a busy Mac).
+ready() {
+  local dump
+  xcrun simctl uninstall "$phone" com.whenboat.app 2>/dev/null || true
+  xcrun simctl install "$phone" "$DERIVED/Build/Products/Debug-iphonesimulator/WhenBoat.app"
+  xcrun simctl launch "$phone" com.whenboat.app -WBDemo YES -WBFixedNow "${D}T16:48:00-08:00" -WBDumpNotifications YES >/dev/null
+  dump="$(xcrun simctl get_app_container "$phone" com.whenboat.app data)/Documents/pending-notifications.json"
+  for _ in $(seq 1 180); do [ -f "$dump" ] && break; sleep 1; done
+  xcrun simctl terminate "$phone" com.whenboat.app 2>/dev/null || true
+}
+BEFORE=ready run stop-flow "$WB_RUN" "${D}T16:48:00-08:00" "$T/testStopOnTheLockScreenKeepsTheAlertAndStaysStopped"
 run woodstock-flow "$WS_RUN" 2026-12-08T17:10:00-08:00 "$W/testShowOnLockScreenIsOffInWoodstock"
 # The appearance each state starts in (a retry sets it again, after a switch).
 LOOK=light
@@ -108,9 +120,9 @@ AT48="-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show"
 TRIP="-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip"
 # What each state says (docs/platforms/apple.md "Live Activity states"). A trip that didn't start shows
 # the countdown's `On my way`; one evaluated too early, `Leave here in`.
-COUNTDOWN="Leave here in|Leave by 5:00"
+COUNTDOWN="Leave here in|Leave by 5:00|On my way|Stop"
 CANNOT="walk to the 5:20 ferry in time|Next: 6:05 ferry|Stop"
-NOT_TRIP="Stop|You have"
+NOT_TRIP="You have"
 NOT_COUNTDOWN="On my way|Leave here in"
 # every <suffix>: each state, named <state><suffix>, in the current appearance.
 every() {
@@ -119,20 +131,21 @@ every() {
 }
 countdowns() {
   state "countdown$1" "${D}T16:48:00-08:00" "$AT48" "$COUNTDOWN" "$NOT_TRIP"
-  state "leave-now$1" "${D}T17:01:00-08:00" "$AT48 -WBDemoLiveAt ${D}T17:01:00-08:00" "Leave now|Leave by 5:00" "$NOT_TRIP|Leave here in"
+  state "countdown-drive$1" "${D}T16:48:00-08:00" "$AT48 -WBGettingThere drive" "$COUNTDOWN" "$NOT_TRIP"
+  state "leave-now$1" "${D}T17:01:00-08:00" "$AT48 -WBDemoLiveAt ${D}T17:01:00-08:00" "Leave now|Leave by 5:00|On my way|Stop" "$NOT_TRIP|Leave here in"
   state "next-boat-switch$1" "${D}T17:04:00-08:00" "$AT48 -WBDemoLiveAt ${D}T17:04:00-08:00" \
-    "Leave by 5:45|5:20 ferry departs in" "$NOT_TRIP"
+    "Leave by 5:45|5:20 ferry departs in|On my way|Stop" "$NOT_TRIP"
 }
 # trips <suffix>: On my way without location, the scripted trips, and the end.
 trips() {
-  state "on-my-way$1" "${D}T16:58:00-08:00" "$TRIP" "You have|Be there by 5:15|If you miss it" "$NOT_COUNTDOWN|Stop"
+  state "on-my-way$1" "${D}T16:58:00-08:00" "$TRIP" "You have|Be there by 5:15|If you miss it|Stop" "$NOT_COUNTDOWN"
   state "on-track$1" "${D}T16:58:00-08:00" "$TRIP -WBDemoTrip onTrack" "You have|On track for the 5:20 ferry|Stop" "$NOT_COUNTDOWN"
   state "might-make$1" "${D}T16:58:00-08:00" "$TRIP -WBDemoTrip close" "You have|Might make the 5:20 ferry|Stop" "$NOT_COUNTDOWN"
   state "cannot-next-boat$1" "${D}T16:58:00-08:00" "$TRIP -WBDemoTrip cannot" "$CANNOT" "$NOT_COUNTDOWN"
-  state "arrived$1" "${D}T16:58:00-08:00" "$TRIP -WBDemoTrip arrived" "at the terminal|If you miss it" "$NOT_COUNTDOWN|Stop"
+  state "arrived$1" "${D}T16:58:00-08:00" "$TRIP -WBDemoTrip arrived" "at the terminal|If you miss it|Stop" "$NOT_COUNTDOWN"
   # Its final content stays on the Lock Screen until the boat's arrival (the next launch ends it).
   state "ended$1" "${D}T17:20:00-08:00" "$TRIP -WBDemoTrip arrived -WBDemoLiveAt ${D}T17:20:00-08:00" \
-    "Arrives 5:45" "$NOT_COUNTDOWN|$NOT_TRIP"
+    "Arrives 5:45" "$NOT_COUNTDOWN|$NOT_TRIP|Stop"
 }
 # hc <suffix>: with Increase Contrast on, the countdown and the busiest trip (in dark, every trip).
 hc() {
@@ -178,7 +191,7 @@ fi
 # 24-hour time, and the countdown and every trip at the largest text size the activity allows (ONLY=more).
 if want more; then
   LOOK=light
-  state countdown-24h "${D}T16:48:00-08:00" "$AT48 -WBClock h24" "Leave here in|Leave by 17:00" "$NOT_TRIP"
+  state countdown-24h "${D}T16:48:00-08:00" "$AT48 -WBClock h24" "Leave here in|Leave by 17:00|On my way|Stop" "$NOT_TRIP"
   xcrun simctl ui "$phone" content_size extra-extra-large
   state countdown-xxlarge "${D}T16:48:00-08:00" "$AT48" "$COUNTDOWN" "$NOT_TRIP"
   trips -xxlarge

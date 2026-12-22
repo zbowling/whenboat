@@ -19,6 +19,7 @@
 		0854140A73FE3212F70CF2A1 /* StoreShot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07136910180C965E036B4896 /* StoreShot.swift */; };
 		0871199DA2934E8A203DB567 /* TripSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DD291FA69FB27C11834A35E /* TripSetupView.swift */; };
 		091D5109A154AD8B999A5AB0 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0D11D14968DBDBBFB9289BC8 /* AppShortcuts.xcstrings */; };
+		09CA3454600C4480581B4BC8 /* LiveButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2F9DF28B78FAB30C3FEC27 /* LiveButton.swift */; };
 		09FF34E8482372DA1E31BAAE /* WhenBoatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 43028672C67485D4A481C098 /* WhenBoatUI */; };
 		0AFC426C0FAF12570D99482F /* Snippets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F85DD1E6D51B6CC649AA5F7 /* Snippets.swift */; };
 		0C4D452A2685CB0CB73D333F /* CatchLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940F71B2EC0C3A59CA3CF3E1 /* CatchLiveActivity.swift */; };
@@ -190,6 +191,7 @@
 		9F151A3E2D3C6ABCB4CB6995 /* sfbay-travel.deflate in Resources */ = {isa = PBXBuildFile; fileRef = AF1E2710BC260DD37CFFD278 /* sfbay-travel.deflate */; };
 		A0BF10ED0DF30D8488530137 /* ClockRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A8826F6A33A37C13E71B4A /* ClockRows.swift */; };
 		A0F22CD8CF0C899FFC37E0F6 /* WhenBoatWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 07E71A7C99DDB63B3C4FE5D1 /* WhenBoatWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A17347BAF4A3CFE1E795E4DA /* LiveButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2F9DF28B78FAB30C3FEC27 /* LiveButton.swift */; };
 		A2FA1F97D106A677FB4A7699 /* AppModel+TooFar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E355ECD9C71E8D05901E40A /* AppModel+TooFar.swift */; };
 		A3E7EC660E8B6FD2B32558FA /* WhenBoatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 223E9BD4D75A1A10C2F62CFA /* WhenBoatApp.swift */; };
 		A457B883B8FAE36078D2418D /* Woodstock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F7ACC4B9CB150DF52D48A8 /* Woodstock.swift */; };
@@ -207,6 +209,7 @@
 		AF701BB1ED7316B7A51F5F6F /* WatchCountdownFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7B823F7A3037E808219CD2F /* WatchCountdownFace.swift */; };
 		AF996536FD31E4D25F2561B8 /* sfbay-snapshot.json in Resources */ = {isa = PBXBuildFile; fileRef = 754D6EF753EF65F1FACCF8B7 /* sfbay-snapshot.json */; };
 		AFEEE10D1DF9834CB9DA1CD6 /* AppModel+Live.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECEE8B0AC2E77154E2A743EA /* AppModel+Live.swift */; };
+		B0363EE17F34C4E1032B810C /* LiveButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2F9DF28B78FAB30C3FEC27 /* LiveButton.swift */; };
 		B1C26F109EB15B65BA5A58FA /* AppModel+Background.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AAF929D51E0901DAAA48799 /* AppModel+Background.swift */; };
 		B1C8C01B5BAEE25DA035C63C /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230291302F27FA2E1045BE30 /* LiveActivityAttributes.swift */; };
 		B3E0A69714A03D58A6C5F18A /* WhenBoatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 8EAEDE14B0772C6A6D0420FE /* WhenBoatUI */; };
@@ -534,6 +537,7 @@
 		C7374E934EA5C3A99FBFC5A2 /* WhenBoatWatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WhenBoatWatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C8E918D4507AEBB50DD9968B /* WatchTripPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchTripPicker.swift; sourceTree = "<group>"; };
 		CCB4796F7C8C34E4BC9576B9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		CD2F9DF28B78FAB30C3FEC27 /* LiveButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveButton.swift; sourceTree = "<group>"; };
 		D0A07350F88B93E6E97E76C0 /* WhenBoatWidgets-macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "WhenBoatWidgets-macOS.entitlements"; sourceTree = "<group>"; };
 		D30DC0C7A4AE85F9E4B1623D /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		D488BF0D650DB94816894007 /* AppModel+Boats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Boats.swift"; sourceTree = "<group>"; };
@@ -664,6 +668,7 @@
 			children = (
 				940F71B2EC0C3A59CA3CF3E1 /* CatchLiveActivity.swift */,
 				1DFD4370DE2DBE3C2104C96B /* LeaveTimeline.swift */,
+				CD2F9DF28B78FAB30C3FEC27 /* LiveButton.swift */,
 				25E824C1E1F614E2D71FBC6F /* RemindControl.swift */,
 				D7B823F7A3037E808219CD2F /* WatchCountdownFace.swift */,
 				25D649E91BA1F38C01BE18A1 /* WhenBoatWidget.swift */,
@@ -1583,6 +1588,7 @@
 				0C4D452A2685CB0CB73D333F /* CatchLiveActivity.swift in Sources */,
 				C9F2C206809DED17DE78F8B3 /* LeaveTimeline.swift in Sources */,
 				F4D42D60E5F99CC8C3F6790B /* LiveActivityAttributes.swift in Sources */,
+				A17347BAF4A3CFE1E795E4DA /* LiveButton.swift in Sources */,
 				F124FE3186D46D3E54D5E2EE /* WidgetParts.swift in Sources */,
 				A457B883B8FAE36078D2418D /* Woodstock.swift in Sources */,
 				DFF3C98D3160B9F2D66B00DD /* WoodstockWidget.swift in Sources */,
@@ -1609,6 +1615,7 @@
 				DEE438F140FC3696856190E0 /* LeaveTimeline.swift in Sources */,
 				8E97545D4D7271692F8623F6 /* LiveActivities.swift in Sources */,
 				B1C8C01B5BAEE25DA035C63C /* LiveActivityAttributes.swift in Sources */,
+				B0363EE17F34C4E1032B810C /* LiveButton.swift in Sources */,
 				1DB20FA8C495ACF7CF5BFDEC /* LiveTripIntents.swift in Sources */,
 				99C03214E43BF5B98D20CCE2 /* RemindControl.swift in Sources */,
 				1101D338E0CCEAC121EC396D /* ReminderScheduler.swift in Sources */,
@@ -1625,6 +1632,7 @@
 			files = (
 				5B9CFDC39533F3FD466E907E /* CatchLiveActivity.swift in Sources */,
 				BD32BBE8AED3A4331B78CB52 /* LeaveTimeline.swift in Sources */,
+				09CA3454600C4480581B4BC8 /* LiveButton.swift in Sources */,
 				5C1C3C30EC6E023DCE8C1E68 /* RemindControl.swift in Sources */,
 				AF701BB1ED7316B7A51F5F6F /* WatchCountdownFace.swift in Sources */,
 				68AC9FD63D7E42F00CC8CF86 /* WhenBoatWidget.swift in Sources */,
