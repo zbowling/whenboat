@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -143,7 +144,7 @@ fun MainScreen(
             (beside && height < SHORT_PANEL)
     val pane = stringResource(R.string.app_name)
     val scroll = rememberScrollState()
-    ScrollToPicked(scroll, state, reduceMotion)
+    ScrollToPanel(scroll, actions, reduceMotion)
     Column(
         modifier
             .fillMaxSize()
@@ -160,22 +161,18 @@ fun MainScreen(
     }
 }
 
-/** A boat picked from a row further down the page: the page goes back to its top, where the panel shows it. */
+/** A boat tapped in a row further down the page, or in the full timetable: the page goes back to its top, where the panel shows it. */
 @Composable
-internal fun ScrollToPicked(
+internal fun ScrollToPanel(
     scroll: ScrollState,
-    state: MainUiState?,
+    actions: MainActions,
     reduceMotion: Boolean,
 ) {
-    val picked =
-        state
-            ?.answer
-            ?.takeIf { it.picked }
-            ?.primary
-            ?.sailingId
-    LaunchedEffect(picked) {
-        if (picked == null) return@LaunchedEffect
+    val inView by rememberUpdatedState(actions.onPanelInView)
+    LaunchedEffect(actions.panelAsked) {
+        if (!actions.panelAsked) return@LaunchedEffect
         if (reduceMotion) scroll.scrollTo(0) else scroll.animateScrollTo(0)
+        inView()
     }
 }
 
@@ -712,19 +709,13 @@ private fun UpcomingRow(
     val words = rememberChromeWords()
     val reminder = row.reminderAt?.let { spokenReminder(it, row.reminderDelivery, words) }
     val spoken = listOfNotNull(row.spokenDeparture, reminder).joinToString(", ")
-    val clickLabel =
-        if (row.shows) {
-            stringResource(R.string.action_show_ferry)
-        } else {
-            reminder?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.action_remind)
-        }
     // The rail's caption names this sailing: an 8 % `blue` wash, fading with the caption (track-continuum.md §5).
     val wash by animateFloatAsState(if (washed) ROW_ECHO_ALPHA else 0f, tween(CAPTION_FADE_MS, easing = EaseInOut), label = "wash")
     Column(
         Modifier
             .fillMaxWidth()
             .background(WB.colors.blue.copy(alpha = wash), ROW_WASH_SHAPE)
-            .rowAction(row.enabled, spoken, clickLabel, onClick),
+            .rowAction(row.shows, spoken, stringResource(R.string.action_show_ferry), onClick),
     ) {
         TableRow(row.line(), table, timeWidth)
     }

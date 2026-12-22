@@ -449,12 +449,16 @@ extension ClockState {
     }
 
     /// Whether a tap on `row` shows its boat in the panel: any the rider can
-    /// still catch, except the one this answer is about. The others open the
-    /// reminder sheet.
+    /// still catch, the one already there included. A tap on any other row
+    /// (past its leave time, too far) does nothing: a row never opens a reminder.
+    /// Flow: docs/flows/answer.md#tap-a-row
     public func canShow(_ row: SailingRowData) -> Bool {
         // At the terminal today's rows say only when they arrive (`atTerminal`): those boats can be caught too.
-        let catchable = row.kind == .leave || row.kind == .atTerminal
-        let shown = [.leave, .leaveNow, .atTerminal].contains(answer.state) ? answer.primary?.sailing.id : nil
-        return catchable && answer.state != .tooFar && row.sailing.id != shown
+        (row.kind == .leave || row.kind == .atTerminal) && answer.state != .tooFar
+    }
+
+    /// The panel is about this boat now.
+    public func isShowing(_ sailingId: String) -> Bool {
+        [.leave, .leaveNow, .atTerminal].contains(answer.state) && answer.primary?.sailing.id == sailingId
     }
 }

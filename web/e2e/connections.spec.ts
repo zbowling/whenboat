@@ -53,9 +53,9 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
   await expect(lines(day(page, "2026-12-08"))).toHaveCount(0);
 
   // A new visitor: the default 10 minutes to the dock and the default 5 early.
-  // Heard once, inside the row's one button: after the row words, before what the row does (the 5:15 is the answer already: its reminder).
+  // Heard once, inside the row's one button: after the row words, before what the row does.
   await expect(sailing(t, "W2").getByRole("button")).toHaveAccessibleName(
-    `5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. ${TWO_HEARD}. Remind me to leave`,
+    `5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. ${TWO_HEARD}. Show this ferry`,
   );
   await expect(sailing(t, "W3").getByRole("button")).toHaveAccessibleName(
     `5:45 PM ferry, leave by 5:30 PM, arrives at 5:52 PM. ${SOUTH_HEARD}. Show this ferry`,
@@ -73,16 +73,20 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
   await expect(page.locator("#rows")).not.toContainText("For the");
   await expect(page.locator("#answer")).not.toContainText("For the");
   await expect(page.locator('#rows [data-sailing-row*=":W2:"]').getByRole("button")).toHaveAccessibleName(
-    "5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. Remind me to leave",
+    "5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. Show this ferry",
   );
 
-  // The whole row is the target: the line opens the 5:15's reminder sheet too
+  // The whole row is the target: the line is the row's too
   // (the rows' click handler passes it to the row's button; row-tap.spec.ts).
   await sailing(t, "W2").scrollIntoViewIfNeeded();
   const at = (await sailing(t, "W2").locator(".conn-text").boundingBox())!;
   const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
   expect(await page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.className, [x, y])).toBe("conn-text");
   await page.mouse.click(x, y);
+  await expect(page.locator("#detail")).toContainText("5:15 ferry");
+  await expect(page.locator("#reminder")).toBeHidden();
+  // The panel's own reminder.
+  await page.locator("#remind-answer").click();
   await expect(page.locator("#reminder")).toBeVisible();
   await expect(page.locator("#reminder")).toContainText("5:15 PM");
   await expect(page.locator("#reminder")).not.toContainText("For the");
@@ -93,10 +97,10 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
   await page.keyboard.press("Escape");
   await expect(page.locator("#reminder")).toBeHidden();
   await expect(sailing(t, "W2").getByRole("button")).toHaveAccessibleName(
-    `5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. ${TWO_HEARD}, reminder set for 5:00 PM. Edit or remove`,
+    `5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. ${TWO_HEARD}, reminder set for 5:00 PM. Show this ferry`,
   );
   await expect(page.locator('#rows [data-sailing-row*=":W2:"]').getByRole("button")).toHaveAccessibleName(
-    "5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM, reminder set for 5:00 PM. Edit or remove",
+    "5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM, reminder set for 5:00 PM. Show this ferry",
   );
   await expect(lines(t)).toHaveText([TWO, SOUTH]);
   expect(problems).toEqual([]);
@@ -107,7 +111,7 @@ test("24-hour clock: the engine's 24 h line and heard line", async ({ page }) =>
   const two = "For the 17:30 ferry to San Francisco and the 17:40 to South San Francisco";
   await expect(lines(today(page))).toHaveText([two, "For the 18:10 ferry to South San Francisco"]);
   await expect(sailing(today(page), "W2").getByRole("button")).toHaveAccessibleName(
-    `17:15 ferry, leave by 17:00, arrives at 17:22. ${two}. Remind me to leave`,
+    `17:15 ferry, leave by 17:00, arrives at 17:22. ${two}. Show this ferry`,
   );
 });
 

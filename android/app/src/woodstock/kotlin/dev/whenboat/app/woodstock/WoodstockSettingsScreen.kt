@@ -135,7 +135,7 @@ fun WoodstockSettingsScreen(
             }
 
             // 3. Leave alerts: WhenBoat's, without the commute heads-up.
-            LeaveAlertsSection(settings, actions.update, resumed)
+            LeaveAlertsSection(settings, actions.update, resumed, actions.armed) { Docks.label(snapshot, it) }
 
             // 4. Display: the language (as WhenBoat's) and WhenBoat's `Wave motion` switch (the track's drift and bob).
             Section(stringResource(R.string.display))

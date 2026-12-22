@@ -302,7 +302,7 @@ class ModelTest {
         assertEquals(listOf("past leave time", "leave 5:45", "leave 6:40"), s.rows.map { it.leave })
         assertEquals(RowState.PastLeaveTime, s.rows.first().state)
         assertEquals(listOf(false, true, false), s.rows.map { it.selected })
-        assertEquals(listOf(false, true, true), s.rows.map { it.enabled })
+        assertEquals(listOf(false, true, true), s.rows.map { it.shows })
         assertEquals("5:20 PM ferry, past leave time, arrives at 5:45 PM", s.rows.first().spokenDeparture)
     }
 
@@ -409,7 +409,7 @@ class ModelTest {
         assertEquals(listOf("5:20", "6:05", "7:00"), s.rows.map { it.departs })
         assertEquals("cancelled", s.rows.first().leave)
         assertEquals(RowState.Cancelled, s.rows.first().state)
-        assertTrue(!s.rows.first().enabled)
+        assertTrue(!s.rows.first().shows)
     }
 
     @Test

@@ -110,19 +110,12 @@ data class RowUi(
     /** How that reminder can actually arrive (only meaningful with [reminderAt]). */
     val reminderDelivery: ReminderDelivery = ReminderDelivery.OnTime,
     /**
-     * Location says `leave now · might make it` or `can't walk there in time`:
-     * the boat can still be armed (the rider may know better, a taxi), so the
-     * row opens the sheet, which says the leave time has passed and offers the
-     * next boats (travel-time.md, "Interactions", Reminders).
-     */
-    val reach: Boolean = false,
-    /**
      * `arrives 5:45` (:core arrivalLabel via RowStatus.arrival), shown after
      * [leave] with ` · `; null on a row the rider can't take, and in
      * Woodstock. Its heard form is already part of [spokenDeparture].
      */
     val arrival: String? = null,
-    /** A tap shows this boat in the panel ([MainUiState.showable]); else it opens the reminder sheet. */
+    /** A tap shows this boat in the panel ([MainUiState.showable]); a tap on any other row does nothing. */
     val shows: Boolean = false,
     /** The row in the table's columns, and the day over it (`Today`, `Tomorrow`, `Mon Dec 14`). */
     val cells: TableCells,
@@ -132,12 +125,6 @@ data class RowUi(
 ) {
     /** `reminder set for 5:00 PM`, `… for about 5:00 PM`, or that it can't sound; null without a reminder. */
     val spokenReminder: String? get() = reminderAt?.let { spokenReminder(it, reminderDelivery) }
-
-    /**
-     * Shows the boat or opens the reminder sheet: catchable sailings, ones with a reminder to inspect, and ones
-     * location only says might be missed.
-     */
-    val enabled: Boolean get() = state == RowState.Catchable || reminderAt != null || reach
 }
 
 /** How an armed reminder can actually be delivered. */
@@ -182,7 +169,7 @@ data class MainUiState(
      * countdown read it, so looking at a later boat changes none of them.
      */
     val nextAnswer: Answer? = answer,
-    /** The sailings a tap can show in the panel: catchable, and not the one it is about. */
+    /** The sailings a tap shows in the panel: every catchable one, the one already there included. */
     val showable: Set<String> = emptySet(),
     /** The answer's headline split into lead + number + unit, or null for a one-line headline. */
     val countdown: Countdown? = null,
@@ -326,15 +313,20 @@ private fun departedRow(
     )
 }
 
-/** The sailings a tap shows in the panel: any the rider can still catch, except the one [answer] is about. */
-private fun showable(answer: Answer): Set<String> {
-    val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-    val shown = answer.primary?.sailingId?.takeIf { leaving }
-    return answer.rows
-        .filter { it.kind == RowKind.Leave && it.sailingId != shown }
-        .map { it.sailingId }
-        .toSet()
-}
+/**
+ * The sailings a tap shows in the panel: any the rider can still catch, the
+ * one already there included. Too far, the panel can show none of them.
+ * Flow: docs/flows/answer.md#tap-a-row
+ */
+private fun showable(answer: Answer): Set<String> =
+    if (answer.state == AnswerState.TooFar) {
+        emptySet()
+    } else {
+        answer.rows
+            .filter { it.kind == RowKind.Leave }
+            .map { it.sailingId }
+            .toSet()
+    }
 
 /**
  * Up to three sailings still in port, in timetable order (as on Apple): the one
@@ -374,7 +366,6 @@ private fun rows(
                 reminderAt = reminder?.let { fullTime(Instant.ofEpochMilli(it.fireAt), tz, clock, inputs.lang) },
                 spokenDeparture = spokenRow(spokenSailing(scheduled, day, inputs, tz), row, inputs.arrivals, boat),
                 state = row.kind.state(),
-                reach = row.kind == RowKind.MightMakeIt || row.kind == RowKind.CantMakeIt,
                 shows = row.sailingId in showable,
                 reminderDelivery =
                     reminder?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,

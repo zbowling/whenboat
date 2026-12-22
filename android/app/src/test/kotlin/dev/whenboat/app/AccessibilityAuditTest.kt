@@ -501,11 +501,7 @@ class AccessibilityAuditTest {
                         null,
                     ),
                     onBack = {},
-                    onRow = {
-                        _,
-                        _,
-                        ->
-                    },
+                    onRow = {},
                 )
             },
         )

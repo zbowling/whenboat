@@ -4,6 +4,7 @@ import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.app.variant.variantTimetable
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -36,9 +37,9 @@ class WoodstockTimetableHereTest {
                 val shown = listed[row.sailingId] ?: continue
                 assertEquals(row.leave, shown.middle, "$now: ${row.departs}")
                 assertEquals(row.state, shown.state, "$now: ${row.departs}")
-                if (row.reach) {
+                if (row.leave.contains("might make it") || row.leave.startsWith("can't")) {
                     reach++
-                    assertTrue(shown.enabled, "$now: ${row.departs} opens the reminder sheet")
+                    assertFalse(shown.shows, "$now: ${row.departs} is no tap target")
                 }
             }
         }

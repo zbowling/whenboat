@@ -202,8 +202,8 @@ one 13 `ink2` line under the times.
 
 | State | `Leave` | `Departs` | Words under the times | Tap |
 |---|---|---|---|---|
-| catchable | the time | bold `ink` | none | shows this boat in the panel; the one it already shows opens the reminder sheet |
-| past leave time | `–` | bold `ink2` | `past leave time` | none, or the reminder sheet when one is set |
+| catchable | the time | bold `ink` | none | shows this boat in the panel, the one already there too |
+| past leave time | `–` | bold `ink2` | `past leave time` | none |
 | cancelled / skips stop | `–` | `ink2` + strike-through | `cancelled` / `skips this stop` | none |
 | no boarding / no drop-off | `–` | `ink2` | `no boarding here` / `no drop-off at …` | none |
 | the boat you're on | `–` | bold `ink2` | `departed` | none |

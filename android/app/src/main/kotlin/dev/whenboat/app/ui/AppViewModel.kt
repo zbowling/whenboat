@@ -26,6 +26,7 @@ import dev.whenboat.app.ui.bay.BayHome
 import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.variant.variantLiveBoats
 import dev.whenboat.app.widget.WidgetUpdater
+import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Override
@@ -41,6 +42,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -70,6 +72,9 @@ private const val PREPARE_TIMEOUT_MS = 3_000L
 
 /** Out of sight this long, a picked boat is forgotten (docs/domain/leave-time.md "A picked sailing"). */
 private const val PICK_AWAY_MINUTES = 5L
+
+/** How long a boat tapped on another trip's timetable waits for that trip to be on the main screen. */
+private const val TRIP_SHOWS_MS = 3_000L
 
 /** Microdegrees in a degree. */
 private const val MICRO = 1e6
@@ -425,22 +430,43 @@ class AppViewModel(
         picked.value = if (sailingId == null || route == null) null else PickedBoat(route.from.id, route.to.id, sailingId)
     }
 
+    private val panelAsk = MutableStateFlow(false)
+
+    /** A tapped row's boat is in the panel, which the main screen still has to bring into view. */
+    val panelAsked: StateFlow<Boolean> = panelAsk.asStateFlow()
+
+    fun panelInView() {
+        panelAsk.value = false
+    }
+
     /**
      * A tap on a sailing's row, on the main screen or in the full timetable:
-     * a boat the rider can still catch shows in the panel (true); the one it
-     * already shows, any other and another trip's open the reminder sheet.
+     * its boat shows in the panel. The one already there stays, and is no
+     * pick of its own. Another trip's boat (the timetable of a tapped alert)
+     * brings its trip to the main screen.
      */
     fun onRow(
         from: String,
         to: String,
-        date: String,
         sailingId: String,
-    ): Boolean {
+    ) {
+        fun MainUiState.onTrip() = route?.let { it.from.id == from && it.to.id == to } == true
+        panelAsk.value = true
         val m = main.value
-        val shows = m?.route?.let { it.from.id == from && it.to.id == to } == true && sailingId in m.showable
-        if (shows) showBoat(sailingId) else sheets.open(from, to, date, sailingId)
-        return shows
+        if (m?.onTrip() == true) {
+            if (m.leavingFor() != sailingId) showBoat(sailingId)
+            return
+        }
+        setBrowse(BrowseRoute(from, to))
+        scope.launch {
+            val shown = withTimeoutOrNull(TRIP_SHOWS_MS) { main.filterNotNull().first { it.onTrip() } }
+            if (shown != null && shown.leavingFor() != sailingId) showBoat(sailingId)
+        }
     }
+
+    /** The boat the panel says when to leave for, if any. */
+    private fun MainUiState.leavingFor(): String? =
+        answer?.takeIf { it.state == AnswerState.Leave || it.state == AnswerState.LeaveNow }?.primary?.sailingId
 
     fun openTimetable() {
         val m = main.value?.route ?: return

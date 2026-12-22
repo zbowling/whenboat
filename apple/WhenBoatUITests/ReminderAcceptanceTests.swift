@@ -260,10 +260,9 @@ final class ReminderAcceptanceTests: XCTestCase {
     }
 
     /// A tap on a row shows its boat in the panel (and closes the timetable),
-    /// whose action opens the sheet; the boat already shown opens it at once.
+    /// also when the panel already shows it; the panel's action opens the sheet.
     private func openReminder(from row: XCUIElement) {
         row.tap()
-        if app.buttons["Close"].waitForExistence(timeout: 3) { return }
         expect(app.buttons["remind-me"], "the panel's action for the tapped boat").tap()
     }
 

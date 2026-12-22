@@ -1541,6 +1541,11 @@ button.adv-header:hover {
 
 /* The whole row is the tap target (→ the boat in the panel); the bell shows
    only when a reminder is set. */
+.rows td.b > .bell,
+.tt td.b > .bell {
+  color: var(--blue);
+}
+
 .row-btn {
   width: 28px;
   height: 44px;

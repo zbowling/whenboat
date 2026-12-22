@@ -201,9 +201,9 @@ class WoodstockScreenshotTest {
         val remind = ApplicationProvider.getApplicationContext<Context>().getString(R.string.action_remind)
         compose.onNodeWithContentDescription(main.spoken).assertHasClickAction()
         compose.onNodeWithText(remind).assertHasClickAction()
-        // A later shuttle's row shows it in the panel; the one the panel is about opens its reminder sheet.
+        // A shuttle's row shows it in the panel; only the panel offers the reminder.
         val show = ApplicationProvider.getApplicationContext<Context>().getString(R.string.action_show_ferry)
-        assertEquals(1 + main.rows.count { it.enabled && !it.shows }, compose.onAllNodes(clickLabelled(remind)).fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodes(clickLabelled(remind)).fetchSemanticsNodes().size)
         assertTrue(main.rows.any { it.shows })
         assertEquals(main.rows.count { it.shows }, compose.onAllNodes(clickLabelled(show)).fetchSemanticsNodes().size)
         main.rows.forEach { compose.onNodeWithContentDescription(it.spokenDeparture).assertExists() }
@@ -267,7 +267,7 @@ class WoodstockScreenshotTest {
         TimetableScreen(
             variantTimetable(timetableUiState(inputs, d.from, d.to, null), d.from, d.to, inputs.snapshot),
             onBack = {},
-            onRow = { _, _ -> },
+            onRow = {},
         )
     }
 

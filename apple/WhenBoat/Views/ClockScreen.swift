@@ -409,7 +409,7 @@ struct ClockFooter: View {
     }
 }
 
-/// A boat picked from a row further down: the column goes back to its top, where the panel shows it.
+/// A boat tapped in a row further down: the column goes back to its top, where the panel shows it.
 struct ScrollsToPickedBoat: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -418,8 +418,7 @@ struct ScrollsToPickedBoat: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scrollPosition($position)
-            .onChange(of: model.panelPick.state?.answer.primary?.sailing.id) { _, picked in
-                guard picked != nil else { return }
+            .onChange(of: model.panelPick.taps) {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { position.scrollTo(edge: .top) }
             }
     }

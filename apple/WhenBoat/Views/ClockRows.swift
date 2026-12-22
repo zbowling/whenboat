@@ -4,16 +4,11 @@ import WhenBoatUI
 
 /// The main screen's table: the day over the rows that depart on it, the
 /// column heads, and up to `limit` sailings. A tap shows the row's boat in
-/// the panel, or opens its reminder sheet when the panel already shows it.
+/// the panel (`ClockState.canShow`).
 struct ClockRows: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.presentSheet) private var present
     let state: ClockState
     var limit: Int?
-
-    private func show(_ sheet: AppModel.Sheet) {
-        if let present { present(sheet) } else { model.presentedSheet = sheet }
-    }
 
     var body: some View {
         // The boat you're on, one quiet row above the rows until its
@@ -30,7 +25,7 @@ struct ClockRows: View {
                 if r.id == departed?.id {
                     line(r, table).accessibilityIdentifier("departed-row")
                 } else {
-                    button(r, table)
+                    row(r, table)
                 }
             }
         }
@@ -44,14 +39,12 @@ struct ClockRows: View {
         return SailingTableRow(row, cells: r.cells, table: table)
     }
 
-    private func button(_ r: SailingRowData, _ table: SailingTable) -> some View {
-        let shows = state.canShow(r)
-        return Button {
-            if shows { model.showBoat(r.sailing.id) } else { show(.reminder(sailingId: r.sailing.id)) }
+    private func row(_ r: SailingRowData, _ table: SailingTable) -> some View {
+        RowTapTarget(shows: state.canShow(r)) {
+            model.tapBoat(r.sailing.id)
         } label: {
             line(r, table)
         }
-        .buttonStyle(.plain)
         // A track caption for this sailing: an 8 % wash, the row's echo of it (track-continuum.md §5).
         .background {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -59,7 +52,24 @@ struct ClockRows: View {
                 .padding(.horizontal, -8)
                 .animation(.easeInOut(duration: TrackTiming.captionFade), value: model.trackEcho == r.sailing.id)
         }
-        .accessibilityHint(shows ? Text("Show this ferry") : Text("Remind me to leave for this ferry"))
+    }
+}
+
+/// A sailing's row, on the main screen or in the full timetable: a button
+/// when a tap shows its boat in the panel, else plain text.
+struct RowTapTarget<Label: View>: View {
+    let shows: Bool
+    let action: () -> Void
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        if shows {
+            Button(action: action) { label }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Show this ferry"))
+        } else {
+            label
+        }
     }
 }
 

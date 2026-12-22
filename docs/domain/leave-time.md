@@ -70,7 +70,7 @@ It never replaces the at-the-terminal answer.
 
 ### A picked sailing
 
-A tap on a later boat's row, on the main screen or in the full timetable,
+A tap on a boat's row, on the main screen or in the full timetable,
 makes the answer about that boat. The engines take its sailing id as
 `picked` and set `picked: true` on the answer. The cases are in
 `picked/cases.json`.
@@ -91,9 +91,15 @@ makes the answer about that boat. The engines take its sailing id as
 
 The screens share these rules:
 
-- A row whose boat can be caught shows it in the panel. The boat the panel
-  already shows, and any row that can't be caught, open the reminder sheet
-  where rows did before.
+- A tap on a row whose boat can be caught shows it in the panel. The boat
+  the panel already shows stays there, and the panel comes back into view.
+- A tap on any other row does nothing: a boat past its leave time, one
+  location says might be missed, and every boat when the answer is `tooFar`.
+  The row is plain text, never a disabled button.
+- A row never opens a reminder. `Remind me to leave` in the panel does. A
+  row with a reminder set shows its bell and keeps the same tap. The panel
+  edits that reminder, and so does Settings on iPhone, iPad, Mac and Android,
+  or the line under the answer on the web board.
 - Under a pick the panel offers `Next ferry` (heard `Back to the next
   ferry`). `Remind me to
   leave` is for the picked boat.

@@ -753,8 +753,8 @@ looked at). Both apps draw it with the same `TimetableView` and `SailingRow`.
   Francisco and the 8:05 AM to South San Francisco`. With an alert set, the
   reminder comes last: `… the 8:05 AM to South San Francisco. Reminder set for
   7:32 AM` (unit test `theRowIsOneElementWithTheConnectionInItsPlace`). The
-  button keeps its hint, `Show this ferry`, or `Remind me to leave for this
-  ferry` where a tap opens the reminder sheet. The note is plain text, read
+  button keeps its hint, `Show this ferry`; a row that can't be shown in the
+  panel is plain text. The note is plain text, read
   once before the first header. VoiceOver itself, on a device, is not
   checked yet.
 - **Not shown** on the answer panel, the main screen's rows, widgets, the

@@ -120,6 +120,7 @@ import {
   type FootPart,
   footnoteParts,
   headlineLayout,
+  canShow,
   headlineParts,
   nextChange,
   keepDots,
@@ -370,6 +371,8 @@ export function boot() {
   let hiddenAt: number | null = null;
   /** The panel says it's too far from here: no boat has a leave time to show. */
   let panelTooFar = false;
+  /** The boat the panel says when to leave for, if any. */
+  let panelBoat: string | null = null;
   /** The trip as last drawn: its plan (the reminder sheet's default for that pair) and what location gave it. */
   let shownTrip: { from: string; to: string; plan: Plan; trip: TripHere } | null = null;
 
@@ -1201,8 +1204,6 @@ export function boot() {
   }
 
   const isBrowsed = (r: { sailingId: string }) => browsed?.id === r.sailingId;
-  /** Whether a tap on the row shows its boat in the panel: it can still be caught, and the panel isn't about it. */
-  const canShow = (r: RowVM) => r.kind === "catchable" && !r.isAnswer && !panelTooFar;
 
   /** The table's columns, the bell's included: the boat's only when a listed row has one. */
   const columns = (boat: boolean) => (boat ? 5 : 4);
@@ -1283,10 +1284,10 @@ export function boot() {
       .join(" ");
     // A departure on another calendar day than its section (after midnight) says so.
     const day = opts.date !== undefined && r.depDate !== opts.date ? r.day : null;
-    const button = r.canRemind || armed;
+    const button = canShow(r, panelTooFar);
     const tdB = h("td", { class: "b" });
     if (button) {
-      // The whole row is the button; the bell shows only once a reminder is set.
+      // The whole row is the button; the bell shows only once a reminder is set, which the panel's link edits.
       // Heard with the engine's spoken row words (`leave by 5:00 PM`, `leave now, might make it`),
       // the likely boat, in the timetable the connection's heard line, then what a tap does.
       const set = armed && alert ? fullTime(alert.fireAt, tz(), clock(), uiLang()) : null;
@@ -1298,16 +1299,7 @@ export function boot() {
           : ui("row.button", { sailing, words: r.spoken.label });
       const said = r.boat ? ui("row.withBoat", { said: timed, boat: r.boat.spoken }) : timed;
       const full = conn ? ui("row.withConnection", { said, connection: conn.spoken }) : said;
-      // A tap shows the boat in the panel. The boat the panel already shows, or one with nothing to
-      // show (past its leave time, too far), opens its reminder sheet instead.
-      const shows = canShow(r);
-      const label = shows
-        ? set
-          ? ui("row.showReminderSet", { said: full, time: set })
-          : ui("row.show", { said: full })
-        : set
-          ? ui("row.reminderSet", { said: full, time: set })
-          : ui("row.remind", { said: full });
+      const label = set ? ui("row.showReminderSet", { said: full, time: set }) : ui("row.show", { said: full });
       const btn = h(
         "button",
         {
@@ -1316,11 +1308,16 @@ export function boot() {
           "data-sailing": r.sailingId,
           "data-armed": armed,
           "aria-label": label,
-          ...(shows ? { "data-show": true } : { "aria-haspopup": "dialog" }),
         },
         armed ? bellIcon(true) : null,
       );
       tdB.append(btn);
+    } else if (armed && alert) {
+      // Not a tap target: the line under the answer edits this reminder.
+      tdB.append(
+        bellIcon(true),
+        h("span", { class: "vh" }, ui("remind.set", { time: fullTime(alert.fireAt, tz(), clock(), uiLang()) })),
+      );
     }
     // A row with a button is heard once, as the button.
     const own = (heard: string | null) => (button ? null : heard);
@@ -1948,6 +1945,7 @@ export function boot() {
     if (browsed && (browsed.route !== `${route.from}|${route.to}` || !nextAnswer.rows.some(isBrowsed))) browsed = null;
     const answer = browsed ? answering(browsed.id) : nextAnswer;
     panelTooFar = answer.state === "tooFar";
+    panelBoat = answer.state === "leave" || answer.state === "leaveNow" ? (answer.primary?.sailingId ?? null) : null;
     const rows = rowsFor(board, now, pc.plan, ck, answer, located, uiLang(), boats.of);
 
     const extra: string[] = [];
@@ -2771,7 +2769,8 @@ export function boot() {
   /** Tapped in the rows or the timetable: the panel answers for that boat (`null`: the next one again). */
   const showSailing = (id: string | null) => {
     const r = current(Date.now()).route;
-    browsed = r && id ? { route: `${r.from}|${r.to}`, id } : null;
+    // The boat already there stays, and is no pick of its own.
+    if (id === null || id !== panelBoat) browsed = r && id ? { route: `${r.from}|${r.to}`, id } : null;
     render();
     // On a phone the timetable is under the answer: bring the panel back into view.
     const panel = $("answer");
@@ -2813,45 +2812,17 @@ export function boot() {
     return group && list.contains(group) ? group.querySelector<HTMLElement>(".row-btn") : null;
   };
   // The ring around a row is the keyboard's. Where a tap focuses the row's
-  // button (WebKit on Linux, Chromium), the closing sheet hands the focus back
-  // to it, and in WebKit that focus matches :focus-visible, so the ring would
-  // stay after a tap. The last input says whose focus it is (board.css).
+  // button (WebKit on Linux, Chromium), the redraw hands the focus to the
+  // row's new button, and in WebKit that focus matches :focus-visible, so the
+  // ring would stay after a tap. The last input says whose focus it is (board.css).
   const root = document.documentElement;
   document.addEventListener("pointerdown", () => (root.dataset.input = "pointer"), { capture: true, passive: true });
   document.addEventListener("keydown", () => (root.dataset.input = "key"), { capture: true });
-  // The focused row button that opened the sheet. A redraw while the sheet is
-  // open (the window's focus, a sync, the last close's late event) replaces
-  // it, and the dialog's own return of the focus then finds it gone: the
-  // close hands the focus to the row's new button instead of dropping it to
-  // the page.
-  let opener: { list: HTMLElement; sailing: string } | null = null;
-  const reminderDlg = $("reminder", HTMLDialogElement);
-  reminderDlg.addEventListener("close", () => {
-    // Chromium can fire a close's event after the next showModal: not this sheet's.
-    if (reminderDlg.open) return;
-    const a = document.activeElement;
-    if (opener && (!a || a === document.body || reminderDlg.contains(a)))
-      opener.list.querySelector<HTMLElement>(`.row-btn[data-sailing="${CSS.escape(opener.sailing)}"]`)?.focus();
-    opener = null;
-  });
   for (const id of ["rows", "tt-days"]) {
     const list = $(id);
     list.addEventListener("click", (e) => {
       const btn = e.target instanceof Element ? rowButton(e.target, list) : null;
-      if (!btn?.dataset.sailing) return;
-      if (btn.dataset.show !== undefined) {
-        showSailing(btn.dataset.sailing);
-        return;
-      }
-      const focused = document.activeElement === btn;
-      // A tap on the row doesn't focus the button: in Safari a scripted
-      // focus matches :focus-visible, so the ring would stay around the row
-      // after the sheet closes (a tap on the button itself doesn't focus it there).
-      // The armed bell always edits the armed alert, whatever route is shown.
-      if (alert?.state === "armed" && alert.sailingId === btn.dataset.sailing)
-        openSheetFor(alert.sailingId, alert.from, alert.to);
-      else openSheetFor(btn.dataset.sailing);
-      opener = focused && reminderDlg.open ? { list, sailing: btn.dataset.sailing } : null;
+      if (btn?.dataset.sailing) showSailing(btn.dataset.sailing);
     });
   }
   $("armed-line").addEventListener("click", (e) => {

@@ -164,7 +164,7 @@ class ScreenshotTest {
                     ClockFormat.H12,
                     boats = likely,
                 )
-            TimetableScreen(timetableUiState(inputs, "sf-ferry-building", "alameda-seaplane", null), onBack = {}, onRow = { _, _ -> })
+            TimetableScreen(timetableUiState(inputs, "sf-ferry-building", "alameda-seaplane", null), onBack = {}, onRow = {})
         }
 
     @Test fun main24h() = main("main_24h", clock = ClockFormat.H24)
@@ -237,7 +237,7 @@ class ScreenshotTest {
             TimetableScreen(
                 timetableUiState(inputs().copy(advisories = Demo.advisories), "sf-ferry-building", "alameda-seaplane", null),
                 onBack = {},
-                onRow = { _, _ -> },
+                onRow = {},
             )
         }
 
@@ -343,13 +343,13 @@ class ScreenshotTest {
     @Test
     fun timetable() =
         screen("timetable") {
-            TimetableScreen(timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", null), onBack = {}, onRow = { _, _ -> })
+            TimetableScreen(timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", null), onBack = {}, onRow = {})
         }
 
     @Test
     fun timetableDark() =
         screen("timetable_dark", dark = true) {
-            TimetableScreen(timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", null), onBack = {}, onRow = { _, _ -> })
+            TimetableScreen(timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", null), onBack = {}, onRow = {})
         }
 
     /** The reminder sheet after the OS accepted the 5:00 PM horn alert for the 5:20. */

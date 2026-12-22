@@ -122,6 +122,40 @@ class AppViewModelTest {
         assertAnswerUncovered(vm)
     }
 
+    /** A tap on the boat the panel already shows keeps it there: no pick, no reminder sheet, and the panel comes into view. */
+    @Test
+    fun aRowTapNeverOpensAReminder() {
+        val vm = viewModel()
+        runMainUntil {
+            (
+                vm.main.value
+                    ?.rows
+                    ?.size ?: 0
+            ) > 1
+        }
+        val m = assertNotNull(vm.main.value)
+        val route = assertNotNull(m.route)
+        val shown = assertNotNull(m.answer?.primary).sailingId
+        vm.onRow(route.from.id, route.to.id, shown)
+        assertEquals(true, vm.panelAsked.value)
+        assertEquals(null, vm.sheets.state.value)
+        assertEquals(
+            false,
+            vm.main.value
+                ?.answer
+                ?.picked,
+        )
+        val later = m.rows.first { it.shows && it.sailingId != shown }.sailingId
+        vm.onRow(route.from.id, route.to.id, later)
+        runMainUntil {
+            vm.main.value
+                ?.answer
+                ?.primary
+                ?.sailingId == later
+        }
+        assertEquals(null, vm.sheets.state.value)
+    }
+
     /** Settings, with a timetable, the route picker and the notices list open. Returns a boat of today. */
     private fun coverTheAnswer(vm: AppViewModel): String {
         val today =

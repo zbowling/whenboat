@@ -11,6 +11,7 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
@@ -35,7 +36,10 @@ import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.reminderLine
 import dev.whenboat.core.engine.waveMotionWords
+import java.time.Instant
 
 /**
  * Leave alerts: the sound (`Boat horn` / `Quiet alert`), what's undermining
@@ -48,9 +52,29 @@ internal fun LeaveAlertsSection(
     settings: AppSettings,
     update: ((AppSettings) -> AppSettings) -> Unit,
     resumed: Int,
+    armed: ArmedList,
+    stopName: (id: String) -> String,
 ) {
     val context = LocalContext.current
     Section(stringResource(R.string.alerts))
+    val lang = rememberEngineLanguage()
+    armed.reminders.forEach { r ->
+        // The engine's line, as on iPhone: `San Francisco → Alameda Seaplane, 5:20 PM ferry · alert 5:00 PM`.
+        val line =
+            reminderLine(
+                stopName(r.fromId),
+                stopName(r.toId),
+                parseInstant(r.scheduledDeparture),
+                Instant.ofEpochMilli(r.fireAt),
+                r.timeZone,
+                armed.clock,
+                lang,
+            )
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Text(line.forWrapping(), style = WB.type.body, color = WB.colors.ink)
+            TextLink(stringResource(R.string.remove_reminder), { armed.onRemove(r.key) })
+        }
+    }
     Column(Modifier.selectableGroup()) {
         Choice(stringResource(R.string.sound_horn), settings.reminderSound == ReminderSound.Horn) {
             update { it.copy(reminderSound = ReminderSound.Horn) }

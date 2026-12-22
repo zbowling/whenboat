@@ -63,7 +63,7 @@ class ConnectionScreenshotTest {
         compose.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
-                WhenBoatTheme(dark = dark, highContrast = false) { TimetableScreen(state, onBack = {}, onRow = { _, _ -> }) }
+                WhenBoatTheme(dark = dark, highContrast = false) { TimetableScreen(state, onBack = {}, onRow = {}) }
             }
         }
     }

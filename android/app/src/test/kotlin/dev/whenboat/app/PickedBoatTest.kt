@@ -32,10 +32,10 @@ class PickedBoatTest {
     private val later = next.rows[1].sailingId
 
     @Test
-    fun aRowShowsItsBoatUnlessThePanelAlreadyDoes() {
-        assertEquals(listOf(false, true, true), next.rows.map { it.shows })
+    fun everyBoatThatCanBeCaughtShowsInThePanelTheOneAlreadyThereToo() {
+        assertEquals(listOf(true, true, true), next.rows.map { it.shows })
         val picked = mainUiState(inputs(pick(later)), null)
-        assertEquals(listOf(true, false, true), picked.rows.map { it.shows })
+        assertEquals(listOf(true, true, true), picked.rows.map { it.shows })
         assertEquals(listOf(false, true, false), picked.rows.map { it.selected })
         // The rows stay where they are.
         assertEquals(next.rows.map { it.sailingId }, picked.rows.map { it.sailingId })
@@ -67,11 +67,11 @@ class PickedBoatTest {
             timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", null, main).sections.flatMap { it.rows }
         val shows = rows(next).filter { it.shows }.map { it.sailingId }
         assertTrue(later in shows)
-        assertFalse(next.shown() in shows)
+        assertTrue(next.shown() in shows)
         // Another day's boat too.
         val tomorrow = assertNotNull(rows(next).firstOrNull { it.shows && it.date > "2026-12-07" })
         assertEquals(tomorrow.sailingId, mainUiState(inputs(pick(tomorrow.sailingId)), null).shown())
-        // Not on another trip's timetable, or with no main screen: those rows open the reminder sheet.
-        assertTrue(rows(null).none { it.shows })
+        // Another trip's timetable too: a tap brings its trip to the main screen.
+        assertTrue(later in rows(null).filter { it.shows }.map { it.sailingId })
     }
 }

@@ -94,7 +94,7 @@ class ArrivalsModelTest {
         assertEquals("arrives 5:45", d.arrival)
         assertEquals("5:20 PM ferry, departed, arrives at 5:45 PM", d.spokenDeparture)
         assertEquals(RowState.PastLeaveTime, d.state)
-        assertFalse(d.enabled)
+        assertFalse(d.shows)
         assertNull(d.reminderAt)
         assertTrue(aboard.rows.none { it.sailingId == d.sailingId })
         // The countdown redraws each minute anyway; between the last tick and the arrival, the arrival is next.
@@ -122,7 +122,7 @@ class ArrivalsModelTest {
         assertEquals("5:20" to "departed", d.departs to d.middle)
         assertEquals("arrives 5:45", d.arrival)
         assertEquals("5:20 PM ferry, departed, arrives at 5:45 PM", d.spoken)
-        assertFalse(d.enabled)
+        assertFalse(d.shows)
         assertNull(d.reminderAt)
         assertEquals(1, rows.count { it.middle == "departed" })
         assertTrue(rows.none { it.departs == "4:35" })

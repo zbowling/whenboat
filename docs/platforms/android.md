@@ -72,8 +72,8 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   `past leave time` (bold `ink2`) until it leaves, so the panel's "Past your
   usual leave time" note has its row; a cancelled or skipped boat shows the
   word (struck through). A tap on a catchable row shows its boat in
-  the panel ([leave-time.md](../domain/leave-time.md#a-picked-sailing)); the
-  row of the boat already shown, and rows with a reminder, open the sheet. The list runs past today's last boat, so a boat that departs on
+  the panel ([leave-time.md](../domain/leave-time.md#a-picked-sailing)), the
+  one already there too; no row opens the reminder sheet. The list runs past today's last boat, so a boat that departs on
   another terminal-local day says which under its time, in 12 sp `ink2`
   (`:core rowDay`, pinned by `labels/cases.json` `rowDays`: `tomorrow`, `Sun`,
   `Mon Dec 14`), as the web's rows do;
@@ -113,7 +113,8 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   sailing was cancelled or its leave time passed).
 - **Settings:** `Your timing` (the commute model's `TimingSection`; a
   code-built commute-era `AppSettings()` shows Commutes and `From where you
-  are` there instead), Leave alerts, Display, About, Reset (and
+  are` there instead), Leave alerts (the reminders still waiting to sound come
+  first, each with `Remove reminder`), Display, About, Reset (and
   Debug in debug builds; Privacy, which holds only the route-count switch,
   only in a build with the route counter, so not in v1), as plain Material 3 list rows: `ink` titles with an
   `ink2` line, `blue` only as the tint of radios, switches and the odd icon
@@ -1870,8 +1871,8 @@ TelemetryReporterTest (the reporter itself, for later).
   description instead: every row, the current terminal included, stays an
   action, and keeping the current terminal moves on to `Going to`.
 - Rows that can't be tapped (past leave time, cancelled, skips this stop) are
-  plain text with their spoken label, never a disabled button; rows that open
-  the reminder sheet are buttons.
+  plain text with their spoken label, never a disabled button; rows that show
+  their boat in the panel are buttons.
 - Note glyphs (ⓘ) scale with the note's text and sit on its first line.
 - The route is one node: "Evening, automatic. From San Francisco Ferry
   Building to Alameda Seaplane Lagoon Ferry Terminal". It's a polite live
@@ -2062,8 +2063,7 @@ catchable.
   as on Apple, with the attribution a link and an action named `Copyright
   OpenStreetMap contributors`; the same for the reminder sheet's caption and
   the typed footnote (`Walk 15 minutes, plus 5 minutes' margin. …`). Rows the engine marks `leave now · might make
-  it` or `can't walk there in time` open the reminder sheet (the boat can
-  still be armed).
+  it` or `can't walk there in time` are plain text, not tap targets.
 - **Reminder sheet**: the travel stepper starts at `:core sheetAccessMinutes`
   when the sheet is for the route the main screen shows, with the caption
   (band label, attribution link, demo markers) under it; moving the stepper
@@ -2574,9 +2574,9 @@ own change. The rest matches the study: no rows on Monday.
 no boats, a reminder already armed for tomorrow's boat (set on Sunday
 evening, say) isn't shown on the main screen. The remind action, which
 would read `Reminder set · 7:00 AM`, and the rows with their bells are both
-left out. Only `Full timetable` shows it: tomorrow's row has the bell and
-opens the sheet, where it can be removed (from the code; not checked on a
-device). The alert itself still sounds as armed. Android does what the
+left out. Only `Full timetable` shows it: tomorrow's row has the bell, and
+a tap shows the boat in the panel, whose action opens the sheet. Settings →
+Leave alerts lists it too, with `Remove reminder`. The alert itself still sounds as armed. Android does what the
 States row says and nothing more.
 
 ## Lint and CI

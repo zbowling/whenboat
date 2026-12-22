@@ -1,7 +1,7 @@
 // A row is a tap target: a tap anywhere on a row with a button (and in the
 // full timetable on its connection line) shows that row's boat in the panel,
-// or opens its reminder sheet when the panel already shows it. A departed row
-// does nothing, and a tap anywhere else on the page never opens a sheet. Runs in the `webkit` project (a phone-sized
+// the one already there too, and never opens a reminder sheet. A departed row
+// does nothing, and neither does a tap anywhere else on the page. Runs in the `webkit` project (a phone-sized
 // mobile WebKit) as well as `e2e`: WebKit doesn't make a table row or row
 // group the containing block of an absolutely positioned descendant, so a
 // button stretched over its row with `::after` once covered the whole page
@@ -27,11 +27,6 @@ async function tapAt(page: Page, target: Locator) {
 const settle = (page: Page) => page.waitForTimeout(400);
 
 const reminder = (page: Page) => page.locator("#reminder");
-
-async function closeReminder(page: Page) {
-  await page.keyboard.press("Escape");
-  await expect(reminder(page)).toBeHidden();
-}
 
 test("a tap on Settings, the ask or the answer never opens a reminder sheet", async ({ page }) => {
   const { problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
@@ -87,13 +82,13 @@ test("the directions link and the rows never take each other's taps", async ({ p
   await settle(page);
   await expect(reminder(page)).toBeHidden();
 
-  // A row's tap opens its sheet, and never a new tab.
+  // A row's tap shows its boat, and never opens a new tab.
   let popups = 0;
   page.on("popup", () => popups++);
-  await tapAt(page, page.locator("#rows tbody tr:has(.row-btn)").first().locator("td.l"));
-  await expect(reminder(page)).toBeVisible();
-  await closeReminder(page);
+  await tapAt(page, page.locator("#rows tbody tr:has(.row-btn)").nth(1).locator("td.l"));
+  await expect(page.locator("#back-to-next")).toBeVisible();
   await settle(page);
+  await expect(reminder(page)).toBeHidden();
   expect(popups).toBe(0);
   expect(problems).toEqual([]);
 });
@@ -118,6 +113,14 @@ test("a main-screen row shows its own boat; a departed row does nothing", async 
     await expect(page.locator("#detail"), part).not.toContainText(`${time} ferry`);
   }
 
+  // The boat the panel already shows stays there: no sheet, and no way back to offer.
+  const first = (await page.locator("#detail").innerText()).trim();
+  await tapAt(page, page.locator("#rows tr.sel td.l"));
+  await settle(page);
+  await expect(reminder(page)).toBeHidden();
+  await expect(page.locator("#detail")).toHaveText(first);
+  await expect(page.locator("#back-to-next")).toBeHidden();
+
   // The boat that has gone has no button, and its row isn't a target.
   const gone = rows.filter({ hasNot: page.locator(".row-btn") }).first();
   await expect(gone).toBeVisible();
@@ -139,14 +142,14 @@ test("a timetable row shows its own boat, from its time or its connection line",
   await expect(page.locator("#detail")).toContainText(`${time} ferry`);
   await expect(reminder(page)).toBeHidden();
 
-  // The 5:15's connection line belongs to the 5:15: it shows it, then, already shown, opens its sheet.
+  // The 5:15's connection line belongs to the 5:15: it shows it, and again once it is shown.
   const w2 = today.locator('tbody:has([data-sailing-row*=":W2:"])');
   await tapAt(page, w2.locator(".conn-text"));
   await expect(page.locator("#detail")).toContainText("5:15 ferry");
   await tapAt(page, w2.locator(".conn-text"));
-  await expect(reminder(page)).toBeVisible();
-  await expect(page.locator("#r-sailing")).toContainText("5:15 PM");
-  await closeReminder(page);
+  await settle(page);
+  await expect(reminder(page)).toBeHidden();
+  await expect(page.locator("#detail")).toContainText("5:15 ferry");
 
   // A departed sailing in the timetable is no target either.
   const gone = today.locator("tr[data-sailing-row]:not(:has(.row-btn))").first();
@@ -163,34 +166,31 @@ test("in the two-column layout, where the timetable list takes focus, its rows a
   await page.setViewportSize({ width: 1280, height: 900 });
   const { problems } = await openBoard(page, { path: SHUTTLE });
   await expect(page.locator("#tt-days")).toHaveAttribute("tabindex", "0");
-  const w2 = page.locator('#tt-days [data-date="2026-12-07"] tbody:has([data-sailing-row*=":W2:"])');
+  const w3 = page.locator('#tt-days [data-date="2026-12-07"] tbody:has([data-sailing-row*=":W3:"])');
   for (const part of ["td.l", ".conn-text"]) {
-    await tapAt(page, w2.locator(part));
-    await expect(reminder(page), part).toBeVisible();
-    await expect(page.locator("#r-sailing"), part).toContainText("5:15 PM");
-    await closeReminder(page);
+    await tapAt(page, w3.locator(part));
+    await expect(page.locator("#detail"), part).toContainText("5:45 ferry");
+    await expect(reminder(page), part).toBeHidden();
+    await tapAt(page, page.locator("#back-to-next"));
+    await expect(page.locator("#back-to-next"), part).toBeHidden();
   }
   expect(problems).toEqual([]);
 });
 
-test("a row's tap leaves no focus ring around the row once its sheet closes; the keyboard's focus has one", async ({
-  page,
-}) => {
+test("a row's tap leaves no focus ring around the row; the keyboard's focus has one", async ({ page }) => {
   await openBoard(page);
-  const ROW = "#rows tbody:has(.row-btn)";
-  const row = page.locator(ROW).first();
-  const btn = row.locator(".row-btn");
-  // The ring is the row group's outline. Found and read in one go: the sheet's
-  // close redraws the rows, and a replaced row has no computed style.
+  const ROW = "#rows tbody:has(tr.sel)";
+  const row = page.locator("#rows tbody:has(.row-btn)").nth(1);
+  // The ring is the row group's outline. Found and read in one go: a tap
+  // redraws the rows, and a replaced row has no computed style.
   const ring = () => page.evaluate((sel) => getComputedStyle(document.querySelector(sel)!).outlineStyle, ROW);
   for (const part of ["td.l", ".row-btn"]) {
     if (part === ".row-btn")
       // Whether a tap on a button focuses it is the engine's: WebKit on Linux
-      // and Chromium do, macOS and iOS WebKit don't. Focused, the closing sheet
-      // hands the focus back to it, and in WebKit that focus matches
-      // :focus-visible (CI's Linux WebKit drew the ring here). Focus it as its
-      // tap opens the sheet (before the rows' handler sees the click) in every
-      // engine, so each one runs that case.
+      // and Chromium do, macOS and iOS WebKit don't. Focused, the redraw hands
+      // the focus to the row's new button, and in WebKit that focus matches
+      // :focus-visible. Focus it as it is tapped (before the rows' handler sees
+      // the click) in every engine, so each one runs that case.
       await page.evaluate(() =>
         document.addEventListener("click", (e) => (e.target as Element).closest<HTMLElement>(".row-btn")?.focus(), {
           capture: true,
@@ -198,43 +198,35 @@ test("a row's tap leaves no focus ring around the row once its sheet closes; the
         }),
       );
     await tapAt(page, row.locator(part));
-    await expect(reminder(page), part).toBeVisible();
-    await tapAt(page, page.locator("#reminder [data-close]").first());
-    await expect(reminder(page), part).toBeHidden();
+    await expect(page.locator("#back-to-next"), part).toBeVisible();
     expect(await ring(), part).toBe("none");
+    await tapAt(page, page.locator("#back-to-next"));
+    await expect(page.locator("#back-to-next"), part).toBeHidden();
   }
 
-  // The keyboard: Enter opens the sheet, Escape closes it, and the ring is back around the row.
+  // The keyboard: Enter shows the boat, and the ring is still around its row.
+  const btn = row.locator(".row-btn");
   await btn.focus();
   await page.keyboard.press("Enter");
-  await expect(reminder(page)).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.locator("#back-to-next")).toBeVisible();
   await expect(reminder(page)).toBeHidden();
   await expect(btn).toBeFocused();
   expect(await ring()).toBe("solid");
 });
 
-test("the row's button is still the control: a tap on it opens its sheet, and it takes the keyboard", async ({
-  page,
-}) => {
+test("a row with a reminder set shows its boat; the panel's own button edits it", async ({ page }) => {
   await openBoard(page);
-  const btn = page.locator("#rows tbody tr .row-btn").first();
-  await tapAt(page, btn);
-  await expect(reminder(page)).toBeVisible();
-  await closeReminder(page);
+  await tapAt(page, page.locator("#remind-answer"));
+  await page.locator("#r-arm").click();
+  await expect(page.locator("#r-confirm")).toContainText("Boat horn set for");
+  await page.keyboard.press("Escape");
+  await expect(reminder(page)).toBeHidden();
 
-  // The keyboard reaches the row by its button, and Enter opens its sheet.
-  await btn.focus();
-  await page.keyboard.press("Enter");
+  const armed = page.locator("#rows .row-btn[data-armed]");
+  await expect(armed).toHaveAccessibleName(/reminder set for .+\. Show this ferry$/);
+  await tapAt(page, armed);
+  await settle(page);
+  await expect(reminder(page)).toBeHidden();
+  await tapAt(page, page.locator("#remind-answer"));
   await expect(reminder(page)).toBeVisible();
-  await closeReminder(page);
-  await expect(btn).toBeFocused();
-
-  // A redraw while the sheet is open (here the window's focus) replaces the
-  // row and its button: the close still hands the focus back to the row.
-  await page.keyboard.press("Enter");
-  await expect(reminder(page)).toBeVisible();
-  await page.evaluate(() => dispatchEvent(new Event("focus")));
-  await closeReminder(page);
-  await expect(btn).toBeFocused();
 });

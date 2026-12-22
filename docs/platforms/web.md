@@ -324,7 +324,7 @@ answer, a row's words, the reminder sheet, an alert or a notification.
   - A two-ferry line takes two lines on a phone.
   - Each sailing is its own `<tbody>`, so a tap on either line is the row
     button's and the focus ring is drawn around both. Clicking the line
-    opens that sailing's reminder sheet.
+    shows that sailing in the panel.
 - **The note.** `#tt-conn-note` holds `WhenBoat's connections, from the
 timetable. Not guaranteed.` (`CONNECTIONS_NOTE`) in 12 px `ink2`, shown
   once. It sits under the subtitle and the timetable's banner copy, before
@@ -337,8 +337,8 @@ timetable. Not guaranteed.` (`CONNECTIONS_NOTE`) in 12 px `ink2`, shown
   tree (2026-12-06, `e2e/connections.spec.ts`):
   - **A row with a button:** `5:15 PM ferry, leave by 5:00 PM, arrives at
 5:22 PM. For the 5:30 PM ferry to San Francisco and the 5:40 PM to
-South San Francisco. Remind me to leave`. When a reminder is set: `….
-Reminder set for 5:00 PM. Edit or remove`. That's the row words and
+South San Francisco. Show this ferry`. When a reminder is set: `…,
+reminder set for 5:00 PM. Show this ferry`. That's the row words and
     the arrival ([Arrivals](#arrivals-on-the-rows-and-the-timetable)), then
     the connection, then the reminder state, in the spec's order. The same
     sailing on the main screen keeps `5:15 PM ferry, leave by 5:00 PM,
@@ -408,8 +408,8 @@ make it · arrives 5:45` or `… arrives 12:10 tomorrow`. At 200 % zoom the
   at regular weight like every other row's, as in the apps.
 - **What a screen reader gets** (Chromium's accessibility tree,
   2026-12-06): a row button says `5:20 PM ferry, leave by 5:00 PM, arrives
-at 5:45 PM. Remind me to leave` (`…, arrives at 5:45 PM, reminder set
-for 4:58 PM. Edit or remove` once set); a row with no button reads its
+at 5:45 PM. Show this ferry` (`…, arrives at 5:45 PM, reminder set
+for 4:58 PM. Show this ferry` once set); a row with no button reads its
   time, the shown words and a visually hidden `, arrives at 5:45 PM` (the
   departed row: `5:20`, `departed, arrives at 5:45 PM`), in the order
   shown: the words, the arrival straight after them, then `est. 5:28`,
@@ -444,8 +444,8 @@ aren't checked.
 - **The rider's scroll** ends that until the trip changes: a wheel, a
   touch drag, a scroll key (arrows, Page Up/Down, Home, End; Space on the
   area itself), a press on the scrollbar, or a Tab onto a row. A click on a
-  row, the focus a closing sheet hands back, and Enter or Space on a row
-  are not scrolling, so setting a reminder leaves the list following.
+  row and Enter or Space on a row are not scrolling, so looking at a boat
+  and setting its reminder leave the list following.
 - **A notification's day.** A tapped alert's `serviceDate` puts that day's
   heading at the top of the list in one jump and holds the list there (no
   glide to fight it, and the page itself doesn't move).
@@ -457,8 +457,8 @@ aren't checked.
 - **Keyboard and screen readers.** The area is a focusable `group` named by
   `#tt-sub` (the trip, `San Francisco → Alameda Seaplane`), inside the
   region named `Timetable`, so the name isn't said twice. It comes after
-  the heading, Tab goes on into the rows, and rows keep their action (the
-  reminder sheet).
+  the heading, Tab goes on into the rows, and rows keep their action (`Show
+  this ferry`).
 - **Phones (under 720 px).** The timetable stays part of the page with no
   tab stop or role. `Full timetable` scrolls the page so the next boat is in
   the middle of the window, never past the timetable's heading (with no
@@ -795,7 +795,7 @@ navigation, copied link or telemetry body contains them.
 
 ## Foreground alert ("Remind me to leave")
 
-- Opened from the answer or any row's bell. The sheet shows the terminals,
+- Opened from the answer. The sheet shows the terminals,
   the sailing, editable access and margin, the alert time and the engine's
   summary (`planReminder`), and says **"While this page is open — for alerts
   when the page is closed, use the WhenBoat app."**
@@ -840,7 +840,7 @@ now`, and a fix that lands under it brings the cannot line, without
   the page is open); the armed row shows a filled blue bell. An alert on
   another sailing or route (changing the viewed route keeps it) gets one
   quiet line, `Alert at 5:00 PM for the 5:20 PM ferry from San Francisco to
-Alameda Seaplane.`, with `Edit alert`. Tapping the row (or the action)
+Alameda Seaplane.`, with `Edit alert`. That button (or the panel's action)
   edits or removes it. The sheet's Ferry row reads `5:20 PM · Mon Dec 7`,
   and the engine's summary is drawn with no-break spaces before each `·`
   and inside `5:00 PM` (layout only).
@@ -1024,7 +1024,7 @@ from here`, `… at your pace`, `… from where you were at 4:48` while a
   `© OpenStreetMap contributors` linked to openstreetmap.org/copyright
   (plus `Demo travel times` for a synthetic table). The engine's reach
   words stay: `leave now · might make it`, `can't walk there in time`
-  (which still opens the sheet, with the cannot line and the next boats),
+  (neither row is a tap target),
   and `past leave time` with no reach words for a rider standing at
   another terminal. A coarse fix, a timeout or a missing table gives no
   estimate and no comment: the usual time and its footnote. The way of
@@ -1674,7 +1674,7 @@ here`; no table asks nothing and isn't reloaded by renders; bike and
   arrivals (shown and heard, and the departed row, equal to the engine's
   `rows` / `departed` and to the hand-written scenario rows; B0 at 16:48
   in both clocks; the departed row until 17:44:59.999 and the timer at
-  17:45; none on rows the rider can't take), which rows open the sheet (catchable, or with a reach class), leave-bys
+  17:45; none on rows the rider can't take), which rows are tap targets, leave-bys
   and the footnote's shown and spoken parts against every scenario, the
   `here-*` ones included.
 - Driver defaults: `test/driver-defaults.test.ts` (`parkingDefault` is
@@ -1701,11 +1701,10 @@ location`; hide and show; the 75 s re-fix, the band expiring to `from
 where you were at 4:48` and the hold released 15 min on; the reminder
   sheet's 30 min and caption (and today's default for the 7:00); off and
   Reset; the switch saved as it's switched (Cancel and Escape keep it,
-  the rest of the dialog waits for Save); a `can't walk there in time` row
-  opens the sheet with `Can't walk to the 5:20 PM ferry in time` (never
-  `Time to leave now`), the next boats, and the rider's own minutes still
-  arm it with the line kept; a `might make it` row opens it with `Time to
-leave now`; both with their spoken names; a grant still reported as
+  the rest of the dialog waits for Save); a `can't walk there in time` or
+  `might make it` row is no tap target; a sheet already open when the fix
+  lands says `Can't walk to the 5:20 PM ferry in time`, offers the next
+  boats, and the rider's own minutes still arm it with the line kept; a grant still reported as
   `prompt` after the fix, and a browser
   with no Permissions API, offer `Use my location` once the band is gone
   and never re-fix on their own; a no while the grant reads `granted`
@@ -1753,7 +1752,7 @@ leave now`; both with their spoken names; a grant still reported as
   - each button's heard label, unarmed and armed;
   - the shown line `aria-hidden`, and the hidden span in rows with no
     button (past leave time, departed);
-  - the line opening the sailing's reminder sheet (the rows' click handler
+  - the line showing the sailing in the panel (the rows' click handler
     passes the tap to the button);
   - nothing on the main rows, the answer or the reminder sheet;
   - 24 h;
@@ -1935,7 +1934,7 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   The name's last word and the chevron are one unbreakable unit, so the
   chevron never sits alone on a line and the filled TO dot lines up with a
   word.
-- **Rows.** A tap on a later boat shows it in the panel
+- **Rows.** A tap on a boat that can be caught shows it in the panel
   ([leave-time.md](../domain/leave-time.md#a-picked-sailing), `e2e/browse.spec.ts`).
   The whole row is the tap target for its button; the bell
   shows only when a reminder is set. The `<button>` stays the keyboard and
@@ -1946,9 +1945,8 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   (`:has(:focus-visible)`), only while the last input was a key
   (`data-input` on the root, from the last `pointerdown` or `keydown`):
   where a tap focuses the button itself (WebKit on Linux, Chromium), the
-  closing sheet hands the focus back to it, and WebKit then matches
-  `:focus-visible`. If a redraw replaced the row while its sheet was open,
-  the close hands the focus to the row's new button. In the two-column layout the timetable list is
+  redraw hands the focus to the row's new button, and WebKit then matches
+  `:focus-visible`. In the two-column layout the timetable list is
   itself focusable, and a tap inside it is still a row's. Not
   a button stretched over the row with `::after`: WebKit doesn't make a
   `<tbody>` the containing block of an absolutely positioned box, so on

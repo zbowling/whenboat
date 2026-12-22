@@ -19,6 +19,8 @@ struct PanelPick {
     var boat: BoatPick?
     /// The state with the picked boat's answer; nil while there is no pick, or it can't be caught.
     var state: ClockState?
+    /// Taps on rows whose boat the panel shows: each brings the panel into view.
+    var taps = 0
     /// When the last surface showing the answer went away.
     var hiddenAt: Date?
 }
@@ -37,6 +39,12 @@ extension AppModel {
     func showBoat(_ sailingId: String?) {
         panelPick.boat = sailingId.flatMap { id in state.map { BoatPick(from: $0.from.id, to: $0.to.id, sailingId: id) } }
         recompute()
+    }
+
+    /// A tap on a row the panel can show. The boat already there stays, and is no pick of its own.
+    func tapBoat(_ sailingId: String) {
+        if shown?.isShowing(sailingId) != true { showBoat(sailingId) }
+        panelPick.taps += 1
     }
 
     /// The pick's state over the next boat's (`next`). The pick ends with its trip.

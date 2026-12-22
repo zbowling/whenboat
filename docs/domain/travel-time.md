@@ -1483,8 +1483,8 @@ fix.
 - The Mac and its menu bar never place the rider, so they never say too
   far. Every other surface without the fix reads the
   [flag](#the-too-far-flag) instead.
-- The rows still open the reminder sheet, and from it On my way. Near
-  departure the sheet's default for today's boats starts at the straight
+- The rows are plain text: the panel has no leave time to show for them.
+  Near departure the reminder sheet's default for today's boats starts at the straight
   line (the commute floor, `at least 116 min to the terminal`), never at
   the usual time, so it never offers the leave-by the answer dropped. The
   rider can still change the minutes, as for any boat.
@@ -2306,8 +2306,9 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
     from a band-derived default fires at that earlier time even if the
     rider then walks closer, which is conservative.
   - Only minutes are saved (see "What stays on the device").
-  - A `cannot` sailing can still be armed (the rider may know better, for
-    example a taxi). The sheet shows the cannot line and up to two
+  - A `cannot` sailing can still be armed from a sheet already open on it, or
+    opened from a notification or a link (the rider may know better, for
+    example a taxi). Its row doesn't open the sheet. The sheet shows the cannot line and up to two
     `alternativeLabel` actions. The cannot line is
     `sheetCannotLine(board, sailingId, plan, here, now, clock)`: rule 2's
     note for that sailing with full times (`Can't walk to the 5:20 PM ferry

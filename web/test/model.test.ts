@@ -14,7 +14,15 @@ import {
 import { arrivalLabel } from "../src/lib/engine/labels";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Band, Here } from "../src/lib/engine/travel";
-import { assumptions, departedRow, footnoteParts, nextChange, rowsFor, upcoming } from "../src/lib/client/model";
+import {
+  assumptions,
+  canShow,
+  departedRow,
+  footnoteParts,
+  nextChange,
+  rowsFor,
+  upcoming,
+} from "../src/lib/client/model";
 import type { Mode } from "../src/lib/client/prefs";
 import { loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
 
@@ -77,12 +85,12 @@ describe("the board's rows say the engine's words", () => {
         expect(shown).toEqual(a.departed && { ...a.departed, reach: undefined });
         // The hand-written one, where the scenario pins its rows.
         if (sc.expect.rows) expect(shown).toEqual(sc.expect.departed[clock]);
-        if (d) expect([d.kind, d.canRemind, d.isAnswer]).toEqual(["departed", false, false]);
-        // A row opens the reminder sheet when it's catchable, or when location says it might
-        // (or can't) still be made: the rider may know better, so it can still be armed.
-        expect(inPort.map((r) => r.canRemind)).toEqual(
-          a.rows.map((x) => inPort.find((r) => r.sailingId === x.sailingId)?.kind === "catchable" || x.reach !== null),
-        );
+        if (d) expect([d.kind, canShow(d, false), d.isAnswer]).toEqual(["departed", false, false]);
+        // A tap shows the boats that can be caught, the answer's own too, and none when it's too far.
+        for (const r of inPort) {
+          expect(canShow(r, false), r.sailingId).toBe(r.kind === "catchable");
+          expect(canShow(r, true), r.sailingId).toBe(false);
+        }
         // The hand-written expectations, where the scenario pins them (every `here-*` one does).
         if (sc.expect.rows)
           expect(inPort.map((r) => r.label)).toEqual(sc.expect.rows[clock].map((r: Json) => r.status));
@@ -119,18 +127,11 @@ describe("the board's rows say the engine's words", () => {
       ["5:20", "leave now · might make it", "missed"],
       ["6:05", "leave 5:39", "catchable"],
     ]);
-    // Both open the sheet; a screen reader hears the departure's day period and the engine's spoken words.
-    expect(rows.slice(0, 2).map((r) => [r.canRemind, r.spoken])).toEqual([
-      [true, { dep: "5:20 PM", label: "leave now, might make it", arrival: "arrives at 5:45 PM" }],
+    // Only the 6:05 is a tap target; a screen reader hears the departure's day period and the engine's spoken words.
+    expect(rows.slice(0, 2).map((r) => [canShow(r, false), r.spoken])).toEqual([
+      [false, { dep: "5:20 PM", label: "leave now, might make it", arrival: "arrives at 5:45 PM" }],
       [true, { dep: "6:05 PM", label: "leave by 5:39 PM", arrival: "arrives at 6:30 PM" }],
     ]);
-  });
-
-  it("without a reach class, a missed row doesn't open the sheet (`past leave time`)", () => {
-    for (const sc of all)
-      for (const r of rowsFor(sc.board, parseInstant(sc.now), sc.plan, "h12", answerFor(sc, "h12"), hereIn(sc.here)))
-        if (r.kind === "missed" && r.label === "past leave time")
-          expect(r.canRemind, `${sc.id} ${r.sailingId}`).toBe(false);
   });
 });
 

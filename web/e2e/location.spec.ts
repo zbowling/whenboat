@@ -138,7 +138,7 @@ test("from farther away the board leaves here earlier, never later", async ({ pa
   await expect(foot(page)).toHaveText(`59 min walk from here · ${OP} · ${OSM}`);
 });
 
-test("past the leave time but within reach: `leave now · might make it`, and the row opens the sheet", async ({
+test("past the leave time but within reach: `leave now · might make it`, and the row is no tap target", async ({
   page,
 }) => {
   await stubGeolocation(page, { state: "granted" });
@@ -150,14 +150,13 @@ test("past the leave time but within reach: `leave now · might make it`, and th
   await expect(notes(page).first()).toHaveText("Might make the 5:20 ferry if you leave now");
   expect(await rowTexts(page)).toEqual(["– 5:20 5:45 leave now · might make it", "5:35 6:05 6:30", "6:30 7:00 7:25"]);
   const row = page.locator("#rows [data-sailing-row]").first();
-  await expect(row.getByRole("button")).toHaveAccessibleName(
-    "5:20 PM ferry, leave now, might make it, arrives at 5:45 PM. Remind me to leave",
-  );
+  await expect(row.getByRole("button")).toHaveCount(0);
   await expect(page.locator("#rows [data-sailing-row]").nth(1).getByRole("button")).toHaveAccessibleName(
-    "6:05 PM ferry, leave by 5:35 PM, arrives at 6:30 PM. Remind me to leave",
+    "6:05 PM ferry, leave by 5:35 PM, arrives at 6:30 PM. Show this ferry",
   );
-  await row.getByRole("button").click();
-  await expect(page.locator("#reminder #r-message")).toContainText("Time to leave now");
+  await row.locator("td.t").click();
+  await expect(page.locator("#reminder")).toBeHidden();
+  await expect(detail(page)).toHaveText("Leave here by 5:35 · 6:05 ferry");
 });
 
 test("a confident fix that can't reach the 5:20 before it leaves says so, naming the walk", async ({ page }) => {
@@ -182,34 +181,11 @@ test("a confident fix that can't reach the 5:20 before it leaves says so, naming
   expect(await rowTexts(page)).toEqual(["– 5:20 – can't walk there in time", "5:35 6:05 6:30", "6:30 7:00 7:25"]);
   await expect(foot(page)).toHaveText(`30 min walk from here · ${OP} · ${OSM}`);
 
-  // The row still opens the sheet: the cannot line and the next boats, and the rider's own minutes arm it.
+  // The panel can't show it, so its row is plain text.
   const row = page.locator("#rows [data-sailing-row]").first();
-  await expect(row.getByRole("button")).toHaveAccessibleName(
-    "5:20 PM ferry, can't walk there in time. Remind me to leave",
-  );
-  await row.getByRole("button").click();
-  const sheet = page.locator("#reminder");
-  await expect(sheet.locator("#r-sailing")).toContainText("5:20 PM");
-  await expect(sheet.locator("#r-access")).toHaveValue("30");
-  await expect(sheet.locator("#r-message p")).toHaveText(["Can't walk to the 5:20 PM ferry in time"]);
-  await expect(sheet.locator("#r-message")).not.toContainText("Time to leave now");
-  await expect(sheet.locator("#r-message").getByRole("button")).toHaveText([
-    "Use the 6:05 PM ferry",
-    "Use the 7:00 PM ferry",
-  ]);
-  await expect(sheet.locator("#r-arm")).toBeDisabled();
-  // The rider may know better (a taxi): their own minutes arm it, and the cannot line stays.
-  await sheet.locator("#r-access").fill("0");
-  await sheet.locator("#r-margin").fill("0");
-  await expect(sheet.locator("#r-arm")).toBeEnabled();
-  await expect(sheet.locator("#r-fire-time")).toHaveText("5:20 PM");
-  await expect(sheet.locator("#r-message p")).toHaveText(["Can't walk to the 5:20 PM ferry in time"]);
-  await sheet.locator("#r-arm").click();
-  await expect(row.getByRole("button")).toHaveAttribute("data-armed", "");
-  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("wb:alert"))) ?? "{}")).toMatchObject({
-    accessMinutes: 0,
-    marginMinutes: 0,
-  });
+  await expect(row.getByRole("button")).toHaveCount(0);
+  await row.locator("td.t").click();
+  await expect(page.locator("#reminder")).toBeHidden();
 });
 
 test("driving: the drive estimate with the terminal's usual parking", async ({ page }) => {
@@ -278,13 +254,7 @@ test("by bike, a confident fix that can't reach the 5:20 before it leaves says s
   await expect(notes(page).first()).toHaveText("Can't bike to the 5:20 ferry in time");
   expect(await rowTexts(page)).toEqual(["– 5:20 – can't bike there in time", "5:49 6:05 6:30", "6:44 7:00 7:25"]);
   const row = page.locator("#rows [data-sailing-row]").first();
-  await expect(row.getByRole("button")).toHaveAccessibleName(
-    "5:20 PM ferry, can't bike there in time. Remind me to leave",
-  );
-  await row.getByRole("button").click();
-  const sheet = page.locator("#reminder");
-  await expect(sheet.locator("#r-message p")).toHaveText(["Can't bike to the 5:20 PM ferry in time"]);
-  await expect(sheet.locator("#r-arm")).toBeDisabled();
+  await expect(row.getByRole("button")).toHaveCount(0);
 });
 
 test("by bike from a terminal the table has no bike layer for: the usual time, never the walk's figure", async ({
@@ -329,7 +299,7 @@ test("driving to a weekday-morning boat from Alameda Seaplane: the boarding-line
     "23 minutes' drive from here. The boarding line may be long at this time",
   );
   // The sheet's default is the estimate alone.
-  await page.locator('#rows tr[data-sailing-row*="2026-12-07:A6:"]').getByRole("button").click();
+  await page.locator("#remind-answer").click();
   await expect(page.locator("#r-access")).toHaveValue("23");
   await expect(page.locator("#r-fire")).toHaveText("Alert at 6:37 AM");
 });
@@ -623,8 +593,7 @@ test("a fix that arrives while the reminder sheet is open: the sheet says the bo
     prefs: { terminals: { "sf-ferry-building": { typedMinutes: 5, ownTime: false } } },
     at: "2026-12-07T17:15:00-08:00",
   });
-  const row = page.locator("#rows [data-sailing-row]").first();
-  await row.getByRole("button").click();
+  await page.locator("#remind-answer").click();
   const sheet = page.locator("#reminder");
   await expect(sheet.locator("#r-sailing")).toContainText("5:20 PM");
   await expect(sheet.locator("#r-message")).not.toContainText("Can't walk");
@@ -633,6 +602,24 @@ test("a fix that arrives while the reminder sheet is open: the sheet says the bo
   expect((await rowTexts(page))[0]).toBe("– 5:20 – can't walk there in time");
   // The stepper is the rider's; the explanation is the live one.
   await expect(sheet.locator("#r-message p").first()).toHaveText("Can't walk to the 5:20 PM ferry in time");
+  await expect(sheet.locator("#r-message").getByRole("button")).toHaveText([
+    "Use the 6:05 PM ferry",
+    "Use the 7:00 PM ferry",
+  ]);
+  // The rider may know better (a taxi): their own minutes arm it, and the cannot line stays.
+  await sheet.locator("#r-access").fill("0");
+  await sheet.locator("#r-margin").fill("0");
+  await expect(sheet.locator("#r-arm")).toBeEnabled();
+  await expect(sheet.locator("#r-message p").first()).toHaveText("Can't walk to the 5:20 PM ferry in time");
+  await sheet.locator("#r-arm").click();
+  await expect(sheet.locator("#r-confirm")).toContainText("Boat horn set for 5:20 PM");
+  await page.keyboard.press("Escape");
+  // Its row keeps the bell, still no button; the line under the answer edits it.
+  const row = page.locator("#rows [data-sailing-row]").first();
+  await expect(row.locator("td.b svg")).toBeVisible();
+  await expect(row.getByRole("button")).toHaveCount(0);
+  await page.locator("#armed-line button").click();
+  await expect(sheet).toBeVisible();
 });
 
 test.describe("the real Geolocation API (no stub, the real clock)", () => {
