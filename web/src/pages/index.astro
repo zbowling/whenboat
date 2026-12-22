@@ -404,8 +404,29 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
           </div>
           <div class="answer-actions">
             <button type="button" class="textbtn remind" id="remind-answer" aria-haspopup="dialog" hidden></button>
-            <button type="button" class="textbtn" id="back-to-next" data-i18n="answer.backToNext" hidden>
-              {enText("answer.backToNext")}
+            <button
+              type="button"
+              class="textbtn"
+              id="back-to-next"
+              aria-label={enText("answer.backToNext")}
+              data-i18n-aria-label="answer.backToNext"
+              hidden
+            >
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M8.5 4.5 3.5 9.5l5 5"></path>
+                <path d="M4 9.5h10.5a5.5 5.5 0 0 1 0 11H9"></path>
+              </svg>
+              <span data-i18n="answer.nextFerry">{enText("answer.nextFerry")}</span>
             </button>
             <p class="armed-line" id="armed-line" tabindex="-1" hidden></p>
           </div>
@@ -472,9 +493,7 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
         <h2 class="vh" id="upcoming-title" data-i18n="upcoming.title">
           {enText("upcoming.title")}
         </h2>
-        <table class="rows" id="rows">
-          <tbody id="rows-body"></tbody>
-        </table>
+        <table class="rows" id="rows"></table>
         <a class="more" href="#timetable" id="more" data-i18n="upcoming.more">
           {enText("upcoming.more")}
         </a>

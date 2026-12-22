@@ -240,8 +240,8 @@ test("a tap shows the caption under the wave, tied to its boat, with the row's w
   expect(Number(await tie.getAttribute("x1"))).toBeCloseTo(await centerOf(page, "A8"), 0);
   expect(Number(await tie.getAttribute("y2"))).toBe(26);
   // The row of that boat gets the faint wash; nothing moved.
-  await expect(page.locator('#rows-body tr[data-sailing-row*=":A8:"]')).toHaveClass(/echo/);
-  await expect(page.locator("#rows-body tr.echo")).toHaveCount(1);
+  await expect(page.locator('#rows tr[data-sailing-row*=":A8:"]')).toHaveClass(/echo/);
+  await expect(page.locator("#rows tr.echo")).toHaveCount(1);
   expect(await answerHeight(page)).toBe(height);
   expect(await page.locator("#upcoming-title").evaluate((el) => el.getBoundingClientRect().top + scrollY)).toBe(rows);
   // 4 s, then it fades (200 ms).
@@ -249,14 +249,14 @@ test("a tap shows the caption under the wave, tied to its boat, with the row's w
   expect(await capShown(page)).toBe(1);
   await page.clock.runFor(600);
   expect(await capShown(page)).toBe(0);
-  await expect(page.locator("#rows-body tr.echo")).toHaveCount(0);
+  await expect(page.locator("#rows tr.echo")).toHaveCount(0);
 
   // A tap on another replaces it; a second tap on the same one hides it; open water hides it.
   await tapAt(page, await centerOf(page, "A1"));
   await expect.poll(() => capText(page)).toBe("5:20 ferry · your boat · leave by 5:00");
   await tapAt(page, await buoyX(page));
   await expect.poll(() => capText(page)).toBe("Leave by 5:00 · 15 min to the terminal + 5 min margin");
-  await expect(page.locator("#rows-body tr.echo")).toHaveCount(0);
+  await expect(page.locator("#rows tr.echo")).toHaveCount(0);
   await tapAt(page, await buoyX(page));
   await page.clock.runFor(300);
   expect(await capShown(page)).toBe(0);

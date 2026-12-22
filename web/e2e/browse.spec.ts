@@ -13,7 +13,7 @@ const detail = (page: Page) => page.locator("#detail");
 
 test("a later boat shows in the panel, and the rows stay where they are", async ({ page }) => {
   const { problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
-  const times = page.locator("#rows td.t");
+  const times = page.locator("#rows td.t > [aria-hidden]");
   const before = await times.allInnerTexts();
   const first = (await detail(page).innerText()).trim();
   const later = before[1]!.trim();
@@ -44,7 +44,7 @@ test("a later boat shows in the panel, and the rows stay where they are", async 
 
 test("the ways there switch the boat in the panel, not the panel's boat", async ({ page }) => {
   await openBoard(page);
-  const later = (await page.locator("#rows td.t").nth(2).innerText()).trim();
+  const later = (await page.locator("#rows td.t > [aria-hidden]").nth(2).innerText()).trim();
   await row(page, later).locator("td.t").click();
   await expect(detail(page)).toContainText(`${later} ferry`);
   const ways = page.locator("#modes:visible [role=radio], #modes:visible button");
@@ -56,7 +56,7 @@ test("the ways there switch the boat in the panel, not the panel's boat", async 
 
 test("the boat goes with the trip, and after five minutes away", async ({ page }) => {
   await openBoard(page);
-  const later = (await page.locator("#rows td.t").nth(1).innerText()).trim();
+  const later = (await page.locator("#rows td.t > [aria-hidden]").nth(1).innerText()).trim();
   const hide = (hidden: boolean) =>
     page.evaluate((h) => {
       Object.defineProperty(document, "visibilityState", { value: h ? "hidden" : "visible", configurable: true });
@@ -83,9 +83,9 @@ test("a timetable row brings the panel back into view with its boat", async ({ p
   await openBoard(page);
   // The mock has no boats on Tuesday.
   const wednesday = page.locator('#tt-days [data-date="2026-12-09"] tr:has(.row-btn[data-show])').first();
-  const time = (await wednesday.locator("td.t").innerText()).trim();
+  const time = (await wednesday.locator("td.t > [aria-hidden]").innerText()).trim();
   await wednesday.locator("td.l").click();
-  await expect(detail(page)).toContainText(`Wed ${time} PM ferry · leave by`);
+  await expect(detail(page)).toHaveText(`For the ${time} PM ferry on Wed`);
   await expect(headline(page)).toBeInViewport();
 });
 
@@ -97,7 +97,7 @@ test("at the terminal a later boat counts to its departure, and the way back kee
   await answerFix(page, { kind: "fix", latitude: 37.7975, longitude: -122.3957, accuracy: 20 });
   await expect(headline(page)).toHaveText(/^Departs in/);
   const first = (await detail(page).innerText()).trim();
-  const later = (await page.locator("#rows td.t").nth(1).innerText()).trim();
+  const later = (await page.locator("#rows td.t > [aria-hidden]").nth(1).innerText()).trim();
 
   await row(page, later).locator("td.l").click();
   await expect(headline(page)).toHaveText(/^Departs in/);

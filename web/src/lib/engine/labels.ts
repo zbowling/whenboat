@@ -161,6 +161,41 @@ export function arrivalCell(
   return at && { time: clockTime(at.t, timeZone, clock), day: at.day };
 }
 
+/** A row in the timetable's columns. */
+export interface TableCells {
+  /** The Leave column; null (a dash) on a row that doesn't say `leave 5:00`. */
+  leave: string | null;
+  /** The line under the times: the row's words when they are neither the leave time nor the arrival. */
+  words: string | null;
+  arrives: { time: string; day: string | null } | null;
+}
+
+/**
+ * A row's status and arrival, as the answer's rows give them, set out in the
+ * timetable's columns. Pinned by service/fixtures/labels/cases.json
+ * `tableCells`.
+ */
+export function tableCells(
+  row: { status: string; arrival: string | null },
+  leaveBy: number,
+  sailing: Sailing,
+  now: number,
+  timeZone: string,
+  clock: Clock,
+  lang: Lang = "en",
+): TableCells {
+  const time = clockTime(leaveBy, timeZone, clock);
+  const leave = row.status === tr(lang, "row.leave", { time }) ? time : null;
+  const arrival = arrivalLabel(sailing, now, timeZone, clock, "row", lang)?.text ?? null;
+  const says = arrival !== null && row.status === arrival;
+  return {
+    leave,
+    words: leave !== null || says || row.status === "" ? null : row.status,
+    arrives:
+      says || (arrival !== null && row.arrival === arrival) ? arrivalCell(sailing, now, timeZone, clock, lang) : null,
+  };
+}
+
 function arrivalAt(sailing: Sailing, now: number, timeZone: string, lang: Lang) {
   if (sailing.status !== "scheduled" || sailing.boarding === "none" || sailing.alighting === "none") return null;
   if (!sailing.scheduledArrival) return null;

@@ -114,6 +114,45 @@ export function bellIcon(filled: boolean): SVGSVGElement {
   return svg;
 }
 
+const CAPACITY = {
+  people: {
+    box: "3 2 18 20",
+    width: "11",
+    paths: ["M15.2 7.2a3.2 3.2 0 1 1-6.4 0a3.2 3.2 0 1 1 6.4 0Z", "M5.6 20c0-4.2 2.6-6.6 6.4-6.6s6.4 2.4 6.4 6.6Z"],
+  },
+  // The mode row's bicycle (index.astro).
+  bikes: {
+    box: "1 5 22 16",
+    width: "17",
+    paths: [
+      "M9.6 16a3.6 3.6 0 1 1-7.2 0a3.6 3.6 0 1 1 7.2 0Z",
+      "M21.6 16a3.6 3.6 0 1 1-7.2 0a3.6 3.6 0 1 1 7.2 0Z",
+      "M6 16l3.6-6.8h6.6L18 16",
+      "M6 16h5.6l4.6-6.8",
+      "M11.6 16L9 7.2",
+      "M7.6 7.2h3",
+      "M16.2 9.2l-.8-2.6h2.2",
+    ],
+  },
+} as const;
+
+/** The glyph before a boat's most people or bikes; the words are in the cell's heard text. */
+export function capacityIcon(what: keyof typeof CAPACITY): SVGSVGElement {
+  const { box, width, paths } = CAPACITY[what];
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", box);
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", "12");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", `cap-${what}`);
+  for (const d of paths) {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+}
+
 /** The ⓘ that leads a note or a notice (15 px, in the accent via currentColor). */
 export function infoIcon(): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");

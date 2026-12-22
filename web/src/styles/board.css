@@ -387,34 +387,40 @@
   border-radius: 4px;
 }
 
-/* Two aligned, independently editable stops. Let longer captions and
-   large type keep the stacked labels and all the width for names. */
-@container (min-width: 19em) {
-  .route:has(#caption-text:empty):not(:has(.placeholder)) {
-    --from-center: max(22px, var(--t-stop) * 0.625);
-    --to-center: var(--from-center);
+/* With both terminals chosen the dots say which is which (hollow, then
+   filled), so From and To are only heard: the names line up with the You line
+   and the mode row. A caption (`Near you`) keeps its line over the FROM name.
+   Each stop is 44 px tall. */
+.route:not(:has(.placeholder)) {
+  --stop-pad: max(0px, 22px - var(--t-stop) * 0.625);
+  --to-center: calc(var(--stop-pad) + var(--t-stop) * 0.625);
 
-    & .stops {
-      display: grid;
-      grid-template-columns: max-content minmax(0, 1fr);
-      column-gap: 12px;
-    }
+  & .lbl :is(label, .sep) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
-    & .stop {
-      display: grid;
-      grid-column: 1 / -1;
-      grid-template-columns: subgrid;
-      align-items: baseline;
-      font-size: var(--t-stop);
-      line-height: 1.25;
-      padding-block: max(0px, 22px - 0.625em);
-      margin-top: 0;
-    }
+  & .stop {
+    padding-block: var(--stop-pad);
+    margin-top: 0;
+  }
 
-    & select {
-      inset: 0;
-      height: 100%;
-    }
+  & select {
+    inset: 0;
+    height: 100%;
+  }
+
+  &:has(#caption-text:empty) {
+    --from-center: var(--to-center);
+  }
+
+  &:not(:has(#caption-text:empty)) #from-stop {
+    padding-top: 0;
   }
 }
 
@@ -781,12 +787,14 @@
 .answer-actions {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 24px;
+  justify-content: space-between;
+  column-gap: 20px;
   margin-top: 4px;
 }
 
-/* The way back from a boat tapped in the rows. */
+/* The way back from a boat tapped in the rows: beside the reminder, on its line. */
 #back-to-next {
+  gap: 7px;
   font-size: var(--t-remind);
 }
 
@@ -1285,50 +1293,127 @@ button.adv-header:hover {
   justify-self: end;
 }
 
-/* ---------- rows: time | leave-by | bell ---------- */
+/* ---------- rows: leave | departs | arrives | likely boat | bell ----------
+   One table in time order (docs/design/components.md "Rows"). The columns are
+   shares of the width, so every row group and every day lines up. */
 .rows,
 .tt {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: var(--t-row);
   line-height: 1.2;
 }
 
 .rows {
-  margin-top: 14px;
+  margin-top: 18px;
 }
 
 .rows td,
 .tt td {
   height: 48px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--rule);
+  padding: 6px 8px 6px 0;
   text-align: start;
   vertical-align: middle;
-}
-
-.rows td.t,
-.tt td.t {
-  width: 3.8em;
-  padding-inline-end: 8px;
-  font-weight: 700;
-}
-
-.rows td.l,
-.tt td.l {
   color: var(--ink2);
-  padding-inline-end: 8px;
+}
+
+/* One rule per sailing, under its last line. */
+.rows tbody,
+.tt tbody,
+.rows .heads,
+.tt .heads {
+  border-bottom: 1px solid var(--rule);
 }
 
 .rows td.b,
 .tt td.b {
-  width: 28px;
   padding: 0;
   text-align: end;
 }
 
+.rows th,
+.tt th {
+  padding: 0 8px 7px 0;
+  text-align: start;
+  vertical-align: bottom;
+  font-weight: 400;
+  color: var(--ink2);
+}
+
+.heads th {
+  font-size: 0.75rem;
+  hyphens: auto;
+}
+
+.heads td.b {
+  height: auto;
+}
+
+/* Four columns: the times take a fifth each, the boat what is left. */
+.with-boat col:nth-child(-n + 3) {
+  width: 20.5%;
+}
+
+:is(.rows, .tt) col:last-child {
+  width: 28px;
+}
+
+.rows .day th {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.rows .day-group .day th {
+  padding-top: 18px;
+}
+
+.rows td.t,
+.tt td.t {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.rows .boat-name,
+.tt .boat-name {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.cap {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 9px;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cap > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cap svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cap .cap-people {
+  fill: currentColor;
+  stroke: none;
+}
+
 /* The row of the boat whose caption shows on the track: a faint wash (8 % blue). */
-.rows tr.echo td {
+.rows tbody:has(tr.echo) td {
   background: color-mix(in srgb, var(--blue) 8%, transparent);
 }
 
@@ -1349,80 +1434,81 @@ button.adv-header:hover {
   text-decoration-thickness: 1.5px;
 }
 
-/* A connecting sailing in the full timetable (docs/domain/connections.md,
-   "How it looks"): the engine's line under the row, spanning the time and
-   the row words up to the bell column, in rowDay's small ink2. The rule
-   moves under the line, so the two read as one row. No glyph, no colour:
-   the quietest text in the row. */
-.tt .conn-row tr:first-child td {
-  height: 38px;
+/* The lines under the times: the row's words when they aren't its leave time
+   (`cancelled`, `past leave time`), and in the full timetable a connecting
+   sailing's line (docs/domain/connections.md, "How it looks"), the quietest
+   text in the row. The rule is under the last of them, so they read as one row. */
+.rows tbody:has(tr:nth-child(2)) tr:first-child td,
+.tt tbody:has(tr:nth-child(2)) tr:first-child td {
+  height: 36px;
   padding-bottom: 0;
-  border-bottom: 0;
 }
 
+.rows tr.words td,
+.tt tr.words td,
 .tt tr.conn td {
   height: auto;
-  padding: 2px 0 12px;
-  font-size: 0.75rem;
+  padding: 1px 0 10px;
+  font-size: 0.8125rem;
   line-height: 1.35;
-  color: var(--ink2);
   vertical-align: top;
 }
 
-/* No width of its own: the line wraps inside the columns the rows set,
-   and never widens the time column. */
+.tt tr.words:has(+ .conn) td {
+  padding-bottom: 0;
+}
+
+.tt tr.conn td {
+  padding: 2px 0 12px;
+  font-size: 0.75rem;
+}
+
 .conn-text {
   display: block;
-  contain: inline-size;
   text-wrap: pretty; /* no lone last word ("Francisco") */
 }
 
-/* The arrival after the row words (`leave 5:00 · arrives 5:45`; the join
-   is layout, commute-model.md section 4): the same ink and size as the
-   words, no glyph, no colour. Each piece wraps whole: where the row is too
-   narrow the arrival takes a second line, and its dot, which sits in the
-   --join gutter before it, is clipped off the line's start, so no line
-   begins or ends with "·". */
-.lw {
-  --join: 0.85em;
-  display: block;
-  overflow: hidden;
+/* Narrow for its text (a phone at 200 %): the boat takes a line of its own
+   under the three times, its name and numbers side by side. */
+@container rows (max-width: 17.5em) {
+  :is(.rows, .tt) tr:has(> .boat) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 28px;
+  }
+
+  :is(.rows, .tt) tr:has(> .boat) > * {
+    width: auto;
+    height: auto;
+  }
+
+  :is(.rows, .tt) tr > .boat {
+    grid-area: 2 / 1 / 3 / 4;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 12px;
+  }
 }
 
-.lw-in {
-  display: flex;
-  flex-wrap: wrap;
-  /* The selected row's words are a heavier face than its arrival: one baseline. */
-  align-items: baseline;
-  margin-inline-start: calc(-1 * var(--join));
+/* Text at 200 % on a phone: three times still fit side by side. */
+@container rows (max-width: 13em) {
+  .rows,
+  .tt {
+    font-size: 0.875rem;
+  }
+
+  :is(.rows, .tt) :is(td, th) {
+    padding-inline: 0;
+  }
+
+  :is(.rows, .tt) col:last-child {
+    width: 20px;
+  }
 }
 
-.lw .w {
-  padding-inline-start: var(--join);
-}
-
-/* The arrival's own text starts where the words do, and its dot hangs in
-   the --join gutter before it. So when the arrival is itself too long for
-   the row (200% zoom, `arrives 12:10 Mon Dec 14`) and breaks, its second
-   line starts at the row's edge too, never under the clipped gutter. */
-.lw .arr {
-  padding-inline-start: var(--join);
-}
-
-.lw .dot {
-  display: inline-block;
-  width: var(--join);
-  margin-inline-start: calc(-1 * var(--join));
-  white-space: pre;
-  text-align: center;
-}
-
-/* The selected row's words are emphasised; its arrival stays as quiet as
-   every other row's, as in the apps. */
-.rows tr.sel .lw .arr,
-.tt tr.sel .lw .arr {
-  color: var(--ink2);
-  font-weight: 400;
+.upcoming,
+.tt-day {
+  container: rows / inline-size;
 }
 
 .sub {
@@ -1446,15 +1532,14 @@ button.adv-header:hover {
   color: var(--blue);
 }
 
-/* The row's button: a main-screen row, or in the full timetable the
-   sailing's own row group, which holds its row and, when it has one, its
-   connection line. A tap anywhere on it is passed to the button by the
+/* The row's button: the sailing's own row group, which holds its times and
+   the lines under them. A tap anywhere on it is passed to the button by the
    rows' one click handler (main.ts), and the focus ring is drawn around it.
    Not a button stretched over the row with ::after: WebKit doesn't make a
    table row group (tbody) the containing block of an absolutely positioned
    box, so each timetable row's stretched button covered the top of the page
    there, and a tap anywhere opened the last row's sheet. */
-.rows tr:has(.row-btn),
+.rows tbody:has(.row-btn),
 .tt tbody:has(.row-btn) {
   cursor: pointer;
 }
@@ -1474,7 +1559,7 @@ button.adv-header:hover {
 /* Not after a pointer: where a tap focuses the button, the closing sheet
    hands the focus back to it, and WebKit then matches :focus-visible
    (main.ts sets data-input on the root from the last pointerdown or keydown). */
-:root:not([data-input="pointer"]) .rows tr:has(.row-btn:focus-visible),
+:root:not([data-input="pointer"]) .rows tbody:has(.row-btn:focus-visible),
 :root:not([data-input="pointer"]) .tt tbody:has(.row-btn:focus-visible) {
   outline: 2px solid var(--blue);
   outline-offset: -2px;

@@ -5,12 +5,21 @@
 
 import { estimateExpiry, evaluate, evaluateBoard, footnotePlan, nextTextChange, rowStatus } from "../engine/answer";
 import { type ConnectionRule, connections } from "../engine/connections";
-import { arrivalLabel, operatorRanges, rowDay } from "../engine/labels";
+import {
+  arrivalLabel,
+  type BoatLabel,
+  boatLabel,
+  operatorRanges,
+  rowDay,
+  type TableCells,
+  tableCells,
+} from "../engine/labels";
 import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, zonedInstant } from "../engine/time";
 import { type Lang, tr } from "../engine/i18n";
 import { uiIn } from "./i18n";
 import type { Here } from "../engine/travel";
-import type { Answer, Clock, DateStatus, DepartureBoard, FootnoteSegment, Plan } from "../engine/types";
+import type { Answer, Clock, DateStatus, DepartureBoard, FootnoteSegment, Plan, Sailing } from "../engine/types";
+import type { Boat } from "./boats";
 import type { Mode } from "./prefs";
 
 export type RowKind = "catchable" | "missed" | "departed" | "cancelled" | "skipped" | "noBoarding" | "noAlighting";
@@ -34,6 +43,10 @@ export interface RowVM {
   /** Terminal-local departure date (differs from serviceDate after midnight). */
   depDate: string;
   label: string;
+  /** The row in the timetable's columns (the engine's `tableCells`). */
+  cells: TableCells;
+  /** The boat likely to run it (docs/flows/likely-boat.md), or null when none is known. */
+  boat: BoatLabel | null;
   /**
    * How a screen reader hears the row: the departure with its day period
    * and the engine's spoken row words (`5:20 PM`, `leave by 5:00 PM`, `leave
@@ -86,6 +99,7 @@ export function rowsFor(
   answer: Answer | null,
   here: Here | null = null,
   lang: Lang = "en",
+  boatOf: (s: Sailing) => Boat | null = () => null,
 ) {
   const tz = board.timeZone;
   const t = (ms: number) => clockTime(ms, tz, clock);
@@ -125,6 +139,8 @@ export function rowsFor(
             ? null
             : { text: answered.arrival, spoken: answered.arrivalSpoken }
           : arrivalLabel(s, now, tz, clock, "row", lang);
+    const label = said?.status ?? tr(lang, "row.departed");
+    const boat = s.status === "scheduled" ? boatOf(s) : null;
     return {
       sailingId: s.id,
       serviceDate: s.serviceDate,
@@ -132,7 +148,9 @@ export function rowsFor(
       arrival: arrival?.text ?? null,
       day: rowDay(e.scheduled, now, tz, lang),
       depDate: localDate(e.scheduled, tz),
-      label: said?.status ?? tr(lang, "row.departed"),
+      label,
+      cells: tableCells({ status: label, arrival: arrival?.text ?? null }, e.leaveBy, s, now, tz, clock, lang),
+      boat: boat && boatLabel(boat, lang),
       spoken: {
         dep: fullTime(e.scheduled, tz, clock, lang),
         label: said?.spoken ?? tr(lang, "row.departed"),
