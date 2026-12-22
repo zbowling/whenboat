@@ -17,6 +17,9 @@ the same steps drive every language.
   store-android-ui.py engine <repo> <lang> <key>             print an engine catalog string (the mode row's
                                                              segment names: gettingThere.bike.label)
   store-android-ui.py dump <ui.xml>                          bounds and text of every node
+  store-android-ui.py shade <dumpsys.txt> <package>          the package's posted notifications (`dumpsys
+                                                             notification --noredact`) as a dump of nodes,
+                                                             one per title, text and subtext
   store-android-ui.py widgettop <ui.xml> <text>...           the top (px) of the home-screen widget that shows
                                                              any of the <text>s, case ignored (a check's
                                                              alternatives: Spanish `inicio de viaje a` starts its
@@ -138,6 +141,22 @@ def spaced(s):
 def contains(ui, wanted):
     wanted = spaced(wanted).strip()
     return any(wanted in spaced(n.get("text")) or wanted in spaced(n.get("content-desc")) for n, _ in nodes(ui))
+
+
+def shade(dumpsys, package):
+    """The package's posted notifications as a dump: a node per title, text and subtext."""
+    root, ours = ET.Element("hierarchy"), False
+    for line in dumpsys.splitlines():
+        # Only the posted list: the archive and the snoozed ones come after it.
+        if root.find("node") is not None and re.match(r"  \S", line):
+            break
+        record = re.match(r"\s+NotificationRecord\(\S+ pkg=(\S+)", line)
+        if record:
+            ours = record[1] == package
+        field = re.match(r"\s+android\.(title|text|subText)=\S+ \((.*)\)$", line)
+        if ours and field:
+            ET.SubElement(root, "node", {"package": package, "text": field[2], "bounds": "[0,0][0,0]"})
+    return ET.tostring(root, encoding="unicode")
 
 
 def engine(repo, lang, key):
@@ -490,6 +509,13 @@ def selftest():
     """The edge rules on recorded cases; the first failure, or None."""
     import tempfile
 
+    # The shade: the app's posted notifications only, not another app's or a snoozed one.
+    record = "    NotificationRecord(0x1: pkg=%s user=0)\n                android.title=String (%s)\n"
+    posted = "  Notification List:\n" + record % ("p", "Leave by 4:25 · 5:00 ferry") + record % ("q", "other")
+    got = [n.get("text") for n in ET.fromstring(shade(posted + "  Snoozed notifications:\n" + record % ("p", "old"), "p"))]
+    if got != ["Leave by 4:25 · 5:00 ferry"]:
+        return f"the shade's notifications: {got}"
+
     def dump(rows, header):
         # A 1080x2160 timetable: the list from y=300, a day header at `header`, rows of 220 px.
         out = ['<hierarchy><node package="p" class="android.view.View" bounds="[0,0][1080,2160]">',
@@ -733,6 +759,9 @@ def main(a):
         if t is None:
             sys.exit(1)
         print(t)
+    elif a[0] == "shade":
+        with open(a[1], encoding="utf-8", errors="replace") as f:
+            print(shade(f.read(), a[2]))
     elif a[0] == "dump":
         for n, b in nodes(a[1]):
             s = (n.get("text") or "") + (" [" + n.get("content-desc") + "]" if n.get("content-desc") else "")

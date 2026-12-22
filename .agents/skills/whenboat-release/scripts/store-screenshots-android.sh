@@ -315,7 +315,25 @@ snooze_system
 
 # --- UI steps -----------------------------------------------------------------
 XML="$OUT/raw/ui.xml"
-dump() { A shell uiautomator dump /sdcard/wb-ui.xml >/dev/null 2>&1; A exec-out cat /sdcard/wb-ui.xml >"$XML"; }
+# dump: the screen's nodes now. uiautomator writes nothing while the screen never
+# goes idle, so the last file goes first: a failed dump leaves an empty one (no
+# check passes on it), never the screen before.
+dump() {
+  local try
+  for try in 1 2 3 4; do
+    A shell "rm -f /sdcard/wb-ui.xml; uiautomator dump /sdcard/wb-ui.xml" >/dev/null 2>&1 || true
+    A exec-out "cat /sdcard/wb-ui.xml 2>/dev/null" >"$XML" || true
+    [ -s "$XML" ] && return 0
+    sleep 1
+  done
+  echo "   no UI dump in $try tries" >&2
+}
+# dump_shade: the app's own notifications as nodes, from the system's record of
+# them. The countdown ticks every second, so the open shade is rarely idle.
+dump_shade() {
+  A shell dumpsys notification --noredact >"$OUT/raw/notifications.txt" 2>/dev/null || true
+  $UI shade "$OUT/raw/notifications.txt" "$PKG" >"$XML"
+}
 str() { $UI text "$REPO" "$FLAVOR" "$LANG_ID" "$1"; }
 # tap_str <resource name> [timeout s]: waits for the string on screen, then taps it.
 tap_str() { tap_text "$(str "$1")" "${2:-20}" "$1"; }
@@ -400,12 +418,13 @@ wait_clock() {
 }
 # expect_words <scene> <place|shot> [quiet]: waits (up to 60 s) until every
 # check store-expect.py names for the scene's phase is on screen (one of its
-# tab-separated alternatives in some node's text or description); 1, a dump
+# tab-separated alternatives in some node's text or description; the open
+# shade's from the app's notifications); 1, a dump
 # and (unless quiet) the reason for rejected/ if one never shows.
 expect_words() {
   local line i ok alt hit
   for ((i = 0; i < 60; i += 3)); do
-    dump
+    if [ "$1 $2" = "live-update shot" ]; then dump_shade; else dump; fi
     ok=1
     while IFS= read -r line; do
       [ -n "$line" ] || continue
