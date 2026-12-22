@@ -73,6 +73,48 @@ export function rowDay(departure: number, now: number, timeZone: string, lang: L
   return dayKind(date, today) === "today" ? null : dayLabel(date, today, lang);
 }
 
+/**
+ * The heading over the rows that depart on one terminal-local date: `Today`,
+ * `Tomorrow`, else `Mon Dec 14`. Pinned by service/fixtures/labels/cases.json
+ * `tableDays`.
+ */
+export function tableDay(departure: number, now: number, timeZone: string, lang: Lang = "en"): string {
+  const date = localDate(departure, timeZone);
+  const kind = dayKind(date, localDate(now, timeZone));
+  return kind === "today" || kind === "tomorrow" ? tr(lang, `table.${kind}`) : absoluteDate(date, lang);
+}
+
+/** A likely boat as the timetable shows it and as it is heard. */
+export interface BoatLabel {
+  name: string;
+  /** The most people and bikes it carries, as digits; null unless both are known. */
+  people: string | null;
+  bikes: string | null;
+  /** `likely the Argo, up to 400 people and 50 bikes` */
+  spoken: string;
+}
+
+/**
+ * The Likely boat cell's words. Always heard as `likely`: boats get swapped.
+ * Pinned by service/fixtures/labels/cases.json `boats`.
+ *
+ * Flow: docs/flows/likely-boat.md#show-it-as-a-guess
+ */
+export function boatLabel(
+  boat: { name: string; people: number | null; bikes: number | null },
+  lang: Lang = "en",
+): BoatLabel {
+  const { name, people, bikes } = boat;
+  if (people === null || bikes === null)
+    return { name, people: null, bikes: null, spoken: tr(lang, "boat.spoken", { name }) };
+  return {
+    name,
+    people: String(people),
+    bikes: String(bikes),
+    spoken: tr(lang, "boat.spokenCapacity", { name, people, bikes }),
+  };
+}
+
 /** `row`: `arrives 5:45` (a row, the timetable). `line`: `Arrives 5:45` (a line of its own). */
 export type ArrivalStyle = "row" | "line";
 
@@ -96,6 +138,30 @@ export function arrivalLabel(
   style: ArrivalStyle = "row",
   lang: Lang = "en",
 ): { text: string; spoken: string } | null {
+  const at = arrivalAt(sailing, now, timeZone, lang);
+  if (at === null) return null;
+  const { t, day } = at;
+  const key = `${style}${day === null ? "" : "Day"}`;
+  const withDay = day === null ? {} : { day };
+  return {
+    text: tr(lang, `arrival.${key}`, { time: clockTime(t, timeZone, clock), ...withDay }),
+    spoken: tr(lang, `arrival.spoken.${key}`, { time: fullTime(t, timeZone, clock, lang), ...withDay }),
+  };
+}
+
+/** The same arrival for the timetable's Arrives column: `5:45`, and the day under it. */
+export function arrivalCell(
+  sailing: Sailing,
+  now: number,
+  timeZone: string,
+  clock: Clock,
+  lang: Lang = "en",
+): { time: string; day: string | null } | null {
+  const at = arrivalAt(sailing, now, timeZone, lang);
+  return at && { time: clockTime(at.t, timeZone, clock), day: at.day };
+}
+
+function arrivalAt(sailing: Sailing, now: number, timeZone: string, lang: Lang) {
   if (sailing.status !== "scheduled" || sailing.boarding === "none" || sailing.alighting === "none") return null;
   if (!sailing.scheduledArrival) return null;
   const t = parseInstant(sailing.scheduledArrival);
@@ -104,12 +170,7 @@ export function arrivalLabel(
   const date = localDate(t, timeZone);
   const today = localDate(now, timeZone);
   const day = date !== localDate(departure, timeZone) && date !== today ? dayLabel(date, today, lang) : null;
-  const key = `${style}${day === null ? "" : "Day"}`;
-  const withDay = day === null ? {} : { day };
-  return {
-    text: tr(lang, `arrival.${key}`, { time: clockTime(t, timeZone, clock), ...withDay }),
-    spoken: tr(lang, `arrival.spoken.${key}`, { time: fullTime(t, timeZone, clock, lang), ...withDay }),
-  };
+  return { t, day };
 }
 
 /**

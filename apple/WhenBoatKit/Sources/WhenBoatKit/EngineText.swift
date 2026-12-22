@@ -89,8 +89,20 @@ extension Engine {
         return L10n.tr(ctx.lang, "answer.nextDetail", ["ferry": parts.ferry, "leave": parts.leave])
     }
 
-    /// `Tomorrow 7:10 AM ferry · leave by 6:50 AM`: a picked sailing of another day, labelled as `nextDetail` labels it.
+    /// `For the 7:10 AM ferry tomorrow`: a picked sailing of another day. The
+    /// headline already says when to leave, unless the leave-by is on another
+    /// date than the departure: `Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`.
     static func pickedDetail(_ ctx: Context, _ p: Evaluated) -> String {
+        let tz = ctx.board.timeZone
+        let date = WBTime.localDate(p.scheduled, tz)
+        if WBTime.localDate(p.leaveBy, tz) == date {
+            let time = WBTime.full(p.scheduled, tz, ctx.style, lang: ctx.lang)
+            if case .tomorrow = WBTime.dayKind(date, today: ctx.today) {
+                return L10n.tr(ctx.lang, "answer.dayDetail.tomorrow", ["time": time])
+            }
+            let day = WBTime.dayLabel(date, today: ctx.today, lang: ctx.lang)
+            return L10n.tr(ctx.lang, "answer.dayDetail.on", ["time": time, "day": day])
+        }
         let parts = dayParts(ctx, p)
         return L10n.tr(
             ctx.lang, "live.dayCaption", ["ferry": parts.ferry.prefix(1).uppercased() + parts.ferry.dropFirst(), "leave": parts.leave])

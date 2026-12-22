@@ -130,6 +130,8 @@ struct LabelTests {
     static var alternatives: Any? { (doc["alternatives"] as! [String: Any])["cases"] }
     static var rowDays: Any? { (doc["rowDays"] as! [String: Any])["cases"] }
     static var arrivals: Any? { (doc["arrivals"] as! [String: Any])["cases"] }
+    static var tableDays: Any? { (doc["tableDays"] as! [String: Any])["cases"] }
+    static var boats: Any? { (doc["boats"] as! [String: Any])["cases"] }
     static var departedRows: Any? { (doc["departedRows"] as! [String: Any])["cases"] }
 
     @Test(arguments: StyledCase.all(Fixtures.ids(arrivals)))
@@ -144,6 +146,10 @@ struct LabelTests {
             #expect(got?.spoken == want?["spoken"], "\(style)")
             #expect((got == nil) == (want == nil), "\(style)")
         }
+        let cell = Labels.arrivalCell(sailing, now: now, timeZone: c["timeZone"] as! String, clock: sc.style)
+        let want = ((c["expect"] as? [String: Any])?["cell"] as? [String: Any])?[sc.style.rawValue] as? [String: Any]
+        #expect(cell?.time == want?["time"] as? String)
+        #expect(cell?.day == want?["day"] as? String)
     }
 
     @Test(arguments: StyledCase.all(Fixtures.ids(departedRows)))
@@ -169,6 +175,27 @@ struct LabelTests {
             departure: try #require(Fixtures.date(c["departure"])), now: try #require(Fixtures.date(c["now"])),
             timeZone: c["timeZone"] as! String, style: sc.style)
         #expect(label == (c["expect"] as! [String: String])[sc.style.rawValue])
+    }
+
+    @Test(arguments: Fixtures.ids(tableDays))
+    func tableDay(_ id: String) throws {
+        let c = Fixtures.find(Self.tableDays, id)
+        let day = Labels.tableDay(
+            departure: try #require(Fixtures.date(c["departure"])), now: try #require(Fixtures.date(c["now"])),
+            timeZone: c["timeZone"] as! String)
+        #expect(day == c["expect"] as? String)
+    }
+
+    @Test(arguments: Fixtures.ids(boats))
+    func boat(_ id: String) {
+        let c = Fixtures.find(Self.boats, id)
+        let b = c["boat"] as! [String: Any]
+        let e = c["expect"] as! [String: Any]
+        let got = Labels.boat(name: b["name"] as! String, people: b["people"] as? Int, bikes: b["bikes"] as? Int)
+        #expect(got.name == e["name"] as? String)
+        #expect(got.people == e["people"] as? String)
+        #expect(got.bikes == e["bikes"] as? String)
+        #expect(got.spoken == e["spoken"] as? String)
     }
 
     @Test(arguments: Fixtures.ids(rowDays))

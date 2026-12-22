@@ -98,6 +98,54 @@ fun rowDay(
     return if (departs == today) null else dayLabel(departs, today, lang)
 }
 
+/**
+ * The heading over the rows that depart on one terminal-local date: `Today`,
+ * `Tomorrow`, else `Mon Dec 14`. Pinned by service/fixtures/labels/cases.json
+ * `tableDays`.
+ */
+fun tableDay(
+    departure: Instant,
+    now: Instant,
+    timeZone: String,
+    lang: String = ENGLISH,
+): String {
+    val date = localDate(departure, timeZone)
+    return when (dayKind(date, localDate(now, timeZone))) {
+        DayKind.TODAY -> tr(lang, "table.today")
+        DayKind.TOMORROW -> tr(lang, "table.tomorrow")
+        else -> absoluteDate(date, lang)
+    }
+}
+
+/**
+ * A likely boat as the timetable shows it and as it is heard ([spoken]:
+ * `likely the Argo, up to 400 people and 50 bikes`). [people] and [bikes] are
+ * the most it carries, as digits; null unless both are known.
+ */
+data class BoatLabel(
+    val name: String,
+    val people: String?,
+    val bikes: String?,
+    val spoken: String,
+)
+
+/**
+ * The Likely boat cell's words. Always heard as `likely`: boats get swapped.
+ * Pinned by service/fixtures/labels/cases.json `boats`.
+ *
+ * Flow: docs/flows/likely-boat.md#show-it-as-a-guess
+ */
+fun boatLabel(
+    name: String,
+    people: Int?,
+    bikes: Int?,
+    lang: String = ENGLISH,
+): BoatLabel {
+    if (people == null || bikes == null) return BoatLabel(name, null, null, tr(lang, "boat.spoken", "name" to name))
+    val (p, b) = people.toString() to bikes.toString()
+    return BoatLabel(name, p, b, tr(lang, "boat.spokenCapacity", "name" to name, "people" to p, "bikes" to b))
+}
+
 /** [Row]: `arrives 5:45` (a row, the timetable). [Line]: `Arrives 5:45` (a line of its own). */
 enum class ArrivalStyle { Row, Line }
 
@@ -127,6 +175,36 @@ fun arrivalLabel(
     style: ArrivalStyle = ArrivalStyle.Row,
     lang: String = ENGLISH,
 ): ArrivalLabel? {
+    val (t, day) = arrivalAt(sailing, now, timeZone, lang) ?: return null
+    val key = (if (style == ArrivalStyle.Row) "row" else "line") + (if (day == null) "" else "Day")
+    val withDay = if (day == null) emptyMap() else mapOf("day" to day)
+    return ArrivalLabel(
+        trMap(lang, "arrival.$key", withDay + ("time" to clockTime(t, timeZone, clock))),
+        trMap(lang, "arrival.spoken.$key", withDay + ("time" to fullTime(t, timeZone, clock, lang))),
+    )
+}
+
+/** The timetable's Arrives column: `5:45`, and the day under it. */
+data class ArrivalCell(
+    val time: String,
+    val day: String?,
+)
+
+/** The same arrival as [arrivalLabel], its time and day apart. */
+fun arrivalCell(
+    sailing: Sailing,
+    now: Instant,
+    timeZone: String,
+    clock: ClockFormat,
+    lang: String = ENGLISH,
+): ArrivalCell? = arrivalAt(sailing, now, timeZone, lang)?.let { (t, day) -> ArrivalCell(clockTime(t, timeZone, clock), day) }
+
+private fun arrivalAt(
+    sailing: Sailing,
+    now: Instant,
+    timeZone: String,
+    lang: String,
+): Pair<Instant, String?>? {
     val rideable = sailing.status == SailingStatus.Scheduled && sailing.boarding != StopAccess.None && sailing.alighting != StopAccess.None
     val t = sailing.scheduledArrival?.let(::parseInstant)
     val departure = parseInstant(sailing.scheduledDeparture)
@@ -134,12 +212,7 @@ fun arrivalLabel(
     val date = localDate(t, timeZone)
     val today = localDate(now, timeZone)
     val day = if (date != localDate(departure, timeZone) && date != today) dayLabel(date, today, lang) else null
-    val key = (if (style == ArrivalStyle.Row) "row" else "line") + (if (day == null) "" else "Day")
-    val withDay = if (day == null) emptyMap() else mapOf("day" to day)
-    return ArrivalLabel(
-        trMap(lang, "arrival.$key", withDay + ("time" to clockTime(t, timeZone, clock))),
-        trMap(lang, "arrival.spoken.$key", withDay + ("time" to fullTime(t, timeZone, clock, lang))),
-    )
+    return t to day
 }
 
 /**
