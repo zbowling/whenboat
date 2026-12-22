@@ -196,7 +196,7 @@ test("the timetable built into the site: real shuttle rows get the engine's line
   // Each connecting row's button hears the same line with its day period.
   const first = day(page, date).locator("tbody.conn-row").first();
   await expect(first.getByRole("button")).toHaveAccessibleName(
-    /^\d{1,2}:\d{2} (AM|PM) ferry, leave by \d{1,2}:\d{2} (AM|PM), arrives at \d{1,2}:\d{2} (AM|PM)\. For the \d{1,2}:\d{2} (AM|PM) ferry to .+\. (Remind me to leave|Show this ferry)$/,
+    /^\d{1,2}:\d{2} (AM|PM) ferry, leave by \d{1,2}:\d{2} (AM|PM), arrives at \d{1,2}:\d{2} (AM|PM)\. For the \d{1,2}:\d{2} (AM|PM) ferry to .+\. Show this ferry$/,
   );
 });
 

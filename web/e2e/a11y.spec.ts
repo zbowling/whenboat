@@ -173,7 +173,7 @@ for (const scheme of ["light", "dark"] as const) {
         - text: Demo travel times
     `);
     await expect(page.locator("#rows tbody tr").first().getByRole("button")).toHaveAccessibleName(
-      "5:20 PM ferry, leave by 4:50 PM, arrives at 5:45 PM. Remind me to leave",
+      "5:20 PM ferry, leave by 4:50 PM, arrives at 5:45 PM. Show this ferry",
     );
     await page.locator("#remind-answer").click();
     await expect(page.locator("#r-here-caption")).toBeVisible();

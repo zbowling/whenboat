@@ -235,7 +235,7 @@ test("a migrated morning drive from Alameda Seaplane: one typed time, the boardi
   await expect(page.locator("#s-moved-text")).toContainText("parking minutes");
   await page.locator("#s-done").click();
   // The reminder sheet's default is the typed time: the alert is for the same leave-by.
-  await page.locator('#rows tr[data-sailing-row*="2026-12-07:A6:"]').getByRole("button").click();
+  await page.locator("#remind-answer").click();
   const sheet = page.locator("#reminder");
   await expect(sheet.locator("#r-access")).toHaveValue("15");
   await expect(sheet.locator("#r-margin")).toHaveValue("5");
