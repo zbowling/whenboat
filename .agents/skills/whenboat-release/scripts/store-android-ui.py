@@ -165,6 +165,9 @@ def label(n):
 # How much of a list row's own padding may pass under its container's edge
 # (9 dp at 420 dpi): the rows' text sits 30 px or more inside them.
 ROW_PAD = 24
+# How much of the next list row may show above its container's bottom: the
+# blank edge above the row's text, which reads as space under the row before.
+ROW_PEEK = 8
 
 
 def pinned_tops(labelled, scrollers, ancestors):
@@ -365,6 +368,15 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None, boxes=N
             ct = tops[ci]
             if ct > c[1] and b[1] < ct - 1 and b[3] > ct + 1:
                 return ("top", b[1], b[3] - ct, ct - b[1], text)
+            # The next row's first few px at the bottom (its blank edge, never its text): not
+            # a cut. WhenBoat's Vietnamese main screen had no other place that keeps the
+            # travel buttons: 5 px of a row showed there.
+            if (
+                0 < c[3] - b[1] <= ROW_PEEK
+                and (b[2] - b[0]) >= 0.7 * (c[2] - c[0])
+                and 100 <= (whole_height(n, b) or 0) <= 260
+            ):
+                continue
             # A clipped node, its height unknown, flush with an edge: cut, by an unknown amount.
             if full is None and abs(b[1] - c[1]) <= 1:
                 return ("top", b[1], h, 0, text)
@@ -548,6 +560,11 @@ def selftest():
         cut = edges(f.name, "p", 74, 2160)
         if not cut or cut[0] != "bottom" or cut[4] != "last two-line row":
             return f"a row reported short of its whole height past the list's end passes: {cut}"
+        # The next row's first 5 px at the bottom (its blank edge): not a cut. 20 px: cut.
+        for peek, want in ((5, None), (20, "row 11")):
+            cut = edges(rows([129] * 12, 2097 - peek - 11 * 129), "p", 74, 2160)
+            if (cut and cut[4]) != want:
+                return f"a row showing {peek} px at the bottom: {cut}"
         # 40 px of the first row under the top: cut (its text).
         cut = edges(rows(day, 171), "p", 74, 2160)
         if not cut or cut[0] != "top" or cut[4] != "row 0":
