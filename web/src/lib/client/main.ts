@@ -735,7 +735,11 @@ export function boot() {
       const r = await getJSON<BoatsBody>(apiUrl(API_BASE, `/v1/regions/${REGION}/boats`));
       return r.kind === "ok" ? r.body : null;
     },
-    allowed: () => document.visibilityState === "visible" && document.body.dataset.tab !== "live" && realTimetable(),
+    allowed: () =>
+      document.visibilityState === "visible" &&
+      document.body.dataset.tab !== "live" &&
+      !$("settings", HTMLDialogElement).open &&
+      realTimetable(),
     changed: () => {
       if (!syncing) render();
     },

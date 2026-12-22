@@ -34,11 +34,11 @@ describe("pollVehicles", () => {
     const entity = [
       { vehicle: { trip: { tripId: "t1", startDate: "20261219" }, vehicle: { id: "Argo", label: "Argo" } } },
     ];
-    const p = poll(() => Response.json({ entity }));
+    const p = poll(() => Response.json({ header: { timestamp: "1766000000" }, entity }));
     await p.run();
     expect((await getJSON(p.store, keys.sightings("sfbay")))?.value).toEqual({
       schema: 1,
-      dates: { "2026-12-19": { t1: { id: "Argo", name: "Argo" } } },
+      dates: { "2026-12-19": { t1: { id: "Argo", name: "Argo", at: 1_766_000_000 } } },
     });
   });
 

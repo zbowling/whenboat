@@ -118,7 +118,12 @@ public struct SailingRow: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             line
-            if let boat = row.boat { BoatCell(boat: boat) }
+            if let boat = row.boat {
+                // No column head says it at these sizes.
+                Text(L10n.tr(row.lang, "table.boat")).font(.wbFootnote).foregroundStyle(WB.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                BoatCell(boat: boat)
+            }
             // The connection line: from the time's leading edge to the bell
             // column, in the size and color of the day under the time. Words
             // only, no glyph and no accent (the glyph is an open open question).

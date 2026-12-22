@@ -4,12 +4,14 @@
 // sailings one vehicle is planned to make).
 
 import type { DayFile, DayTrip } from "../types.ts";
-import type { VehicleFeed, Vessel } from "./vessels.ts";
+import { num, type VehicleFeed, type Vessel } from "./vessels.ts";
 
 /** One boat seen on one sailing. */
 export interface Sighting {
   id: string;
   name: string;
+  /** When the boat last reported it (epoch seconds, by the feed). */
+  at: number;
 }
 
 /** `keys.sightings`: per service date, the last boat that reported each trip. */
@@ -57,7 +59,8 @@ const DATES_KEPT = 2;
 
 /**
  * The record with this feed's boats added, or null when nothing changed (no
- * write needed). A swap overwrites: the last boat to report a sailing wins.
+ * write needed). A swap overwrites: the newest report of a sailing wins, whatever
+ * order the feed lists them in.
  *
  * Flow: docs/flows/likely-boat.md#remember-who-ran-what
  */
@@ -73,9 +76,11 @@ export function recordSightings(prev: Sightings | null, feed: VehicleFeed): Sigh
     if (!v || !id || !tripId || !start || !/^\d{8}$/.test(start)) continue;
     const date = `${start.slice(0, 4)}-${start.slice(4, 6)}-${start.slice(6)}`;
     const name = v.vehicle?.label ?? id;
+    const at = num(v.timestamp) ?? num(feed.header?.timestamp) ?? 0;
     const day = (dates[date] ??= {});
-    if (day[tripId]?.id === id && day[tripId].name === name) continue;
-    day[tripId] = { id, name };
+    const known = day[tripId];
+    if (known && at <= known.at) continue;
+    day[tripId] = { id, name, at };
     changed = true;
   }
   if (!changed) return null;
@@ -128,7 +133,7 @@ export function likelyBoats(input: LikelyInput): LikelyBoat[] {
       const own = seen[t.tripId];
       if (own && t.block) onRun.set(t.block, { boat: own, tripId: t.tripId });
       const run = t.block ? onRun.get(t.block) : undefined;
-      let found: { boat: Sighting; basis: BoatBasis } | null = null;
+      let found: { boat: { name: string }; basis: BoatBasis } | null = null;
       if (own) found = { boat: own, basis: "reported" };
       // Only while that run is the last thing the boat was seen on: a boat seen on another run since has left this one.
       else if (run && latest.get(run.boat.id) === run.tripId) found = { boat: run.boat, basis: "run" };
@@ -136,7 +141,7 @@ export function likelyBoats(input: LikelyInput): LikelyBoat[] {
         const v = waiting.get(t.tripId);
         // The dock match looks 30 min ahead, so it can only be about the date whose sailing leaves then.
         if (v?.nextSailing && t.stops.some((s) => s.departure === v.nextSailing?.scheduledDeparture))
-          found = { boat: { id: v.id, name: v.name }, basis: "dock" };
+          found = { boat: v, basis: "dock" };
       }
       if (!found || ends(t) < input.now) continue;
       const cap = fleet.get(fleetKey(found.boat.name));

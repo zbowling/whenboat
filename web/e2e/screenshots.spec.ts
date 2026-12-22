@@ -748,7 +748,7 @@ for (const scheme of ["light", "dark"] as const)
 test("track: a tapped boat, its caption, tie and row wash; the buoy's caption", async ({ page }) => {
   await rail(page);
   await tapMark(page, /^6:05 PM ferry/);
-  await expect(page.locator('#rows-body tr.echo[data-sailing-row*=":A8:"]')).toHaveCount(1);
+  await expect(page.locator('#rows tr.echo[data-sailing-row*=":A8:"]')).toHaveCount(1);
   await shot(page, "track-tap-boat");
   await tapMark(page, /^Your leave-by/);
   await panel(page, "track-tap-buoy");
