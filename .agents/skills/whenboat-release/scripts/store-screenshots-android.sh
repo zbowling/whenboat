@@ -3,7 +3,7 @@
 # the real bundled timetable (docs/release/ship-a-build.md section 7). It
 # makes its own emulator (1080x2160, the size Play took for build 4) on a
 # free port, pins the emulator's clock and time zone to the store instant,
-# puts the status bar in demo mode (the store minute, 9:28; full battery), sets each app's
+# puts the status bar in demo mode (the store minute, 4:18; full battery), sets each app's
 # language with the per-app locale (`cmd locale set-app-locales`), places the
 # rider with `emu geo fix`, and drives the debug build through uiautomator.
 # Every tap names a string resource, read from the app's own strings.xml for
@@ -33,10 +33,11 @@
 #   --port 5610                 (an even console port no other emulator uses)
 #   --skip-build                (use the debug APKs already built in android/app/build)
 #
-# Environment: STORE_NOW (WhenBoat, default 2026-12-08T09:28:00-08:00: the status bar's 9:28;
-# each shot is taken half a minute before, `Leave here in 7 min` on foot for the 10:10 ferry, as Apple
-# shows at 9:28:00),
-# STORE_NOW_WOODSTOCK (default 2026-12-08T17:04:00-08:00), SYSTEM_IMAGE
+# Environment: STORE_NOW (WhenBoat, default 2026-12-08T16:18:00-08:00: the status bar's 4:18;
+# each shot is taken half a minute before, `Leave here in 7 min` on foot for the 5:00 ferry. The 3:50 has
+# arrived by then, so the main screen's table starts with the next ferry, not a departed one. Another
+# instant needs its figures in store-expect.py),
+# STORE_NOW_WOODSTOCK (default 2026-12-08T16:57:00-08:00), SYSTEM_IMAGE
 # (default system-images;android-36;google_apis;arm64-v8a: a google_apis
 # image, so adb can run as root to set the clock), KEEP=1 (keep the emulator),
 # STORE_ALLOW_MIXED=1 (a test run: starts from a tree with local changes, and
@@ -88,8 +89,8 @@ done
 $UI selftest >/dev/null || die "store-android-ui.py selftest failed: the edge check is broken"
 OUT=$(out_dir "$1")
 mkdir -p "$OUT/raw" "$OUT/logs"
-NOW_WB=${STORE_NOW:-2026-12-08T09:28:00-08:00}
-NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T17:04:00-08:00}
+NOW_WB=${STORE_NOW:-2026-12-08T16:18:00-08:00}
+NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T16:57:00-08:00}
 IMAGE=${SYSTEM_IMAGE:-system-images;android-36;google_apis;arm64-v8a}
 SERIAL=emulator-$PORT
 AVD=$SIM_PREFIX-$PORT-$$
@@ -108,11 +109,11 @@ scenes_for() {
 }
 # Every scene `scene` knows, in a fixed order: one outside the story numbers
 # after it by its place here (story_nn).
-ALL_SCENES=answer,mode-picker,reminder,live-update,widget,timetable,dark,bike,towards-oakland,towards-alameda
+ALL_SCENES=answer,mode-picker,reminder,live-update,widget,timetable,dark,bike,towards-oakland,later-boats,towards-alameda
 story_for() { # <app>: the default story (its order numbers the files)
   case $1 in
     whenboat) echo answer,mode-picker,reminder,live-update,widget,timetable ;;
-    woodstock) echo towards-oakland,towards-alameda,reminder,widget,timetable,dark ;;
+    woodstock) echo towards-oakland,later-boats,towards-alameda,reminder,widget,timetable,dark ;;
   esac
 }
 
@@ -133,6 +134,7 @@ android_locale() {
 ALAMEDA_POINT="-122.2863 37.7788"   # 0.7 mi from Seaplane Lagoon: 30 min on foot, 14 by bike (as on Apple)
 WEST_END="-122.2775 37.7716"        # a ride from Seaplane Lagoon
 ALAMEDA_LANDING="-122.2885 37.7880" # near the water shuttle's Alameda dock
+ALAMEDA_NEAR="-122.2830 37.7902"    # a 19 min walk to the same dock: two rows with a leave time
 JACK_LONDON="-122.2775 37.7950"     # near the shuttle's Oakland dock
 
 # The image helper (shared with the Apple script).
@@ -718,6 +720,16 @@ scene() {
       place_ok "$name"
       settle_main
       shot "$file" "$name" ;;
+    later-boats)
+      # The same screen scrolled to its table, whose Leave column has times
+      # away from the dock (at the dock, towards-alameda, it has none).
+      place "$ALAMEDA_NEAR"
+      relaunch
+      place_ok "$name"
+      dump
+      nudge_up "${STORE_TABLE_SCROLL:-770}"
+      settle_edges
+      shot "$file" "$name" ;;
     towards-alameda)
       place "$JACK_LONDON"
       relaunch
@@ -862,8 +874,8 @@ for app in ${APPS//,/ }; do
     done
     # Alarms & reminders, as a rider who allowed it (the sheet links to it). A
     # fresh install on Android 14+ doesn't have it, so the leave alert was
-    # inexact: its window opens 10 minutes before the leave time (9:25 for
-    # 9:35), and the system could deliver `Time to leave` right after the alert
+    # inexact: its window opens 10 minutes before the leave time (4:15 for
+    # 4:25), and the system could deliver `Time to leave` right after the alert
     # was set, in place of the live countdown (live-update, es and zh-Hant).
     A shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow
     A shell appops get "$PKG" SCHEDULE_EXACT_ALARM | grep -q allow \
@@ -887,10 +899,10 @@ for app in ${APPS//,/ }; do
     story=$(story_for "$app")
     for s in "${scenes[@]}"; do
       # Each scene's clock starts 3 min before the status bar's minute and the
-      # shot waits for half a minute before it (SHOT_AT, 9:27:30) once the
-      # place has settled: the answer rounds down, so 9:27:30 to 9:27:59 shows
-      # what Apple's clock stopped at 9:28:00 shows (`Leave here in 7 min` for a
-      # 9:35 leave), under the status bar's 9:28.
+      # shot waits for half a minute before it (SHOT_AT, 4:17:30) once the
+      # place has settled: the answer rounds down, so 4:17:30 to 4:17:59 shows
+      # what a clock stopped at 4:18:00 shows (`Leave here in 7 min` for a
+      # 4:25 leave), under the status bar's 4:18.
       # Every scene starts with a cold launch: after the clock goes back, the
       # app must not hold a fix from "later".
       set_clock "$(shift_instant "$NOW" -180)"

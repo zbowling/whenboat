@@ -30,7 +30,7 @@ way of getting there became per departure terminal: the bands are the FROM
 terminal's way's, Walk from Seaplane Lagoon and Larkspur, Bike from Seaplane
 Lagoon in the mode-picker scene, which taps Walk again after its shot):
 
-- WhenBoat, 9:28 on Tue Dec 8 (Pacific), the default 5 min margin.
+- WhenBoat on Apple, 9:28 on Tue Dec 8 (Pacific), the default 5 min margin.
   Alameda Point (37.7788, -122.2863): 0.7 mi from Seaplane Lagoon, a
   12-30 min walk (the journey line says the 30), 14 min by bike. The 10:10
   ferry: leave by 9:35 on foot (`Leave here in 7 min`), 9:51 by bike (`Leave here in
@@ -38,8 +38,13 @@ Lagoon in the mode-picker scene, which taps Walk again after its shot):
   scenes): 0.7 mi from the terminal, a 30 min walk, the 10:10 Golden Gate
   ferry, leave by 9:35 (`Leave here in 7 min`). Every value holds for a fix
   anywhere within 15 m of the spot at an accuracy of 3 to 16 m.
-- Woodstock, 5:04 PM: a 31 min walk to the Alameda dock from Alameda
-  Landing; at Jack London Square the rider is at the dock (no journey
+- WhenBoat on Android, 4:18 PM the same day, the same place and ways: the
+  5:00 PM ferry, leave by 4:25 on foot (`Leave here in 7 min`), 4:41 by
+  bike (`Leave here in 23 min`). The 3:50 has arrived, so the main screen's
+  table starts at the next ferry, not at a `departed` row.
+- Woodstock, 5:04 PM on Apple and 4:57 PM on Android: a 31 min walk to the
+  Alameda dock from Alameda Landing, 19 min from nearer (later-boats); at
+  Jack London Square the rider is at the dock (no journey
   line). The iPhone counts down at the dock (`Departs in 11 min`);
   Android's answer says `You're at the dock`. Woodstock's route block has
   no captions on either platform, so no `NEAR YOU` is checked. Its
@@ -70,9 +75,11 @@ import sys
 # upper bound); `lo`: the band's lower bound; `leave`: the headline's minutes.
 WALK = {"mode": "walk", "n": 30, "lo": 12, "leave": 7}
 BIKE = {"mode": "bike", "n": 14, "lo": 3, "leave": 23}
-FERRY = "10:10"  # the boat both places leave for
-LEAVE_BY = {"walk": "9:35", "bike": "9:51"}
+# Per platform, on a 24-hour clock: the boat both places leave for, and the walk's leave time.
+FERRY = {"apple": "10:10", "android": "17:00"}
+LEAVE_BY = {"apple": "9:35", "android": "16:25"}
 WOODSTOCK_WALK = {"mode": "walk", "n": 31}
+WOODSTOCK_NEAR = {"mode": "walk", "n": 19}  # Android's later-boats, nearer the dock
 # The store languages whose locale's own clock is 24-hour (see the docstring).
 H24 = {"zh-Hans", "vi"}
 
@@ -85,11 +92,11 @@ def catalog(repo, lang):
 
 
 def clock(cat, hm):
-    """A store figure (`9:35`) on the language's clock: `09:35` on a 24-hour one, as the engine
-    writes it (two-digit hours); unchanged on a 12-hour one."""
-    if not cat.get("_h24"):
-        return hm
+    """A store figure (24-hour: `9:35`, `16:25`) on the language's clock: `09:35`, `16:25` on a
+    24-hour one, as the engine writes it (two-digit hours); `9:35`, `4:25` on a 12-hour one."""
     h, m = hm.split(":")
+    if not cat.get("_h24"):
+        return f"{(int(h) - 1) % 12 + 1}:{m}"
     return f"{int(h):02d}:{m}"
 
 
@@ -123,11 +130,12 @@ def literal(cat, key):
 
 
 def full_time(cat, hm):
-    """A morning time with its period, as the sheet shows it (`9:35 AM`, `9:35 a. m.`, `上午9:35`);
+    """A time with its period, as the sheet shows it (`9:35 AM`, `9:35 a. m.`, `上午9:35`);
     on a 24-hour clock the time alone (`09:35`)."""
     if cat.get("_h24"):
         return clock(cat, hm)
-    return fill(cat, "time.withPeriod", time=hm, period=fill(cat, "time.am"))
+    period = "time.am" if int(hm.split(":")[0]) < 12 else "time.pm"
+    return fill(cat, "time.withPeriod", time=clock(cat, hm), period=fill(cat, period))
 
 
 def place_words(cat, way, headline=True, footnote=False):
@@ -160,7 +168,8 @@ def whenboat(cat, platform):
     # Android's clock runs up to the shot's half minute and stops only there, so its
     # headline is checked at the shot; its footnote is below the fold (out of the UI dump).
     apple = platform == "apple"
-    walk = clock(cat, LEAVE_BY["walk"])
+    boat, leave = FERRY[platform], LEAVE_BY[platform]
+    walk = clock(cat, leave)
     leave_row = [fill(cat, "row.spoken.leave", time=walk), fill(cat, "row.leave", time=walk)]
     place = place_words(cat, WALK, headline=apple)
     return {
@@ -170,14 +179,14 @@ def whenboat(cat, platform):
             "place": [],
             "shot": place_words(cat, BIKE, headline=apple, footnote=apple) + ([] if apple else [headline(cat, BIKE)]),
         },
-        "reminder": {"place": place, "shot": [ferry(cat, FERRY), [full_time(cat, LEAVE_BY["walk"])]]},
+        "reminder": {"place": place, "shot": [ferry(cat, boat), [full_time(cat, leave)]]},
         # The Lock Screen runs on the real clock, started a few minutes before 9:28
         # (`Leave here in 11 min` at 9:24): its place leaves the headline out, and the
         # figures are checked at the shot, the Live Activity's ferry and leave-by.
-        "lock-screen": {"place": place_words(cat, WALK, headline=False), "shot": [ferry(cat, FERRY), [walk]]},
-        "live-update": {"place": place, "shot": [ferry(cat, FERRY), [walk]]},
+        "lock-screen": {"place": place_words(cat, WALK, headline=False), "shot": [ferry(cat, boat), [walk]]},
+        "live-update": {"place": place, "shot": [ferry(cat, boat), [walk]]},
         # The widget says the leave time itself: `Leave 9:35 AM`, then the ferry.
-        "widget": {"place": place, "shot": [glance_leave(cat, LEAVE_BY["walk"]), ferry(cat, FERRY)]},
+        "widget": {"place": place, "shot": [glance_leave(cat, leave), ferry(cat, boat)]},
         # Apple: Golden Gate Ferry's Larkspur, the same figures as Seaplane's; Android: Seaplane's own.
         "timetable": {"place": place, "shot": [leave_row]},
         "dark": {"place": place, "shot": []},
@@ -191,6 +200,7 @@ def woodstock(cat, platform):
     # dock, in the words each platform shows there.
     mode = fill(cat, f"mode.{WOODSTOCK_WALK['mode']}")
     walk = [[fill(cat, "leg.spoken.band", n=WOODSTOCK_WALK["n"], mode=mode)]]
+    near = [[fill(cat, "leg.spoken.band", n=WOODSTOCK_NEAR["n"], mode=mode)]]
     # At Jack London Square the rider is at the dock: no journey line. The
     # iPhone counts down (`Departs in 11 min`); Android says `You're at the dock`.
     if platform == "apple":
@@ -201,6 +211,8 @@ def woodstock(cat, platform):
     ferry_word = list(dict.fromkeys(literal(cat, key) for key in ("ferry.time", "ferry.timeStart")))
     return {
         "towards-oakland": {"place": walk, "shot": []},
+        # The main screen scrolled to its table, away from the dock: rows with leave times.
+        "later-boats": {"place": near, "shot": [[literal(cat, "row.spoken.leave"), literal(cat, "row.leave")]]},
         "towards-alameda": {"place": at_dock, "shot": []},
         "reminder": {"place": walk, "shot": [ferry_word]},
         "timetable": {"place": walk, "shot": [[literal(cat, "row.spoken.leave"), literal(cat, "row.leave")]]},
