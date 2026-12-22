@@ -279,6 +279,9 @@ class ReminderSheetController(
     private val lockScreen = MutableStateFlow<String?>(null)
     val onTrip: StateFlow<String?> = graph.onTheWay.sailing
 
+    /** The running trip itself, for [stopTrip]: its boat can change before the tap lands. */
+    val trip: StateFlow<Long?> = graph.onTheWay.trip
+
     /** The trip's boat in the engine's words (`5:20 ferry`). */
     val tripFerry: StateFlow<LiveLine?> = graph.onTheWay.ferry
 
@@ -363,22 +366,32 @@ class ReminderSheetController(
         return start(st).takeIf { liveOffer(st)?.onMyWay == true }
     }
 
+    /** [startAnswerTrip] is at work (main thread only). */
+    private var startingTrip = false
+
     /** Recheck the exact boat and minutes after the notification ask. Never silently take a replacement. */
     fun startAnswerTrip(
         main: MainUiState?,
         tapped: LiveStart,
         refused: () -> Unit,
     ) {
+        // A second tap while the first one's trip is starting, or once it runs: nothing failed.
+        if (startingTrip || onTrip.value == tapped.sailingId) return
         val p = profile.value
         if (main?.nextChange?.let { p.now() >= it } == true || answerStart(main) != tapped) {
             refused()
             return
         }
+        startingTrip = true
         scope.launch {
-            if (graph.onTheWay.start(p, tapped, fromAnswer = true)) {
-                lockScreen.value = null
-            } else {
-                refused()
+            try {
+                if (graph.onTheWay.start(p, tapped, fromAnswer = true)) {
+                    lockScreen.value = null
+                } else {
+                    refused()
+                }
+            } finally {
+                startingTrip = false
             }
         }
     }
@@ -409,9 +422,9 @@ class ReminderSheetController(
     }
 
     /** `Stop` in the sheet during a trip: it ends, location with it. */
-    fun stopTrip(expectedSailing: String? = null) {
+    fun stopTrip(expectedTrip: Long? = null) {
         scope.launch {
-            graph.onTheWay.stop(expectedSailing)
+            graph.onTheWay.stop(expectedTrip)
             lockScreen.value = null
         }
     }
