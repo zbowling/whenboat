@@ -31,7 +31,7 @@ distributing a build that contains the study.
 The full notes for each App Store version. The copies under
 [Listing copy](#listing-copy) are the 1.0 text.
 
-### WhenBoat, iOS (3933/4000)
+### WhenBoat, iOS (3993/4000)
 
 ```text
 No account, sign-in or demo login is needed: everything works on first launch. No in-app purchases.
@@ -44,14 +44,13 @@ Times are Pacific Time (the app says so in another zone). After the last boat of
 REMIND ME TO LEAVE
 1. Tap "Remind me to leave" under the answer. For another boat, tap it in the list or in "Full timetable" first.
 2. Tap "Set leave alert" and allow notifications.
-3. At the alert time the device plays a short boat horn, a real recording ("Quiet" is silent). To hear it soon, raise the travel time until "Alert at" is a minute or two away. It's a local notification; the app can be closed.
-Also from Control Center and Siri: "Remind me for the next boat".
+3. At the alert time the device plays a short boat horn ("Quiet" is silent). To hear it soon, raise the travel time until "Alert at" is a minute or two away. It's a local notification; the app can be closed.
 
 LIVE ACTIVITIES (iPHONE AND iPAD)
-Setting a leave alert also starts a Live Activity on the Lock Screen (and in the Dynamic Island) counting down to the leave time. "Show on Lock Screen" in the same sheet starts one without an alert. Local updates only, no push server.
+Setting a leave alert also starts a Live Activity on the Lock Screen (and in the Dynamic Island) counting down to the leave time. "Show on Lock Screen" in the same sheet starts one without an alert. Local updates only.
 
 ON MY WAY, AND WHY THERE IS A BACKGROUND LOCATION MODE
-For a boat leaving within 90 minutes, the main screen (and the leave alert) offers "On my way". The Live Activity then shows "You have 14 min" to reach the terminal and, with location on, whether the rider will make it (if not, the next boat they can catch). Outside service hours (late evening to early morning, Pacific Time) there is no boat within 90 minutes, so On my way isn't offered. On iPad, On my way is a countdown only. Location runs on iPhone only, though the shared Info.plist declares the location mode.
+For a boat leaving within 90 minutes, the main screen (and the leave alert) offers "On my way". The Live Activity then shows "You have 14 min" to reach the terminal and, with location on, whether the rider will make it (if not, the next boat they can catch). Outside service hours (late evening to early morning, Pacific Time) there is no boat within 90 minutes, so On my way isn't offered. Far from the Bay Area location still runs, but "on track" needs a nearby terminal. On iPad it is a countdown only. Location runs on iPhone only, though the shared Info.plist declares the location mode.
 WhenBoat declares the "location" background mode for this one feature only:
 • A trip starts only from the rider's tap in the app (the notification action opens the app first). No widget, Siri intent, notification or background task can start one.
 • During the trip, location keeps updating while the phone is locked, in a CLBackgroundActivitySession, so iOS shows its location indicator throughout.
@@ -62,6 +61,7 @@ The "fetch" mode only refreshes the public timetable and widgets.
 LOCATION, PLAINLY
 • Optional and While Using only, asked when the rider taps "Use my location". Without it, the rider picks a terminal and sets their own minutes.
 • Used to find the closest terminal, pick the likely trip and estimate the walk, bike ride or drive from a built-in travel-time table. No routing service.
+• A row of icons picks walk, bike, drive or a custom time, remembered on the device.
 • Outside On my way, location is read only while the app is on screen.
 • Coordinates stay in memory and are never saved, logged or sent. Trip memory keeps only which terminal was nearest and how many minutes away, on the device. Requests to our server fetch only public ferry data.
 
@@ -100,7 +100,7 @@ DATA
 Timetables are the public GTFS feeds of San Francisco Bay Ferry and Golden Gate Ferry and the posted schedules of Angel Island Tiburon Ferry and Treasure Island Ferry. A copy is built into the app, and it refreshes from our own server (api.whenboat.com). WhenBoat is independent and isn't affiliated with or endorsed by any operator; the app says so in Settings. Leave times use the timetable only: no delays or cancellations.
 ```
 
-### Woodstock, iOS (2906/4000)
+### Woodstock, iOS (3068/4000)
 
 ```text
 No account, no sign-in and no demo login are needed: everything works on first launch. There are no in-app purchases.
@@ -118,6 +118,7 @@ Tap "Remind me to leave". For another boat, tap it in the list or in "Full timet
 LOCATION, PLAINLY
 • Optional. Asked only when the rider taps "Use my location" (first launch or Settings), While Using the App only. Declining is fine: the rider picks the direction and sets their own minutes.
 • Used to tell which dock is closer and to estimate the walk, bike ride or drive there from a travel-time table built into the app. No routing service is called.
+• With location in use, a row of icons picks walk, bike, drive or a custom time. The choice is remembered for each dock, on the device. Nothing about it is sent.
 • Read only while the app is on screen. Woodstock has no background location mode, no Live Activity and no On my way. Its only background mode, "fetch", refreshes the public timetable and widgets.
 • Location never leaves the device. Coordinates stay in memory and are never saved, logged or sent. Trip memory keeps only which dock was nearest and how many minutes away, on the device. The app sends no analytics and no user data; requests to our server download only public ferry data.
 
