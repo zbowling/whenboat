@@ -47,6 +47,18 @@ test("a doc marker covers its declaration, past annotations", () => {
   assert.deepEqual([m.name, m.from, m.to], ["choose", 3, 7]);
 });
 
+test("a declaration runs on past a return type wrapped onto its own line", () => {
+  const code = `enum Engine {\n    /// ${CHOOSE}\n    static func choose(\n        a: Int\n    )\n        -> (Int, Int)?\n    {\n        return (a, a)\n    }\n\n    static func other() {}\n}\n`;
+  const [m] = markersIn("apple/A.swift", code);
+  assert.deepEqual([m.name, m.from, m.to], ["choose", 3, 9]);
+});
+
+test("a declaration runs on past a chained expression after its parameters", () => {
+  const code = `/** ${CHOOSE} */\nfun choose(\n    a: Int,\n) = all\n    .filter { it.ok }\n    .first()\n\nfun other() = 2\n`;
+  const [m] = markersIn("android/A.kt", code);
+  assert.deepEqual([m.from, m.to], [2, 6]);
+});
+
 test("an inline marker covers its lines up to the next marker", () => {
   const code = `function big() {\n  // ${CHOOSE}\n  const a = 1;\n  use(a);\n  // ${LATE}\n  done();\n}\n`;
   assert.deepEqual(

@@ -66,7 +66,9 @@ function endOf(lines, start) {
     // A closing line that opens the body (`) -> Reply {`) carries on; any other closes the declaration.
     if (!/^\s*[)\]}{]/.test(line)) return last;
     last = i;
-    if (!/[{(=]\s*$/.test(line)) return last;
+    // A return type or a chained call can follow on deeper lines, and a body's `{` on its own.
+    const next = lines.slice(i + 1).find((l) => !isBlank(l)) ?? "";
+    if (!/[{(=]\s*$/.test(line) && indentOf(next) <= indent && !/^\s*\{\s*$/.test(next)) return last;
   }
   return last;
 }
