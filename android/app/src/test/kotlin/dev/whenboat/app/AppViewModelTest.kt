@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.ui.AppViewModel
@@ -125,6 +126,8 @@ class AppViewModelTest {
     /** A tap on the boat the panel already shows keeps it there: no pick, no reminder sheet, and the panel comes into view. */
     @Test
     fun aRowTapNeverOpensAReminder() {
+        // 4:48 PM on a day the timetable covers, whatever the date of the run.
+        runBlocking { app.graph.setDemo(DemoConfig()) }
         val vm = viewModel()
         runMainUntil {
             (
