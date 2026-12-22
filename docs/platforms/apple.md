@@ -912,7 +912,8 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
 - **Buttons** (UI labels). `On my way` (filled in `leaveNow` and after the
   switch) is a `Link` to `whenboat://remind/<sailing>`, which opens that
   sailing's reminder sheet: a URL only navigates (`openReminder`). `Stop`
-  (`LiveButton`: a ✕ beside `On my way`, the word when alone and on a trip)
+  (`LiveButton`: a ✕ beside `On my way`, beside the lines in the island, and
+  the word when alone and on a trip)
   is `StopTripIntent`, a `LiveActivityIntent` that ends the activity and any
   other countdown showing that boat, in the background too; the app's gate
   then stops a trip's location at once. In the app, `Remove from Lock
@@ -2849,7 +2850,8 @@ simulator, iOS 27.2, demo mode, h12, deleted after the run) photographs
 each state on the Lock Screen, then the Dynamic Island compact and
 expanded (`LiveActivityScreens.testLiveActivityState`), into
 `apple/build/live-activity-screenshots/<state>/` (not committed):
-`countdown` (16:48: `Leave here in 12:00`, `Arrives 5:45`), `leave-now`
+`countdown` (16:48: `Leave here in 12:00`, `Arrives 5:45`),
+`countdown-drive` (the car before the leave time), `leave-now`
 (evaluated at 17:01), `next-boat-switch` (17:04: `Leave here in 41:00` for the
 6:05 with `5:20 ferry departs in 16:00` and a filled `On my way`),
 `on-my-way` (a trip without location: `You have` to 5:15, `If you miss it:
@@ -2864,6 +2866,7 @@ activity runs (`countdown-light-to-dark`, `cannot-next-boat-light-to-dark`,
 `countdown-dark-to-light`); then `countdown` at 24-hour time, and
 `countdown` and every trip state at xxLarge text (`-xxlarge`). All of this
 comes after the button flows (`On my way` → `Stop` in the reminder sheet;
+`Stop` on the Lock Screen, with the alert kept and the countdown gone after a relaunch;
 Woodstock offering no `Show on Lock Screen` while 13a is off).
 `ONLY=light|dark|switch|more` runs one set.
 

@@ -10,26 +10,34 @@ import WhenBoatUI
 /// it is alone. On a trip: `Stop`. `On my way` only opens the reminder sheet;
 /// `Stop` ends the activity (`StopTripIntent`), and location with it.
 struct LiveButton: View {
+    /// The island draws the ✕ on its own, beside the lines: next to
+    /// `On my way` it would take the big row's lead's room.
+    enum Part { case all, withoutCross, cross }
+
     @Environment(\.livePalette) private var palette
     let attributes: CatchActivityAttributes
     let state: LiveActivityState
     let face: LiveFace
+    var part = Part.all
 
     var body: some View {
         if face.phase != .ended {
             let start = state.follow.trip == nil && face.onMyWay ? CatchLiveActivity.remindURL(attributes, face) : nil
             HStack(alignment: .center, spacing: 8) {
-                if let start { onMyWay(start) }
+                if let start, part != .cross { sheetLink(start) }
                 #if !WOODSTOCK
-                Button(intent: StopTripIntent(key: attributes.key)) { stop(symbol: start != nil) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Stop")
+                if part == .all || (part == .cross) == (start != nil) {
+                    Button(intent: StopTripIntent(key: attributes.key)) { stop(symbol: start != nil) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Stop")
+                }
                 #endif
             }
         }
     }
 
-    private func onMyWay(_ url: URL) -> some View {
+    /// `On my way`: opens the reminder sheet, where the rider starts the trip.
+    private func sheetLink(_ url: URL) -> some View {
         let prominent = face.phase == .leaveNow || state.follow.rolls.contains { $0.reason == .lastCall }
         return Link(destination: url) {
             Text("On my way")
@@ -54,7 +62,7 @@ struct LiveButton: View {
                 .foregroundStyle(palette.accent)
                 .padding(7)
                 .overlay(Circle().stroke(palette.accent, lineWidth: 1.2))
-                .tapTarget()
+                .crossTapTarget(alone: part == .cross)
         } else {
             Text("Stop")
                 .font(.helvetica(14, .medium, relativeTo: .footnote))
@@ -75,6 +83,16 @@ extension View {
     /// Whether a device's Lock Screen honors the larger area is probe P17.
     fileprivate func tapTarget() -> some View {
         frame(minHeight: 44).contentShape(Rectangle()).padding(.vertical, -8)
+    }
+
+    /// The ✕ under `On my way` in the island widens its tap area sideways
+    /// only: a taller one would cover part of that button.
+    @ViewBuilder fileprivate func crossTapTarget(alone: Bool) -> some View {
+        if alone {
+            frame(minWidth: 44, alignment: .trailing).contentShape(Rectangle())
+        } else {
+            tapTarget()
+        }
     }
 }
 #endif

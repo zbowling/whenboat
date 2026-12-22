@@ -4,6 +4,7 @@ import XCTest
 /// mode. WoodstockUITests compiles this file too.
 ///
 /// - `testOnMyWayStartsATrip` (WhenBoat) drives the app's own buttons;
+///   `testStopOnTheLockScreenKeepsTheAlertAndStaysStopped` the activity's;
 ///   `testShowOnLockScreenIsOffInWoodstock` checks Woodstock offers none.
 /// - `testLiveActivityState` photographs one state on the Lock Screen and in
 ///   the Dynamic Island (compact, then expanded). It runs only on request,
@@ -108,6 +109,42 @@ final class LiveActivityScreens: XCTestCase {
         XCTAssertTrue(remove.waitForNonExistence(timeout: 8), "removed from the main screen")
     }
 
+    /// `Stop` (the ✕) on the Lock Screen ends the countdown, and opening the
+    /// app again doesn't bring it back while its leave alert is still set.
+    func testStopOnTheLockScreenKeepsTheAlertAndStaysStopped() throws {
+        try XCTSkipIf(woodstock, "Woodstock has no countdown (decision 13a)")
+        let at = ["-WBFixedNow", "2026-12-07T16:48:00-08:00"]
+        let app = launch(["-WBDemoFresh", "YES", "-WBOpen", "reminder"] + at)
+        let set = app.buttons["Set leave alert"]
+        if !set.waitForExistence(timeout: 10) { app.swipeUp() }
+        XCTAssertTrue(set.waitForExistence(timeout: 5))
+        set.tap()
+        let allow = springboard.alerts.buttons["Allow"]
+        if allow.waitForExistence(timeout: 8) { allow.tap() }
+        let runs = app.buttons["reminder-remove-lock-screen"]
+        // On a just-booted simulator the notification daemon can refuse the first alert: one more.
+        if !runs.waitForExistence(timeout: 10), set.exists { set.tap() }
+        XCTAssertTrue(runs.waitForExistence(timeout: 10), "the alert's countdown runs")
+
+        _ = lockScreen()
+        let stop = springboard.buttons["Stop"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 8), "the countdown has a Stop")
+        attach("stop-1-before")
+        stop.tap()
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 8), "Stop ends the countdown")
+        attach("stop-2-after")
+
+        app.terminate()
+        let again = launch(at)
+        XCTAssertTrue(again.buttons["Reminder set · 4:55 PM"].waitForExistence(timeout: 15), "the leave alert is still set")
+        sleep(3)
+        XCTAssertFalse(again.buttons["clock-remove-lock-screen"].exists, "no countdown came back")
+        attach("stop-3-app-again")
+        _ = lockScreen()
+        XCTAssertFalse(stop.waitForExistence(timeout: 4), "nor on the Lock Screen")
+        attach("stop-4-lock-screen-again")
+    }
+
     /// Woodstock (decision 13a): the next shuttle's `Show on Lock Screen` is
     /// built but off (docs/design/woodstock.md
     /// "Not in v1", `LiveFeatures.woodstockCountdown`): never offered.
@@ -165,6 +202,11 @@ final class LiveActivityScreens: XCTestCase {
         case "light": XCUIDevice.shared.appearance = .light
         default: break
         }
+        return lockScreen()
+    }
+
+    /// Goes to the Lock Screen. True when iOS asked there to allow Live Activities, which this answers.
+    private func lockScreen() -> Bool {
         XCUIDevice.shared.press(.home)
         sleep(2)
         XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))

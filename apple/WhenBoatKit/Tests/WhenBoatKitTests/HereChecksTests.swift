@@ -239,7 +239,7 @@ struct HereSourceChecks {
             }
         }
         let stop = Self.code(try Self.read("Shared/App/LiveTripIntents.swift"))
-        #expect(stop.contains("LiveActivities.end(key: key)"))
+        #expect(stop.contains("LiveActivities.stop(key: key)"))
         // The leave alert's action reaches the trip through the notification delegate only.
         #expect(support.contains("let action = response.actionIdentifier"))
         #expect(support.contains("if action == LeaveAlertCategory.onMyWay {"))
@@ -299,7 +299,7 @@ struct HereSourceChecks {
         let rest = views[start.upperBound...]
         let body = rest[..<(rest.range(of: "\nstruct ")?.lowerBound ?? rest.endIndex)]
         #expect(!body.contains("accessibilityElement(children: .ignore)"), "no ignored group around the button's row")
-        #expect(body.contains(".liveWords(face.spoken, carries: true)"))
+        #expect(body.contains(".liveWords([face.spoken, way.map(LiveSpoken.way)]"))
         #expect(body.contains("if buttonBelow {"))
     }
 

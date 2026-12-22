@@ -121,12 +121,13 @@ struct LiveLockScreen: View {
                 route
                 LiveTags(face: face).padding(.top, 1)
             } else {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
                     // The route truncates first; the tag (the visible demo marker) never does.
                     route
                     Spacer(minLength: 8)
                     if face.tags.isEmpty {
-                        LiveButton(attributes: attributes, state: state, face: face)
+                        // The capsule draws a little past its row, which leaves the lines below their full size.
+                        LiveButton(attributes: attributes, state: state, face: face).padding(.vertical, -2)
                     } else {
                         LiveTags(face: face).fixedSize().layoutPriority(1)
                     }
@@ -153,6 +154,7 @@ struct LiveLockScreen: View {
             .font(.helvetica(14, .medium, relativeTo: .footnote))
             .foregroundStyle(palette.ink2)
             .lineLimit(1)
+            .minimumScaleFactor(0.8)
             .truncationMode(.tail)
             .accessibilityLabel(attributes.routeLabel ?? face.route.spoken)
     }
@@ -189,13 +191,15 @@ struct LiveBody: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            // The island's lead can wrap: the button sits on its last line, beside the digits, so the row grows no taller.
+            HStack(alignment: island ? .lastTextBaseline : .firstTextBaseline, spacing: 8) {
                 // On the Lock Screen the answer keeps its room: the timer never truncates; the arrival shrinks first.
                 // In the island the button keeps its own (it never wraps).
                 bigRow.layoutPriority(island ? 0 : 1)
                 Spacer(minLength: 6)
                 if island {
-                    LiveButton(attributes: attributes, state: state, face: face)
+                    LiveButton(attributes: attributes, state: state, face: face, part: .withoutCross)
+                        .dynamicTypeSize(...DynamicTypeSize.large)  // At larger text the lead needs the room.
                 } else if let arrival = face.arrival {
                     // Smaller beside a long lead; left out when it fits at no size (VoiceOver and the island carry it).
                     ViewThatFits(in: .horizontal) {
@@ -213,34 +217,45 @@ struct LiveBody: View {
             let first = face.lines[0]
             let second = face.lines.count > 1 ? face.lines[1] : nil
             let drawsSecond = second != nil && showsSecond
-            VStack(alignment: .leading, spacing: 2) {
-                if let first {
-                    // How the leave time expects the rider to travel, as the main screen's row draws it.
-                    let way = LiveActivityRun.shownWay(attributes.gettingThere, phase: face.phase)
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        if let way {
-                            Image(systemName: TravelModeRow.symbol(way)).font(.subheadline.weight(.medium)).foregroundStyle(palette.ink)
-                        }
-                        LiveLineText(
-                            state: state, line: first, size: 15, style: .subheadline, weight: claimShown ? .bold : .medium,
-                            color: palette.ink)
-                    }
-                    .liveWords([face.spoken, way.map(LiveSpoken.way)].compactMap(\.self).joined(separator: " "), carries: true)
-                }
-                // The button's row is drawn whenever the button moved below, even with no `lines[1]`: `Stop` never goes.
-                if drawsSecond || buttonBelow {
-                    HStack(alignment: .firstTextBaseline) {
-                        if drawsSecond, let second {
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let first {
+                        // How the leave time expects the rider to travel, as the main screen's row draws it.
+                        let way = LiveActivityRun.shownWay(attributes.gettingThere, phase: face.phase)
+                        HStack(alignment: .firstTextBaseline, spacing: 5) {
+                            if let way {
+                                Image(systemName: TravelModeRow.symbol(way)).font(.subheadline.weight(.medium)).foregroundStyle(palette.ink)
+                                    // Taller than the words beside it: it takes no height from the rows.
+                                    .padding(.vertical, -4)
+                            }
                             LiveLineText(
-                                state: state, line: second, size: 14, style: .footnote, weight: face.claim == .cannot ? .bold : .regular,
-                                color: face.claim == .cannot ? palette.ink : palette.ink2
-                            ).liveWords(face.spoken, carries: first == nil)
+                                state: state, line: first, size: 15, style: .subheadline, weight: claimShown ? .bold : .medium,
+                                color: palette.ink)
                         }
-                        if buttonBelow {
-                            Spacer(minLength: 6)
-                            LiveButton(attributes: attributes, state: state, face: face)
+                        .liveWords([face.spoken, way.map(LiveSpoken.way)].compactMap(\.self).joined(separator: " "), carries: true)
+                    }
+                    // The button's row is drawn whenever the button moved below, even with no `lines[1]`: `Stop` never goes.
+                    if drawsSecond || buttonBelow {
+                        HStack(alignment: .firstTextBaseline) {
+                            if drawsSecond, let second {
+                                LiveLineText(
+                                    state: state, line: second, size: 14, style: .footnote,
+                                    weight: face.claim == .cannot ? .bold : .regular,
+                                    color: face.claim == .cannot ? palette.ink : palette.ink2
+                                ).liveWords(face.spoken, carries: first == nil)
+                            }
+                            if buttonBelow {
+                                Spacer(minLength: 6)
+                                LiveButton(attributes: attributes, state: state, face: face)
+                            }
                         }
                     }
+                }
+                if island {
+                    Spacer(minLength: 6)
+                    LiveButton(attributes: attributes, state: state, face: face, part: .cross)
+                        .dynamicTypeSize(...DynamicTypeSize.large)
+                        .padding(.top, drawsSecond ? 0 : 6)  // Beside one line it would touch `On my way`.
                 }
             }
             .padding(.top, 2)
