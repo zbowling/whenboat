@@ -710,7 +710,7 @@ describe("/boats names the likely boat of each sailing", () => {
       await putJSON(seeded, keys.vehicles("sfbay"), { schema: 1, fetchedAt: NOW, feed: { entity: [{ vehicle }] } });
       await putJSON(seeded, keys.sightings("sfbay"), {
         schema: 1,
-        dates: { [date]: { [later.tripId]: { id: "Argo", name: "Argo" } } },
+        dates: { [date]: { [later.tripId]: { id: "Argo", name: "Argo", at: NOW / 1000 } } },
       });
       const r = await get(
         "/v1/regions/sfbay/boats",

@@ -124,7 +124,8 @@ export const FEED_STALE_SECONDS = 5 * 60;
 
 const MS_TO_KNOTS = 1.943844;
 
-const num = (v: string | number | undefined): number | null => {
+/** A feed's number, which its JSON may carry as a string. */
+export const num = (v: string | number | undefined): number | null => {
   if (v === undefined) return null;
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) ? n : null;

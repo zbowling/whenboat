@@ -32,8 +32,8 @@ flowchart TD
 
 Each boat's position report names the sailing it is on. Every time the
 poller fetches positions it records the last boat to report each sailing,
-for the two latest service dates. When boats are swapped, the last report
-wins.
+for the two latest service dates. When boats are swapped, the newest report
+wins, by the time each boat reported.
 
 The record holds only what was fetched. The poller fetches while a rider
 has Live boats or a timetable open, so with nobody looking it learns
@@ -82,6 +82,9 @@ Woodstock never asks: it has one boat, and the app is named after it.
 The column head says `Likely boat`, and a screen reader hears `likely the
 Argo, up to 400 people and 50 bikes` after the arrival. The words are the
 engine's, pinned by `service/fixtures/labels/cases.json` `boats`.
+
+At text sizes too large for column heads, `Likely boat` is written over the
+name in each row.
 
 The column is there only when a listed sailing has a likely boat. A row
 without one leaves its cell empty. Layout is in

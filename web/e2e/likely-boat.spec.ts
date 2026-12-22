@@ -45,9 +45,16 @@ test("a known boat shows its name, people and bikes, and is heard as likely", as
   // Asked for once a minute, not on every draw, and with nothing about the rider.
   const asked = () => api.urls.filter((u) => u.endsWith("/v1/regions/sfbay/boats")).length;
   expect(asked()).toBeLessThanOrEqual(2);
-  // Behind Live boats the timetable is off screen: no more requests.
+  // Behind Settings, then Live boats, the timetable is off screen: no more requests.
+  await page.locator("#open-settings").click();
+  let before = asked();
+  await page.clock.runFor(180_000);
+  expect(asked()).toBe(before);
+  // Closing Settings asks again.
+  await page.keyboard.press("Escape");
+  await expect.poll(asked).toBe(before + 1);
   await page.locator('[data-tab="live"]').click();
-  const before = asked();
+  before = asked();
   await page.clock.runFor(180_000);
   expect(asked()).toBe(before);
   expect(problems).toEqual([]);

@@ -27,9 +27,11 @@ const board = day(
   trip("oa7", "OA PM2", "17:25", "17:45"),
   trip("oa8", "OA PM2", "18:30", "18:55"),
 );
+/** The feed's clock, in seconds. */
+const T = 1_766_000_000;
 const saw = (trips: Record<string, string>): Sightings => ({
   schema: 1,
-  dates: { [DATE]: Object.fromEntries(Object.entries(trips).map(([t, n]) => [t, { id: n, name: n }])) },
+  dates: { [DATE]: Object.fromEntries(Object.entries(trips).map(([t, n]) => [t, { id: n, name: n, at: T }])) },
 });
 const run = (sightings: Sightings | null, now = "16:40", vessels: Vessel[] = [], d = board) =>
   Object.fromEntries(
@@ -86,8 +88,19 @@ describe("likelyBoats", () => {
 });
 
 describe("recordSightings", () => {
-  const feed = (boat: string, tripId: string, startDate = "20261221"): VehicleFeed => ({
-    entity: [{ id: boat, vehicle: { trip: { tripId, startDate }, vehicle: { id: boat, label: boat } } }],
+  const feed = (boat: string, tripId: string, startDate = "20261221", at = T): VehicleFeed => ({
+    entity: [{ id: boat, vehicle: { trip: { tripId, startDate }, timestamp: at, vehicle: { id: boat, label: boat } } }],
+  });
+  it("takes the newest report of a sailing, in any order and across fetches", () => {
+    const on = (boat: string, at: number) => feed(boat, "sea1", undefined, at);
+    const both = { entity: [...on("Pisces", T + 60).entity!, ...on("Argo", T).entity!] };
+    const one = recordSightings(null, both);
+    expect(one?.dates[DATE]?.sea1).toEqual({ id: "Pisces", name: "Pisces", at: T + 60 });
+    // Argo's old report is still in a later feed; Pisces reports again, then Argo takes over.
+    expect(recordSightings(one, on("Argo", T))).toBeNull();
+    const two = recordSightings(one, on("Pisces", T + 120));
+    expect(recordSightings(two, on("Argo", T + 90))).toBeNull();
+    expect(recordSightings(two, on("Argo", T + 180))?.dates[DATE]?.sea1?.name).toBe("Argo");
   });
   it("adds new sightings, keeps old ones and says when nothing changed", () => {
     const one = recordSightings(null, feed("Argo", "sea1"));

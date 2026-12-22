@@ -221,7 +221,11 @@ internal fun TableRow(
                     RowWords(row.status, row.arrival, style = leaveStyle, color = leaveColor, modifier = Modifier.weight(1f))
                     Bell(row.bell, Modifier.width(Space.rowTrailingColumn))
                 }
-                if (row.boat != null) BoatCell(row.boat)
+                if (row.boat != null) {
+                    // No column head says it at these sizes.
+                    Under(tr(rememberEngineLanguage(), "table.boat"), WB.type.footnote)
+                    BoatCell(row.boat)
+                }
             } else {
                 Columns(table) {
                     Time(row.cells.leave, leaveStyle, leaveColor)
