@@ -600,8 +600,12 @@ section 4 (v1 cut (a), owner question 9's recommended answers), in WhenBoat
 on iPhone, iPad and the Mac (window and the menu-bar popover's rows; never
 the menu-bar title):
 
-- **Every row the rider could still take** shows the engine's arrival after
-  its words, `leave 5:00 · arrives 5:45` (`ClockState.rows` →
+- **The rows are a table** (`WhenBoatUI/SailingTable.swift`,
+  [components.md](../design/components.md#rows)), on the main screen
+  (`Views/ClockRows.swift`) and in the timetable. At accessibility text sizes
+  each row is its time and words, `leave 5:00 · arrives 5:45`.
+- **Every row the rider could still take** shows the engine's arrival
+  (`ClockState.rows` →
   `SailingRowData.arrival`, from `Engine.rows`' `RowStatus.arrival`). The
   timetable's rows do too. Rows that can't be taken (`cancelled`, `skips
   this stop`, `no boarding here`, `no drop-off at …`, `can't walk there in
@@ -2293,6 +2297,7 @@ keeps demo mode for a launch without arguments, such as one from an alert's
 tap (`NO` ends it; `LeaveAlertTapTests` uses all three), and
 `-WBDemoAdvisory YES|noService` caches two synthetic advisories (every
 header says `Demo`; `noService` makes the first a no-service notice).
+`-WBDemoBoats YES` gives each of the demo day's sailings a likely boat.
 `-WBOpenURL whenboat://…` opens a deep link at launch (another pair, or a
 sailing in the timetable), and `-WBOpen notices` opens the advisory list.
 The run script is `apple/scripts/run-ios.sh`. Woodstock (Debug, real or demo

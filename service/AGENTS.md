@@ -32,7 +32,7 @@ What the service feeds on each app and site: `../docs/surfaces.md` ("Service"). 
 
 ## Invariants (tests enforce these)
 
-- The API reads R2 (for `/vessels`, after asking the ingest Worker's `VesselPoller` to refresh it, where one is bound; a failed ask still reads R2): no upstream fetch, no unzip, no secrets (`test/unit/api.test.ts` checks imports and spies on fetch).
+- The API reads R2 (for `/vessels` and `/boats`, after asking the ingest Worker's `VesselPoller` to refresh it, where one is bound; a failed ask still reads R2): no upstream fetch, no unzip, no secrets (`test/unit/api.test.ts` checks imports and spies on fetch).
 - Every API response matches `contracts/openapi.yaml`; change the contract first, minimally.
 - Imports are all-or-nothing; `current.json` changes only by CAS after version objects (and `version.json` last) exist. Every pointer write bumps `seq`. A publish lists a version's folder before reusing it. Cleanup decides on a fresh pointer read, claims versions in `retiring` (CAS) before deleting, re-reads the pointer before every delete call, sends no delete once its claim is 30 min old (stores ask `proceed` before each request), and releases the claims afterwards. Claims run on the wall clock (`clock`), never a pinned `--now`. A version under a claim younger than the 1 h lease is never published (the publish fails and is retried).
 - Every local store keeps R2's conditional-write semantics: a CAS is checked and written in one step (MemoryStore: no await in between; FsStore: one queue per file in the process), so racing writers can't both win.

@@ -185,7 +185,8 @@ its flows).
   dismissal) through `onChange`, so the app reschedules its wake-up. It shows above the answer panel and the timetable
   sheet's list only: never on widgets, the Lock Screen, Live Activities,
   the watch, complications or the Mac menu bar (label or popover). Debug
-  `-WBDemoAdvisory YES|noService` caches synthetic ones for screenshots.
+  `-WBDemoAdvisory YES|noService` caches synthetic ones for screenshots, and
+  `-WBDemoBoats YES` names likely boats.
 - The Mac menu-bar popover keeps what it opens: a sheet shows in place of
   its clock (`PopoverSheetContent`), and views that open or close a sheet
   go through `ShowSheet` and `CloseSheet` (`SceneSupport.swift`), never
@@ -205,7 +206,11 @@ its flows).
   (`NotificationRouter` → `AppModel.presentation`), judged by the armed
   reminder or else the one it carries (`ReminderPlanner.delivered`):
   nothing for a boat that has gone, the removal notice for a cancelled one.
-  Rows from another day carry `Labels.rowDay` under the time.
+  The main screen and the timetable draw their rows as a table
+  (`SailingTable`), each day under `Labels.tableDay`; the widget's rows from
+  another day carry `Labels.rowDay` under the time. The Likely boat column
+  (`LikelyBoats`) never changes an answer or a row's words
+  (`../docs/flows/likely-boat.md`).
   On the Mac, `WindowVisibility` (the window's own occlusion and close)
   says when the main window or the menu-bar popover shows it. A poll
   restarted within one interval waits out the rest of it.

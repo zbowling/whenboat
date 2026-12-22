@@ -60,6 +60,13 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   against 511's spec and live feeds (2026-12-08): per-feed schedule, a
   refused key or feed stops instead of retrying, alerts placed only on
   published routes ([data-pipeline.md](data-pipeline.md#511-requests)).
+- **Likely boats in the timetable.** `GET /v1/regions/sfbay/boats` names the
+  boat likely to run each sailing, with the people and bikes it carries, and
+  the web board and the apps show it as a column
+  ([flows/likely-boat.md](flows/likely-boat.md)). San Francisco Bay Ferry
+  and the water shuttle only. **Not deployed**: it needs the ingest and API
+  Workers, then an import by importer 5; until then the column stays hidden.
+  UNVERIFIED: how often a run keeps its boat all day.
 - **Live boats tab: web board, Android, iPhone, iPad, Mac.** `GET
   /v1/regions/sfbay/vessels` serves San Francisco Bay Ferry's vehicle
   positions from Swiftly (agency key `sfbay-ferry`, 180 requests per 15

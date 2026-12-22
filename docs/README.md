@@ -53,6 +53,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    - [Siri, Shortcuts and Spotlight](domain/siri.md): every spoken answer
      from the engine, the one-terminal phrase, cancelling an alert by voice,
      terminals in Spotlight, Woodstock's next shuttle.
+   - [Likely boat](flows/likely-boat.md): how the timetable guesses which
+     boat runs each sailing
    - [Share links and the App Clip](domain/share-links.md): sharing a route
      or a sailing, the iOS App Clip, the web fallback.
    - [Localization](localization.md): the six languages (machine translated),

@@ -16,7 +16,12 @@ Object ([`vessel-poller.ts`](../service/src/ingest/vessel-poller.ts)) to
 refresh the stored positions, then reads them from R2. It skips the ask where
 the region or the environment has no poller (local development), and still
 reads R2 when the ask fails. It fetches nothing from an operator itself and
-holds no secret.
+holds no secret. `/boats` asks the same poller for a single fetch at most once
+a minute.
+
+Each fetch also updates `regions/{r}/live/sightings.json`, the last boat to
+report each sailing on the two latest service dates. `/boats` joins it to the
+day files' `block` ([flows/likely-boat.md](flows/likely-boat.md)).
 
 ## Static import (`lib/gtfs`, `lib/pipeline/static-import.ts`)
 
@@ -27,7 +32,7 @@ holds no secret.
 5. **Expand times** with the GTFS noon-minus-12 h rule in the region zone (handles `>24:00` and DST).
 6. **Map stops** to WhenBoat terminal slugs through the region config (parent station or standalone stop id → slug). Unmapped stops get an auto slug and a warning (the live-feed smoke test fails on such warnings).
 7. **Join stay-aboard runs** (importer 3, below): add a two-stop through trip for each ride across a configured junction.
-8. **Emit** one `DayFile` per covered date (`service`/`noService`), the terminal catalog (`destinations` = terminals you can board at and later alight at on the same trip, through trips included) and `version.json` (provenance). Each day-file stop keeps its GTFS `stop_sequence` as `stopSequence` (importer 2+), so realtime updates can name a stop by sequence. Through-trip stops have none.
+8. **Emit** one `DayFile` per covered date (`service`/`noService`), the terminal catalog (`destinations` = terminals you can board at and later alight at on the same trip, through trips included) and `version.json` (provenance). Each day-file stop keeps its GTFS `stop_sequence` as `stopSequence` (importer 2+), so realtime updates can name a stop by sequence. Through-trip stops have none. From importer 5 a trip carries `block`, its GTFS `block_id` under the source's `idPrefix`, when the feed has one.
 
 Coverage is per source: `feed_info` start..end; else, for a source with a route filter or a standing schedule, the span of `calendar.txt`; else the span of all service dates. The region's coverage is the union of its sources', capped at 400 days (longer feeds are windowed from a month before "now"). See "Coverage" below.
 Upstream `tripId`/`stopId`/`routeId` are kept verbatim, under the source's `idPrefix` (none for SF Bay Ferry, `gg:` for Golden Gate Ferry), so a bad sailing traces to version → service date → trip, and `version.json` maps the version to feed URL, `feed_version`, ZIP SHA-256, publisher and `fetchedAt`.

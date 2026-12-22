@@ -80,8 +80,10 @@ makes the answer about that boat. The engines take its sailing id as
   the board, or meets a `tooFar` answer changes nothing, and neither does
   picking today's next boat.
 - The headline, detail and spoken answer read as they do for the next boat.
-  A boat of another day names its day in the detail:
-  `Tomorrow 7:10 AM ferry · leave by 6:50 AM`. At the terminal the headline
+  The detail of a boat of another day names the boat and its day, `For the
+  7:10 AM ferry tomorrow`, and leaves the leave time to the headline. A boat
+  whose leave time falls on a different day than its departure gives both:
+  `Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`. At the terminal the headline
   counts to the picked boat's departure.
 - The notes about earlier boats (`Past your usual leave time…`, a cancelled
   one) are left out. The rows say them.
@@ -92,7 +94,8 @@ The screens share these rules:
 - A row whose boat can be caught shows it in the panel. The boat the panel
   already shows, and any row that can't be caught, open the reminder sheet
   where rows did before.
-- Under a pick the panel offers `Back to the next ferry`. `Remind me to
+- Under a pick the panel offers `Next ferry` (heard `Back to the next
+  ferry`). `Remind me to
   leave` is for the picked boat.
 - Changing how you get there keeps the pick. Changing the trip or its
   direction ends it, and so does five minutes away from the app. It is
@@ -302,9 +305,15 @@ listed).
   `arrives 5:45` (heard `arrives at 5:45 PM`) from the timetable's arrival
   at the destination, `arrivalLabel`; none on `cancelled`, `skips this
   stop`, `no boarding here`, `no drop-off at …` and `can't … there in
-  time`. Layout joins it after the status with ` · ` (`leave 5:00 · arrives
-  5:45`), on the main screen and the timetable only (not widgets, the watch,
+  time`. On the main screen and the timetable only (not widgets, the watch,
   notifications or Woodstock rows).
+- **The row as a table.** The main screen and the timetable show each row in
+  columns: `tableCells` gives the leave time, the arrival and the remaining
+  words, and `tableDay` the heading over a day's rows (labels `tableCells`,
+  `tableDays`). At accessibility text sizes layout joins the status and the
+  arrival with ` · ` instead (`leave 5:00 · arrives 5:45`).
+- **Likely boat**, a guess beside the row that changes nothing else in it:
+  [likely-boat.md](../flows/likely-boat.md).
 - **The boat you're on**, beside the rows (`departed`): the latest usable
   sailing no longer in port whose timetable arrival is still ahead,
   `departed · arrives 5:45`, else none. Pinned by every scenario's

@@ -200,9 +200,14 @@ its recommended options):
   too much", then "yeah lets try the journey line thing. then after the
   destination terminal we can have a dots fade out after to imply it's not
   the end of your journey". One quiet line above FROM, `You · 0.6 mi away ·
-  15 min walk`, and fading dots after TO; no column headers on the rows.
+  15 min walk`, and fading dots after TO.
   Built in the engines and on the screens (build 4)
   ([commute-model.md](domain/commute-model.md#the-journey-line)).
+- **The timetable is a table**: "We almost need column headers to tell us
+  what that column is … maybe we just make it look like an actual tabular
+  thing." Leave, Departs and Arrives have heads, and a fourth column names
+  the likely boat and how many people and bikes it carries
+  ([likely-boat.md](flows/likely-boat.md)).
 - **A boat still in port**: "No more boats isn't correct.
   It's just that I couldn't walk to the boat in time. I could get there if
   I biked or drove." While the last boat today is still at the dock, the

@@ -1854,7 +1854,7 @@ east of the Ferry Building, outside it. As built.
   Mac menu bar, Siri and App Intents never show it (they have no fresh
   fix, and a distance there would be a location shown off-device): see
   [surfaces.md](../design/surfaces.md).
-- **Column headers** on the rows: none (design option B0). Revisit only if riders say the full timetable is hard to scan.
+- **Column heads** on the rows: `Leave`, `Departs`, `Arrives` and `Likely boat` ([components.md](../design/components.md#rows)).
 
 **Journey-line owner questions** (built on the recommendations; J1 and J7
 are decided):
@@ -1872,7 +1872,8 @@ are decided):
 - J5. Units from the device's region (recommended, built), or a setting?
 - J6. Keep the footnote's travel segment unchanged (recommended, built: it
   is the arithmetic behind the leave time and carries the © line)?
-- J7. Rows without column headers? **Decided: no headers (B0).**
+- J7. Rows without column headers? **Decided: with heads**, as a table
+  ([components.md](../design/components.md#rows)).
 - J8. When the answer keeps the usual time over a band from the same fix
   (not firm yet, or the boat isn't near), the leg says the footnote's own
   words without `Your usual` (`39 min walk`; `15 min to the terminal` for
@@ -1987,8 +1988,9 @@ row: the departure time, status `departed`, arrival appended:  `5:20  departed �
 
 ### Row strings
 
-`RowStatus` gains `arrival` and `arrivalSpoken`. The join is layout and not
-pinned: status, ` · `, arrival.
+`RowStatus` gains `arrival` and `arrivalSpoken`. The screens set the row out in
+the timetable's columns ([components.md](../design/components.md#rows)). At
+accessibility text sizes they join status, ` · ` and arrival, as below.
 
 Board B0 (SF → Alameda Seaplane, Mon Dec 7: 16:35→17:00, 17:20→17:45,
 18:05→18:30, 19:00→19:25, 20:10→20:35; Tue 07:10→07:35, 08:40→09:05),
