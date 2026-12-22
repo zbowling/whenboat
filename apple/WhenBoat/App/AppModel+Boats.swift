@@ -1,0 +1,26 @@
+import Foundation
+import WhenBoatKit
+import WhenBoatUI
+
+// The timetable's Likely boat column (docs/flows/likely-boat.md).
+
+extension AppModel {
+    static func makeBoats(_ config: AppConfig) -> LikelyBoats {
+        LikelyBoats(now: { config.clock.now() }, fetch: { [base = config.apiBase] in await LikelyBoatsClient.fetch(base: base, region: $0) })
+    }
+
+    /// Asked for only while a timetable is on screen: not under Settings,
+    /// never in demo mode, and never by Woodstock, whose boat has the app's name.
+    func followBoats() {
+        let main = visibleSurfaces.contains(Self.sceneSurface) && mainTab == .next
+        let popover = visibleSurfaces.contains { $0 != Self.sceneSurface }
+        let shows = (main || popover) && !config.demo && config.fixedPair == nil
+        boats.ask(for: shows ? state?.board.region ?? "sfbay" : nil)
+    }
+
+    /// The columns for these rows: the boat's only when one of them has a likely boat.
+    func table(_ rows: [SailingRowData]) -> SailingTable {
+        SailingTable(
+            arrivals: SailingRowData.showsArrivals, boats: rows.contains { boats.boat($0.sailing, lang: lang) != nil }, lang: lang)
+    }
+}

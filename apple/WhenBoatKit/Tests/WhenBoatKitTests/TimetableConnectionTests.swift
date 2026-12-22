@@ -181,7 +181,8 @@ struct TimetableConnectionTests {
         #expect(view.contains("let departed = s.departedRow(now: model.now)"))
         #expect(!view.contains("SailingRowData.departed("))
         let clock = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockScreen.swift"))
-        #expect(clock.contains("if let d = SailingRowData.departed(s, now: model.now)"))
+        let main = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockRows.swift"))
+        #expect(main.contains("let departed = SailingRowData.departed(state, now: model.now)"))
         #expect(clock.contains("rowModel(day: day, connection: connection, arrivals: arrivals && Self.showsArrivals)"))
     }
 
@@ -227,7 +228,8 @@ struct TimetableConnectionTests {
         #expect(mentioning == ["WhenBoat/App/AppModel.swift", "WhenBoat/Views/ClockScreen.swift", "WhenBoat/Views/TimetableView.swift"])
         // ClockScreen only carries the row model helper; its own rows pass no connection.
         let clock = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockScreen.swift"))
-        #expect(clock.contains("SailingRow(r.model)"), "the main screen's rows, as before")
+        let main = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockRows.swift"))
+        #expect(main.contains("var row = r.model\n"), "the main screen's rows, with no connection")
         #expect(!clock.contains("connections"), "the main screen never reads the lines")
     }
 
