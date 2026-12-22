@@ -53,7 +53,8 @@ extension AppModel {
         #if os(iOS)
         let shown = await LiveActivities.show(
             key: key, board: board, sailingId: sailingId, plan: Plan(accessMinutes: access, marginMinutes: margin, placeLabel: nil),
-            pace: settings.pace, mode: liveMode(from: board.from.id), routeLabel: liveRouteLabel(from: board.from.id, to: board.to.id),
+            pace: settings.pace, way: settings.gettingThere(from: board.from.id),
+            routeLabel: liveRouteLabel(from: board.from.id, to: board.to.id),
             armed: scheduler.armed, at: liveMoment, defaults: defaults)
         liveActivitiesChanged()
         scheduleBackgroundRefresh()
@@ -130,7 +131,7 @@ extension AppModel {
         return
         #else
         await LiveActivities.showDue(
-            armed: scheduler.armed, store: store, pace: settings.pace, mode: { [self] r in liveMode(from: r.from.id) },
+            armed: scheduler.armed, store: store, pace: settings.pace, way: { [self] r in settings.gettingThere(from: r.from.id) },
             routeLabel: { [self] r in liveRouteLabel(from: r.from.id, to: r.to.id) }, at: liveMoment, defaults: defaults)
         liveActivitiesChanged()
         #endif

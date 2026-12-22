@@ -215,9 +215,17 @@ struct LiveBody: View {
             let drawsSecond = second != nil && showsSecond
             VStack(alignment: .leading, spacing: 2) {
                 if let first {
-                    LiveLineText(
-                        state: state, line: first, size: 15, style: .subheadline, weight: claimShown ? .bold : .medium, color: palette.ink
-                    ).liveWords(face.spoken, carries: true)
+                    // How the leave time expects the rider to travel, as the main screen's row draws it.
+                    let way = LiveActivityRun.shownWay(attributes.gettingThere, phase: face.phase)
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        if let way {
+                            Image(systemName: TravelModeRow.symbol(way)).font(.subheadline.weight(.medium)).foregroundStyle(palette.ink)
+                        }
+                        LiveLineText(
+                            state: state, line: first, size: 15, style: .subheadline, weight: claimShown ? .bold : .medium,
+                            color: palette.ink)
+                    }
+                    .liveWords([face.spoken, way.map(LiveSpoken.way)].compactMap(\.self).joined(separator: " "), carries: true)
                 }
                 // The button's row is drawn whenever the button moved below, even with no `lines[1]`: `Stop` never goes.
                 if drawsSecond || buttonBelow {
@@ -534,6 +542,9 @@ enum LiveSpoken {
         guard case .lead(let lead, let at) = face.big, at == timer.target else { return withTags(face, digits) }
         return withTags(face, Text(verbatim: lead.spoken + " ") + digits)
     }
+
+    /// `Walk`, `Bike`, `Drive` or `Custom time`, the engine's label.
+    static func way(_ way: GettingThere) -> String { L10n.tr(EngineLanguage.current, "gettingThere.\(way.rawValue).label") }
 
     /// The tags' spoken form after the label (`Demo timetable`): VoiceOver
     /// hears the demo marker where a sighted rider sees `DEMO`.

@@ -26,9 +26,14 @@ struct CatchActivityAttributes: ActivityAttributes {
     /// The rider's pace step and way of getting there when it started (a trip's claims use them).
     var pace: String
     var mode: String
+    /// The way of getting there its minutes are for (`GettingThere`), drawn
+    /// beside the leave time. Unlike `mode` it keeps `Custom time` apart from
+    /// a walk. Nil in an activity started by an older build: no symbol.
+    var way: String?
     var variant: String
 
     var liveVariant: LiveVariant { LiveVariant(rawValue: variant) ?? .whenboat }
+    var gettingThere: GettingThere? { way.flatMap(GettingThere.init(rawValue:)) }
     var travelMode: TravelMode { TravelMode(rawValue: mode) ?? .walk }
 }
 #endif

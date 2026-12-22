@@ -113,18 +113,20 @@ enum LiveActivities {
 
     /// Shows (or refreshes) the activity for one sailing with the rider's
     /// minutes. A running one with the same minutes keeps its follow state
-    /// (its next-boat switch, its floor, a trip); other minutes replace it.
+    /// (its next-boat switch, its floor, a trip); other minutes, or another
+    /// way of getting there, replace it (attributes can't change).
     @discardableResult
     static func show(
-        key: String, board: DepartureBoard, sailingId: String, plan: Plan, pace: String = "usual", mode: TravelMode = .walk,
+        key: String, board: DepartureBoard, sailingId: String, plan: Plan, pace: String = "usual", way: GettingThere,
         routeLabel: String? = nil, armed: [ArmedReminder] = [], at m: LiveActivityMoment, defaults: UserDefaults
     ) async -> Bool {
         let attributes = CatchActivityAttributes(
             key: key, fromId: board.from.id, toId: board.to.id, routeLabel: routeLabel, accessMinutes: plan.accessMinutes,
-            marginMinutes: plan.marginMinutes, pace: pace, mode: mode.rawValue,
+            marginMinutes: plan.marginMinutes, pace: pace, mode: way.liveMode.rawValue, way: way.rawValue,
             variant: (AppConfig.current.fixedPair == nil ? LiveVariant.whenboat : .woodstock).rawValue)
         if let existing = activity(key), existing.attributes.accessMinutes == plan.accessMinutes,
-            existing.attributes.marginMinutes == plan.marginMinutes
+            existing.attributes.marginMinutes == plan.marginMinutes,
+            LiveActivityRun.keepsWay(existing.attributes.gettingThere, way, onTrip: existing.content.state.follow.trip != nil)
         {
             markShown(key, defaults: defaults)
             let previous = existing.content.state
@@ -162,7 +164,7 @@ enum LiveActivities {
     /// window and was never shown (an alert armed the evening before starts
     /// the next time the app is open). Only the foreground app can start one.
     static func showDue(
-        armed: [ArmedReminder], store: SnapshotStore, pace: String, mode: (ArmedReminder) -> TravelMode,
+        armed: [ArmedReminder], store: SnapshotStore, pace: String, way: (ArmedReminder) -> GettingThere,
         routeLabel: (ArmedReminder) -> String?,
         at m: LiveActivityMoment, defaults: UserDefaults
     ) async {
@@ -172,7 +174,7 @@ enum LiveActivities {
             guard let board = store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: m.now) else { continue }
             let plan = Plan(accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes, placeLabel: nil)
             await show(
-                key: r.key, board: board, sailingId: r.sailingId, plan: plan, pace: pace, mode: mode(r), routeLabel: routeLabel(r),
+                key: r.key, board: board, sailingId: r.sailingId, plan: plan, pace: pace, way: way(r), routeLabel: routeLabel(r),
                 armed: armed, at: m, defaults: defaults)
         }
         // Forget keys whose reminder and activity are both gone.

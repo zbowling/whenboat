@@ -539,6 +539,20 @@ extension LiveActivityRunTests {
         #expect(LiveActivityRun.stops(key: "k2", follow: trip, stoppedKey: "k2", sailingId: "s2"))
     }
 
+    /// The leave time says how it expects the rider to travel; a trip and an ended boat don't.
+    @Test func theWayShowsOnlyBesideALeaveTime() {
+        for way in GettingThere.allCases {
+            #expect(LiveActivityRun.shownWay(way, phase: .leave) == way && LiveActivityRun.shownWay(way, phase: .leaveNow) == way)
+            for phase in [LivePhase.pastLastCall, .onTheWay, .atTerminal, .departing, .ended] {
+                #expect(LiveActivityRun.shownWay(way, phase: phase) == nil)
+            }
+        }
+        #expect(LiveActivityRun.shownWay(nil, phase: .leave) == nil, "started by an older build")
+        #expect(LiveActivityRun.keepsWay(.walk, .walk, onTrip: false) && LiveActivityRun.keepsWay(nil, .drive, onTrip: false))
+        #expect(!LiveActivityRun.keepsWay(.walk, .drive, onTrip: false), "the symbol can't change on a running activity")
+        #expect(LiveActivityRun.keepsWay(.walk, .drive, onTrip: true), "a trip goes on")
+    }
+
     @Test func aCountdownThatMovedOnIsFoundByTheBoatItShows() throws {
         func countdown(_ key: String, _ follow: LiveFollow) throws -> LiveActivityRun.ActiveCountdown {
             try #require(LiveActivityRun.ActiveCountdown(activityId: key, key: key, follow: follow, ferry: LiveLine("a", "b")))

@@ -207,6 +207,9 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- iPhone and iPad: the countdown on the Lock Screen and in the Dynamic
+  Island shows whether its leave time is for walking, biking, driving or
+  your own time.
 - iPhone and iPad: `Stop` is on every countdown on the Lock Screen and in
   the Dynamic Island, not only on a trip, and the main screen offers
   `Remove from Lock Screen` with the boat it shows. It ends every countdown
