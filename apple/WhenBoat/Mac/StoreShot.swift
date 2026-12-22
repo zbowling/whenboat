@@ -17,8 +17,8 @@ import SwiftUI
 /// of its own, and says so in `popover-source.txt` (`menu-bar-window` or
 /// `stand-in`). `-WBStoreShotTravel <minutes>`: the rider's own minutes to
 /// the trip's FROM, set before the shots, so the Mac (which has no location)
-/// shows the story's answer (`Leave here in 7 min` at 9:28 with 30, as the iPhone
-/// and Android walk it), not the default 10 minutes' `Leave here in 27 min`; when
+/// shows the story's answer (`Leave here in 5 min` at 4:20 PM with 30, as the
+/// iPhone walks it), not the default 10 minutes'; when
 /// there's no trip to set them on, it says so in `travel-not-applied` and the
 /// script fails the shots.
 @MainActor
@@ -59,7 +59,7 @@ enum StoreShot {
                 window.setContentSize(NSSize(width: 1040, height: 652))
                 window.center()
                 try? await Task.sleep(for: .seconds(2))
-                write(window.contentView?.superview ?? window.contentView, to: folder.appendingPathComponent("window.png"))
+                capture(window, to: folder.appendingPathComponent("window.png"))
             }
             if let bar = statusWindow(), let button = bar.contentView.flatMap(firstButton) {
                 write(bar.contentView, to: folder.appendingPathComponent("label.png"))
@@ -123,6 +123,31 @@ enum StoreShot {
         if let b = view as? NSStatusBarButton { return b }
         for sub in view.subviews { if let b = firstButton(in: sub) { return b } }
         return nil
+    }
+
+    /// The window as the window server shows it, at 2x: `cacheDisplay` leaves the
+    /// toolbar's selected tab without its label. A process may read its own windows
+    /// without Screen Recording permission. The SDK marks the call unavailable
+    /// (ScreenCaptureKit asks for that permission), so it's looked up by name. On a
+    /// locked Mac the window server gives a blank window: no file, and the script
+    /// fails the shot.
+    private static func capture(_ window: NSWindow, to url: URL) {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        guard session?["CGSSessionScreenIsLocked"] as? Bool != true else {
+            print("StoreShot: the Mac is locked: no window shot")
+            return
+        }
+        typealias Create = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+        let options = CGWindowListOption.optionIncludingWindow.rawValue
+        let image = CGWindowImageOption([.boundsIgnoreFraming, .bestResolution]).rawValue
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"),
+            let shot = unsafeBitCast(symbol, to: Create.self)(.null, options, UInt32(window.windowNumber), image)?.takeRetainedValue(),
+            CGFloat(shot.width) > window.frame.width * 1.9
+        else {
+            print("StoreShot: no 2x window image")
+            return
+        }
+        try? NSBitmapImageRep(cgImage: shot).representation(using: .png, properties: [:])?.write(to: url)
     }
 
     /// Draws `view` at twice its size in points into a PNG.
