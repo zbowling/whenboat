@@ -65,38 +65,36 @@ const linesStartingWithDot = (l: Locator) =>
     return out;
   });
 
-/**
- * Every row arrival's join (`leave 5:00 · arrives 5:45`): `inline` when the
- * arrival shares the words' line with its dot showing between them, or
- * `wrapped` when it takes the next line whole with its dot clipped off that
- * line's start. Anything else is `broken: …` (a dot showing at a line's
- * start or end, or the arrival split across lines).
- */
-const arrivalJoins = (l: Locator) =>
-  l.locator(".lw").evaluateAll((els) =>
-    els.map((lw) => {
-      const box = lw.getBoundingClientRect();
-      const w = lw.querySelector(".w")!;
-      const t = lw.querySelector(".arr-t")!;
-      const dot = lw.querySelector(".dot")!.getBoundingClientRect();
-      const rects = (el: Element) => {
+/** The times shown in a table that break over two lines, or run into the next column. */
+const badTimes = (l: Locator) =>
+  l.locator("tr[data-sailing-row]").evaluateAll((rows) =>
+    rows.flatMap((row) => {
+      const cells = [...row.querySelectorAll("td:not(.b, .boat)")];
+      return cells.flatMap((td) => {
         const r = document.createRange();
-        r.selectNodeContents(el);
-        return [...r.getClientRects()].filter((x) => x.width > 0);
-      };
-      const [wr, tr] = [rects(w), rects(t)];
-      const oneLine = (rs: DOMRect[]) => new Set(rs.map((x) => Math.round(x.top))).size === 1;
-      // The words may wrap on their own at the narrowest widths, as they always have.
-      if (!oneLine(tr)) return `broken: ${lw.textContent}`;
-      // The same line when the arrival's middle is within the last words' box: the selected
-      // row's words are a heavier face than its arrival, whose text box needn't start at the same pixel.
-      const last = wr.reduce((a, b) => (b.top > a.top ? b : a));
-      const mid = (tr[0]!.top + tr[0]!.bottom) / 2;
-      const sameLine = mid > last.top && mid < last.bottom;
-      if (sameLine && dot.left >= box.left && dot.right <= box.right) return "inline";
-      if (!sameLine && dot.right <= box.left + 0.5 && tr[0]!.left - box.left < 1) return "wrapped";
-      return `broken: ${lw.textContent}`;
+        r.selectNodeContents(td.querySelector("[aria-hidden]")!);
+        const rects = [...r.getClientRects()].filter((x) => x.width > 0);
+        const box = td.getBoundingClientRect();
+        const lines = new Set(rects.map((x) => Math.round(x.top))).size;
+        const out = rects.some((x) => x.left < box.left - 0.5 || x.right > box.right + 0.5);
+        return lines === 1 && !out ? [] : [`${row.textContent}`];
+      });
     }),
+  );
+
+/** Every column's head starts where its times start. */
+const offHeads = (l: Locator) =>
+  l.locator("table, :scope").evaluateAll((els) =>
+    els
+      .filter((el) => el.tagName === "TABLE")
+      .flatMap((table) =>
+        ["l", "t", "a"].filter((c) => {
+          const head = table.querySelector(`th.${c}`)!.getBoundingClientRect().left;
+          return [...table.querySelectorAll(`td.${c}`)].some(
+            (td) => Math.abs(td.getBoundingClientRect().left - head) > 1,
+          );
+        }),
+      ),
   );
 
 /** The box of the last word of an element's text (its last line, if it wraps). */
@@ -129,7 +127,7 @@ async function noHorizontalScroll(page: Page) {
 }
 
 for (const width of [720, 744, 768, 820, 834, 1024]) {
-  test(`two columns at ${width} px: the timetable keeps its room and its words never wrap`, async ({ page }) => {
+  test(`two columns at ${width} px: the timetable keeps its room and its columns line up`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     await openBoard(page, { prefs: COMMUTE_PREFS });
     await expect(headline(page)).toHaveText("Leave here in 12 min");
@@ -139,16 +137,10 @@ for (const width of [720, 744, 768, 820, 834, 1024]) {
     expect(table.width).toBeGreaterThanOrEqual(280);
     expect(await lines(page.locator("#tt-title"))).toBe(1); // never "Timeta / ble"
     for (const h of await page.locator("#tt-days .tt-h").all()) expect(await lines(h), await h.innerText()).toBe(1);
-    // A row's words keep one line. Where the column is too narrow for the
-    // arrival beside them (280 px at 720), it takes the next line whole.
-    for (const td of await page.locator("#tt-days td.l").all()) {
-      const words = td.locator(".lw .w");
-      expect(await lines((await words.count()) ? words : td), await td.innerText()).toBe(1);
+    for (const scope of ["#rows", "#tt-days"]) {
+      expect(await badTimes(page.locator(scope)), scope).toEqual([]);
+      expect(await offHeads(page.locator(scope)), scope).toEqual([]);
     }
-    expect((await arrivalJoins(page.locator("#tt-days"))).filter((j) => j.startsWith("broken"))).toEqual([]);
-    // The main rows keep one line, arrival and all (`leave 5:00 · arrives 5:45`).
-    for (const td of await page.locator("#rows td.l").all()) expect(await lines(td)).toBe(1);
-    expect(await arrivalJoins(page.locator("#rows"))).toEqual(["inline", "inline", "inline"]);
     expect(await lines(page.locator("#headline .figure"))).toBe(1);
     // The answer's detail keeps one line: never "Leave by 5:00 · 5:20 / ferry".
     expect(await lines(page.locator("#detail"))).toBe(1);
@@ -180,10 +172,10 @@ test("200% zoom (195 CSS px): the unit stays with its number, and no name or cap
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
-for (const width of [390, 320])
-  test(`${width} px: a row's arrival is beside its words or whole on the next line, never split`, async ({ page }) => {
+for (const width of [390, 320, 195])
+  test(`${width} px: the times keep their columns and a row's words go under them, whole`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    // With location: `leave now · might make it · arrives 5:45`, the longest row, wraps.
+    // With location: `leave now · might make it`, the longest row words.
     await stubGeolocation(page, { state: "granted" });
     await serveTravelTable(page);
     await openBoard(page, {
@@ -191,54 +183,20 @@ for (const width of [390, 320])
       prefs: { ...locationPrefs({ commute: false }), clock: "h24" },
     });
     await answerFix(page, NEAR_GATE);
-    await expect(page.locator("#rows td.l").first()).toContainText("might make it");
-    const main = await arrivalJoins(page.locator("#rows"));
-    expect(main.filter((j) => j.startsWith("broken"))).toEqual([]);
-    expect(main[0]).toBe("wrapped");
-    expect((await arrivalJoins(page.locator("#tt-days"))).filter((j) => j.startsWith("broken"))).toEqual([]);
+    const words = page.locator("#rows tr.words").first();
+    await expect(words).toContainText("might make it");
+    const times = (await page.locator("#rows tr[data-sailing-row]").first().boundingBox())!;
+    expect((await words.boundingBox())!.y).toBeGreaterThanOrEqual(times.y + times.height - 1);
+    expect(await brokenWords(words)).toEqual([]);
+    for (const scope of ["#rows", "#tt-days"]) {
+      expect(await badTimes(page.locator(scope)), scope).toEqual([]);
+      expect(await offHeads(page.locator(scope)), scope).toEqual([]);
+    }
     expect(await noHorizontalScroll(page)).toBe(true);
   });
 
-// At 200 % zoom the arrival is itself wider than the row and breaks; its
-// second line must not start in the clipped gutter and lose its first
-// characters.
-test("200% zoom: an arrival too long for the row breaks, and no line of it is clipped", async ({ page }) => {
-  await page.setViewportSize({ width: 195, height: 422 });
-  await openBoard(page, { prefs: COMMUTE_PREFS });
-  for (const scope of ["#rows", "#tt-days"]) {
-    const rows = await page
-      .locator(scope)
-      .locator(".lw")
-      .evaluateAll((els) =>
-        els.map((lw) => {
-          const box = lw.getBoundingClientRect();
-          const r = document.createRange();
-          r.selectNodeContents(lw.querySelector(".arr-t")!);
-          const lines = [...r.getClientRects()].filter((x) => x.width > 0);
-          const dot = lw.querySelector(".dot")!.getBoundingClientRect();
-          return {
-            text: lw.textContent,
-            lines: new Set(lines.map((x) => Math.round(x.top))).size,
-            // Every line of the arrival is inside the row's clip box.
-            clipped: lines.some((x) => x.left < box.left - 0.5 || x.right > box.right + 0.5),
-            // Its dot is beside the words, or off the start of a wrapped line (in the clipped gutter).
-            dot: dot.left >= box.left - 0.5 || dot.right <= box.left + 0.5,
-          };
-        }),
-      );
-    expect(rows.length, scope).toBeGreaterThan(0);
-    // This width must really break the arrival, or the test proves nothing.
-    expect(Math.max(...rows.map((c) => c.lines)), scope).toBeGreaterThan(1);
-    expect(
-      rows.filter((c) => c.clipped || !c.dot),
-      scope,
-    ).toEqual([]);
-  }
-  expect(await noHorizontalScroll(page)).toBe(true);
-});
-
-// The selected row's emphasis must not take its arrival with it.
-test("the selected row emphasises its words, not its arrival (as in the apps)", async ({ page }) => {
+// The selected row's emphasis is on when to leave, not on its arrival.
+test("the selected row emphasises when to leave, not its arrival (as in the apps)", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   const style = (sel: string) =>
     page
@@ -249,12 +207,12 @@ test("the selected row emphasises its words, not its arrival (as in the apps)", 
         return { color: cs.color, weight: cs.fontWeight };
       });
   for (const scope of ["#rows", "#tt-days"]) {
-    const quiet = await style(`${scope} tr:not(.sel) .lw .arr-t`);
-    expect(await style(`${scope} tr.sel .lw .arr-t`), scope).toEqual(quiet);
+    const quiet = await style(`${scope} tr:not(.sel):not(.off) td.a`);
+    expect(await style(`${scope} tr.sel td.a`), scope).toEqual(quiet);
     expect(quiet.weight).toBe("400");
-    // The words keep their emphasis.
-    expect((await style(`${scope} tr.sel .lw .w`)).weight, scope).toBe("500");
-    expect((await style(`${scope} tr.sel .lw .w`)).color, scope).not.toBe(quiet.color);
+    // The leave time keeps its emphasis.
+    expect((await style(`${scope} tr.sel td.l`)).weight, scope).toBe("500");
+    expect((await style(`${scope} tr.sel td.l`)).color, scope).not.toBe(quiet.color);
   }
 });
 

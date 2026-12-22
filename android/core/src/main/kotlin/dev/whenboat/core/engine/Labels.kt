@@ -199,6 +199,44 @@ fun arrivalCell(
     lang: String = ENGLISH,
 ): ArrivalCell? = arrivalAt(sailing, now, timeZone, lang)?.let { (t, day) -> ArrivalCell(clockTime(t, timeZone, clock), day) }
 
+/**
+ * A row in the timetable's columns. [leave] is null (a dash) on a row that
+ * doesn't say `leave 5:00`; [words] is the line under the times, the row's
+ * words when they are neither the leave time nor the arrival.
+ */
+data class TableCells(
+    val leave: String?,
+    val words: String?,
+    val arrives: ArrivalCell?,
+)
+
+/**
+ * A row's [status] and [arrival], as the answer's rows give them, set out in
+ * the timetable's columns. Pinned by service/fixtures/labels/cases.json
+ * `tableCells`.
+ */
+fun tableCells(
+    status: String,
+    arrival: String?,
+    leaveBy: Instant,
+    sailing: Sailing,
+    now: Instant,
+    timeZone: String,
+    clock: ClockFormat,
+    lang: String = ENGLISH,
+): TableCells {
+    val time = clockTime(leaveBy, timeZone, clock)
+    val leave = time.takeIf { status == tr(lang, "row.leave", "time" to time) }
+    val shown = arrivalLabel(sailing, now, timeZone, clock, lang = lang)?.text
+    val says = shown != null && status == shown
+    val arrives = says || (shown != null && arrival == shown)
+    return TableCells(
+        leave = leave,
+        words = status.takeUnless { leave != null || says || it.isEmpty() },
+        arrives = if (arrives) arrivalCell(sailing, now, timeZone, clock, lang) else null,
+    )
+}
+
 private fun arrivalAt(
     sailing: Sailing,
     now: Instant,

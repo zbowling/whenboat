@@ -131,6 +131,7 @@ struct LabelTests {
     static var rowDays: Any? { (doc["rowDays"] as! [String: Any])["cases"] }
     static var arrivals: Any? { (doc["arrivals"] as! [String: Any])["cases"] }
     static var tableDays: Any? { (doc["tableDays"] as! [String: Any])["cases"] }
+    static var tableCells: Any? { (doc["tableCells"] as! [String: Any])["cases"] }
     static var boats: Any? { (doc["boats"] as! [String: Any])["cases"] }
     static var departedRows: Any? { (doc["departedRows"] as! [String: Any])["cases"] }
 
@@ -184,6 +185,22 @@ struct LabelTests {
             departure: try #require(Fixtures.date(c["departure"])), now: try #require(Fixtures.date(c["now"])),
             timeZone: c["timeZone"] as! String)
         #expect(day == c["expect"] as? String)
+    }
+
+    @Test(arguments: StyledCase.all(Fixtures.ids(tableCells)))
+    func tableCell(_ sc: StyledCase) throws {
+        let c = Fixtures.find(Self.tableCells, sc.id)
+        let row = (c["rows"] as! [String: Any])[sc.style.rawValue] as! [String: Any]
+        let want = (c["expect"] as! [String: Any])[sc.style.rawValue] as! [String: Any]
+        let got = Labels.tableCells(
+            status: row["status"] as! String, arrival: row["arrival"] as? String,
+            leaveBy: try #require(Fixtures.date(c["leaveBy"])), sailing: Fixtures.decode(Sailing.self, c["sailing"]!),
+            now: try #require(Fixtures.date(c["now"])), timeZone: c["timeZone"] as! String, clock: sc.style)
+        let arrives = want["arrives"] as? [String: Any]
+        #expect(got.leave == want["leave"] as? String)
+        #expect(got.words == want["words"] as? String)
+        #expect(got.arrives?.time == arrives?["time"] as? String)
+        #expect(got.arrives?.day == arrives?["day"] as? String)
     }
 
     @Test(arguments: Fixtures.ids(boats))

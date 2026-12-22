@@ -24,7 +24,7 @@ const day = (page: Page, date: string) => page.locator(`#tt-days [data-date="${d
 const today = (page: Page) => day(page, "2026-12-07");
 /** A sailing's row group in a timetable section, by trip id (W2 is the 17:15 out). */
 const sailing = (section: Locator, trip: string) => section.locator(`tbody:has([data-sailing-row*=":${trip}:"])`);
-const lines = (section: Locator) => section.locator("tr.conn");
+const lines = (section: Locator) => section.locator("tr.conn .conn-text");
 
 test("the shuttle's timetable: the engine's line under a connecting row, heard in its button, the note once", async ({
   page,
@@ -64,7 +64,7 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
     "6:15 PM ferry, leave by 6:00 PM, arrives at 6:22 PM. Show this ferry",
   );
   // The shown line (no AM/PM) is hidden from assistive tech, and isn't a stop of its own.
-  await expect(sailing(t, "W2").locator("tr.conn")).toHaveAttribute("aria-hidden", "true");
+  await expect(sailing(t, "W2").locator("tr.conn td > span").first()).toHaveAttribute("aria-hidden", "true");
   await expect(page.getByRole("cell", { name: TWO })).toHaveCount(0);
   await expect(t.locator("tr.conn button, tr.conn [tabindex]")).toHaveCount(0);
 
@@ -116,24 +116,23 @@ test("a row without a button keeps its line, heard from a visually hidden span",
   await openBoard(page, { path: SHUTTLE, at: "2026-12-07T17:06:00-08:00" });
   const row = sailing(today(page), "W2");
   await expect(row.getByRole("button")).toHaveCount(0);
-  await expect(row.locator("td.l")).toContainText("past leave time");
-  await expect(row.locator("tr.conn")).toHaveText(TWO);
-  await expect(row.locator("tr.conn")).toHaveAttribute("aria-hidden", "true");
-  await expect(row.locator("td.l .vh")).toHaveText([", arrives at 5:22 PM", `. ${TWO_HEARD}`]);
-  // The cell is heard as the row words, the arrival, then the line with their day periods (never the shown "5:30").
-  await expect(
-    row.getByRole("cell", { name: /^past leave time ?, arrives at 5:22 PM ?\. For the 5:30 PM ferry/ }),
-  ).toHaveCount(1);
+  await expect(row.locator("tr.words")).toContainText("past leave time");
+  await expect(row.locator(".conn-text")).toHaveText(TWO);
+  await expect(row.locator("tr.conn td > span").first()).toHaveAttribute("aria-hidden", "true");
+  // Each line is heard once, with its day periods (never the shown "5:30").
+  await expect(row.locator(".vh")).toHaveText(["5:15 PM", "arrives at 5:22 PM", "past leave time", TWO_HEARD]);
+  await expect(row.getByRole("cell", { name: TWO_HEARD, exact: true })).toHaveCount(1);
   await expect(row.getByRole("cell", { name: /5:30 ferry/ })).toHaveCount(0);
   // A row with a button never repeats it outside the button.
-  await expect(sailing(today(page), "W3").locator(".vh")).toHaveCount(0);
+  await expect(sailing(today(page), "W3").locator("tr.conn .vh")).toHaveCount(0);
 });
 
 test("departed rows keep their lines: it's a timetable fact", async ({ page }) => {
   await openBoard(page, { path: SHUTTLE, at: "2026-12-07T17:50:00-08:00" });
   await expect(lines(today(page))).toHaveText([TWO, SOUTH]);
-  // No arrival on a departed timetable row: it's heard as `departed`, then its line.
-  await expect(sailing(today(page), "W2").locator("td.l .vh")).toHaveText(`. ${TWO_HEARD}`);
+  // No arrival on a departed timetable row: a dash, then `departed` and its line.
+  await expect(sailing(today(page), "W2").locator("tr.conn .vh")).toHaveText(TWO_HEARD);
+  await expect(sailing(today(page), "W2").locator("td.a")).toHaveText("–");
 });
 
 // Realtime can only take a line away: a cancelled ferry takes its part, a
@@ -198,18 +197,19 @@ test("the timetable built into the site: real shuttle rows get the engine's line
 });
 
 for (const width of [390, 320])
-  test(`layout at ${width} px: the line spans the time and row words, wraps inside the row, never widens the time column`, async ({
+  test(`layout at ${width} px: the line spans the columns, wraps inside the row, never widens the time columns`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await openBoard(page, { path: SHUTTLE });
     const t = today(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}`).toBe(true);
+    const leave = (await sailing(t, "W2").locator("td.l").boundingBox())!;
     const time = (await sailing(t, "W2").locator("td.t").boundingBox())!;
     const bell = (await sailing(t, "W2").locator("td.b").first().boundingBox())!;
     const line = (await sailing(t, "W2").locator(".conn-text").boundingBox())!;
-    // From the time's leading edge to the bell column.
-    expect(Math.abs(line.x - time.x), `${width}`).toBeLessThan(1);
+    // From the first column's leading edge to the bell column.
+    expect(Math.abs(line.x - leave.x), `${width}`).toBeLessThan(1);
     expect(line.x + line.width, `${width}`).toBeLessThanOrEqual(bell.x + 0.5);
     // The same time column as a row with no line.
     const plain = (await sailing(t, "W4").locator("td.t").boundingBox())!;

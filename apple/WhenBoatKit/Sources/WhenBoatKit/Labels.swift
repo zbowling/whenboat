@@ -181,6 +181,33 @@ public enum Labels {
         }
     }
 
+    /// A row in the timetable's columns.
+    public struct TableCells: Hashable, Sendable {
+        /// The Leave column; nil (a dash) on a row that doesn't say `leave 5:00`.
+        public var leave: String?
+        /// The line under the times: the row's words when they are neither
+        /// the leave time nor the arrival.
+        public var words: String?
+        public var arrives: ArrivalCell?
+    }
+
+    /// A row's status and arrival, as the answer's rows give them, set out in
+    /// the timetable's columns. Pinned by service/fixtures/labels `tableCells`.
+    public static func tableCells(
+        status: String, arrival: String?, leaveBy: Date, sailing: Sailing, now: Date, timeZone: String, clock: ClockStyle,
+        lang: String = "en"
+    ) -> TableCells {
+        let time = WBTime.clock(leaveBy, timeZone, clock)
+        let leave = status == L10n.tr(lang, "row.leave", ["time": time]) ? time : nil
+        let shown = Labels.arrival(sailing, now: now, timeZone: timeZone, clock: clock, lang: lang)?.text
+        let says = shown != nil && status == shown
+        let words = leave != nil || says || status.isEmpty ? nil : status
+        let arrives = says || (shown != nil && arrival == shown)
+        return TableCells(
+            leave: leave, words: words,
+            arrives: arrives ? arrivalCell(sailing, now: now, timeZone: timeZone, clock: clock, lang: lang) : nil)
+    }
+
     private static func arrivalAt(_ sailing: Sailing, now: Date, timeZone: String, lang: String) -> (t: Date, day: String?)? {
         guard sailing.status == .scheduled, sailing.boarding != .none, sailing.alighting != .none,
             let t = sailing.scheduledArrival.flatMap(WBTime.parse),

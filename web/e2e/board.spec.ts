@@ -4,7 +4,7 @@ import { COMMUTE_PREFS } from "./support/mock-data";
 
 const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
 
-test("compact stops align beside their labels and keep separate picker targets", async ({ page }) => {
+test("the stops line up under each other, their labels only heard, with separate picker targets", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane");
   const [from, to] = await page.locator(".route .stop").evaluateAll((stops) =>
@@ -16,9 +16,9 @@ test("compact stops align beside their labels and keep separate picker targets",
   );
   for (const { label, name, picker } of [from!, to!]) {
     expect(picker.height).toBeGreaterThanOrEqual(44);
-    expect(name.left).toBeGreaterThan(label.right);
-    expect(name.top).toBeLessThan(label.bottom);
-    expect(name.bottom).toBeGreaterThan(label.top);
+    // FROM and TO are for screen readers: the dots show the direction.
+    expect(label.width).toBeLessThanOrEqual(1);
+    expect(name.width).toBeGreaterThan(44);
   }
   expect(from!.name.left).toBeCloseTo(to!.name.left, 0);
   expect(from!.picker.bottom).toBeLessThanOrEqual(to!.picker.top);
@@ -41,11 +41,7 @@ test("a migrated commute: the three levels of attention, with the rider's own mi
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane");
   await expect(page.locator("#from option:checked")).toHaveText("San Francisco Ferry Building");
   await expect(page.locator("#to option:checked")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-  expect(await rowTexts(page)).toEqual([
-    "5:20 leave 5:00 · arrives 5:45",
-    "6:05 leave 5:45 · arrives 6:30",
-    "7:00 leave 6:40 · arrives 7:25",
-  ]);
+  expect(await rowTexts(page)).toEqual(["5:00 5:20 5:45", "5:45 6:05 6:30", "6:40 7:00 7:25"]);
   await expect(page.locator("#rows tr.sel")).toHaveCount(1);
   // One footnote line, as in the design (the status line only when degraded).
   // The operator's words are the engine's: demo data reads "Demo timetable" alone, as in the apps,
@@ -151,41 +147,34 @@ test("recomputes only at minute boundaries and fades once when the sailing chang
 
 test("arrivals: each row says when it arrives, and the boat you're on stays until it does", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:19:00-08:00" });
-  // Still in port: the 5:20 is `past leave time`, its arrival beside it.
-  expect((await rowTexts(page))[0]).toBe("5:20 past leave time · arrives 5:45");
-  // Heard in the engine's spoken form, never the shown "·" or a bare "5:45".
-  await expect(page.locator("#rows tbody tr").first().locator("td.l .vh")).toHaveText(", arrives at 5:45 PM");
-  await expect(page.locator("#rows .arr").first()).toHaveAttribute("aria-hidden", "true");
+  // Still in port: the 5:20 is `past leave time`, under its times.
+  expect((await rowTexts(page))[0]).toBe("– 5:20 5:45 past leave time");
+  // Heard in the engine's spoken form, never the shown "5:45".
+  const first = page.locator("#rows tr[data-sailing-row]").first();
+  await expect(first.locator("td.a .vh")).toHaveText("arrives at 5:45 PM");
+  await expect(first.locator("td.a > span").first()).toHaveAttribute("aria-hidden", "true");
   // Gone from port: one quiet row above the next three, no button, until 5:45.
   await page.clock.runFor(61_000); // 17:20:01
-  expect(await rowTexts(page)).toEqual([
-    "5:20 departed · arrives 5:45",
-    "6:05 leave 5:45 · arrives 6:30",
-    "7:00 leave 6:40 · arrives 7:25",
-    "8:10 leave 7:50 · arrives 8:35",
-  ]);
-  const onBoard = page.locator("#rows tbody tr").first();
-  await expect(onBoard).toHaveClass(/off/);
+  expect(await rowTexts(page)).toEqual(["– 5:20 5:45 departed", "5:45 6:05 6:30", "6:40 7:00 7:25", "7:50 8:10 8:35"]);
+  const onBoard = page.locator("#rows tbody").first();
+  await expect(onBoard.locator("tr").first()).toHaveClass(/off/);
   await expect(onBoard.getByRole("button")).toHaveCount(0);
-  await expect(onBoard.getByRole("cell", { name: /^departed ?, arrives at 5:45 PM$/ })).toHaveCount(1);
+  await expect(onBoard.getByRole("cell", { name: "arrives at 5:45 PM", exact: true })).toHaveCount(1);
   // Never in the answer: the panel is about the 6:05.
   await expect(page.locator("#answer")).not.toContainText("arrives");
   // The timetable lists every boat the rider could take with its arrival, and
   // the boat you're on with its own; an earlier departed boat just says `departed`.
-  const todayRows = page.locator('#tt-days [data-date="2026-12-07"] tr');
+  const todayRows = page.locator('#tt-days [data-date="2026-12-07"] tbody');
   const departedRows = todayRows.filter({ hasText: "departed" });
-  await expect(departedRows.filter({ hasText: "arrives" })).toHaveCount(1);
-  await expect(departedRows.filter({ hasText: "arrives" })).toContainText("5:20");
-  await expect(departedRows.filter({ hasText: "arrives" })).toContainText("departed · arrives 5:45");
-  await expect(todayRows.filter({ hasText: "leave 5:45" })).toContainText("arrives 6:30");
+  const arrival = page.locator("td.a > [aria-hidden]", { hasText: /\d/ });
+  await expect(departedRows.filter({ has: arrival })).toHaveCount(1);
+  await expect(departedRows.filter({ has: arrival }).locator("td.t > [aria-hidden]")).toHaveText("5:20");
+  await expect(departedRows.filter({ has: arrival }).locator("td.a > [aria-hidden]")).toHaveText("5:45");
+  await expect(todayRows.filter({ hasText: "leave by 5:45 PM" }).locator("td.a > [aria-hidden]")).toHaveText("6:30");
   await page.clock.runFor(1_498_999); // 17:44:59.999
-  expect((await rowTexts(page))[0]).toBe("5:20 departed · arrives 5:45");
+  expect((await rowTexts(page))[0]).toBe("– 5:20 5:45 departed");
   await page.clock.runFor(1); // 17:45:00.000: arrived, by the timetable
-  expect(await rowTexts(page)).toEqual([
-    "6:05 leave 5:45 · arrives 6:30",
-    "7:00 leave 6:40 · arrives 7:25",
-    "8:10 leave 7:50 · arrives 8:35",
-  ]);
+  expect(await rowTexts(page)).toEqual(["5:45 6:05 6:30", "6:40 7:00 7:25", "7:50 8:10 8:35"]);
 });
 
 test("timetable: an empty date carries the engine's one line, with its day", async ({ page }) => {
@@ -333,18 +322,14 @@ test("realtime overlay: estimates and cancellations are words", async ({ page })
   await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(page.locator("#notes")).toContainText("Estimated 5:28 departure · still leave by 5:00");
   // The arrival stays the timetable's: a later estimate never moves it.
-  expect(await rowTexts(page)).toEqual([
-    "5:20 leave 5:00 · arrives 5:45 est. 5:28",
-    "6:05 leave 5:45 · arrives 6:30",
-    "7:00 cancelled",
-  ]);
+  expect(await rowTexts(page)).toEqual(["5:00 5:20 est. 5:28 5:45", "5:45 6:05 6:30", "– 7:00 – cancelled"]);
   // Fresh live updates need no status line.
   await expect(page.locator("#net")).toBeHidden();
 });
 
-// `past leave time est. 5:28, arrives at 5:45 PM` would split the row words
-// from the arrival.
-test("a row with an estimate and no button is heard in the order shown: words, arrival, estimate", async ({ page }) => {
+test("a row with an estimate and no button is heard cell by cell, each once: the departure with its estimate, the arrival, the words", async ({
+  page,
+}) => {
   await openBoard(page, {
     prefs: COMMUTE_PREFS,
     at: "2026-12-07T17:01:00-08:00",
@@ -352,8 +337,11 @@ test("a row with an estimate and no button is heard in the order shown: words, a
   });
   const row = page.locator('#rows tr[data-sailing-row*=":A1:"]');
   await expect(row.getByRole("button")).toHaveCount(0);
-  expect((await rowTexts(page))[0]).toBe("5:20 past leave time · arrives 5:45 est. 5:28");
-  await expect(row.getByRole("cell", { name: /^past leave time\s*, arrives at 5:45 PM\s*est\. 5:28$/ })).toHaveCount(1);
+  expect((await rowTexts(page))[0]).toBe("– 5:20 est. 5:28 5:45 past leave time");
+  const cells = page.locator("#rows tbody").first().getByRole("cell");
+  await expect(cells.filter({ hasText: "past leave time" })).toHaveCount(1);
+  await expect(row.getByRole("cell", { name: /^5:20 PM\s*est\. 5:28$/ })).toHaveCount(1);
+  await expect(row.getByRole("cell", { name: "arrives at 5:45 PM", exact: true })).toHaveCount(1);
 });
 
 test("delayed live updates get the one status line", async ({ page }) => {
@@ -375,7 +363,7 @@ test("24-hour clock from the locale, and as a setting", async ({ browser }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   await expect(detail(page)).toHaveText("Leave by 17:00 · 17:20 ferry");
   await expect(next(page)).toHaveText("Next option: leave 17:45");
-  expect((await rowTexts(page))[0]).toBe("17:20 leave 17:00 · arrives 17:45");
+  expect((await rowTexts(page))[0]).toBe("17:00 17:20 17:45");
   await ctx.close();
 
   const page2 = await browser.newPage({ locale: "en-US", timezoneId: "America/Los_Angeles" });

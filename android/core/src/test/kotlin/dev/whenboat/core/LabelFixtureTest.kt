@@ -6,6 +6,7 @@ import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.FootnoteKind
 import dev.whenboat.core.engine.RowKind
+import dev.whenboat.core.engine.TableCells
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.arrivalCell
 import dev.whenboat.core.engine.arrivalLabel
@@ -16,6 +17,7 @@ import dev.whenboat.core.engine.footnotePlan
 import dev.whenboat.core.engine.inLineWindow
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.rowDay
+import dev.whenboat.core.engine.tableCells
 import dev.whenboat.core.engine.tableDay
 import dev.whenboat.core.model.DateStatus
 import dev.whenboat.core.model.DepartureBoard
@@ -50,7 +52,7 @@ class LabelFixtureTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}/{1} [{2}]")
         fun cases(): List<Array<Any>> =
-            listOf("dateLines", "alternatives", "rowDays", "footnotePlans", "lineNote", "arrivals", "departedRows", "tableDays", "boats").flatMap { f ->
+            listOf("dateLines", "alternatives", "rowDays", "footnotePlans", "lineNote", "arrivals", "departedRows", "tableDays", "tableCells", "boats").flatMap { f ->
                 cases(f).flatMap { c -> ClockFormat.entries.map { arrayOf<Any>(f, c["id"].str!!, it) } }
             }
     }
@@ -111,6 +113,23 @@ class LabelFixtureTest(
                 // Identical in 12 h and 24 h: a day word, no time.
                 val got = tableDay(parseInstant(c["departure"].str!!), parseInstant(c["now"].str!!), c["timeZone"].str!!)
                 assertEquals(c["expect"].str, got)
+            }
+
+            "tableCells" -> {
+                val row = c["rows"]!!.jsonObject[Fixtures.clockKey(clock)]!!.jsonObject
+                val e = c["expect"]!!.jsonObject[Fixtures.clockKey(clock)]!!.jsonObject
+                val got =
+                    tableCells(
+                        status = row["status"].str!!,
+                        arrival = row["arrival"].str,
+                        leaveBy = parseInstant(c["leaveBy"].str!!),
+                        sailing = Fixtures.json.decodeFromJsonElement(Sailing.serializer(), c["sailing"]!!),
+                        now = parseInstant(c["now"].str!!),
+                        timeZone = c["timeZone"].str!!,
+                        clock = clock,
+                    )
+                val arrives = (e["arrives"] as? JsonObject)?.let { ArrivalCell(it["time"].str!!, it["day"].str) }
+                assertEquals(TableCells(e["leave"].str, e["words"].str, arrives), got)
             }
 
             "boats" -> {

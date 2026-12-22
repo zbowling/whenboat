@@ -1,0 +1,64 @@
+// The timetable's columns and the Likely boat (docs/flows/likely-boat.md).
+import { expect, test } from "@playwright/test";
+import { openBoard } from "./support/board";
+import { MON, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
+
+const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+const at = `${MON}T16:48:00-08:00`;
+const path = "/?from=sf-ferry-building&to=larkspur";
+/** Monday's boats to Larkspur: 5:28, 5:38 and 6:03. */
+const TRIPS = ["gg:toLark-1728", "gg:retro-1738", "gg:toLark-1803"];
+const boat = (tripId: string, name: string, people: number | null, bikes: number | null) => ({
+  serviceDate: MON,
+  tripId,
+  name,
+  people,
+  bikes,
+});
+const heads = (scope: string) => `${scope} .heads th`;
+
+test("columns in time order, and the boat's only when one is known", async ({ page }) => {
+  const { api } = await openBoard(page, { at });
+  await expect(page.locator(heads("#rows"))).toHaveText(["Leave", "Departs", "Arrives"]);
+  await expect(page.locator("#rows .day th").first()).toHaveText("Today");
+  // Demo data never asks which boats are running.
+  expect(api.urls.some((u) => u.endsWith("/boats"))).toBe(false);
+});
+
+test("a known boat shows its name, people and bikes, and is heard as likely", async ({ page }) => {
+  const boats = TRIPS.map((t, i) => (i % 2 ? boat(t, "Encinal", null, null) : boat(t, "Argo", 400, 50)));
+  const { api, problems } = await openBoard(page, { at, path, mock: { world, boats } });
+  await expect(page.locator(heads("#rows"))).toHaveText(["Leave", "Departs", "Arrives", "Likely boat"]);
+  await expect(page.locator("#rows .boat-name").first()).toHaveText(/Argo|Encinal/);
+  const argo = page.locator("#rows tbody", { has: page.locator(".boat-name", { hasText: "Argo" }) }).first();
+  await expect(argo.locator(".cap > span")).toHaveText(["400", "50"]);
+  await expect(argo.getByRole("button")).toHaveAccessibleName(/likely the Argo, up to 400 people and 50 bikes\./);
+  const encinal = page.locator("#tt-days tbody", { has: page.locator(".boat-name", { hasText: "Encinal" }) }).first();
+  await expect(encinal.locator(".cap")).toHaveCount(0);
+  // Tomorrow has none, so its table has no boat column.
+  await expect(page.locator(heads("#tt-days .tt-day:nth-child(2)"))).toHaveText(["Leave", "Departs", "Arrives"]);
+  // Asked for once a minute, not on every draw, and with nothing about the rider.
+  const asked = () => api.urls.filter((u) => u.endsWith("/v1/regions/sfbay/boats")).length;
+  expect(asked()).toBeLessThanOrEqual(2);
+  // Behind Live boats the timetable is off screen: no more requests.
+  await page.locator('[data-tab="live"]').click();
+  const before = asked();
+  await page.clock.runFor(180_000);
+  expect(asked()).toBe(before);
+  expect(problems).toEqual([]);
+});
+
+for (const width of [320, 360, 390])
+  test(`the four columns fit ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const boats = TRIPS.map((t) => boat(t, "Mare Island", 330, 10));
+    await openBoard(page, { at, path, mock: { world, boats } });
+    await expect(page.locator("#rows .boat-name").first()).toBeVisible();
+    const over = await page
+      .locator("#rows td, #rows th")
+      .evaluateAll((cells) =>
+        cells.filter((c) => c.scrollWidth > c.clientWidth + 1 && c.clientWidth > 0).map((c) => c.textContent),
+      );
+    expect(over).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });

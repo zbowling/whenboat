@@ -109,7 +109,7 @@ test("a main-screen row shows its own boat; a departed row does nothing", async 
     .nth(1)
     .getAttribute("data-sailing-row");
   const row = page.locator(`#rows tr[data-sailing-row="${id}"]`);
-  const time = (await row.locator("td.t").innerText()).trim();
+  const time = (await row.locator("td.t > [aria-hidden]").innerText()).trim();
   for (const part of ["td.t", "td.l", "td.b"]) {
     await tapAt(page, row.locator(part));
     await expect(page.locator("#detail"), part).toContainText(`${time} ferry`);
@@ -134,7 +134,7 @@ test("a timetable row shows its own boat, from its time or its connection line",
   // A row in the middle of the list, by its time: its boat, never the last row's.
   const id = await today.locator("tr[data-sailing-row]:has(.row-btn)").nth(1).getAttribute("data-sailing-row");
   const row = today.locator(`tr[data-sailing-row="${id}"]`);
-  const time = (await row.locator("td.t").innerText()).trim();
+  const time = (await row.locator("td.t > [aria-hidden]").innerText()).trim();
   await tapAt(page, row.locator("td.t"));
   await expect(page.locator("#detail")).toContainText(`${time} ferry`);
   await expect(reminder(page)).toBeHidden();
@@ -177,10 +177,10 @@ test("a row's tap leaves no focus ring around the row once its sheet closes; the
   page,
 }) => {
   await openBoard(page);
-  const ROW = "#rows tbody tr:has(.row-btn)";
+  const ROW = "#rows tbody:has(.row-btn)";
   const row = page.locator(ROW).first();
   const btn = row.locator(".row-btn");
-  // The ring is the row's outline. Found and read in one go: the sheet's
+  // The ring is the row group's outline. Found and read in one go: the sheet's
   // close redraws the rows, and a replaced row has no computed style.
   const ring = () => page.evaluate((sel) => getComputedStyle(document.querySelector(sel)!).outlineStyle, ROW);
   for (const part of ["td.l", ".row-btn"]) {

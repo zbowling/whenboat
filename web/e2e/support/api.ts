@@ -77,6 +77,7 @@ export async function mockApi(page: Page, initial: MockOptions = {}): Promise<Mo
     };
     const p = url.pathname;
     if (p === "/v1/regions/sfbay/vessels" && opts.vessels) return json(opts.vessels);
+    if (p === "/v1/regions/sfbay/boats") return json({ status: "live", sailings: opts.boats ?? [] });
     if (
       (opts.unavailable && /^\/v1\/regions\/sfbay\/(manifest$|versions\/)/.test(p)) ||
       (opts.terminalsUnavailable && p === "/v1/regions/sfbay/terminals")

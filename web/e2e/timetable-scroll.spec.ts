@@ -45,7 +45,7 @@ const centring = (page: Page) =>
     const rows = [...el.querySelectorAll<HTMLElement>("tr[data-sailing-row]")];
     const row =
       rows.find((r) => r.classList.contains("sel")) ??
-      rows.find((r) => !/^departed/.test(r.querySelector("td.l")?.textContent ?? ""));
+      rows.find((r) => !/departed/.test(r.closest("tbody")!.textContent ?? ""));
     if (!row) return null;
     const box = el.getBoundingClientRect();
     const g = row.closest("tbody")!.getBoundingClientRect();
@@ -53,7 +53,7 @@ const centring = (page: Page) =>
     const ideal = Math.min(el.scrollHeight - el.clientHeight, Math.max(0, el.scrollTop + mid));
     return {
       date: row.closest<HTMLElement>("[data-date]")!.dataset.date,
-      time: row.querySelector("td.t")!.firstChild!.textContent,
+      time: row.querySelector("td.t > [aria-hidden]")!.textContent,
       off: Math.abs(mid),
       misplaced: Math.abs(el.scrollTop - Math.round(ideal)),
     };
@@ -83,8 +83,8 @@ test.describe("two columns", () => {
     // Departed rows stay a scroll away.
     await list(page).evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
     const first = page.locator('#tt-days [data-date="2026-12-07"] tr[data-sailing-row]').first();
-    await expect(first.locator("td.t")).toHaveText("5:20");
-    await expect(first.locator("td.l")).toHaveText("departed");
+    await expect(first.locator("td.t > [aria-hidden]")).toHaveText("5:20");
+    await expect(first.locator("xpath=..").locator("tr.words")).toContainText("departed");
     await expect(first).toBeInViewport();
     await expect(page.locator("#tt-frame")).not.toHaveAttribute("data-above", "");
 
@@ -135,7 +135,7 @@ test.describe("two columns", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     // 16:48: today's 5:20 is the answer, the first row: the list is at the top.
     await openBoard(page, { path: SF_ALAMEDA });
-    await expect(page.locator('#tt-days [data-date="2026-12-07"] tr.sel td.t')).toHaveText("5:20");
+    await expect(page.locator('#tt-days [data-date="2026-12-07"] tr.sel td.t > [aria-hidden]')).toHaveText("5:20");
     expect(await scrollTop(page)).toBe(0);
     // 21:50 with nobody scrolling: Wednesday's 5:20 is centred.
     await page.clock.runFor(Date.parse(LATE) - Date.parse(T0));
@@ -232,7 +232,7 @@ test.describe("two columns", () => {
             const rows = [...el.querySelectorAll<HTMLElement>("tr[data-sailing-row]")];
             const pick =
               rows.find((r) => r.classList.contains("sel")) ??
-              rows.find((r) => !/^departed/.test(r.querySelector("td.l")?.textContent ?? ""))!;
+              rows.find((r) => !/departed/.test(r.closest("tbody")!.textContent ?? ""))!;
             const box = el.getBoundingClientRect();
             const g = pick.closest("tbody")!.getBoundingClientRect();
             const mid = g.top + g.height / 2 - (box.top + el.clientTop + el.clientHeight / 2);
@@ -308,7 +308,7 @@ test("a phone: `Full timetable` lands with the next boat in the middle of the wi
     const row = document.querySelector<HTMLElement>('#tt-days [data-date="2026-12-09"] tr[data-sailing-row]')!;
     const r = row.closest("tbody")!.getBoundingClientRect();
     return {
-      time: row.querySelector("td.t")!.firstChild!.textContent,
+      time: row.querySelector("td.t > [aria-hidden]")!.textContent,
       off: Math.abs(r.top + r.height / 2 - innerHeight / 2),
     };
   });

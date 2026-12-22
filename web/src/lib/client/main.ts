@@ -58,7 +58,7 @@ import {
   type TripPick,
 } from "../engine/trip";
 import { distanceUnits, youLine } from "../engine/journey";
-import { alternativeLabel, dateLine, operatorLine } from "../engine/labels";
+import { alternativeLabel, dateLine, operatorLine, tableDay } from "../engine/labels";
 import { alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
 import { fullTime, localDate, parseInstant } from "../engine/time";
 import { tr, vehicle } from "../engine/i18n";
@@ -95,6 +95,7 @@ import {
   pruneDismissed,
 } from "./advisories";
 import { apiUrl, getJSON } from "./api";
+import { type BoatsBody, createBoats } from "./boats";
 import {
   applyStatic,
   browserLanguages,
@@ -109,7 +110,7 @@ import {
 } from "./i18n";
 import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE, scheduleInUse } from "./cache";
 import type { Manifest, TerminalCatalog } from "./contract";
-import { $, bellIcon, closeIcon, h, infoIcon, noServiceIcon, pieces, setText, show } from "./dom";
+import { $, bellIcon, capacityIcon, closeIcon, h, infoIcon, noServiceIcon, pieces, setText, show } from "./dom";
 import { lineFor } from "./driver-defaults";
 import { HereSession, type TripHere } from "./here-session";
 import { browserLocation } from "./location";
@@ -266,6 +267,9 @@ export function boot() {
   // 10 seconds start again.
   bootTheme();
   const mapLocation = browserLocation(() => Date.now());
+  /** The timetable is known to be real: never demo data, nor before it is known. */
+  const realTimetable = () =>
+    (cache.manifest?.body.schedule.synthetic ?? snapshot?.manifest.schedule.synthetic) === false;
   const selectTab = bootLiveBoats({
     waveMotion: () => prefs.waveMotion,
     clock,
@@ -277,13 +281,12 @@ export function boot() {
         return got.kind === "fix" ? { lat: got.fix.latE6 / 1e6, lon: got.fix.lonE6 / 1e6 } : null;
       },
     },
-    // Only a timetable known to be real asks for positions: never demo data, nor before it is known.
-    positionsAllowed: () =>
-      (cache.manifest?.body.schedule.synthetic ?? snapshot?.manifest.schedule.synthetic) === false,
+    positionsAllowed: realTimetable,
     onTab: (tab) => {
       if (tab === "live") {
         // The answer is off screen: its realtime poll stops (alerts keep their own timers).
         clearTimeout(pollTimer);
+        boats.stop();
         return;
       }
       if (document.visibilityState === "visible") showAgain();
@@ -309,7 +312,7 @@ export function boot() {
   /** The sailing whose track caption shows: its row on the main screen gets a faint wash. */
   let echoId: string | null = null;
   const applyEcho = () => {
-    for (const row of $("rows-body").querySelectorAll<HTMLElement>("tr[data-sailing-row]"))
+    for (const row of $("rows").querySelectorAll<HTMLElement>("tr[data-sailing-row]"))
       row.classList.toggle("echo", row.dataset.sailingRow === echoId);
   };
   const foot = createTrackFoot($("sea"), {
@@ -705,6 +708,7 @@ export function boot() {
     render(); // also catches an alert deadline that passed while hidden
     if (timetable.fullDue()) void sync();
     else schedulePoll();
+    boats.refresh();
   }
 
   function schedulePoll() {
@@ -724,6 +728,18 @@ export function boot() {
     render();
     schedulePoll();
   }
+
+  // ---------- likely boats: GET /boats, for the timetable's column only ----------
+  const boats = createBoats({
+    fetch: async () => {
+      const r = await getJSON<BoatsBody>(apiUrl(API_BASE, `/v1/regions/${REGION}/boats`));
+      return r.kind === "ok" ? r.body : null;
+    },
+    allowed: () => document.visibilityState === "visible" && document.body.dataset.tab !== "live" && realTimetable(),
+    changed: () => {
+      if (!syncing) render();
+    },
+  });
 
   // ---------- advisories: GET /alerts, whether or not realtime is on ----------
   let advTried = 0;
@@ -1182,19 +1198,75 @@ export function boot() {
   /** Whether a tap on the row shows its boat in the panel: it can still be caught, and the panel isn't about it. */
   const canShow = (r: RowVM) => r.kind === "catchable" && !r.isAnswer && !panelTooFar;
 
+  /** The table's columns, the bell's included: the boat's only when a listed row has one. */
+  const columns = (boat: boolean) => (boat ? 5 : 4);
+
+  /** The columns' widths (board.css): the table's layout is fixed, so every row group lines up. */
+  const tableCols = (boat: boolean) =>
+    h("colgroup", { class: boat ? "with-boat" : null }, ...Array.from({ length: columns(boat) }, () => h("col", {})));
+
   /**
-   * One row: time | row words | bell. In the full timetable `connection` is
-   * the row's connection line (timetables only, never the main rows): a row
-   * with a button hears it in the button's label, after the row words and
-   * before the reminder state; a row without one hears it from a visually
-   * hidden span (the shown line, drawn by timetableSailing, is aria-hidden).
+   * The column heads, in time order: Leave, Departs, Arrives, and Likely boat
+   * when a row has one. The words are the engine's.
+   *
+   * Flow: docs/flows/likely-boat.md#show-it-as-a-guess
    */
-  function rowEl(
+  function tableHead(boat: boolean): HTMLTableRowElement {
+    const head = (cls: string, key: string) => h("th", { class: cls, scope: "col" }, tr(uiLang(), key));
+    return h(
+      "tr",
+      { class: "heads" },
+      head("l", "table.leave"),
+      head("t", "table.departs"),
+      head("a", "table.arrives"),
+      boat ? head("boat", "table.boat") : null,
+      h("td", { class: "b" }),
+    );
+  }
+
+  /** A shown time and how it is heard (`5:00`, `leave by 5:00 PM`); a dash when the row has none. */
+  function timeCell(cls: string, shown: string | null, heard: string | null, ...sub: (string | null)[]) {
+    return h(
+      "td",
+      { class: cls },
+      h("span", { "aria-hidden": "true" }, shown ?? "–"),
+      shown !== null && heard !== null ? h("span", { class: "vh" }, heard) : null,
+      ...sub.map((x) => (x === null ? null : h("span", { class: "sub" }, x))),
+    );
+  }
+
+  function boatCell(b: RowVM["boat"]) {
+    if (!b) return h("td", { class: "boat" });
+    return h(
+      "td",
+      { class: "boat" },
+      h("span", { class: "boat-name", "aria-hidden": "true" }, b.name),
+      b.people !== null && b.bikes !== null
+        ? h(
+            "span",
+            { class: "cap", "aria-hidden": "true" },
+            h("span", {}, capacityIcon("people"), b.people),
+            h("span", {}, capacityIcon("bikes"), b.bikes),
+          )
+        : null,
+      h("span", { class: "vh" }, b.spoken),
+    );
+  }
+
+  /**
+   * One sailing as its own row group: leave | departs | arrives | likely boat
+   * | bell, then a line under the times for a row whose words aren't its
+   * leave time (`cancelled`, `past leave time`), and in the full timetable its
+   * connection line (connections.md, "How it looks"). A tap on any line is
+   * the row's button's, which says the whole row; without a button each line
+   * is read by itself.
+   */
+  function sailingRows(
     r: RowVM,
-    opts: { timetable: boolean; date?: string; connection?: ConnectionLine | null },
-  ): HTMLTableRowElement {
+    opts: { boat: boolean; date?: string; connection?: ConnectionLine | null },
+  ): HTMLTableSectionElement {
     const armed = alert?.state === "armed" && alert.sailingId === r.sailingId;
-    const conn = opts.timetable ? (opts.connection ?? null) : null;
+    const conn = opts.connection ?? null;
     const cls = [
       r.isAnswer && "sel",
       r.kind !== "catchable" && "off",
@@ -1203,55 +1275,21 @@ export function boot() {
       .filter(Boolean)
       .join(" ");
     // A departure on another calendar day than its section (after midnight) says so.
-    const day = opts.timetable ? (r.depDate !== opts.date ? r.day : null) : r.day;
-    const tdT = h("td", { class: "t" }, r.dep, day ? h("span", { class: "sub" }, day) : null);
+    const day = opts.date !== undefined && r.depDate !== opts.date ? r.day : null;
     const button = r.canRemind || armed;
-    // The arrival follows the row words (`leave 5:00 · arrives 5:45`; the join is
-    // layout). Where the row is too narrow it wraps whole to a second line and its
-    // dot is clipped there (board.css "the arrival"). The shown one is aria-hidden:
-    // it's heard in the engine's spoken form (`arrives at 5:45 PM`), in the
-    // button's label or, in a row without one, from a hidden span straight
-    // after the words; the connection's heard line has its own, last.
-    const arr = r.arrival !== null && r.spoken.arrival !== null ? r.spoken.arrival : null;
-    const words = arr
-      ? h(
-          "span",
-          { class: "lw" },
-          h(
-            "span",
-            { class: "lw-in" },
-            h("span", { class: "w" }, r.label),
-            h(
-              "span",
-              { class: "arr", "aria-hidden": "true" },
-              h("span", { class: "dot" }, " · "),
-              h("span", { class: "arr-t" }, r.arrival),
-            ),
-          ),
-        )
-      : r.label;
-    const tdL = h(
-      "td",
-      { class: "l" },
-      words,
-      // Heard in the order shown, as in a button's label: the row words, the
-      // arrival straight after them, then the estimate, then the connection
-      // (never `past leave time est. 5:28, arrives at 5:45 PM`).
-      arr && !button ? h("span", { class: "vh" }, `, ${arr}`) : null,
-      r.estimate ? h("span", { class: "sub" }, r.estimate) : null,
-      conn && !button ? h("span", { class: "vh" }, `. ${conn.spoken}`) : null,
-    );
     const tdB = h("td", { class: "b" });
     if (button) {
       // The whole row is the button; the bell shows only once a reminder is set.
       // Heard with the engine's spoken row words (`leave by 5:00 PM`, `leave now, might make it`),
-      // then in the timetable the connection's heard line, then what a tap does.
+      // the likely boat, in the timetable the connection's heard line, then what a tap does.
       const set = armed && alert ? fullTime(alert.fireAt, tz(), clock(), uiLang()) : null;
-      // `6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM. Show this ferry`.
+      // `6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM, likely the Argo. Show this ferry`.
       const sailing = vehicle(uiLang(), "ferry", "time", r.spoken.dep);
-      const said = arr
-        ? ui("row.buttonArrives", { sailing, words: r.spoken.label, arrival: arr })
-        : ui("row.button", { sailing, words: r.spoken.label });
+      const timed =
+        r.spoken.arrival !== null
+          ? ui("row.buttonArrives", { sailing, words: r.spoken.label, arrival: r.spoken.arrival })
+          : ui("row.button", { sailing, words: r.spoken.label });
+      const said = r.boat ? ui("row.withBoat", { said: timed, boat: r.boat.spoken }) : timed;
       const full = conn ? ui("row.withConnection", { said, connection: conn.spoken }) : said;
       // A tap shows the boat in the panel. The boat the panel already shows, or one with nothing to
       // show (past its leave time, too far), opens its reminder sheet instead.
@@ -1277,39 +1315,62 @@ export function boot() {
       );
       tdB.append(btn);
     }
-    return h("tr", { class: cls || null, "data-sailing-row": r.sailingId }, tdT, tdL, tdB);
-  }
-
-  /**
-   * A full-timetable sailing as its own row group: the row, then with a
-   * connection the engine's line under it, spanning the time and the row
-   * words up to the bell column (connections.md, "How it looks"). A tap on
-   * either line is the row's button's (the rows' click handler); the shown
-   * line is aria-hidden (rowEl says it in words a screen reader reads with AM/PM).
-   */
-  function timetableSailing(r: RowVM, date: string, conn: ConnectionLine | null): HTMLTableSectionElement {
+    const under = (rowClass: string, text: HTMLElement | string, heard: string | null) =>
+      h(
+        "tr",
+        { class: `${rowClass}${cls ? ` ${cls}` : ""}` },
+        h(
+          "td",
+          { colspan: String(columns(opts.boat) - 1) },
+          h("span", { "aria-hidden": heard === null ? null : "true" }, text),
+          heard !== null && !button ? h("span", { class: "vh" }, heard) : null,
+        ),
+        h("td", { class: "b" }),
+      );
     return h(
       "tbody",
       { class: conn ? "conn-row" : null },
-      rowEl(r, { timetable: true, date, connection: conn }),
-      conn
-        ? h(
-            "tr",
-            { class: "conn", "aria-hidden": "true" },
-            h("td", { colspan: "2" }, h("span", { class: "conn-text" }, conn.label)),
-            h("td", { class: "b" }),
-          )
-        : null,
+      h(
+        "tr",
+        { class: cls || null, "data-sailing-row": r.sailingId },
+        timeCell("l", r.cells.leave, r.spoken.label),
+        timeCell("t", r.dep, r.spoken.dep, day, r.estimate),
+        timeCell("a", r.cells.arrives?.time ?? null, r.spoken.arrival, r.cells.arrives?.day ?? null),
+        opts.boat ? boatCell(r.boat) : null,
+        tdB,
+      ),
+      r.cells.words !== null ? under("words", r.cells.words, r.spoken.label) : null,
+      conn ? under("conn", h("span", { class: "conn-text" }, conn.label), conn.spoken) : null,
     );
   }
 
-  function replaceRows(tbody: HTMLElement, rows: HTMLElement[]) {
+  /**
+   * The main screen's table: the day over the rows that depart on it
+   * (`Today`, `Tomorrow`), once, then the column heads and the sailings.
+   */
+  function mainRows(rows: ReturnType<typeof rowsFor>, now: number): HTMLElement[] {
+    const boat = rows.some((r) => r.boat !== null);
+    let day: string | null = null;
+    const groups = rows.flatMap((r) => {
+      const next = tableDay(r.scheduled, now, tz(), uiLang());
+      const row = sailingRows(r, { boat });
+      if (next === day) return [row];
+      const heading = h("tr", { class: "day" }, h("th", { colspan: String(columns(boat)), scope: "colgroup" }, next));
+      const group =
+        day === null ? h("thead", {}, heading, tableHead(boat)) : h("tbody", { class: "day-group" }, heading);
+      day = next;
+      return [group, row];
+    });
+    return groups.length ? [tableCols(boat), ...groups] : [];
+  }
+
+  function replaceRows(list: HTMLElement, rows: HTMLElement[]) {
     // Keep focus on the same bell if the user is tabbing through rows.
     const active = document.activeElement;
-    const focused = active instanceof HTMLElement && tbody.contains(active) ? active.dataset.sailing : undefined;
-    tbody.replaceChildren(...rows);
-    if (focused && !tbody.contains(document.activeElement))
-      tbody.querySelector<HTMLElement>(`[data-sailing="${CSS.escape(focused)}"]`)?.focus();
+    const focused = active instanceof HTMLElement && list.contains(active) ? active.dataset.sailing : undefined;
+    list.replaceChildren(...rows);
+    if (focused && !list.contains(document.activeElement))
+      list.querySelector<HTMLElement>(`[data-sailing="${CSS.escape(focused)}"]`)?.focus();
   }
 
   function drawFoot(board: DepartureBoard, answer: Answer, now: number) {
@@ -1439,6 +1500,7 @@ export function boot() {
     drawConnectionsNote(rows.some((r) => listed.has(r.serviceDate) && lines.has(r.sailingId)));
     const sections = options.map((o) => {
       const day = rows.filter((r) => r.serviceDate === o.date);
+      const boat = day.some((r) => r.boat !== null);
       // Per-pair status: a service date always has a row for this pair.
       const note = dateLine(o.date, o.status, today, uiLang());
       const id = `tt-${o.date}`;
@@ -1455,7 +1517,9 @@ export function boot() {
                 { class: "vh" },
                 ui("tt.caption", { from: board.from.name, to: board.to.name, day: o.label }),
               ),
-              ...day.map((r) => timetableSailing(r, o.date, lines.get(r.sailingId) ?? null)),
+              tableCols(boat),
+              h("thead", {}, tableHead(boat)),
+              ...day.map((r) => sailingRows(r, { boat, date: o.date, connection: lines.get(r.sailingId) ?? null })),
             )
           : null,
         note ? h("p", { class: "tt-note" }, note) : null,
@@ -1740,7 +1804,7 @@ export function boot() {
     show($("armed-line"), false);
     show($("status"), false);
     setText($("net"), "");
-    $("rows-body").replaceChildren();
+    $("rows").replaceChildren();
     $("tt-days").replaceChildren();
     setText($("tt-sub"), "");
     drawConnectionsNote(false);
@@ -1867,7 +1931,7 @@ export function boot() {
     if (browsed && (browsed.route !== `${route.from}|${route.to}` || !nextAnswer.rows.some(isBrowsed))) browsed = null;
     const answer = browsed ? answering(browsed.id) : nextAnswer;
     panelTooFar = answer.state === "tooFar";
-    const rows = rowsFor(board, now, pc.plan, ck, answer, located, uiLang());
+    const rows = rowsFor(board, now, pc.plan, ck, answer, located, uiLang(), boats.of);
 
     const extra: string[] = [];
     const fromT = terms.get(route.from);
@@ -1906,10 +1970,11 @@ export function boot() {
       Math.min(nextTextChange(answer, now), progress.nextChange ?? Infinity, rail.nextChange ?? Infinity),
     );
     replaceRows(
-      $("rows-body"),
+      $("rows"),
       // The boat you're on, if any, one quiet row above the upcoming ones.
-      [departedRow(rows, answer), ...upcoming(rows, nextAnswer)].flatMap((r) =>
-        r ? [rowEl(r, { timetable: false })] : [],
+      mainRows(
+        [departedRow(rows, answer), ...upcoming(rows, nextAnswer)].filter((r) => r !== null),
+        now,
       ),
     );
     applyEcho();
@@ -1924,6 +1989,7 @@ export function boot() {
       uiLang(),
     );
     drawTimetable(board, rows, now, lines, nextAnswer.primary?.sailingId ?? null);
+    boats.refresh();
     drawFoot(board, answer, now);
     drawLocation();
     drawYou({ trip, answer, from, settingFor: settingFor(route.from) }, route.from);
@@ -2702,7 +2768,7 @@ export function boot() {
     showSailing(null);
     // The link is gone: keep the keyboard in the panel, or at the terminal (no reminder there) on the first row.
     const remind = $("remind-answer");
-    (remind.hidden ? $("rows-body").querySelector("button") : remind)?.focus({ preventScroll: true });
+    (remind.hidden ? $("rows").querySelector("button") : remind)?.focus({ preventScroll: true });
   });
   const openSheetFor = (sailingId: string, from?: TerminalRef, to?: TerminalRef) => {
     const r = current(Date.now()).route;
@@ -2714,8 +2780,8 @@ export function boot() {
     const id = (e.currentTarget as HTMLElement).dataset.sailing;
     if (id) openSheetFor(id);
   });
-  // The whole row is the tap target: a main-screen row, or in the full
-  // timetable the sailing's row group (its row and its connection line). A
+  // The whole row is the tap target: a sailing's row
+  // group (its times, its words and its connection line). A
   // click on the row's button is the button's own; a click anywhere else on
   // the row is passed to it. Not a button stretched over the row with
   // ::after: WebKit doesn't position against a table row group, so the
@@ -2726,7 +2792,7 @@ export function boot() {
     if (own && own !== list && list.contains(own)) return own.matches(".row-btn") ? own : null;
     // Selecting a row's words isn't a tap.
     if (getSelection()?.isCollapsed === false) return null;
-    const group = target.closest(list.id === "rows" ? "tr" : ".tt tbody");
+    const group = target.closest("tbody");
     return group && list.contains(group) ? group.querySelector<HTMLElement>(".row-btn") : null;
   };
   // The ring around a row is the keyboard's. Where a tap focuses the row's
@@ -2852,6 +2918,7 @@ export function boot() {
       hiddenAt = Date.now();
       clearTimeout(pollTimer);
       clearTimeout(advTimer);
+      boats.stop();
       here.hidden(); // a pending fix's answer is dropped; no re-fix timer while hidden
     }
     // After the render: the wave resumes beside a fresh answer, and settles while hidden.

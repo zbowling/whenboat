@@ -1073,6 +1073,337 @@
       }
     ]
   },
+  "tableCells": {
+    "description": "tableCells(row, leaveBy, sailing, now, timeZone, clock): a row's status and arrival, as the answer's rows give them, set out in the timetable's columns. leave: the leave time when the status is `leave {time}`, else null (the cell is a dash). words: the status when it is neither the leave time nor the arrival (`cancelled`, `past leave time`, `departed`), for the line under the times, else null. arrives: arrivalCell when the row says its arrival, in arrival or (at the terminal, or too far) as its status, else null. The words are the engine's, never shortened.",
+    "cases": [
+      {
+        "id": "catchable",
+        "now": "2026-12-07T16:48:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "leaveBy": "2026-12-07T17:00:00-08:00",
+        "sailing": {
+          "id": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "serviceDate": "2026-12-07",
+          "tripId": "T1720",
+          "routeId": "FX",
+          "scheduledDeparture": "2026-12-07T17:20:00-08:00",
+          "scheduledArrival": "2026-12-07T17:45:00-08:00",
+          "predictedDeparture": null,
+          "predictionObservedAt": null,
+          "status": "scheduled",
+          "boarding": "normal",
+          "alighting": "normal",
+          "alertIds": []
+        },
+        "rows": {
+          "h12": {
+            "status": "leave 5:00",
+            "arrival": "arrives 5:45"
+          },
+          "h24": {
+            "status": "leave 17:00",
+            "arrival": "arrives 17:45"
+          }
+        },
+        "expect": {
+          "h12": {
+            "leave": "5:00",
+            "words": null,
+            "arrives": {
+              "time": "5:45",
+              "day": null
+            }
+          },
+          "h24": {
+            "leave": "17:00",
+            "words": null,
+            "arrives": {
+              "time": "17:45",
+              "day": null
+            }
+          }
+        }
+      },
+      {
+        "id": "past-its-leave-time",
+        "now": "2026-12-07T17:04:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "leaveBy": "2026-12-07T17:00:00-08:00",
+        "sailing": {
+          "id": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "serviceDate": "2026-12-07",
+          "tripId": "T1720",
+          "routeId": "FX",
+          "scheduledDeparture": "2026-12-07T17:20:00-08:00",
+          "scheduledArrival": "2026-12-07T17:45:00-08:00",
+          "predictedDeparture": null,
+          "predictionObservedAt": null,
+          "status": "scheduled",
+          "boarding": "normal",
+          "alighting": "normal",
+          "alertIds": []
+        },
+        "rows": {
+          "h12": {
+            "status": "past leave time",
+            "arrival": "arrives 5:45"
+          },
+          "h24": {
+            "status": "past leave time",
+            "arrival": "arrives 17:45"
+          }
+        },
+        "expect": {
+          "h12": {
+            "leave": null,
+            "words": "past leave time",
+            "arrives": {
+              "time": "5:45",
+              "day": null
+            }
+          },
+          "h24": {
+            "leave": null,
+            "words": "past leave time",
+            "arrives": {
+              "time": "17:45",
+              "day": null
+            }
+          }
+        }
+      },
+      {
+        "id": "cannot-get-there",
+        "note": "The row says no arrival, so the column doesn't either.",
+        "now": "2026-12-07T17:04:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "leaveBy": "2026-12-07T17:00:00-08:00",
+        "sailing": {
+          "id": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "serviceDate": "2026-12-07",
+          "tripId": "T1720",
+          "routeId": "FX",
+          "scheduledDeparture": "2026-12-07T17:20:00-08:00",
+          "scheduledArrival": "2026-12-07T17:45:00-08:00",
+          "predictedDeparture": null,
+          "predictionObservedAt": null,
+          "status": "scheduled",
+          "boarding": "normal",
+          "alighting": "normal",
+          "alertIds": []
+        },
+        "rows": {
+          "h12": {
+            "status": "can't walk there in time",
+            "arrival": null
+          },
+          "h24": {
+            "status": "can't walk there in time",
+            "arrival": null
+          }
+        },
+        "expect": {
+          "h12": {
+            "leave": null,
+            "words": "can't walk there in time",
+            "arrives": null
+          },
+          "h24": {
+            "leave": null,
+            "words": "can't walk there in time",
+            "arrives": null
+          }
+        }
+      },
+      {
+        "id": "cancelled",
+        "now": "2026-12-07T16:48:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "leaveBy": "2026-12-07T17:00:00-08:00",
+        "sailing": {
+          "id": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "serviceDate": "2026-12-07",
+          "tripId": "T1720",
+          "routeId": "FX",
+          "scheduledDeparture": "2026-12-07T17:20:00-08:00",
+          "scheduledArrival": "2026-12-07T17:45:00-08:00",
+          "predictedDeparture": null,
+          "predictionObservedAt": null,
+          "status": "cancelled",
+          "boarding": "normal",
+          "alighting": "normal",
+          "alertIds": []
+        },
+        "rows": {
+          "h12": {
+            "status": "cancelled",
+            "arrival": null
+          },
+          "h24": {
+            "status": "cancelled",
+            "arrival": null
+          }
+        },
+        "expect": {
+          "h12": {
+            "leave": null,
+            "words": "cancelled",
+            "arrives": null
+          },
+          "h24": {
+            "leave": null,
+            "words": "cancelled",
+            "arrives": null
+          }
+        }
+      },
+      {
+        "id": "at-the-terminal",
+        "note": "The status is the arrival: it goes in its column, and nothing is said twice.",
+        "now": "2026-12-07T17:12:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "leaveBy": "2026-12-07T17:20:00-08:00",
+        "sailing": {
+          "id": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "serviceDate": "2026-12-07",
+          "tripId": "T1720",
+          "routeId": "FX",
+          "scheduledDeparture": "2026-12-07T17:20:00-08:00",
+          "scheduledArrival": "2026-12-07T17:45:00-08:00",
+          "predictedDeparture": null,
+          "predictionObservedAt": null,
+          "status": "scheduled",
+          "boarding": "normal",
+          "alighting": "normal",
+          "alertIds": []
+        },
+        "rows": {
+          "h12": {
+            "status": "arrives 5:45",
+            "arrival": null
+          },
+          "h24": {
+            "status": "arrives 17:45",
+            "arrival": null
+          }
+        },
+        "expect": {
+          "h12": {
+            "leave": null,
+            "words": null,
+            "arrives": {
+              "time": "5:45",
+              "day": null
+            }
+          },
+          "h24": {
+            "leave": null,
+            "words": null,
+            "arrives": {
+              "time": "17:45",
+              "day": null
+            }
+          }
+        }
+      },
+      {
+        "id": "arrives-the-next-day",
+        "now": "2026-12-07T23:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "leaveBy": "2026-12-07T23:25:00-08:00",
+        "sailing": {
+          "id": "fx:2026-12-07:T2345:sf-ferry-building:alameda-seaplane",
+          "serviceDate": "2026-12-07",
+          "tripId": "T2345",
+          "routeId": "FX",
+          "scheduledDeparture": "2026-12-07T23:45:00-08:00",
+          "scheduledArrival": "2026-12-08T00:10:00-08:00",
+          "predictedDeparture": null,
+          "predictionObservedAt": null,
+          "status": "scheduled",
+          "boarding": "normal",
+          "alighting": "normal",
+          "alertIds": []
+        },
+        "rows": {
+          "h12": {
+            "status": "leave 11:25",
+            "arrival": "arrives 12:10 tomorrow"
+          },
+          "h24": {
+            "status": "leave 23:25",
+            "arrival": "arrives 00:10 tomorrow"
+          }
+        },
+        "expect": {
+          "h12": {
+            "leave": "11:25",
+            "words": null,
+            "arrives": {
+              "time": "12:10",
+              "day": "tomorrow"
+            }
+          },
+          "h24": {
+            "leave": "23:25",
+            "words": null,
+            "arrives": {
+              "time": "00:10",
+              "day": "tomorrow"
+            }
+          }
+        }
+      },
+      {
+        "id": "the-boat-youre-on",
+        "now": "2026-12-07T17:30:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "leaveBy": "2026-12-07T17:20:00-08:00",
+        "sailing": {
+          "id": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "serviceDate": "2026-12-07",
+          "tripId": "T1720",
+          "routeId": "FX",
+          "scheduledDeparture": "2026-12-07T17:20:00-08:00",
+          "scheduledArrival": "2026-12-07T17:45:00-08:00",
+          "predictedDeparture": null,
+          "predictionObservedAt": null,
+          "status": "scheduled",
+          "boarding": "normal",
+          "alighting": "normal",
+          "alertIds": []
+        },
+        "rows": {
+          "h12": {
+            "status": "departed",
+            "arrival": "arrives 5:45"
+          },
+          "h24": {
+            "status": "departed",
+            "arrival": "arrives 17:45"
+          }
+        },
+        "expect": {
+          "h12": {
+            "leave": null,
+            "words": "departed",
+            "arrives": {
+              "time": "5:45",
+              "day": null
+            }
+          },
+          "h24": {
+            "leave": null,
+            "words": "departed",
+            "arrives": {
+              "time": "17:45",
+              "day": null
+            }
+          }
+        }
+      }
+    ]
+  },
   "boats": {
     "description": "boatLabel(boat): the Likely boat cell (docs/flows/likely-boat.md). name as the feed gives it; people and bikes are the most the boat carries, as digits, null unless both are known. spoken always says `likely`: `likely the Argo, up to 400 people and 50 bikes`, `likely the Argo` without the numbers.",
     "cases": [

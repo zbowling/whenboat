@@ -67,12 +67,18 @@ export async function expectDefaultPair(page: Page, to: string | null = "alameda
 }
 export const detail = (page: Page) => page.locator("#detail");
 export const next = (page: Page) => page.locator("#next");
-/** The main rows as shown (a row's visually hidden heard words left out). */
+/**
+ * The main rows as shown, one string a sailing, in the columns' order:
+ * `5:00 5:20 est. 5:28 5:45`, then the line under it (`– 5:20 5:45 past leave time`).
+ */
 export const rowTexts = (page: Page) =>
-  page.locator("#rows tbody tr").evaluateAll((rows) =>
-    rows.map((r) => {
-      let text = (r as HTMLElement).innerText;
-      for (const vh of r.querySelectorAll(".vh")) text = text.replace(vh.textContent ?? "", "");
-      return text.replace(/\s+/g, " ").trim();
+  page.locator("#rows tbody:has([data-sailing-row])").evaluateAll((groups) =>
+    groups.map((g) => {
+      const copy = g.cloneNode(true) as HTMLElement;
+      for (const vh of copy.querySelectorAll(".vh")) vh.remove();
+      return [...copy.querySelectorAll("td > *:not(button)")]
+        .map((el) => el.textContent!.trim())
+        .filter(Boolean)
+        .join(" ");
     }),
   );
