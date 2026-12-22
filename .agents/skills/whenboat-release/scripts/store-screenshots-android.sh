@@ -575,6 +575,12 @@ settle_main() {
 }
 # segment <gettingThere.walk.label|…>: taps the mode row's segment (named by the engine's label).
 segment() { tap_text "$($UI engine "$REPO" "$LANG_ID" "$1")" 20 "$1"; }
+# travel_row_shown: the shot shows the travel buttons (WhenBoat's mode row); a
+# main screen scrolled past them is rejected.
+travel_row_shown() {
+  dump
+  $UI has "$XML" "$($UI engine "$REPO" "$LANG_ID" gettingThere.walk.label)" || fail travel-buttons-off-screen
+}
 # The main screen shows the gear (its content description is the Settings string).
 on_main() { dump; $UI has "$XML" "$(str settings)"; }
 wait_main() { # [timeout s]
@@ -691,6 +697,7 @@ scene() {
       relaunch
       place_ok answer
       settle_main
+      travel_row_shown
       shot "$file" answer ;;
     mode-picker)
       # Bike, tapped in the row at the answer's place; Walk again after the
@@ -700,7 +707,9 @@ scene() {
       segment gettingThere.bike.label
       sleep 2
       settle_main
+      travel_row_shown
       shot "$file" mode-picker
+      to_top
       segment gettingThere.walk.label
       sleep 2 ;;
     towards-oakland)
