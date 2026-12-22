@@ -67,6 +67,7 @@ extension Pace {
     /// its own band. A fix with no band in the setting's way but a straight
     /// line (too far, or the straight-line floor: `straightAt`) is refreshed
     /// before it stops counting too.
+    /// Flow: docs/flows/where-you-are.md#fix-again-before-it-expires
     public static func refixAt(
         setting: String, walkBand: RefixBand?, driveBand: RefixBand?, bikeBand: RefixBand? = nil, gateFixAt: Date?,
         straightAt: Date? = nil

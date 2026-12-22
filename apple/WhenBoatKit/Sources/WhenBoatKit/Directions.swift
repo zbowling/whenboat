@@ -70,10 +70,12 @@ public enum Directions {
     /// FROM (directions/cases.json `hidden`): the fix is fresh, it gave no
     /// band to FROM in the way the answer uses, and that way is walk, bike or
     /// drive (an unknown id is walk). Custom time keeps the button.
+    /// Flow: docs/flows/directions.md#hide-it-when-theres-no-way
     public static func hidden(gettingThere: String, location: YouLocation, hereBand: Bool) -> Bool {
         location == .fresh && !hereBand && GettingThere(setting: gettingThere) != .other
     }
 
+    /// Flow: docs/flows/directions.md#turn-the-way-into-a-travel-mode
     public static func mode(_ gettingThere: String) -> DirectionsMode {
         switch gettingThere {
         case "drive": .driving
@@ -84,6 +86,7 @@ public enum Directions {
     }
 
     /// The destination: the first point of the first non-empty layer in the way's order. Nil: no button.
+    /// Flow: docs/flows/directions.md#pick-the-gate
     public static func point(_ layers: DirectionsLayers?, gettingThere: String) -> DirectionsPoint? {
         guard let layers else { return nil }
         let order: [[[Int]]] =
@@ -132,6 +135,7 @@ public enum Directions {
     }
 
     /// What a tap opens in `app`, or nil when the app can't route that way (Waze off Drive).
+    /// Flow: docs/flows/directions.md#build-the-link
     public static func link(
         app: DirectionsApp, gettingThere: String, point: DirectionsPoint, name: String
     ) -> DirectionsLink? {

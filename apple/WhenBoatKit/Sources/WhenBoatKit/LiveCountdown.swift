@@ -4,8 +4,8 @@ import Foundation
 
 extension LiveEngine {
 
-    // swiftlint:disable:next function_body_length
-    func countdown(_ b: LiveSailing) -> LiveShown {
+    /// Flow: docs/flows/live-countdown.md#count-down-to-the-leave-time
+    func countdown(_ b: LiveSailing) -> LiveShown {  // swiftlint:disable:this function_body_length
         let nx = next(b)
         if !b.usable { return cancelledLast(b) }
         if now >= b.endAt { return ended(b, arrival: nil) }
@@ -98,6 +98,7 @@ extension LiveEngine {
     }
 
     /// A followed boat that won't sail, with no next boat today (Pinned 11).
+    /// Flow: docs/flows/live-countdown.md#end-it
     func cancelledLast(_ b: LiveSailing) -> LiveShown {
         if now >= b.endAt { return ended(b, arrival: nil) }
         let nd = nextDayLine(b)
@@ -119,6 +120,7 @@ extension LiveEngine {
     }
 
     /// Final content once the followed boat can't roll and has reached its endAt.
+    /// Flow: docs/flows/live-countdown.md#end-it
     func ended(_ b: LiveSailing, arrival: LiveArrival?) -> LiveShown {
         let nx = b.usable ? next(b) : nil
         let last = follow.trip?.stopped == .lastBoat || nx == nil

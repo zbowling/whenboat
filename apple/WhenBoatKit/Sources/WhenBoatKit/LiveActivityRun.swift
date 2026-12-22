@@ -116,6 +116,7 @@ public enum LiveActivityRun {
 
     /// The panel names one sailing. Ask the engine which boat a tap would
     /// follow: starting a trip can undo a last-call switch, never a cancellation.
+    /// Flow: docs/flows/live-countdown.md#start-a-trip
     public static func offersTrip(
         _ result: LiveResult, panelSailing: String?, board: DepartureBoard, now: Date, settings: LiveSettings, alert: LiveAlert?
     ) -> Bool {
@@ -145,6 +146,7 @@ public enum LiveActivityRun {
         case start
     }
 
+    /// Flow: docs/flows/live-countdown.md#start-a-trip
     public static func onMyWayStart(running: (onTrip: Bool, sameMinutes: Bool)?, offered: Bool) -> OnMyWayStart {
         if running?.onTrip == true || !offered { return .refuse }
         return running?.sameMinutes == true ? .reuse : .start
@@ -245,6 +247,7 @@ public enum LiveActivityRun {
     /// When the app should look again (engine instants): the earliest
     /// `nextChangeAt` or `endAt` of the running activities, or a final
     /// content's `dismissAt`.
+    /// Flow: docs/flows/live-countdown.md#schedule-the-next-look
     public static func nextLook(_ states: [LiveActivityState]) -> Date? {
         states.flatMap { s in [s.face.nextChangeAt, s.face.dismissAt ?? s.face.endAt].compactMap { $0 } }.min()
     }

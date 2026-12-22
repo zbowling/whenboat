@@ -22,7 +22,10 @@ data class GlanceText(
     val ferry: String?,
 )
 
-/** Absolute text for surfaces that can't tick every minute. Never a countdown. */
+/**
+ * Absolute text for surfaces that can't tick every minute. Never a countdown.
+ * Flow: docs/flows/glance.md#say-it-as-a-clock-time
+ */
 fun glanceText(
     answer: Answer,
     clock: ClockFormat,
@@ -53,6 +56,7 @@ fun glanceText(
  * departed row's arrival (glance surfaces don't show that row). Glance
  * surfaces never take location. Callers also
  * redraw at the next direction change.
+ * Flow: docs/flows/glance.md#redraw-when-the-glance-changes
  */
 fun glanceNextChange(
     answer: Answer,

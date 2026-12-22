@@ -102,6 +102,7 @@ private fun straightDue(
  * no band in the setting's way but a straight line ([straightAt]: too far, or
  * the straight-line floor) is refreshed before it stops counting too. Null:
  * none is due.
+ * Flow: docs/flows/where-you-are.md#fix-again-before-it-expires
  */
 fun refixAt(
     setting: GettingThere,

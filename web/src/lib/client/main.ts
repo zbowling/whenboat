@@ -524,6 +524,7 @@ export function boot() {
    * turns the trip on screen round (rule 5) or a new timetable arrives:
    * nothing changes under the rider's thumb, and a rule that turns with the
    * clock applies the next time the page is shown.
+   * Flow: docs/flows/trip.md#hold-the-trip-on-screen
    */
   function current(now: number): { route: Route | null; choice: TripChoice | null } {
     const located = here.where();
@@ -754,6 +755,7 @@ export function boot() {
    * One conditional GET of the region's list. A 200 with a valid document
    * replaces the cache, a 304 confirms it, and anything else (offline, 4xx,
    * 5xx, a malformed body) leaves it untouched. `force` skips the 60 s gap.
+   * Flow: docs/flows/advisories.md#fetch-while-someone-is-looking
    */
   function syncAdvisories(force = false): Promise<void> {
     if (!force && Date.now() - advTried < ADVISORY_MIN_GAP_MS) {

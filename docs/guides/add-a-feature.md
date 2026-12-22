@@ -6,6 +6,8 @@ Apple, Android and the web, in WhenBoat and in Woodstock. The
 is the short form of this page. Use it with:
 
 - [state.md](../state.md): what's built and shipped today.
+- [flows/](../flows/README.md): the logic step by step, with each
+  platform's code beside it. Start here to find what a change touches.
 - [surfaces.md](../surfaces.md): every surface, its engine inputs, code
   and tests.
 - [product.md](../product.md): whether the change belongs at all.
@@ -22,10 +24,10 @@ is the short form of this page. Use it with:
 | # | Step | Where | Done when |
 |---|---|---|---|
 | 1 | **Check it belongs.** Which core moment does it serve? Does it fit the principles and avoid the "not now" list? | [product.md](../product.md) | You can name the moment. Otherwise stop and ask the owner. |
-| 2 | **Write the rule in prose.** Pick the domain page (table below) and change the rule and its exact strings. Mark anything not decided as `(recommended)` or an owner question. | `docs/domain/*.md` | The page says what riders see, word for word, in 12 h and 24 h. |
+| 2 | **Write the rule in prose.** Find the step in [flows/](../flows/README.md), then change it, the domain page it links to (table below) and the exact strings. Mark anything not decided as `(recommended)` or an owner question. | `docs/domain/*.md` | The page says what riders see, word for word, in 12 h and 24 h. |
 | 3 | **Pin it in fixtures, by hand.** Add or change cases in `service/fixtures/build.mjs` or its module for that family (table below). Write the expectations from the prose, never from an implementation's output. A new field in the answer's text also needs a default in `build.mjs` (`textBoth` / `fill`, and the literal base text near the top). | `service/fixtures/` | `make fixtures` writes the JSON and `node service/fixtures/build.mjs --check` passes. |
 | 4 | **Make the three engines pass.** TypeScript first (the reference, the fastest loop), then Swift, then Kotlin. If boards change, also update the service's copy of the board builder. The Swift and Kotlin scenario runners compare the answer's `text` **field by field**, so a new field is silently unchecked until you add it to each runner: `web/test/engine.test.ts`, `apple/WhenBoatKit/Tests/WhenBoatKitTests/FixtureTests.swift`, `android/core/src/test/kotlin/dev/whenboat/core/ScenarioFixtureTest.kt`. | `web/src/lib/engine/`, `apple/WhenBoatKit/Sources/WhenBoatKit/`, `android/core/src/main/kotlin/dev/whenboat/core/engine/`, `service/src/lib/board.ts` | `cd web && npm test`, `make test-apple`, `cd android && ./gradlew :core:test`, `cd service && npm test` |
-| 5 | **Wire every surface.** Go down [surfaces.md](../surfaces.md) and decide for each surface: shows it, or intentionally doesn't (write down why). Views render engine output; they never compute or rephrase. | the code paths in the map | Every surface row has a yes or a written no. |
+| 5 | **Wire every surface.** Mark the code for a new step with `Flow: docs/flows/<page>.md#<step>` on each platform and run `make flows`. Go down [surfaces.md](../surfaces.md) and decide for each surface: shows it, or intentionally doesn't (write down why). Views render engine output; they never compute or rephrase. | the code paths in the map | Every surface row has a yes or a written no. |
 | 6 | **Decide Woodstock.** Same behavior, a gated difference, or not at all. Use the existing gates (below), never a copy. | `apple/Woodstock*`, `android/app/src/woodstock/` | WS builds and its tests pass, with the difference written in [design/woodstock.md](../design/woodstock.md). |
 | 7 | **Privacy.** Any new network call, stored value, permission, background mode or SDK? Also: the privacy page, `web/src/pages/licenses.md` and the store worksheet name the travel modes and the kinds of estimate in words; update them when a mode or estimate changes. | [privacy/inventory.md](../privacy/inventory.md), `web/src/pages/privacy.md`, each `PrivacyInfo.xcprivacy`, the Android manifests | The inventory has a row (`web/e2e/privacy.spec.ts` fails without one for a request). The privacy page matches. |
 | 8 | **Stores.** Does it change a permission declaration, privacy label, Data safety answer, reviewer note, listing claim or screenshot? | [release/store-worksheet.md](../release/store-worksheet.md), [release/checklist.md](../release/checklist.md) | The worksheet says what changes, flagged for the owner. Agents never edit the stores. |
@@ -105,6 +107,7 @@ Which surfaces show which lines today is the "Answer lines" rule in
 
 ```markdown
 - [ ] Domain prose updated (exact strings, 12 h and 24 h)
+- [ ] Flow step updated; `make flows` clean; every step `make flows-drift` lists was compared
 - [ ] Fixtures written by hand; `make fixtures`; `build.mjs --check` clean
 - [ ] TypeScript engine passes (`cd web && npm test`)
 - [ ] Swift engine passes (`make test-apple`)

@@ -47,6 +47,7 @@ data class TooFarFlag(
  * What a surface without location passes the answer as [Plan.tooFar]: the
  * flag when it names [terminal] and [mode] and is fresh at [now]; null
  * otherwise, so the usual answer shows (invariant 4).
+ * Flow: docs/flows/time-to-terminal.md#tell-surfaces-that-have-no-location
  */
 fun tooFarFromFlag(
     flag: TooFarFlag?,
@@ -88,6 +89,7 @@ data class FlagAnswer(
 /**
  * What the app does with the saved flag after it works out the main
  * screen's answer.
+ * Flow: docs/flows/time-to-terminal.md#tell-surfaces-that-have-no-location
  */
 fun nextTooFarFlag(
     prev: TooFarFlag?,

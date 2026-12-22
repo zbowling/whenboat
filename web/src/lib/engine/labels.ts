@@ -77,6 +77,7 @@ export function rowDay(departure: number, now: number, timeZone: string, lang: L
  * The heading over the rows that depart on one terminal-local date: `Today`,
  * `Tomorrow`, else `Mon Dec 14`. Pinned by service/fixtures/labels/cases.json
  * `tableDays`.
+ * Flow: docs/flows/answer.md#set-the-rows-out-as-a-table
  */
 export function tableDay(departure: number, now: number, timeZone: string, lang: Lang = "en"): string {
   const date = localDate(departure, timeZone);
@@ -174,6 +175,7 @@ export interface TableCells {
  * A row's status and arrival, as the answer's rows give them, set out in the
  * timetable's columns. Pinned by service/fixtures/labels/cases.json
  * `tableCells`.
+ * Flow: docs/flows/answer.md#set-the-rows-out-as-a-table
  */
 export function tableCells(
   row: { status: string; arrival: string | null },

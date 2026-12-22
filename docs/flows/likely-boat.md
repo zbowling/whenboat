@@ -1,8 +1,8 @@
-# Which boat is likely to come
+# The likely boat: which one is coming
 
-A rider looks at the next sailings and wants to know which boat is coming
-and whether it is a big one. The timetable's `Likely boat` column names the
-boat and the most people and bikes it carries.
+**The rider's question.** "Which boat is it, and is it a big one?"
+The timetable's `Likely boat` column names the boat and the most people and
+bikes it carries.
 
 No feed says which boat runs a later sailing. The service works it out from
 the boats that are out and the runs they are planned to make, and the
@@ -26,7 +26,11 @@ flowchart TD
   N --> S[Likely boat: Argo, 400 people, 50 bikes]
 ```
 
-## On the service
+Fixtures: `service/fixtures/labels/` (`boats`). The endpoint is in
+[api.md](../api.md), the feed and the poller in
+[data-pipeline.md](../data-pipeline.md).
+
+## Steps
 
 ### Remember who ran what
 
@@ -38,9 +42,12 @@ reported.
 
 The record holds only what was fetched. The poller fetches while a rider
 has Live boats or a timetable open, so with nobody looking it learns
-nothing. The feed and the poller are in
-[data-pipeline.md](../data-pipeline.md); the endpoint is in
-[api.md](../api.md).
+nothing.
+Not on: Web, Apple, Android. Clients read the likely boats the service sends.
+
+<!-- code -->
+- Service: `recordSightings` in [boats.ts](../../service/src/lib/live/boats.ts)
+<!-- /code -->
 
 ### Name the likely boat
 
@@ -60,14 +67,22 @@ live feed.
 The capacity comes from the operator's fleet page and is the most the boat
 carries, never the free space. A boat that isn't in the fleet list has a
 name and no numbers.
+Not on: Web, Apple, Android. Clients read the likely boats the service sends.
+
+<!-- code -->
+- Service: `likelyBoats` in [boats.ts](../../service/src/lib/live/boats.ts)
+<!-- /code -->
 
 ### Let go of a boat that moved
 
 A run keeps its boat only while that run is the last thing the boat
 reported, on any service date. A boat that has reported another run since
 has been swapped, so the rest of its old run loses the name.
+Not on: Web, Apple, Android. Clients read the likely boats the service sends.
 
-## On the screens
+<!-- code -->
+- Service: `latestRuns` in [boats.ts](../../service/src/lib/live/boats.ts)
+<!-- /code -->
 
 ### Ask only while the timetable shows
 
@@ -78,6 +93,12 @@ only. A failed request changes nothing, and names older than 15 minutes are
 dropped.
 
 Woodstock never asks: it has one boat, and the app is named after it.
+
+<!-- code -->
+- Web: `refresh` in [boats.ts](../../web/src/lib/client/boats.ts)
+- Apple: `ask` in [LikelyBoats.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/LikelyBoats.swift)
+- Android: `askWhile` in [LikelyBoats.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/LikelyBoats.kt)
+<!-- /code -->
 
 ### Show it as a guess
 
@@ -92,5 +113,11 @@ The column is there only when a listed sailing has a likely boat. A row
 without one leaves its cell empty. Layout is in
 [components.md](../design/components.md#rows).
 
-Not on: widgets, the watch, Siri, notifications and the Live Activity. They
-answer one question, and the boat isn't part of it.
+Widgets, the watch, Siri, notifications and the Live Activity leave it out.
+They answer one question, and the boat isn't part of it.
+
+<!-- code -->
+- Web: `tableHead` in [main.ts](../../web/src/lib/client/main.ts); `boatLabel` in [labels.ts](../../web/src/lib/engine/labels.ts)
+- Apple: `boat` in [Labels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Labels.swift); `SailingTableHead` in [SailingTable.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/SailingTable.swift)
+- Android: `TableHead` in [SailingTable.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/SailingTable.kt); `boatLabel` in [Table.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Table.kt)
+<!-- /code -->

@@ -29,6 +29,7 @@ public enum BoardBuilder {
 
     /// The operators serving both terminals, in the `from` terminal's order;
     /// nil when the catalog names no operator for either.
+    /// Flow: docs/flows/timetable-data.md#know-whose-boats-these-are
     public static func pairOperators(_ from: PairTerminal, _ to: PairTerminal) -> [String]? {
         guard let a = from.served, let b = to.served else { return nil }
         return a.filter(b.contains)
@@ -85,6 +86,7 @@ public enum BoardBuilder {
     /// operator the manifest's list doesn't name covers nothing). An empty
     /// intersection is left as it falls: `end` is still the day after the
     /// last covered one.
+    /// Flow: docs/flows/timetable-data.md#know-whose-boats-these-are
     static func pairCoverage(_ input: Input, pair: [String]?) -> Coverage? {
         guard let f = input.feedCoverage, let c = input.cached else { return nil }
         var coverage = Coverage(start: max(f.start, c.start), end: min(f.end, c.end))
@@ -108,6 +110,7 @@ public enum BoardBuilder {
         return .none
     }
 
+    /// Flow: docs/flows/timetable-data.md#build-the-board
     public static func build(_ input: Input) -> DepartureBoard {
         let from = input.from.ref, to = input.to.ref
         // Several operators: everything below that reads `pair` is off when
@@ -166,6 +169,7 @@ public enum BoardBuilder {
             dates.append(DatedStatus(date: date, status: runs ? .service : .noService, carriedForward: carried ? true : nil))
             for trip in trips {
                 guard var s = sailing(region: input.region, date: date, trip: trip, from: from.id, to: to.id) else { continue }
+                // Flow: docs/flows/timetable-data.md#lay-realtime-over-it
                 if let rt = rtByKey["\(date)|\(trip.tripId)"] {
                     if rt.status == "cancelled" { s.status = .cancelled }
                     let atFrom = rt.stops.first { $0.terminal == from.id }
@@ -219,6 +223,7 @@ public enum BoardBuilder {
     }
 
     /// A sailing exists when the trip visits `from` and later visits `to`.
+    /// Flow: docs/flows/timetable-data.md#build-the-board
     public static func sailing(region: String, date: String, trip: DayTrip, from: String, to: String) -> Sailing? {
         for i in trip.stops.indices where trip.stops[i].terminal == from {
             for j in trip.stops.indices where j > i && trip.stops[j].terminal == to {

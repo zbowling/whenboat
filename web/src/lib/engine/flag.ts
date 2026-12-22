@@ -29,6 +29,7 @@ export interface TooFarFlag {
  * (invariant 4: missing, stale or foreign data never removes a boat).
  * `until` is `takenAt` + 10 minutes: the answer applies it while `now <
  * until`, so a flag exactly ten minutes old is stale.
+ * Flow: docs/flows/time-to-terminal.md#tell-surfaces-that-have-no-location
  */
 export function tooFarFromFlag(
   flag: TooFarFlag | null | undefined,
@@ -53,6 +54,7 @@ export type FlagAction = { action: "keep" } | { action: "clear" } | { action: "w
  * What the app does with the saved flag after it works out the main screen's
  * answer (flag/cases.json `write`). `tooFar` is whether that answer is
  * `tooFar` for `terminal` in `mode`.
+ * Flow: docs/flows/time-to-terminal.md#tell-surfaces-that-have-no-location
  */
 export function nextTooFarFlag(
   prev: TooFarFlag | null | undefined,

@@ -215,6 +215,7 @@ public enum Pace {
     /// `parkingMinutes` is what the band's `hi` used (the rider's, or the
     /// table's park-and-walk minutes); a bike never reads it, nor the approach
     /// delay.
+    /// Flow: docs/flows/time-to-terminal.md#scale-by-pace
     public static func bandFloor(
         mode: TravelMode, loMinutes: Int, hiMinutes: Int, reachMinutes: Int, crossingDelayMinutes: Int, approachDelayMinutes: Int,
         parkingMinutes: Int?, bikeBoardingMinutes: Int? = nil
@@ -234,6 +235,7 @@ public enum Pace {
     }
 
     /// The estimate at the rider's pace.
+    /// Flow: docs/flows/time-to-terminal.md#scale-by-pace
     public static func pacedMinutes(_ band: PaceMinutes, pace: String) -> Int { scaleMinutes(band, percent: percent(pace)) }
 
     /// The floor won: the scaled estimate fell below it.
@@ -250,6 +252,7 @@ public enum Pace {
     /// another (nil means no usable band): walk the walk however long, bike
     /// the bike, drive the drive, `Custom time` none. A setting this
     /// build doesn't know is the walk: WhenBoat never assumes a car.
+    /// Flow: docs/flows/time-to-terminal.md#read-the-way-for-this-terminal
     public static func chooseMode(
         setting: String, walkHiMinutes: Int?, driveHiMinutes: Int?, bikeHiMinutes: Int? = nil
     ) -> ModeChoice {
@@ -273,6 +276,7 @@ public enum Pace {
     /// Beyond the walk table (the walk setting, no usable walk band, a usable
     /// drive band): the usual time, raised to the drive figure when that is
     /// longer. The drive figure can only add time. A tie is the usual time.
+    /// Flow: docs/flows/time-to-terminal.md#know-when-its-too-far
     public static func beyondWalkBasis(usual: Int, driveBand: PaceMinutes, pace: String) -> BeyondWalk {
         let drive = pacedMinutes(driveBand, pace: pace)
         return drive > usual ? BeyondWalk(minutes: drive, source: .driveFloor) : BeyondWalk(minutes: usual, source: .usual)
@@ -286,6 +290,7 @@ public enum Pace {
     /// exist. `now` in `timeZone` dates today as `TripMemory.record` dates a
     /// look: a learned time is `pastDate` only when the dates before today
     /// alone give it too.
+    /// Flow: docs/flows/time-to-terminal.md#know-the-usual-time
     public static func usualMinutes(
         terminal: String, settings: UsualSettings, memory: [TripEntry], pace: String, now: Date, timeZone: String
     ) -> UsualTime {
@@ -334,6 +339,7 @@ public enum Pace {
 
     /// A below-`T` basis applies only inside the 90-minute horizon. For
     /// today's sailings; other days use `T`.
+    /// Flow: docs/flows/time-to-terminal.md#give-each-sailing-its-minutes
     public static func rowBasis(basis: Int, usual: Int, effectiveDeparture: Date, now: Date) -> Int {
         let horizon = WBTime.millis(now) + Int64(PaceConstants.hereHorizonMinutes) * 60_000
         return basis < usual && WBTime.millis(effectiveDeparture) > horizon ? usual : basis
@@ -362,6 +368,7 @@ public enum Pace {
     /// without a precise grant). A band counts only when it is firm (precise
     /// AND agrees: stricter than the spec's `confident`, because basis 0 is
     /// the least conservative state in the model), and never with no mode.
+    /// Flow: docs/flows/time-to-terminal.md#notice-the-rider-is-at-the-terminal
     public static func atFrom(mode: TravelMode?, band: PaceBand?, atTerminal: String?, from: String) -> AtFrom {
         let byBand =
             band.map { b in

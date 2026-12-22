@@ -66,6 +66,7 @@ public struct TripVisit: Sendable {
     /// names the timetable (a new one chooses again); `visible` is whether
     /// the main screen is showing (a pick is renewed only by a visit that
     /// shows it, never by a background refresh).
+    /// Flow: docs/flows/trip.md#hold-the-trip-on-screen
     public mutating func choose(_ input: TripChooser.Input, data: String, locationOn: Bool, visible: Bool) -> Outcome {
         let key = Key(
             visit: number, located: input.located, fix: input.fix, locationOn: locationOn, pick: input.pick, memory: input.memory,

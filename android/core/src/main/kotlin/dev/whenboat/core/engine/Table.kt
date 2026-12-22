@@ -9,6 +9,7 @@ import java.time.Instant
  * The heading over the rows that depart on one terminal-local date: `Today`,
  * `Tomorrow`, else `Mon Dec 14`. Pinned by service/fixtures/labels/cases.json
  * `tableDays`.
+ * Flow: docs/flows/answer.md#set-the-rows-out-as-a-table
  */
 fun tableDay(
     departure: Instant,
@@ -83,6 +84,7 @@ data class TableCells(
  * A [row] of the answer, its words and arrival set out in the timetable's
  * columns. Pinned by service/fixtures/labels/cases.json
  * `tableCells`.
+ * Flow: docs/flows/answer.md#set-the-rows-out-as-a-table
  */
 fun tableCells(
     row: RowStatus,

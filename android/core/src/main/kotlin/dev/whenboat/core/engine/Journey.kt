@@ -111,6 +111,7 @@ private fun legWords(
  * a band to FROM ([hereBand]), so a learned look never drops the leg. Null
  * for a held estimate, a usual time with no estimate from here, and at the
  * terminal.
+ * Flow: docs/flows/where-you-are.md#draw-the-journey-line
  */
 fun legLabel(
     basis: TravelBasis,
@@ -244,6 +245,7 @@ data class YouLineResult(
  * The line above FROM, or null for today's route; and what a screen reader
  * hears on the FROM stop (`From San Francisco Ferry Building, 0.6 miles away
  * in a straight line, 15 minutes' walk`).
+ * Flow: docs/flows/where-you-are.md#draw-the-journey-line
  */
 fun youLine(
     input: YouLineInput,

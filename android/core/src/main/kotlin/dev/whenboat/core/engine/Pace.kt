@@ -120,6 +120,7 @@ enum class GettingThere(
          * terminal's own choice ([own]), else the app-wide setting, the
          * default. A terminal's own value this build doesn't know (`auto`
          * included) is the walk, never the default.
+         * Flow: docs/flows/time-to-terminal.md#read-the-way-for-this-terminal
          */
         fun forTerminal(
             own: String?,
@@ -181,6 +182,7 @@ data class FloorParts(
  * Everything a fast rider can't beat: the fix's age, the crossing delay,
  * for a bike the minute to wheel it aboard and, for a drive, parking and the
  * approach. Never above the upper bound.
+ * Flow: docs/flows/time-to-terminal.md#scale-by-pace
  */
 fun bandFloor(parts: FloorParts): Int =
     when (parts.mode) {
@@ -221,7 +223,10 @@ fun scaleMinutes(
     percent: Int,
 ): Int = maxOf(band.floorMinutes, scaled(band, percent))
 
-/** [scaleMinutes] at the percent of the step [pace]. */
+/**
+ * [scaleMinutes] at the percent of the step [pace].
+ * Flow: docs/flows/time-to-terminal.md#scale-by-pace
+ */
 fun pacedMinutes(
     band: PaceEstimate,
     pace: String?,
@@ -257,6 +262,7 @@ data class ModeChoice(
  * a car, so `walk` never drives however long the walk; Bike uses the bike
  * band or none, never the walk or the drive figure; Drive never falls back
  * to the walk.
+ * Flow: docs/flows/time-to-terminal.md#read-the-way-for-this-terminal
  */
 fun chooseMode(
     setting: GettingThere,
@@ -289,6 +295,7 @@ data class BeyondWalk(
  * Beyond the walk table (the walk setting, no usable walk band, a usable
  * drive band): the usual time, raised to the paced drive figure when that is
  * longer. The drive figure can only add time; a tie is the usual time.
+ * Flow: docs/flows/time-to-terminal.md#know-when-its-too-far
  */
 fun beyondWalkBasis(
     usual: Int,
@@ -365,6 +372,7 @@ private fun longestOf(entries: List<TripEntry>): TripEstimate? =
  * recordLook dates a look: a learned time is [UsualTime.pastDate] only when
  * the dates before today alone give it too, in the same mode. Pinned by
  * pace `usual`.
+ * Flow: docs/flows/time-to-terminal.md#know-the-usual-time
  */
 @Suppress("LongParameterList") // The fixture's inputs: terminal, settings, memory, pace, and the clock's now in the terminal's zone.
 fun usualMinutes(

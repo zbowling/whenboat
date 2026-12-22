@@ -52,6 +52,7 @@ export interface PairTerminal extends TerminalRef {
  * The operators serving both terminals, in the `from` terminal's order
  * (docs/domain/leave-time.md "Several operators"). Null when the catalog
  * names no operator for either terminal.
+ * Flow: docs/flows/timetable-data.md#know-whose-boats-these-are
  */
 export function pairOperators(from: PairTerminal, to: PairTerminal): string[] | null {
   const of = (t: PairTerminal) => t.operators ?? (t.operator !== undefined ? [t.operator] : null);
@@ -118,6 +119,7 @@ export interface BuildInput {
   now: number;
 }
 
+/** Flow: docs/flows/timetable-data.md#build-the-board */
 export function buildBoard(input: BuildInput): DepartureBoard {
   const { now } = input;
   const from: TerminalRef = { id: input.from.id, name: input.from.name, shortName: input.from.shortName };
@@ -211,6 +213,7 @@ export function buildBoard(input: BuildInput): DepartureBoard {
       const s = sailingFor(input.region, date, trip, from.id, to.id);
       if (!s) continue;
       pairRuns = true;
+      // Flow: docs/flows/timetable-data.md#lay-realtime-over-it
       const rt = rtByKey.get(`${date}|${trip.tripId}`);
       if (rt) {
         if (rt.status === "cancelled") s.status = "cancelled";
@@ -291,7 +294,10 @@ export function operatorAlerts(board: DepartureBoard): { show: boolean; name: st
   return { show: live.length > 0, name: live.length === 1 ? live[0]!.name : null };
 }
 
-/** A sailing exists when the trip visits `from` and later visits `to`. */
+/**
+ * A sailing exists when the trip visits `from` and later visits `to`.
+ * Flow: docs/flows/timetable-data.md#build-the-board
+ */
 export function sailingFor(region: string, date: string, trip: DayTrip, fromId: string, toId: string): Sailing | null {
   for (let i = 0; i < trip.stops.length; i++) {
     if (trip.stops[i]!.terminal !== fromId) continue;

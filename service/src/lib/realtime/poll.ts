@@ -268,6 +268,7 @@ function stoppedFeeds(state: BudgetState, feeds: RealtimeFeed[], fingerprint: st
   return { stopped, keyStopped };
 }
 
+/** Flow: docs/flows/timetable-data.md#read-the-realtime-document */
 export async function pollRealtime(store: ObjectStore, region: RegionConfig, opts: PollOptions): Promise<PollResult> {
   if (!opts.apiKey) return { status: "disabled", writes: 0, calls: 0 };
   const apiKey = opts.apiKey;

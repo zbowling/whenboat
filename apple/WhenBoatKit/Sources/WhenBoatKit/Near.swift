@@ -419,6 +419,7 @@ extension Travel {
     /// a tie, for no table, without a precise grant (the platform's, never
     /// inferred from the reported accuracy) and for a fix that fails a gate.
     /// Cell-free, so it answers at a gate whose own cell is 254.
+    /// Flow: docs/flows/where-you-are.md#check-for-a-terminals-gate
     public static func atTerminal(table: TravelTable?, fix: HereFix, grant: LocationGrant, now: Date) -> String? {
         guard let table = readable(table), grant == .precise, nearGate(fix, now: now) == nil else { return nil }
         return NearGeometry(table: table, fix: fix).atTerminal()
@@ -451,6 +452,7 @@ extension Travel {
     /// `nearerEnd(table, a, b, fix, grant, now)`: which of two terminals is
     /// plainly quicker to reach, or why nothing is decided. The walk table
     /// first; the straight line is the last step, floored by walk paths.
+    /// Flow: docs/flows/where-you-are.md#compare-two-terminals
     public static func nearerEnd(table: TravelTable?, a: String, b: String, fix: HereFix, grant: LocationGrant, now: Date) -> NearerEnd {
         let known = readable(table)
         let demo = TravelDemo(table: known?.synthetic ?? false, location: fix.injected)
@@ -478,6 +480,7 @@ extension Travel {
     /// `nearestTerminal(table, fix, grant, now)`: the terminal that beats
     /// every other one by `nearerEnd`, or the unbeaten candidates when none
     /// does (`ambiguous`, which is normal between terminals a short way apart).
+    /// Flow: docs/flows/where-you-are.md#name-the-closest-terminal
     public static func nearestTerminal(table: TravelTable?, fix: HereFix, grant: LocationGrant, now: Date) -> Nearest {
         let known = readable(table)
         let demo = TravelDemo(table: known?.synthetic ?? false, location: fix.injected)
@@ -547,6 +550,7 @@ extension Travel {
     /// (`Closest to me` names it) or every listed terminal. A fix that places
     /// nobody leaves the held rows alone. `fix` is the last fix `nearHold`
     /// acted on, with its `now`. Names only; it changes no trip or answer.
+    /// Flow: docs/flows/where-you-are.md#list-the-terminals-near-you
     public static func nearYou(
         table: TravelTable?, fix: HereFix?, grant: LocationGrant, now: Date, held: [String], listed: [String]
     ) -> [String] {
@@ -576,22 +580,5 @@ extension Travel {
         for id in held + reach where allowed.contains(id) && !rows.contains(id) { rows.append(id) }
         let shown = Array(rows.prefix(NearConstants.nearYouMax))
         return shown.count <= 1 || shown.count == allowed.count ? [] : shown
-    }
-}
-
-extension NearGeometry {
-    /// The straight line in millimetres, for ordering rivals.
-    func crowCeilRank(_ t: NearTerminal) -> Int64 { crowMm(t) ?? Int64.max }
-
-    /// A candidate's order: the smaller walk `hiMax`, then the smaller drive
-    /// `hiMax`; a terminal with no value sorts after every terminal with one.
-    func reachRank(_ t: NearTerminal) -> [Int] { [disc(t, .walk).hiMax ?? Int.max, disc(t, .drive).hiMax ?? Int.max] }
-
-    /// `nearYou`'s order: `min(⌈walk hiMax × 3 / 4⌉, drive hiMax)` minutes
-    /// (walk cells are 50 m), then walk `hiMax`; `Int.max` for no value.
-    func wayRank(_ t: NearTerminal) -> [Int] {
-        let walk = disc(t, .walk).hiMax
-        let walkMinutes = walk.map { Int(Travel.ceilDiv(Int64($0) * 3, 4)) } ?? Int.max
-        return [min(walkMinutes, disc(t, .drive).hiMax ?? Int.max), walk ?? Int.max]
     }
 }

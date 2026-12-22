@@ -160,7 +160,10 @@ internal fun phaseOf(
     }
 }
 
-/** A sailing's phase at [now]; null when it isn't usable (cancelled, skips the stop, no boarding or drop-off). */
+/**
+ * A sailing's phase at [now]; null when it isn't usable (cancelled, skips the stop, no boarding or drop-off).
+ * Flow: docs/flows/track.md#tell-each-boats-phase
+ */
 fun boatPhase(
     s: Sailing,
     plan: Plan,

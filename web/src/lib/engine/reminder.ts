@@ -116,6 +116,7 @@ export function reminderLine(args: {
   });
 }
 
+/** Flow: docs/flows/reminder.md#plan-the-alert */
 export function planReminder(args: {
   board: DepartureBoard;
   sailingId: string;
@@ -246,7 +247,10 @@ export function sameSailing(
   return same.length === 1 ? same[0]! : null;
 }
 
-/** The reminder's sailing on this board, and its new ids and key when a new timetable renamed it (`rekey`). */
+/**
+ * The reminder's sailing on this board, and its new ids and key when a new timetable renamed it (`rekey`).
+ * Flow: docs/flows/reminder.md#find-the-same-sailing
+ */
 function findSailing(r: SavedReminder, board: DepartureBoard | null): { sailing: Sailing | null; rekey: Rekey | null } {
   const s = sameSailing(board, {
     sailingId: r.sailingId,
@@ -290,6 +294,7 @@ const NO_TEXT: ReminderText = {
  * keep (date not verified), remove (gone), remove (cancelled or skipped),
  * fireNow / keep (deadline passed), moveEarlier / keep. Never later, never
  * twice: the same data again gives `keep`.
+ * Flow: docs/flows/reminder.md#reconcile-with-new-data
  */
 export function reconcile(args: {
   reminder: SavedReminder;
@@ -376,6 +381,7 @@ export interface Delivered {
  * platform stamps with the delivery instant. With no board the body can't be
  * worded (no terminal names or zone), so it is null and the platform shows
  * the body it saved when it armed the alert.
+ * Flow: docs/flows/reminder.md#check-again-when-its-due
  */
 export function deliver(args: {
   reminder: SavedReminder;
@@ -424,6 +430,7 @@ export interface SheetDefault {
  * horizon. So a closer band keeps T, a re-arm never goes below the armed
  * minutes, and another day's boat gets today's default. `armed` is the
  * reminder already armed for this sailing, or null.
+ * Flow: docs/flows/reminder.md#start-from-the-right-minutes
  */
 export function sheetAccessMinutes(args: {
   board: DepartureBoard;
@@ -545,6 +552,7 @@ export function sheetCannotLine(args: {
  * under the sheet's own default (`sheetAccessMinutes`). Without `here` it
  * is the typed choice. `armed` is the reminder already armed on this route
  * (its minutes count only for its own sailing), or null.
+ * Flow: docs/flows/reminder.md#start-from-the-right-minutes
  */
 export function remindTarget(args: {
   board: DepartureBoard;

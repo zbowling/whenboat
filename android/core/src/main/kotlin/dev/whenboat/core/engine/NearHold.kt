@@ -178,6 +178,7 @@ private fun fixed(
  * The hold after a show or a fix. Pure and idempotent. A show more than 15
  * minutes after the last confirming fix, or with no terminal held, drops it;
  * otherwise the terminal is carried, unconfirmed. Pinned by near `nearHold`.
+ * Flow: docs/flows/where-you-are.md#hold-the-terminal
  */
 fun nearHold(
     held: NearHold?,

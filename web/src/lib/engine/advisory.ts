@@ -121,7 +121,10 @@ export function fnv1a32(s: string): string {
   return h.toString(16).padStart(8, "0");
 }
 
-/** `{region}|{source}|{id}|{hash}`; the hash covers header and description, as received. */
+/**
+ * `{region}|{source}|{id}|{hash}`; the hash covers header and description, as received.
+ * Flow: docs/flows/advisories.md#dismiss-it
+ */
 export function dismissKey(
   region: string,
   source: AdvisorySource,
@@ -264,6 +267,7 @@ function attribution(v: Valid, i: AdvisoryInput): string {
 
 const NOTHING: AdvisorySelection = { list: [], banner: null, more: 0, moreLabel: null, nextChange: null };
 
+/** Flow: docs/flows/advisories.md#select-the-banner */
 export function selectAdvisories(i: AdvisoryInput): AdvisorySelection {
   const { now, view } = i;
   // 1. Cache age.

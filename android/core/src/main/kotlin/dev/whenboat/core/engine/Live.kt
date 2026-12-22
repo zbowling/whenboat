@@ -727,7 +727,10 @@ private class Live(
         return LiveProgress(startedAt, b.departure, marks)
     }
 
-    /** On my way: WhenBoat, no trip, a usable boat departing today within the horizon and still ahead. */
+    /**
+     * On my way: WhenBoat, no trip, a usable boat departing today within the horizon and still ahead.
+     * Flow: docs/flows/live-countdown.md#start-a-trip
+     */
     fun offer(b: Boat): Boolean =
         !woodstock &&
             follow.trip == null &&
@@ -859,6 +862,7 @@ private class Live(
 
     // ── The countdown (layer 1) ──
 
+    /** Flow: docs/flows/live-countdown.md#count-down-to-the-leave-time */
     @Suppress("CyclomaticComplexMethod", "LongMethod", "ReturnCount") // The countdown's table, phase by phase.
     fun countdown(b: Boat): Shown {
         val nx = next(b)
@@ -987,7 +991,10 @@ private class Live(
         return Shown(LiveStatus.Show, LiveContent(face, fallback, null, true))
     }
 
-    /** A followed boat that won't sail, with no next boat today (Pinned 11). */
+    /**
+     * A followed boat that won't sail, with no next boat today (Pinned 11).
+     * Flow: docs/flows/live-countdown.md#end-it
+     */
     fun cancelledLast(b: Boat): Shown {
         if (now >= b.endAt) return ended(b, null)
         val nd = nextDayLine(b)
@@ -1021,7 +1028,10 @@ private class Live(
         return Shown(LiveStatus.Show, LiveContent(face, fb, null, true))
     }
 
-    /** Final content once the followed boat can't roll and has reached its endAt. */
+    /**
+     * Final content once the followed boat can't roll and has reached its endAt.
+     * Flow: docs/flows/live-countdown.md#end-it
+     */
     fun ended(
         b: Boat,
         arrival: LiveArrival?,
@@ -1084,6 +1094,7 @@ private class Live(
 
     fun bandExpiry(band: LiveBand): Instant = band.observedAt.plus(maxAge()).plusMillis(1)
 
+    /** Flow: docs/flows/live-countdown.md#judge-the-trip-from-a-fix */
     fun cannotRaw(
         b: Boat,
         band: LiveBand,
@@ -1098,7 +1109,10 @@ private class Live(
      */
     private fun atGate(band: LiveBand): Boolean = here?.mode == TravelMode.Walk && band.precise && band.agrees && band.loMinutes == 0
 
-    /** The claim for [b] from [band] (the order arrived, cannot, onTrack, close, none), and the memory after it. */
+    /**
+     * The claim for [b] from [band] (the order arrived, cannot, onTrack, close, none), and the memory after it.
+     * Flow: docs/flows/live-countdown.md#judge-the-trip-from-a-fix
+     */
     @Suppress("ReturnCount") // One return per claim, in the pinned order.
     fun classify(
         b: Boat,
@@ -1131,6 +1145,7 @@ private class Live(
         return nx.arrivalAt?.let { ifYouMiss(nx, it) } ?: then(nx)
     }
 
+    /** Flow: docs/flows/live-countdown.md#word-the-trip */
     @Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList") // The trip's table, claim by claim.
     fun tripContent(
         b: Boat,
@@ -1315,7 +1330,10 @@ private class Live(
         return Shown(LiveStatus.Show, LiveContent(face, fallback, alertText, stopLocation))
     }
 
-    /** `That sailing is no longer in the timetable`, from the saved departure (Pinned 20). */
+    /**
+     * `That sailing is no longer in the timetable`, from the saved departure (Pinned 20).
+     * Flow: docs/flows/live-countdown.md#end-it
+     */
     fun gone(
         id: String,
         scheduled: Instant,
@@ -1393,6 +1411,7 @@ private fun build(
     fun none(status: LiveStatus) = Built(LiveResult(status, null, follow.freeze(), memory0), emptySet())
     if (board == null) return none(LiveStatus.Keep)
 
+    // Flow: docs/flows/live-countdown.md#find-the-followed-boat
     // Find the followed sailing: by id, else the same boat under a new trip id on a date the board verifies.
     var sailing = board.sailings.firstOrNull { it.id == follow.sailingId }
     if (sailing == null) {
@@ -1421,6 +1440,7 @@ private fun build(
     var trip = follow.trip
     var memory = memory0
 
+    // Flow: docs/flows/live-countdown.md#go-back-to-the-first-boat
     // On my way undoes the lastCall rolls that assumed the rider hadn't left (Pinned 15).
     if (trip != null) {
         val startedAt = trip.startedAt
@@ -1446,6 +1466,7 @@ private fun build(
     band?.let { live.instants += live.bandExpiry(it) }
     here?.other?.let { live.instants += live.bandExpiry(it) }
 
+    // Flow: docs/flows/live-countdown.md#go-back-to-the-first-boat
     // Back again: a newer usable, confident band for which the rolled-from boat is reachable undoes a cannot roll.
     val backAgain = band?.takeIf { it.confident && trip?.stopped == null }
     if (trip != null && backAgain != null) {
@@ -1460,6 +1481,7 @@ private fun build(
         }
     }
 
+    // Flow: docs/flows/live-countdown.md#roll-to-the-next-boat
     // Rolls: a cancellation at once; with no trip, the next-boat switch at last call (exclusive), repeated.
     fun roll(
         from: String,

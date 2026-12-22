@@ -79,6 +79,7 @@ export class VesselPoller extends DurableObject<VesselPollerEnv> {
    * A rider asked for this region's positions. When a fetch is due it runs now
    * and this returns once it is stored, so the first rider after a quiet spell
    * sees fresh positions; otherwise it returns at once. Keeps the loop going.
+   * Flow: docs/flows/live-boats.md#ask-the-feed-once-for-everyone
    */
   async demand(region: string): Promise<void> {
     const cfg = this.config(region);
@@ -110,6 +111,7 @@ export class VesselPoller extends DurableObject<VesselPollerEnv> {
   /**
    * A rider is looking at sailings (`/boats`), not at the map: one fetch when
    * the last is `vessels.boatsSeconds` old, and the 10 s loop isn't started.
+   * Flow: docs/flows/live-boats.md#ask-the-feed-once-for-everyone
    */
   async glance(region: string): Promise<void> {
     const cfg = this.config(region);
@@ -122,6 +124,7 @@ export class VesselPoller extends DurableObject<VesselPollerEnv> {
     }
   }
 
+  /** Flow: docs/flows/live-boats.md#ask-the-feed-once-for-everyone */
   private async poll(cfg: RegionConfig, s: Region): Promise<void> {
     const apiKey = swiftlyKey(this.env);
     if (!apiKey) return;

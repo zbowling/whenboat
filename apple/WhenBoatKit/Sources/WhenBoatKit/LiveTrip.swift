@@ -17,12 +17,14 @@ extension LiveEngine {
 
     func bandExpiry(_ band: LiveBand) -> LiveMillis { liveMs(band.observedAt) + maxAgeMs() + 1 }
 
+    /// Flow: docs/flows/live-countdown.md#judge-the-trip-from-a-fix
     func cannotRaw(_ b: LiveSailing, _ band: LiveBand) -> Bool {
         let slack = next(b) != nil ? 0 : LiveMillis(LiveConstants.lastBoatSlackMinutes) * liveMinute
         return liveMs(band.observedAt) + LiveMillis(band.reachMinutes) * liveMinute > b.endAt + slack
     }
 
     /// The claim for `b` from `band` (the order arrived, cannot, onTrack, close, none), and the memory after it.
+    /// Flow: docs/flows/live-countdown.md#judge-the-trip-from-a-fix
     func classify(_ b: LiveSailing, _ band: LiveBand, _ memory: LiveMemory) -> (LiveClaim, LiveMemory) {
         let raw = cannotRaw(b, band)
         let observed = liveMs(band.observedAt)
@@ -64,8 +66,8 @@ extension LiveEngine {
         var alert: LiveAlertText?
     }
 
-    // swiftlint:disable:next cyclomatic_complexity function_body_length
-    func tripContent(_ b: LiveSailing, _ p: TripClaim) -> LiveShown {
+    /// Flow: docs/flows/live-countdown.md#word-the-trip
+    func tripContent(_ b: LiveSailing, _ p: TripClaim) -> LiveShown {  // swiftlint:disable:this cyclomatic_complexity function_body_length
         let trip = follow.trip!
         let startedAt = liveMs(trip.startedAt)
         if now >= b.endAt {
@@ -186,6 +188,7 @@ extension LiveEngine {
     }
 
     /// `That sailing is no longer in the timetable`, from the saved departure (Pinned 20).
+    /// Flow: docs/flows/live-countdown.md#end-it
     func gone(_ id: String, scheduled: LiveMillis) -> LiveShown {
         let planMs = LiveMillis(t + m) * liveMinute
         let leaveBy = liveEarliest(scheduled - planMs, follow.boats[id]?.floor.map(liveMs))!

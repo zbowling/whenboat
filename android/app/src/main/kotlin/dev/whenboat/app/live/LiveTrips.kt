@@ -164,6 +164,7 @@ class LiveTrips(
      * countdown). Only ever called from the visible app: a URL, a widget, the
      * tile, a worker or a receiver never starts one (LiveTripSourceTest).
      * One branch per countdown or alert a trip starts from, as the page lists them.
+     * Flow: docs/flows/live-countdown.md#start-a-trip
      */
     @Suppress("CyclomaticComplexMethod", "ReturnCount", "LongMethod")
     suspend fun start(
@@ -708,6 +709,7 @@ class LiveTrips(
      * exact, allow-while-idle, waking alarm on the monotonic clock (the
      * location service may be asleep in Doze); without exact alarms, a trip
      * without location gets an inexact one (it posts only the fallback).
+     * Flow: docs/flows/live-countdown.md#schedule-the-next-look
      */
     private fun scheduleLook(
         p: Profile,

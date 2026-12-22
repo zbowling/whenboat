@@ -62,6 +62,7 @@ object Directions {
      * FROM (directions/cases.json `hidden`): the fix is fresh, it gave no band
      * to FROM in the way the answer uses, and that way is walk, bike or drive
      * (an unknown id is walk). Custom time keeps the button.
+     * Flow: docs/flows/directions.md#hide-it-when-theres-no-way
      */
     fun hidden(
         gettingThere: String,
@@ -69,7 +70,10 @@ object Directions {
         hereBand: Boolean,
     ): Boolean = location == YouLocation.Fresh && !hereBand && gettingThere != "other"
 
-    /** The neutral mode for a stored `gettingThere` id; a leftover `auto` or anything unknown walks. */
+    /**
+     * The neutral mode for a stored `gettingThere` id; a leftover `auto` or anything unknown walks.
+     * Flow: docs/flows/directions.md#turn-the-way-into-a-travel-mode
+     */
     fun mode(gettingThere: String): DirectionsMode =
         when (gettingThere) {
             "drive" -> DirectionsMode.Driving
@@ -78,7 +82,10 @@ object Directions {
             else -> DirectionsMode.Walking
         }
 
-    /** The destination: the first point of the first non-empty layer in the way's order. Null: no button. */
+    /**
+     * The destination: the first point of the first non-empty layer in the way's order. Null: no button.
+     * Flow: docs/flows/directions.md#pick-the-gate
+     */
     fun point(
         layers: DirectionsLayers?,
         gettingThere: String,
@@ -134,7 +141,10 @@ object Directions {
 
     private fun googleMode(mode: DirectionsMode) = if (mode == DirectionsMode.Cycling) "bicycling" else mode.wire
 
-    /** What a tap opens in [app], or null when the app can't route that way (Waze off Drive). */
+    /**
+     * What a tap opens in [app], or null when the app can't route that way (Waze off Drive).
+     * Flow: docs/flows/directions.md#build-the-link
+     */
     fun link(
         app: DirectionsApp,
         gettingThere: String,

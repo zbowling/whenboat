@@ -188,6 +188,7 @@ private fun pruned(
  * end, so the list's order is the order of recording. A picked look removes
  * the unpicked entry of today that it [replaces][TripLook.replaces]. Then the
  * memory is pruned. Pinned by trip `recordLook`.
+ * Flow: docs/flows/trip.md#remember-the-look
  */
 fun recordLook(
     memory: List<TripEntry>,
