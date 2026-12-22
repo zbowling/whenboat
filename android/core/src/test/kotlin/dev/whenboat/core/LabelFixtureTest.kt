@@ -6,6 +6,7 @@ import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.FootnoteKind
 import dev.whenboat.core.engine.RowKind
+import dev.whenboat.core.engine.RowStatus
 import dev.whenboat.core.engine.TableCells
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.arrivalCell
@@ -52,7 +53,18 @@ class LabelFixtureTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}/{1} [{2}]")
         fun cases(): List<Array<Any>> =
-            listOf("dateLines", "alternatives", "rowDays", "footnotePlans", "lineNote", "arrivals", "departedRows", "tableDays", "tableCells", "boats").flatMap { f ->
+            listOf(
+                "dateLines",
+                "alternatives",
+                "rowDays",
+                "footnotePlans",
+                "lineNote",
+                "arrivals",
+                "departedRows",
+                "tableDays",
+                "tableCells",
+                "boats",
+            ).flatMap { f ->
                 cases(f).flatMap { c -> ClockFormat.entries.map { arrayOf<Any>(f, c["id"].str!!, it) } }
             }
     }
@@ -82,23 +94,7 @@ class LabelFixtureTest(
             }
 
             "arrivals" -> {
-                val sailing = Fixtures.json.decodeFromJsonElement(Sailing.serializer(), c["sailing"]!!)
-                val now = parseInstant(c["now"].str!!)
-                for (style in ArrivalStyle.entries) {
-                    val want =
-                        (c["expect"] as? JsonObject)
-                            ?.get(style.name.lowercase())
-                            ?.jsonObject
-                            ?.get(Fixtures.clockKey(clock))
-                            ?.jsonObject
-                    val got = arrivalLabel(sailing, now, c["timeZone"].str!!, clock, style)
-                    assertEquals(want?.let { it["text"].str to it["spoken"].str }, got?.let { it.text to it.spoken }, style.name)
-                }
-                val cell = (c["expect"] as? JsonObject)?.get("cell")?.jsonObject?.get(Fixtures.clockKey(clock))?.jsonObject
-                assertEquals(
-                    cell?.let { ArrivalCell(it["time"].str!!, it["day"].str) },
-                    arrivalCell(sailing, now, c["timeZone"].str!!, clock),
-                )
+                matchesArrival(c)
             }
 
             "departedRows" -> {
@@ -116,20 +112,7 @@ class LabelFixtureTest(
             }
 
             "tableCells" -> {
-                val row = c["rows"]!!.jsonObject[Fixtures.clockKey(clock)]!!.jsonObject
-                val e = c["expect"]!!.jsonObject[Fixtures.clockKey(clock)]!!.jsonObject
-                val got =
-                    tableCells(
-                        status = row["status"].str!!,
-                        arrival = row["arrival"].str,
-                        leaveBy = parseInstant(c["leaveBy"].str!!),
-                        sailing = Fixtures.json.decodeFromJsonElement(Sailing.serializer(), c["sailing"]!!),
-                        now = parseInstant(c["now"].str!!),
-                        timeZone = c["timeZone"].str!!,
-                        clock = clock,
-                    )
-                val arrives = (e["arrives"] as? JsonObject)?.let { ArrivalCell(it["time"].str!!, it["day"].str) }
-                assertEquals(TableCells(e["leave"].str, e["words"].str, arrives), got)
+                matchesTableCells(c)
             }
 
             "boats" -> {
@@ -151,5 +134,54 @@ class LabelFixtureTest(
                 assertEquals(expected, label)
             }
         }
+    }
+
+    private fun matchesArrival(c: JsonObject) {
+        val sailing = Fixtures.json.decodeFromJsonElement(Sailing.serializer(), c["sailing"]!!)
+        val now = parseInstant(c["now"].str!!)
+        for (style in ArrivalStyle.entries) {
+            val want =
+                (c["expect"] as? JsonObject)
+                    ?.get(style.name.lowercase())
+                    ?.jsonObject
+                    ?.get(Fixtures.clockKey(clock))
+                    ?.jsonObject
+            val got = arrivalLabel(sailing, now, c["timeZone"].str!!, clock, style)
+            assertEquals(want?.let { it["text"].str to it["spoken"].str }, got?.let { it.text to it.spoken }, style.name)
+        }
+        val cell =
+            (c["expect"] as? JsonObject)
+                ?.get("cell")
+                ?.jsonObject
+                ?.get(Fixtures.clockKey(clock))
+                ?.jsonObject
+        assertEquals(
+            cell?.let { ArrivalCell(it["time"].str!!, it["day"].str) },
+            arrivalCell(sailing, now, c["timeZone"].str!!, clock),
+        )
+    }
+
+    private fun matchesTableCells(c: JsonObject) {
+        val row = c["rows"]!!.jsonObject[Fixtures.clockKey(clock)]!!.jsonObject
+        val e = c["expect"]!!.jsonObject[Fixtures.clockKey(clock)]!!.jsonObject
+        val got =
+            tableCells(
+                row =
+                    RowStatus(
+                        sailingId = "",
+                        // Not read: the words alone say what the row is.
+                        kind = RowKind.Leave,
+                        text = row["status"].str!!,
+                        spoken = "",
+                        leaveBy = parseInstant(c["leaveBy"].str!!),
+                        arrival = row["arrival"].str,
+                    ),
+                sailing = Fixtures.json.decodeFromJsonElement(Sailing.serializer(), c["sailing"]!!),
+                now = parseInstant(c["now"].str!!),
+                timeZone = c["timeZone"].str!!,
+                clock = clock,
+            )
+        val arrives = (e["arrives"] as? JsonObject)?.let { ArrivalCell(it["time"].str!!, it["day"].str) }
+        assertEquals(TableCells(e["leave"].str, e["words"].str, arrives), got)
     }
 }

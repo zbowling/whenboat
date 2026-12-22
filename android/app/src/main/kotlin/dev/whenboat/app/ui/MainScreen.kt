@@ -72,8 +72,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -83,7 +81,6 @@ import dev.whenboat.app.ui.theme.MAX_COLUMN
 import dev.whenboat.app.ui.theme.NARROW_WIDTH
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
-import dev.whenboat.app.ui.theme.capped
 import dev.whenboat.app.ui.theme.fixedSize
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.LiveLine
@@ -403,7 +400,11 @@ private fun Route(
     }
 }
 
-/** The caption stands above the two stops. Only the displayed names use the catalog's short forms. */
+/**
+ * The caption, then the two stops on one edge. The rail's dots show which way
+ * the boat goes; TalkBack hears it (`From … to …`). Only the displayed names
+ * use the catalog's short forms.
+ */
 @Composable
 private fun RouteStops(
     state: MainUiState,
@@ -411,53 +412,21 @@ private fun RouteStops(
     spot: DirectionsSpot?,
 ) {
     if (state.caption.isNotEmpty()) Label(state.caption.forWrapping(), Modifier.padding(bottom = 4.dp))
-    val from = stringResource(R.string.from)
-    val to = stringResource(R.string.to)
-    val type = capped(WB.type.routeLabel, WB.type.routeLabelMax)
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val column =
-        with(density) {
-            maxOf(measurer.measure(from.uppercase(), type).size.width, measurer.measure(to.uppercase(), type).size.width).toDp() + 8.dp
-        }
-    val stacked = density.fontScale >= ACCESSIBILITY_FONT_SCALE
-    val top =
-        with(density) {
-            (
-                WB.type.stopName.lineHeight
-                    .toDp() - type.lineHeight.toDp()
-            ) / 2
-        }
 
     @Composable
     fun Stop(
-        label: String,
         name: String,
         mark: RailMark,
         first: Boolean,
-    ) {
-        @Composable
-        fun Name() =
-            NameWithDirections(
-                name,
-                WB.type.stopName,
-                spot.takeIf { first },
-                textModifier = Modifier.onGloballyPositioned(mark.placed),
-                arrow = true,
-                onTextLayout = if (first) mark.firstLine else mark.lastLine,
-            )
-        if (stacked) {
-            Label(label)
-            Name()
-        } else {
-            Row {
-                Label(label, Modifier.width(column).padding(top = top))
-                Name()
-            }
-        }
-    }
+    ) = NameWithDirections(
+        name,
+        WB.type.stopName,
+        spot.takeIf { first },
+        textModifier = Modifier.onGloballyPositioned(mark.placed),
+        arrow = true,
+        onTextLayout = if (first) mark.firstLine else mark.lastLine,
+    )
     Stop(
-        from,
         state.route
             ?.from
             ?.shortName
@@ -468,7 +437,6 @@ private fun RouteStops(
     )
     Spacer(Modifier.height(10.dp))
     Stop(
-        to,
         state.route
             ?.to
             ?.shortName
@@ -574,22 +542,14 @@ internal fun AnswerPanel(
                 }
             }
             val remindable = state.remindable()
-            val hasActions = remindable || actions.onStopTrip != null
-            if (hasActions) AnswerActions(state.reminderAt, state.reminderDelivery, actions, remindable)
             val picked = state.answer?.picked == true
-            if (picked) {
-                TextLink(
-                    stringResource(R.string.back_to_next),
-                    actions.onBackToNext,
-                    Modifier.padding(horizontal = Space.panelPaddingSides),
-                    style = WB.type.remind,
-                )
-            }
+            val hasActions = remindable || picked || actions.onStopTrip != null
+            if (hasActions) AnswerActions(state.reminderAt, state.reminderDelivery, actions, remindable, picked)
             // The boat rises BOAT_RISE above the wave's box, so a quiet panel's 30 dp is measured to the wave itself.
             val waveTop =
                 when {
                     state.quiet() -> QUIET_TO_WAVE - BOAT_RISE
-                    hasActions || picked -> 4.dp
+                    hasActions -> 4.dp
                     else -> 20.dp
                 }
             Spacer(Modifier.height(waveTop))
@@ -636,6 +596,8 @@ private fun AnswerText(
  * OS accepted one; `about 5:00 PM` when Android could only promise an inexact
  * alarm, `notifications are off` when it can't be heard at all (as on Apple), and
  * `battery use restricted` when Android holds it until the app is opened.
+ * With a [picked] boat, `Next ferry` goes back to the next one, at the far
+ * edge of the same line or under it where they don't fit.
  */
 @Composable
 private fun AnswerActions(
@@ -643,7 +605,9 @@ private fun AnswerActions(
     delivery: ReminderDelivery,
     actions: MainActions,
     remindable: Boolean,
+    picked: Boolean,
 ) {
+    val trip = (actions.onStopTrip ?: actions.onMyWay).takeIf { remindable || actions.onStopTrip != null }
     val text =
         when {
             reminderAt == null -> stringResource(R.string.action_remind)
@@ -654,10 +618,9 @@ private fun AnswerActions(
         }.keepNumbersWhole()
     if (actions.onStopTrip != null) actions.tripFerry?.let { TripBoat(it) }
     FlowRow(
-        Modifier.padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = 4.dp),
+        horizontalArrangement = if (picked && trip == null) Arrangement.SpaceBetween else Arrangement.spacedBy(12.dp),
     ) {
-        val trip = actions.onStopTrip ?: actions.onMyWay
         if (trip != null) {
             Box(
                 Modifier
@@ -674,13 +637,24 @@ private fun AnswerActions(
                 )
             }
         }
-        if (!remindable) return@FlowRow
-        TextLink(
-            text,
-            actions.onAnswer,
-            style = WB.type.remind,
-            icon = reminderIcon(reminderAt != null, delivery) ?: WhenBoatIcons.Bell,
-        )
+        if (remindable) {
+            TextLink(
+                text,
+                actions.onAnswer,
+                style = WB.type.remind,
+                icon = reminderIcon(reminderAt != null, delivery) ?: WhenBoatIcons.Bell,
+            )
+        }
+        if (picked) {
+            val back = stringResource(R.string.back_to_next)
+            TextLink(
+                stringResource(R.string.next_ferry),
+                actions.onBackToNext,
+                Modifier.semantics { contentDescription = back },
+                style = WB.type.remind,
+                icon = WhenBoatIcons.Undo,
+            )
+        }
     }
 }
 
@@ -699,10 +673,10 @@ private fun TripBoat(ferry: LiveLine) {
 }
 
 /**
- * Up to three upcoming sailings as plain rows: `5:20   leave 5:00 · arrives
- * 5:45   🔔`, another day's boat with its day under the time. Above them, the
- * boat you're on ([departed]: `4:35   departed · arrives 5:00`), quiet and
- * never a button, until its timetable arrival.
+ * Up to three upcoming sailings as a table (SailingTable.kt): the day over the
+ * rows that depart on it, the column heads, then the rows. Above them, the
+ * boat you're on ([departed]), quiet and never a button, until its timetable
+ * arrival.
  */
 @Composable
 internal fun Rows(
@@ -713,53 +687,24 @@ internal fun Rows(
     washed: String? = null,
 ) {
     val all = listOfNotNull(departed) + rows
-    val timeWidth = timeColumnWidth(all.map { it.departs }, all.mapNotNull { it.day })
+    val table = TableColumns(boats = all.any { it.boat != null })
+    val timeWidth = stackedTimeWidth(all.map { it.line() })
     Column(Modifier.padding(horizontal = gutter)) {
-        all.forEach { row -> UpcomingRow(row, timeWidth, row.sailingId == washed) { onRow(row.sailingId) } }
+        all.forEachIndexed { i, row ->
+            if (i == 0 || all[i - 1].tableDay != row.tableDay) TableDay(row.tableDay, Modifier.padding(top = if (i == 0) 0.dp else 18.dp))
+            if (i == 0) TableHead(table)
+            UpcomingRow(row, table, timeWidth, row.sailingId == washed) { onRow(row.sailingId) }
+        }
     }
 }
 
 /** The wash's corners: the row's own box, softened. */
 private val ROW_WASH_SHAPE = RoundedCornerShape(8.dp)
 
-/** The time column: 64 dp, or wider when large text (or a day such as `Mon Dec 14`) needs it, the same for every row. */
-@Composable
-fun timeColumnWidth(
-    times: List<String>,
-    days: List<String> = emptyList(),
-): Dp {
-    val measurer = rememberTextMeasurer()
-    val widest =
-        maxOf(
-            times.maxOfOrNull { measurer.measure(it, WB.type.rowTime, softWrap = false).size.width } ?: 0,
-            days.maxOfOrNull { measurer.measure(it, WB.type.footnote, softWrap = false).size.width } ?: 0,
-        )
-    val needed = with(LocalDensity.current) { widest.toDp() } + 16.dp
-    return maxOf(Space.rowTimeColumn, needed)
-}
-
-/** A row's time, and under it the day when the boat departs on another day (`tomorrow`, `Sun`), as on the web. */
-@Composable
-fun RowTime(
-    time: String,
-    day: String?,
-    width: Dp,
-    muted: Boolean,
-    struck: Boolean,
-) {
-    Column(Modifier.width(width)) {
-        Text(
-            time,
-            style = WB.type.rowTime.copy(textDecoration = if (struck) TextDecoration.LineThrough else null),
-            color = if (muted) WB.colors.ink2 else WB.colors.ink,
-        )
-        if (day != null) Text(day, Modifier.padding(top = 2.dp), style = WB.type.footnote, color = WB.colors.ink2)
-    }
-}
-
 @Composable
 private fun UpcomingRow(
     row: RowUi,
+    table: TableColumns,
     timeWidth: Dp,
     washed: Boolean,
     onClick: () -> Unit,
@@ -773,9 +718,6 @@ private fun UpcomingRow(
         } else {
             reminder?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.action_remind)
         }
-    // Rows.md: past leave time is bold ink2; cancelled / skips stop is ink2 struck through; the word always shows.
-    val muted = row.state != RowState.Catchable
-    val struck = row.state == RowState.Cancelled || row.state == RowState.SkipsStop
     // The rail's caption names this sailing: an 8 % `blue` wash, fading with the caption (track-continuum.md §5).
     val wash by animateFloatAsState(if (washed) ROW_ECHO_ALPHA else 0f, tween(CAPTION_FADE_MS, easing = EaseInOut), label = "wash")
     Column(
@@ -784,25 +726,7 @@ private fun UpcomingRow(
             .background(WB.colors.blue.copy(alpha = wash), ROW_WASH_SHAPE)
             .rowAction(row.enabled, spoken, clickLabel, onClick),
     ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = Space.rowHeight).padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RowTime(row.departs, row.day, timeWidth, muted, struck)
-            RowWords(
-                row.leave,
-                row.arrival,
-                style = if (row.selected) WB.type.rowLeaveSelected else WB.type.rowLeave,
-                color = if (row.selected) WB.colors.ink else WB.colors.ink2,
-                modifier = Modifier.weight(1f),
-            )
-            Box(Modifier.width(Space.rowTrailingColumn), contentAlignment = Alignment.CenterEnd) {
-                reminderIcon(row.reminderAt != null, row.reminderDelivery)?.let { icon ->
-                    Icon(icon, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(20.dp))
-                }
-            }
-        }
-        Hairline()
+        TableRow(row.line(), table, timeWidth)
     }
 }
 

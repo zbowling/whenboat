@@ -9,6 +9,7 @@ import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.Profile
 import dev.whenboat.app.ProfileKind
 import dev.whenboat.app.StorageErrors
+import dev.whenboat.app.Variant
 import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.VisibleRefresh
@@ -150,6 +151,16 @@ class AppViewModel(
             BayStage(if (variantLiveBoats == null) BayHome.Bay else BayHome.Estuary, g::elapsedMillis)
         }
 
+    /** The answer's rows or the full timetable are on screen: not Live boats, Settings or a commute's editor. */
+    private val timetableShown =
+        combine(nav.stack, mainTab) { stack, tab ->
+            when (stack.last()) {
+                Screen.Main -> tab == TAB_NEXT
+                is Screen.Timetable -> true
+                is Screen.EditCommute -> false
+            }
+        }
+
     private var showJob: Job? = null
 
     /** Where the rider is, for the 3D Live boats map (latitude, longitude): one fix, kept only by the map while it shows. */
@@ -246,11 +257,11 @@ class AppViewModel(
             combine(profile, snapshot, settings, g.languageVersion) { p, snap, s, _ -> Triple(p, snap, s) },
             reminders,
             browse,
-            clockTick,
+            combine(clockTick, g.boats.sailings) { _, boats -> boats },
             combine(advisories.state, hereInputs, driver, trips.inputs, picked) { adv, located, d, t, boat ->
                 Triple(adv, located, d) to (t to boat)
             },
-        ) { (p, snap, s), r, b, _, (rest, shown) ->
+        ) { (p, snap, s), r, b, boats, (rest, shown) ->
             val (t, boat) = shown
             val (adv, located, d) = rest
             val inputs =
@@ -273,6 +284,7 @@ class AppViewModel(
                     // Read each time too: the app's language can change while the model lives.
                     words = ChromeWords.from(getApplication<Application>().resources),
                     lang = currentEngineLanguage(getApplication()),
+                    boats = boats,
                     picked = boat,
                 )
             mainUiState(inputs, b)
@@ -363,6 +375,8 @@ class AppViewModel(
             launch { here.whileVisible(p) }
             // Advisories: as the view becomes visible (if the last try was ≥ 60 s ago), then every 5 minutes.
             launch { advisories.pollWhileVisible(p) }
+            // Likely boats: only while a timetable is on screen, and never beside demo data.
+            if (Variant.current.likelyBoats && p.kind == ProfileKind.Live) launch { g.boats.askWhile(timetableShown) }
             VisibleRefresh(
                 source = p.timetable,
                 needsSync = { p.kind == ProfileKind.Live && isStale(p.timetable.snapshot.value, p) },

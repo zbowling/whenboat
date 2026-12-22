@@ -65,6 +65,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.Fetch
+import dev.whenboat.app.data.demoBoats
 import dev.whenboat.app.data.fetchVessels
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.locale.AppLanguage
@@ -195,6 +196,7 @@ class MainActivity : ComponentActivity() {
                 ?: intent.getBooleanExtra(DemoConfig.EXTRA_DEMO, false)
         if (!on) {
             graph.setDemo(null)
+            graph.boats.show(emptyList())
             return
         }
         val start = intent.getStringExtra(DemoConfig.EXTRA_START_NOW)?.let { runCatching { parseInstant(it) }.getOrNull() }
@@ -212,6 +214,8 @@ class MainActivity : ComponentActivity() {
                 ?.toSet()
                 .orEmpty()
         graph.setDemo(DemoConfig(fixed, start != null, cancel))
+        val boats = intent.getBooleanExtra(DemoConfig.EXTRA_BOATS, false) && Variant.current.likelyBoats
+        graph.boats.show(if (boats) demoBoats(graph.current.timetable.snapshot.value, fixed) else emptyList())
         // `--es whenboat.demo.location 37795500,-122410000,10`: the injected fix (`Demo location`); absent, the default spot.
         graph.setDemoLocation(DemoLocation.parse(intent.getStringExtra(DemoConfig.EXTRA_LOCATION)))
     }
@@ -295,6 +299,8 @@ private fun Root(vm: AppViewModel) {
     val clock = vm.let { (context.applicationContext as WhenBoatApplication).graph.clockFormat(settings) }
     val location by vm.here.location.collectAsStateWithLifecycle()
     val driver by vm.driver.collectAsStateWithLifecycle()
+    val boats by context.graph.boats.sailings
+        .collectAsStateWithLifecycle()
     // `Estimate from my location` is the only thing that asks for location: coarse and fine together,
     // never background. Turning it on without a grant asks; the switch stays on whatever the answer,
     // and Settings then says what's off, with `Open Settings`.
@@ -377,6 +383,7 @@ private fun Root(vm: AppViewModel) {
                 trips = tripsInputs,
                 words = rememberChromeWords(),
                 lang = rememberEngineLanguage(),
+                boats = boats,
             )
         // The main screen's plan and location for its own pair, so a row reads as it does there.
         val state = variantTimetable(timetableUiState(inputs, from, to, day, main), from, to, snapshot)

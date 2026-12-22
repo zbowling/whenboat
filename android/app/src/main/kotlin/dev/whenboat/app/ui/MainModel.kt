@@ -12,6 +12,7 @@ import dev.whenboat.app.settings.typedTime
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.BROWSING_CAPTION
+import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.ENGLISH
@@ -24,6 +25,7 @@ import dev.whenboat.core.engine.RailCaption
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.RowStatus
+import dev.whenboat.core.engine.TableCells
 import dev.whenboat.core.engine.Track
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEstimate
@@ -42,10 +44,13 @@ import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.rowDay
+import dev.whenboat.core.engine.tableCells
+import dev.whenboat.core.engine.tableDay
 import dev.whenboat.core.engine.tr
 import dev.whenboat.core.engine.track
 import dev.whenboat.core.engine.vehicle
 import dev.whenboat.core.model.DepartureBoard
+import dev.whenboat.core.model.Sailing
 import java.time.Duration
 import java.time.Instant
 
@@ -119,6 +124,11 @@ data class RowUi(
     val arrival: String? = null,
     /** A tap shows this boat in the panel ([MainUiState.showable]); else it opens the reminder sheet. */
     val shows: Boolean = false,
+    /** The row in the table's columns, and the day over it (`Today`, `Tomorrow`, `Mon Dec 14`). */
+    val cells: TableCells,
+    val tableDay: String,
+    /** The boat likely to run it; its heard form is part of [spokenDeparture]. */
+    val boat: BoatLabel? = null,
 ) {
     /** `reminder set for 5:00 PM`, `… for about 5:00 PM`, or that it can't sound; null without a reminder. */
     val spokenReminder: String? get() = reminderAt?.let { spokenReminder(it, reminderDelivery) }
@@ -268,12 +278,21 @@ private fun RowKind.state(): RowState =
         RowKind.Departed -> RowState.PastLeaveTime
     }
 
-/** The heard row: `5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM` (the arrival only when shown). */
+/** The heard row: `5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM` (the arrival only when shown), then its likely boat. */
 private fun spokenRow(
     ferry: String,
     row: RowStatus,
     arrivals: Boolean,
-): String = listOfNotNull(ferry, row.spoken.takeIf { it.isNotEmpty() }, row.arrivalSpoken?.takeIf { arrivals }).joinToString(", ")
+    boat: BoatLabel?,
+): String =
+    listOfNotNull(ferry, row.spoken.takeIf { it.isNotEmpty() }, row.arrivalSpoken?.takeIf { arrivals }, boat?.spoken).joinToString(", ")
+
+/** [row] in the timetable's columns. */
+internal fun UiInputs.cells(
+    row: RowStatus,
+    sailing: Sailing,
+    timeZone: String,
+): TableCells = tableCells(row.copy(arrival = row.arrival.takeIf { arrivals }), sailing, now, timeZone, clock, lang)
 
 /**
  * The boat you're on, from :core Answer.departed: its departure time, the
@@ -289,6 +308,7 @@ private fun departedRow(
     val sailing = row?.let { r -> board.sailings.firstOrNull { it.id == r.sailingId } } ?: return null
     val scheduled = parseInstant(sailing.scheduledDeparture)
     val day = rowDay(scheduled, inputs.now, board.timeZone, inputs.lang)
+    val boat = inputs.boat(sailing)
     return RowUi(
         sailingId = row.sailingId,
         departs = clockTime(scheduled, board.timeZone, inputs.clock),
@@ -297,9 +317,12 @@ private fun departedRow(
         selected = false,
         reminderAt = null,
         spokenDeparture =
-            spokenRow(spokenSailing(scheduled, day, inputs, board.timeZone), row, arrivals = true),
+            spokenRow(spokenSailing(scheduled, day, inputs, board.timeZone), row, arrivals = true, boat),
         state = row.kind.state(),
         arrival = row.arrival,
+        cells = inputs.cells(row, sailing, board.timeZone),
+        tableDay = tableDay(scheduled, inputs.now, board.timeZone, inputs.lang),
+        boat = boat,
     )
 }
 
@@ -341,6 +364,7 @@ private fun rows(
             val reminder = armed[row.sailingId]
             // :core rowDay: the day it departs when that isn't today (`tomorrow`, `Mon`), null for today.
             val day = rowDay(scheduled, now, tz, inputs.lang)
+            val boat = inputs.boat(sailing)
             RowUi(
                 sailingId = row.sailingId,
                 departs = clockTime(scheduled, tz, clock),
@@ -348,13 +372,16 @@ private fun rows(
                 leave = row.text,
                 selected = leaving && row.sailingId == answer.primary?.sailingId,
                 reminderAt = reminder?.let { fullTime(Instant.ofEpochMilli(it.fireAt), tz, clock, inputs.lang) },
-                spokenDeparture = spokenRow(spokenSailing(scheduled, day, inputs, tz), row, inputs.arrivals),
+                spokenDeparture = spokenRow(spokenSailing(scheduled, day, inputs, tz), row, inputs.arrivals, boat),
                 state = row.kind.state(),
                 reach = row.kind == RowKind.MightMakeIt || row.kind == RowKind.CantMakeIt,
                 shows = row.sailingId in showable,
                 reminderDelivery =
                     reminder?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
                 arrival = row.arrival?.takeIf { inputs.arrivals },
+                cells = inputs.cells(row, sailing, tz),
+                tableDay = tableDay(scheduled, now, tz, inputs.lang),
+                boat = boat,
             )
         }
 }

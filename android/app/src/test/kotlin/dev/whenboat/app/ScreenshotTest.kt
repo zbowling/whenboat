@@ -23,6 +23,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.whenboat.app.data.AdvisoryState
+import dev.whenboat.app.data.demoBoats
+import dev.whenboat.app.data.likelyBoatKey
 import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.reminders.NoticeKind
@@ -79,6 +81,9 @@ class ScreenshotTest {
 
     private val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f))
 
+    /** A likely boat on each of today's sailings (docs/flows/likely-boat.md). */
+    private val likely = demoBoats(Demo.snapshot(), Demo.now).associateBy { likelyBoatKey(it.serviceDate, it.tripId) }
+
     private fun main(
         name: String,
         dark: Boolean = false,
@@ -88,6 +93,8 @@ class ScreenshotTest {
         advisories: AdvisoryState = AdvisoryState(),
         notices: List<ReminderNotice> = emptyList(),
         pickRow: Int? = null,
+        boats: Boolean = false,
+        onMyWay: Boolean = true,
     ) {
         val inputs =
             UiInputs(
@@ -99,6 +106,7 @@ class ScreenshotTest {
                 clock,
                 notices = notices,
                 advisories = advisories,
+                boats = if (boats) likely else emptyMap(),
             )
         val next = mainUiState(inputs, null)
         // The rider tapped a later row: its boat is in the panel (leave-time.md "A picked sailing").
@@ -108,7 +116,7 @@ class ScreenshotTest {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
                 WhenBoatTheme(dark = dark, highContrast = highContrast) {
-                    MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions(onMyWay = {}))
+                    MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions(onMyWay = {}.takeIf { onMyWay }))
                 }
             }
         }
@@ -122,6 +130,42 @@ class ScreenshotTest {
     @Test fun mainPickedBoat() = main("main_picked_boat", pickRow = 1)
 
     @Test fun mainPickedBoatDark() = main("main_picked_boat_dark", dark = true, pickRow = 1)
+
+    /** `Remind me to leave` and `Next ferry` on one line. */
+    @Test fun mainPickedBoatLinks() = main("main_picked_boat_links", pickRow = 1, onMyWay = false)
+
+    @Test fun mainBoats() = main("main_boats", boats = true)
+
+    @Test fun mainBoatsDark() = main("main_boats_dark", dark = true, boats = true)
+
+    /** A small phone, and larger text: the boat takes its own line under the times. */
+    @Config(qualifiers = "w320dp-h740dp-xxhdpi")
+    @Test
+    fun mainBoatsNarrow() = main("main_boats_narrow_320", boats = true)
+
+    @Config(qualifiers = "w393dp-h1000dp-xxhdpi")
+    @Test
+    fun mainBoatsLargerFont() = main("main_boats_font_130", boats = true, fontScale = 1.3f)
+
+    @Config(qualifiers = "w393dp-h1800dp-xxhdpi")
+    @Test
+    fun mainBoatsLargeFont() = main("main_boats_font_200", boats = true, fontScale = 2f)
+
+    @Test
+    fun timetableBoats() =
+        screen("timetable_boats") {
+            val inputs =
+                UiInputs(
+                    Demo.snapshot(),
+                    Demo.settings,
+                    listOf(Demo.reminder),
+                    Demo.now,
+                    "America/Los_Angeles",
+                    ClockFormat.H12,
+                    boats = likely,
+                )
+            TimetableScreen(timetableUiState(inputs, "sf-ferry-building", "alameda-seaplane", null), onBack = {}, onRow = { _, _ -> })
+        }
 
     @Test fun main24h() = main("main_24h", clock = ClockFormat.H24)
 

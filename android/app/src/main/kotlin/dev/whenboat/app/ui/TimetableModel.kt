@@ -1,5 +1,6 @@
 package dev.whenboat.app.ui
 
+import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.ConnectionKind
 import dev.whenboat.core.engine.ConnectionRow
 import dev.whenboat.core.engine.ENGLISH
@@ -9,6 +10,7 @@ import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.RowStatus
+import dev.whenboat.core.engine.TableCells
 import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.clockTime
@@ -79,6 +81,12 @@ data class TimetableRowUi(
     val arrival: String? = null,
     /** A tap shows this boat in the main screen's panel ([MainUiState.showable]); else it opens the reminder sheet. */
     val shows: Boolean = false,
+    /** The row in the table's columns. */
+    val cells: TableCells,
+    /** `est. 5:15`: a catchable row's fresh estimate, under its departure ([middle] has it too). */
+    val estimate: String? = null,
+    /** The boat likely to run it; its heard form is part of [spoken]. */
+    val boat: BoatLabel? = null,
 )
 
 /** One service date: `TODAY · MON DEC 7`, then its rows or the engine's dateLine saying why there are none. */
@@ -197,7 +205,9 @@ private fun row(
         e.predicted?.takeIf {
             st == RowState.Catchable && words.kind != RowKind.TooFar && e.estimate == EstimateKind.Fresh && it != e.scheduled
         }
-    val middle = predicted?.let { tr(inputs.lang, "note.estimated", "note" to words.text, "time" to shown(it)) } ?: words.text
+
+    fun estimated(note: String): String? = predicted?.let { tr(inputs.lang, "note.estimated", "note" to note, "time" to shown(it)) }
+    val boat = inputs.boat(e.sailing)
     val (reminderAt, delivery) = armedFor(e, inputs, heard)
     // A boat past midnight departs on another day than its section's date: it says which (`tomorrow`, `Wed`).
     val departs = localDate(e.scheduled, board.timeZone)
@@ -208,6 +218,7 @@ private fun row(
             spokenSailing(heard(e.scheduled), departs, today, day, inputs.lang),
             words.spoken + predicted?.let { ", ${inputs.words.estimated(heard(it))}" }.orEmpty(),
             words.arrivalSpoken.takeIf { inputs.arrivals },
+            boat?.spoken,
         ).joinToString(", ")
     val spoken = rowSpoken(said, link?.spoken, reminderAt?.let { spokenReminder(it, delivery, inputs.words) })
     return TimetableRowUi(
@@ -215,7 +226,7 @@ private fun row(
         date = date,
         departs = shown(e.scheduled),
         day = day,
-        middle = middle,
+        middle = estimated(words.text) ?: words.text,
         state = st,
         reminderAt = reminderAt,
         enabled = st == RowState.Catchable || reminderAt != null || words.kind.isReach(),
@@ -224,6 +235,9 @@ private fun row(
         connection = link?.label,
         connectionPlaces = link.places(inputs),
         arrival = words.arrival.takeIf { inputs.arrivals },
+        cells = inputs.cells(words, e.sailing, board.timeZone),
+        estimate = estimated("")?.removePrefix(ROW_DOT),
+        boat = boat,
     )
 }
 
@@ -250,6 +264,7 @@ private fun departedRowUi(
 ): TimetableRowUi {
     val (board, row) = onBoard
     val sailing = board.sailings.first { it.id == row.sailingId }
+    val boat = inputs.boat(sailing)
     val scheduled = parseInstant(sailing.scheduledDeparture)
     val departs = localDate(scheduled, board.timeZone)
     val today = localDate(inputs.now, board.timeZone)
@@ -259,6 +274,7 @@ private fun departedRowUi(
             spokenSailing(fullTime(scheduled, board.timeZone, inputs.clock, inputs.lang), departs, today, day, inputs.lang),
             row.spoken,
             row.arrivalSpoken.takeIf { inputs.arrivals },
+            boat?.spoken,
         ).joinToString(", ")
     return TimetableRowUi(
         sailingId = row.sailingId,
@@ -273,6 +289,8 @@ private fun departedRowUi(
         connection = link?.label,
         connectionPlaces = link.places(inputs),
         arrival = row.arrival.takeIf { inputs.arrivals },
+        cells = inputs.cells(row, sailing, board.timeZone),
+        boat = boat,
     )
 }
 

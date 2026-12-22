@@ -19,6 +19,7 @@
     <string name="action_remind">提醒我出發</string>
     <string name="action_show_ferry">查看這班渡輪</string>
     <string name="back_to_next">回到下一班渡輪</string>
+    <string name="next_ferry">下一班渡輪</string>
     <string name="reminder_set_for">已設定%1$s 的提醒</string>
     <string name="reminder_set_short">已設定提醒 · %1$s</string>
     <string name="reminder_set_short_inexact">已設定提醒 · 約%1$s</string>

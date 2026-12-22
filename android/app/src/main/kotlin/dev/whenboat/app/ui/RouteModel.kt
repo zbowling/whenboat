@@ -6,7 +6,9 @@ package dev.whenboat.app.ui
 import dev.whenboat.app.Variant
 import dev.whenboat.app.data.AdvisoryState
 import dev.whenboat.app.data.DriverDefaults
+import dev.whenboat.app.data.LikelyBoat
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.data.likelyBoatKey
 import dev.whenboat.app.here.HereState
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.here.TripSide
@@ -19,6 +21,7 @@ import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.core.engine.AccessTo
 import dev.whenboat.core.engine.Answer
+import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.DirectionChoice
@@ -30,6 +33,7 @@ import dev.whenboat.core.engine.PlanLine
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripChoice
+import dev.whenboat.core.engine.boatLabel
 import dev.whenboat.core.engine.browsingCaption
 import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.chooseDirection
@@ -38,6 +42,7 @@ import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.operatorLine
 import dev.whenboat.core.engine.operatorWords
 import dev.whenboat.core.model.DepartureBoard
+import dev.whenboat.core.model.Sailing
 import dev.whenboat.core.model.TelemetrySource
 import dev.whenboat.core.model.Terminal
 import java.time.Instant
@@ -88,11 +93,17 @@ data class UiInputs(
      * `:core` call that words something passes it.
      */
     val lang: String = ENGLISH,
+    /** The boat likely to run each sailing, by [likelyBoatKey]: the timetable's column only (docs/flows/likely-boat.md). */
+    val boats: Map<String, LikelyBoat> = emptyMap(),
     /** The boat the rider picked from the rows (leave-time.md "A picked sailing"): the main screen only, in memory only. */
     val picked: PickedBoat? = null,
 ) {
     /** A plan's `line` for a board from [fromId]: that terminal's windows on the timetable's clock, or null. */
     fun lineFrom(fromId: String): PlanLine? = driver.line(fromId, snapshot.timeZone)
+
+    /** The boat likely to run [sailing], in the timetable's words; null when none is known. */
+    fun boat(sailing: Sailing): BoatLabel? =
+        boats[likelyBoatKey(sailing.serviceDate, sailing.tripId)]?.let { boatLabel(it.name, it.people, it.bikes, lang) }
 }
 
 /** A boat picked for the main screen's panel, and the trip it was picked on: it counts on that trip only. */
