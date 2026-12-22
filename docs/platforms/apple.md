@@ -2801,6 +2801,8 @@ Surfaces outside the app (`WhenBoatUITests/SurfaceScreenshots`, run only
 with `TEST_RUNNER_WB_SCREENSHOTS=1`; iPhone 17 and iPad Pro 13" simulators,
 iOS 27.2):
 
+- `ios/countdown-main-screen.png`: `Remove from Lock Screen` with the boat
+  a running countdown shows.
 - `ios/live-activity-lock-screen.png` (1206 × 568, cropped to the
   activity at (44, 44), 1118 × 480; the simulator draws the pinned date as
   "Thu Dec 7"), `ios/live-activity-island-compact.png` and
