@@ -216,6 +216,9 @@ Landing → Jack London Square`.
 - First launch on iPhone and iPad: `Couldn't find you just now` no longer
   shows right after you allow location because one request failed or was
   cut short. WhenBoat keeps trying for 15 seconds.
+- Live boats in 3D, on every platform: zoomed in on the estuary, a boat no
+  longer covers both shores, so you can tell which dock it's at. Boats stay
+  easy to see and tap from afar.
 - iPhone and iPad: the countdown on the Lock Screen and in the Dynamic
   Island shows whether its leave time is for walking, biking, driving or
   your own time.

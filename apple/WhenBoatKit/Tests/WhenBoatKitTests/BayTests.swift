@@ -210,9 +210,9 @@ import Testing
         s.tick(100.3)
         s.calm(camera: false)
         #expect(s.fix(s.boats[0]).lat == 37.892)
-        #expect(s.moving && s.camera.zoom < 16)
+        #expect(s.moving && s.camera.zoom < 24)
         s.calm(camera: true)
-        #expect(!s.moving && s.camera.zoom == 16)
+        #expect(!s.moving && s.camera.zoom == 24)
     }
 
     @Test func aBoatPointsWhereItGoes() {
@@ -258,16 +258,37 @@ import Testing
         // About 9 m apart, at one dock.
         var s = scene([boat("Argo"), boat("Karl", lat: 37.89008), boat("Vela", lat: 37.7)])
         let full = min(0.088, 27 / s.camera.scale)
-        #expect(close(s.instances()[0].scale, full * 0.47))
+        let least = 12 / s.camera.scale
+        #expect(close(s.instances()[0].scale, least))
         #expect(close(s.instances()[2].scale, full))
         s.pick("Argo")
         let i = s.instances()
         #expect(i.map(\.model) == ["selection", "hydrus", "dorado", "pyxis"])
-        #expect(close(i[1].scale, full * 0.47 * 1.14))
-        #expect(close(i[0].scale, full * 0.47 * 1.14 * 1.32 / 0.056))
-        // Close in, a symbol stops growing.
+        #expect(close(i[1].scale, least * 1.14))
+        #expect(close(i[0].scale, least * 1.14 * 1.32 / 0.056))
+    }
+
+    @Test func aBoatAtOneDockNeverReachesTheOtherShore() {
+        var s = scene([boat("Woodstock", lat: 37.79417, lon: -122.27773)])
+        let alameda = BayPoint(lat: 37.79195, lon: -122.27845)
+        let oakland = BayPoint(lat: 37.79417, lon: -122.27773)
+        let channel = hypot(alameda.x - oakland.x, alameda.z - oakland.z)
+        for zoom in [10.0, 16, 24, 48, 96] {
+            s.camera.zoom = zoom
+            #expect(s.instances()[0].scale < channel)
+        }
+        s.camera.zoom = 48
+        #expect(close(s.instances()[0].scale, 0.0045))
+        // From afar it keeps a size to see and tap.
+        for zoom in [1.0, 4, 8, 12] {
+            s.camera.zoom = zoom
+            #expect(s.instances()[0].scale * s.camera.scale >= 18 - 1e-9)
+        }
+        // A large window's boat stops growing.
+        s.camera.width = 1400
+        s.camera.height = 1000
         s.camera.zoom = 96
-        #expect(close(s.instances()[3].scale, min(0.088, 120 / s.camera.scale)))
+        #expect(close(s.instances()[0].scale, 120 / s.camera.scale))
     }
 
     @Test func aTapFindsTheNearestBoatWithinAFingertip() {
@@ -281,7 +302,7 @@ import Testing
         var s = scene([boat("Argo", lat: 37.8, lon: -122.3)])
         s.pick("Argo")
         s.focus(at: nil)
-        #expect(s.camera.zoom == 16)
+        #expect(s.camera.zoom == 24)
         #expect(s.camera.target == BayPoint(lat: 37.8, lon: -122.3))
         s.camera.zoom = 40
         s.focus(at: nil)

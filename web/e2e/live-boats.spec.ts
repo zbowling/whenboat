@@ -67,7 +67,7 @@ test("3D shares the live report, preserves selection and clears a missing boat",
   await shuttle.click();
   await expect(shuttle).toHaveClass(/picked/);
   const closer = page.getByRole("button", { name: "Zoom in", exact: true });
-  for (let i = 0; i < 4; i++) await closer.click();
+  for (let i = 0; i < 3; i++) await closer.click();
   await expect(closer).toBeDisabled();
   await page.getByRole("button", { name: "Zoom out", exact: true }).click();
   await expect(closer).toBeEnabled();

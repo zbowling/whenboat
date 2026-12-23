@@ -58,9 +58,15 @@ Motion never passes the last report.
 A first fix, a gap over a minute or a jump over 1.2 km places the boat
 immediately. Reduced motion and Wave motion off also skip the glide.
 The 2D maps and list always show the latest report directly.
-At close range the symbols stop growing so a ferry fits in the channel.
-Boats close together shrink, to half size from afar and to true size
-(41 m) close in, so neighbors in a yard lie side by side.
+A boat is about 27 points long over the whole bay and at least 18 on the
+way in, where it can still cover a narrow channel. Closer in it is drawn
+160 m long, two thirds of the way between the water shuttle's docks and at
+most 120 points, so from about 10× a boat at one dock doesn't reach the
+other shore. The picked boat is 14% larger. Boats close together shrink,
+to 12 points from afar and to true size (41 m) close in, so they overlap
+less and neighbors in a yard lie side by side at the closest zoom.
+`boatLength` in `live-motion.ts` has the rule, and `BayScene` in the
+apps. A pick from the whole bay zooms to 24×.
 
 A boat points along its reported bearing. The feed has none for a stopped
 boat. At a dock it lies along the berth: the long side of the terminal's

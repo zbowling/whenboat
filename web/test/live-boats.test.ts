@@ -1,6 +1,6 @@
 // The Live boats list (src/lib/client/live-boats.ts): boats by route, and each boat's line.
 import { loadJSON } from "./fixtures";
-import { between, course, glides } from "../src/lib/client/live-motion";
+import { between, boatLength, course, glides } from "../src/lib/client/live-motion";
 import { describe, expect, it } from "vitest";
 import { byRoute, parseView, portrait, tilt, vesselLine, viewHash, type Vessel } from "../src/lib/client/live-boats";
 
@@ -98,6 +98,25 @@ it("uses the fleet portraits and a local fallback for unknown names", () => {
   for (const [model, names] of Object.entries(hulls)) {
     for (const name of names) expect(portrait(name), name).toBe(`/fleet/fleet_${model}.png`);
   }
+});
+
+describe("boat size in 3D", () => {
+  // A 400 px wide phone's CSS pixels per metre at each zoom, and the shuttle's two docks.
+  const scale = (zoom: number) => (400 * zoom) / 1.42;
+  const channel = Math.hypot(0.00072 * 2.44, 0.00222 * 3.09);
+  it("never reaches from one shuttle dock to the other shore", () => {
+    for (const zoom of [10, 16, 24, 48, 96]) expect(boatLength(zoom, scale(zoom), Infinity)).toBeLessThan(channel);
+    expect(boatLength(24, scale(24), Infinity)).toBeCloseTo(0.0045);
+  });
+  it("stays big enough to see from afar, and stops growing in a large window", () => {
+    expect(boatLength(1, scale(1), Infinity) * scale(1)).toBeGreaterThan(24);
+    for (const zoom of [4, 8, 12]) expect(boatLength(zoom, scale(zoom), Infinity) * scale(zoom)).toBeGreaterThan(17.99);
+    expect(boatLength(96, 60_000, Infinity) * 60_000).toBeCloseTo(120);
+  });
+  it("shrinks close neighbors, to 12 pixels from afar and to true size close in", () => {
+    expect(boatLength(1, scale(1), 0.0002) * scale(1)).toBeCloseTo(12);
+    expect(boatLength(96, scale(96), 0.0002)).toBe(0.00114);
+  });
 });
 
 describe("3D live reports", () => {
