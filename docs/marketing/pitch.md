@@ -585,7 +585,8 @@ the page, describes only what the build does.
 
 | Field | Text | Chars | Limit |
 |---|---|---|---|
-| App Store subtitle | When to leave for your ferry | 28 | 30 |
+| App Store subtitle | When to leave for SF ferries | 28 | 30 |
+| App Store subtitle (alt) | When to leave for your ferry | 28 | 30 |
 | App Store subtitle (alt) | A calm clock for your ferry | 27 | 30 |
 | App Store subtitle (alt, ferry-first) **[new]** | For ferry-first commuters | 25 | 30 |
 | App Store promotional text | Not when the boat leaves. When you do. One answer, like “Leave here in 12 min”, on your Lock Screen, Apple Watch and Mac menu bar. Works offline, with a boat-horn alert. | 164 | 170 |
@@ -594,7 +595,7 @@ the page, describes only what the build does.
 | Google Play short description (alt) | One answer for your ferry: when to leave. Widget, tile and boat-horn alerts. | 76 | 80 |
 | Google Play short description (ferry-first) **[new]** | For ferry-first commuters: when to leave for the next boats. Works offline. | 75 | 80 |
 
-Recommended: keep the subtitle "When to leave for your ferry" (it carries
+Recommended: use the subtitle "When to leave for SF ferries" (it carries
 the words people search for) and put "ferry-first" in the promotional text
 and the Play short description.
 

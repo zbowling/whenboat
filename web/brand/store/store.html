@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>WhenBoat store graphics</title>
+<style>
+  @font-face {
+    font-family: Arimo;
+    src: url("/android/app/src/main/res/font/arimo_variable.ttf");
+    font-weight: 400 700;
+  }
+  body { margin: 0; }
+  #piece { position: relative; overflow: hidden; font-family: Arimo, "Helvetica Neue", Helvetica, sans-serif; }
+  #piece > canvas { position: absolute; inset: 0; }
+  .words { position: absolute; font-weight: 700; white-space: pre-line; }
+  .device { position: absolute; background: #0a0f18; box-shadow: 0 0 0 0.004em #55637a inset, 0 0.05em 0.14em rgb(4 21 43 / 0.45); }
+  .device .screen { position: absolute; overflow: hidden; }
+  .device img { display: block; width: 100%; }
+  .island { position: absolute; left: 50%; translate: -50% 0; background: #000; border-radius: 99em; }
+</style>
+<div id="piece"></div>
+<script type="importmap">
+  { "imports": { "three": "/web/node_modules/three/build/three.module.js", "three/addons/": "/web/node_modules/three/examples/jsm/" } }
+</script>
+<script type="module" src="./store.js"></script>
