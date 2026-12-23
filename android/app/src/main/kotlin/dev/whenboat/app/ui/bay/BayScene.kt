@@ -13,7 +13,6 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
-import kotlin.math.sqrt
 
 /**
  * The boats on the tabletop Bay and the view of them: the rules of the web
@@ -141,7 +140,7 @@ internal class BayScene(
         val at = fix(boat)
         val to = (move?.to ?: camera).lookAt(BayPoint.at(at.lat, at.lon))
         // Close enough to tell boats in neighboring berths apart.
-        val close = if (spacing(boat) < 2.5 * TRUE_LENGTH) BayCamera.MAX_ZOOM else 16.0
+        val close = if (spacing(boat) < 2.5 * TRUE_LENGTH) BayCamera.MAX_ZOOM else 24.0
         go(if (to.zoom < 1.7) to.copy(zoom = close) else to, time)
     }
 
@@ -231,11 +230,15 @@ internal class BayScene(
     /** Whether a mesh of the land model is drawn at this zoom: its details appear on the way in. */
     fun showsLand(name: String) = camera.zoom >= (DETAILS[name] ?: 0.0)
 
-    /** How long a boat is drawn, in metres. Boats are symbols: they grow with the zoom until one fits its channel. */
+    /**
+     * How long a boat is drawn, in metres. Boats are symbols: big enough to see and tap from afar, and close in
+     * no longer than fits the channel, so a boat at one dock never reaches the other shore.
+     */
     private fun length(boat: Vessel): Double {
-        val full = min(0.088, min(120.0, 14 + 13 * sqrt(camera.zoom)) / camera.scale)
-        // Close neighbors shrink towards their own reports: to half size from afar, and to true size close in, side by side.
-        val least = max(TRUE_LENGTH, full * 0.47 * min(1.0, 8 / camera.zoom))
+        val symbol = max(18.0, 27 / camera.zoom.pow(0.2))
+        val full = min(0.088, min(120.0, max(symbol, CHANNEL_FIT * camera.scale)) / camera.scale)
+        // Close neighbors shrink towards their own reports: to 12 dp from afar, and to true size close in, side by side.
+        val least = max(TRUE_LENGTH, 12 / camera.scale)
         return max(least, min(full, spacing(boat))) * (if (boat.id == picked) 1.14 else 1.0)
     }
 
@@ -286,6 +289,9 @@ internal class BayScene(
 
         /** A ferry's length, in the table's metres: 41 m. */
         const val TRUE_LENGTH = 0.00114
+
+        /** The longest a boat is drawn in its channel: two thirds of the way between the water shuttle's docks. */
+        const val CHANNEL_FIT = 0.0045
         const val MOVE_TIME = 0.6
         private const val WATER = 0.00165
 

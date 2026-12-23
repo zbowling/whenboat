@@ -12,7 +12,7 @@ import {
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { between, course, type Fix, GLIDE_MS, glides } from "./live-motion";
+import { between, boatLength, course, type Fix, GLIDE_MS, glides, TRUE_LENGTH } from "./live-motion";
 import { h } from "./dom";
 import { ui } from "./i18n";
 import type { BayModel } from "./live-map";
@@ -27,9 +27,6 @@ const CORNERS = [
   [37.9448, -122.5087],
   [37.85637, -122.4783],
 ].map(([lat = 0, lon = 0]) => new Vector3((lon + 122.35) * 2.44, 0, (37.89 - lat) * 3.09));
-
-/** A ferry's length, in the table's metres: 41 m. */
-const TRUE_LENGTH = 0.00114;
 
 const urls = import.meta.glob<string>("../../../brand/bay/*.glb", { eager: true, query: "?url", import: "default" });
 
@@ -367,17 +364,12 @@ export async function createModel(
     for (const { node, minZoom } of details) if (node) node.visible = camera.zoom >= minZoom;
     closer.disabled = camera.zoom >= controls.maxZoom;
     farther.disabled = camera.zoom <= controls.minZoom;
-    // Size in CSS pixels. The fleet grows with the zoom, so a close view shows the cabin and rails.
-    const unit = (camera.top - camera.bottom) / (camera.zoom * (canvas.clientHeight - footer));
-    const length = Math.min(0.088, unit * Math.min(120, 14 + 13 * Math.sqrt(camera.zoom)));
-    // To half size from afar, and to true size close in, side by side.
-    const least = Math.max(TRUE_LENGTH, length * 0.47 * Math.min(1, 8 / camera.zoom));
+    // CSS pixels per metre of the table.
+    const scale = (camera.zoom * (canvas.clientHeight - footer)) / (camera.top - camera.bottom);
     for (const marker of fleet.children) {
       const ring = marker.name === "selection";
       const highlighted = marker.userData.id === picked();
-      // Close neighbors shrink toward their own fixes.
-      const near = marker.userData.spacing as number;
-      const size = Math.max(least, Math.min(length, near)) * (highlighted ? 1.14 : 1);
+      const size = boatLength(camera.zoom, scale, marker.userData.spacing as number) * (highlighted ? 1.14 : 1);
       marker.scale.setScalar(ring ? (size * 1.32) / 0.056 : size);
       const boat = marker.userData.boat as Vessel;
       const pose = fix(boat);
@@ -490,7 +482,7 @@ export async function createModel(
     controls.target.copy(marker.position);
     // Close enough to tell boats in neighboring berths apart.
     if (camera.zoom < 1.7)
-      camera.zoom = (marker.userData.spacing as number) < 2.5 * TRUE_LENGTH ? controls.maxZoom : 16;
+      camera.zoom = (marker.userData.spacing as number) < 2.5 * TRUE_LENGTH ? controls.maxZoom : 24;
     camera.updateProjectionMatrix();
     controls.update();
     draw();

@@ -32,6 +32,8 @@ public struct BayScene: Sendable {
     static let glideTime = 15.0
     /// A ferry's length, in the table's metres: 41 m.
     static let trueLength = 0.00114
+    /// The longest a boat is drawn in its channel: two thirds of the way between the water shuttle's docks.
+    static let channelFit = 0.0045
     static let moveTime = 0.6
     /// Landings used on event days only. They give riders their bearings, and add no stop to the feed.
     static let eventDocks = [(id: "oracle-park", lat: 37.7785, lon: -122.3866), (id: "pier-48", lat: 37.7751, lon: -122.3865)]
@@ -120,7 +122,7 @@ public struct BayScene: Sendable {
         let at = fix(boat)
         to.look(at: BayPoint(lat: at.lat, lon: at.lon))
         // Close enough to tell boats in neighboring berths apart.
-        if to.zoom < 1.7 { to.zoom = spacing(boat) < 2.5 * Self.trueLength ? BayCamera.maxZoom : 16 }
+        if to.zoom < 1.7 { to.zoom = spacing(boat) < 2.5 * Self.trueLength ? BayCamera.maxZoom : 24 }
         go(to, at: time)
     }
 
@@ -215,11 +217,13 @@ public struct BayScene: Sendable {
     /// The land model's meshes to draw at this zoom.
     public func shows(land name: String) -> Bool { camera.zoom >= (Self.details[name] ?? 0) }
 
-    /// How long a boat is drawn, in metres. Boats are symbols: they grow with the zoom until one fits its channel.
+    /// How long a boat is drawn, in metres. Boats are symbols: big enough to see and tap from afar, and close in
+    /// no longer than fits the channel, so a boat at one dock never reaches the other shore.
     private func length(_ boat: Vessel) -> Double {
-        let full = min(0.088, min(120, 14 + 13 * camera.zoom.squareRoot()) / camera.scale)
-        // Close neighbors shrink towards their own reports: to half size from afar, and to true size close in, side by side.
-        let least = max(Self.trueLength, full * 0.47 * min(1, 8 / camera.zoom))
+        let symbol = max(18, 27 / pow(camera.zoom, 0.2))
+        let full = min(0.088, min(120, max(symbol, Self.channelFit * camera.scale)) / camera.scale)
+        // Close neighbors shrink towards their own reports: to 12 points from afar, and to true size close in, side by side.
+        let least = max(Self.trueLength, 12 / camera.scale)
         return max(least, min(full, spacing(boat))) * (boat.id == picked ? 1.14 : 1)
     }
 

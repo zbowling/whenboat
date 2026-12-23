@@ -190,10 +190,10 @@ class BaySceneTest {
         s.tick(100.3)
         s.calm(camera = false)
         assertEquals(37.892, s.fix(s.boats[0]).lat, 0.0)
-        assertTrue(s.moving && s.camera.zoom < 16)
+        assertTrue(s.moving && s.camera.zoom < 24)
         s.calm(camera = true)
         assertFalse(s.moving)
-        assertEquals(16.0, s.camera.zoom, 0.0)
+        assertEquals(24.0, s.camera.zoom, 0.0)
     }
 
     @Test
@@ -239,16 +239,36 @@ class BaySceneTest {
         // About 9 m apart, at one dock.
         val s = scene(boat("Argo"), boat("Karl", lat = 37.89008), boat("Vela", lat = 37.7))
         val full = min(0.088, 27 / s.camera.scale)
-        assertEquals(full * 0.47, s.instances()[0].scale, 1e-9)
+        val least = 12 / s.camera.scale
+        assertEquals(least, s.instances()[0].scale, 1e-9)
         assertEquals(full, s.instances()[2].scale, 1e-9)
         s.pick("Argo")
         val i = s.instances()
         assertEquals(listOf("selection", "hydrus", "dorado", "pyxis"), i.map { it.model })
-        assertEquals(full * 0.47 * 1.14, i[1].scale, 1e-9)
-        assertEquals(full * 0.47 * 1.14 * 1.32 / 0.056, i[0].scale, 1e-9)
-        // Close in, a symbol stops growing.
-        s.camera = s.camera.copy(zoom = 96.0)
-        assertEquals(min(0.088, 120 / s.camera.scale), s.instances()[3].scale, 1e-9)
+        assertEquals(least * 1.14, i[1].scale, 1e-9)
+        assertEquals(least * 1.14 * 1.32 / 0.056, i[0].scale, 1e-9)
+    }
+
+    @Test
+    fun aBoatAtOneDockNeverReachesTheOtherShore() {
+        val s = scene(boat("Woodstock", lat = 37.79417, lon = -122.27773))
+        val alameda = BayPoint.at(37.79195, -122.27845)
+        val oakland = BayPoint.at(37.79417, -122.27773)
+        val channel = hypot(alameda.x - oakland.x, alameda.z - oakland.z)
+        for (zoom in listOf(10.0, 16.0, 24.0, 48.0, 96.0)) {
+            s.camera = s.camera.copy(zoom = zoom)
+            assertTrue("$zoom", s.instances()[0].scale < channel)
+        }
+        s.camera = s.camera.copy(zoom = 48.0)
+        assertEquals(0.0045, s.instances()[0].scale, 1e-9)
+        // From afar it keeps a size to see and tap.
+        for (zoom in listOf(1.0, 4.0, 8.0, 12.0)) {
+            s.camera = s.camera.copy(zoom = zoom)
+            assertTrue("$zoom", s.instances()[0].scale * s.camera.scale >= 18 - 1e-9)
+        }
+        // A large window's boat stops growing.
+        s.camera = s.camera.copy(width = 1400.0, height = 1000.0, zoom = 96.0)
+        assertEquals(120 / s.camera.scale, s.instances()[0].scale, 1e-9)
     }
 
     @Test
@@ -264,7 +284,7 @@ class BaySceneTest {
         val s = scene(boat("Argo", lat = 37.8, lon = -122.3))
         s.pick("Argo")
         s.focus(null)
-        assertEquals(16.0, s.camera.zoom, 0.0)
+        assertEquals(24.0, s.camera.zoom, 0.0)
         assertEquals(BayPoint.at(37.8, -122.3), s.camera.target)
         s.camera = s.camera.copy(zoom = 40.0)
         s.focus(null)

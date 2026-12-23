@@ -64,6 +64,23 @@ export function course(
   return near && near.away < 400 ? near.way : 90;
 }
 
+/** A ferry's length, in the 3D table's metres: 41 m. */
+export const TRUE_LENGTH = 0.00114;
+/** The longest a boat is drawn in its channel: two thirds of the way between the water shuttle's docks. */
+const CHANNEL_FIT = 0.0045;
+
+/**
+ * How long a boat is drawn in 3D, in the table's metres, at `scale` CSS pixels a metre. `spacing` is
+ * how far the nearest other boat is. Boats are symbols: big enough to see and tap from afar, and close
+ * in no longer than fits the channel, so a boat at one dock never reaches the other shore.
+ */
+export function boatLength(zoom: number, scale: number, spacing: number): number {
+  const symbol = Math.max(18, 27 / zoom ** 0.2);
+  const full = Math.min(0.088, Math.min(120, Math.max(symbol, CHANNEL_FIT * scale)) / scale);
+  // Close neighbors shrink toward their own reports: to 12 pixels from afar, and to true size close in, side by side.
+  return Math.max(TRUE_LENGTH, 12 / scale, Math.min(full, spacing));
+}
+
 /** Whether a boat moves between two reports on screen: a short step in at most a minute. */
 export function glides(from: Vessel, to: Vessel): boolean {
   const elapsed = Date.parse(to.observedAt) - Date.parse(from.observedAt);
