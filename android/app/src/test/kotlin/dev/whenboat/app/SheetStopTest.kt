@@ -18,6 +18,7 @@ import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselsDoc
 import dev.whenboat.app.ui.LiveBoatsScreen
 import dev.whenboat.app.ui.SheetStop
+import dev.whenboat.app.ui.showsSidebar
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.core.engine.ClockFormat
 import org.junit.Rule
@@ -94,6 +95,23 @@ class SheetStopTest {
         unselect.assertExists()
         compose.onNodeWithText("Boat 5").performClick()
         unselect.assertDoesNotExist()
+    }
+
+    /** An unfolded phone held upright gets the sheet; a tablet, or a phone on its side, the sidebar. */
+    @Test
+    @Config(qualifiers = "w669dp-h951dp-mdpi")
+    fun theListIsASheetWhereASidebarWouldHideTheMap() {
+        compose.setContent {
+            WhenBoatTheme {
+                LiveBoatsScreen({ null }, { null }, "America/Los_Angeles", ClockFormat.H12, { 0L }, null, {})
+            }
+        }
+        handle.assertIsDisplayed()
+        assertEquals(
+            listOf(false, false, true, true, true),
+            listOf(400.dp to 850.dp, 669.dp to 640.dp, 640.dp to 360.dp, 951.dp to 669.dp, 800.dp to 1200.dp)
+                .map { (width, height) -> showsSidebar(width, height) },
+        )
     }
 
     @Test

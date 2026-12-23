@@ -146,6 +146,24 @@ import XCTest
         keep("live-boats-sheet-part")
     }
 
+    /// On an unfolded iPhone or an iPad the list is a sheet where a sidebar
+    /// would hide the map, and a sidebar once the screen is wide enough.
+    func testTheListFitsTheWidth() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-WBDemo", "YES", "-WBOpen", "live"]
+        app.launch()
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 10))
+        try XCTSkipIf(min(window.frame.width, window.frame.height) < 600, "a phone always has the sheet")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for (turned, name) in [(UIDeviceOrientation.portrait, "upright"), (.landscapeLeft, "sideways"), (.portrait, "upright-again")] {
+            XCUIDevice.shared.orientation = turned
+            sleep(2)
+            keep("live-boats-list-\(name)")
+            XCTAssertEqual(app.buttons["live-handle"].exists, window.frame.width < 720, "\(name): \(window.frame.size)")
+        }
+    }
+
     /// Moving the map docks the sheet low, a picked boat docks it part open
     /// and browsing the list opens it, on both maps.
     func testTheSheetFollowsWhatTheRiderDoes() throws {
