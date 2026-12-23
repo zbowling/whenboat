@@ -34,8 +34,10 @@ import dev.whenboat.app.ui.TripSettingsUi
 import dev.whenboat.app.ui.TripSetupScreen
 import dev.whenboat.app.ui.TripsInputs
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.line
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.noTripSetup
+import dev.whenboat.app.ui.tableColumns
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.tripSeed
 import dev.whenboat.app.variant.variantStopLabel
@@ -167,6 +169,16 @@ class WoodstockTripTest {
         assertTrue(assertNotNull(main.answer).atTerminal)
         assertTrue(main.rows.isNotEmpty())
         main.rows.forEach { row -> assertTrue(row.leave.startsWith("arrives "), "${row.departs}: `${row.leave}`") }
+    }
+
+    /** At the dock no row has a time to leave, so Woodstock's table leaves the column out; WhenBoat's keeps it. */
+    @Test
+    fun atTheDockTheTableHasNoLeaveColumn() {
+        fun lines(spot: DemoLocation) = mainUiState(scene(spot), null).rows.map { it.line() }
+        assertFalse(tableColumns(lines(alamedaDock)).leaves)
+        assertTrue(tableColumns(lines(aWalkAway)).leaves)
+        assertTrue(tableColumns(lines(alamedaDock) + lines(aWalkAway).take(1)).leaves, "one time keeps the column")
+        assertTrue(tableColumns(lines(alamedaDock), arrivals = true).leaves)
     }
 
     /**

@@ -400,6 +400,8 @@ above.
   stroke on those two paths (`strokeLineWidth` 2.4, `StrokeJoin.Round`).
 - Rows: as WhenBoat's, with `rowDay` under another day's times, except on
   a day the pair has no trips, which shows none (see [States](#states)).
+  With no time to leave in any row, as at the dock, the `Leave` column is
+  left out ([components.md](components.md#rows)).
   The selected row's leave-by is medium `ink`. The armed bell is `ink`.
   A tap on a later shuttle shows it in the panel, as in WhenBoat
   ([leave-time.md](../domain/leave-time.md#a-picked-sailing)). `Show on

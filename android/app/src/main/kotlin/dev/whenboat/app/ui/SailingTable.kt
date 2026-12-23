@@ -39,10 +39,25 @@ import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.TableCells
 import dev.whenboat.core.engine.tr
 
-/** Which columns a table has besides Leave and Departs. */
+/** Which columns a table has besides Departs. */
 data class TableColumns(
     val boats: Boolean,
+    val leaves: Boolean = true,
     val arrivals: Boolean = Variant.current.arrivals,
+)
+
+/**
+ * The columns for these [rows]: the boat's only when one of them has a likely
+ * boat. Without arrivals (Woodstock), Leave only when one of them has a time
+ * to leave: at the dock none does.
+ */
+internal fun tableColumns(
+    rows: List<TableLine>,
+    arrivals: Boolean = Variant.current.arrivals,
+) = TableColumns(
+    boats = rows.any { it.boat != null },
+    leaves = arrivals || rows.any { it.cells.leave != null },
+    arrivals = arrivals,
 )
 
 /** One sailing as the table draws it. */
@@ -101,7 +116,7 @@ private val LINE_GAP = 3.dp
 @Composable
 private fun largeText(): Boolean = LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE
 
-/** The columns: two or three times, the boat when [table] has it, then the bell. */
+/** The columns: one to three times, the boat when [table] has it, then the bell. */
 @Composable
 private fun Columns(
     table: TableColumns,
@@ -112,7 +127,7 @@ private fun Columns(
             WB.type.rowTime.fontSize
                 .toPx()
         }
-    val times = if (table.arrivals) 3 else 2
+    val times = listOf(table.leaves, true, table.arrivals).count { it }
     Layout(content, Modifier.fillMaxWidth()) { cells, constraints ->
         val width = constraints.maxWidth
         val inner = (width - Space.rowTrailingColumn.roundToPx()).coerceAtLeast(0)
@@ -171,7 +186,7 @@ internal fun TableHead(
     fun Head(key: String) = Text(tr(lang, key), style = WB.type.footnote, color = WB.colors.ink2)
     Column(modifier.clearAndSetSemantics {}) {
         Columns(table) {
-            Head("table.leave")
+            if (table.leaves) Head("table.leave")
             Head("table.departs")
             if (table.arrivals) Head("table.arrives")
             if (table.boats) {
@@ -228,7 +243,7 @@ internal fun TableRow(
                 }
             } else {
                 Columns(table) {
-                    Time(row.cells.leave, leaveStyle, leaveColor)
+                    if (table.leaves) Time(row.cells.leave, leaveStyle, leaveColor)
                     Departs()
                     if (table.arrivals) {
                         Time(row.cells.arrives?.time, WB.type.rowLeave, WB.colors.ink2, listOfNotNull(row.cells.arrives?.day))

@@ -129,6 +129,21 @@ import Testing
                 + "Reminder set for 5:00 PM")
     }
 
+    /// Woodstock's table (no arrivals) drops Leave when no row has a time to
+    /// leave, as at the dock. WhenBoat's keeps it.
+    @Test func leaveIsLeftOutOnlyWithoutArrivalsAndTimes() throws {
+        let timed = try rows().map(\.cells)
+        var untimed = timed
+        for i in untimed.indices { untimed[i].leave = nil }
+        func table(_ cells: [Labels.TableCells], arrivals: Bool) -> SailingTable {
+            SailingTable(cells: cells, arrivals: arrivals, boats: false, lang: "en")
+        }
+        #expect(!table(untimed, arrivals: false).leaves)
+        #expect(table(Array(untimed.dropLast()) + timed.suffix(1), arrivals: false).leaves, "one time keeps the column")
+        #expect(table(untimed, arrivals: true).leaves)
+        #expect(table(untimed, arrivals: false).times == 1 && table(timed, arrivals: true).times == 3)
+    }
+
     /// 345 pt is a 393 pt phone inside its gutters. A row is 48 pt, grows for
     /// the boat's two lines, and on a narrow screen gives the boat its own line.
     @Test func theTableFitsItsWidth() throws {

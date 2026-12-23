@@ -225,7 +225,8 @@ one 13 `ink2` line under the times.
 - **Narrow or large text.** The boat takes its own line under the times. At
   accessibility text sizes on Apple and Android each row is its departure
   and its words (`leave 5:00 · arrives 5:45`), with no heads.
-- **Woodstock** has `Leave` and `Departs` only.
+- **Woodstock** has `Leave` and `Departs` only. When no listed row has a time
+  to leave, as at the dock, `Leave` is left out and `Departs` comes first.
 - **Bell.** Filled for a set reminder, and the label adds `Reminder set for
   5:00 PM`. Android strikes it through when the reminder can't sound, and
   the label says why.

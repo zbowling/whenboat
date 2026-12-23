@@ -68,8 +68,9 @@ fun TimetableScreen(
         }
     val gutter = if (width <= NARROW_WIDTH) Space.gutterNarrow else Space.gutter
     val rows = remember(state) { state.sections.flatMap { it.rows } }
-    val table = TableColumns(boats = rows.any { it.boat != null })
-    val timeWidth = stackedTimeWidth(remember(rows) { rows.map { it.line() } })
+    val lines = remember(rows) { rows.map { it.line() } }
+    val table = tableColumns(lines)
+    val timeWidth = stackedTimeWidth(lines)
     // Items before the sections: the title block, the advisory banner and the connections note.
     // Each section is a header item, then its rows.
     val advisory = state.advisory.takeIf { !beside }

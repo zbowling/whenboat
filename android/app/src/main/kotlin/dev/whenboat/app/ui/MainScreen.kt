@@ -721,8 +721,9 @@ internal fun Rows(
     washed: String? = null,
 ) {
     val all = listOfNotNull(departed) + rows
-    val table = TableColumns(boats = all.any { it.boat != null })
-    val timeWidth = stackedTimeWidth(all.map { it.line() })
+    val lines = all.map { it.line() }
+    val table = tableColumns(lines)
+    val timeWidth = stackedTimeWidth(lines)
     Column(Modifier.padding(horizontal = gutter)) {
         all.forEachIndexed { i, row ->
             if (i == 0 || all[i - 1].tableDay != row.tableDay) TableDay(row.tableDay, Modifier.padding(top = if (i == 0) 0.dp else 18.dp))

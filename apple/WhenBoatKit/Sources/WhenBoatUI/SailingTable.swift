@@ -2,21 +2,33 @@ import SwiftUI
 import WhenBoatKit
 
 // The timetable as a table (docs/design/components.md "Rows"): Leave,
-// Departs, Arrives and, when a listed row has one, Likely boat. At
+// Departs, Arrives and, when a listed row has one, Likely boat. Woodstock has
+// no Arrives, and no Leave when no listed row has a time to leave. At
 // accessibility text sizes three times don't fit side by side, so each row is
 // a `SailingRow`, whose words say what the heads would.
 
 /// Which columns a table has, and the language of its heads.
 public struct SailingTable: Hashable, Sendable {
+    public var leaves: Bool
     public var arrivals: Bool
     public var boats: Bool
     public var lang: String
 
-    public init(arrivals: Bool, boats: Bool, lang: String) {
+    public init(leaves: Bool = true, arrivals: Bool, boats: Bool, lang: String) {
+        self.leaves = leaves
         self.arrivals = arrivals
         self.boats = boats
         self.lang = lang
     }
+
+    /// The table for rows with these cells. Without arrivals (Woodstock),
+    /// Leave is there only when a row has a time to leave: at the dock none does.
+    public init(cells: [Labels.TableCells], arrivals: Bool, boats: Bool, lang: String) {
+        self.init(leaves: arrivals || cells.contains { $0.leave != nil }, arrivals: arrivals, boats: boats, lang: lang)
+    }
+
+    /// How many time columns: Departs is always one.
+    var times: Int { 1 + (leaves ? 1 : 0) + (arrivals ? 1 : 0) }
 }
 
 /// The columns: the times share the width in thirds, or take a fifth each
@@ -42,7 +54,7 @@ struct TableColumns: Layout {
         let under = table.boats && width < em * 17.5
         let beside = table.boats && !under
         let time = beside ? width * 0.205 : inner / 3
-        let times = table.arrivals ? 3 : 2
+        let times = table.times
         var frames: [CGRect] = []
         for (i, s) in subviews.enumerated() {
             let x: CGFloat
@@ -127,7 +139,7 @@ public struct SailingTableHead: View {
     public var body: some View {
         if !typeSize.isAccessibilitySize {
             TableColumns(table: table, em: em, bottom: true) {
-                head("table.leave")
+                if table.leaves { head("table.leave") }
                 head("table.departs")
                 if table.arrivals { head("table.arrives") }
                 if table.boats {
@@ -182,7 +194,9 @@ public struct SailingTableRow: View {
     private var line: some View {
         VStack(alignment: .leading, spacing: 3) {
             TableColumns(table: table, em: em) {
-                time(cells.leave, font: .wbRowLeave(selected: row.selected), color: row.selected ? WB.ink : WB.ink2)
+                if table.leaves {
+                    time(cells.leave, font: .wbRowLeave(selected: row.selected), color: row.selected ? WB.ink : WB.ink2)
+                }
                 time(row.departure, day: row.day, font: .wbRowTime, color: row.status == nil ? WB.ink : WB.ink2, struck: row.struck)
                 if table.arrivals { time(cells.arrives?.time, day: cells.arrives?.day, font: .wbRowLeave(selected: false), color: WB.ink2) }
                 if table.boats { BoatCell(boat: row.boat) }
