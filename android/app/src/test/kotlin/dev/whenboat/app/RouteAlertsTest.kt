@@ -19,6 +19,7 @@ import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.routeAlertRoutes
+import dev.whenboat.core.model.RetiredTerminal
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -163,6 +164,20 @@ class RouteAlertsTest {
             val before = topics.calls.size
             assertTrue(a.sync())
             assertEquals(before, topics.calls.size)
+        }
+
+    @Test
+    fun aRenamedTerminalKeepsItsPick() =
+        runBlocking<Unit> {
+            val catalog = assertNotNull(snapshot.catalog)
+            snapshot = snapshot.copy(catalog = catalog.copy(retired = listOf(RetiredTerminal("old-dock", pair.a))))
+            val a = alerts()
+            a.turnOn(emptyList())
+            a.add(RoutePair.of("old-dock", pair.b))
+            assertTrue(a.sync())
+            assertEquals(routes.map { "staging-route-sfbay-$it" }.toSet(), topics.held)
+            assertTrue(a.received(push()))
+            assertEquals(pair, shown.single().second)
         }
 
     @Test

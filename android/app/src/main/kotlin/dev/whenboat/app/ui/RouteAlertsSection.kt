@@ -43,6 +43,8 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.graph
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.Channels
+import dev.whenboat.app.settings.currentPair
+import dev.whenboat.app.settings.currentPairs
 import dev.whenboat.app.settings.currentTrips
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
@@ -95,17 +97,14 @@ internal fun rememberRouteAlerts(
     if (!available) return null
     val lang = rememberEngineLanguage()
     val label = { pair: RoutePair ->
-        routeAlertPairLabel(
-            snapshot.terminal(pair.a)?.shortName ?: pair.a,
-            snapshot.terminal(pair.b)?.shortName ?: pair.b,
-            lang,
-        )
+        val (a, b) = snapshot.currentPair(pair.a, pair.b)
+        routeAlertPairLabel(snapshot.terminal(a)?.shortName ?: a, snapshot.terminal(b)?.shortName ?: b, lang)
     }
     val all = remember(snapshot.days) { routeAlertChoices(snapshot.days.values) }
     return RouteAlertsUi(
         on = state.on,
         picked = state.pairs.map { RouteAlertRow(it, label(it)) },
-        choices = (all - state.pairs.toSet()).map { RouteAlertRow(it, label(it)) }.sortedBy { it.label },
+        choices = (all - snapshot.currentPairs(state.pairs).toSet()).map { RouteAlertRow(it, label(it)) }.sortedBy { it.label },
         waiting = state.on && state.pairs.isNotEmpty() && state.syncedAt == null,
         lists = variantRoutes == null,
         onToggle = { on ->

@@ -5,6 +5,7 @@
 package dev.whenboat.app.push
 
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.settings.currentPairs
 import dev.whenboat.core.engine.AdvisorySource
 import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.TripEntry
@@ -161,9 +162,10 @@ class RouteAlerts(
 
     /** The topics the picks stand for, or null while there is no timetable to read them from. */
     private suspend fun wanted(s: RouteAlertState): Set<String>? {
-        val days = timetable().days.values
+        val now = timetable()
+        val days = now.days.values
         if (days.isEmpty()) return null
-        return routeAlertRoutes(days, s.pairs).map { routeAlertTopic(production, region, it) }.toSet()
+        return routeAlertRoutes(days, now.currentPairs(s.pairs)).map { routeAlertTopic(production, region, it) }.toSet()
     }
 
     private fun stale(s: RouteAlertState): Boolean {
@@ -240,7 +242,8 @@ class RouteAlerts(
             if (!s.on || m.region != region || m.expiresAt <= now) return false
             val hash = fnv1a32(m.header)
             if (s.shown.any { it.tag == m.tag && it.headerHash == hash }) return false
-            val pair = routeAlertPair(timetable().days.values, s.pairs, m.routes) ?: return false
+            val timetable = timetable()
+            val pair = routeAlertPair(timetable.days.values, timetable.currentPairs(s.pairs), m.routes) ?: return false
             if (!post(m, pair)) return false
             store.update { cur ->
                 // One entry per alert: an edit replaces the words it corrects.
