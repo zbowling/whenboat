@@ -132,8 +132,18 @@ private fun stale(
 }
 
 /** From this width the list is a sidebar beside the map; narrower, a sheet over its bottom. */
-private val SIDEBAR_FROM = 600.dp
+private val SIDEBAR_FROM = 720.dp
+
+/** A screen under this height (a phone on its side) is too short for a sheet: there the sidebar starts at [SHORT_SIDEBAR_FROM]. */
+private val SHORT = 480.dp
+private val SHORT_SIDEBAR_FROM = 600.dp
 private val SIDEBAR_WIDTH = 360.dp
+
+/** Whether a [width] by [height] screen shows the list as a sidebar. */
+internal fun showsSidebar(
+    width: Dp,
+    height: Dp,
+): Boolean = width >= if (height < SHORT) SHORT_SIDEBAR_FROM else SIDEBAR_FROM
 
 /** How much of a drag's speed carries on, in seconds, when picking the stop it was heading for. */
 private const val FLING = 0.2f
@@ -422,7 +432,7 @@ fun LiveBoatsScreen(
 
     // The map fills the screen; the list floats over it: a sidebar on a wide screen, a sheet along the bottom on a phone.
     BoxWithConstraints(modifier.fillMaxSize().background(colors.panel)) {
-        val sidebar = maxWidth >= SIDEBAR_FROM
+        val sidebar = showsSidebar(maxWidth, maxHeight)
         val sheetHeight = maxHeight * stop.share
         // The map is always framed above the part-open sheet, so it stays still as the sheet moves.
         val framed = maxHeight * SheetStop.Part.share

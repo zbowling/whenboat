@@ -4,8 +4,8 @@ import WhenBoatKit
 import WhenBoatUI
 
 /// The Live boats tab: where the operator's boats are now (`VesselsDoc`), on a
-/// map of the bay that fills the tab, with the list over it (a sidebar on iPad
-/// and the Mac, a sheet along the bottom on iPhone). iPhone and iPad open
+/// map of the bay that fills the tab, with the list over it (a sidebar where
+/// there is room beside the map, else a sheet along the bottom). iPhone and iPad open
 /// the miniature Bay (`BayView`), with the 2D map one tap away and
 /// in its place if it can't be drawn. It polls only while the tab is on screen
 /// and the app is active. Positions are shown, never used: the answer still
@@ -98,13 +98,18 @@ struct LiveBoatsView: View {
 
     /// The list's width as a sidebar (iPad, Mac).
     private static let sidebarWidth: CGFloat = 380
+    /// From this width the map keeps enough room beside the list (as on Android and the web).
+    private static let sidebarFrom: CGFloat = 720
+    /// Whether the tab is that wide now.
+    @State private var wide = true
 
-    /// A sidebar beside the map on iPad and the Mac; a sheet along the bottom on iPhone.
+    /// A sidebar beside the map on a wide screen (iPad, the Mac, an unfolded iPhone on its side); a sheet
+    /// along the bottom on a narrower one (iPhone, an unfolded iPhone held upright, a narrow iPad window).
     private var sidebar: Bool {
         #if os(macOS)
         true
         #else
-        size == .regular
+        size == .regular && wide
         #endif
     }
 
@@ -139,6 +144,7 @@ struct LiveBoatsView: View {
             .coordinateSpace(.named(Self.space))
         }
         .background(WB.panel)
+        .onGeometryChange(for: Bool.self, of: { $0.size.width >= Self.sidebarFrom }, action: { wide = $0 })
         .onChange(of: dragging) { if !dragging, dragged != nil { withAnimation(settle) { dragged = nil } } }
         .onChange(of: doc) { showBoats() }
         .onChange(of: flat) { showBoats() }

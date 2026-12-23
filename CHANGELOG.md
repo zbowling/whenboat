@@ -214,6 +214,9 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- Live boats on an unfolded iPhone or Android phone held upright, and in a
+  narrow iPad window: the list is the sheet you can drag, so it no longer
+  covers most of the map.
 - First launch on iPhone, iPad and Android: `Finding your terminal…` no
   longer stays up for 20 seconds or more where two terminals are within a
   walk. The first location fix shows your trip, and a second one confirms or
