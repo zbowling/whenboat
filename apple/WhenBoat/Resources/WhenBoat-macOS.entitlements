@@ -11,5 +11,8 @@
 	<array>
 		<string>$(WB_APP_GROUP)</string>
 	</array>
+	<!-- Route alerts (docs/domain/route-alerts.md). Xcode writes `production` when it exports for the stores. -->
+	<key>com.apple.developer.aps-environment</key>
+	<string>development</string>
 </dict>
 </plist>

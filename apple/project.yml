@@ -68,6 +68,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         WBAPIBase: $(WB_API_BASE)
         WBSiteBase: $(WB_SITE_BASE)
+        # Not in WhenBoatDirect: its Developer ID profile has no push.
+        WBPushBase: $(WB_PUSH_BASE)
         WBAppGroup: $(WB_APP_GROUP)
         CFBundleURLTypes:
           - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
@@ -321,6 +323,10 @@ targets:
       - path: WhenBoat/App/AppModel+Trip.swift
       - path: WhenBoat/App/AppModel+Live.swift
       - path: WhenBoat/App/AppModel+Pick.swift
+      # Settings → Route alerts (docs/domain/route-alerts.md): the shuttle's one route.
+      - path: WhenBoat/App/AppModel+RouteAlerts.swift
+      - path: WhenBoat/Services/RemotePush.swift
+      - path: WhenBoat/Views/RouteAlertsSection.swift
       - path: WhenBoat/App/AppModel+TooFar.swift
       # Directions to the dock (docs/design/directions.md): the tap, the sheet's flow and MapKit.
       - path: WhenBoat/App/AppModel+Directions.swift
@@ -363,6 +369,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         WBAPIBase: $(WB_API_BASE)
         WBSiteBase: $(WB_SITE_BASE)
+        WBPushBase: $(WB_PUSH_BASE)
         WBAppGroup: $(WB_APP_GROUP)
         WBVariant: woodstock
         # No NSSupportsLiveActivities: the next shuttle's Live Activity (decision 13a)

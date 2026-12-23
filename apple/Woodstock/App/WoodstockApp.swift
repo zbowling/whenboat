@@ -13,6 +13,7 @@ import WhenBoatUI
 @main
 struct WoodstockApp: App {
     @State private var model = AppModel()
+    @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var phase
     private let router = NotificationRouter()
 

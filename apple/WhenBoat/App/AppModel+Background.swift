@@ -22,6 +22,7 @@ extension AppModel {
         await reconcileReminders()
         writeDecision()
         reloadWidgets()
+        await routeAlerts?.sync()
         scheduleBackgroundRefresh()
     }
 

@@ -185,6 +185,11 @@ public enum TripFiles {
             url: base.appendingPathComponent(demo ? "WhenBoatDemo" : "WhenBoat", isDirectory: true).appendingPathComponent(deviceFile))
     }
 
+    /// The Route alerts switch and routes (`RouteAlertsModel`), beside the device file.
+    public static func routeAlerts(demo: Bool = false) -> TripFileStore<RouteAlertState> {
+        TripFileStore(url: device(demo: demo).url.deletingLastPathComponent().appendingPathComponent("route-alerts.json"))
+    }
+
     /// A pick made outside the app (the widget's flip, Switch Direction),
     /// left for the app, where the memory lives: the App Group container,
     /// outside backups like the decision.

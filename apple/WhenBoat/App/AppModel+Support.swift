@@ -211,12 +211,14 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
         let id = info["sailingId"] as? String
         let from = info["from"] as? String
         let to = info["to"] as? String
+        let routes = RouteAlerts.pushedRoutes(info)
         #if os(iOS) && !WOODSTOCK
         let action = response.actionIdentifier
         let carried = ArmedReminder(userInfoValue: info[ArmedReminder.userInfoKey])
         #endif
         Task { @MainActor in
             defer { done() }
+            if let routes { return deliver { $0.openRouteAlert(routes) } }
             guard let id else { return }
             #if os(iOS) && !WOODSTOCK
             // The leave alert's `On my way` action (`.foreground`): a rider's tap, delivered here, never through a URL.
@@ -248,8 +250,11 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
         let request = notification.request
         let identifier = request.identifier
         let sounds = request.content.sound != nil
+        let routeAlert = RouteAlerts.pushedRoutes(request.content.userInfo) != nil
         let carried = ArmedReminder(userInfoValue: request.content.userInfo[ArmedReminder.userInfoKey])
         Task { @MainActor in
+            // A route alert that was on its way when the rider turned them off shows nothing.
+            if routeAlert { return done(model?.routeAlerts?.state.on == false ? [] : [.banner, .sound, .list]) }
             let options: UNNotificationPresentationOptions =
                 if let model { await model.presentation(identifier: identifier, carried: carried) } else { [.banner, .sound, .list] }
             // The track's tap splash keeps quiet around an alert that sounds (motion spec §17.1).

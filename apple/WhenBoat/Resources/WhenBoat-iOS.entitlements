@@ -9,5 +9,8 @@
 	<!-- Leave alerts are time-sensitive; Focus settings still decide delivery. -->
 	<key>com.apple.developer.usernotifications.time-sensitive</key>
 	<true/>
+	<!-- Route alerts (docs/domain/route-alerts.md). Xcode writes `production` when it exports for the stores. -->
+	<key>aps-environment</key>
+	<string>development</string>
 </dict>
 </plist>

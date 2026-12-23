@@ -57,6 +57,7 @@ struct WoodstockSettingsView: View {
                 } header: {
                     Text("Leave alerts").wbFormNote()
                 }
+                RouteAlertsSection()
                 if siriTip {
                     // How riders find "When's the next shuttle in Woodstock?" (HIG, App Shortcuts: tips).
                     Section { SiriTipView(intent: NextShuttleIntent(), isVisible: $siriTip) }
