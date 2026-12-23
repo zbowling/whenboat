@@ -72,6 +72,21 @@ public enum RouteAlerts {
         return routes.count >= maxPushRoutes ? picked.first : nil
     }
 
+    /// The way a tapped alert opens `pair`: the one whose next boat leaves
+    /// first. `there` are the boats from `a`, `back` those from `b`; a tie, or
+    /// no boat either way, keeps the pair's order.
+    /// Flow: docs/flows/route-alerts.md#open-the-route
+    public static func way(_ pair: RoutePair, there: [Sailing], back: [Sailing], now: Date) -> (from: String, to: String) {
+        func next(_ boats: [Sailing]) -> Date? {
+            boats.map { Engine.evaluate($0, now: now, plan: Plan(accessMinutes: 0, marginMinutes: 0, placeLabel: nil)) }
+                .filter { $0.usable && $0.effectiveDeparture >= now }
+                .map(\.effectiveDeparture).min()
+        }
+        let (a, b) = (next(there), next(back))
+        guard let b, a.map({ b < $0 }) ?? true else { return (pair.a, pair.b) }
+        return (pair.b, pair.a)
+    }
+
     /// The route ids a tapped or arriving notification carries; nil when it isn't a route alert.
     public static func pushedRoutes(_ userInfo: [AnyHashable: Any]) -> [String]? {
         guard let alert = userInfo["routeAlert"] as? [String: Any] else { return nil }

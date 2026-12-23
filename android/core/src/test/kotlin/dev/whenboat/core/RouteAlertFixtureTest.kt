@@ -3,13 +3,16 @@ package dev.whenboat.core
 import dev.whenboat.core.engine.AdvisorySource
 import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.TripEntry
+import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.routeAlertChoices
 import dev.whenboat.core.engine.routeAlertPair
 import dev.whenboat.core.engine.routeAlertRoutes
 import dev.whenboat.core.engine.routeAlertTitle
 import dev.whenboat.core.engine.routeAlertTopic
+import dev.whenboat.core.engine.routeAlertWay
 import dev.whenboat.core.engine.suggestedRouteAlerts
 import dev.whenboat.core.model.DayFile
+import dev.whenboat.core.model.Sailing
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -59,6 +62,14 @@ class RouteAlertFixtureTest {
         cases("opens").forEach { c ->
             val expected = (c["expect"] as? JsonArray)?.let(::pair)
             assertEquals(expected, routeAlertPair(days, pairs(c["picked"]), strings(c["routes"])), c["id"].str)
+        }
+
+    @Test
+    fun way() =
+        cases("way").forEach { c ->
+            fun boats(key: String) = c[key]!!.jsonArray.map { Fixtures.json.decodeFromJsonElement(Sailing.serializer(), it) }
+            val (from, to) = routeAlertWay(pair(c["pair"]!!), boats("there"), boats("back"), parseInstant(c["now"].str!!))
+            assertEquals(strings(c["expect"]), listOf(from, to), c["id"].str)
         }
 
     @Test

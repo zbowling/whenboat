@@ -86,6 +86,25 @@ const DAY = {
   ],
 };
 const ride = (date, lastAt, from, to) => ({ date, lastAt, from, to });
+/** A boat on `date` at `time`, one way of the pair oak, sf. */
+const boat = (from, to, time, over = {}, date = "2027-01-11") => ({
+  id: `sfbay:${date}:B${time.replace(":", "")}:${from}:${to}`,
+  serviceDate: date,
+  tripId: `B${time.replace(":", "")}`,
+  routeId: "R1",
+  scheduledDeparture: `${date}T${time}:00-08:00`,
+  scheduledArrival: null,
+  predictedDeparture: null,
+  predictionObservedAt: null,
+  status: "scheduled",
+  boarding: "normal",
+  alighting: "normal",
+  alertIds: [],
+  ...over,
+});
+const there = (time, over, date) => boat("oak", "sf", time, over, date);
+const back = (time, over, date) => boat("sf", "oak", time, over, date);
+const way = (id, note, boats, expect) => ({ id, note, now: "2027-01-11T16:48:00-08:00", pair: ["oak", "sf"], there: [], back: [], ...boats, expect });
 const app = {
   day: DAY,
   choices: [
@@ -131,12 +150,38 @@ const app = {
     },
     { id: "nothing-picked", picked: [], routes: ["R1"], expect: null },
   ],
+  way: [
+    way("there-first", "The boat that leaves next decides.", { there: [there("17:00")], back: [back("17:20")] }, ["oak", "sf"]),
+    way("back-first", "The same the other way.", { there: [there("17:20")], back: [back("17:00")] }, ["sf", "oak"]),
+    way(
+      "last-boat-gone",
+      "One way has no boat until tomorrow; the other still runs.",
+      { there: [there("16:30"), there("06:30", {}, "2027-01-12")], back: [back("17:20")] },
+      ["sf", "oak"],
+    ),
+    way("leaving-now", "A boat leaving this minute still counts.", { there: [there("17:00")], back: [back("16:48")] }, ["sf", "oak"]),
+    way(
+      "cancelled",
+      "A cancelled boat doesn't leave.",
+      { there: [there("17:00", { status: "cancelled" }), there("18:00")], back: [back("17:20")] },
+      ["sf", "oak"],
+    ),
+    way(
+      "no-boarding",
+      "Neither does one nobody may board.",
+      { there: [there("17:00", { boarding: "none" }), there("18:00")], back: [back("17:20")] },
+      ["sf", "oak"],
+    ),
+    way("same-minute", "A tie keeps the pair's order.", { there: [there("17:00")], back: [back("17:00")] }, ["oak", "sf"]),
+    way("one-way", "No boat runs there.", { back: [back("17:20")] }, ["sf", "oak"]),
+    way("no-boats", "No boat either way: the pair's order.", { there: [there("16:30")], back: [back("16:40")] }, ["oak", "sf"]),
+  ],
 };
 
 export function pushFixtures() {
   return {
     description:
-      "Route alert pushes (docs/domain/route-alerts.md). plans: one check of the /alerts list. Inputs: now, alerts (as /alerts serves them), sent (what is remembered: the header's FNV-1a hash, the routes it went to, whether it has sounded), index (published route → terminals it calls at) and recordOnly (the first run, or sending off). Rules: an alert counts only while active (the banner's rule 6); its routes are the published ones it names plus every route calling at a terminal it names, or all of them when it names nothing; one never seen is pushed to them all; a changed header is pushed again to them all; a wider scope is pushed only to the added routes, except to riders of the old ones; anything else pushes nothing. sound: only for NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE and STOP_MOVED, and never a second time for an edit. expiresAt: the alert's end or now + 4 h, whichever is sooner. When none of the routes an alert went to is published any more, the ids were renamed: remember the new ones, push nothing. More than 10 pushes in one check: push and remember nothing (held). topics: the FCM topic for a route, which Android builds too. app: what the apps do with it (the web has no pushes). A rider picks routes as pairs of terminals, not route ids, because ids change with the timetable. A pair is unordered, written with its ids in code-unit order. choices: every pair some trip visits in either order. routes: the sorted ids of the trips visiting any picked pair in either order. suggested: the remembered trips' served pairs, latest first, each once. opens: the first picked pair one of the push's routes serves; the first picked when the push carries 20 ids, its limit; else none, and the push is not shown.",
+      "Route alert pushes (docs/domain/route-alerts.md). plans: one check of the /alerts list. Inputs: now, alerts (as /alerts serves them), sent (what is remembered: the header's FNV-1a hash, the routes it went to, whether it has sounded), index (published route → terminals it calls at) and recordOnly (the first run, or sending off). Rules: an alert counts only while active (the banner's rule 6); its routes are the published ones it names plus every route calling at a terminal it names, or all of them when it names nothing; one never seen is pushed to them all; a changed header is pushed again to them all; a wider scope is pushed only to the added routes, except to riders of the old ones; anything else pushes nothing. sound: only for NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE and STOP_MOVED, and never a second time for an edit. expiresAt: the alert's end or now + 4 h, whichever is sooner. When none of the routes an alert went to is published any more, the ids were renamed: remember the new ones, push nothing. More than 10 pushes in one check: push and remember nothing (held). topics: the FCM topic for a route, which Android builds too. app: what the apps do with it (the web has no pushes). A rider picks routes as pairs of terminals, not route ids, because ids change with the timetable. A pair is unordered, written with its ids in code-unit order. choices: every pair some trip visits in either order. routes: the sorted ids of the trips visiting any picked pair in either order. suggested: the remembered trips' served pairs, latest first, each once. opens: the first picked pair one of the push's routes serves; the first picked when the push carries 20 ids, its limit; else none, and the push is not shown. way: the direction a tap opens that pair in: the one whose next boat leaves first (there: the boats from the pair's first terminal, back: from its second; a boat counts when the answer could name it, whatever the travel time); the pair's order on a tie or with no boat either way.",
     index: INDEX,
     plans: [
       plan("new-alert", "Never seen: pushed and remembered.", {}, { pushes: [push()], remember: [known()] }),

@@ -84,7 +84,10 @@ A push never changes the answer, a row or a reminder.
 The operator's feed labels closures and news alike `OTHER_EFFECT`, so an
 operator alert with that label arrives silently even when it is a closure.
 
-A tap keeps the direction on screen when it is already that route.
+A tap keeps the direction on screen when it is already that route. Otherwise
+it opens the direction whose next boat leaves first, whatever the travel time.
+A cancelled boat, or one that can't be boarded, doesn't count. On a tie, or with
+no boat either way, it opens the pair's own order.
 
 A rider of several routes in one alert gets one notification. On Apple the
 Worker sends one per device. On Android one message goes to each route's

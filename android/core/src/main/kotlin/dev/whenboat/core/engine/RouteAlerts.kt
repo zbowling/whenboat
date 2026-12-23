@@ -5,6 +5,8 @@
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.DayFile
+import dev.whenboat.core.model.Sailing
+import java.time.Instant
 
 /** Two terminals a boat runs between, in either direction. Built by [of], which orders them. */
 data class RoutePair(
@@ -70,6 +72,28 @@ fun routeAlertPair(
 ): RoutePair? =
     picked.firstOrNull { pair -> routeAlertRoutes(days, listOf(pair)).any { it in routes } }
         ?: picked.firstOrNull().takeIf { routes.size >= MAX_PUSH_ROUTES }
+
+/**
+ * The way a tapped alert opens [pair], as from and to: the one whose next boat
+ * leaves first. [there] are the boats from `a`, [back] those from `b`; a tie, or
+ * no boat either way, keeps the pair's order.
+ * Flow: docs/flows/route-alerts.md#open-the-route
+ */
+fun routeAlertWay(
+    pair: RoutePair,
+    there: List<Sailing>,
+    back: List<Sailing>,
+    now: Instant,
+): Pair<String, String> {
+    fun next(boats: List<Sailing>): Instant? =
+        boats
+            .map { evaluate(it, now, Plan(accessMinutes = 0, marginMinutes = 0)) }
+            .filter { it.usable && it.effectiveDeparture >= now }
+            .minOfOrNull { it.effectiveDeparture }
+    val a = next(there)
+    val b = next(back)
+    return if (b != null && (a == null || b < a)) pair.b to pair.a else pair.a to pair.b
+}
 
 private val TOPIC_CHARS = (('a'..'z') + ('A'..'Z') + ('0'..'9') + "-_.~".toList()).toSet()
 

@@ -56,7 +56,8 @@ extension AppModel {
     }
 
     /// A tapped route alert: the main screen with its banner, on the way the
-    /// rider is already shown when it runs between the same two terminals.
+    /// rider is already shown when it runs between the same two terminals,
+    /// else the way whose boat leaves next.
     /// Navigation only, never a pick.
     /// Flow: docs/flows/route-alerts.md#open-the-route
     func openRouteAlert(_ routes: [String]) {
@@ -69,10 +70,21 @@ extension AppModel {
         Task {
             guard let pair = await routeAlerts?.pair(for: routes) else { return }
             if let shown = state, RoutePair(shown.from.id, shown.to.id) == pair { return }
-            show(from: pair.a, to: pair.b)
-            // A route with boats one way only.
-            if state.map({ RoutePair($0.from.id, $0.to.id) }) != pair { show(from: pair.b, to: pair.a) }
+            let way = nextWay(pair)
+            show(from: way.from, to: way.to)
+            // A route with boats one way only, and none on the timetable's days ahead.
+            if state.map({ RoutePair($0.from.id, $0.to.id) }) != pair { show(from: way.to, to: way.from) }
         }
+    }
+
+    private func nextWay(_ pair: RoutePair) -> (from: String, to: String) {
+        let now = config.clock.now()
+        // Yesterday's service day too: its last boats can leave after midnight.
+        let start = store.manifest.map { WBTime.addDays(WBTime.localDate(now, $0.timeZone), -1) }
+        func boats(_ from: String, _ to: String) -> [Sailing] {
+            start.flatMap { store.board(from: from, to: to, windowStart: $0, days: 9, now: now) }?.sailings ?? []
+        }
+        return RouteAlerts.way(pair, there: boats(pair.a, pair.b), back: boats(pair.b, pair.a), now: now)
     }
 }
 

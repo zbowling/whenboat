@@ -27,12 +27,16 @@ import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.variant.variantLiveBoats
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Override
+import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripPair
+import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.chooseDirection
+import dev.whenboat.core.engine.routeAlertWay
 import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -69,6 +73,9 @@ private const val ADVISORY_LIST = "advisoryList"
 
 /** How long a shortcut or the tile waits for the bundled timetable on a cold start. */
 private const val PREPARE_TIMEOUT_MS = 3_000L
+
+/** The service days a tapped route alert looks for a boat in, from yesterday. */
+private const val NEXT_WAY_DAYS = 9
 
 /** Out of sight this long, a picked boat is forgotten (docs/domain/leave-time.md "A picked sailing"). */
 private const val PICK_AWAY_MINUTES = 5L
@@ -614,18 +621,34 @@ class AppViewModel(
 
     /**
      * A route alert's tap: the main screen with its banner, on the way the
-     * rider is already shown when it runs between the same two terminals.
+     * rider is already shown when it runs between the same two terminals, else
+     * the way whose boat leaves next.
      * Flow: docs/flows/route-alerts.md#open-the-route
      */
     private suspend fun showEitherWay(
         route: BrowseRoute,
         s: AppSettings,
     ) {
-        val ways = listOf(route, BrowseRoute(route.to, route.from))
+        val first = nextWay(route)
+        val ways = listOf(first, BrowseRoute(first.to, first.from))
         val served = ways.firstOrNull(::shows) ?: return
         toAnswer()
         val shown = withTimeoutOrNull(PREPARE_TIMEOUT_MS) { main.first { it?.route != null } }?.route
         if (shown == null || BrowseRoute(shown.from.id, shown.to.id) !in ways) setBrowse(served, s)
+    }
+
+    private fun nextWay(route: BrowseRoute): BrowseRoute {
+        val snap = snapshot.value
+        val now = profile.value.now()
+
+        // Yesterday's service day too: its last boats can leave after midnight.
+        fun boats(
+            from: String,
+            to: String,
+        ) = snap.board(from, to, DateWindow(addDays(snap.today(now), -1), NEXT_WAY_DAYS), now)?.sailings.orEmpty()
+        val pair = RoutePair.of(route.from, route.to)
+        val (from, to) = routeAlertWay(pair, boats(pair.a, pair.b), boats(pair.b, pair.a), now)
+        return BrowseRoute(from, to)
     }
 
     /**

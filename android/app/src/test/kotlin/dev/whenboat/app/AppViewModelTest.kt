@@ -15,12 +15,16 @@ import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.TAB_NEXT
 import dev.whenboat.app.ui.TAB_SETTINGS
+import dev.whenboat.core.engine.DateWindow
+import dev.whenboat.core.engine.addDays
+import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -106,7 +110,7 @@ class AppViewModelTest {
         assertAnswerUncovered(vm)
     }
 
-    /** A route alert's tap: the way the rider already sees stays; another pair is shown in a way the timetable serves. */
+    /** A route alert's tap: the way the rider already sees stays; another pair is shown in the way its next boat leaves. */
     @Test
     fun aRouteAlertOpensItsRouteEitherWay() {
         val vm = viewModel()
@@ -135,8 +139,21 @@ class AppViewModelTest {
             snap.terminals
                 .flatMap { t -> t.destinations.map { BrowseRoute(t.id, it) } }
                 .firstOrNull { it != served && it != BrowseRoute(served.to, served.from) } ?: return
+        val now = app.graph.current.now()
+
+        fun next(way: BrowseRoute) =
+            snap
+                .board(way.from, way.to, DateWindow(addDays(snap.today(now), -1), 9), now)
+                ?.sailings
+                .orEmpty()
+                .map { parseInstant(it.scheduledDeparture) }
+                .filter { it > now }
+                .minOrNull()
+        val back = BrowseRoute(other.to, other.from)
+        val expected = listOf(other, back).minByOrNull { next(it) ?: Instant.MAX }
         open(other.from, other.to)
-        runMainUntil { shown() == other }
+        runMainUntil { shown().let { it == other || it == back } }
+        if (next(other) != next(back)) assertEquals(expected, shown())
     }
 
     /** A plain tap on an alert: the boat's timetable and sheet, over the answer. */

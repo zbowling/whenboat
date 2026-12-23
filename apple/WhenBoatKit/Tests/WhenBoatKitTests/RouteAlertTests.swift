@@ -42,6 +42,16 @@ struct RouteAlertFixtureTests {
         }
     }
 
+    @Test func way() {
+        for c in Self.cases("way") {
+            let pair = c["pair"] as! [String]
+            let way = RouteAlerts.way(
+                RoutePair(pair[0], pair[1]), there: Fixtures.decode([Sailing].self, c["there"]!),
+                back: Fixtures.decode([Sailing].self, c["back"]!), now: WBTime.parse(c["now"] as! String)!)
+            #expect([way.from, way.to] == c["expect"] as! [String], "\(c["id"]!)")
+        }
+    }
+
     @Test func aNotificationNamesItsRoutes() {
         #expect(RouteAlerts.pushedRoutes(["routeAlert": ["region": "sfbay", "routes": ["R1"]]]) == ["R1"])
         #expect(RouteAlerts.pushedRoutes(["routeAlert": ["region": "sfbay"]]) == [])

@@ -1,5 +1,5 @@
 {
-  "description": "Route alert pushes (docs/domain/route-alerts.md). plans: one check of the /alerts list. Inputs: now, alerts (as /alerts serves them), sent (what is remembered: the header's FNV-1a hash, the routes it went to, whether it has sounded), index (published route → terminals it calls at) and recordOnly (the first run, or sending off). Rules: an alert counts only while active (the banner's rule 6); its routes are the published ones it names plus every route calling at a terminal it names, or all of them when it names nothing; one never seen is pushed to them all; a changed header is pushed again to them all; a wider scope is pushed only to the added routes, except to riders of the old ones; anything else pushes nothing. sound: only for NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE and STOP_MOVED, and never a second time for an edit. expiresAt: the alert's end or now + 4 h, whichever is sooner. When none of the routes an alert went to is published any more, the ids were renamed: remember the new ones, push nothing. More than 10 pushes in one check: push and remember nothing (held). topics: the FCM topic for a route, which Android builds too. app: what the apps do with it (the web has no pushes). A rider picks routes as pairs of terminals, not route ids, because ids change with the timetable. A pair is unordered, written with its ids in code-unit order. choices: every pair some trip visits in either order. routes: the sorted ids of the trips visiting any picked pair in either order. suggested: the remembered trips' served pairs, latest first, each once. opens: the first picked pair one of the push's routes serves; the first picked when the push carries 20 ids, its limit; else none, and the push is not shown.",
+  "description": "Route alert pushes (docs/domain/route-alerts.md). plans: one check of the /alerts list. Inputs: now, alerts (as /alerts serves them), sent (what is remembered: the header's FNV-1a hash, the routes it went to, whether it has sounded), index (published route → terminals it calls at) and recordOnly (the first run, or sending off). Rules: an alert counts only while active (the banner's rule 6); its routes are the published ones it names plus every route calling at a terminal it names, or all of them when it names nothing; one never seen is pushed to them all; a changed header is pushed again to them all; a wider scope is pushed only to the added routes, except to riders of the old ones; anything else pushes nothing. sound: only for NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE and STOP_MOVED, and never a second time for an edit. expiresAt: the alert's end or now + 4 h, whichever is sooner. When none of the routes an alert went to is published any more, the ids were renamed: remember the new ones, push nothing. More than 10 pushes in one check: push and remember nothing (held). topics: the FCM topic for a route, which Android builds too. app: what the apps do with it (the web has no pushes). A rider picks routes as pairs of terminals, not route ids, because ids change with the timetable. A pair is unordered, written with its ids in code-unit order. choices: every pair some trip visits in either order. routes: the sorted ids of the trips visiting any picked pair in either order. suggested: the remembered trips' served pairs, latest first, each once. opens: the first picked pair one of the push's routes serves; the first picked when the push carries 20 ids, its limit; else none, and the push is not shown. way: the direction a tap opens that pair in: the one whose next boat leaves first (there: the boats from the pair's first terminal, back: from its second; a boat counts when the answer could name it, whatever the travel time); the pair's order on a tie or with no boat either way.",
   "index": {
     "R1": [
       "oak",
@@ -2248,6 +2248,440 @@
           "R1"
         ],
         "expect": null
+      }
+    ],
+    "way": [
+      {
+        "id": "there-first",
+        "note": "The boat that leaves next decides.",
+        "now": "2027-01-11T16:48:00-08:00",
+        "pair": [
+          "oak",
+          "sf"
+        ],
+        "there": [
+          {
+            "id": "sfbay:2027-01-11:B1700:oak:sf",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1700",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T17:00:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "back": [
+          {
+            "id": "sfbay:2027-01-11:B1720:sf:oak",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1720",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T17:20:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "expect": [
+          "oak",
+          "sf"
+        ]
+      },
+      {
+        "id": "back-first",
+        "note": "The same the other way.",
+        "now": "2027-01-11T16:48:00-08:00",
+        "pair": [
+          "oak",
+          "sf"
+        ],
+        "there": [
+          {
+            "id": "sfbay:2027-01-11:B1720:oak:sf",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1720",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T17:20:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "back": [
+          {
+            "id": "sfbay:2027-01-11:B1700:sf:oak",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1700",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T17:00:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "expect": [
+          "sf",
+          "oak"
+        ]
+      },
+      {
+        "id": "last-boat-gone",
+        "note": "One way has no boat until tomorrow; the other still runs.",
+        "now": "2027-01-11T16:48:00-08:00",
+        "pair": [
+          "oak",
+          "sf"
+        ],
+        "there": [
+          {
+            "id": "sfbay:2027-01-11:B1630:oak:sf",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1630",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T16:30:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "sfbay:2027-01-12:B0630:oak:sf",
+            "serviceDate": "2027-01-12",
+            "tripId": "B0630",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-12T06:30:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "back": [
+          {
+            "id": "sfbay:2027-01-11:B1720:sf:oak",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1720",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T17:20:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "expect": [
+          "sf",
+          "oak"
+        ]
+      },
+      {
+        "id": "leaving-now",
+        "note": "A boat leaving this minute still counts.",
+        "now": "2027-01-11T16:48:00-08:00",
+        "pair": [
+          "oak",
+          "sf"
+        ],
+        "there": [
+          {
+            "id": "sfbay:2027-01-11:B1700:oak:sf",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1700",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T17:00:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "back": [
+          {
+            "id": "sfbay:2027-01-11:B1648:sf:oak",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1648",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T16:48:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "expect": [
+          "sf",
+          "oak"
+        ]
+      },
+      {
+        "id": "cancelled",
+        "note": "A cancelled boat doesn't leave.",
+        "now": "2027-01-11T16:48:00-08:00",
+        "pair": [
+          "oak",
+          "sf"
+        ],
+        "there": [
+          {
+            "id": "sfbay:2027-01-11:B1700:oak:sf",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1700",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T17:00:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "cancelled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "sfbay:2027-01-11:B1800:oak:sf",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1800",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T18:00:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "back": [
+          {
+            "id": "sfbay:2027-01-11:B1720:sf:oak",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1720",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T17:20:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "expect": [
+          "sf",
+          "oak"
+        ]
+      },
+      {
+        "id": "no-boarding",
+        "note": "Neither does one nobody may board.",
+        "now": "2027-01-11T16:48:00-08:00",
+        "pair": [
+          "oak",
+          "sf"
+        ],
+        "there": [
+          {
+            "id": "sfbay:2027-01-11:B1700:oak:sf",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1700",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T17:00:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "none",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "sfbay:2027-01-11:B1800:oak:sf",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1800",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T18:00:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "back": [
+          {
+            "id": "sfbay:2027-01-11:B1720:sf:oak",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1720",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T17:20:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "expect": [
+          "sf",
+          "oak"
+        ]
+      },
+      {
+        "id": "same-minute",
+        "note": "A tie keeps the pair's order.",
+        "now": "2027-01-11T16:48:00-08:00",
+        "pair": [
+          "oak",
+          "sf"
+        ],
+        "there": [
+          {
+            "id": "sfbay:2027-01-11:B1700:oak:sf",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1700",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T17:00:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "back": [
+          {
+            "id": "sfbay:2027-01-11:B1700:sf:oak",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1700",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T17:00:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "expect": [
+          "oak",
+          "sf"
+        ]
+      },
+      {
+        "id": "one-way",
+        "note": "No boat runs there.",
+        "now": "2027-01-11T16:48:00-08:00",
+        "pair": [
+          "oak",
+          "sf"
+        ],
+        "there": [],
+        "back": [
+          {
+            "id": "sfbay:2027-01-11:B1720:sf:oak",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1720",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T17:20:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "expect": [
+          "sf",
+          "oak"
+        ]
+      },
+      {
+        "id": "no-boats",
+        "note": "No boat either way: the pair's order.",
+        "now": "2027-01-11T16:48:00-08:00",
+        "pair": [
+          "oak",
+          "sf"
+        ],
+        "there": [
+          {
+            "id": "sfbay:2027-01-11:B1630:oak:sf",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1630",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T16:30:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "back": [
+          {
+            "id": "sfbay:2027-01-11:B1640:sf:oak",
+            "serviceDate": "2027-01-11",
+            "tripId": "B1640",
+            "routeId": "R1",
+            "scheduledDeparture": "2027-01-11T16:40:00-08:00",
+            "scheduledArrival": null,
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "expect": [
+          "oak",
+          "sf"
+        ]
       }
     ]
   }

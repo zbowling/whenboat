@@ -104,11 +104,12 @@ Not on: Web, Apple, Service. Apple's system draws the push as sent.
 ### Open the route
 
 A tap shows the picked route the alert is about, with its banner. A rider
-already looking at that route, either way, stays where they are.
+already looking at that route, either way, stays where they are; anyone else
+sees the direction whose boat leaves next.
 [Rules](../domain/route-alerts.md#the-notification).
 Not on: Web, Service. Nothing to tap.
 
 <!-- code -->
-- Apple: `openRouteAlert` in [AppModel+RouteAlerts.swift](../../apple/WhenBoat/App/AppModel+RouteAlerts.swift); `opens` in [RouteAlerts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/RouteAlerts.swift)
-- Android: `showEitherWay` in [AppViewModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/AppViewModel.kt)
+- Apple: `openRouteAlert` in [AppModel+RouteAlerts.swift](../../apple/WhenBoat/App/AppModel+RouteAlerts.swift); `opens`, `way` in [RouteAlerts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/RouteAlerts.swift)
+- Android: `showEitherWay` in [AppViewModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/AppViewModel.kt); `routeAlertWay` in [RouteAlerts.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/RouteAlerts.kt)
 <!-- /code -->
