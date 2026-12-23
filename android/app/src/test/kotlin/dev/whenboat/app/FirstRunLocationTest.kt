@@ -11,10 +11,12 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.here.FUSED_PROVIDER
 import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.trips.tripInput
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.PickReason
 import dev.whenboat.app.ui.SetupUi
 import dev.whenboat.core.engine.TripSource
+import dev.whenboat.core.engine.defaultDestination
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -25,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -120,14 +123,21 @@ class FirstRunLocationTest {
     }
 
     /** Central Alameda, plainly nearest Seaplane Lagoon and inside another terminal's walk grid too: a close fix. */
-    private fun centralAlameda() =
-        Location(LocationManager.GPS_PROVIDER).apply {
-            latitude = 37.7745
-            longitude = -122.2820
-            accuracy = 10f
-            elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
-            time = System.currentTimeMillis()
-        }
+    private fun centralAlameda() = at(37.7745, -122.2820)
+
+    /** The San Francisco waterfront, between the Ferry Building and another terminal: a close fix. */
+    private fun sfWaterfront() = at(37.7940, -122.3900)
+
+    private fun at(
+        lat: Double,
+        lon: Double,
+    ) = Location(LocationManager.GPS_PROVIDER).apply {
+        latitude = lat
+        longitude = lon
+        accuracy = 10f
+        elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+        time = System.currentTimeMillis()
+    }
 
     /** Between close terminals the first fix ends the wait: a trip from the terminal it names, without `NEAR YOU`. */
     @Test
@@ -140,6 +150,38 @@ class FirstRunLocationTest {
         assertNotNull(choice.to)
         assertNull(choice.caption, "not confirmed yet")
         assertNull(vm.trips.closestTerminal())
+    }
+
+    /**
+     * The first fix's trip has the terminal's default destination, worked out
+     * from its timetables, so the confirming fix changes nothing but the
+     * caption: a trip that turned by itself could send the rider to the wrong boat.
+     */
+    @Test
+    fun theConfirmingFixKeepsTheFirstFixsDestination() {
+        val vm = finding()
+        shadowOf(lm).simulateLocation(sfWaterfront())
+        runMainUntil { vm.trips.setup.value == SetupUi.None }
+        val first = assertNotNull(vm.trips.choice.value)
+        val p = vm.profile.value
+        val from = assertNotNull(first.from)
+        val input =
+            p.timetable.snapshot.value
+                .tripInput(p.now(), emptyList(), null, null, null, also = setOf(from))
+        assertEquals(defaultDestination(input.catalog, input.boards, from, p.now(), input.timeZone), first.to)
+        assertNull(first.caption, "not confirmed yet")
+
+        // The hold wants 20 s between the two readings on the live clock, which only real time moves.
+        Thread.sleep(20_500)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(21))
+        runMainUntil { !nothingAskedFor() }
+        shadowOf(lm).simulateLocation(sfWaterfront())
+        runMainUntil {
+            vm.trips.choice.value
+                ?.caption != null
+        }
+        val confirmed = assertNotNull(vm.trips.choice.value)
+        assertEquals(first.from to first.to, confirmed.from to confirmed.to)
     }
 
     /** A slow fix never holds the rider: their own terminal shows, and a fix that lands later doesn't turn it. */
