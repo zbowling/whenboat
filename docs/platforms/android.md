@@ -1193,7 +1193,7 @@ the same, so a new option reaches it through `TimingSection`.
 | Migration v6 → v8 (commutes to trips; skips the v7 → v8 `Arrive early` reset) | `:core` `engine/Migration.kt` (`tripFromCommutes`, pinned by migration/cases.json), `settings/TripMigration.kt` (the mapping), `SettingsSerializer.v6ToV7`, `AppGraph.settleTrips` |
 | The line, each row's travel, the next fix | `:core` `engine/CommuteRules.kt` (`usualTakesLine`, `rowTravel`, `refixAt`, pinned by pace/cases.json) |
 | The ask, `Finding your terminal…`, the terminal list | `ui/TripSetup.kt` |
-| `Your timing`, the location switch, `Trips WhenBoat remembers` | `ui/TripSettings.kt` (both products) |
+| `Your timing`, the location switch, `Trips WhenBoat remembers` | `ui/TripSettings.kt` (both products); the page it opens: `ui/TripMemoryScreen.kt` (`Screen.TripMemory`) |
 
 **The trip.** The main screen shows the engine's trip and its caption
 (`NEAR YOU`, `YOUR WAY BACK`, `DEMO LOCATION`, or none, as for a pick: then
@@ -1369,15 +1369,20 @@ After it, a visit with no trip shows the default pair.
 
 **Settings.** With location off (the wish or the grant), `Your timing` is
 three rows: `Time to …` for the terminal on screen (one row with its value;
-tapping it opens the choices), `Arrive early` and the switch, with no
-`From where you are` header. A terminal reached the rider's own way keeps
-its row with location on, with `Use WhenBoat's estimate`. A stored buffer
+tapping it opens the choices in a dialog, the main screen row's
+`TypedTimeDialog`), `Arrive early` and the switch, with no
+`From where you are` header. With location on, the row sits right under
+`Getting there` while `Custom time` is chosen, and choosing `Custom time`
+opens the dialog. A terminal reached the rider's own way keeps
+its row there too, with `Use WhenBoat's estimate`. A stored buffer
 above 30 shows as stored; − steps down by one. `Your pace`
 and `Getting there` show only with location on and precise. The switch
 reads on only then too; refused, it reads off above `Location is off for
 WhenBoat`. `Arrive early` stacks above its stepper at accessibility text
 sizes and is one TalkBack stop named `Arrive early at the terminal`
-(`None` at 0). `Trips WhenBoat remembers` is grouped under day headings
+(`None` at 0). `Trips WhenBoat remembers` is a row that opens a page of
+its own (`TripMemoryScreen`, both products; Back returns to the same place
+in Settings), grouped under day headings
 (`Today`, `Yesterday`, `Friday, December 4`), with the live pick first under
 `Your choice now` (`pickRow`), full terminal names, one source label
 (picked, guessed, seeded), every word a string resource, each row one

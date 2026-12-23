@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,6 +111,7 @@ import dev.whenboat.app.ui.TerminalChoice
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.TimetableUiState
 import dev.whenboat.app.ui.TrackMotion
+import dev.whenboat.app.ui.TripMemoryScreen
 import dev.whenboat.app.ui.TripSettingsUi
 import dev.whenboat.app.ui.TripSetupScreen
 import dev.whenboat.app.ui.TwoColumns
@@ -447,29 +449,17 @@ private fun Root(vm: AppViewModel) {
                     onDemo = vm.editor::setDemo,
                     onLocation = onLocation,
                     onRefreshLocation = { vm.here.refreshAccess() },
-                    onForgetTrips = vm.trips::forget,
+                    onTrips = { vm.nav.push(Screen.TripMemory) },
                     armed = ArmedList(reminders.armed, clock, vm.sheets::remove),
                 ),
             returnedFrom = returnedFrom,
             onFocusReturned = vm.nav::focusReturned,
             location =
                 if (settings.tripModel) {
-                    val resources = LocalResources.current
-                    val lang = rememberEngineLanguage()
-                    // The day `Today` heads: the injected clock's, in the terminals' zone, read again on each clock tick.
-                    val today =
-                        remember(profile, snapshot, clockTick) {
-                            profile.now().atZone(java.time.ZoneId.of(snapshot.timeZone)).toLocalDate()
-                        }
                     location.copy(
                         unset = tripsInputs.locationOff,
                         trips =
                             TripSettingsUi(
-                                rows =
-                                    remember(tripMemory, snapshot, clock, today, lang) {
-                                        listOfNotNull(pickRow(tripMemory.pick, snapshot, clock, resources, lang)) +
-                                            tripRows(tripMemory.memory, snapshot, clock, resources, today, lang)
-                                    },
                                 effect = main?.paceEffect,
                                 // One `Time to …` row, for the terminal on screen; Woodstock times each of its two docks.
                                 terminals =
@@ -485,11 +475,14 @@ private fun Root(vm: AppViewModel) {
         )
     }
 
+    // Settings keeps its place while a page it opened is up, and starts at the top on the next visit to the tab.
+    val settingsPlace = rememberSaveableStateHolder()
     when (val screen = stack.last()) {
         Screen.Main -> {
             // The tabs: the answer (Next boat), where the boats are now (Live boats) and Settings.
             val mainTab by vm.mainTab.collectAsStateWithLifecycle()
             BackHandler(enabled = mainTab != TAB_NEXT) { vm.selectTab(TAB_NEXT) }
+            LaunchedEffect(mainTab) { if (mainTab != TAB_SETTINGS) settingsPlace.removeState(TAB_SETTINGS) }
             val asking = settings.tripModel && setup != SetupUi.None
             val liveView by vm.liveView.collectAsStateWithLifecycle()
             val profileKind =
@@ -534,7 +527,7 @@ private fun Root(vm: AppViewModel) {
                             )
                         }
                     } else if (mainTab == TAB_SETTINGS && !asking) {
-                        settingsTab()
+                        settingsPlace.SaveableStateProvider(TAB_SETTINGS) { settingsTab() }
                     } else {
                         shownAdvisory = main?.advisory
                         // The track's ambient (motion spec §7): Wave motion on, not Battery Saver, and nothing
@@ -668,6 +661,25 @@ private fun Root(vm: AppViewModel) {
                     vm.nav.pop()
                 },
                 advisoryActions = advisoryActions,
+            )
+        }
+
+        Screen.TripMemory -> {
+            val resources = LocalResources.current
+            val lang = rememberEngineLanguage()
+            // The day `Today` heads: the injected clock's, in the terminals' zone, read again on each clock tick.
+            val today =
+                remember(profile, snapshot, clockTick) {
+                    profile.now().atZone(java.time.ZoneId.of(snapshot.timeZone)).toLocalDate()
+                }
+            TripMemoryScreen(
+                rows =
+                    remember(tripMemory, snapshot, clock, today, lang) {
+                        listOfNotNull(pickRow(tripMemory.pick, snapshot, clock, resources, lang)) +
+                            tripRows(tripMemory.memory, snapshot, clock, resources, today, lang)
+                    },
+                onForget = vm.trips::forget,
+                onBack = { vm.nav.pop() },
             )
         }
 

@@ -41,6 +41,7 @@ import dev.whenboat.app.ui.SetupActions
 import dev.whenboat.app.ui.SetupUi
 import dev.whenboat.app.ui.TerminalChoice
 import dev.whenboat.app.ui.TimingSection
+import dev.whenboat.app.ui.TripMemoryScreen
 import dev.whenboat.app.ui.TripSettingsUi
 import dev.whenboat.app.ui.TripSetupScreen
 import dev.whenboat.app.ui.UiInputs
@@ -294,10 +295,34 @@ class TripScreenshotTest {
         )
     }
 
-    /** Location off: three rows (one `Time to …` for the terminal on screen), then the remembered trips with `Forget my trips`. */
+    /** Location off: three rows (one `Time to …` for the terminal on screen), then the row that opens the remembered trips. */
     @Test
-    @Config(qualifiers = "w393dp-h1700dp-xxhdpi")
-    fun settingsTripMemory() {
+    @Config(qualifiers = "w393dp-h1100dp-xxhdpi")
+    fun settingsWithLocationOff() {
+        timing(
+            "trip_settings_location_off",
+            migrated,
+            LocationUi(LocationAccess.Denied, trips = TripSettingsUi(terminals = ends.take(1))),
+        )
+        compose.onNodeWithText("Trips WhenBoat remembers").assertExists()
+        // The list and its button are on the page the row opens.
+        compose.onNodeWithText("Forget my trips").assertDoesNotExist()
+    }
+
+    /** `Custom time` chosen: its `Time to …` row sits right under it, not at the top of the section. */
+    @Test
+    @Config(qualifiers = "w393dp-h1600dp-xxhdpi")
+    fun settingsCustomTime() {
+        timing(
+            "trip_settings_custom_time",
+            TripDemo.located.copy(gettingThere = GettingThere.Other.wire),
+            LocationUi(LocationAccess.Precise, trips = TripSettingsUi(terminals = ends.take(1))),
+        )
+    }
+
+    /** The page `Trips WhenBoat remembers` opens: every trip under its day, and `Forget my trips`. */
+    @Test
+    fun rememberedTrips() {
         val memory =
             carried +
                 morning +
@@ -314,14 +339,7 @@ class TripScreenshotTest {
                     TripEstimate(TravelMode.Walk, 21, 12),
                     false,
                 )
-        timing(
-            "trip_settings_memory",
-            migrated,
-            LocationUi(
-                LocationAccess.Denied,
-                trips = TripSettingsUi(rows = rows(memory), terminals = ends.take(1)),
-            ),
-        )
+        capture("trip_settings_memory") { TripMemoryScreen(rows(memory), onForget = {}, onBack = {}) }
     }
 
     private fun rows(memory: List<TripEntry>) =

@@ -496,7 +496,8 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   `HereState.nearYou` → :core `nearYou`, at most 4, quickest way there first;
   `TripWorld.nearTerminals` maps them to terminals).
 - **Code:** `app/ui/SettingsScreen.kt`, `SettingsSections.kt`,
-  `LocationSettings.kt`, `TripSettings.kt`, `TripSetup.kt`; storage
+  `LocationSettings.kt`, `TripSettings.kt`, `TripMemoryScreen.kt` (the
+  page `Trips WhenBoat remembers` opens), `TripSetup.kt`; storage
   `app/settings/` (schema 10, `AppSettings.fresh()` has `tripModel = true`).
   `CommuteEditor.kt` / `CommutePlan.kt` remain from the commute era.
 - **Engine:** `operatorRanges` (About); the pace and trip-memory words

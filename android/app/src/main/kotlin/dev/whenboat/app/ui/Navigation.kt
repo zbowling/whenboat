@@ -36,6 +36,11 @@ sealed interface Screen {
     data class EditCommute(
         val id: String?,
     ) : Screen
+
+    /** Settings' `Trips WhenBoat remembers`. */
+    @Serializable
+    @SerialName("tripMemory")
+    data object TripMemory : Screen
 }
 
 /** "Remind me to leave" sheet inputs. Derived values are computed at render time. */
@@ -67,7 +72,7 @@ data class SheetState(
     val chosenByLocation: Boolean = false,
 )
 
-/** A tiny back stack; the app has four screens and no nested graphs. */
+/** A tiny back stack; the app has a few screens and no nested graphs. */
 class Navigator {
     private val state = MutableStateFlow<List<Screen>>(listOf(Screen.Main))
     val stack: StateFlow<List<Screen>> = state.asStateFlow()

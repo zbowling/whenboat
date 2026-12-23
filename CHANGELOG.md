@@ -136,6 +136,8 @@ shipped alongside.
 - Tapping a later ferry, in the rows or the full timetable, shows when to
   leave for it in the main panel, where walking, biking and driving are one
   tap away. `Next ferry` returns. Reminders are set from the panel.
+- Android Settings: `Trips WhenBoat remembers` opens on a page of its own,
+  as on iPhone, instead of listing every trip in Settings. In Woodstock too.
 - Leave alerts sound 5 minutes before you need to leave, and say when that
   is: `Leave by 5:00 PM for the 5:20 PM ferry`. With less time than that
   left, they sound at the leave time as before. Alerts already set keep
@@ -225,6 +227,9 @@ Landing → Jack London Square`.
 - Live boats on an unfolded iPhone or Android phone held upright, and in a
   narrow iPad window: the list is the sheet you can drag, so it no longer
   covers most of the map.
+- Android Settings: `Custom time` asks for the time to the terminal when you
+  choose it, and shows it right underneath. The time was a row at the top of
+  `Your timing`, out of sight. In Woodstock too, for both docks.
 - First launch on iPhone, iPad and Android: `Finding your terminal…` no
   longer stays up for 20 seconds or more where two terminals are within a
   walk. The first location fix shows your trip, and a second one confirms or

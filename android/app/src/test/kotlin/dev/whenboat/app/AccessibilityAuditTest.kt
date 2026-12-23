@@ -58,6 +58,8 @@ import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.TerminalChoice
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.TimingSection
+import dev.whenboat.app.ui.TripMemoryScreen
+import dev.whenboat.app.ui.TripRowUi
 import dev.whenboat.app.ui.TripSettingsUi
 import dev.whenboat.app.ui.TripSetupScreen
 import dev.whenboat.app.ui.UiInputs
@@ -377,6 +379,17 @@ class AccessibilityAuditTest {
                         resumed = 0,
                     )
                 }
+            },
+        )
+
+    /** `Trips WhenBoat remembers`: a trip under its day, and `Forget my trips`. */
+    @Test
+    fun rememberedTrips() =
+        baseline.check(
+            "remembered-trips",
+            AccessibilityAudit.compose(compose, "remembered-trips") {
+                val row = TripRowUi("Oakland → San Francisco", "around 6:45 AM · you picked this", "Today")
+                TripMemoryScreen(listOf(row), onForget = {}, onBack = {})
             },
         )
 
