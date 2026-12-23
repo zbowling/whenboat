@@ -175,6 +175,8 @@ private struct MarkOutline: Shape {
 /// The sheet's handle on a phone: a tap opens it, or takes it back to part open.
 struct SheetHandle: View {
     let stop: SheetStop
+    /// One boat runs the route.
+    let one: Bool
     let tap: () -> Void
 
     var body: some View {
@@ -184,7 +186,7 @@ struct SheetHandle: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("Boats"))
+        .accessibilityLabel(one ? Text("Boat") : Text("Boats"))
         .accessibilityValue(stop == .open ? Text("Expanded") : Text("Collapsed"))
         .accessibilityIdentifier("live-handle")
     }

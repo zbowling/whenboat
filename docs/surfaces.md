@@ -630,6 +630,7 @@ surfaces. Only the Quest study uses the immersive runtime.
 WhenBoat and Woodstock have three tabs on iPhone, iPad and Android: `Next
 boat`, `Live boats` and `Settings` (`AppModel.MainTab`, `MainTabBar`).
 Settings has no gear or sheet there, and ⌘, opens the tab on an iPad.
+Woodstock's second tab reads `Live boat`.
 Reset goes back to `Next boat`, where the first run shows. On Android,
 Back on another tab returns to `Next boat`. The Mac has two tabs and its
 own Settings window; its popover and the web board keep the gear.
@@ -655,12 +656,14 @@ say not to. The ✕ on the picked row, the row again, a tap on open water
 and `Whole bay` (`Both docks` in Woodstock) unselect a boat, and so does
 Escape on iPad and the Mac.
 The Bay is one image to a screen reader, and the list has every
-boat. Woodstock's opens on its two docks. The Quest panel has
+boat. Woodstock's opens on its two docks, and its one boat is the panel's
+title, with a list only when a second boat is out
+([woodstock.md](design/woodstock.md#live-boats); `WoodstockLiveBoatTest`). The Quest panel has
 the 2D map only.
 
 The 2D Live boats rows on iPhone, iPad, Mac, Android (including Woodstock
 and the Quest panel) and the web board show [miniatures](design/miniatures.md).
-Woodstock lists its own route's boats. The watch, widgets and alerts have
+Woodstock shows its own route's boat. The watch, widgets and alerts have
 no Live boats list.
 The illustration adds no spoken text and never determines trip status.
 

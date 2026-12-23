@@ -365,4 +365,10 @@
     <string name="live_knots">%1$d 節</string>
     <string name="live_map_label">海灣地圖，顯示每艘船的位置</string>
     <string name="live_note">每艘船最後回報的位置。你的答案仍以時刻表為準。</string>
+    <string name="live_title_one">即時船位</string>
+    <string name="live_list_one">船隻</string>
+    <string name="live_note_one">船隻最後回報的位置。你的答案仍以時刻表為準。</string>
+    <string name="live_none_one">船隻目前沒有回報位置。</string>
+    <string name="live_unavailable_one">目前無法取得船隻位置。</string>
+    <string name="live_map_label_one">河口地圖，顯示船隻的位置</string>
 </resources>

@@ -211,6 +211,13 @@ struct SheetStopTests {
         #expect(SheetStop.nearest(to: 1.4) == .open)
     }
 
+    @Test func oneBoatNeedsLessRoomPartOpen() {
+        #expect(SheetStop.allCases.map { $0.share(one: true) } == [0.2, 0.3, 0.8])
+        #expect(SheetStop.height(from: .part, dragged: -100, in: 1000, one: true) == 400)
+        #expect(SheetStop.nearest(to: 0.27, one: true) == .part)
+        #expect(SheetStop.nearest(to: 0.27) == .low)
+    }
+
     @Test func aTapOpensThenGoesBackToPartOpen() {
         #expect(SheetStop.allCases.map(\.tapped) == [.part, .open, .part])
     }

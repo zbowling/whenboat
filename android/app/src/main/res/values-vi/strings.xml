@@ -365,4 +365,10 @@
     <string name="live_knots">%1$d hải lý/giờ</string>
     <string name="live_map_label">Bản đồ vịnh với vị trí từng chiếc phà</string>
     <string name="live_note">Nơi mỗi chiếc phà báo vị trí lần cuối. Câu trả lời vẫn dựa trên lịch phà.</string>
+    <string name="live_title_one">Phà trực tiếp</string>
+    <string name="live_list_one">Tàu</string>
+    <string name="live_note_one">Nơi chiếc phà báo vị trí lần cuối. Câu trả lời vẫn dựa trên lịch phà.</string>
+    <string name="live_none_one">Phà hiện không báo vị trí.</string>
+    <string name="live_unavailable_one">Hiện không có vị trí phà.</string>
+    <string name="live_map_label_one">Bản đồ cửa sông với vị trí chiếc phà</string>
 </resources>

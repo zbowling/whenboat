@@ -48,6 +48,14 @@ struct LiveBoatsView: View {
 
     private func vessels(_ d: VesselsDoc) -> [Vessel] { scope?.boats(d.vessels) ?? d.vessels }
 
+    /// One route with at most one boat out: the panel is that boat, and a list only when another joins it.
+    private var one: Bool { scope != nil && reported.count < 2 }
+    /// The boats in a live report.
+    private var reported: [Vessel] { doc.map { $0.isLive ? vessels($0) : [] } ?? [] }
+    private var mapLabel: Text {
+        one ? Text("Map of the estuary with the boat’s position") : Text("Map of the bay with each boat’s position")
+    }
+
     /// The default view: the whole bay, or the scope's docks.
     private func fit(_ d: VesselsDoc) -> MKCoordinateRegion {
         BayMap.fit(terminals(d), minSpan: scope == nil ? 0.02 : 0.012)
@@ -100,6 +108,8 @@ struct LiveBoatsView: View {
     private static let sidebarWidth: CGFloat = 380
     /// From this width the map keeps enough room beside the list (as on Android and the web).
     private static let sidebarFrom: CGFloat = 720
+    /// The height of what scrolls in the panel, which one boat's card is no taller than.
+    @State private var scrolled: CGFloat?
     /// Whether the tab is that wide now.
     @State private var wide = true
 
@@ -115,9 +125,10 @@ struct LiveBoatsView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let sheetHeight = geo.size.height * stop.share
+            // One route's sheet keeps its shorter stop when a second boat joins, so the map never shifts.
+            let sheetHeight = geo.size.height * stop.share(one: scope != nil)
             // The map is always framed above the part-open sheet, so it stays still as the sheet moves.
-            let framed = geo.size.height * SheetStop.part.share
+            let framed = geo.size.height * SheetStop.part.share(one: scope != nil)
             ZStack(alignment: sidebar ? .topLeading : .bottom) {
                 Group {
                     if solid {
@@ -133,7 +144,7 @@ struct LiveBoatsView: View {
                 let under = sidebar ? 0 : geo.safeAreaInsets.bottom
                 panel(in: geo.size.height, under: under)
                     .frame(width: sidebar ? Self.sidebarWidth : nil, height: sidebar ? nil : (dragged ?? sheetHeight) + under)
-                    .frame(maxHeight: sidebar ? .infinity : nil, alignment: .top)
+                    .frame(maxHeight: sidebar && !one ? .infinity : nil, alignment: .top)
                     .background(WB.bg, in: edge)
                     .clipShape(edge)
                     .shadow(color: .black.opacity(0.18), radius: 12, y: 2)
@@ -234,7 +245,7 @@ struct LiveBoatsView: View {
         // The map fills the area; the bay is fitted to what the list leaves visible.
         .safeAreaPadding(sidebar ? .leading : .bottom, sidebar ? Self.sidebarWidth + 16 : sheet)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Map of the bay with each boat’s position"))
+        .accessibilityLabel(mapLabel)
     }
 
     /// Back to the whole bay (once the rider has their own view of the 2D map), and the choice of map.
@@ -280,7 +291,7 @@ struct LiveBoatsView: View {
         if sidebar { covered.leading += Self.sidebarWidth + 16 } else { covered.bottom += framed }
         return BayView(
             stage: bay, covered: covered, cover: geo.safeAreaInsets.bottom + (sidebar ? 0 : sheet),
-            controls: controls.offsetBy(dx: geo.safeAreaInsets.leading, dy: geo.safeAreaInsets.top)
+            controls: controls.offsetBy(dx: geo.safeAreaInsets.leading, dy: geo.safeAreaInsets.top), label: mapLabel
         ) { id in
             guard let id else { return unpick() }
             picked = id
@@ -331,11 +342,12 @@ struct LiveBoatsView: View {
         DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .updating($dragging) { _, down, _ in down = true }
             .onChanged { drag in
-                dragged = SheetStop.height(from: stop, dragged: drag.translation.height, in: height)
+                dragged = SheetStop.height(from: stop, dragged: drag.translation.height, in: height, one: scope != nil)
             }
             .onEnded { drag in
                 withAnimation(settle) {
-                    stop = .nearest(to: stop.share - drag.predictedEndTranslation.height / height)
+                    let share = stop.share(one: scope != nil) - drag.predictedEndTranslation.height / height
+                    stop = .nearest(to: share, one: scope != nil)
                     dragged = nil
                 }
             }
@@ -363,9 +375,9 @@ struct LiveBoatsView: View {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        if let d = doc, d.isLive { list(d) }
+                        if doc?.isLive == true { list }
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Where each boat last reported. Your answer still comes from the timetable.")
+                            LiveBoatsNote(one: one)
                             if let a = doc?.attribution { Text(verbatim: a) }
                         }
                         .font(.wbFootnote).foregroundStyle(WB.ink2)
@@ -373,12 +385,14 @@ struct LiveBoatsView: View {
                         .padding(.horizontal, WB.Metric.narrowGutter)
                         .padding(.vertical, 20)
                     }
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { scrolled = $0 }
                 }
                 .contentMargins(.bottom, under, for: .scrollContent)
+                .frame(maxHeight: sidebar && one ? scrolled : nil)
                 // Browsing the list opens it.
                 .onScrollPhaseChange { _, phase in browsing = phase == .interacting }
                 .onScrollGeometryChange(
-                    for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top },
+                    for: CGFloat.self, of: { overflows($0) ? $0.contentOffset.y + $0.contentInsets.top : 0 },
                     action: { from, to in
                         if browsing, to > from, to > 8 { rest(.open) }
                     }
@@ -397,11 +411,16 @@ struct LiveBoatsView: View {
         }
     }
 
+    /// Whether there is more to browse than the sheet shows. A list always opens it.
+    private func overflows(_ g: ScrollGeometry) -> Bool {
+        !one || g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom > g.containerSize.height
+    }
+
     /// The handle and the title: what a finger drags to resize the sheet.
     private var top: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !sidebar {
-                SheetHandle(stop: stop) { rest(stop.tapped) }
+                SheetHandle(stop: stop, one: one) { rest(stop.tapped) }
             }
             header
         }
@@ -470,12 +489,26 @@ struct LiveBoatsView: View {
 extension LiveBoatsView {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Live boats")
-                .font(.wbStop).fontWeight(.semibold).foregroundStyle(WB.ink)
+            if one, let v = reported.first {
+                // The boat is the title. A tap centres it, every time.
+                Button {
+                    picked = v.id
+                    focus(v)
+                } label: {
+                    BoatRow(selected: false, vessel: v, line: line(v)).padding(.horizontal, -WB.Metric.narrowGutter)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Shows it on the map"))
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("live-boat")
+            } else {
+                (one ? Text("Live boat") : Text("Live boats"))
+                    .font(.wbStop).fontWeight(.semibold).foregroundStyle(WB.ink)
+                    .accessibilityAddTraits(.isHeader)
+            }
             LiveBoatsStatus(
                 doc: doc, loaded: loaded, next: inFlight ? nil : nextAt, now: { model.config.clock.now() }, time: clock,
-                still: reduceMotion || !model.settings.waveMotion)
+                still: reduceMotion || !model.settings.waveMotion, one: one)
         }
         .padding(.horizontal, WB.Metric.narrowGutter)
         .padding(.top, sidebar ? 16 : 4)
@@ -484,34 +517,37 @@ extension LiveBoatsView {
 
     private func clock(_ date: Date) -> String { WBTime.clock(date, zone, model.settings.clockStyle) }
 
-    @ViewBuilder private func list(_ d: VesselsDoc) -> some View {
-        let names = Dictionary(d.terminals.map { ($0.id, labels[$0.id] ?? $0.shortName) }, uniquingKeysWith: { a, _ in a })
-        let name: (String?) -> String? = { $0.flatMap { names[$0] } }
-        let time: (String?) -> String? = { $0.flatMap(WBTime.parse).map(clock) }
-        let shown = vessels(d)
+    /// What a boat is doing, with the terminals under the app's own names.
+    private func line(_ v: Vessel) -> String {
+        let names = Dictionary(
+            (doc?.terminals ?? []).map { ($0.id, labels[$0.id] ?? $0.shortName) }, uniquingKeysWith: { a, _ in a })
+        return VesselLine.of(v, name: { $0.flatMap { names[$0] } }, time: { $0.flatMap(WBTime.parse).map(clock) }).words
+    }
+
+    @ViewBuilder private var list: some View {
         if scope != nil {
-            // One route: its boats, with no route headings.
-            ForEach(shown) { v in row(v, words(VesselLine.of(v, name: name, time: time))) }
+            // One route: its boats, with no route headings. One boat alone is the panel's title.
+            if !one { ForEach(reported) { row($0) } }
         } else {
-            let (routes, idle) = LiveBoatsList.byRoute(shown)
+            let (routes, idle) = LiveBoatsList.byRoute(reported)
             ForEach(routes) { r in
                 group(Text(verbatim: "\(r.name) (\(r.boats.count))"), color: r.color)
-                ForEach(r.boats) { v in row(v, words(VesselLine.of(v, name: name, time: time))) }
+                ForEach(r.boats) { row($0) }
             }
             if !idle.isEmpty {
                 group(Text("Not in service (\(idle.count))"))
-                ForEach(idle) { v in row(v, words(VesselLine.of(v, name: name, time: time))) }
+                ForEach(idle) { row($0) }
             }
         }
-        if shown.isEmpty {
-            Text("No boats are reporting right now.")
+        if reported.isEmpty {
+            (one ? Text("The boat isn’t reporting right now.") : Text("No boats are reporting right now."))
                 .font(.wbFootnote).foregroundStyle(WB.ink2)
                 .padding(.horizontal, WB.Metric.narrowGutter)
                 .padding(.top, 16)
         }
     }
 
-    private func row(_ v: Vessel, _ line: String) -> some View {
+    private func row(_ v: Vessel) -> some View {
         let marked = v.id == picked
         return HStack(spacing: 0) {
             Button {
@@ -520,7 +556,7 @@ extension LiveBoatsView {
                 showEntry += 1
                 focus(v)
             } label: {
-                BoatRow(selected: marked, vessel: v, line: line)
+                BoatRow(selected: marked, vessel: v, line: line(v))
             }
             .buttonStyle(.plain)
             .accessibilityHint(marked ? Text("Unselect boat") : Text("Shows it on the map"))
@@ -558,21 +594,5 @@ extension LiveBoatsView {
         .padding(.horizontal, WB.Metric.narrowGutter)
         .padding(.top, 22)
         .padding(.bottom, 4)
-    }
-}
-
-extension LiveBoatsView {
-    private func words(_ line: VesselLine) -> String {
-        switch line {
-        case .dockedLeaves(let at, let time, let to): String(localized: "At \(at) · leaves \(time) for \(to)")
-        case .dockedTo(let at, let to): String(localized: "At \(at) · going to \(to)")
-        case .arrived(let at): String(localized: "Arrived at \(at)")
-        case .toVia(let to, let next, let time): String(localized: "To \(to) · next \(next), due \(time)")
-        case .toDue(let to, let time): String(localized: "To \(to) · due \(time)")
-        case .to(let to): String(localized: "To \(to)")
-        case .idleAt(let at): String(localized: "Docked at \(at)")
-        case .waiting(let at, let time, let to): String(localized: "At \(at) · next sailing from here \(time) to \(to)")
-        case .idle: String(localized: "Not on a sailing")
-        }
     }
 }

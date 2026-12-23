@@ -467,7 +467,7 @@ enum A11yFindings {
     /// whose blur the audit samples, on a screen that has the bar.
     static func isUnderTabBar(_ r: A11yRecord) -> Bool {
         guard r.type == "contrast", tabBarScreens.contains(where: r.screen.hasPrefix),
-            !["Next boat", "Live boats", "Settings"].contains(r.label), let frame = rect(r.frame)
+            !["Next boat", "Live boat", "Live boats", "Settings"].contains(r.label), let frame = rect(r.frame)
         else { return false }
         return frame.maxY > tabBarTop
     }
