@@ -362,9 +362,7 @@ public enum Engine {
                 spokenHeadline(seconds: secondsUntil(p.leaveBy, now: now), leaveBy: p.leaveBy, zone: tz, style: style, lang: lang),
                 choice.late || (choice.picked && !ctx.ofToday(p))
                     ? said(heard.detail)
-                    : L10n.tr(
-                        lang, "answer.spoken.\(who(ctx, fromHere: fromHere))",
-                        whoParams(ctx, leave: full(p.leaveBy), ferry: L10n.vehicle(lang, .ferry, .theTime, time: full(p.scheduled)))),
+                    : spokenLeaveBy(ctx, p, full, fromHere: fromHere),
                 second.map { $0.sailing.serviceDate == p.sailing.serviceDate } == true
                     ? L10n.tr(lang, "answer.spoken.nextOption", ["time": full(second!.leaveBy)]) : L10n.tr(lang, "answer.lastBoat"),
             ]

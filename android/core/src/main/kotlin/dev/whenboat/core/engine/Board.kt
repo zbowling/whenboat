@@ -361,6 +361,7 @@ fun sailingFor(
             boarding = a.pickup,
             alighting = b.dropOff,
             alertIds = emptyList(),
+            gate = a.gate,
         )
     }
 }

@@ -26,6 +26,8 @@ export interface Sailing {
   boarding: StopAccess;
   alighting: StopAccess;
   alertIds: string[];
+  /** The gate the boat boards at (`G`), where the from-terminal has gates. Display only. */
+  gate?: string;
 }
 
 export type DateStatus = "service" | "noService" | "notCovered" | "unknown";

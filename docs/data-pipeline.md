@@ -32,7 +32,7 @@ boat reported. `/boats` joins it to the day files' `block` ([flows/likely-boat.m
 5. **Expand times** with the GTFS noon-minus-12 h rule in the region zone (handles `>24:00` and DST).
 6. **Map stops** to WhenBoat terminal slugs through the region config (parent station or standalone stop id → slug). Unmapped stops get an auto slug and a warning (the live-feed smoke test fails on such warnings).
 7. **Join stay-aboard runs** (importer 3, below): add a two-stop through trip for each ride across a configured junction.
-8. **Emit** one `DayFile` per covered date (`service`/`noService`), the terminal catalog (`destinations` = terminals you can board at and later alight at on the same trip, through trips included) and `version.json` (provenance). Each day-file stop keeps its GTFS `stop_sequence` as `stopSequence` (importer 2+), so realtime updates can name a stop by sequence. Through-trip stops have none. From importer 5 a trip carries `block`, its GTFS `block_id` under the source's `idPrefix`, when the feed has one.
+8. **Emit** one `DayFile` per covered date (`service`/`noService`), the terminal catalog (`destinations` = terminals you can board at and later alight at on the same trip, through trips included) and `version.json` (provenance). Each day-file stop keeps its GTFS `stop_sequence` as `stopSequence` (importer 2+), so realtime updates can name a stop by sequence. Through-trip stops have none. From importer 5 a trip carries `block`, its GTFS `block_id` under the source's `idPrefix`, when the feed has one. From importer 6 a stop carries [`gate`](#gates).
 
 Coverage is per source: `feed_info` start..end; else, for a source with a route filter or a standing schedule, the span of `calendar.txt`; else the span of all service dates. The region's coverage is the union of its sources', capped at 400 days (longer feeds are windowed from a month before "now"). See "Coverage" below.
 Upstream `tripId`/`stopId`/`routeId` are kept verbatim, under the source's `idPrefix` (none for SF Bay Ferry, `gg:` for Golden Gate Ferry), so a bad sailing traces to version → service date → trip, and `version.json` maps the version to feed URL, `feed_version`, ZIP SHA-256, publisher and `fetchedAt`.
@@ -97,6 +97,23 @@ state/realtime-511.json                      the 511 poller's state: call budget
 ### Rollback
 
 `npm run import -- rollback [--to <version>] <target>` points `current` at the previous (or named) history entry and adds the abandoned version to `blocked`, so the next daily import of the same bytes is skipped instead of re-publishing it. A genuinely new feed version publishes normally. `import --force` overrides a block.
+
+## Gates
+
+A day-file stop's `gate` is the gate its boat uses there, the letter alone
+(`G`), and a stop with none leaves it out. Two sources give it:
+
+- GTFS `platform_code` in `stops.txt`. San Francisco Bay Ferry's feed has one
+  for each of its Ferry Building stops: `E`, `F` and `G`.
+- `gates` in the region config, by upstream stop id, for a feed without the
+  column. Golden Gate Ferry's puts it in the stop's name (`San
+  Francisco-Gate C`), and Treasure Island Ferry's page says Gate B. The
+  config wins where both name one, and is part of the version hash.
+
+Checked 2026-12-23: every sailing from the Ferry Building names a gate. A
+route mostly keeps to one, but not always (one weekday Oakland boat uses
+Gate E, the others Gate G), so the gate is the sailing's and never the
+route's.
 
 ## Last good copies (`lib/pipeline/static-import.ts`)
 
@@ -279,7 +296,7 @@ What riders are shown for a carried-forward date (built, the owner to confirm th
 ### Terminals
 
 - Golden Gate's parents map to `larkspur`, `sausalito`, `tiburon` and `angel-island`, with curated names; the feed's stop names ("Tiburon-No Service to Angel Island") never reach the catalog.
-- **The Ferry Building is one terminal.** Golden Gate's parent `SFFT` maps to the existing `sf-ferry-building`, with SF Bay Ferry's `7201`. Its `operators` is `["sfbayferry", "goldengateferry"]`, `operator` stays the first, `url` stays the first operator's page (SF Bay Ferry's, the link existing clients already show; a per-operator link would be a new additive field, not built), and `upstream.stopIds` holds both operators' gates (`72011`–`72013`, and `gg:43008` Gate B, `gg:43000` Gate C). Each day-file stop keeps its own `stopId`, so a gate label later needs no new data.
+- **The Ferry Building is one terminal.** Golden Gate's parent `SFFT` maps to the existing `sf-ferry-building`, with SF Bay Ferry's `7201`. Its `operators` is `["sfbayferry", "goldengateferry"]`, `operator` stays the first, `url` stays the first operator's page (SF Bay Ferry's, the link existing clients already show; a per-operator link would be a new additive field, not built), and `upstream.stopIds` holds both operators' gates (`72011`–`72013`, and `gg:43008` Gate B, `gg:43000` Gate C). Each day-file stop keeps its own `stopId` and its [`gate`](#gates).
 - **Restricted pairs.** `SourceConfig.restrictedPairs` lists rides the GTFS allows but the operator doesn't sell. The feed's pickup and drop-off flags are all 0, and the restriction is only in two stop names. A restricted pair is left out of the catalog's `destinations`, and `/departures` drops that operator's trips for it (the same trips still serve the pairs that are sold). Day files are not changed, so a client must offer only listed destinations. Golden Gate's: Tiburon ↔ Angel Island (the operator's stop names), and Angel Island → Sausalito, Sausalito → Tiburon and Tiburon → Larkspur (the card prints no table for any ride between two Marin terminals; not checked whether they are sold, restricted until the owner confirms).
 - **Multi-stop trips.** The "TRIA" trips are single GTFS trips and are imported as they are: loops that call at San Francisco twice (10:55 → Angel Island 11:25/11:35 → Tiburon 11:45/11:50 → 12:20), the 17:35 boat to Larkspur by way of Tiburon (arriving 18:50, after the 18:00 boat's 18:35), and the 19:15 to Tiburon by way of Sausalito. Dwell is kept as different arrival and departure times, including at three first stops. Golden Gate has no stay-aboard junction and none is inferred from its blocks.
 
@@ -291,7 +308,7 @@ Mismatches and oddities found:
 
 - **The card's holiday list has two dates that can't be right.** "Labor Day Mon., Sept. 1": 2026-09-01 is a Tuesday, and Labor Day 2026 is September 7 (September 1 was Labor Day in 2025). "Presidents' Day Mon., Feb. 22, 2027": Presidents' Day 2027 is February 15, which is also what the District's holiday page says. Neither date is inside the carried-forward range, and neither is in the config. Check the District's holiday page, not the card, before moving `through` past February.
 - The feed agrees with the card on Thanksgiving (no service) and the Friday after (the weekend table).
-- The card gives no gate per sailing. The feed puts the 17:35 Larkspur boat at Gate B and the District's web table under "Gate C" (read when the plan was written; not checked which is right). No gate is shown to riders today.
+- The card gives no gate per sailing. The feed puts the 17:35 Larkspur boat at Gate B and the District's web table under "Gate C" (read when the plan was written; not checked which is right). Riders see the feed's gate ([Gates](#gates)).
 - The card is dated April 13, 2026 and the feed's period starts September 13, 2026; the times are the same.
 
 ### Once a day

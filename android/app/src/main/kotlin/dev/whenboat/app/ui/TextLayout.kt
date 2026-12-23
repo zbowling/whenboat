@@ -34,6 +34,11 @@ fun String.keepUnitsTogether(): String =
  */
 fun String.keepNumbersWhole(): String = keepTimesTogether().keepUnitsTogether()
 
+private val LAST_LETTER = Regex(""" ([A-Z])$""")
+
+/** A part ending in a gate's letter keeps it on the line of the word before: `Gate G`, `Puerta G`. */
+fun String.keepLastLetter(): String = replace(LAST_LETTER) { "$NBSP${it.groupValues[1]}" }
+
 /** Times and durations kept whole, and a middle dot kept with the part before it: `… alert at 5:00 PM`. */
 fun String.forWrapping(): String = keepNumbersWhole().replace(" · ", "$NBSP· ")
 

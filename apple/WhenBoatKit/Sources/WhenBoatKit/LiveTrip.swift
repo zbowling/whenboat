@@ -111,7 +111,7 @@ extension LiveEngine {
         } else if claim == .arrived {
             lines = [atTerminal(b), missLine(b)]
         } else if phase == .atTerminal {
-            lines = [plainFerry(b), missLine(b)]
+            lines = [ferryHere(b), missLine(b)]
         } else if trip.stopped == .lastBoat {
             let nd = nextDayLine(b)
             if nd != nil { dayWord = true }
@@ -168,7 +168,7 @@ extension LiveEngine {
             fbSecond = lastBoat()
         }
         let fb = fallback(
-            .trip, phase, b, big: fbBig, lines: [phase == .atTerminal ? plainFerry(b) : beThere(b), fbSecond], progress: bar,
+            .trip, phase, b, big: fbBig, lines: [phase == .atTerminal ? ferryHere(b) : beThere(b), fbSecond], progress: bar,
             onMyWay: false,
             compact: phase == .departing ? LiveCompact(glyph: .dock, timer: nil, text: nil) : dockTimer(b))
 

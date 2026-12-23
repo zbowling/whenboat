@@ -50,6 +50,11 @@ export interface SourceConfig {
   /** Upstream parent-station-or-stop id → terminal. Unmapped stops get an auto slug and a warning. */
   terminals: Record<string, TerminalMapping>;
   /**
+   * Gate names by upstream stop id, for a feed with no GTFS `platform_code`.
+   * Where both name a stop's gate, this one is used. Part of the version hash.
+   */
+  gates?: Record<string, string>;
+  /**
    * Stay-aboard through trips (docs/data-pipeline.md "Stay-aboard through trips"):
    * where one boat the operator's table shows as a single run is split into two
    * GTFS trips of one block. Never inferred from block data; each junction needs

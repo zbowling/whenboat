@@ -92,6 +92,8 @@ data class Sailing(
     val boarding: StopAccess,
     val alighting: StopAccess,
     val alertIds: List<String>,
+    /** The gate the boat boards at (`G`), where the from-terminal has gates. Display only. */
+    val gate: String? = null,
 )
 
 /** `[start, end)` service dates. */
@@ -196,6 +198,8 @@ data class DayStop(
     val departure: IsoDateTime?,
     val pickup: StopAccess,
     val dropOff: StopAccess,
+    /** The gate the boat uses at the terminal (`G`), where the terminal has gates. */
+    val gate: String? = null,
 )
 
 @Serializable

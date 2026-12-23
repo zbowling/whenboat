@@ -143,7 +143,9 @@ Verified rules & vessel capacities (`sfbayferry.com`, `alamedaca.gov`, checked 2
 
 ### Other gotchas regulars know (checked 2026-12-06)
 
-- **SF Ferry Building gates (`sfbayferry.com`):**
+- **SF Ferry Building gates (`sfbayferry.com`).** The apps name the gate from
+  the timetable ([data-pipeline.md](data-pipeline.md#gates)), which can differ
+  by sailing:
   - **Gate E:** Vallejo (+ Ballpark Short Hop)
   - **Gate F:** Richmond & Alameda Seaplane (plus some Harbor Bay)
   - **Gate G:** Oakland & Main Street Alameda

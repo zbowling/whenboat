@@ -292,7 +292,7 @@ fun detailWithDot(
     parts.forEachIndexed { i, p ->
         // A no-break space keeps the dot with the part before it when the line wraps, and `6:55 AM` and `20 min` stay whole.
         if (i > 0) withStyle(SpanStyle(color = accent)) { append("\u00A0· ") }
-        append(p.keepNumbersWhole())
+        append(p.keepNumbersWhole().keepLastLetter())
     }
 }
 

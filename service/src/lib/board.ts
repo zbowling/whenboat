@@ -260,6 +260,7 @@ export function sailingFor(region: string, date: string, trip: DayTrip, fromId: 
         boarding: a.pickup,
         alighting: b.dropOff,
         alertIds: [],
+        ...(a.gate === undefined ? {} : { gate: a.gate }),
       };
     }
   }

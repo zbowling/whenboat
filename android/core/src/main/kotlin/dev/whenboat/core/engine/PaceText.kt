@@ -257,6 +257,7 @@ fun atTerminalText(
     clock: ClockFormat,
     lang: String = ENGLISH,
     boat: Spoken? = null,
+    gate: String? = null,
 ): GateText {
     val seconds = Math.floorDiv(Duration.between(now, departure).toMillis(), MILLIS_PER_SECOND)
     val minutes = Math.floorDiv(seconds, SECONDS_PER_MINUTE)
@@ -296,14 +297,16 @@ fun atTerminalText(
     val at = if (accessTo == AccessTo.Dock) "atDock" else "atTerminal"
     return GateText(
         headline = headline.text,
-        detail = boat?.text ?: tr(lang, "gate.$at", "ferry" to shown(ferry)),
+        detail = boat?.text ?: afterGate(tr(lang, "gate.$at", "ferry" to shown(ferry)), gate, lang),
         next = then.text,
         spoken =
             tr(
                 lang,
                 "gate.spoken",
                 "headline" to headline.spoken,
-                "detail" to (boat?.spoken ?: tr(lang, "gate.spoken.$at", "ferry" to heard(ferry))),
+                // The sentence ends itself, so the gate goes in with the ferry.
+                "detail" to
+                    (boat?.spoken ?: tr(lang, "gate.spoken.$at", "ferry" to said(lang, afterGate(heard(ferry), gate, lang)))),
                 "then" to then.spoken,
             ),
         nextChange = nextChange,

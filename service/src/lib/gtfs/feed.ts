@@ -64,6 +64,8 @@ export interface Stop {
   parent: string | null;
   url: string | null;
   wheelchair: boolean | null;
+  /** GTFS platform_code (`G`); null when empty or absent. */
+  platformCode: string | null;
 }
 
 export interface Route {
@@ -213,6 +215,7 @@ export function parseFeed(files: Map<string, string>, issues: Issues): Feed {
         parent: col(r, "parent_station") || null,
         url: col(r, "stop_url") || null,
         wheelchair: wb === "1" ? true : wb === "2" ? false : null,
+        platformCode: col(r, "platform_code") || null,
       });
     }
   }

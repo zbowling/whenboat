@@ -158,6 +158,23 @@ fun said(
     s: String,
 ): String = s.replace(" · ", tr(lang, "punct.spokenSeparator"))
 
+/** `Gate G`, shown and heard. Pinned by gates/cases.json `labels`. */
+fun gateLabel(
+    gate: String,
+    lang: String = ENGLISH,
+): String = tr(lang, "boardingGate", "gate" to gate)
+
+/**
+ * A line about one boat, ending with the gate it boards at: `Leave here by
+ * 5:00 · 5:20 ferry · Gate G`. The line as it is where the terminal has no gates.
+ * Flow: docs/flows/answer.md#name-the-gate
+ */
+fun afterGate(
+    text: String,
+    gate: String?,
+    lang: String,
+): String = gate?.let { tr(lang, "boardingGate.after", "text" to text, "gate" to gateLabel(it, lang)) } ?: text
+
 /**
  * Sentences joined and ended as the language does (`. ` and `.`; `。` in
  * Chinese). A sentence that already ends with the mark (Spanish `5:20 p. m.`)

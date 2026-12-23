@@ -233,7 +233,7 @@ public enum BoardBuilder {
                     id: "\(region):\(date):\(trip.tripId):\(from):\(to)", serviceDate: date, tripId: trip.tripId,
                     routeId: trip.routeId, scheduledDeparture: dep, scheduledArrival: b.arrival ?? b.departure,
                     predictedDeparture: nil, predictionObservedAt: nil, status: .scheduled,
-                    boarding: a.pickup, alighting: b.dropOff, alertIds: [])
+                    boarding: a.pickup, alighting: b.dropOff, alertIds: [], gate: a.gate)
             }
         }
         return nil

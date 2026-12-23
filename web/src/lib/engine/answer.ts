@@ -16,7 +16,7 @@ import type {
   Sailing,
   TooFar,
 } from "./types";
-import { type Lang, said as saidIn, sentences, tr, vehicle } from "./i18n";
+import { afterGate, type Lang, said as saidIn, sentences, tr, vehicle } from "./i18n";
 import {
   absoluteDate,
   addDays,
@@ -759,14 +759,18 @@ export function computeAnswer(args: {
     if (leaving) {
       const p = primary!;
       return {
-        detail: late
-          ? lateDetail(late, t)
-          : (pickedDay ??
-            tr(lang, `answer.detail.${who}`, {
-              leave: t(p.leaveBy),
-              ferry: vehicle(lang, "ferry", "time", t(p.scheduled)),
-              place,
-            })),
+        detail: afterGate(
+          late
+            ? lateDetail(late, t)
+            : (pickedDay ??
+                tr(lang, `answer.detail.${who}`, {
+                  leave: t(p.leaveBy),
+                  ferry: vehicle(lang, "ferry", "time", t(p.scheduled)),
+                  place,
+                })),
+          p.sailing.gate,
+          lang,
+        ),
         next:
           second?.sailing.serviceDate === p.sailing.serviceDate
             ? tr(lang, "answer.nextOption", { time: t(second.leaveBy) })
@@ -780,10 +784,9 @@ export function computeAnswer(args: {
         const last = isLastOfDay(chance);
         if (missedReach === "tight")
           return {
-            detail: withEstimate(
-              chance,
-              tr(lang, last ? "answer.mightMakeLast" : "answer.mightMake", { ferry }),
-              t,
+            detail: afterGate(
+              withEstimate(chance, tr(lang, last ? "answer.mightMakeLast" : "answer.mightMake", { ferry }), t, lang),
+              chance.sailing.gate,
               lang,
             ),
             next: ahead,
@@ -856,6 +859,7 @@ export function computeAnswer(args: {
           now,
           departure: primary.effectiveDeparture,
           ferry: primary.scheduled,
+          gate: primary.sailing.gate,
           next:
             second?.sailing.serviceDate === primary.sailing.serviceDate
               ? {
@@ -891,13 +895,20 @@ export function computeAnswer(args: {
     const p = primary!;
     parts = [
       headlineWords(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock, lang, true),
-      late || pickedDay
-        ? said(late ? lateDetail(late, heard) : pickedDay!)
-        : tr(lang, `answer.spoken.${who}`, {
-            leave: heard(p.leaveBy),
-            ferry: vehicle(lang, "ferry", "theTime", heard(p.scheduled)),
-            place,
-          }),
+      said(
+        afterGate(
+          late
+            ? lateDetail(late, heard)
+            : (pickedDay ??
+                tr(lang, `answer.spoken.${who}`, {
+                  leave: heard(p.leaveBy),
+                  ferry: vehicle(lang, "ferry", "theTime", heard(p.scheduled)),
+                  place,
+                })),
+          p.sailing.gate,
+          lang,
+        ),
+      ),
       second?.sailing.serviceDate === p.sailing.serviceDate
         ? tr(lang, "answer.spoken.nextOption", { time: heard(second.leaveBy) })
         : tr(lang, "answer.lastBoat"),
@@ -1159,15 +1170,16 @@ function dayParts(p: Evaluated, today: string, tz: string, clock: Clock, lang: L
  * Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
  */
 function untimedDetail(p: Evaluated, pickedDay: string | null, now: number, tz: string, clock: Clock, lang: Lang) {
-  if (pickedDay) return { text: pickedDay, spoken: sentences(lang, [saidIn(lang, pickedDay)]) };
+  const gated = (text: string) => afterGate(text, p.sailing.gate, lang);
+  if (pickedDay) return { text: gated(pickedDay), spoken: sentences(lang, [saidIn(lang, gated(pickedDay))]) };
   const moved = p.estimate === "fresh" && p.predicted !== p.scheduled;
   const arrival =
     p.sailing.scheduledArrival && arrivalLabel(p.sailing, now, tz, clock, "row", lang) !== null
       ? parseInstant(p.sailing.scheduledArrival)
       : null;
   const time = moved ? p.predicted! : arrival;
-  const shown = vehicle(lang, "ferry", "time", clockTime(p.scheduled, tz, clock));
-  const heard = vehicle(lang, "ferry", "theTime", fullTime(p.scheduled, tz, clock, lang));
+  const shown = gated(vehicle(lang, "ferry", "time", clockTime(p.scheduled, tz, clock)));
+  const heard = saidIn(lang, gated(vehicle(lang, "ferry", "theTime", fullTime(p.scheduled, tz, clock, lang))));
   if (time === null) return { text: shown, spoken: tr(lang, "untimed.spoken.ferry", { ferry: heard }) };
   const key = moved ? "estimated" : "arrives";
   return {

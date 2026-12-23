@@ -1,5 +1,5 @@
 {
-  "description": "Client-side board building. Inputs: terminal catalog entries, cached day files, the cached range, the feed coverage, an optional realtime document and now. A sailing exists for (from, to) when a trip visits `from` and later visits `to`; boarding/alighting come from that stop's pickup/dropOff. Realtime joins on (serviceDate, tripId) only; unknown trips are ignored. Board coverage = feed coverage ∩ cached range; window dates outside it are notCovered. Date status is per pair: a covered date takes its day file's status, except that a `service` date on which no trip visits `from` and later `to` (whatever the pickup, drop-off or realtime status) is noService for the pair. Realtime never changes a date's status, and a date outside coverage stays notCovered (unknown without coverage) however few trips the pair has. Board realtime status is recomputed at now (fresh ≤ 600 s). Sailing alertIds = alerts whose routes include the sailing's routeId. Board alerts = alerts referenced by a sailing, alerts naming the from/to terminal, and alerts with no routes and no terminals (agency-wide). Sailings sort by scheduled departure, then trip id. generatedAt = now.",
+  "description": "Client-side board building. Inputs: terminal catalog entries, cached day files, the cached range, the feed coverage, an optional realtime document and now. A sailing exists for (from, to) when a trip visits `from` and later visits `to`; boarding/alighting come from that stop's pickup/dropOff. Realtime joins on (serviceDate, tripId) only; unknown trips are ignored. Board coverage = feed coverage ∩ cached range; window dates outside it are notCovered. Date status is per pair: a covered date takes its day file's status, except that a `service` date on which no trip visits `from` and later `to` (whatever the pickup, drop-off or realtime status) is noService for the pair. Realtime never changes a date's status, and a date outside coverage stays notCovered (unknown without coverage) however few trips the pair has. Board realtime status is recomputed at now (fresh ≤ 600 s). A sailing carries the `gate` of the stop it boards at, never the one it arrives at, and none where that stop names no gate. Sailing alertIds = alerts whose routes include the sailing's routeId. Board alerts = alerts referenced by a sailing, alerts naming the from/to terminal, and alerts with no routes and no terminals (agency-wide). Sailings sort by scheduled departure, then trip id. generatedAt = now.",
   "terminals": [
     {
       "id": "sf-ferry-building",
@@ -129,7 +129,8 @@
               "arrival": "2026-12-07T18:10:00-08:00",
               "departure": "2026-12-07T18:10:00-08:00",
               "pickup": "normal",
-              "dropOff": "normal"
+              "dropOff": "normal",
+              "gate": "E"
             }
           ]
         },
@@ -143,7 +144,8 @@
               "arrival": "2026-12-07T18:05:00-08:00",
               "departure": "2026-12-07T18:05:00-08:00",
               "pickup": "normal",
-              "dropOff": "normal"
+              "dropOff": "normal",
+              "gate": "E"
             },
             {
               "terminal": "main-street-alameda",
@@ -1078,7 +1080,8 @@
             "status": "scheduled",
             "boarding": "normal",
             "alighting": "normal",
-            "alertIds": []
+            "alertIds": [],
+            "gate": "E"
           }
         ],
         "alerts": []

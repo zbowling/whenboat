@@ -103,7 +103,7 @@ extension Engine {
         return Pace.atTerminalText(
             now: ctx.now, departure: p.effectiveDeparture, ferry: p.scheduled,
             next: then.map { Pace.NextFerry(ferry: $0.scheduled, arrival: $0.sailing.scheduledArrival.flatMap(WBTime.parse)) },
-            accessTo: ctx.plan.accessTo, timeZone: ctx.board.timeZone, style: ctx.style, lang: ctx.lang, boat: boat)
+            accessTo: ctx.plan.accessTo, timeZone: ctx.board.timeZone, style: ctx.style, lang: ctx.lang, boat: boat, gate: p.sailing.gate)
     }
 
     /// When the estimate a trip uses goes stale.

@@ -81,19 +81,20 @@ public enum Voice {
     }
 
     /// One row heard: `5:20 PM ferry, leave by 5:00 PM`, `7:10 AM ferry
-    /// tomorrow, …`, `7:00 AM ferry on Mon, …`.
+    /// tomorrow, …`, `7:00 AM ferry on Mon, …`. With a gate, `5:20 PM ferry, Gate G, leave by 5:00 PM`.
     public static func rowSentence(
-        departure: Date, now: Date, timeZone: String, style: ClockStyle, spokenStatus: String, lang: String = "en"
+        departure: Date, now: Date, timeZone: String, style: ClockStyle, spokenStatus: String, lang: String = "en", gate: String? = nil
     ) -> String {
+        let status = [gate, spokenStatus].compactMap { $0 }.joined(separator: L10n.tr(lang, "punct.spokenSeparator"))
         let date = WBTime.localDate(departure, timeZone)
         let today = WBTime.localDate(now, timeZone)
         let time = WBTime.full(departure, timeZone, style, lang: lang)
         switch WBTime.dayKind(date, today: today) {
-        case .today: return L10n.tr(lang, "voice.row", ["time": time, "status": spokenStatus])
-        case .tomorrow: return L10n.tr(lang, "voice.rowTomorrow", ["time": time, "status": spokenStatus])
+        case .today: return L10n.tr(lang, "voice.row", ["time": time, "status": status])
+        case .tomorrow: return L10n.tr(lang, "voice.rowTomorrow", ["time": time, "status": status])
         case .weekday, .date:
             return L10n.tr(
-                lang, "voice.rowOn", ["time": time, "day": WBTime.dayLabel(date, today: today, lang: lang), "status": spokenStatus])
+                lang, "voice.rowOn", ["time": time, "day": WBTime.dayLabel(date, today: today, lang: lang), "status": status])
         }
     }
 

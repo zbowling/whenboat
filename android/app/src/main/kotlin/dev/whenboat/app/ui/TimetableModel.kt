@@ -81,6 +81,8 @@ data class TimetableRowUi(
     val estimate: String? = null,
     /** The boat likely to run it; its heard form is part of [spoken]. */
     val boat: BoatLabel? = null,
+    /** The gate it leaves from, `Gate G`; part of [spoken]. */
+    val gate: String? = null,
 )
 
 /** One service date: `TODAY · MON DEC 7`, then its rows or the engine's dateLine saying why there are none. */
@@ -199,6 +201,7 @@ private fun row(
 
     fun estimated(note: String): String? = predicted?.let { tr(inputs.lang, "note.estimated", "note" to note, "time" to shown(it)) }
     val boat = inputs.boat(e.sailing)
+    val gate = inputs.gate(e.sailing, st)
     val (reminderAt, delivery) = armedFor(e, inputs, heard)
     // A boat past midnight departs on another day than its section's date: it says which (`tomorrow`, `Wed`).
     val departs = localDate(e.scheduled, board.timeZone)
@@ -207,6 +210,7 @@ private fun row(
     val said =
         listOfNotNull(
             spokenSailing(heard(e.scheduled), departs, today, day, inputs.lang),
+            gate,
             words.spoken + predicted?.let { ", ${inputs.words.estimated(heard(it))}" }.orEmpty(),
             words.arrivalSpoken.takeIf { inputs.arrivals },
             boat?.spoken,
@@ -228,6 +232,7 @@ private fun row(
         cells = inputs.cells(words, e.sailing, board.timeZone),
         estimate = estimated("")?.removePrefix(ROW_DOT),
         boat = boat,
+        gate = gate,
     )
 }
 

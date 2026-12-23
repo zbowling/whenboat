@@ -64,7 +64,7 @@ internal fun tableColumns(
 data class TableLine(
     val departs: String,
     val cells: TableCells,
-    /** Under the departure: the day when no heading says it, a fresh estimate. */
+    /** Under the departure: the day when no heading says it, a fresh estimate, the gate. */
     val notes: List<String>,
     val boat: BoatLabel?,
     /** The row's words and arrival, drawn instead of the columns at accessibility font sizes. */
@@ -80,7 +80,7 @@ internal fun RowUi.line() =
     TableLine(
         departs = departs,
         cells = cells,
-        notes = emptyList(),
+        notes = listOfNotNull(gate),
         boat = boat,
         status = leave,
         arrival = arrival,
@@ -93,7 +93,7 @@ internal fun TimetableRowUi.line() =
     TableLine(
         departs = departs,
         cells = cells,
-        notes = listOfNotNull(day, estimate),
+        notes = listOfNotNull(day, estimate, gate),
         boat = boat,
         status = middle,
         arrival = arrival,

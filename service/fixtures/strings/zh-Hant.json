@@ -149,6 +149,8 @@
     "alternative.today": "改搭{time} 的渡輪",
     "alternative.tomorrow": "改搭明天{time} 的渡輪",
     "alternative.on": "改搭{day}{time} 的渡輪",
+    "boardingGate": "{gate} 號登船口",
+    "boardingGate.after": "{text} · {gate}",
     "table.today": "今天",
     "table.tomorrow": "明天",
     "table.leave": "出發",

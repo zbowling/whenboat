@@ -75,6 +75,11 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   Mac have the words and no screen. No source of live counts is connected. A deployed `/parking` and the line on an Android device are UNVERIFIED, and
   the Swift engine's parking tests have run on Linux only
   ([domain/parking.md](domain/parking.md)).
+- **Gates.** The answer, the rows and the countdown name the gate a boat
+  leaves from at the San Francisco Ferry Building
+  ([domain/leave-time.md](domain/leave-time.md#the-gate)). **Not deployed**:
+  it needs the ingest and API Workers, then an import by importer 6. Until
+  then no gate shows.
 - **Live boats tab: web board, Android, iPhone, iPad, Mac.** `GET
   /v1/regions/sfbay/vessels` serves San Francisco Bay Ferry's vehicle
   positions from Swiftly (agency key `sfbay-ferry`, 180 requests per 15

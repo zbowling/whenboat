@@ -81,6 +81,8 @@ public struct Sailing: Codable, Hashable, Sendable, Identifiable {
     public var boarding: StopAccess
     public var alighting: StopAccess
     public var alertIds: [String]
+    /// The gate the boat boards at (`G`), where the from-terminal has gates. Display only.
+    public var gate: String?
 }
 
 public struct Alert: Codable, Hashable, Sendable, Identifiable {
@@ -161,6 +163,8 @@ public struct DayStop: Codable, Hashable, Sendable {
     public var departure: String?
     public var pickup: StopAccess
     public var dropOff: StopAccess
+    /// The gate the boat uses at the terminal (`G`), where the terminal has gates.
+    public var gate: String?
 }
 
 public struct DayTrip: Codable, Hashable, Sendable {

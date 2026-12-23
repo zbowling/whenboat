@@ -53,13 +53,15 @@ public struct DotSeparatedText: View {
     /// `0.6 mi`, `3 km`), and a time its period (`5:00 p. m.`, `5:00 CH`).
     /// Chinese `31 分鐘` and `1 小時` also get a word joiner inside the unit,
     /// since a line may break between any two ideographs (never `31` / `分鐘`
-    /// across lines). Android's `TextLayout.kt` does the same.
+    /// across lines). A gate's letter ending the text stays with its word
+    /// (`Gate G`). Android's `TextLayout.kt` does the same.
     nonisolated public static func keepingTogether(_ text: String) -> String {
         text.replacingOccurrences(of: #"(\d) (AM|PM|SA|CH)(?!\p{L})"#, with: "$1\u{00A0}$2", options: .regularExpression)
             .replacingOccurrences(of: #"(\d) ([ap])\. m\."#, with: "$1\u{00A0}$2.\u{00A0}m.", options: .regularExpression)
             .replacingOccurrences(of: unit, with: "$1\u{00A0}$2", options: .regularExpression)
             .replacingOccurrences(of: #"(\d) ([分小])([鐘钟時时])"#, with: "$1\u{00A0}$2\u{2060}$3", options: .regularExpression)
             .replacingOccurrences(of: #"\barrives (\d)"#, with: "arrives\u{00A0}$1", options: .regularExpression)
+            .replacingOccurrences(of: #" ([A-Z])$"#, with: "\u{00A0}$1", options: .regularExpression)
     }
 
     /// A number's unit in the engine's and the apps' words, every language.

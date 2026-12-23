@@ -119,6 +119,32 @@ The screens share these rules:
 - Widgets, the menu bar title, Live Activities, the watch, Siri, sharing
   and the timetable's scroll position stay on the next boat.
 
+### The gate
+
+Some terminals board from gates, and the timetable says which gate each
+sailing uses ([data-pipeline.md](../data-pipeline.md#gates)). A sailing
+carries it as `gate`, the letter alone, for the terminal it leaves from. The
+cases are in `gates/cases.json`.
+
+- The line about the answer's boat ends with it: `Leave here by 5:00 · 5:20
+  ferry · Gate G`, `Might make the 5:20 ferry · est. 5:28 · Gate G`, `You're
+  at the terminal · 5:20 ferry · Gate G`. Heard, it ends the same sentence:
+  `Leave here by 5:00 PM for the 5:20 PM ferry, Gate G.`
+- With [no time to the terminal](#no-time-to-the-terminal) it follows the
+  ferry, so it isn't taken for the arrival's: `5:20 ferry · Gate G · arrives
+  5:45`.
+- On the trip and the countdown it ends the line about the followed boat:
+  `Be there by 5:15 · 5:20 ferry · Gate G`, `On track for the 5:20 ferry ·
+  Gate G`.
+- Lines about another boat (`Next option`, `Next: tomorrow …`, notes, `If
+  you miss it`) leave it out, and so does a boat the rider can't make.
+- A row shows the gate of a boat still to board, under its departure, heard
+  after the ferry: `5:20 PM ferry, Gate G, leave by 5:00 PM`. A departed or
+  cancelled boat has none.
+- The gate comes from the timetable, so a change made on the day isn't in
+  it. It never changes a time, a state or a reminder.
+- Where the timetable names no gate, nothing is said about one.
+
 ### A boat still in port
 
 `noMoreToday` means no usable sailing today can be made on the plan's
