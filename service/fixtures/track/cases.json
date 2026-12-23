@@ -2608,6 +2608,32 @@
       }
     },
     {
+      "scenario": "untimed-two-boats-still-in-port",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
+      "scenario": "untimed-boarding-line",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
       "scenario": "untimed-dock",
       "expect": {
         "mode": "rest",

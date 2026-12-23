@@ -125,7 +125,16 @@ fun spokenGlance(
     val p = answer.primary
     return if (p != null && answer.state == AnswerState.Untimed) {
         val leaves = fullTime(parseInstant(p.sailing.scheduledDeparture), tz, clock, lang)
-        SpokenGlance(tr(lang, "gate.departsAt", "time" to leaves), said(lang, heard.detail), whole.untimed?.spokenNext)
+        val then =
+            answer.glanceThen()?.let {
+                val time = fullTime(parseInstant(it.scheduledDeparture), tz, clock, lang)
+                tr(lang, "gate.spoken.then", "ferry" to vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME, time))
+            }
+        SpokenGlance(
+            tr(lang, "gate.departsAt", "time" to leaves),
+            vehicle(lang, Noun.FERRY, VehicleForm.TIME_START, leaves),
+            then ?: whole.untimed?.spokenNext,
+        )
     } else if (p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow)) {
         val ferry = vehicle(lang, Noun.FERRY, VehicleForm.TIME_START, fullTime(parseInstant(p.sailing.scheduledDeparture), tz, clock, lang))
         SpokenGlance(glanceLeave(lang, fullTime(p.leaveBy, tz, clock, lang)), ferry, heard.next)

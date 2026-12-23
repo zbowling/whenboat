@@ -138,7 +138,7 @@ struct LockScreenRectangular: View {
     let glance: WidgetGlance
     let state: ClockState
 
-    private var third: String? { state.answer.glanceThird }
+    private var third: String? { state.glanceThird }
 
     var body: some View {
         // Too large for every line: the third goes first, then the ferry. Demo

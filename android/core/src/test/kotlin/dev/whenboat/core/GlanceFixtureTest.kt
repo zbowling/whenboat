@@ -65,6 +65,9 @@ class GlanceFixtureTest(
         val e = c["expect"]!!.jsonObject[h]!!.jsonObject
         assertEquals(e["title"].str, g.title, "title")
         assertEquals(e["ferry"].str, g.ferry, "ferry")
+        e["detail"].str?.let { assertEquals(it, g.detail, "detail") }
+        // Android shows the too-far hint as the detail, under the title.
+        e["third"].str?.let { assertEquals(it, g.next ?: g.detail, "third") }
     }
 
     private fun live() {

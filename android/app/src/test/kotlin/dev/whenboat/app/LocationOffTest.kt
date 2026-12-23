@@ -28,12 +28,16 @@ import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.locationFix
 import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.shownPlan
 import dev.whenboat.app.ui.theme.WhenBoatTheme
+import dev.whenboat.app.ui.tripSide
 import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.app.ui.withTypedMinutes
 import dev.whenboat.core.engine.AccessTo
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.GettingThere
+import dev.whenboat.core.engine.PlanLine
+import dev.whenboat.core.model.LineWindow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,6 +76,17 @@ class LocationOffTest {
         assertTrue(m.footnote.startsWith("Your time to the terminal isn't set"), m.footnote)
         val w = widgetUiState(TripDemo.inputs(Demo.now, settings = settings).onAPhone().copy(here = null))
         assertTrue(w.headline.startsWith("Departs at ") || w.headline == "Pick your terminal", w.headline)
+    }
+
+    /** The boarding line is the terminal's, whatever the rider's time. */
+    @Test
+    fun theBoardingLineStays() {
+        val inputs = TripDemo.inputs(Demo.now, settings = settings).onAPhone()
+        val side = tripSide(inputs.settings, state().route!!.from.id, inputs.trips, Demo.now, "America/Los_Angeles")
+        val line = PlanLine("America/Los_Angeles", listOf(LineWindow(8, listOf(1, 2, 3, 4, 5), "16:30", "18:30")))
+        val plan = shownPlan(side, inputs.settings, line, inputs.trips)
+        assertTrue(plan.untimed)
+        assertEquals(line, plan.line)
     }
 
     /** Denied, approximate only and the whole phone off are all off; a device with no location keeps the default minutes. */

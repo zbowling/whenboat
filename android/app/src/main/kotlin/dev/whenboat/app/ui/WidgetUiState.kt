@@ -130,7 +130,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
             val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
             // `5:20 ferry` + ` to Alameda Seaplane` is a layout join (the `to …` line is the widget's);
             // outside leave states the engine's own detail.
-            val detail = g.ferry?.let { "$it ${inputs.words.to(route.to.shortName)}" } ?: answer.text.detail
+            val detail = g.ferry?.let { "$it ${inputs.words.to(route.to.shortName)}" } ?: g.detail
             // glanceNextChange already includes the next terminal-local midnight.
             val nextUpdate =
                 listOfNotNull(
@@ -150,7 +150,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 fromName = route.from.shortName,
                 toName = route.to.shortName,
                 // `Times in Pacific Time` when the device's zone isn't the timetable's (as Apple's widgets).
-                next = answer.text.zoneNote ?: answer.text.next,
+                next = g.next,
                 demo = snapshot.synthetic,
                 deepLink = DeepLink.boardLink(route.from.id, route.to.id, commute?.id, auto = trips),
                 nextUpdate = nextUpdate,

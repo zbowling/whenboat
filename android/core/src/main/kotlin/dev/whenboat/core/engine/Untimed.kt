@@ -20,9 +20,14 @@ fun untimed(
     source: UsualSource,
 ): Boolean = canLocate && !locationOn && source == UsualSource.Default
 
-/** The plan for a rider whose time to the terminal isn't known: every leave-by is the departure. */
-fun untimedPlan(accessTo: AccessTo = AccessTo.Terminal): Plan =
-    Plan(accessMinutes = 0, marginMinutes = 0, accessTo = accessTo, untimed = true)
+/**
+ * The plan for a rider whose time to the terminal isn't known: every leave-by is the departure.
+ * [line] is the terminal's own boarding line, so it stays.
+ */
+fun untimedPlan(
+    accessTo: AccessTo = AccessTo.Terminal,
+    line: PlanLine? = null,
+): Plan = Plan(accessMinutes = 0, marginMinutes = 0, accessTo = accessTo, line = line, untimed = true)
 
 /**
  * `5:20 ferry · arrives 5:45`, `5:20 ferry · est. 5:28` when a fresh estimate
@@ -61,8 +66,8 @@ internal fun AnswerContext.untimedLines(p: Evaluated): Lines {
     return Lines(text.headline, text.detail, text.next, cancellationNotes(p) + listOfNotNull(coverageNote))
 }
 
-/** `Your time to the terminal isn't set`, then the operator. */
+/** `Your time to the terminal isn't set`, the boarding line's note, then the operator. */
 internal fun AnswerContext.untimedFootnote(): Footnote {
     val words = tr(lang, "footnote.notSet.${if (plan.accessTo == AccessTo.Dock) "dock" else "terminal"}")
-    return Footnote(listOf(FootnoteSegment(FootnoteKind.Plan, words, words), operatorSegment()), bandShows = false)
+    return Footnote(listOfNotNull(FootnoteSegment(FootnoteKind.Plan, words, words), lineNote(), operatorSegment()), bandShows = false)
 }

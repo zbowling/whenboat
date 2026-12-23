@@ -241,7 +241,7 @@ struct GlanceFixtureTests {
         let way = Fixtures.scenarioPlan(s).tooFar?.mode
         #expect(a.absoluteTitle(style: sc.style, tooFarWay: way) == e["title"] as! String)
         #expect(a.ferry(style: sc.style) == e["ferry"] as? String)
-        if let third = e["third"] as? String { #expect(a.glanceThird == third) }
+        if let third = e["third"] as? String { #expect(a.glanceThird(style: sc.style) == third) }
     }
 
     @Test(arguments: StyledCase.all(Fixtures.ids(doc["live"])))

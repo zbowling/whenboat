@@ -63,7 +63,7 @@ public struct Plan: Codable, Hashable, Sendable {
     public var tooFar: TooFar?
     /// Nobody knows how long the rider takes to get to the terminal
     /// (`Pace.untimed`): the answer counts down to the boat and gives no leave
-    /// time. `Plan.untimed(to:)` makes one. Decided from the current settings,
+    /// time. `Plan.untimed(to:line:)` makes one. Decided from the current settings,
     /// so it is never encoded.
     public var untimed = false
 

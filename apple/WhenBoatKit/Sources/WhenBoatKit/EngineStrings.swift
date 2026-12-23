@@ -207,8 +207,10 @@ extension Engine {
 
     /// The footnote of an answer that gives no leave time: the rider's time
     /// isn't known, or FROM is too far from here.
-    private static func footnoteWithoutLeaveTime(_ ctx: Context) -> (segments: [FootnoteSegment], basis: FootnoteBasis?)? {
-        if ctx.plan.untimed { return ([untimedSegment(ctx), .operatorPlaceholder], nil) }
+    private static func footnoteWithoutLeaveTime(_ ctx: Context, lineNote: Bool) -> (segments: [FootnoteSegment], basis: FootnoteBasis?)? {
+        if ctx.plan.untimed {
+            return ([untimedSegment(ctx)] + (lineNote ? [lineNoteSegment(ctx.lang)] : []) + [.operatorPlaceholder], nil)
+        }
         guard let far = ctx.tooFar else { return nil }
         // No travel number either: the claim comes from the travel table.
         var out: [FootnoteSegment] = [.operatorPlaceholder, attribution(ctx.lang)]
@@ -235,7 +237,7 @@ extension Engine {
         var segments: [FootnoteSegment] = []
         var bandLabel = false, location = false, bandInText = false
         var travelBasis: FootnoteBasis?
-        if let untold = footnoteWithoutLeaveTime(ctx) { return (untold.segments, false, untold.basis) }
+        if let untold = footnoteWithoutLeaveTime(ctx, lineNote: lineNote) { return (untold.segments, false, untold.basis) }
         if let trip = ctx.plan.trip, let basis = ctx.tripBasis {
             // The commute model's travel segment: one number, the one the leave time used.
             var about = FootnoteBasis.usual(trip.usual)

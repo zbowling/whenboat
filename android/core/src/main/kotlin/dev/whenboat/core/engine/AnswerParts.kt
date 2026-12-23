@@ -108,7 +108,7 @@ internal class Footnote(
 )
 
 /** The boarding-line note when the answer's sailing is in a window (labels `lineNote`), else null. */
-private fun AnswerContext.lineNote(): FootnoteSegment? =
+internal fun AnswerContext.lineNote(): FootnoteSegment? =
     primary?.takeIf { inLineWindow(plan.line, it.scheduled) }?.let { lineNoteSegment(lang) }
 
 /** The hold behind the answer's primary when it uses the from-here basis: the plan segment is then its label. */

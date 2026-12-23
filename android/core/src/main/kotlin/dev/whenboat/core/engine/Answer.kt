@@ -543,12 +543,15 @@ internal class AnswerContext(
     val isPicked = late != null || (loc.tooFar == null && (pickedAt > 0 || (pickedAt == 0 && !loc.ofToday(choice!!))))
     val coverage = board.schedule.coverage
 
-    /** With no time to the terminal, the day's last boat held in port by a later estimate is the answer until it leaves. */
+    /**
+     * With no time to the terminal, the day's last boat held in port by a later estimate is the answer until it
+     * leaves (the last of several).
+     */
     val held =
         if (plan.untimed && stateFor(choice) == AnswerState.NoMoreToday) {
             all
                 .filter { it.usable && it.leaveBy < now && it.retainUntil > now && loc.ofToday(it) }
-                .minWithOrNull(catchableOrder)
+                .maxWithOrNull(catchableOrder)
         } else {
             null
         }

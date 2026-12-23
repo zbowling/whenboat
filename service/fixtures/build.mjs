@@ -5498,7 +5498,7 @@ const labels = {
 const glanceLeave = (h12, h24) => ({ h12, h24 });
 const glance = {
   description:
-    "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Too far to walk` (the short form, no `from here`) when the answer is too far, `Departs at {scheduled departure}` in untimed (never a countdown), else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present, Apple's widgets and complications, which show no detail line) is the line under them: the zone note, else the next line, else, when too far, the hint. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
+    "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Too far to walk` (the short form, no `from here`) when the answer is too far, `Departs at {scheduled departure}` in untimed (never a countdown), else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present, Apple's widgets and complications, which show no detail line) is the line under them: the zone note, else the next line, else, when too far, the hint. In untimed the next line leaves out the arrival (`Then 6:05 ferry`), and `detail` (when present, Android's widgets and tile) is `{scheduled departure} ferry` in place of the engine's detail. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
   answers: [
     { scenario: "evening-12-min", expect: glanceLeave({ title: "Leave 5:00", ferry: "5:20 ferry" }, { title: "Leave 17:00", ferry: "17:20 ferry" }) },
     { scenario: "leave-now-25-seconds", expect: glanceLeave({ title: "Leave 5:00", ferry: "5:20 ferry" }, { title: "Leave 17:00", ferry: "17:20 ferry" }) },
@@ -5517,9 +5517,9 @@ const glance = {
     { scenario: "too-far-bike", expect: glanceLeave({ title: "Too far to bike", ferry: null, third: HINT_TERMINAL }, { title: "Too far to bike", ferry: null, third: HINT_TERMINAL }) },
     { scenario: "too-far-dock", expect: glanceLeave({ title: "Too far to walk", ferry: null, third: HINT_DOCK }, { title: "Too far to walk", ferry: null, third: HINT_DOCK }) },
     // No time to the terminal: when the boat leaves, as a clock time, and the boat after it as the third line.
-    { scenario: "untimed-22-min", expect: glanceLeave({ title: "Departs at 5:20", ferry: null, third: "Then 6:05 ferry · arrives 6:30" }, { title: "Departs at 17:20", ferry: null, third: "Then 18:05 ferry · arrives 18:30" }) },
-    { scenario: "untimed-departing-now", expect: glanceLeave({ title: "Departs at 5:20", ferry: null, third: "Then 6:05 ferry · arrives 6:30" }, { title: "Departs at 17:20", ferry: null, third: "Then 18:05 ferry · arrives 18:30" }) },
-    { scenario: "untimed-last-boat-still-in-port", expect: glanceLeave({ title: "Departs at 8:10", ferry: null, third: "Last boat of the day" }, { title: "Departs at 20:10", ferry: null, third: "Last boat of the day" }) },
+    { scenario: "untimed-22-min", expect: glanceLeave({ title: "Departs at 5:20", ferry: null, detail: "5:20 ferry", third: "Then 6:05 ferry" }, { title: "Departs at 17:20", ferry: null, detail: "17:20 ferry", third: "Then 18:05 ferry" }) },
+    { scenario: "untimed-departing-now", expect: glanceLeave({ title: "Departs at 5:20", ferry: null, detail: "5:20 ferry", third: "Then 6:05 ferry" }, { title: "Departs at 17:20", ferry: null, detail: "17:20 ferry", third: "Then 18:05 ferry" }) },
+    { scenario: "untimed-last-boat-still-in-port", expect: glanceLeave({ title: "Departs at 8:10", ferry: null, detail: "8:10 ferry", third: "Last boat of the day" }, { title: "Departs at 20:10", ferry: null, detail: "20:10 ferry", third: "Last boat of the day" }) },
     { scenario: "untimed-no-more-today", expect: glanceLeave({ title: "No more boats today", ferry: null, third: "Last boat today was 8:10" }, { title: "No more boats today", ferry: null, third: "Last boat today was 20:10" }) },
     {
       scenario: "unverified-next-boat-known",
@@ -8387,7 +8387,7 @@ TRACK_SCENARIOS["too-far-walk"] = TK_REST;
 TRACK_SCENARIOS["too-far-bike"] = TK_REST;
 TRACK_SCENARIOS["too-far-dock"] = TK_REST;
 // No time to the terminal: the track is the time left to get there, so it rests.
-for (const s of ["22-min", "departing-now", "delayed", "cancelled-selects-next", "last-boat-still-in-port", "dock"])
+for (const s of ["22-min", "departing-now", "delayed", "cancelled-selects-next", "last-boat-still-in-port", "two-boats-still-in-port", "boarding-line", "dock"])
   TRACK_SCENARIOS[`untimed-${s}`] = TK_REST;
 TRACK_SCENARIOS["untimed-no-more-today"] = TK_NO_BOATS;
 // 6:04:30, leave by 7:21: the grid is at 6:05, so the 7:35 (dockAt 7:25) is 80 steps away, parked at 60; it

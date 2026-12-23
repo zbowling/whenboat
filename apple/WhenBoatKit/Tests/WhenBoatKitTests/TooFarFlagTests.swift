@@ -118,7 +118,7 @@ struct TooFarFlagSurfaceTests {
         #expect(s.answer.state == .tooFar)
         #expect(s.answer.text.headline == "Too far to walk from here")
         #expect(s.absoluteTitle == "Too far to walk")
-        #expect(s.answer.glanceThird == "Pick another way to the terminal, or switch direction")
+        #expect(s.glanceThird == "Pick another way to the terminal, or switch direction")
         #expect(s.ferry == nil)
         #expect(IntentAnswers.whenToLeave(i).dialog.full.contains("Too far to walk from here."))
         #expect(s.plan.tooFar?.until == Self.now.addingTimeInterval(540))

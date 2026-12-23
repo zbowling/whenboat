@@ -208,12 +208,13 @@ or `leaveNow`; every other state is unchanged.
 |---|---|
 | Headline | `Departs in 22 min` |
 | Detail | `5:20 ferry · arrives 5:45`; `5:20 ferry · est. 5:28` when a fresh estimate moved it |
-| Footnote | `Your time to the terminal isn't set` (Woodstock: `the dock`) |
-| Glance title | `Departs at 5:20` |
+| Footnote | `Your time to the terminal isn't set` (Woodstock: `the dock`), then the boarding line's note when the boat is in a window |
+| Glance | `Departs at 5:20`, and `Then 6:05 ferry` with no arrival |
 
 The day's last boat, held in port by a later estimate, stays the answer until
-it leaves. A reminder can still be set: its sheet starts at the default
-minutes, which the rider sees and can change.
+it leaves. When several are held, it is the last of them. A reminder can still
+be set: its sheet starts at the default minutes, which the rider sees and can
+change.
 
 `Leave here in` returns as soon as the rider sets a time or location is on.
 Pinned by the `untimed-*` scenarios.

@@ -138,7 +138,7 @@ struct MediumLayout: View {
                     Spacer(minLength: 0)
                     WidgetFlipButton(from: state.from.shortName, to: state.to.shortName)
                 }
-                if let line = state.answer.glanceThird {
+                if let line = state.glanceThird {
                     Text(line)
                         .font(.helvetica(13, relativeTo: .footnote).monospacedDigit())
                         .foregroundStyle(WB.ink2)

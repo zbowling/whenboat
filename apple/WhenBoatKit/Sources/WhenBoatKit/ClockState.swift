@@ -241,6 +241,8 @@ public struct ClockState: Sendable {
 
     /// `5:20 ferry` in leave states, otherwise nil: `Answer.ferry`.
     public var ferry: String? { answer.ferry(style: style, lang: lang) }
+    /// The line under them (`Answer.glanceThird`).
+    public var glanceThird: String? { answer.glanceThird(style: style, lang: lang) }
 
     /// `lang`: the engine language (`EngineLanguage.current` on a device).
     public static func make(

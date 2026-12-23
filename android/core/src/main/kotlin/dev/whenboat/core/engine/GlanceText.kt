@@ -4,6 +4,7 @@
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.DepartureBoard
+import dev.whenboat.core.model.Sailing
 import java.time.Instant
 
 /**
@@ -23,6 +24,10 @@ data class GlanceText(
      * describe another day's boat.
      */
     val ferry: String?,
+    /** The line under [title] when there is no [ferry]: `5:20 ferry` in untimed, else the engine's detail. */
+    val detail: String,
+    /** The zone note, else the engine's next line; in untimed without its arrival (`Then 6:05 ferry`). */
+    val next: String?,
 )
 
 /**
@@ -37,23 +42,39 @@ fun glanceText(
     tooFarWay: TravelMode? = null,
 ): GlanceText {
     val p = answer.primary
-    return if (answer.state == AnswerState.TooFar && tooFarWay != null) {
-        GlanceText(tr(lang, "answer.tooFarShort.${tooFarWay.wire}"), ferry = null)
-    } else if (p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow)) {
-        val tz = answer.timeZone
-        GlanceText(
-            title = glanceLeave(lang, clockTime(p.leaveBy, tz, clock)),
-            ferry = vehicle(lang, Noun.FERRY, VehicleForm.TIME_START, clockTime(parseInstant(p.sailing.scheduledDeparture), tz, clock)),
-        )
-    } else if (p != null && answer.state == AnswerState.Untimed) {
-        GlanceText(
-            tr(lang, "gate.departsAt", "time" to clockTime(parseInstant(p.sailing.scheduledDeparture), answer.timeZone, clock)),
-            ferry = null,
-        )
-    } else {
-        GlanceText(answer.text.headline, ferry = null)
+    val tz = answer.timeZone
+
+    fun ferry(
+        s: Sailing,
+        form: VehicleForm,
+    ) = vehicle(lang, Noun.FERRY, form, clockTime(parseInstant(s.scheduledDeparture), tz, clock))
+    val glance = GlanceText(answer.text.headline, ferry = null, answer.text.detail, answer.text.zoneNote ?: answer.text.next)
+    return when {
+        answer.state == AnswerState.TooFar && tooFarWay != null -> {
+            glance.copy(title = tr(lang, "answer.tooFarShort.${tooFarWay.wire}"))
+        }
+
+        p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow) -> {
+            glance.copy(title = glanceLeave(lang, clockTime(p.leaveBy, tz, clock)), ferry = ferry(p.sailing, VehicleForm.TIME_START))
+        }
+
+        p != null && answer.state == AnswerState.Untimed -> {
+            val then = answer.glanceThen()?.let { tr(lang, "gate.then", "ferry" to ferry(it, VehicleForm.TIME)) }
+            glance.copy(
+                title = tr(lang, "gate.departsAt", "time" to clockTime(parseInstant(p.sailing.scheduledDeparture), tz, clock)),
+                detail = ferry(p.sailing, VehicleForm.TIME_START),
+                next = answer.text.zoneNote ?: then ?: answer.text.next,
+            )
+        }
+
+        else -> {
+            glance
+        }
     }
 }
+
+/** The boat an untimed answer's next line names: the one after it on the same service date, else null. */
+internal fun Answer.glanceThen(): Sailing? = next?.sailing?.takeIf { it.serviceDate == primary?.sailing?.serviceDate }
 
 /**
  * When absolute-time surfaces must redraw: the earliest of the next

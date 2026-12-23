@@ -37,6 +37,13 @@ extension AppModel {
         #endif
     }
 
+    /// Location went on or off (a grant in the Settings app, a lapsed Allow
+    /// Once): the widgets and the watch follow at once, not at the next look.
+    func locationChanged() {
+        guard tripsStarted, let last = lastDecision, (last.locationOff ?? false) != locationOff else { return }
+        writeDecision()
+    }
+
     /// A sheet over the main screen has closed.
     func sheetClosed() {
         if customTimeAsk == .afterSheet { customTimeAsk = .now }

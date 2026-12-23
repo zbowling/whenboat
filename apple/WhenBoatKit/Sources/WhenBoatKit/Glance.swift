@@ -111,8 +111,17 @@ public extension Answer {
     }
 
     /// The line under a glance title: the zone note, else the next line,
-    /// else, when too far, the hint (pinned by service/fixtures/glance `third`).
-    var glanceThird: String? { text.zoneNote ?? text.next ?? (state == .tooFar ? text.detail : nil) }
+    /// else, when too far, the hint. With no time to the terminal the next
+    /// line leaves out its arrival: `Then 6:05 ferry` (pinned by
+    /// service/fixtures/glance `third`).
+    func glanceThird(style: ClockStyle, lang: String = "en") -> String? {
+        if let zone = text.zoneNote { return zone }
+        if state == .untimed, let next, next.sailing.serviceDate == primary?.sailing.serviceDate {
+            let time = WBTime.clock(next.departure, timeZone, style)
+            return L10n.tr(lang, "gate.then", ["ferry": L10n.vehicle(lang, .ferry, .time, time: time)])
+        }
+        return text.next ?? (state == .tooFar ? text.detail : nil)
+    }
 
     /// `5:20 ferry`: the primary's timetable departure (never the estimate),
     /// in `leave` and `leaveNow` only. Otherwise nil: a time with no day label

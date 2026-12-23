@@ -111,13 +111,17 @@ export function evaluate(s: Sailing, now: number, plan: LeavePlan): Evaluated {
   };
 }
 
-/** `plan` for a rider whose time to the terminal isn't known (pace.ts `untimed`): every leave-by is the departure. */
+/**
+ * `plan` for a rider whose time to the terminal isn't known (pace.ts `untimed`): every leave-by is the departure.
+ * The boarding line is the terminal's own, so it stays.
+ */
 export const untimedPlan = (plan: Plan): Plan => ({
   accessMinutes: 0,
   marginMinutes: 0,
   placeLabel: null,
   accessTo: plan.accessTo ?? "terminal",
   untimed: true,
+  ...(plan.line && { line: plan.line }),
 });
 
 /** Whole seconds until leave-by, rounded down (conservative). */
@@ -606,10 +610,13 @@ export function computeAnswer(args: {
   const picked = late !== null || (!tooFar && (pickedAt > 0 || (pickedAt === 0 && !primaryIsToday)));
   // Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
   if (untimed) {
-    // The day's last boat held in port by a later estimate is still the answer until it leaves.
+    // The day's last boat held in port by a later estimate is still the answer until it leaves (the last of several).
     const held =
       state === "noMoreToday"
-        ? all.filter((e) => e.usable && e.leaveBy < now && e.retainUntil > now && ofToday(e)).sort(byDeparture)[0]
+        ? all
+            .filter((e) => e.usable && e.leaveBy < now && e.retainUntil > now && ofToday(e))
+            .sort(byDeparture)
+            .at(-1)
         : undefined;
     if (held) {
       primary = held;
