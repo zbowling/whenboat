@@ -135,6 +135,7 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | Shuttle-to-ferry connections (timetable only) | yes | yes | yes | yes | yes |
 | Advisory banner | yes | yes | yes | yes | yes |
 | `Getting there` row on the main screen ([mode-picker.md](design/mode-picker.md); replaces `Not walking?`) | iPhone, iPad | yes | yes | yes | yes |
+| Location off: `Departs in 22 min` until a time is set, greyed ways and `On my way`, and the sheet that says how to turn it on ([mode-picker.md](design/mode-picker.md#with-location-off)) | iPhone, iPad (widgets and the watch: the answer only) | yes | yes | yes | yes |
 | Directions to the terminal ([directions.md](design/directions.md); since 1.1) | iPhone, iPad, Mac window (Apple Maps only) | yes | yes | yes | yes |
 | Boat progress: the track continuum ([design/track-continuum.md](design/track-continuum.md): every boat in its time place, a mode switch moves only the buoy, tap captions, one element per glyph); `Likely boarding` with the warning glyph; playful touches (the web: the wobble only) | yes | yes | yes | yes | yes |
 | Side timetable that scrolls in place and follows the next boat | iPad, Mac window | iPad | — (full-screen timetable) | — | yes |
