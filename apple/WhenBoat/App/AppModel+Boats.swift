@@ -22,9 +22,11 @@ extension AppModel {
         boats.ask(for: shows ? state?.board.region ?? "sfbay" : nil)
     }
 
-    /// The columns for these rows: the boat's only when one of them has a likely boat.
+    /// The columns for these rows: the boat's only when one of them has a
+    /// likely boat, and Woodstock's Leave only when one has a time to leave.
     func table(_ rows: [SailingRowData]) -> SailingTable {
         SailingTable(
-            arrivals: SailingRowData.showsArrivals, boats: rows.contains { boats.boat($0.sailing, lang: lang) != nil }, lang: lang)
+            cells: rows.map(\.cells), arrivals: SailingRowData.showsArrivals,
+            boats: rows.contains { boats.boat($0.sailing, lang: lang) != nil }, lang: lang)
     }
 }
