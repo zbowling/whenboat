@@ -106,10 +106,11 @@ extension Pace {
     /// The answer state `atTerminal`: `Departs in 8 min` / `You're at the
     /// terminal · 5:20 ferry` / `Then 6:05 ferry · arrives 6:30`. `departure`
     /// is the primary's effective departure and `ferry` its scheduled
-    /// departure. Basis 0, no pace, no buffer.
+    /// departure. Basis 0, no pace, no buffer. `boat` replaces `You're at the
+    /// terminal` for a rider who isn't there (the answer state `untimed`).
     public static func atTerminalText(
         now: Date, departure: Date, ferry: Date, next: NextFerry?, accessTo: AccessTarget, timeZone: String, style: ClockStyle,
-        lang: String = "en"
+        lang: String = "en", boat: Said? = nil
     ) -> AtTerminalText {
         func clock(_ d: Date) -> String { WBTime.clock(d, timeZone, style) }
         func full(_ d: Date) -> String { WBTime.full(d, timeZone, style, lang: lang) }
@@ -136,8 +137,9 @@ extension Pace {
             nextChange = departs - 180 * 60_000 + 1
         }
         let at = accessTo == .dock ? "atDock" : "atTerminal"
-        let detail = L10n.tr(lang, "gate.\(at)", ["ferry": L10n.vehicle(lang, .ferry, .time, time: clock(ferry))])
-        let heardDetail = L10n.tr(lang, "gate.spoken.\(at)", ["ferry": L10n.vehicle(lang, .ferry, .theTime, time: full(ferry))])
+        let detail = boat?.text ?? L10n.tr(lang, "gate.\(at)", ["ferry": L10n.vehicle(lang, .ferry, .time, time: clock(ferry))])
+        let heardDetail =
+            boat?.spoken ?? L10n.tr(lang, "gate.spoken.\(at)", ["ferry": L10n.vehicle(lang, .ferry, .theTime, time: full(ferry))])
         var then = L10n.tr(lang, "answer.lastBoat")
         var heardThen = L10n.tr(lang, "gate.spoken.lastBoat")
         if let next {

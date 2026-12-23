@@ -168,6 +168,14 @@ struct PaceFixtureTests {
         #expect(got.source.rawValue == e["source"] as! String)
     }
 
+    @Test(arguments: Fixtures.ids(group("untimed")))
+    func untimed(_ id: String) throws {
+        let c = Fixtures.find(Self.group("untimed"), id)
+        let source = try #require(UsualTime.Source(rawValue: c["source"] as! String))
+        let got = Pace.untimed(canLocate: c["canLocate"] as! Bool, locationOn: c["locationOn"] as! Bool, source: source)
+        #expect(got == c["expect"] as! Bool)
+    }
+
     @Test(arguments: Fixtures.ids(group("usual")))
     func usual(_ id: String) {
         let c = Fixtures.find(Self.group("usual"), id)

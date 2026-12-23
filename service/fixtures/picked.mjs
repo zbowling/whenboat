@@ -365,6 +365,62 @@ export function pickedFixtures({ at, MON, TUE, id }) {
       ignored("a-boat-that-has-left", "The 4:35 left at 4:35.", "evening-12-min", "T1635"),
       ignored("a-cancelled-boat", "", "evening-cancelled-selects-next", "T1720"),
       ignored("a-boat-not-on-the-board", "A new timetable renamed or dropped it.", "evening-12-min", "GONE"),
+      {
+        id: "untimed-later-boat",
+        note: "No time to the terminal: a picked boat gets the same countdown to its departure.",
+        scenario: "untimed-22-min",
+        picked: id(MON, "T1805"),
+        expect: {
+          picked: true,
+          state: "untimed",
+          primary: { ...sail("T1805", at(MON, "18:05")), secondsRemaining: 4020 },
+          next: sail("T1900", at(MON, "19:00")),
+          text: both(
+            {
+              headline: "Departs in 1 hr 7 min",
+              detail: "6:05 ferry · arrives 6:30",
+              next: "Then 7:00 ferry · arrives 7:25",
+            },
+            {
+              headline: "Departs in 1 hr 7 min",
+              detail: "18:05 ferry · arrives 18:30",
+              next: "Then 19:00 ferry · arrives 19:25",
+            },
+          ),
+          spoken: {
+            h12: "Departs in 1 hour 7 minutes. For the 6:05 PM ferry, arriving at 6:30 PM. Then the 7:00 PM ferry arrives at 7:25 PM.",
+            h24: "Departs in 1 hour 7 minutes. For the 18:05 ferry, arriving at 18:30. Then the 19:00 ferry arrives at 19:25.",
+          },
+        },
+      },
+      {
+        id: "untimed-tomorrows-boat",
+        note: "Another day's boat names its day, as with a leave time.",
+        scenario: "untimed-22-min",
+        picked: id(TUE, "T0710"),
+        expect: {
+          picked: true,
+          state: "untimed",
+          primary: { ...sail("T0710", at(TUE, "07:10"), TUE), secondsRemaining: 51_120 },
+          next: sail("T0840", at(TUE, "08:40"), TUE),
+          text: both(
+            {
+              headline: "Departs at 7:10",
+              detail: "For the 7:10 AM ferry tomorrow",
+              next: "Then 8:40 ferry · arrives 9:05",
+            },
+            {
+              headline: "Departs at 07:10",
+              detail: "For the 07:10 ferry tomorrow",
+              next: "Then 08:40 ferry · arrives 09:05",
+            },
+          ),
+          spoken: {
+            h12: "Departs at 7:10 AM. For the 7:10 AM ferry tomorrow. Then the 8:40 AM ferry arrives at 9:05 AM.",
+            h24: "Departs at 07:10. For the 07:10 ferry tomorrow. Then the 08:40 ferry arrives at 09:05.",
+          },
+        },
+      },
       ignored("too-far", "Too far from here says so for every boat.", "too-far-walk", "R2235"),
     ],
   };

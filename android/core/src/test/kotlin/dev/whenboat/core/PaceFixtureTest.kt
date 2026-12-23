@@ -45,6 +45,7 @@ import dev.whenboat.core.engine.rowBasis
 import dev.whenboat.core.engine.rowTravel
 import dev.whenboat.core.engine.scaleMinutes
 import dev.whenboat.core.engine.travelFootnote
+import dev.whenboat.core.engine.untimed
 import dev.whenboat.core.engine.usualMinutes
 import dev.whenboat.core.engine.usualTakesLine
 import kotlinx.serialization.json.JsonElement
@@ -78,6 +79,7 @@ class PaceFixtureTest(
                 "paceEffect",
                 "mode",
                 "beyondWalk",
+                "untimed",
                 "usual",
                 "gettingThereFor",
                 "gettingThereFrom",
@@ -117,6 +119,10 @@ class PaceFixtureTest(
             "paceEffect" to { assertEquals(said(c["expect"]), paceEffect(CommuteFixtures.estimate(c["band"]), c["pace"].str)) },
             "mode" to ::mode,
             "beyondWalk" to ::beyondWalk,
+            "untimed" to {
+                val source = UsualSource.entries.first { it.wire == c["source"].str }
+                assertEquals(c["expect"].flag, untimed(c["canLocate"].flag, c["locationOn"].flag, source))
+            },
             "usual" to ::usual,
             "gettingThereFor" to {
                 val s = c["settings"]!!.jsonObject

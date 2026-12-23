@@ -538,6 +538,17 @@ export function refixAt(args: {
 }
 
 /**
+ * Whether the time to the terminal is unknown, so the answer gives no leave
+ * time (the answer state `untimed`): this device can use location but it's
+ * off (the setting, the permission, or approximate only), and the rider's
+ * time is neither typed nor learned. A device with no location at all keeps
+ * the default minutes.
+ * Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+ */
+export const untimed = (args: { canLocate: boolean; locationOn: boolean; source: Usual["source"] }): boolean =>
+  args.canLocate && !args.locationOn && args.source === "default";
+
+/**
  * `departure − travel − buffer`, in instants. The buffer is never scaled by
  * the pace; a stored buffer that is null or negative counts as 0, so it can
  * never make a leave-by later, and one above the stepper's 30 is used as it
@@ -643,6 +654,12 @@ export function atFrom(args: {
   return { atFrom: byBand || atTerminal === from, suppressReach: atTerminal !== null && atTerminal !== from };
 }
 
+/** What the answer says in place of `You're at the terminal`: as shown, and heard as a whole sentence. */
+export interface BoatDetail {
+  text: string;
+  spoken: string;
+}
+
 export interface AtTerminalText {
   headline: string;
   detail: string;
@@ -657,7 +674,8 @@ export interface AtTerminalText {
  * terminal · 5:20 ferry` / `Then 6:05 ferry · arrives 6:30`. `departure` is
  * the primary's effective departure, `ferry` its scheduled departure (the
  * boat's name), `next` the sailing after it on the same service date. Basis
- * 0, no pace, no buffer.
+ * 0, no pace, no buffer. `boat` replaces the detail when the countdown is for
+ * a rider who isn't at the terminal (the answer state `untimed`).
  * Flow: docs/flows/time-to-terminal.md#notice-the-rider-is-at-the-terminal
  */
 export function atTerminalText(args: {
@@ -666,6 +684,7 @@ export function atTerminalText(args: {
   ferry: number;
   next: { ferry: number; arrival: number | null } | null;
   accessTo: "terminal" | "dock";
+  boat?: BoatDetail | null;
   timeZone: string;
   clock: Clock;
   /** The language (docs/localization.md); `en` when absent. */
@@ -694,10 +713,14 @@ export function atTerminalText(args: {
     nextChange = departure - 180 * 60_000 + 1;
   }
   const at = accessTo === "dock" ? "atDock" : "atTerminal";
-  const detail = tr(lang, `gate.${at}`, { ferry: vehicle(lang, "ferry", "time", clockTime(ferry, timeZone, clock)) });
-  const heardDetail = tr(lang, `gate.spoken.${at}`, {
-    ferry: vehicle(lang, "ferry", "theTime", fullTime(ferry, timeZone, clock, lang)),
-  });
+  const detail =
+    args.boat?.text ??
+    tr(lang, `gate.${at}`, { ferry: vehicle(lang, "ferry", "time", clockTime(ferry, timeZone, clock)) });
+  const heardDetail =
+    args.boat?.spoken ??
+    tr(lang, `gate.spoken.${at}`, {
+      ferry: vehicle(lang, "ferry", "theTime", fullTime(ferry, timeZone, clock, lang)),
+    });
   let then = tr(lang, "answer.lastBoat");
   let heardThen = tr(lang, "gate.spoken.lastBoat");
   if (next) {

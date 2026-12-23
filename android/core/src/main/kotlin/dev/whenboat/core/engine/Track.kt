@@ -349,7 +349,8 @@ fun track(
     val window = trackWindowMinutes(plan.accessMinutes + plan.marginMinutes)
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
     // Too far: no leave time, so no boat says `your boat` or `past your leave time`.
-    val expired = answer.state == AnswerState.Expired || answer.state == AnswerState.Unverified || answer.state == AnswerState.TooFar
+    val expired = answer.state == AnswerState.Expired || answer.state == AnswerState.Unverified || answer.state == AnswerState.TooFar ||
+            answer.state == AnswerState.Untimed
     if (expired || (leaving && board.schedule.coverage == null)) {
         return Track(TrackMode.Rest, window, null, null, emptyList(), null, answer.spoken, null)
     }

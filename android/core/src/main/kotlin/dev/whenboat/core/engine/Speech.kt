@@ -17,6 +17,8 @@ internal class HeardAnswer(
     val leaveLine: String?,
     /** `Next option: leave at 5:45 PM` or `Last boat of the day`, in leave states. */
     val nextLine: String?,
+    /** The countdown to the boat, when there is no time to the terminal ([AnswerState.Untimed]). */
+    val untimed: GateText? = null,
 )
 
 internal fun heardAnswer(
@@ -36,6 +38,7 @@ internal fun heardAnswer(
         AnswerText(lines.headline, lines.detail, lines.next, lines.notes, zoneNote = null),
         p?.let { ctx.leaveLine(it, spoken = true) },
         p?.let { ctx.nextLine(it, spoken = true) },
+        ctx.primary?.takeIf { state == AnswerState.Untimed }?.let(ctx::untimedText),
     )
 }
 
@@ -82,7 +85,9 @@ fun spokenAnswer(
     val leaveLine = heard.leaveLine
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
     val parts =
-        if (p != null && leaving && leaveLine != null) {
+        if (heard.untimed != null) {
+            listOf(heard.untimed.spoken.removeSuffix(tr(lang, "punct.sentenceEnd"))) + notes
+        } else if (p != null && leaving && leaveLine != null) {
             listOfNotNull(spokenHeadline(p, board.timeZone, clock, lang), leaveLine, heard.nextLine) + notes
         } else {
             listOfNotNull(answer.text.headline, said(lang, heard.text.detail), heard.text.next?.let { said(lang, it) }) + notes
@@ -115,9 +120,13 @@ fun spokenGlance(
     lang: String = ENGLISH,
 ): SpokenGlance {
     val tz = board.timeZone
-    val heard = spokenLines(board, now, plan, clock, lang = lang)
+    val whole = heardAnswer(board, now, plan, clock, lang = lang)
+    val heard = whole.text
     val p = answer.primary
-    return if (p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow)) {
+    return if (p != null && answer.state == AnswerState.Untimed) {
+        val leaves = fullTime(parseInstant(p.sailing.scheduledDeparture), tz, clock, lang)
+        SpokenGlance(tr(lang, "gate.departsAt", "time" to leaves), said(lang, heard.detail), whole.untimed?.spokenNext)
+    } else if (p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow)) {
         val ferry = vehicle(lang, Noun.FERRY, VehicleForm.TIME_START, fullTime(parseInstant(p.sailing.scheduledDeparture), tz, clock, lang))
         SpokenGlance(glanceLeave(lang, fullTime(p.leaveBy, tz, clock, lang)), ferry, heard.next)
     } else {

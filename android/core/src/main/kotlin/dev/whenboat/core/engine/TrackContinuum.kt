@@ -454,6 +454,7 @@ fun continuum(
         answer.state == AnswerState.Expired ||
             answer.state == AnswerState.Unverified ||
             answer.state == AnswerState.TooFar ||
+            answer.state == AnswerState.Untimed ||
             (leaving && board.schedule.coverage == null)
     if (rest) return Rail(TrackMode.Rest, window, headway, null, emptyList(), emptyList(), groupLabel, widest, null)
     val b = RailBuilder(answer, board, plan, here, now, window)

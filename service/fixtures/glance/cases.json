@@ -1,5 +1,5 @@
 {
-  "description": "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Too far to walk` (the short form, no `from here`) when the answer is too far, else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present, Apple's widgets and complications, which show no detail line) is the line under them: the zone note, else the next line, else, when too far, the hint. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
+  "description": "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Too far to walk` (the short form, no `from here`) when the answer is too far, `Departs at {scheduled departure}` in untimed (never a countdown), else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present, Apple's widgets and complications, which show no detail line) is the line under them: the zone note, else the next line, else, when too far, the hint. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
   "answers": [
     {
       "scenario": "evening-12-min",
@@ -199,6 +199,66 @@
           "title": "Too far to walk",
           "ferry": null,
           "third": "Pick another way to the dock, or switch direction"
+        }
+      }
+    },
+    {
+      "scenario": "untimed-22-min",
+      "expect": {
+        "h12": {
+          "title": "Departs at 5:20",
+          "ferry": null,
+          "third": "Then 6:05 ferry · arrives 6:30"
+        },
+        "h24": {
+          "title": "Departs at 17:20",
+          "ferry": null,
+          "third": "Then 18:05 ferry · arrives 18:30"
+        }
+      }
+    },
+    {
+      "scenario": "untimed-departing-now",
+      "expect": {
+        "h12": {
+          "title": "Departs at 5:20",
+          "ferry": null,
+          "third": "Then 6:05 ferry · arrives 6:30"
+        },
+        "h24": {
+          "title": "Departs at 17:20",
+          "ferry": null,
+          "third": "Then 18:05 ferry · arrives 18:30"
+        }
+      }
+    },
+    {
+      "scenario": "untimed-last-boat-still-in-port",
+      "expect": {
+        "h12": {
+          "title": "Departs at 8:10",
+          "ferry": null,
+          "third": "Last boat of the day"
+        },
+        "h24": {
+          "title": "Departs at 20:10",
+          "ferry": null,
+          "third": "Last boat of the day"
+        }
+      }
+    },
+    {
+      "scenario": "untimed-no-more-today",
+      "expect": {
+        "h12": {
+          "title": "No more boats today",
+          "ferry": null,
+          "third": "Last boat today was 8:10"
+        },
+        "h24": {
+          "title": "No more boats today",
+          "ferry": null,
+          "third": "Last boat today was 20:10"
         }
       }
     },

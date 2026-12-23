@@ -83,7 +83,7 @@ class ScenarioFixtureTest(
                 }
             ).copy(departedUntil = null)
         val glance = glanceNextChange(typed, now)
-        val leaving = typed.state == AnswerState.Leave || typed.state == AnswerState.LeaveNow
+        val leaving = typed.state in setOf(AnswerState.Leave, AnswerState.LeaveNow, AnswerState.Untimed)
         if (leaving) {
             assertTrue(glance >= nextTextChange(typed, now), "glanceNextChange")
         } else {

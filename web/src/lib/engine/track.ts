@@ -189,6 +189,7 @@ export function track(args: {
     answer.state === "expired" ||
     answer.state === "unverified" ||
     answer.state === "tooFar" ||
+    answer.state === "untimed" ||
     (leaving && board.schedule.coverage === null);
   if (rest)
     return {
@@ -562,6 +563,7 @@ export function continuum(args: {
     answer.state === "expired" ||
     answer.state === "unverified" ||
     answer.state === "tooFar" ||
+    answer.state === "untimed" ||
     (leaving && board.schedule.coverage === null);
   if (rest) return { mode: "rest", ...base, buoyMinutes: null, boats: [], marks: [], nextChange: null };
 

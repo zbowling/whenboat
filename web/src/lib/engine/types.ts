@@ -170,6 +170,13 @@ export interface Plan {
   commute?: PlanCommute | null;
   /** Near departure, today's boats get no leave time: `Too far to walk from here`. */
   tooFar?: TooFar | null;
+  /**
+   * Nobody knows how long the rider takes to get to the terminal: location is
+   * off and they haven't set a time (pace.ts `untimed`). The answer counts
+   * down to the boat and gives no leave time. `untimedPlan` makes one: both
+   * minutes are 0, and nothing else in the plan applies.
+   */
+  untimed?: boolean;
   accessMinutes: number;
   marginMinutes: number;
   placeLabel: string | null;
@@ -199,7 +206,9 @@ export type AnswerState =
   | "expired"
   | "unverified"
   /** The from-terminal is out of the way's reach from where the rider is: no leave time (`plan.tooFar`). */
-  | "tooFar";
+  | "tooFar"
+  /** The rider's time to the terminal isn't known: a countdown to the boat, no leave time (`plan.untimed`). */
+  | "untimed";
 
 export interface AnswerText {
   headline: string;
