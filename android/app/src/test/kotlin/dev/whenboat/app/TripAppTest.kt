@@ -2,6 +2,7 @@ package dev.whenboat.app
 
 import android.Manifest
 import android.app.Application
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
@@ -18,6 +19,7 @@ import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.PickReason
 import dev.whenboat.app.ui.SetupUi
 import dev.whenboat.core.engine.GettingThere
+import dev.whenboat.core.engine.PaceTuning
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -191,6 +193,29 @@ class TripAppTest {
             vm.trips.memory.value.pick
                 ?.from,
         )
+    }
+
+    /** Location off and no time set: the answer has no leave time, but a leave alert starts from the default minutes. */
+    @Test
+    fun aLeaveAlertWithNoTimeStartsFromTheDefaultMinutes() {
+        shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_LOCATION, true)
+        val vm = viewModel()
+        runMainUntil { vm.trips.setup.value == SetupUi.Ask }
+        vm.trips.answerAsk(false)
+        runMainUntil { vm.trips.setup.value == SetupUi.Pick(PickReason.Chosen) }
+        vm.trips.pickTerminal("alameda-seaplane")
+        runMainUntil {
+            vm.main.value
+                ?.route
+                ?.plan
+                ?.untimed == true
+        }
+        val route = assertNotNull(vm.main.value?.route)
+        // Any sailing: whatever the hour of the run, the minutes come from the plan.
+        vm.sheets.open(route.from.id, route.to.id, "2026-12-07", "any")
+        val sheet = assertNotNull(vm.sheets.state.value)
+        assertEquals(PaceTuning.DEFAULT_MINUTES, sheet.accessMinutes)
+        assertEquals(storedSettings().bufferMinutes, sheet.marginMinutes)
     }
 
     @Test

@@ -727,7 +727,10 @@ class AppViewModel(
         }
     }
 
-    /** The main screen's plan for (from, to) while it shows that pair. */
+    /**
+     * The main screen's plan for (from, to) while it shows that pair, for the reminder sheet: null with no time to
+     * the terminal, so the sheet starts from the default minutes, never from none.
+     */
     private fun shownPlan(
         from: String,
         to: String,
@@ -736,6 +739,7 @@ class AppViewModel(
             ?.route
             ?.takeIf { it.from.id == from && it.to.id == to }
             ?.plan
+            ?.takeUnless { it.untimed }
 
     /** Woodstock's `Show on Lock Screen` under the answer: the next shuttle and the one after (decision 13a; built but off). */
     @Suppress("ReturnCount") // No answer, no primary, no route: nothing to show.
