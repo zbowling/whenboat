@@ -1,7 +1,7 @@
 // Every store graphic: its size, its view of the bay, its words and its
 // screenshots. Bay units: +x is east, +z is south, y is up.
 
-const INK = "#0B2545";
+export const INK = "#0B2545";
 const PAPER = "#FFFFFF";
 
 /** The light over the bay. `sky` runs from the top (0) to the horizon (1), where it meets `haze`. */
