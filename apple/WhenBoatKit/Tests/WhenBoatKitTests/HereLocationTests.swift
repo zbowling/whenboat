@@ -166,6 +166,14 @@ struct HereLocationTests {
         #expect(!HereFix.taken(at: asked.addingTimeInterval(-0.001), forAskAt: asked))
     }
 
+    /// An error right after the prompt is asked again; one that comes with a refusal is final.
+    @Test func anErrorIsAskedAgainOnlyWhileTheGrantIsPrecise() {
+        #expect(LocationPermission.granted(precise: true).asksAgainAfterError)
+        #expect(!LocationPermission.granted(precise: false).asksAgainAfterError)
+        #expect(!LocationPermission.denied.asksAgainAfterError)
+        #expect(!LocationPermission.notDetermined.asksAgainAfterError)
+    }
+
     @Test func degreesBecomeMicrodegreesRoundedHalfUp() {
         #expect(HereFix.microdegrees(37.8123455) == 37_812_346)
         #expect(HereFix.microdegrees(-122.2765435) == -122_276_543)

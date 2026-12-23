@@ -1969,7 +1969,11 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   the ask, it is skipped and one more `requestLocation()` follows a second
   later, until a new reading or the 15 s timeout. Android's platform can
   answer with its cached first reading; whether `requestLocation()` ever
-  does isn't checked, so this is a guard. `CLLocation` never leaves the
+  does isn't checked, so this is a guard. An error from Core Location is
+  asked again the same way while the grant is precise
+  (`LocationPermission.asksAgainAfterError`), since the first request after
+  the prompt can fail at once; without the grant it ends the ask.
+  `CLLocation` never leaves the
   file: `HereFix.reading` makes integer microdegrees (`⌊deg × 1e6 + 0.5⌋`)
   and measures the age on the real clock (`WBClock.system`, never
   `Date()`), stamped on the app's injected clock (under `-WBFixedNow` the
