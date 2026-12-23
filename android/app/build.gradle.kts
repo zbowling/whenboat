@@ -42,11 +42,11 @@ android {
         applicationId = prop("whenboat.applicationId")
         minSdk = 29
         targetSdk = 36
-        versionCode = 15
+        versionCode = 16
         // CI release builds may pass -Pwhenboat.versionCode=N (.github/workflows/release.yml);
         // the line above stays the checked-in number the bump commit sets.
         providers.gradleProperty("whenboat.versionCode").orNull?.let { versionCode = it.toInt() }
-        versionName = "1.2.0"
+        versionName = "1.2.1"
 
         val web = prop("whenboat.webHost")
         buildConfigField("String", "PRIVACY_URL", "\"https://$web/privacy\"")
