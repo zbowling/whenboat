@@ -213,6 +213,8 @@ Landing → Jack London Square`.
   longer stays up for 20 seconds or more where two terminals are within a
   walk. The first location fix shows your trip, and a second one confirms or
   corrects it. `Pick a terminal myself` is there while it looks.
+- First launch on iPhone and iPad: `Couldn't find you just now` no longer
+  flashes right after you allow location.
 - iPhone and iPad: the countdown on the Lock Screen and in the Dynamic
   Island shows whether its leave time is for walking, biking, driving or
   your own time.
