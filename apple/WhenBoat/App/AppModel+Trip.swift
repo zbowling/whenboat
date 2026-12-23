@@ -164,7 +164,7 @@ extension AppModel {
         guard let scene = tripScene() else { return nil }
         let on = locationOn
         let outcome = tripVisit.choose(
-            chooserInput(scene, located: on ? location.located : nil, fix: on ? location.tripFix : nil),
+            chooserInput(scene, located: tripLocated, fix: on ? location.tripFix : nil),
             data: TripScene.dataKey(store: store),
             locationOn: on,
             visible: !visibleSurfaces.isEmpty)
@@ -440,24 +440,6 @@ extension AppModel {
 
     // MARK: Setup
 
-    /// `Use my location`: the only thing in setup that can raise the OS prompt.
-    func setupUseLocation() {
-        tripDevice.setup.askedAt = config.clock.now()
-        saveDevice()
-        setupStage = .finding
-        settings.useLocation = true
-        location.setEnabled(true)
-        Task {
-            await location.turnedOn()
-            location.show()
-            resolveFinding()
-            // `Couldn't find you just now` when the attempt itself ends with nothing (`findOutcome`, through
-            // resolveFinding), never on a timer that can beat a fix still on its way; 55 s caps the whole wait.
-            try? await Task.sleep(for: .seconds(FindingWait.maxSeconds))
-            if setupStage == .finding { finishFinding(.noFix) }
-        }
-    }
-
     /// `Pick a terminal myself` (Woodstock: `I'll pick`): never a prompt, and
     /// a restored wish is turned off so the switch and the stored wish agree.
     func setupPickMyself() {
@@ -469,14 +451,14 @@ extension AppModel {
     }
 
     /// While `Finding your terminal…` shows: the main screen once a terminal
-    /// is found, else the fallback with its one line (none for a refusal).
+    /// is found or a first fix names one, else the fallback with its one line (none for a refusal).
     func resolveFinding() {
         // A fix that lands while the first run's `Couldn't find you just now` list shows still moves to the main screen.
-        if case .fallback(.noFix?) = setupStage, location.findOutcome == .found { return finishFinding(nil) }
+        if case .fallback(.noFix?) = setupStage, [.found, .likely].contains(location.findOutcome) { return finishFinding(nil) }
         guard setupStage == .finding else { return }
         switch location.findOutcome {
         case .pending: return
-        case .found: finishFinding(nil)
+        case .found, .likely: finishFinding(nil)
         case .denied:
             // Don't Allow: the list with no comment. The wish stays, so Settings shows `Location is off for
             // WhenBoat` with `Open Settings`, and a grant given later in the Settings app works (as on Android).
@@ -487,8 +469,9 @@ extension AppModel {
         }
     }
 
-    private func finishFinding(_ line: FallbackLine?, found: Bool? = nil) {
+    func finishFinding(_ line: FallbackLine?, found: Bool? = nil) {
         let located = found ?? (line == nil)
+        if located { firstRunLocated = location.likely }
         // A rider who has a trip already (a restore, a migrated commute) and a companion app need no list.
         setupStage = located || settings.seed != nil || config.fixedPair != nil ? .none : .fallback(line)
         recompute()
@@ -504,8 +487,12 @@ extension AppModel {
             tripDevice.setup.askedAt = config.clock.now()
             saveDevice()
         }
-        settings.seed = TripPair(from: terminal, to: to)
+        let pair = TripPair(from: terminal, to: to)
+        // Chosen instead of waiting for location: the rider's own pick, so a fix that lands later doesn't turn it.
+        let own = setupStage == .fallback(nil) && locationOn
+        settings.seed = pair
         setupStage = .none
+        if own { pickTrip(pair) }
         recompute()
         writeDecision()
     }

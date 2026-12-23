@@ -428,7 +428,7 @@ struct TripHereTests {
     }
 
     /// `Finding your terminal…` says "a long way" only when a fix said so: a
-    /// close pair still waiting for its confirming fix is "couldn't find you".
+    /// close pair still waiting for its confirming fix has a likely terminal.
     @Test func aWaitingFixIsNeverALongWay() async throws {
         let screen = DemoScreen(at: "2026-12-07T16:48:00-08:00")
         let fake = FakeLocationProvider(.granted(precise: true))
@@ -442,8 +442,10 @@ struct TripHereTests {
         c.nearHold = NearHold(
             terminal: nil, candidates: [], lastAt: nil, confirmed: false,
             challenger: .init(terminal: TripWiring.work, at: screen.now), demo: TravelDemo(table: true, location: false))
-        #expect(c.findOutcome == .noFix)
+        #expect(c.findOutcome == .likely)
+        #expect(c.likely?.terminal == TripWiring.work)
         c.nearHold = nil
+        #expect(c.likely == nil)
         for (off, outcome) in [(NearOff.far, FindOutcome.far), (.outOfArea, .far), (.onWater, .noFix), (.stale, .noFix)] {
             c.lastNearest = Nearest(
                 terminal: nil, candidates: [], via: nil, off: off, close: false, precise: true, observedAt: screen.now,

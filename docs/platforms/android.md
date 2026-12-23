@@ -1243,16 +1243,18 @@ locates only between its two docks (`nearerEnd`), and finding a terminal
 always asks for the walk's accuracy. The hint `Not your trip? Tap to change.`
 shows only under a trip the app picked (`tripHint`): never under a pick, the
 terminal chosen at setup or a migrated commute; a visit that counted it
-keeps it to its end. `Finding your terminal…` gives up 55 s after the ask
-was answered (`FINDING_MAX_MS`, as on Apple).
+keeps it to its end. On a first run the first fix that names a terminal ends
+`Finding your terminal…`, confirmed or not (`tripLocated`, `HereState.likely`);
+`Pick a terminal myself` ends it at any time (`stopFinding`), and it gives up
+55 s after the ask was answered (`FINDING_MAX_MS`, as on Apple).
 
 **The confirming fix.** `HereController.confirm` takes one more one-shot fix
 20 s after a fix that left a terminal waiting in `nearHold` (two terminals
 close together: west Alameda, Woodstock's two docks) or a band that is
 precise but not yet agreeing, and one further if that one is still
 unsettled; then it stops (`CONFIRM_TRIES = 2`). It runs after every fix,
-the re-fixes included, two per trigger. While a terminal waits the
-setup screen says `Finding your terminal…` (`noTripSetup`). The list with
+the re-fixes included, two per trigger. The first run doesn't wait for it:
+the trip shows from the waiting terminal, with no `NEAR YOU`. The list with
 `You're a long way from the ferry` shows only when a fix actually said so
 (`HereState.far`: `far` or `outOfArea`); a fix that settled nothing gives
 `Couldn't find you`. The confirming fix is always a new reading, taken after

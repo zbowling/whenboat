@@ -51,6 +51,8 @@ data class TerminalChoice(
 data class SetupActions(
     val onUseLocation: () -> Unit = {},
     val onPickMyself: () -> Unit = {},
+    /** The same words while `Finding your terminal…` shows. */
+    val onStopFinding: () -> Unit = {},
     val onTerminal: (String) -> Unit = {},
     val onOpenSettings: () -> Unit = {},
 )
@@ -91,11 +93,14 @@ fun TripSetupScreen(
             when (setup) {
                 SetupUi.Ask -> {
                     Ask()
-                    if (large) QuietPick(actions)
+                    if (large) QuietPick(actions.onPickMyself)
                 }
 
                 SetupUi.Finding -> {
                     Finding(title)
+                    // A slow fix never holds the rider here.
+                    Spacer(Modifier.height(16.dp))
+                    QuietPick(actions.onStopFinding)
                 }
 
                 is SetupUi.Pick -> {
@@ -119,7 +124,7 @@ fun TripSetupScreen(
                     actions.onUseLocation,
                     clickLabel = stringResource(R.string.trip_ask_use_hint),
                 )
-                if (!large) QuietPick(actions)
+                if (!large) QuietPick(actions.onPickMyself)
             }
         }
     }
@@ -136,9 +141,9 @@ private fun Ask() {
 
 /** `Pick a terminal myself` / `I'll pick`: quiet, and never raises a prompt. */
 @Composable
-private fun QuietPick(actions: SetupActions) {
+private fun QuietPick(onPick: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center) {
-        TextLink(stringResource(R.string.trip_ask_pick), actions.onPickMyself)
+        TextLink(stringResource(R.string.trip_ask_pick), onPick)
     }
 }
 

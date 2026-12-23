@@ -1183,8 +1183,10 @@ a simulator.
   dropped, and `Pick a terminal myself` is the last thing in the scrolling
   column, under the promise (frame 4a). Then `Finding your terminal…` with
   the system's progress indicator (`Couldn't find you just now` when the
-  attempt itself ends with no fix, never on a separate timer; a fix in
-  hand may wait for its confirming fix, and nothing waits past 55 s:
+  attempt itself ends with no fix, never on a separate timer; the first fix
+  that names a terminal ends the wait, confirmed or not (`FindOutcome.likely`,
+  `AppModel.tripLocated`); `Pick a terminal myself` ends it at any time
+  (`setupStopFinding`), and nothing waits past 55 s:
   `FindingWait.maxSeconds`; a fix that lands while that list shows still
   moves to the main screen), and the main screen, or the fallback list `Where do you catch the boat?` with one
   line above it for approximate location, no fix, or too far (none for a
@@ -1951,15 +1953,8 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   Android's walk request, which waits within its 15 s for 30 m or better
   (Android waits on every walk request; Apple only where the near hold
   needs it). `Finding your terminal…`'s 55 s cap
-  (`FindingWait.maxSeconds`) is unchanged, but it was sized for one request
-  per ask (15 s, 20 s, 15 s). With the retry an ask can take 30 s, so the
-  first ask, its retry, the 20 s wait, the confirming ask and its retry can
-  take up to 80 s, and they pass 55 s whenever the four requests add up to
-  more than 35 s, with or without a timeout (10 + 14 + 20 + 5 + 7 = 56 s).
-  Then `Couldn't find you just now` shows first, and a confirming fix that
-  lands later still moves to the main screen (`resolveFinding`). The same
-  was already true after two `rough` fixes. Whether Apple's cap should grow
-  is open (commute-model.md owner question F). Tests:
+  (`FindingWait.maxSeconds`) is a backstop: the first run ends at the first
+  fix that names a terminal, so an ask and its retry take at most 30 s. Tests:
   `HereFindPrecisionTests` (`anImpreciseFixNearCloseTerminalsGetsTheRetryAtBest`:
   65 m then 8 m on each ask finds and confirms the terminal;
   `aRougherRetryKeepsTheFirstFix`;
