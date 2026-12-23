@@ -89,16 +89,27 @@ struct LocationSheet: View {
         }
     }
 
+    /// Room above and below the words when large text wraps them.
+    private func primaryLabel(_ key: String) -> some View { Text(words(key)).padding(.vertical, 10) }
+
     private var buttons: some View {
         VStack(alignment: .leading, spacing: 0) {
             if missing == .ask {
-                Button(words("use")) { model.setUseLocation(true) }
-                    .buttonStyle(WBPrimaryButtonStyle())
-                    .accessibilityIdentifier("location-use")
+                Button {
+                    model.setUseLocation(true)
+                } label: {
+                    primaryLabel("use")
+                }
+                .buttonStyle(WBPrimaryButtonStyle())
+                .accessibilityIdentifier("location-use")
             } else {
-                Button(words("openSettings")) { model.openLocationSettings() }
-                    .buttonStyle(WBPrimaryButtonStyle())
-                    .accessibilityIdentifier("location-open-settings")
+                Button {
+                    model.openLocationSettings()
+                } label: {
+                    primaryLabel("openSettings")
+                }
+                .buttonStyle(WBPrimaryButtonStyle())
+                .accessibilityIdentifier("location-open-settings")
             }
             Button(words("custom")) {
                 model.customTimeAsk = .afterSheet
