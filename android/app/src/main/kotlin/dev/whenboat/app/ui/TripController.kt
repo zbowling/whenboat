@@ -375,10 +375,12 @@ class TripController(
         s: AppSettings,
         d: TripDevice,
         also: Set<String> = emptySet(),
+        /** What the trip starts from: its timetables decide the default destination. */
+        located: Located? = located(s),
     ): TripInput =
         p.timetable.snapshot.value
             .let { snap ->
-                snap.tripInput(p.now(), d.memory, d.pick, located(s), tripSeed(snap, s), also, g.engineLanguage(), tripFix(s))
+                snap.tripInput(p.now(), d.memory, d.pick, located, tripSeed(snap, s), also, g.engineLanguage(), tripFix(s))
             }
 
     /** Flow: docs/flows/trip.md#hold-the-trip-on-screen */
@@ -399,9 +401,8 @@ class TripController(
         val d = p.trips.load()
         val pick = settlePick(d.pick, located(s), now)
         val settled = if (pick != d.pick) p.trips.update { it.copy(pick = pick) } else d
-        val known = input(p, s, settled)
-        val from = tripLocated(s, nothingKnown = known.memory.isEmpty() && known.seed == null)
-        val input = known.copy(located = from)
+        val from = tripLocated(s, nothingKnown = settled.memory.isEmpty() && tripSeed(snap, s) == null)
+        val input = input(p, s, settled, located = from)
         val previous = chosen.value
         val besidesFix =
             listOf(v, settled.pick, settled.memory, s.seed, s.useLocation, snap.manifest, snap.catalog, snap.days.keys, from)
