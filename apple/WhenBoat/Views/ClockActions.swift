@@ -59,6 +59,8 @@ struct ClockActions<Reminder: View>: View {
                     }
                     .disabled(working)
                     // Greyed, never disabled: with location off the tap says what it needs.
+                    // Faded as one, so the label stays white on the button.
+                    .compositingGroup()
                     .opacity(model.locationOff ? TravelModeRow.greyed : 1)
                     .accessibilityValue(model.locationOff ? L10n.tr(model.lang, "location.needed") : "")
                     .accessibilityIdentifier("clock-on-my-way")
