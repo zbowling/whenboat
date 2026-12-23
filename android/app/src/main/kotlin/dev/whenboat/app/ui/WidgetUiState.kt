@@ -154,7 +154,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 demo = snapshot.synthetic,
                 deepLink = DeepLink.boardLink(route.from.id, route.to.id, commute?.id, auto = trips),
                 nextUpdate = nextUpdate,
-                sailingId = if (leaving) answer.primary?.sailingId else null,
+                sailingId = answer.primary?.sailingId?.takeIf { leaving || answer.state == AnswerState.Untimed },
                 spoken = spoken(answer, board, route, plan, inputs),
                 spokenNext = answer.text.zoneNote ?: spokenGlance(answer, board, plan, inputs.clock, now, lang = inputs.lang).next,
             )

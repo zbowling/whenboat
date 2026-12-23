@@ -1,0 +1,59 @@
+---
+// "Turn on location": why a greyed way of getting there needs it, how to
+// allow it, and a custom time without it (docs/design/mode-picker.md, "With
+// location off"). The engine's words (`location.*`); the browser's own step
+// is ui-strings.ts. Opened and filled by src/lib/client/location-sheet.ts.
+import { enText } from "../lib/client/ui-strings";
+import { tr } from "../lib/engine/i18n";
+---
+
+<dialog id="location-sheet" class="sheet" aria-labelledby="location-title" aria-describedby="location-reason">
+  <div class="sheet-body">
+    <div class="sheet-head">
+      <h2 id="location-title" data-i18n="engine:location.title">
+        {tr("en", "location.title")}
+      </h2>
+      <button
+        type="button"
+        class="icon-btn"
+        data-close
+        aria-label={enText("notices.close")}
+        data-i18n-aria-label="notices.close"
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6 6 18"></path>
+        </svg>
+      </button>
+    </div>
+    <p class="sheet-note" id="location-reason"></p>
+    <p class="sheet-note" data-i18n="ask.promise">
+      {enText("ask.promise")}
+    </p>
+    <p class="location-how" id="location-how" data-i18n="loc.blocked" hidden>
+      {enText("loc.blocked")}
+    </p>
+    <div class="sheet-actions">
+      <button
+        type="button"
+        class="btn-primary"
+        id="location-use"
+        aria-describedby="ask-use-hint"
+        data-i18n="engine:location.use"
+      >
+        {tr("en", "location.use")}
+      </button>
+      <button type="button" class="textbtn" id="location-custom" data-i18n="engine:location.custom">
+        {tr("en", "location.custom")}
+      </button>
+    </div>
+  </div>
+</dialog>

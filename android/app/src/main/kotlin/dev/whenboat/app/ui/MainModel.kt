@@ -78,15 +78,17 @@ data class Countdown(
 /**
  * Splits a countdown headline (`Leave here in 12 min`, `Leave here in 1 hr 15 min`,
  * `Leave here in 2 hr`) for layout. Anything else (`Leave now`, `Leave at 6:50`,
- * `No more boats today`) is null and renders as one headline line.
+ * `No more boats today`) is null and renders as one headline line; so is
+ * `Departs in 32 min` unless it is the whole answer ([departs]).
  */
 fun countdown(
     headline: String,
     lang: String = ENGLISH,
+    departs: Boolean = false,
 ): Countdown? {
     // :core countdownLayout reads the split from the catalog's own templates, so
     // `Sal de aquí en 12 min` splits too and `12 分鐘後從這裡出發` (number first) stays one line.
-    val parts = countdownLayout(headline, lang) ?: return null
+    val parts = countdownLayout(headline, lang, departs) ?: return null
     return Countdown(parts.lead, parts.figures.map { Quantity(it.number, it.unit) }).takeIf { it.text == headline }
 }
 
@@ -225,6 +227,12 @@ data class MainUiState(
      * for a FROM the rider reaches their own way, else the setting.
      */
     val gettingThere: GettingThere? = null,
+    /**
+     * Location could be on and isn't: the `Getting there` row shows with only
+     * `Custom time` usable, beside `Turn on location`.
+     * Flow: docs/flows/time-to-terminal.md#invite-the-rider-to-turn-location-on
+     */
+    val locationOff: Boolean = false,
     /** FROM's typed time (`Time to …`), null when it has none of its own: the row's `Custom time` asks for one. */
     val fromMinutes: Int? = null,
     /** The estimate from here a look may remember (hi and floor minutes and a mode: never where). */
@@ -346,7 +354,7 @@ private fun rows(
     val now = inputs.now
     val armed = inputs.reminders.associateBy { it.sailingId }
     val sailings = board.sailings.associateBy { it.id }
-    val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
+    val leaving = answer.state in setOf(AnswerState.Leave, AnswerState.LeaveNow, AnswerState.Untimed)
     val showable = showable(answer)
     return answer.rows
         .take(UPCOMING_ROWS)
@@ -678,7 +686,8 @@ private fun routed(
     if (resolved == null || board == null) return null
     // The commute model: the in-memory state's paced plan replaces the usual time's (this screen only).
     val travel = if (resolved.trip != null) tripTravel(inputs, resolved, board) else null
-    val route = travel?.second?.let { resolved.copy(plan = resolved.plan.copy(paced = it.paced, tooFar = it.tooFar)) } ?: resolved
+    val paced = travel?.second?.takeUnless { resolved.plan.untimed }
+    val route = paced?.let { resolved.copy(plan = resolved.plan.copy(paced = it.paced, tooFar = it.tooFar)) } ?: resolved
     return Routed(route, board, travel)
 }
 
@@ -719,7 +728,7 @@ fun mainUiState(
         answer = answer,
         nextAnswer = nextAnswer,
         showable = showable(answer),
-        countdown = countdown(answer.text.headline, inputs.lang),
+        countdown = countdown(answer.text.headline, inputs.lang, departs = answer.state == AnswerState.Untimed),
         reminderAt =
             armedForAnswer?.let {
                 fullTime(Instant.ofEpochMilli(it.fireAt), board.timeZone, inputs.clock, inputs.lang)
@@ -766,7 +775,14 @@ fun mainUiState(
         tripModel = route.trip != null,
         spokenCaption = route.tripChoice?.spokenCaption,
         hint = route.trip != null && inputs.trips.hint,
-        gettingThere = route.trip?.setting?.takeIf { inputs.trips.locationOn },
+        // With location off no way of getting there has an estimate: only a time of the rider's own is in use.
+        gettingThere =
+            if (inputs.trips.locationOff) {
+                GettingThere.Other.takeIf { inputs.settings.typedTime(route.from.id)?.typedMinutes != null }
+            } else {
+                route.trip?.setting?.takeIf { inputs.trips.locationOn }
+            },
+        locationOff = route.trip != null && inputs.trips.locationOff,
         fromMinutes = inputs.settings.typedTime(route.from.id)?.typedMinutes,
         est = travel?.second?.est,
         paceEffect = travel?.second?.effect,

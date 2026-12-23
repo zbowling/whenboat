@@ -133,6 +133,8 @@ export interface HereStatus {
   access: Access;
   /** The last attempt ended in the browser's no (also a dismissed prompt). */
   refused: boolean;
+  /** The browser has answered what the grant is (even `unknown`), so `off` isn't said before it is known. */
+  known: boolean;
   attempting: boolean;
   /** A fix is in memory. */
   located: boolean;
@@ -168,6 +170,7 @@ export class HereSession {
   #state = HereState.EMPTY;
   #access: Access = "unknown";
   #refused = false;
+  #known = false;
   /** undefined: not loaded yet. */
   #table: TravelTable | null | undefined = undefined;
   #tableLoad: Promise<TravelTable | null> | null = null;
@@ -221,7 +224,12 @@ export class HereSession {
   }
 
   #setAccess(a: Access) {
-    if (a === this.#access) return;
+    const first = !this.#known;
+    this.#known = true;
+    if (a === this.#access) {
+      if (first) this.#notify();
+      return;
+    }
     this.#access = a;
     // A new grant is a trigger: the automatic fixes start over.
     if (a === "granted") {
@@ -555,6 +563,7 @@ export class HereSession {
     return {
       access: this.#access,
       refused: this.#refused,
+      known: this.#known,
       attempting: this.#state.attempting,
       located: this.#state.located,
       fresh: this.#state.fresh(this.#d.now()),

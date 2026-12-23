@@ -19,6 +19,8 @@ data class MainActions(
     val onRoute: () -> Unit = {},
     val onAnswer: () -> Unit = {},
     val onMyWay: (() -> Unit)? = null,
+    /** Location is off: `On my way` is greyed, and [onMyWay] opens the location sheet. */
+    val onMyWayNeedsLocation: Boolean = false,
     val onStopTrip: (() -> Unit)? = null,
     /** The boat [onStopTrip] is about (`5:20 ferry`), only while the panel shows another one. */
     val tripFerry: LiveLine? = null,
@@ -41,6 +43,11 @@ data class MainActions(
     val onGettingThere: (GettingThere) -> Unit = {},
     /** The row's `Time to {FROM}` dialog: FROM's typed minutes, as Settings' `Time to` row writes them. */
     val onTypedTime: (Int) -> Unit = {},
+    /** A greyed way of getting there, or `Turn on location`: the location sheet. */
+    val onTurnOnLocation: () -> Unit = {},
+    /** The location sheet's `Set a custom time`: the row's dialog opens once, then [onCustomTimeAsked]. */
+    val customTimeAsked: Boolean = false,
+    val onCustomTimeAsked: () -> Unit = {},
     /** Woodstock's `Show on Lock Screen` under the answer: the countdown for the next shuttle (decision 13a). */
     val onShowOnLockScreen: () -> Unit = {},
     /** The directions button (docs/design/directions.md): the activity's [openDirections]; tests pass a fake. */
@@ -129,4 +136,6 @@ data class LocationUi(
     val access: LocationAccess = LocationAccess.Denied,
     /** The commute model's `Your timing`: the remembered trips and the estimate from here (null: commute-era settings). */
     val trips: TripSettingsUi? = null,
+    /** Location could be on and isn't: a `Time to …` nobody set reads `Not set`. */
+    val unset: Boolean = false,
 )

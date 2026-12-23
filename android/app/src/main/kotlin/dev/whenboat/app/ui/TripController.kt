@@ -247,7 +247,14 @@ class TripController(
         ) { (d, decision), s, access, (c, first), counted ->
             // The first frame draws the trip at once, without the caption the first fix may be about to change.
             val shown = if (first) c?.copy(caption = null, spokenCaption = null) else c
-            TripsInputs(snapshot.value.currentTrips(d.memory), decision, on(s, access), shown, hint = tripHint(c, d, counted))
+            TripsInputs(
+                snapshot.value.currentTrips(d.memory),
+                decision,
+                on(s, access),
+                shown,
+                hint = tripHint(c, d, counted),
+                canLocate = g.canLocate(profile.value),
+            )
         }.stateIn(scope, SharingStarted.Eagerly, TripsInputs())
 
     /**

@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import SettingsDialog from "../components/SettingsDialog.astro";
 import ReminderSheet from "../components/ReminderSheet.astro";
 import NoticesSheet from "../components/NoticesSheet.astro";
+import LocationSheet from "../components/LocationSheet.astro";
 import { loadTerminals } from "../lib/build/terminals";
 import { bundledOperators } from "../lib/build/operators";
 import { GETTING_THERE, type GettingThere } from "../lib/engine/pace";
@@ -147,9 +148,10 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
           <!-- The directions link's hint (aria-describedby), heard after its name. -->
           <span id="directions-hint" hidden></span>
           <!-- The mode row (docs/design/mode-picker.md): one tap sets Settings'
-               `Getting there`, shown exactly when Settings shows it (main.ts,
-               `locationInUse`), between the journey line and FROM: the leg it
-               chooses. Four glyphs, named by the engine's labels; one
+               `Getting there`, between the journey line and FROM: the leg it
+               chooses. With location off, walk, bike and drive are greyed and
+               open the location sheet; `Custom time` still works (main.ts
+               `drawModes`). Four glyphs, named by the engine's labels; one
                tab stop, the arrow keys move focus and never choose. -->
           <div
             class="modes"
@@ -661,6 +663,7 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
   <SettingsDialog />
   <ReminderSheet />
   <NoticesSheet />
+  <LocationSheet />
 
   <script>
     import { boot } from "../lib/client/main";

@@ -295,6 +295,7 @@
     "location.custom": "設定自訂時間",
     "location.notNow": "暫時不要",
     "location.needed": "需要你的位置",
+    "location.notSet": "未設定",
     "directions.app.appleMaps": "Apple 地圖",
     "directions.app.googleMaps": "Google 地圖",
     "directions.app.waze": "Waze",

@@ -51,6 +51,8 @@ const en = {
   "board.movedNote": "Your saved commutes have moved: WhenBoat now picks your trip.",
   "board.movedOpen": "See what changed",
   "loc.off": "Location is off for WhenBoat",
+  "loc.blocked":
+    "Your browser blocks location for this site. Allow it in the site settings, next to the address, then come back.",
   "loc.finding": "Finding your terminal…",
   "loc.noFix": "Couldn’t find you just now. Pick a terminal and WhenBoat will try again next time.",
   "loc.far": "You’re a long way from the ferry right now. Pick the terminal you’ll use.",
@@ -329,6 +331,8 @@ const es: Table = {
   "board.movedNote": "Tus trayectos guardados cambiaron: ahora WhenBoat elige tu viaje.",
   "board.movedOpen": "Ver qué cambió",
   "loc.off": "La ubicación está desactivada para WhenBoat",
+  "loc.blocked":
+    "Tu navegador bloquea la ubicación para este sitio. Permítela en la configuración del sitio, junto a la dirección, y vuelve.",
   "loc.finding": "Buscando tu terminal…",
   "loc.noFix": "No pudimos encontrarte ahora. Elige una terminal y WhenBoat lo intentará de nuevo la próxima vez.",
   "loc.far": "Ahora estás lejos del ferry. Elige la terminal que vas a usar.",
@@ -597,6 +601,7 @@ const zhHant: Table = {
   "board.movedNote": "你儲存的通勤已轉移：現在由 WhenBoat 為你挑選行程。",
   "board.movedOpen": "查看變更",
   "loc.off": "WhenBoat 的定位已關閉",
+  "loc.blocked": "你的瀏覽器封鎖了這個網站的定位。請在網址旁的網站設定中允許，然後回到這裡。",
   "loc.finding": "正在尋找你的碼頭…",
   "loc.noFix": "目前找不到你的位置。請選擇碼頭，WhenBoat 下次會再試一次。",
   "loc.far": "你目前離渡輪很遠。請選擇你要使用的碼頭。",
@@ -857,6 +862,7 @@ const zhHans: Table = {
   "board.movedNote": "你保存的通勤已转移：现在由 WhenBoat 为你挑选行程。",
   "board.movedOpen": "查看变更",
   "loc.off": "WhenBoat 的定位已关闭",
+  "loc.blocked": "你的浏览器阻止了此网站的定位。请在网址旁的网站设置中允许，然后回到这里。",
   "loc.finding": "正在查找你的码头…",
   "loc.noFix": "目前找不到你的位置。请选择码头，WhenBoat 下次会再试一次。",
   "loc.far": "你目前离渡轮很远。请选择你要使用的码头。",
@@ -1118,6 +1124,8 @@ const tl: Table = {
   "board.movedNote": "Inilipat ang mga naka-save mong commute: ang WhenBoat na ang pipili ng biyahe mo.",
   "board.movedOpen": "Tingnan ang nagbago",
   "loc.off": "Naka-off ang lokasyon para sa WhenBoat",
+  "loc.blocked":
+    "Naka-block sa browser mo ang lokasyon para sa site na ito. Payagan ito sa mga setting ng site, sa tabi ng address, saka bumalik.",
   "loc.finding": "Hinahanap ang terminal mo…",
   "loc.noFix": "Hindi ka mahanap ngayon. Pumili ng terminal at susubukan ulit ng WhenBoat sa susunod.",
   "loc.far": "Malayo ka sa ferry ngayon. Piliin ang terminal na gagamitin mo.",
@@ -1389,6 +1397,8 @@ const vi: Table = {
   "board.movedNote": "Các lộ trình đi làm đã lưu của bạn đã được chuyển: giờ WhenBoat chọn chuyến cho bạn.",
   "board.movedOpen": "Xem thay đổi",
   "loc.off": "Vị trí đang tắt cho WhenBoat",
+  "loc.blocked":
+    "Trình duyệt đang chặn vị trí cho trang này. Hãy cho phép trong cài đặt trang web, cạnh địa chỉ, rồi quay lại.",
   "loc.finding": "Đang tìm bến phà của bạn…",
   "loc.noFix": "Chưa tìm được vị trí của bạn. Chọn một bến phà và WhenBoat sẽ thử lại lần sau.",
   "loc.far": "Hiện bạn đang ở xa bến phà. Chọn bến bạn sẽ dùng.",

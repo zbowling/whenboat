@@ -251,9 +251,9 @@ class TripModelTest {
 
     // ── The `Getting there` row (docs/design/mode-picker.md, "When it shows") ──
 
-    /** Exactly when Settings shows `Getting there`: location on and precise. Off, denied or approximate: no row. */
+    /** No way of getting there is in use with location off, denied or approximate. */
     @Test
-    fun theRowShowsOnlyWithLocationInUse() {
+    fun aWayIsInUseOnlyWithLocationOn() {
         assertEquals(GettingThere.Walk, main(TripDemo.inputs(at1648, spot = TripDemo.downtown)).gettingThere)
         val off = TripDemo.located.copy(useLocation = false)
         assertNull(main(TripDemo.inputs(at1648, settings = off, spot = TripDemo.downtown)).gettingThere)

@@ -327,7 +327,7 @@ class TravelModeRowTest {
         assertTrue("walk from here" in state().footnote, state().footnote)
     }
 
-    /** No row with location off, and `Not walking?` is gone everywhere. */
+    /** No row on a device that has no location, and `Not walking?` is gone everywhere. */
     @Test
     fun noRowWithLocationOff() {
         screen(TripDemo.located.copy(useLocation = false))

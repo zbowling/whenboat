@@ -295,6 +295,7 @@
     "location.custom": "Magtakda ng sariling oras",
     "location.notNow": "Hindi muna",
     "location.needed": "Kailangan ang lokasyon mo",
+    "location.notSet": "Hindi nakatakda",
     "directions.app.appleMaps": "Apple Maps",
     "directions.app.googleMaps": "Google Maps",
     "directions.app.waze": "Waze",

@@ -2,8 +2,8 @@
 // four icon segments between the journey line and FROM (JourneyLead in
 // JourneyRail.kt places them), one per choice in the engine's order,
 // the current one in a quiet capsule. It writes the same stored setting as
-// Settings' `Getting there` and is shown under the same rule (location in
-// use, precise). `Custom time` asks for the time on every tap, with
+// Settings' `Getting there`. With location off, walk, bike and drive are
+// greyed and open the location sheet. `Custom time` asks for the time on every tap, with
 // Settings' own `Time to {FROM}` list. Both flavors use it.
 package dev.whenboat.app.ui
 
@@ -27,23 +27,27 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.R
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceTuning
+import dev.whenboat.core.engine.tr
 
 private val CAPSULE = RoundedCornerShape(percent = 50)
 
@@ -62,6 +66,9 @@ private val RING = 1.5.dp
  */
 private val GLYPH = 28.dp
 
+/** A control that needs location while it is off: its glyph, or its label, at this strength. */
+internal const val GREYED = 0.45f
+
 /**
  * The four segments, [current] in a `panel` capsule with an accent ring and
  * glyph (WhenBoat's blue; Woodstock's `blue` role is its ink), the others
@@ -71,26 +78,33 @@ private val GLYPH = 28.dp
  * of its own: a named `Row` would be a fifth TalkBack stop that says only
  * `Getting there`, and Android has no group name that isn't one (as
  * Woodstock's direction switch). Every tap reaches [onChoose], the current
- * segment's too; the caller decides what that means.
+ * segment's too; the caller decides what that means. With [needsLocation]
+ * the ways that need an estimate are greyed, but still act: TalkBack hears
+ * `Needs your location`.
  */
 @Composable
 internal fun TravelModeRow(
-    current: GettingThere,
+    current: GettingThere?,
     onChoose: (GettingThere) -> Unit,
     modifier: Modifier = Modifier,
+    needsLocation: Boolean = false,
 ) {
     val lang = rememberEngineLanguage()
     Row(modifier.widthIn(max = SEGMENT_WIDTH * GettingThere.entries.size).fillMaxWidth().selectableGroup()) {
         GettingThere.entries.forEach { g ->
             val selected = g == current
             val label = g.label(lang)
+            val greyed = needsLocation && g != GettingThere.Other
             Box(
                 Modifier
                     .weight(1f)
                     .heightIn(min = Space.target)
                     .clip(CAPSULE)
                     .selectable(selected = selected, role = Role.RadioButton, onClick = { onChoose(g) })
-                    .semantics { contentDescription = label },
+                    .semantics {
+                        contentDescription = label
+                        if (greyed) stateDescription = tr(lang, "location.needed")
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 if (selected) {
@@ -106,7 +120,7 @@ internal fun TravelModeRow(
                     gettingThereGlyph(g, bold = true),
                     contentDescription = null,
                     tint = if (selected) WB.colors.blue else WB.colors.ink2,
-                    modifier = Modifier.size(GLYPH),
+                    modifier = Modifier.size(GLYPH).alpha(if (greyed) GREYED else 1f),
                 )
             }
         }
@@ -115,12 +129,13 @@ internal fun TravelModeRow(
 
 /**
  * Settings' `Time to {name}` list as a dialog: 5, 10, 15, 20, 30, 45, 60 min
- * (and [minutes] if it isn't one), [minutes] selected, and Cancel.
+ * (and [minutes] if it isn't one), [minutes] selected (none when no time is
+ * in use), and Cancel.
  */
 @Composable
 internal fun TypedTimeDialog(
     name: String,
-    minutes: Int,
+    minutes: Int?,
     onChoose: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -131,7 +146,7 @@ internal fun TypedTimeDialog(
         title = { Text(stringResource(R.string.trip_time_to, name)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
-                (PaceTuning.TYPED_CHOICES + minutes).distinct().sorted().forEach { m ->
+                (PaceTuning.TYPED_CHOICES + listOfNotNull(minutes)).distinct().sorted().forEach { m ->
                     Choice(stringResource(R.string.minutes_short, m), m == minutes) { onChoose(m) }
                 }
             }
@@ -140,6 +155,17 @@ internal fun TypedTimeDialog(
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel), color = WB.colors.blue) } },
     )
 }
+
+/** Location is off: what the greyed ways open, and the sheet's `Set a custom time` coming back to this row. */
+internal class LocationInvite(
+    val onTurnOn: () -> Unit,
+    val customTimeAsked: Boolean = false,
+    val onCustomTimeAsked: () -> Unit = {},
+)
+
+/** The row's [LocationInvite] on a main screen: null while location is on, or the device has none. */
+internal fun MainUiState.locationInvite(actions: MainActions): LocationInvite? =
+    if (locationOff) LocationInvite(actions.onTurnOnLocation, actions.customTimeAsked, actions.onCustomTimeAsked) else null
 
 /**
  * The row as both main screens show it, with its time dialog. [current] is the choice as the answer uses
@@ -151,29 +177,43 @@ internal fun TypedTimeDialog(
  *   too; Cancel keeps the mode with the time as it was, or the default.
  * - The current segment: nothing, except `Custom time`, which opens
  *   the dialog again (and writes nothing else).
+ * - With location off (a non-null [location]), `Custom time` opens the
+ *   dialog and saves no way, and the others open the location sheet.
+ *   Flow: docs/flows/time-to-terminal.md#invite-the-rider-to-turn-location-on
  */
 @Composable
 internal fun GettingThereRow(
-    current: GettingThere,
+    current: GettingThere?,
     fromName: String,
     fromMinutes: Int?,
     onChoose: (GettingThere) -> Unit,
     onTypedTime: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    location: LocationInvite? = null,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
     TravelModeRow(
         current,
         { g ->
-            if (g != current) onChoose(g)
+            when {
+                location == null -> if (g != current) onChoose(g)
+                g != GettingThere.Other -> location.onTurnOn()
+            }
             if (g == GettingThere.Other) asking = true
         },
         modifier,
+        needsLocation = location != null,
     )
+    LaunchedEffect(location?.customTimeAsked) {
+        if (location?.customTimeAsked == true) {
+            asking = true
+            location.onCustomTimeAsked()
+        }
+    }
     if (asking) {
         TypedTimeDialog(
             fromName,
-            fromMinutes ?: PaceTuning.DEFAULT_MINUTES,
+            fromMinutes ?: PaceTuning.DEFAULT_MINUTES.takeIf { location == null },
             onChoose = {
                 onTypedTime(it)
                 asking = false

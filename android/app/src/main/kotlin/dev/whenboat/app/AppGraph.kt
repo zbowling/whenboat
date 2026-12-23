@@ -4,6 +4,7 @@ package dev.whenboat.app
 
 import android.app.Application
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.LocaleList
 import android.os.SystemClock
 import android.text.format.DateFormat
@@ -304,6 +305,9 @@ class AppGraph(
         profile(ProfileKind.Live, liveTimetable, liveSettings, liveReminderStore, systemClock, liveAdvisories)
     }
 
+    /** This device has location, for [p]'s data: the demo answers with its default minutes, location or not. */
+    fun canLocate(p: Profile): Boolean = p.kind != ProfileKind.Demo && app.packageManager.hasSystemFeature(PackageManager.FEATURE_LOCATION)
+
     /**
      * What the commute model reads besides the settings, for a surface that
      * isn't the main screen (the widget, the tile, a shortcut, reminders):
@@ -324,6 +328,7 @@ class AppGraph(
             p.trips.decision.value,
             s.useLocation && here.refreshAccess() == LocationAccess.Precise,
             tooFarFlag = p.trips.tooFarFlag.value,
+            canLocate = canLocate(p),
         )
     }
 

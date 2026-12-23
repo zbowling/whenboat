@@ -1,13 +1,14 @@
-// The mode row's one rule (docs/design/mode-picker.md "When it shows"):
-// `locationInUse`, which Settings' `Getting there` reads too, so the two
-// never disagree. The row itself is tested in e2e/mode-row.spec.ts.
+// The mode row's two states (docs/design/mode-picker.md "When it shows"):
+// `locationInUse`, which Settings' `Getting there` reads too, and
+// `locationOff`, when the row is greyed. The row itself is tested in e2e/mode-row.spec.ts.
 import { describe, expect, it } from "vitest";
 import type { HereStatus } from "../src/lib/client/here-session";
-import { locationInUse } from "../src/lib/client/settings-ui";
+import { locationInUse, locationOff } from "../src/lib/client/settings-ui";
 
 const status = (o: Partial<HereStatus> = {}): HereStatus => ({
   access: "granted",
   refused: false,
+  known: true,
   attempting: false,
   located: false,
   fresh: false,
@@ -43,5 +44,24 @@ describe("locationInUse", () => {
 
   it("needs no fix: far away, stale or not yet located, the row stays", () => {
     expect(locationInUse(loc({ status: { located: false, far: true, fresh: false } }))).toBe(true);
+  });
+});
+
+describe("locationOff", () => {
+  it("is the switch off, no grant, or a no, in a browser that has location", () => {
+    expect(locationOff(loc({ on: false }))).toBe(true);
+    expect(locationOff(loc({ granted: false, status: { access: "prompt" } }))).toBe(true);
+    expect(locationOff(loc({ status: { refused: true } }))).toBe(true);
+    expect(locationOff(loc({ granted: false, status: { access: "denied", known: false } }))).toBe(true);
+  });
+
+  it("is not a browser without location, nor location in use", () => {
+    expect(locationOff(loc({ supported: false, on: false }))).toBe(false);
+    expect(locationOff(loc())).toBe(false);
+  });
+
+  it("waits for the grant to be read and for a tap's fix", () => {
+    expect(locationOff(loc({ granted: false, status: { access: "unknown", known: false } }))).toBe(false);
+    expect(locationOff(loc({ granted: false, status: { access: "prompt", attempting: true } }))).toBe(false);
   });
 });

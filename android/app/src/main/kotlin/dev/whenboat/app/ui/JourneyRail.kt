@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.capped
 import dev.whenboat.core.engine.YouLine
+import dev.whenboat.core.engine.tr
 
 /** The rail's column: the stop dots' width, with the text 12 dp beyond it. */
 val RAIL_WIDTH = 18.dp
@@ -165,7 +166,8 @@ fun YouLineText(
  * What leads into FROM, over [JourneyRail]: the You line when there is one,
  * and under it, right of the dots, the mode row ([modes], given its place;
  * null for none) with [modesToFrom] below it (docs/design/mode-picker.md). The
- * line is silent here: its words are FROM's spoken value.
+ * line is silent here: its words are FROM's spoken value. With location off,
+ * `Turn on location` ([turnOn]) stands where the You line would.
  */
 @Composable
 fun JourneyLead(
@@ -174,12 +176,16 @@ fun JourneyLead(
     directions: DirectionsSpot?,
     modesToFrom: Dp,
     modes: (@Composable (Modifier) -> Unit)?,
+    turnOn: (() -> Unit)? = null,
 ) {
     if (line != null) {
         Box(Modifier.fillMaxWidth().then(directions?.let { Modifier.onGloballyPositioned(it.lined) } ?: Modifier)) {
             YouLineText(line, marks, Modifier.padding(start = RAIL_TO_TEXT).clearAndSetSemantics {}, directions)
         }
         Spacer(Modifier.height(if (modes == null) YOU_TO_FROM else LINE_REACH))
+    }
+    if (line == null && turnOn != null) {
+        TextLink(tr(rememberEngineLanguage(), "location.title"), turnOn, Modifier.padding(start = RAIL_TO_TEXT), style = WB.type.remind)
     }
     modes?.invoke(Modifier.padding(start = RAIL_TO_TEXT - CAPSULE_INSET, bottom = modesToFrom))
 }

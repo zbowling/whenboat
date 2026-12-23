@@ -16,6 +16,7 @@ data class LayoutCountdown(
 )
 
 private val COUNTDOWN_KEYS = listOf("answer.leaveInHrMin", "answer.leaveInHr", "answer.leaveInMin")
+private val DEPARTS_KEYS = listOf("gate.departsInHrMin", "gate.departsInHr", "gate.departsInMin")
 
 // Both braces escaped: Android's ICU regex rejects a bare `}` (the JVM accepts it), and the app crashed at launch.
 private val PLACEHOLDER = Regex("""^\{\w+\}$""")
@@ -25,11 +26,14 @@ private val NUMBER = Regex("""^\d+$""")
  * `Leave here in 12 min` → lead `Leave here in` + `12` `min` (`Sal de aquí en 1 h 15 min`, `Đi
  * sau 2 giờ`). Null for any other headline, and for a language whose
  * countdown starts with its number (`12 分鐘後從這裡出發`), which is one line.
+ * [departs]: `Departs in 32 min` splits too, where it is the answer ([AnswerState.Untimed]).
  */
 fun countdownLayout(
     headline: String,
     lang: String = ENGLISH,
-): LayoutCountdown? = COUNTDOWN_KEYS.firstNotNullOfOrNull { key -> matchCountdown(headline, template(lang, key)) }
+    departs: Boolean = false,
+): LayoutCountdown? =
+    (if (departs) DEPARTS_KEYS else COUNTDOWN_KEYS).firstNotNullOfOrNull { key -> matchCountdown(headline, template(lang, key)) }
 
 @Suppress("ReturnCount") // Not a countdown shape, not this headline, else the parts.
 private fun matchCountdown(

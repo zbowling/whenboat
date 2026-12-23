@@ -320,6 +320,13 @@ dialog.sheet::backdrop {
   row-gap: 8px;
 }
 
+/* ---------- location sheet ---------- */
+.location-how {
+  margin-top: 16px;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
 /* ---------- reminder sheet ---------- */
 .scope {
   margin-top: 4px;

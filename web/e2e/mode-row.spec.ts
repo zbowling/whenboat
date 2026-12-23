@@ -1,6 +1,6 @@
 // The mode row between the journey line and FROM (docs/design/mode-picker.md): Settings'
-// `Getting there` as four glyphs on the board, shown exactly when Settings
-// shows it. The browser's location is the stub (support/geo.ts) and the
+// `Getting there` as four glyphs on the board. With location off, walk, bike
+// and drive are greyed (untimed.spec.ts). The browser's location is the stub (support/geo.ts) and the
 // travel table the fixtures' synthetic one, at the mock's 16:48 Monday, San
 // Francisco → Alameda Seaplane (5:20, 6:05, 7:00), Arrive early 0. FAR_SHORE
 // is a long walk (29–59 min) and a drive (the fixture's drive band), so a tap
@@ -13,7 +13,6 @@ import { openBoard } from "./support/board";
 import { answerFix, FAR_SHORE, seedStorage, serveTravelTable, stubGeolocation, tripStorage } from "./support/geo";
 
 const ROUTE = { from: "sf-ferry-building", to: "alameda-seaplane" };
-const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
 /** travel/cases.json `gate-one-cell`: on gate A, so at the terminal. */
 const AT_GATE_A = { kind: "fix", latitude: 37.7975, longitude: -122.3957, accuracy: 20 } as const;
 const LABELS = GETTING_THERE.map((g) => g.label);
@@ -48,23 +47,6 @@ async function walking(page: Page, prefs: object = {}) {
   await openOn(page, prefs);
   await expect(foot(page)).toContainText("walk from here");
 }
-
-test("hidden with location off, denied or not yet granted; shown with it in use", async ({ page }) => {
-  await stubGeolocation(page, { state: "prompt" });
-  await openBoard(page, { path: LINK });
-  await expect(page.locator("#modes")).toBeHidden();
-  await expect(row(page)).toHaveCount(0);
-});
-
-test("hidden when the browser refuses location", async ({ page }) => {
-  await stubGeolocation(page, { state: "denied" });
-  await seedStorage(page, tripStorage({ route: ROUTE }));
-  await openBoard(page);
-  await expect(page.locator("#modes")).toBeHidden();
-  // Settings agrees: no Getting there either.
-  await page.locator("#open-settings").click();
-  await expect(page.locator("#s-getting")).toBeHidden();
-});
 
 test("four segments named by the engine, Walk pressed, between the journey line and FROM", async ({ page }) => {
   await walking(page);
