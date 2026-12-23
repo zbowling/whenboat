@@ -304,7 +304,15 @@ Motion and iPad windows are not covered.
 On an iPhone Duo simulator (iOS 27.2), closed, half-open and open, the Bay
 fills the screen and is framed clear of the list, the status area and the
 tab bar at the side. Folding it from open to closed kept the picked boat
-centred. Rotation and split screen on the Duo are not covered.
+centred. Split screen on the Duo is not covered.
+
+On an unfolded iPhone Duo simulator with the live feed, Live boats held
+upright shows the list as a sheet with the bay framed above it, in 3D and 2D
+and with a boat picked. Turned on its side it shows the sidebar, and turned
+back, the sheet. Recordings of the tab opening upright show no sidebar first.
+`XCUIDevice.orientation` does not turn an unfolded Duo simulator, so
+`testTheListFitsTheWidth` was run there twice, started upright and started on
+its side.
 
 Woodstock was checked with the public vessels response. On an iPhone 17
 and an iPad Pro 13-inch simulator it opened in 3D with both docks and MV
