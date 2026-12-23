@@ -163,8 +163,9 @@ The timetable is the public GTFS feed that San Francisco Bay Ferry publishes. A 
   any other ferry operator"). Where a description says the timetables are
   "the public GTFS feeds", add: "Angel Island Tiburon Ferry and Treasure
   Island Ferry publish no feed, so their posted schedules are copied by
-  hand." Promotional text and subtitles keep naming two operators, or
-  none: four names don't fit.
+  hand." Promotional text names all four operators, by short name: "San
+  Francisco Bay, Golden Gate, Treasure Island and Angel Island ferries".
+  The subtitle has no room for them and says "SF ferries".
 - **Keywords** don't repeat the app name, the category or a word already in
   the name or subtitle (Apple indexes those already).
 - Engine strings (`Leave in 12 min`, `Timetable expired`) are quoted
@@ -173,9 +174,8 @@ The timetable is the public GTFS feed that San Francisco Bay Ferry publishes. A 
 ### WhenBoat: App information (shared by iOS and macOS)
 
 - **Name:** WhenBoat
-- **Subtitle** (28/30): `When to leave for your ferry`. It
-  replaces "Know when to leave for your ferry." (34 characters, over the
-  limit); it's the subtitle [../marketing/pitch.md](../marketing/pitch.md#4-store-text-drafts)
+- **Subtitle** (28/30): `When to leave for SF ferries`, the subtitle
+  [../marketing/pitch.md](../marketing/pitch.md#4-store-text-drafts)
   recommends.
 - **Category:** Travel (primary), Navigation (secondary). Owner to confirm.
 - **Privacy policy:** `https://whenboat.com/privacy` (live since the

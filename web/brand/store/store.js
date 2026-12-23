@@ -14,7 +14,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { LIGHT, PIECES } from "./pieces.mjs";
+import { INK, LIGHT, PIECES } from "./pieces.mjs";
 
 const name = new URLSearchParams(location.search).get("piece");
 const piece = PIECES[name];
@@ -28,7 +28,7 @@ const load = async (file) => (await loader.loadAsync(`/web/brand/bay/${file}.glb
 
 /** The boat in the app's colors: every painted face takes the ink. */
 function paint(boat) {
-  const ink = new Color("#0B2545");
+  const ink = new Color(INK);
   boat.traverse((node) => {
     if (!node.isMesh) return;
     node.castShadow = true;

@@ -11,6 +11,8 @@ import { PIECES } from "./pieces.mjs";
 
 const [shots, out, ...only] = process.argv.slice(2);
 if (!shots || !out) throw new Error("usage: shoot.mjs <shots dir> <out dir> [piece name prefix ...]");
+const unknown = only.filter((prefix) => !Object.keys(PIECES).some((name) => name.startsWith(prefix)));
+if (unknown.length) throw new Error(`no piece starts with: ${unknown.join(", ")}`);
 const repo = fileURLToPath(new URL("../../..", import.meta.url));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png" };
 const server = createServer((request, response) => {
