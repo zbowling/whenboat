@@ -149,6 +149,8 @@
     "alternative.today": "Use the {time} ferry",
     "alternative.tomorrow": "Use the {time} ferry tomorrow",
     "alternative.on": "Use the {time} ferry on {day}",
+    "boardingGate": "Gate {gate}",
+    "boardingGate.after": "{text} · {gate}",
     "table.today": "Today",
     "table.tomorrow": "Tomorrow",
     "table.leave": "Leave",

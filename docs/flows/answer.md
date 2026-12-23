@@ -23,7 +23,7 @@ flowchart TD
 ```
 
 Full rules: [leave-time.md](../domain/leave-time.md). Fixtures:
-`service/fixtures/scenarios/`, `picked/`, `labels/`.
+`service/fixtures/scenarios/`, `picked/`, `gates/`, `labels/`.
 
 ## Steps
 
@@ -144,6 +144,19 @@ the spoken sentence from the string catalog. Screens show them as they are.
 - Web: `missedNote`, `computeAnswer`, `noBoatsAhead` in [answer.ts](../../web/src/lib/engine/answer.ts)
 - Apple: `missedNote`, `noBoatsAhead`, `leaveText` in [EngineText.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineText.swift)
 - Android: `missed`, `lines`, `noBoatsAhead` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
+<!-- /code -->
+
+### Name the gate
+
+Where the terminal has gates, the line about the answer's boat ends with the
+one it leaves from: `5:20 ferry · Gate G`. The trip, the countdown and the
+rows say it too. Lines about any other boat don't.
+[Rules](../domain/leave-time.md#the-gate).
+
+<!-- code -->
+- Web: `afterGate` in [i18n.ts](../../web/src/lib/engine/i18n.ts)
+- Apple: `afterGate` in [I18n.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/I18n.swift); `gated` in [LiveWords.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/LiveWords.swift)
+- Android: `afterGate` in [I18n.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/I18n.kt); `gated` in [Live.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Live.kt)
 <!-- /code -->
 
 ### List the rows

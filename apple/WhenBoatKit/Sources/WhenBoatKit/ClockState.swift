@@ -98,13 +98,21 @@ public struct ClockState: Sendable {
                 arrival: row.arrival, spokenArrival: row.arrivalSpoken,
                 armedAt: armed.contains(key) ? WBTime.full(alerts[key] ?? e.leaveBy, tz, style, lang: lang) : nil,
                 spoken: Voice.rowSentence(
-                    departure: e.scheduled, now: now, timeZone: tz, style: style, spokenStatus: row.spoken, lang: lang),
+                    departure: e.scheduled, now: now, timeZone: tz, style: style, spokenStatus: row.spoken, lang: lang,
+                    gate: Self.gate(e.sailing, lang)),
                 lang: lang,
                 cells: Labels.tableCells(
                     status: row.text, arrival: row.arrival, leaveBy: e.leaveBy, sailing: e.sailing, now: now, timeZone: tz, clock: style,
                     lang: lang),
-                tableDay: Labels.tableDay(departure: e.scheduled, now: now, timeZone: tz, lang: lang))
+                tableDay: Labels.tableDay(departure: e.scheduled, now: now, timeZone: tz, lang: lang),
+                gate: Self.gate(e.sailing, lang))
         }
+    }
+
+    /// `Gate G` on the row of a boat a rider can board here; nil where the terminal has no gates.
+    private static func gate(_ s: Sailing, _ lang: String) -> String? {
+        guard let gate = s.gate, s.status == .scheduled, s.boarding != .none, s.alighting != .none else { return nil }
+        return L10n.gateLabel(gate, lang: lang)
     }
 
     /// The boat you're on (`Engine.departedRow`, docs/domain/commute-model.md
@@ -359,5 +367,7 @@ public struct SailingRowData: Identifiable, Hashable, Sendable {
     public var cells = Labels.TableCells()
     /// The heading over the rows of the day the boat departs (`Labels.tableDay`).
     public var tableDay = ""
+    /// The gate a boat still to board leaves from (`Gate G`), or nil.
+    public var gate: String?
     public var id: String { sailing.id }
 }

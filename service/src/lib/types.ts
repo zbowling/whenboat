@@ -51,6 +51,8 @@ export interface DayStop {
   stopId: string;
   /** GTFS stop_sequence; absent in versions published before importer 2. */
   stopSequence?: number;
+  /** The gate the boat uses at the terminal (`G`). Present from importer 6 on, where the terminal has gates. */
+  gate?: string;
   arrival: ISODateTime | null;
   departure: ISODateTime | null;
   pickup: StopAccess;
@@ -230,6 +232,8 @@ export interface Sailing {
   boarding: StopAccess;
   alighting: StopAccess;
   alertIds: string[];
+  /** The gate the boat boards at (`G`), where the from-terminal has gates. Display only. */
+  gate?: string;
 }
 
 export type DateStatus = "service" | "noService" | "notCovered" | "unknown";

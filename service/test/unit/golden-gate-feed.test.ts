@@ -109,6 +109,11 @@ describe.skipIf(!existsSync(PATH))("Golden Gate Ferry's real feed (local copy)",
     const trips = s.days.flatMap((d) => d.trips);
     expect(trips.every((t) => t.tripId.startsWith("gg:") && t.routeId.startsWith("gg:"))).toBe(true);
     expect(trips.every((t) => t.stops.every((x) => x.stopId.startsWith("gg:")))).toBe(true);
+    // Every boat has a gate at the Ferry Building, B or C, and none anywhere else.
+    const gates = (at: (terminal: string) => boolean) =>
+      [...new Set(trips.flatMap((t) => t.stops.filter((x) => at(x.terminal)).map((x) => x.gate ?? "none")))].sort();
+    expect(gates((t) => t === SF)).toEqual(["B", "C"]);
+    expect(gates((t) => t !== SF)).toEqual(["none"]);
     // Every published route is one of the District's ferry routes; no trip runs past midnight.
     expect(
       [...new Set(trips.map((t) => t.routeId))].filter((r) => !/^gg:(AISF|LSSF|SSSF|TBSF|TRIA)-\d+$/.test(r)),

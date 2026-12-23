@@ -250,7 +250,7 @@ test("route pickers change the route and offer only direct destinations", async 
   await openBoard(page, { path: LINK });
   await page.locator("#to").selectOption("oakland");
   await expect(page.locator("#to-name")).toHaveText("Oakland");
-  await expect(detail(page)).toHaveText("Leave by 5:50 · 6:05 ferry"); // 10 + the default 5
+  await expect(detail(page)).toHaveText("Leave by 5:50 · 6:05 ferry · Gate\u00a0E"); // 10 + the default 5
   const toOptions = await page.locator("#to option:not([disabled])").allTextContents();
   expect(toOptions.sort()).toEqual([
     "Alameda Seaplane Lagoon Ferry Terminal",

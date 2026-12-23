@@ -134,6 +134,7 @@ import {
   rowsFor,
   sailingName,
   splitDot,
+  keepLetter,
   statusLine,
   timetableAbout,
   timetableConnections,
@@ -1167,7 +1168,7 @@ export function boot() {
     drawHeadline(answer.text.headline);
     const detail = $("detail");
     if (detail.dataset.text !== answer.text.detail) {
-      const parts = splitDot(answer.text.detail);
+      const parts = splitDot(answer.text.detail).map(keepLetter);
       detail.replaceChildren(
         // A no-break space keeps the middle dot with the words before it when the line wraps.
         ...parts.flatMap((p, i) => (i === 0 ? [p] : ["\u00a0", h("span", { class: "dot" }, "·"), " ", p])),
@@ -1364,8 +1365,9 @@ export function boot() {
       // Heard with the engine's spoken row words (`leave by 5:00 PM`, `leave now, might make it`),
       // the likely boat, in the timetable the connection's heard line, then what a tap does.
       const set = armed && alert ? fullTime(alert.fireAt, tz(), clock(), uiLang()) : null;
-      // `6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM, likely the Argo. Show this ferry`.
-      const sailing = vehicle(uiLang(), "ferry", "time", r.spoken.dep);
+      // `6:05 PM ferry, Gate G, leave by 5:45 PM, arrives at 6:30 PM, likely the Argo. Show this ferry`.
+      const ferry = vehicle(uiLang(), "ferry", "time", r.spoken.dep);
+      const sailing = r.gate === null ? ferry : `${ferry}${tr(uiLang(), "punct.spokenSeparator")}${r.gate}`;
       const timed =
         r.spoken.arrival !== null
           ? ui("row.buttonArrives", { sailing, words: r.spoken.label, arrival: r.spoken.arrival })
@@ -1413,7 +1415,7 @@ export function boot() {
         "tr",
         { class: cls || null, "data-sailing-row": r.sailingId },
         timeCell("l", r.cells.leave, own(r.spoken.label)),
-        timeCell("t", r.dep, own(r.spoken.dep), day, r.estimate),
+        timeCell("t", r.dep, own(r.spoken.dep), day, r.estimate, r.gate),
         timeCell("a", r.cells.arrives?.time ?? null, own(r.spoken.arrival), r.cells.arrives?.day ?? null),
         opts.boat ? boatCell(r.boat, own(r.boat?.spoken ?? null)) : null,
         tdB,

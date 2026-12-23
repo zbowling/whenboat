@@ -186,6 +186,17 @@ public enum L10n {
         s.replacingOccurrences(of: " · ", with: tr(lang, "punct.spokenSeparator"))
     }
 
+    /// `Gate G`, shown and heard. Pinned by gates/cases.json `labels`.
+    public static func gateLabel(_ gate: String, lang: String = "en") -> String { tr(lang, "boardingGate", ["gate": gate]) }
+
+    /// A line about one boat, ending with the gate it boards at: `Leave here
+    /// by 5:00 · 5:20 ferry · Gate G`. The line as it is where the terminal
+    /// has no gates.
+    /// Flow: docs/flows/answer.md#name-the-gate
+    static func afterGate(_ lang: String, _ text: String, _ gate: String?) -> String {
+        gate.map { tr(lang, "boardingGate.after", ["text": text, "gate": gateLabel($0, lang: lang)]) } ?? text
+    }
+
     /// Sentences joined and ended as the language does (`. ` and `.`; `。` in
     /// Chinese). A sentence that already ends with the mark (Spanish
     /// `5:20 p. m.`) takes no second one.

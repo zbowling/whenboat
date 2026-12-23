@@ -303,7 +303,8 @@ internal fun gateAnswer(
                     ?.takeIf { it > n.scheduled },
             )
         }
-    val gate = atTerminalText(now, p.effectiveDeparture, p.scheduled, next, plan.accessTo, board.timeZone, clock, lang)
+    val gate =
+        atTerminalText(now, p.effectiveDeparture, p.scheduled, next, plan.accessTo, board.timeZone, clock, lang, gate = p.sailing.gate)
     val state = if (secondsUntil(p.leaveBy, now) < LEAVE_NOW_SECONDS) AnswerState.LeaveNow else AnswerState.Leave
     val notes = ctx.cancellationNotes(p)
     val zoneNote = zoneNote(deviceTimeZone, board.timeZone, now, lang, zoneNamer)

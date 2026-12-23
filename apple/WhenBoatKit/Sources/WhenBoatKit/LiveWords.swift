@@ -19,6 +19,13 @@ extension LiveEngine {
     /// Which `Can't …` a mode says; a way the catalog doesn't word reads as the walk.
     func way(_ mode: String) -> String { mode == "drive" || mode == "bike" ? mode : "walk" }
 
+    /// A line about the boat, ending with its gate where the terminal has gates.
+    /// Flow: docs/flows/answer.md#name-the-gate
+    func gated(_ b: LiveSailing, _ line: LiveLine) -> LiveLine {
+        guard let gate = b.sailing.gate else { return line }
+        return LiveLine(L10n.afterGate(lang, line.text, gate), said(L10n.afterGate(lang, line.spoken, gate)))
+    }
+
     func ferry(_ b: LiveSailing) -> LiveLine {
         if laterDate(b) { return LiveLine(liveCapitalized(dayFerry(b.scheduled))) }
         return plainFerry(b)
@@ -33,21 +40,23 @@ extension LiveEngine {
         let l = b.leaveBy, dep = b.scheduled
         if dayWords && laterDate(b) {
             let text = tr("live.dayCaption", ["ferry": liveCapitalized(dayFerry(dep)), "leave": s(l)])
-            return LiveLine(text, said(text))
+            return gated(b, LiveLine(text, said(text)))
         }
-        return LiveLine(
-            tr("answer.detail.leaveBy", ["leave": d(l), "ferry": v(.time, d(dep))]),
-            tr("answer.spoken.leaveBy", ["leave": s(l), "ferry": v(.theTime, s(dep))]))
+        return gated(
+            b,
+            LiveLine(
+                tr("answer.detail.leaveBy", ["leave": d(l), "ferry": v(.time, d(dep))]),
+                tr("answer.spoken.leaveBy", ["leave": s(l), "ferry": v(.theTime, s(dep))])))
     }
     /// The trip's caption: `Be there by 5:15 · 5:20 ferry`, or with no buffer `For the 5:20 ferry`.
     func beThere(_ b: LiveSailing) -> LiveLine {
         let g = b.beThereBy, dep = b.scheduled
-        if g == b.departure {
-            return LiveLine(tr("live.for", ["ferry": v(.theTime, d(dep))]), tr("live.for", ["ferry": v(.theTime, s(dep))]))
-        }
-        return LiveLine(
-            tr("live.beThereByFerry", ["time": d(g), "ferry": v(.time, d(dep))]),
-            tr("live.spoken.beThereByFerry", ["time": s(g), "ferry": v(.theTime, s(dep))]))
+        if g == b.departure { return gated(b, about("live.for", b)) }
+        return gated(
+            b,
+            LiveLine(
+                tr("live.beThereByFerry", ["time": d(g), "ferry": v(.time, d(dep))]),
+                tr("live.spoken.beThereByFerry", ["time": s(g), "ferry": v(.theTime, s(dep))])))
     }
     func beThereShort(_ b: LiveSailing) -> LiveLine? {
         b.beThereBy == b.departure
@@ -94,12 +103,14 @@ extension LiveEngine {
     func about(_ key: String, _ b: LiveSailing) -> LiveLine {
         LiveLine(tr(key, ["ferry": v(.theTime, d(b.scheduled))]), tr(key, ["ferry": v(.theTime, s(b.scheduled))]))
     }
-    func onTrack(_ b: LiveSailing) -> LiveLine { about("live.onTrackFor", b) }
-    func mightMake(_ b: LiveSailing) -> LiveLine { about("live.mightMake", b) }
+    func onTrack(_ b: LiveSailing) -> LiveLine { gated(b, about("live.onTrackFor", b)) }
+    func mightMake(_ b: LiveSailing) -> LiveLine { gated(b, about("live.mightMake", b)) }
     func cannot(_ b: LiveSailing, _ mode: String) -> LiveLine { about("note.cannot.\(way(mode))", b) }
     func atTerminal(_ b: LiveSailing) -> LiveLine {
-        LiveLine(tr("live.atTerminal"), tr("live.spoken.atTerminal", ["ferry": v(.theTime, s(b.scheduled))]))
+        gated(b, LiveLine(tr("live.atTerminal"), tr("live.spoken.atTerminal", ["ferry": v(.theTime, s(b.scheduled))])))
     }
+    /// The boat's own line at the terminal, ending with its gate.
+    func ferryHere(_ b: LiveSailing) -> LiveLine { gated(b, plainFerry(b)) }
     func pastLeave(_ b: LiveSailing) -> LiveLine { about("note.pastLeave", b) }
     func oldBoat(_ b: LiveSailing, plain: LiveLine) -> LiveLine {
         LiveLine(
@@ -130,7 +141,8 @@ extension LiveEngine {
         }
     }
     func leaveNow(_ b: LiveSailing) -> LiveLine {
-        LiveLine(tr("answer.leaveNow"), tr("live.spoken.leaveNow", ["ferry": v(.theTime, s(b.scheduled))]))
+        let spoken = tr("live.spoken.leaveNow", ["ferry": v(.theTime, s(b.scheduled))])
+        return LiveLine(tr("answer.leaveNow"), said(L10n.afterGate(lang, spoken, b.sailing.gate)))
     }
     func departingNow(_ b: LiveSailing) -> LiveLine {
         LiveLine(tr("gate.departingNow"), tr("live.spoken.departingNow", ["ferry": v(.theTimeStart, s(b.scheduled))]))

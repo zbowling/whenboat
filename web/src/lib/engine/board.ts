@@ -10,6 +10,8 @@ import type { Alert, DepartureBoard, Sailing, ScheduleOperator, StopAccess, Term
 export interface DayStop {
   terminal: string;
   stopId: string;
+  /** The gate the boat uses at the terminal (`G`). Omitted where there are none. */
+  gate?: string;
   arrival: string | null;
   departure: string | null;
   pickup: StopAccess;
@@ -320,6 +322,7 @@ export function sailingFor(region: string, date: string, trip: DayTrip, fromId: 
         boarding: a.pickup,
         alighting: b.dropOff,
         alertIds: [],
+        ...(a.gate === undefined ? {} : { gate: a.gate }),
       };
     }
   }

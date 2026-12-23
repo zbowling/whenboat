@@ -10,7 +10,7 @@
 // `GETTING_THERE` (question 6) and `PACE` (the tuning). Changing one edits
 // those tables, not the rules.
 
-import { type Lang, tr, vehicle } from "./i18n";
+import { afterGate, type Lang, said, tr, vehicle } from "./i18n";
 import { clockTime, fullTime, localDate } from "./time";
 import type { TravelMode } from "./travel";
 import type { Clock } from "./types";
@@ -720,6 +720,8 @@ export function atTerminalText(args: {
   now: number;
   departure: number;
   ferry: number;
+  /** The gate the boat boards at (`G`), where the terminal has gates. */
+  gate?: string;
   next: { ferry: number; arrival: number | null } | null;
   accessTo: "terminal" | "dock";
   boat?: BoatDetail | null;
@@ -753,11 +755,18 @@ export function atTerminalText(args: {
   const at = accessTo === "dock" ? "atDock" : "atTerminal";
   const detail =
     args.boat?.text ??
-    tr(lang, `gate.${at}`, { ferry: vehicle(lang, "ferry", "time", clockTime(ferry, timeZone, clock)) });
+    afterGate(
+      tr(lang, `gate.${at}`, { ferry: vehicle(lang, "ferry", "time", clockTime(ferry, timeZone, clock)) }),
+      args.gate,
+      lang,
+    );
   const heardDetail =
     args.boat?.spoken ??
     tr(lang, `gate.spoken.${at}`, {
-      ferry: vehicle(lang, "ferry", "theTime", fullTime(ferry, timeZone, clock, lang)),
+      ferry: said(
+        lang,
+        afterGate(vehicle(lang, "ferry", "theTime", fullTime(ferry, timeZone, clock, lang)), args.gate, lang),
+      ),
     });
   let then = tr(lang, "answer.lastBoat");
   let heardThen = tr(lang, "gate.spoken.lastBoat");

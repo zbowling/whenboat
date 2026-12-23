@@ -72,7 +72,7 @@ extension Engine {
         if reach == .tight {
             let ferry = L10n.vehicle(lang, .ferry, .theTime, time: t(c.scheduled))
             let detail = withEstimate(ctx, t, c, L10n.tr(lang, last ? "answer.mightMakeLast" : "answer.mightMake", ["ferry": ferry]))
-            return (L10n.tr(lang, "answer.leaveNow"), detail, ahead, other.map { [$0] } ?? [])
+            return (L10n.tr(lang, "answer.leaveNow"), L10n.afterGate(lang, detail, c.sailing.gate), ahead, other.map { [$0] } ?? [])
         }
         let headline =
             reach == .cannot ? L10n.tr(lang, "answer.tooLate.\(ctx.here!.mode.rawValue)") : L10n.tr(lang, "answer.pastLeave")
@@ -180,7 +180,7 @@ extension Engine {
             notes.append(L10n.tr(lang, "note.estimateStale", ["estimate": t(pred), "n": "\(age)"]))
         }
         if ctx.coverage == nil { notes.append(L10n.tr(lang, "note.coverageUnknown")) }
-        return (headline, detail, next, notes)
+        return (headline, L10n.afterGate(lang, detail, p.sailing.gate), next, notes)
     }
 
     /// Cancellations and skipped stops between now and `p` (a picked sailing's rows say these themselves).
@@ -263,6 +263,14 @@ extension Engine {
     static func who(_ ctx: Context, fromHere: Bool) -> String {
         if fromHere { return "leaveHereBy" }
         return ctx.plan.placeLabel == nil ? "leaveBy" : "leavePlaceBy"
+    }
+
+    /// `Leave work by 5:00 PM for the 5:20 PM ferry, Gate G`.
+    static func spokenLeaveBy(_ ctx: Context, _ p: Evaluated, _ full: (Date) -> String, fromHere: Bool) -> String {
+        let ferry = L10n.vehicle(ctx.lang, .ferry, .theTime, time: full(p.scheduled))
+        let line = L10n.tr(
+            ctx.lang, "answer.spoken.\(who(ctx, fromHere: fromHere))", whoParams(ctx, leave: full(p.leaveBy), ferry: ferry))
+        return p.sailing.gate == nil ? line : L10n.said(ctx.lang, L10n.afterGate(ctx.lang, line, p.sailing.gate))
     }
 
     /// The `who` template's values: the leave-by, the ferry and the place, if any.

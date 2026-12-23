@@ -196,6 +196,9 @@ export const sfbay: RegionConfig = {
         TFT: { slug: "tiburon", name: "Tiburon Ferry Landing", shortName: "Tiburon" },
         AIFT: { slug: "angel-island", name: "Angel Island Ferry Landing", shortName: "Angel Island" },
       },
+      // stops.txt has no platform_code: the gate is in stop_name
+      // ("San Francisco-Gate C"; checked 2026-12-23).
+      gates: { "43000": "C", "43008": "B" },
       // The feed's pickup and drop-off flags allow these rides on the
       // multi-stop (TRIA) trips; the operator's own stop names say otherwise.
       restrictedPairs: [
@@ -295,6 +298,8 @@ export const sfbay: RegionConfig = {
         sf: { slug: "sf-ferry-building", name: "San Francisco Ferry Building", shortName: "San Francisco" },
         ti: { slug: "treasure-island", name: "Treasure Island Ferry Landing", shortName: "Treasure Island" },
       },
+      // "San Francisco Ferry Building at Gate B" (tisf.com/ferry).
+      gates: { sf: "B" },
     },
   ],
   replacements: {},

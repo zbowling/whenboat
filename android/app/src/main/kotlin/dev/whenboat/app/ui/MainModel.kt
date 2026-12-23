@@ -125,6 +125,8 @@ data class RowUi(
     val tableDay: String,
     /** The boat likely to run it; its heard form is part of [spokenDeparture]. */
     val boat: BoatLabel? = null,
+    /** The gate it leaves from, `Gate G`; part of [spokenDeparture]. */
+    val gate: String? = null,
 ) {
     /** `reminder set for 5:00 PM`, `… for about 5:00 PM`, or that it can't sound; null without a reminder. */
     val spokenReminder: String? get() = reminderAt?.let { spokenReminder(it, reminderDelivery) }
@@ -367,6 +369,8 @@ private fun rows(
             // :core rowDay: the day it departs when that isn't today (`tomorrow`, `Mon`), null for today.
             val day = rowDay(scheduled, now, tz, inputs.lang)
             val boat = inputs.boat(sailing)
+            val gate = inputs.gate(sailing, row.kind.state())
+            val heard = listOfNotNull(spokenSailing(scheduled, day, inputs, tz), gate).joinToString(", ")
             RowUi(
                 sailingId = row.sailingId,
                 departs = clockTime(scheduled, tz, clock),
@@ -374,7 +378,7 @@ private fun rows(
                 leave = row.text,
                 selected = leaving && row.sailingId == answer.primary?.sailingId,
                 reminderAt = reminder?.let { fullTime(Instant.ofEpochMilli(it.fireAt), tz, clock, inputs.lang) },
-                spokenDeparture = spokenRow(spokenSailing(scheduled, day, inputs, tz), row, inputs.arrivals, boat),
+                spokenDeparture = spokenRow(heard, row, inputs.arrivals, boat),
                 state = row.kind.state(),
                 shows = row.sailingId in showable,
                 reminderDelivery =
@@ -383,6 +387,7 @@ private fun rows(
                 cells = inputs.cells(row, sailing, tz),
                 tableDay = tableDay(scheduled, now, tz, inputs.lang),
                 boat = boat,
+                gate = gate,
             )
         }
 }

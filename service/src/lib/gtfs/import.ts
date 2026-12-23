@@ -40,7 +40,8 @@ import { DEFAULT_UNZIP_LIMITS, unzipTables, ZipError, type UnzipLimits } from ".
 //    Ferry's published version id stays the same.
 // 5: day-file trips carry their GTFS block (the run one boat is planned to make), on a snapshot
 //    that isn't legacy.
-export const IMPORTER_VERSION = "5";
+// 6: day-file stops carry the gate their boat uses, on a snapshot that isn't legacy.
+export const IMPORTER_VERSION = "6";
 /** What a single source that uses none of the options added since importer 4 is stamped with, and hashed as. */
 export const LEGACY_IMPORTER_VERSION = "3";
 
@@ -54,6 +55,7 @@ export function usesOperatorOptions(cfg: SourceConfig): boolean {
     (cfg.idPrefix ?? "") !== "" ||
     cfg.routeTypes !== undefined ||
     (cfg.restrictedPairs?.length ?? 0) > 0 ||
+    Object.keys(cfg.gates ?? {}).length > 0 ||
     cfg.standingSchedule !== undefined ||
     (cfg.coverageCaps?.length ?? 0) > 0
   );
@@ -133,6 +135,7 @@ interface StopTemplate {
   stopId: string;
   /** GTFS stop_sequence; null on a through trip's copied stops. */
   seq: number | null;
+  gate: string | null;
   arr: number | null;
   dep: number | null;
   pickup: StopAccess;
@@ -550,6 +553,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
               idPrefix: p.input.config.idPrefix ?? "",
               routeTypes: p.input.config.routeTypes ?? null,
               restrictedPairs: (p.input.config.restrictedPairs ?? []).map((r) => [r.from, r.to]),
+              gates: p.input.config.gates ?? null,
               standing: p.input.config.standingSchedule
                 ? {
                     through: p.input.config.standingSchedule.through,
@@ -717,6 +721,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
             terminal: terminalFor(st.stopId),
             stopId: ns + st.stopId,
             seq: st.seq,
+            gate: cfg.gates?.[st.stopId] ?? feed.stops.get(st.stopId)?.platformCode ?? null,
             arr: st.arr,
             dep: st.dep,
             pickup: st.pickup,
@@ -797,6 +802,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
             terminal: s.terminal,
             stopId: s.stopId,
             ...(s.seq === null ? {} : { stopSequence: s.seq }),
+            ...(legacy || s.gate === null ? {} : { gate: s.gate }),
             arrival,
             departure,
             pickup: s.pickup,

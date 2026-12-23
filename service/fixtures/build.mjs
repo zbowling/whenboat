@@ -26,6 +26,8 @@ import { directionsFixtures } from "./directions.mjs";
 import { tooFarFlagFixtures } from "./too-far-flag.mjs";
 // When the apps ask for a store rating (docs/flows/store-review.md).
 import { reviewAskFixtures } from "./review-ask.mjs";
+// The gate a boat leaves from (docs/domain/leave-time.md "The gate").
+import { gateFixtures } from "./gates.mjs";
 // A sailing picked from the rows (docs/domain/leave-time.md "A picked sailing").
 import { pickedFixtures } from "./picked.mjs";
 import { parkingFixtures } from "./parking.mjs";
@@ -2284,6 +2286,7 @@ const stop = (terminal, stopId, time, extra = {}) => ({
   departure: time,
   pickup: extra.pickup ?? "normal",
   dropOff: extra.dropOff ?? "normal",
+  ...(extra.gate ? { gate: extra.gate } : {}),
 });
 const dayMon = {
   apiVersion: 1,
@@ -2298,9 +2301,9 @@ const dayMon = {
     {
       tripId: "A3",
       routeId: "OA",
-      stops: [stop(OAK, "7209", at(MON, "17:30")), stop(MSA, "7208", at(MON, "17:42"), { pickup: "none" }), stop(SF, "72011", at(MON, "18:10"))],
+      stops: [stop(OAK, "7209", at(MON, "17:30")), stop(MSA, "7208", at(MON, "17:42"), { pickup: "none" }), stop(SF, "72011", at(MON, "18:10"), { gate: "E" })],
     },
-    { tripId: "A2", routeId: "OA", stops: [stop(SF, "72011", at(MON, "18:05")), stop(MSA, "7208", at(MON, "18:25")), stop(OAK, "7209", at(MON, "18:40"))] },
+    { tripId: "A2", routeId: "OA", stops: [stop(SF, "72011", at(MON, "18:05"), { gate: "E" }), stop(MSA, "7208", at(MON, "18:25")), stop(OAK, "7209", at(MON, "18:40"))] },
     { tripId: "A4", routeId: "SEA", stops: [stop(SF, "72012", at(MON, "19:00")), stop(SEA, "7207", at(MON, "19:25"))] },
     { tripId: "A5", routeId: "SEA", stops: [stop(SF, "72012", at(MON, "20:10")), stop(SEA, "7207", at(MON, "20:35"))] },
     { tripId: "A7", routeId: "SEA", stops: [stop(SF, "72012", at(MON, "21:05")), stop(MSA, "7208", at(MON, "21:25")), stop(SEA, "7207", at(MON, "21:40"))] },
@@ -2375,6 +2378,7 @@ const builtSailing = (from, to, date, tripId, routeId, dep, arr, extra = {}) => 
   boarding: extra.boarding ?? "normal",
   alighting: extra.alighting ?? "normal",
   alertIds: extra.alertIds ?? [],
+  ...(extra.gate ? { gate: extra.gate } : {}),
 });
 const builtBoard = (from, to, { dates, coverage, sailings, alerts, realtime }) => ({
   apiVersion: 1,
@@ -2439,7 +2443,7 @@ const seaplaneWeekdayBoard = builtBoard(SF, SEA, {
 
 const boards = {
   description:
-    "Client-side board building. Inputs: terminal catalog entries, cached day files, the cached range, the feed coverage, an optional realtime document and now. A sailing exists for (from, to) when a trip visits `from` and later visits `to`; boarding/alighting come from that stop's pickup/dropOff. Realtime joins on (serviceDate, tripId) only; unknown trips are ignored. Board coverage = feed coverage ∩ cached range; window dates outside it are notCovered. Date status is per pair: a covered date takes its day file's status, except that a `service` date on which no trip visits `from` and later `to` (whatever the pickup, drop-off or realtime status) is noService for the pair. Realtime never changes a date's status, and a date outside coverage stays notCovered (unknown without coverage) however few trips the pair has. Board realtime status is recomputed at now (fresh ≤ 600 s). Sailing alertIds = alerts whose routes include the sailing's routeId. Board alerts = alerts referenced by a sailing, alerts naming the from/to terminal, and alerts with no routes and no terminals (agency-wide). Sailings sort by scheduled departure, then trip id. generatedAt = now.",
+    "Client-side board building. Inputs: terminal catalog entries, cached day files, the cached range, the feed coverage, an optional realtime document and now. A sailing exists for (from, to) when a trip visits `from` and later visits `to`; boarding/alighting come from that stop's pickup/dropOff. Realtime joins on (serviceDate, tripId) only; unknown trips are ignored. Board coverage = feed coverage ∩ cached range; window dates outside it are notCovered. Date status is per pair: a covered date takes its day file's status, except that a `service` date on which no trip visits `from` and later `to` (whatever the pickup, drop-off or realtime status) is noService for the pair. Realtime never changes a date's status, and a date outside coverage stays notCovered (unknown without coverage) however few trips the pair has. Board realtime status is recomputed at now (fresh ≤ 600 s). A sailing carries the `gate` of the stop it boards at, never the one it arrives at, and none where that stop names no gate. Sailing alertIds = alerts whose routes include the sailing's routeId. Board alerts = alerts referenced by a sailing, alerts naming the from/to terminal, and alerts with no routes and no terminals (agency-wide). Sailings sort by scheduled departure, then trip id. generatedAt = now.",
   terminals: [SF, SEA, MSA, OAK, HB, BOHOL, JLWS],
   days: { [MON]: dayMon, [TUE]: dayTueNoService, [SAT12]: daySat12, [SUN13]: daySun13, [MON14]: dayMon14, [TUE15]: dayTue15 },
   realtime: realtimeDoc,
@@ -2497,7 +2501,7 @@ const boards = {
         coverage: { start: MON, end: TUE },
         dates: [{ date: MON, status: "service" }],
         realtime: { status: "none", observedAt: null, fetchedAt: null },
-        sailings: [builtSailing(SF, OAK, MON, "A2", "OA", at(MON, "18:05"), at(MON, "18:40"))],
+        sailings: [builtSailing(SF, OAK, MON, "A2", "OA", at(MON, "18:05"), at(MON, "18:40"), { gate: "E" })],
         alerts: [],
       }),
     },
@@ -10083,9 +10087,12 @@ const picked = pickedFixtures({ at, MON, TUE, id });
 for (const c of picked.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`picked names unknown scenario ${c.scenario}`);
 emit("picked/cases.json", picked);
 emit("review/cases.json", reviewAskFixtures({ at, MON }));
+const gates = gateFixtures({ at, MON, TUE, id });
+for (const c of gates.answers.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`gates names unknown scenario ${c.scenario}`);
+emit("gates/cases.json", gates);
 
 const strings = buildStrings({ root: join(here, "..", ".."), check: CHECK });
 drift += strings.stale;
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/review`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/review/gates`);

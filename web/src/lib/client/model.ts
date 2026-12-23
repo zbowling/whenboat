@@ -15,7 +15,7 @@ import {
   tableCells,
 } from "../engine/labels";
 import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, zonedInstant } from "../engine/time";
-import { type Lang, tr } from "../engine/i18n";
+import { gateLabel, type Lang, tr } from "../engine/i18n";
 import { uiIn } from "./i18n";
 import type { Here } from "../engine/travel";
 import type { Answer, Clock, DateStatus, DepartureBoard, FootnoteSegment, Plan, Sailing } from "../engine/types";
@@ -47,6 +47,8 @@ export interface RowVM {
   cells: TableCells;
   /** The boat likely to run it (docs/flows/likely-boat.md), or null when none is known. */
   boat: BoatLabel | null;
+  /** The gate a boat still to board leaves from (`Gate G`), or null where the terminal has none. */
+  gate: string | null;
   /**
    * How a screen reader hears the row: the departure with its day period
    * and the engine's spoken row words (`5:20 PM`, `leave by 5:00 PM`, `leave
@@ -154,6 +156,7 @@ export function rowsFor(
       label,
       cells: tableCells({ status: label, arrival: arrival?.text ?? null }, e.leaveBy, s, now, tz, clock, lang),
       boat: boat && boatLabel(boat, lang),
+      gate: s.gate !== undefined && (kind === "catchable" || kind === "missed") ? gateLabel(s.gate, lang) : null,
       spoken: {
         dep: fullTime(e.scheduled, tz, clock, lang),
         label: said?.spoken ?? tr(lang, "row.departed"),
@@ -430,6 +433,9 @@ export function sailingName(departure: number, now: number, timeZone: string, cl
 
 /** Splits engine detail text at the accent middle dot for rendering. */
 export const splitDot = (s: string): string[] => s.split(" · ");
+
+/** A part ending in a gate's letter keeps it on the line of the word before (`Gate G`, `Puerta G`). */
+export const keepLetter = (part: string): string => part.replace(/ ([A-Z])$/, "\u00a0$1");
 
 /**
  * The same text with a no-break space before each middle dot, so a wrapped

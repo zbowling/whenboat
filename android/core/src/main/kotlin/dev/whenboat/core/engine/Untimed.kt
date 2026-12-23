@@ -100,10 +100,11 @@ fun planNow(
  */
 @Suppress("ReturnCount") // A picked boat of another day, a boat with no arrival, else both times.
 private fun AnswerContext.untimedDetail(p: Evaluated): Spoken {
-    pickedDay(p)?.let { return Spoken(it, sentences(lang, listOf(said(lang, it)))) }
+    pickedDay(p)?.let { afterGate(it, p.sailing.gate, lang) }?.let { return Spoken(it, sentences(lang, listOf(said(lang, it)))) }
     val moved = p.predicted?.takeIf { p.estimate == EstimateKind.Fresh && it != p.scheduled }
-    val shown = vehicle(lang, Noun.FERRY, VehicleForm.TIME, t(p.scheduled))
-    val heard = vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME, fullTime(p.scheduled, tz, clock, lang))
+    val shown = afterGate(vehicle(lang, Noun.FERRY, VehicleForm.TIME, t(p.scheduled)), p.sailing.gate, lang)
+    val heard =
+        said(lang, afterGate(vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME, fullTime(p.scheduled, tz, clock, lang)), p.sailing.gate, lang))
     val time = moved ?: arrivalOf(p.sailing) ?: return Spoken(shown, tr(lang, "untimed.spoken.ferry", "ferry" to heard))
     val key = if (moved != null) "estimated" else "arrives"
     return Spoken(

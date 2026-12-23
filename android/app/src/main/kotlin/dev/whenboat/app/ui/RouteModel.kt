@@ -40,6 +40,7 @@ import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.engine.directionCaption
 import dev.whenboat.core.engine.estimates
+import dev.whenboat.core.engine.gateLabel
 import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.operatorLine
 import dev.whenboat.core.engine.operatorWords
@@ -114,6 +115,12 @@ data class UiInputs(
     /** The boat likely to run [sailing], in the timetable's words; null when none is known. */
     fun boat(sailing: Sailing): BoatLabel? =
         boats[likelyBoatKey(sailing.serviceDate, sailing.tripId)]?.let { boatLabel(it.name, it.people, it.bikes, lang) }
+
+    /** `Gate G` on the row of a boat still to board ([state]); null where the terminal has no gates. */
+    fun gate(
+        sailing: Sailing,
+        state: RowState,
+    ): String? = sailing.gate?.takeIf { state == RowState.Catchable || state == RowState.PastLeaveTime }?.let { gateLabel(it, lang) }
 }
 
 /**

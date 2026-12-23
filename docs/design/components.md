@@ -192,7 +192,7 @@ Apple, Android and the web. The columns are in the order a trip happens:
 | Column | Shows | Style |
 |---|---|---|
 | `Leave` | `5:00` | regular `ink2`; medium `ink` on the answer's row |
-| `Departs` | `5:20`, with a fresh estimate (Android, web) or the day of a boat past midnight under it | bold `ink` |
+| `Departs` | `5:20`, with a fresh estimate (Android, web), the day of a boat past midnight or the gate (`Gate G`) under it | bold `ink`, 13 `ink2` under it |
 | `Arrives` | `5:45`, with the day under it when it isn't the departure's | regular `ink2` |
 | `Likely boat` | the name, then people and bikes with their glyphs | 15 `ink`, 13 `ink2` |
 | (no head) | the bell of a set reminder | `blue` |
@@ -217,6 +217,10 @@ one 13 `ink2` line under the times.
   (`Today`, `Tomorrow`, `Mon Dec 14`), with the heads once above the first
   row. The full timetable shows every row, and repeats the heads under each
   date.
+- **Gate.** Rows of boats still to board show it, where the terminal has gates
+  ([leave-time.md](../domain/leave-time.md#the-gate)). It is heard after the
+  ferry, so it isn't taken for the arrival's: `6:05 PM ferry, Gate G, leave
+  by 5:45 PM`.
 - **Likely boat.** The column is there only when a listed row has a boat
   ([likely-boat.md](../flows/likely-boat.md)). Without it the times share
   the width in thirds. The full timetable's dates share one set of columns,

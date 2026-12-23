@@ -622,7 +622,7 @@ internal class AnswerContext(
      * `Leave work by 5:00 · 5:20 ferry` (the detail), or [spoken] the sentence
      * `Leave work by 5:00 PM for the 5:20 PM ferry`. A picked sailing of
      * another day: `For the 7:10 AM ferry tomorrow`. One past its leave time:
-     * [lateLine].
+     * [lateLine]. Each ends with the boat's gate.
      */
     fun leaveLine(
         p: Evaluated,
@@ -633,7 +633,7 @@ internal class AnswerContext(
                 late != null -> lateLine(late)
                 else -> pickedDay(p)
             }
-        if (picked != null) return if (spoken) said(lang, picked) else picked
+        if (picked != null) return gated(p, picked, spoken)
         val form = if (spoken) VehicleForm.THE_TIME else VehicleForm.TIME
         val params =
             listOfNotNull(
@@ -641,8 +641,15 @@ internal class AnswerContext(
                 "ferry" to vehicle(lang, Noun.FERRY, form, t(p.scheduled)),
                 plan.placeLabel?.let { "place" to it },
             ).toMap()
-        return trMap(lang, "answer.${if (spoken) "spoken." else "detail."}${who(p)}", params)
+        return gated(p, trMap(lang, "answer.${if (spoken) "spoken." else "detail."}${who(p)}", params), spoken)
     }
+
+    /** [text] about [e], ending with its gate; [spoken] with ` · ` as `, `. */
+    private fun gated(
+        e: Evaluated,
+        text: String,
+        spoken: Boolean = false,
+    ): String = afterGate(text, e.sailing.gate, lang).let { if (spoken) said(lang, it) else it }
 
     /** `Might make the 5:20 ferry` within reach, else `Past your usual leave time for the 5:20 ferry`. */
     private fun lateLine(e: Evaluated): String =
@@ -808,7 +815,7 @@ internal class AnswerContext(
         return when {
             reach == Reach.Tight -> {
                 val detail = withEstimate(c, tr(lang, if (last) "answer.mightMakeLast" else "answer.mightMake", "ferry" to ferry))
-                Lines(tr(lang, "answer.leaveNow"), detail, ahead, listOfNotNull(other), c)
+                Lines(tr(lang, "answer.leaveNow"), gated(c, detail), ahead, listOfNotNull(other), c)
             }
 
             else -> {

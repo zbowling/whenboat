@@ -107,6 +107,17 @@ export const vehicle = (lang: Lang, noun: Noun, form: VehicleForm, time: string)
 /** The spoken form of a ` · `-joined line: `, ` (`，` in Chinese). */
 export const said = (lang: Lang, s: string) => s.replaceAll(" · ", tr(lang, "punct.spokenSeparator"));
 
+/** `Gate G`, shown and heard. Pinned by service/fixtures/gates/cases.json `labels`. */
+export const gateLabel = (gate: string, lang: Lang = "en") => tr(lang, "boardingGate", { gate });
+
+/**
+ * A line about one boat, ending with the gate it boards at: `Leave here by
+ * 5:00 · 5:20 ferry · Gate G`. The line as it is where the terminal has no gates.
+ * Flow: docs/flows/answer.md#name-the-gate
+ */
+export const afterGate = (text: string, gate: string | undefined, lang: Lang) =>
+  gate === undefined ? text : tr(lang, "boardingGate.after", { text, gate: gateLabel(gate, lang) });
+
 /**
  * Sentences joined and ended as the language does (`. ` and `.`; `。` in
  * Chinese). A sentence that already ends with the mark (Spanish `5:20 p. m.`)

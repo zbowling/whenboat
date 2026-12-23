@@ -251,6 +251,8 @@ describe("Treasure Island Ferry, as https://www.tisf.com/ferry prints it (read 2
     expect(day(s, "2026-12-08")!.trips[0]!.stops.map((x) => x.stopId)).toEqual(
       expect.arrayContaining([expect.stringMatching(/^ti:(sf|ti)$/)]),
     );
+    const stops = s.days.flatMap((d) => d.trips.flatMap((t) => t.stops));
+    expect(stops.every((x) => x.gate === (x.terminal === "sf-ferry-building" ? "B" : undefined))).toBe(true);
   });
 });
 

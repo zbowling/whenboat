@@ -149,6 +149,8 @@
     "alternative.today": "Đi chuyến phà {time}",
     "alternative.tomorrow": "Đi chuyến phà {time} ngày mai",
     "alternative.on": "Đi chuyến phà {time} {day}",
+    "boardingGate": "Cổng {gate}",
+    "boardingGate.after": "{text} · {gate}",
     "table.today": "Hôm nay",
     "table.tomorrow": "Ngày mai",
     "table.leave": "Đi",

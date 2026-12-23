@@ -1012,6 +1012,12 @@ is (owner decision 10 offers `Due 5:45`). The claims are about the rider.
 `Show on Lock Screen`, `Towards Oakland` / `Towards Alameda`, purpose
 strings, Settings rows.
 
+Where the terminal has gates, the lines about the followed boat end with
+its own ([leave-time.md](leave-time.md#the-gate)): `Leave by 5:00 · 5:20
+ferry · Gate G`, `Be there by 5:15 · 5:20 ferry · Gate G`, `On track for the
+5:20 ferry · Gate G`, `You're at the terminal · Gate G`. Lines about another
+boat don't carry one. Pinned by `gates/cases.json` `live`.
+
 ## What each surface shows
 
 Sky panel for WhenBoat; Harbor night (always the dark set, like

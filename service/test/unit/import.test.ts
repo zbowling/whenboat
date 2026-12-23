@@ -72,7 +72,7 @@ describe("a single source that uses none of the multi-operator options keeps its
   it("sfbay's first source is SF Bay Ferry, with none of those options", () => {
     expect(only.id).toBe("sfbayferry");
     expect(usesOperatorOptions(only)).toBe(false);
-    expect([LEGACY_IMPORTER_VERSION, IMPORTER_VERSION]).toEqual(["3", "5"]);
+    expect([LEGACY_IMPORTER_VERSION, IMPORTER_VERSION]).toEqual(["3", "6"]);
   });
 
   it.each(Object.entries(PINNED))("%s imports as %s, stamped importer 3", async (feed, version) => {
@@ -101,6 +101,33 @@ describe("a single source that uses none of the multi-operator options keeps its
     expect(prefixed.every((b) => b.startsWith("x:"))).toBe(true);
   });
 
+  it("carries each stop's gate from platform_code or the source's own list, except in a legacy snapshot", async () => {
+    const feed = loadFeed("demo");
+    const [header, ...lines] = feed["stops.txt"]!.trimEnd().split("\n");
+    const stops = [`${header},platform_code`, ...lines.map((l) => (l.startsWith("72011,") ? `${l},E` : `${l},`))];
+    const files = { ...feed, "stops.txt": `${stops.join("\n")}\n` };
+    const gates = async (extra: Partial<typeof only>) => {
+      const config = { ...only, ...extra };
+      const s = await importFeeds({
+        region: { ...production, sources: [config] },
+        sources: [{ config, bytes: zipFeed(files), url: null, fetchedAt: "2026-12-06T00:00:00.000Z" }],
+        now: parseInstant("2026-11-05T12:00:00-08:00"),
+      });
+      const seen = new Map<string, string | undefined>();
+      for (const d of s.days) for (const t of d.trips) for (const x of t.stops) seen.set(x.stopId, x.gate);
+      return { version: s.version, gate: (id: string) => seen.get(id), any: [...seen.values()].some(Boolean) };
+    };
+    expect((await gates({})).any).toBe(false);
+    const listed = await gates({ idPrefix: "x:" });
+    expect(listed.gate("x:72011")).toBe("E");
+    // The source's own list wins, and is part of the version.
+    const own = await gates({ idPrefix: "x:", gates: { "72011": "B" } });
+    expect(own.gate("x:72011")).toBe("B");
+    expect(own.version).not.toBe(listed.version);
+    expect(usesOperatorOptions({ ...only, gates: { "72011": "B" } })).toBe(true);
+    expect(usesOperatorOptions({ ...only, gates: {} })).toBe(false);
+  });
+
   it("each multi-operator option moves a source to the current importer and a different id", async () => {
     const variants: [string, Partial<typeof only>][] = [
       ["idPrefix", { idPrefix: "x:" }],
@@ -121,7 +148,7 @@ describe("a single source that uses none of the multi-operator options keeps its
     for (const [name, extra] of variants) {
       expect(usesOperatorOptions({ ...only, ...extra }), name).toBe(true);
       const s = await importOne("demo", { ...only, ...extra });
-      expect(s.meta.importer, name).toBe("5");
+      expect(s.meta.importer, name).toBe("6");
       expect(s.version, name).not.toBe(PINNED.demo);
     }
     // Empty lists and an empty prefix are the defaults, and `enabledIn` is not content.

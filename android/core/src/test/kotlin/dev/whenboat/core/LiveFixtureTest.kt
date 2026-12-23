@@ -247,12 +247,13 @@ class LiveFixtureTest {
         )
     }
 
-    /** The case [group]/[id] of live/cases.json, in [clock] and [lang]. */
+    /** The case [group]/[id] of live/cases.json, in [clock] and [lang], its board changed by [edit]. */
     internal fun liveOut(
         group: String,
         id: String,
         clock: ClockFormat,
         lang: String,
+        edit: (DepartureBoard) -> DepartureBoard = { it },
     ): LiveResult {
         val c =
             doc[group]!!
@@ -260,17 +261,18 @@ class LiveFixtureTest {
                 .jsonArray
                 .map { it.jsonObject }
                 .first { it["id"].str == id }
-        return liveOut(c, clock, lang)
+        return liveOut(c, clock, lang, edit)
     }
 
     private fun liveOut(
         c: JsonObject,
         clock: ClockFormat,
         lang: String = ENGLISH,
+        edit: (DepartureBoard) -> DepartureBoard = { it },
     ): LiveResult {
         val i = c["input"]!!.jsonObject
         val board =
-            i["board"].str?.let { Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), doc["boards"]!!.jsonObject[it]!!) }
+            i["board"].str?.let { edit(Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), doc["boards"]!!.jsonObject[it]!!)) }
         val st = i["settings"]!!.jsonObject
         val plan = st["plan"]!!.jsonObject
         val settings =

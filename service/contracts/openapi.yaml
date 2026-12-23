@@ -841,6 +841,11 @@ components:
                       type: integer
                       minimum: 0
                       description: GTFS `stop_sequence`. Present from importer 2 on; older versions omit it, and so do the stops of stay-aboard through trips (importer 3).
+                    gate:
+                      type: string
+                      description: |
+                        The gate the boat uses at this terminal, as signed (`G` for Gate G). Present
+                        from importer 6 on, at terminals with gates.
                     arrival: { type: [string, "null"], format: date-time }
                     departure: { type: [string, "null"], format: date-time }
                     pickup: { $ref: "#/components/schemas/StopAccess" }
@@ -862,6 +867,9 @@ components:
         boarding: { $ref: "#/components/schemas/StopAccess" }
         alighting: { $ref: "#/components/schemas/StopAccess" }
         alertIds: { type: array, items: { type: string } }
+        gate:
+          type: string
+          description: The gate the boat boards at, as signed (`G` for Gate G). Omitted where the from-terminal has no gates.
 
     Alert:
       type: object

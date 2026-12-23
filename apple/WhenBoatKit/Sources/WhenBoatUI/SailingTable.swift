@@ -197,8 +197,10 @@ public struct SailingTableRow: View {
                 if table.leaves {
                     time(cells.leave, font: .wbRowLeave(selected: row.selected), color: row.selected ? WB.ink : WB.ink2)
                 }
-                time(row.departure, day: row.day, font: .wbRowTime, color: row.status == nil ? WB.ink : WB.ink2, struck: row.struck)
-                if table.arrivals { time(cells.arrives?.time, day: cells.arrives?.day, font: .wbRowLeave(selected: false), color: WB.ink2) }
+                time(
+                    row.departure, notes: [row.day, row.gate], font: .wbRowTime, color: row.status == nil ? WB.ink : WB.ink2,
+                    struck: row.struck)
+                if table.arrivals { time(cells.arrives?.time, notes: [cells.arrives?.day], font: .wbRowLeave(selected: false), color: WB.ink2) }
                 if table.boats { BoatCell(boat: row.boat) }
                 // Always one cell, with or without its bell: the layout counts them.
                 ZStack {
@@ -215,12 +217,12 @@ public struct SailingTableRow: View {
         .contentShape(Rectangle())
     }
 
-    /// A time, or a dash when the row has none, with its day under it.
-    private func time(_ text: String?, day: String? = nil, font: Font, color: Color, struck: Bool = false) -> some View {
+    /// A time, or a dash when the row has none, with its day and gate under it.
+    private func time(_ text: String?, notes: [String?] = [], font: Font, color: Color, struck: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(text ?? "–").font(font).foregroundStyle(color).strikethrough(struck).lineLimit(1).minimumScaleFactor(0.8)
-            if let day {
-                Text(day).font(.wbFootnote).foregroundStyle(WB.ink2).fixedSize(horizontal: false, vertical: true)
+            ForEach(notes.compactMap { $0 }, id: \.self) { note in
+                Text(note).font(.wbFootnote).foregroundStyle(WB.ink2).fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

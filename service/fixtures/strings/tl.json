@@ -149,6 +149,8 @@
     "alternative.today": "Sumakay sa {time} na ferry",
     "alternative.tomorrow": "Sumakay sa {time} na ferry bukas",
     "alternative.on": "Sumakay sa {time} na ferry sa {day}",
+    "boardingGate": "Gate {gate}",
+    "boardingGate.after": "{text} · {gate}",
     "table.today": "Ngayon",
     "table.tomorrow": "Bukas",
     "table.leave": "Umalis",

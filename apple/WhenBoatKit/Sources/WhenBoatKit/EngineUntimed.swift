@@ -109,13 +109,14 @@ extension Engine {
     static func untimedDetail(_ ctx: Context, _ p: Evaluated, _ choice: Choice) -> Said {
         let lang = ctx.lang
         if choice.picked, !ctx.ofToday(p) {
-            let day = pickedDetail(ctx, p)
+            let day = L10n.afterGate(lang, pickedDetail(ctx, p), p.sailing.gate)
             return Said(text: day, spoken: L10n.sentences(lang, [L10n.said(lang, day)]))
         }
         let tz = ctx.board.timeZone
         let moved = p.estimate == .fresh && p.predicted != p.scheduled ? p.predicted : nil
-        let shown = L10n.vehicle(lang, .ferry, .time, time: ctx.t(p.scheduled))
-        let heard = L10n.vehicle(lang, .ferry, .theTime, time: WBTime.full(p.scheduled, tz, ctx.style, lang: lang))
+        let shown = L10n.afterGate(lang, L10n.vehicle(lang, .ferry, .time, time: ctx.t(p.scheduled)), p.sailing.gate)
+        let ferry = L10n.vehicle(lang, .ferry, .theTime, time: WBTime.full(p.scheduled, tz, ctx.style, lang: lang))
+        let heard = L10n.said(lang, L10n.afterGate(lang, ferry, p.sailing.gate))
         guard let time = moved ?? arrival(ctx, p.sailing) else {
             return Said(text: shown, spoken: L10n.tr(lang, "untimed.spoken.ferry", ["ferry": heard]))
         }

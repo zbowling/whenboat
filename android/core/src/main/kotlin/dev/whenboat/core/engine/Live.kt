@@ -487,6 +487,18 @@ private class Live(
     /** A line whose spoken form is its shown one with ` · ` as `, `. */
     fun saidLine(text: String) = LiveLine(text, said(lang, text))
 
+    /**
+     * A line about the boat, ending with its gate where the terminal has gates.
+     * Flow: docs/flows/answer.md#name-the-gate
+     */
+    fun gated(
+        b: Boat,
+        line: LiveLine,
+    ): LiveLine {
+        val gate = b.sailing.gate ?: return line
+        return LiveLine(afterGate(line.text, gate, lang), said(lang, afterGate(line.spoken, gate, lang)))
+    }
+
     fun ferry(b: Boat): LiveLine {
         val dep = b.scheduled
         if (laterDate(b)) return LiveLine(dayFerry(dep).cap())
@@ -508,11 +520,14 @@ private class Live(
         val l = b.leaveBy
         val dep = b.scheduled
         if (dayWords && laterDate(b)) {
-            return saidLine(w("live.dayCaption", "ferry" to dayFerry(dep).cap(), "leave" to s(l)))
+            return gated(b, saidLine(w("live.dayCaption", "ferry" to dayFerry(dep).cap(), "leave" to s(l))))
         }
-        return LiveLine(
-            w("answer.detail.leaveBy", "leave" to d(l), "ferry" to v(VehicleForm.TIME, d(dep))),
-            w("answer.spoken.leaveBy", "leave" to s(l), "ferry" to v(VehicleForm.THE_TIME, s(dep))),
+        return gated(
+            b,
+            LiveLine(
+                w("answer.detail.leaveBy", "leave" to d(l), "ferry" to v(VehicleForm.TIME, d(dep))),
+                w("answer.spoken.leaveBy", "leave" to s(l), "ferry" to v(VehicleForm.THE_TIME, s(dep))),
+            ),
         )
     }
 
@@ -521,14 +536,14 @@ private class Live(
         val g = b.beThereBy
         val dep = b.scheduled
         if (g == b.departure) {
-            return LiveLine(
-                w("live.for", "ferry" to v(VehicleForm.THE_TIME, d(dep))),
-                w("live.for", "ferry" to v(VehicleForm.THE_TIME, s(dep))),
-            )
+            return aboutHere("live.for", b)
         }
-        return LiveLine(
-            w("live.beThereByFerry", "time" to d(g), "ferry" to v(VehicleForm.TIME, d(dep))),
-            w("live.spoken.beThereByFerry", "time" to s(g), "ferry" to v(VehicleForm.THE_TIME, s(dep))),
+        return gated(
+            b,
+            LiveLine(
+                w("live.beThereByFerry", "time" to d(g), "ferry" to v(VehicleForm.TIME, d(dep))),
+                w("live.spoken.beThereByFerry", "time" to s(g), "ferry" to v(VehicleForm.THE_TIME, s(dep))),
+            ),
         )
     }
 
@@ -605,9 +620,15 @@ private class Live(
         w(key, "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled))),
     )
 
-    fun onTrack(b: Boat) = about("live.onTrackFor", b)
+    /** The same line, ending with the boat's gate. */
+    fun aboutHere(
+        key: String,
+        b: Boat,
+    ) = gated(b, about(key, b))
 
-    fun mightMake(b: Boat) = about("live.mightMake", b)
+    fun onTrack(b: Boat) = aboutHere("live.onTrackFor", b)
+
+    fun mightMake(b: Boat) = aboutHere("live.mightMake", b)
 
     fun cannot(
         b: Boat,
@@ -615,7 +636,10 @@ private class Live(
     ) = about("note.cannot.${way(mode)}", b)
 
     fun atTerminal(b: Boat) =
-        LiveLine(w("live.atTerminal"), w("live.spoken.atTerminal", "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled))))
+        gated(b, LiveLine(w("live.atTerminal"), w("live.spoken.atTerminal", "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled)))))
+
+    /** The boat's own line at the terminal, ending with its gate. */
+    fun ferryHere(b: Boat) = gated(b, plainFerry(b))
 
     fun pastLeave(b: Boat) = about("note.pastLeave", b)
 
@@ -675,7 +699,10 @@ private class Live(
             LiveArrival(LiveLine(w("arrival.line", "time" to d(it)), w("arrival.spoken.line", "time" to s(it))), it)
         }
 
-    fun leaveNow(b: Boat) = LiveLine(w("answer.leaveNow"), w("live.spoken.leaveNow", "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled))))
+    fun leaveNow(b: Boat): LiveLine {
+        val spoken = w("live.spoken.leaveNow", "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled)))
+        return LiveLine(w("answer.leaveNow"), said(lang, afterGate(spoken, b.sailing.gate, lang)))
+    }
 
     fun departingNow(b: Boat) =
         LiveLine(w("gate.departingNow"), w("live.spoken.departingNow", "ferry" to v(VehicleForm.THE_TIME_START, s(b.scheduled))))
@@ -1218,7 +1245,7 @@ private class Live(
             }
 
             phase == LivePhase.AtTerminal -> {
-                lines = listOf(plainFerry(b), missLine(b))
+                lines = listOf(ferryHere(b), missLine(b))
             }
 
             trip.stopped == TripStopped.LastBoat -> {
@@ -1297,7 +1324,7 @@ private class Live(
                 phase,
                 b,
                 fbBig,
-                listOf(if (phase == LivePhase.AtTerminal) plainFerry(b) else beThere(b), fbSecond),
+                listOf(if (phase == LivePhase.AtTerminal) ferryHere(b) else beThere(b), fbSecond),
                 bar,
                 false,
                 if (phase ==

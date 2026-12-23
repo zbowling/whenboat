@@ -134,8 +134,24 @@ enum LiveFixture {
     }
 
     static func run(_ c: [String: Any], _ style: ClockStyle) -> (got: [String: String], want: [String: String]) {
+        let out = make(c, style)
+        let e = project(c["expect"]!, style.rawValue) as! [String: Any]
+        return (
+            [
+                "status": out.status.rawValue, "content": canon(content(out.content)), "follow": canon(follow(out.follow)),
+                "memory": canon(memory(out.memory)),
+            ],
+            [
+                "status": e["status"] as! String, "content": canon(e["content"]!), "follow": canon(e["follow"]!),
+                "memory": canon(e["memory"]!),
+            ]
+        )
+    }
+
+    /// The case's content, its board changed by `edit`.
+    static func make(_ c: [String: Any], _ style: ClockStyle, edit: (DepartureBoard) -> DepartureBoard = { $0 }) -> LiveResult {
         let i = c["input"] as! [String: Any]
-        let board = (i["board"] as? String).map { Fixtures.decode(DepartureBoard.self, (doc["boards"] as! [String: Any])[$0]!) }
+        let board = (i["board"] as? String).map { edit(Fixtures.decode(DepartureBoard.self, (doc["boards"] as! [String: Any])[$0]!)) }
         let st = i["settings"] as! [String: Any]
         let plan = st["plan"] as! [String: Any]
         let settings = LiveSettings(
@@ -152,20 +168,9 @@ enum LiveFixture {
         let seen = ((i["memory"] as! [String: Any])["cannotSeen"] as? [String: Any]).map {
             LiveMemory.Seen(sailingId: $0["sailingId"] as! String, observedAt: Fixtures.date($0["observedAt"])!)
         }
-        let out = LiveContent.make(
+        return LiveContent.make(
             board: board, follow: followIn(i["follow"] as! [String: Any]), now: Fixtures.date(i["now"])!, settings: settings,
             alert: alert, here: here(i["here"]), memory: LiveMemory(cannotSeen: seen))
-        let e = project(c["expect"]!, style.rawValue) as! [String: Any]
-        return (
-            [
-                "status": out.status.rawValue, "content": canon(content(out.content)), "follow": canon(follow(out.follow)),
-                "memory": canon(memory(out.memory)),
-            ],
-            [
-                "status": e["status"] as! String, "content": canon(e["content"]!), "follow": canon(e["follow"]!),
-                "memory": canon(e["memory"]!),
-            ]
-        )
     }
 }
 

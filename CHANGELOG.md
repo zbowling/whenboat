@@ -24,6 +24,9 @@ shipped alongside.
   two weeks of use, never when it's time to leave, and at most once every
   120 days. On iPhone, iPad, the Mac App Store app and Android
   ([docs/flows/store-review.md](docs/flows/store-review.md)).
+- WhenBoat names the gate your boat leaves from at the San Francisco Ferry
+  Building: `5:20 ferry · Gate G`. In the answer, the timetable, On my way
+  and the countdown, on iPhone, iPad, Mac, Android and the web board.
 - The timetable is a table with column heads: when to leave, when the boat
   departs and when it arrives, under `Today` or `Tomorrow`. On iPhone,
   iPad, Mac, Android and the web board.
