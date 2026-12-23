@@ -14,6 +14,8 @@ flowchart TD
   B --> P[Scale by pace, never below the floor]
   P --> H[Hold the estimate]
   U --> H
+  U -->|location off, none set| N[No time: count to the boat]
+  N --> A
   H --> R[Minutes for each sailing]
   B -->|no way there| F[Too far]
   F --> G[Tell surfaces without location]
@@ -74,6 +76,32 @@ then they replace it.
 - Web: `usualMinutes` in [pace.ts](../../web/src/lib/engine/pace.ts)
 - Apple: `usualMinutes` in [Pace.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift)
 - Android: `usualMinutes` in [Pace.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt)
+<!-- /code -->
+
+### Know when there is no time
+
+With location off, and no time typed or learned, there is nothing to work
+from. The plan says so, and the answer counts to the boat. A device with no
+location at all keeps the 10 minutes.
+[Rules](../domain/leave-time.md#no-time-to-the-terminal).
+
+<!-- code -->
+- Web: `drawBoard` in [main.ts](../../web/src/lib/client/main.ts); `locationOff` in [settings-ui.ts](../../web/src/lib/client/settings-ui.ts); `untimed` in [pace.ts](../../web/src/lib/engine/pace.ts)
+- Apple: `untimed` in [EngineUntimed.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineUntimed.swift); `untimed` in [TripSurface.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripSurface.swift)
+- Android: `shownPlan` in [TripsInputs.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripsInputs.kt); `untimed` in [Untimed.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Untimed.kt)
+<!-- /code -->
+
+### Invite the rider to turn location on
+
+With location off, walk, bike, drive and `On my way` stay in view, greyed. A
+tap says why they need location and how to turn it on, and opens the app's
+page in the phone's settings when the phone won't ask again. `Custom time`
+still works. [Rules](../design/mode-picker.md#with-location-off).
+
+<!-- code -->
+- Web: `createLocationSheet` in [location-sheet.ts](../../web/src/lib/client/location-sheet.ts); `drawLocation` in [main.ts](../../web/src/lib/client/main.ts)
+- Apple: `openLocationSettings` in [AppModel+LocationOff.swift](../../apple/WhenBoat/App/AppModel+LocationOff.swift); `GettingThereRow` in [GettingThereRow.swift](../../apple/WhenBoat/Views/GettingThereRow.swift); `LocationSheet` in [LocationSheet.swift](../../apple/WhenBoat/Views/LocationSheet.swift)
+- Android: `LocationSheet` in [LocationSheet.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LocationSheet.kt); `locationOff` in [MainModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainModel.kt); `GettingThereRow` in [TravelModeRow.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TravelModeRow.kt)
 <!-- /code -->
 
 ### Hold the estimate

@@ -69,9 +69,10 @@ public enum WatchTrip {
         // caught up: from that leg on the watch follows the phone again (the
         // complications' later entries too, not only the app after `ended`).
         if let phone, let caught = caughtUp(choice, phone: phone) {
-            return TripDecision(madeAt: choice.setAt, timeline: [leg] + phone.timeline.filter { $0.at >= caught.at })
+            return TripDecision(
+                madeAt: choice.setAt, timeline: [leg] + phone.timeline.filter { $0.at >= caught.at }, locationOff: phone.locationOff)
         }
-        return TripDecision(madeAt: choice.setAt, timeline: [leg])
+        return TripDecision(madeAt: choice.setAt, timeline: [leg], locationOff: phone?.locationOff)
     }
 
     /// The phone's first leg after the choice was made that is the chosen

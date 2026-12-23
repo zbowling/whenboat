@@ -10,6 +10,11 @@ import WhenBoatUI
 /// which has no estimate: every tap on it asks `Time to {FROM}` with Settings'
 /// choices, the minutes in use checked (closing it keeps them).
 /// WhenBoat and Woodstock (in the dock route).
+///
+/// With location off (`AppModel.locationOff`) `Turn on location` sits above it,
+/// the ways that need an estimate are greyed and open the location sheet, and
+/// `Custom time` asks its minutes without changing the saved way.
+/// Flow: docs/flows/time-to-terminal.md#invite-the-rider-to-turn-location-on
 struct GettingThereRow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.terminalLabels) private var labels
@@ -17,10 +22,27 @@ struct GettingThereRow: View {
     @State private var asking = false
 
     private var from: String { state.from.id }
+    private var typed: Int? { model.settings.typedTime(from)?.typedMinutes }
 
     var body: some View {
+        if model.locationOff {
+            VStack(alignment: .leading, spacing: 0) {
+                Button(L10n.tr(model.lang, "location.title")) { model.presentedSheet = .location(.distance) }
+                    .buttonStyle(WBLinkButtonStyle(font: .wbZone))
+                    .padding(.leading, TravelModeRow.capsuleInset)
+                    .accessibilityIdentifier("turn-on-location")
+                row(selected: typed == nil ? nil : .other, needsLocation: L10n.tr(model.lang, "location.needed"))
+            }
+        } else {
+            row(selected: model.shownGettingThere, needsLocation: nil)
+        }
+    }
+
+    private func row(selected: GettingThere?, needsLocation: String?) -> some View {
         let options = Pace.gettingThereChoices(model.lang)
-        TravelModeRow(options: options, selected: model.shownGettingThere, label: String(localized: "Getting there")) { choose($0) }
+        return TravelModeRow(
+            options: options, selected: selected, label: String(localized: "Getting there"), needsLocation: needsLocation
+        ) { choose($0) }
             .overlay {
                 // `Time to {FROM}` comes from its segment itself: an invisible twin
                 // of each segment (they are equal width) with the popover on that one, so
@@ -32,7 +54,7 @@ struct GettingThereRow: View {
                                 TypedTimeChoice(
                                     title: String(localized: "Time to \(state.from.label(labels))"),
                                     choices: TimingSettingsSection.typedChoices(model.settings, terminal: from),
-                                    current: model.settings.typedTime(from)?.typedMinutes ?? PaceConstants.defaultMinutes
+                                    current: typed ?? (model.locationOff ? nil : PaceConstants.defaultMinutes)
                                 ) { minutes in
                                     model.setTypedMinutes(minutes, terminal: from)
                                     asking = false
@@ -46,10 +68,17 @@ struct GettingThereRow: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
+            .onChange(of: model.customTimeAsk, initial: true) { _, ask in
+                guard ask == .now else { return }
+                model.customTimeAsk = .none
+                asking = true
+            }
     }
 
     private func choose(_ way: GettingThere) {
-        if way != model.shownGettingThere { model.chooseGettingThere(way) }
+        if model.locationOff {
+            if way != .other { model.presentedSheet = .location(.distance) }
+        } else if way != model.shownGettingThere { model.chooseGettingThere(way) }
         if way == .other { asking = true }
     }
 }
@@ -58,11 +87,12 @@ struct GettingThereRow: View {
 /// rider's own number), the current one checked and heard as selected, as
 /// Android's radio rows mark it. A popover from the segment, on iPhone
 /// too; choosing writes and closes it, and a tap outside closes it with the
-/// mode kept and the time unchanged (the default 10 if there was none).
+/// mode kept and the time unchanged (the default 10 if there was none, or
+/// none checked with location off).
 struct TypedTimeChoice: View {
     let title: String
     let choices: [Int]
-    let current: Int
+    let current: Int?
     let onChoose: (Int) -> Void
 
     var body: some View {

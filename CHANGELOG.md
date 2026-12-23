@@ -11,6 +11,11 @@ shipped alongside.
 
 ### Added
 
+- With location off, WhenBoat says when the boat departs (`Departs in 22
+  min`) until you set a time to the terminal, instead of assuming 10 minutes.
+  Walk, bike, drive and `On my way` stay in view, greyed: tap one to see why
+  it needs your location and how to turn it on. `Custom time` works without
+  it. On iPhone, iPad, Android and the web board.
 - The timetable is a table with column heads: when to leave, when the boat
   departs and when it arrives, under `Today` or `Tomorrow`. On iPhone,
   iPad, Mac, Android and the web board.

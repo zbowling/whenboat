@@ -140,6 +140,9 @@ extension HereController {
     /// Services off), read afresh: with the switch off `permission` isn't kept.
     public var refused: Bool { provider?.permission == .denied }
 
+    /// The OS allows only an approximate location, whatever the switch says.
+    public var approximate: Bool { provider?.permission == .granted(precise: false) }
+
     /// The OS grant, whatever the switch says.
     public var granted: Bool {
         if case .granted = permission { return true }
@@ -471,6 +474,6 @@ extension ClockState {
 
     /// The panel is about this boat now.
     public func isShowing(_ sailingId: String) -> Bool {
-        [.leave, .leaveNow, .atTerminal].contains(answer.state) && answer.primary?.sailing.id == sailingId
+        [.leave, .leaveNow, .atTerminal, .untimed].contains(answer.state) && answer.primary?.sailing.id == sailingId
     }
 }

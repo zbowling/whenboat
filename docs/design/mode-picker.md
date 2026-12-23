@@ -123,9 +123,9 @@ Android.
 | Android  | `settings.useLocation && location.access == LocationAccess.Precise` (`TimingSection`'s `located`); `MainUiState.gettingThere` is non-null exactly then             |
 | Web      | `on && !denied && deps.location.granted()`, the exported `locationInUse(…)` in `settings-ui.ts` that the row and `showTiming` both call                            |
 
-So it is **hidden** with location off, denied, not yet asked or approximate
-(the rider's typed `Time to the terminal` is the whole answer there, and
-Settings shows no `Getting there` either), before any timetable is shown
+With location off, denied, not yet asked or approximate the row stays, greyed
+([With location off](#with-location-off)); Settings shows no `Getting there`
+then. The row is **hidden** before any timetable is shown
 (the empty state), and everywhere location never runs: the Mac window and
 menu-bar popover, the watch, widgets, the Live Activity, Siri, the Android
 tile and countdown. The menu-bar popover is also excluded by its
@@ -138,6 +138,42 @@ with no bike band, a hand-picked or shared-link route, or a travel table
 that didn't load. A row that came and went with the fix would move the
 answer up and down under the rider's thumb; the choice still governs the
 next estimate and which remembered dates count towards `Your usual`.
+
+## With location off
+
+Riders who turned location off still see what it would give them. On a device
+that can use location:
+
+- `Turn on location` sits above the row, where the `You` line would be.
+- **Walk, Bike and Drive are greyed** (0.45 opacity). They still take taps,
+  and a screen reader hears `Needs your location`. A tap opens the location
+  sheet.
+- **`Custom time` works.** It is shown as chosen once FROM has a typed time.
+  A tap asks `Time to {FROM}` with nothing checked until the rider picks, and
+  saves the minutes only, so the way they chose is back when location is.
+- **`On my way` is greyed** in the answer panel and opens the same sheet, with
+  its own reason. The reminder sheet leaves it out. A trip already running
+  keeps `Stop`.
+- With no typed time the answer reads `Departs in 22 min`
+  ([leave-time.md](../domain/leave-time.md#no-time-to-the-terminal)), and
+  Settings' `Time to the terminal` reads `Not set`.
+
+**The location sheet** says why (`location.reason.*`), that the location stays
+on the device, and what to do. Its button depends on what is missing:
+
+| Missing | Apple | Android | Web |
+|---|---|---|---|
+| The switch, or a permission the system will still ask for | `Use my location` | `Use my location` | `Use my location` |
+| The permission, refused | The steps, and `Open Settings` (the app's own page) | The steps, and `Open Settings` (the app's own page) | How to allow it in the browser |
+| Precise location | `Turn on Precise Location` steps, and `Open Settings` | The same | (none) |
+| Location for the whole phone | One line on where the switch is, under the steps | `Open Settings` (the phone's location page) | (none) |
+
+`Open Settings` also turns the app's own switch on, so allowing it there is
+enough. `Set a custom time` closes the sheet and opens `Time to {FROM}`. The
+sheet closes itself once location is on. It opens only on a tap.
+
+The words are the engine's (`location.*` in `service/fixtures/strings/`), in
+every language. The Mac, the watch, widgets and Siri have no row and no sheet.
 
 ## What a tap does
 
@@ -409,7 +445,7 @@ time` without a typed time calls `settings.open("time")`; remove the
 
 ## Tests and screenshots to add
 
-Every platform: the row is absent with location off and present with it;
+Every platform: the row is greyed with location off and usable with it;
 four segments named with the engine's labels in order, `Walk` selected by
 default; a tap moves the selection and changes the answer (demo mode, the
 fixed instant Mon 2026-12-07 16:48 PT and the demo location: `Drive`

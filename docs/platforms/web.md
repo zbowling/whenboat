@@ -949,8 +949,9 @@ browser.`, `Use my location` and `Not now`. It takes no focus, announces
   from a share link shows no card, only a quiet `Use my location` action
   after the flip in the tab order (`#use-location`), until the rider has
   been asked. A migrated rider whose location was off sees the card once.
-- **Fallbacks.** Refused: no comment, nothing asks again, the usual time
-  stays; Settings shows `Location is off for WhenBoat` with the help line.
+- **Fallbacks.** Refused: nothing asks again by itself, and the greyed mode row
+  opens the location sheet
+  ([mode-picker.md](../design/mode-picker.md#with-location-off)); Settings shows `Location is off for WhenBoat` with the help line.
   A long way from every terminal, or outside the table: after the rider's
   own tap only, one line under the route (`#loc-note`, a status), `You're a
 long way from the ferry right now. Pick the terminal you'll use.`, and

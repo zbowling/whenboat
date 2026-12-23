@@ -15,10 +15,14 @@ import WhenBoatKit
 /// from its own catalog, the one Settings' `Getting there` reads. Every tap
 /// reaches `onChoose`, the chosen one's too: the caller decides what that
 /// means (`Custom time` asks its time again).
+///
+/// With location off (`needsLocation`, the engine's `Needs your location`) every
+/// way but `Custom time` is greyed. It still takes taps, and VoiceOver hears why.
 public struct TravelModeRow: View {
     let options: [GettingThereOption]
-    let selected: GettingThere
+    let selected: GettingThere?
     let label: String
+    let needsLocation: String?
     let onChoose: (GettingThere) -> Void
     /// The glyph scales with text up to xxxLarge, while each segment stays a
     /// 44 pt target, so all four fit at 320 with room for a fifth. (A `.dynamicTypeSize` cap on
@@ -31,26 +35,45 @@ public struct TravelModeRow: View {
     /// The capsule's inset from its segment's sides, and from the target's top and bottom.
     public static let capsuleInset: CGFloat = 2
     static let capsuleSlack: CGFloat = 4
+    /// A control that needs location while it's off, here and in the answer panel.
+    public static let greyed = 0.45
 
     public init(
-        options: [GettingThereOption], selected: GettingThere, label: String, onChoose: @escaping (GettingThere) -> Void
+        options: [GettingThereOption], selected: GettingThere?, label: String, needsLocation: String? = nil,
+        onChoose: @escaping (GettingThere) -> Void
     ) {
         self.options = options
         self.selected = selected
         self.label = label
+        self.needsLocation = needsLocation
         self.onChoose = onChoose
     }
 
     public var body: some View {
+        if needsLocation == nil {
+            picker
+        } else {
+            // The segments speak for themselves: a segmented picker has no words for a greyed one.
+            row
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(label)
+                .accessibilityIdentifier("getting-there")
+        }
+    }
+
+    private var row: some View {
         HStack(spacing: 0) {
             ForEach(options, id: \.id) { segment($0) }
         }
         .frame(maxWidth: width)
         .frame(height: WB.Metric.tapTarget)
-        .accessibilityRepresentation {
+    }
+
+    private var picker: some View {
+        row.accessibilityRepresentation {
             // An explicit closure, not `set: onChoose` (the direction switch's IRGen note).
-            Picker(label, selection: Binding(get: { selected }, set: { onChoose($0) })) {
-                ForEach(options, id: \.id) { Text($0.label).tag($0.id) }
+            Picker(label, selection: Binding(get: { selected }, set: { if let way = $0 { onChoose(way) } })) {
+                ForEach(options, id: \.id) { Text($0.label).tag(Optional($0.id)) }
             }
             .pickerStyle(.segmented)
             // As wide as the drawn row, so VoiceOver's segments sit on the drawn ones.
@@ -65,6 +88,7 @@ public struct TravelModeRow: View {
 
     private func segment(_ option: GettingThereOption) -> some View {
         let on = option.id == selected
+        let needs = option.id == .other ? nil : needsLocation
         return Button {
             onChoose(option.id)
         } label: {
@@ -80,10 +104,13 @@ public struct TravelModeRow: View {
                             .padding(.vertical, Self.capsuleSlack)
                     }
                 }
+                .opacity(needs == nil ? 1 : Self.greyed)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(option.label)
+        .accessibilityValue(needs ?? "")
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     /// Each `Getting there` choice's glyph, here and in Settings, so the two

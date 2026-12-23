@@ -47,6 +47,10 @@ struct ClockActions<Reminder: View>: View {
             } else if let trip = model.panelTrip(state) {
                 actions {
                     Button("On my way") {
+                        if model.locationOff {
+                            model.presentedSheet = .location(.onMyWay)
+                            return
+                        }
                         working = true
                         Task {
                             failed = await !model.startPanelTrip(trip)
@@ -54,6 +58,9 @@ struct ClockActions<Reminder: View>: View {
                         }
                     }
                     .disabled(working)
+                    // Greyed, never disabled: with location off the tap says what it needs.
+                    .opacity(model.locationOff ? TravelModeRow.greyed : 1)
+                    .accessibilityValue(model.locationOff ? L10n.tr(model.lang, "location.needed") : "")
                     .accessibilityIdentifier("clock-on-my-way")
                 }
             } else {

@@ -32,16 +32,22 @@ public struct ClockState: Sendable {
     /// screen's `tripLocated`, from the same fix as the estimate; nil (no
     /// line) everywhere else. In memory only.
     var journey: YouLineInput?
+    /// The plan with the rider's default minutes behind an untimed state (`plan.untimed`), else nil.
+    var timedPlan: Plan?
     /// The language every engine string of this state is in (docs/localization.md):
     /// `EngineLanguage.current` on every surface, `en` in tests.
     public var lang: String = "en"
 
+    /// What a reminder starts from: `plan`, or with no time to the terminal
+    /// the default minutes, which the sheet shows and the rider can change.
+    public var leavePlan: Plan { timedPlan ?? plan }
+
     /// The same timing for the sheet's initial values and the answer panel's On my way.
     public func reminderTiming(sailingId: String, armed: ArmedReminder?, now: Date) -> (access: SheetDefault, margin: Int) {
         let access = ReminderPlanner.sheetAccessMinutes(
-            board: board, sailingId: sailingId, plan: plan, here: here, armedMinutes: armed?.accessMinutes,
+            board: board, sailingId: sailingId, plan: leavePlan, here: here, armedMinutes: armed?.accessMinutes,
             now: now, style: style, lang: lang)
-        return (access, armed?.marginMinutes ?? plan.marginMinutes)
+        return (access, armed?.marginMinutes ?? leavePlan.marginMinutes)
     }
 
     /// The line above FROM (`You · 0.6 mi away · 15 min walk`, nil for

@@ -357,7 +357,7 @@ final class LocationTests: XCTestCase {
 
     /// iOS denied location: the switch reads off (it shows the wish and the
     /// grant together) and Settings says why, with `Open Settings`; the main
-    /// screen never nags and keeps the typed time's answer.
+    /// screen keeps the typed time's answer.
     func testDeniedShowsTheStatusRowOnly() throws {
         let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", "denied"])
         expect(app, "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry")
@@ -376,6 +376,54 @@ final class LocationTests: XCTestCase {
         let closest = app.buttons["pick-closest"]
         XCTAssertTrue(closest.waitForExistence(timeout: 5))
         closest.tap()
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 10), "the Settings app opens")
+        app.activate()
+    }
+
+    /// Location refused and no time set (docs/design/mode-picker.md "With
+    /// location off"): the answer counts to the boat, the greyed ways and
+    /// On my way say what they need, `Open Settings` opens the Settings app,
+    /// and a custom time brings the leave time back.
+    func testLocationOffInvitesAndKeepsCustomTime() throws {
+        let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", "denied", "-WBNoTypedTime", "YES"])
+        expect(app, "Departs in 32 minutes")
+        XCTAssertFalse(element(app, "Leave here").exists, "no leave time without a time to the terminal")
+        attach(app, "location-off")
+
+        let row = app.otherElements["getting-there"]
+        let walk = row.buttons["Walk"]
+        XCTAssertTrue(walk.waitForExistence(timeout: 5))
+        XCTAssertEqual(walk.value as? String, "Needs your location")
+        walk.tap()
+        let title = app.staticTexts["location-sheet-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["location-open-settings"].exists)
+        attach(app, "location-sheet")
+        app.buttons["Not now"].tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+
+        let onMyWay = app.buttons["clock-on-my-way"]
+        if onMyWay.exists {
+            onMyWay.tap()
+            XCTAssertTrue(title.waitForExistence(timeout: 5))
+            attach(app, "location-sheet-on-my-way")
+        } else {
+            app.buttons["turn-on-location"].tap()
+            XCTAssertTrue(title.waitForExistence(timeout: 5))
+        }
+        app.buttons["location-custom-time"].tap()
+        let twenty = app.buttons["20 min"]
+        XCTAssertTrue(twenty.waitForExistence(timeout: 5), "the sheet's Set a custom time opens the row's choices")
+        attach(app, "location-custom-time")
+        twenty.tap()
+        expect(app, "Leave here in 7 minutes")
+        XCTAssertTrue(row.buttons["Custom time"].isSelected)
+        attach(app, "location-off-custom-time")
+
+        row.buttons["Drive"].tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        app.buttons["location-open-settings"].tap()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 10), "the Settings app opens")
         app.activate()

@@ -222,10 +222,10 @@ struct HeadlinePartsTests {
         let state = try #require(
             ClockState.make(settings: settings, store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone, lang: "es"))
         #expect(state.answer.text.headline == "Sal de aquí en 12 min")
-        let parts = try #require(state.answer.text.headlineParts(lang: state.lang))
+        let parts = try #require(state.answer.headlineParts(lang: state.lang))
         #expect(parts.lead == "Sal de aquí en")
         #expect(parts.figures == [.init(number: "12", unit: "min")])
-        #expect(state.answer.text.headlineParts(lang: "en") == nil)
+        #expect(state.answer.headlineParts(lang: "en") == nil)
     }
 
     /// Every fixture headline either splits into pieces that join back to the

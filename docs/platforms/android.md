@@ -1962,7 +1962,9 @@ catchable.
   to the gate`, which shows the terminal's usual minutes from the table until
   the rider sets it. The footer is the owner's copy (Woodstock: "Woodstock"
   and "dock", no commutes sentence) with `About this data` → `/licenses#travel`.
-  The main screen never nags.
+  With location off the main screen greys what needs it and explains on a
+  tap (`LocationSheet.kt`;
+  [mode-picker.md](../design/mode-picker.md#with-location-off)).
 - **The provider** (`here/LocationSource.kt`), behind `LocationSource` (tests
   and the demo inject their own). Walk takes `fused`, else `gps`, else
   `network`; drive `fused`, else `network`, else `gps`. One update request

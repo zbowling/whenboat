@@ -79,12 +79,13 @@ struct WoodstockRootView: View {
         } message: {
             Text(model.migrationNote?.message ?? "")
         }
-        .sheet(item: $model.presentedSheet) { sheet in
+        .sheet(item: $model.presentedSheet, onDismiss: { model.sheetClosed() }) { sheet in
             Group {
                 switch sheet {
                 case .timetable: TimetableView(showsClose: true)
                 case .reminder(let id): ReminderSheet(sailingId: id)
                 case .notices: NoticesView()
+                case .location(let reason): LocationSheet(reason: reason)
                 case .route, .pickFrom, .pickTo, .settings:
                     // WhenBoat's terminal picker (Woodstock has its switch) and the Mac's Settings.
                     Color.clear.onAppear { model.presentedSheet = nil }

@@ -180,9 +180,11 @@ iPhone: `I'll pick`) opens the list at once. Location stays on, and the
 terminal picked there is a [manual pick](#a-manual-pick), so a fix that lands
 later doesn't change it.
 
-The main screen **never** shows a location banner, badge or prompt. The
-only places that mention location after setup are Settings and the
-picker's `Closest to me` row.
+The main screen **never** raises a location prompt by itself. With location
+off, `Turn on location` sits above the greyed mode row, and a tap on it, on a
+greyed way or on the greyed `On my way` opens a sheet that says why and how
+([mode-picker.md, "With location off"](../design/mode-picker.md#with-location-off)).
+Settings and the picker's `Closest to me` row offer it too.
 
 ### The fallback: pick a terminal
 
@@ -1526,6 +1528,9 @@ pastDate(X) = usual(X) is learned(X), and learned(X) worked out over the dates i
 - **A terminal the rider reaches their own way** (`ownTime`, from a
   migrated bike or bus leg, or `Custom time`) never uses an
   estimate: its typed time is the usual time, at every pace.
+- **With location off, nothing typed and nothing learned**, the 10 is never
+  used for an answer on a device that can locate: it counts to the boat
+  ([leave-time.md, "No time to the terminal"](leave-time.md#no-time-to-the-terminal)).
 - **With location off and nothing typed**, five dates of earlier estimates
   still give the usual time (the rider's own history is better than 10);
   the `Time to the terminal` row shows that number, and choosing one

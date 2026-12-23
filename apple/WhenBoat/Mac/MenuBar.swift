@@ -197,8 +197,8 @@ private struct PopoverSheetContent: View {
         // A new sailing is a new sheet: its own state, not the last one's.
         case .reminder(let id): ReminderSheet(sailingId: id).id(id)
         case .notices: NoticesView()
-        // Settings opens its own window (`openSettingsAlone`), never in the popover.
-        case .settings: EmptyView()
+        // Settings opens its own window (`openSettingsAlone`), never in the popover. The Mac never uses location.
+        case .settings, .location: EmptyView()
         }
     }
 }

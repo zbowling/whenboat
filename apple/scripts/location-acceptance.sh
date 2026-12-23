@@ -57,6 +57,7 @@ run() {
 
 run wb-on "$WB_RUN" WhenBoatUITests/LocationTests/testLocationOnLeavesFromHere 2026-12-07T16:48:00.000-08:00
 run wb-cant "$WB_RUN" WhenBoatUITests/LocationTests/testCantMakeIt 2026-12-07T17:12:00.000-08:00
+run wb-invite "$WB_RUN" WhenBoatUITests/LocationTests/testLocationOffInvitesAndKeepsCustomTime 2026-12-07T16:48:00.000-08:00
 run wb-off "$WB_RUN" WhenBoatUITests/LocationTests/testOffByDefaultThenOn 2026-12-07T16:48:00.000-08:00
 run wb-denied "$WB_RUN" WhenBoatUITests/LocationTests/testDeniedShowsTheStatusRowOnly 2026-12-07T16:48:00.000-08:00
 run ws-on "$WS_RUN" WoodstockUITests/WoodstockLocationTests/testLocationOnLeavesFromHere 2026-12-08T17:04:00.000-08:00

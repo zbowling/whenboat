@@ -19,7 +19,7 @@ struct WoodstockLockScreenLink: View {
             link(String(localized: "Show on Lock Screen")) {
                 Task {
                     await model.showOnLockScreen(
-                        sailingId: sailing.id, access: state.plan.accessMinutes, margin: state.plan.marginMinutes)
+                        sailingId: sailing.id, access: state.leavePlan.accessMinutes, margin: state.leavePlan.marginMinutes)
                 }
             }
         }

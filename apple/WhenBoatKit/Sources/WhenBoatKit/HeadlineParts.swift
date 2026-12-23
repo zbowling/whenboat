@@ -28,17 +28,19 @@ public struct HeadlineParts: Hashable, Sendable {
     }
 
     private static let countdownKeys = ["answer.leaveInHrMin", "answer.leaveInHr", "answer.leaveInMin"]
+    private static let departsKeys = ["gate.departsInHrMin", "gate.departsInHr", "gate.departsInMin"]
 
     /// Splits `lang`'s countdowns (`Leave here in 12 min`, `Leave here in 1 hr 15 min`,
     /// `Leave here in 2 hr`) and leave-at times (`Leave at 6:50`). Anything else
     /// (`Leave now`, `No more boats today`, another language's words, a
     /// headline that starts with its number) is a one-line headline and
-    /// returns nil.
-    public init?(headline: String, lang: String = "en") {
+    /// returns nil. `departs`: `Departs in 32 min` splits too, where it is the
+    /// answer (`AnswerState.untimed`).
+    public init?(headline: String, lang: String = "en", departs: Bool = false) {
         guard let catalog = engineCatalog[lang] else { return nil }
         let words = headline.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
         let parts =
-            Self.countdownKeys.lazy.compactMap { catalog[$0].flatMap { Self.countdown(words, template: $0) } }.first
+            (departs ? Self.departsKeys : Self.countdownKeys).lazy.compactMap { catalog[$0].flatMap { Self.countdown(words, template: $0) } }.first
             ?? catalog["answer.leaveAt"].flatMap { Self.leaveAt(words, template: $0) }
         guard let parts, parts.joined == headline else { return nil }
         self = parts
@@ -92,10 +94,12 @@ public struct HeadlineParts: Hashable, Sendable {
     private static func isNumber(_ s: String) -> Bool { !s.isEmpty && s.allSatisfy(\.isASCII) && s.allSatisfy(\.isNumber) }
 }
 
-public extension AnswerText {
+public extension Answer {
     /// The headline cut for layout, when it is a countdown or a leave-at time
     /// in `lang` (the language the engine worded it in).
-    func headlineParts(lang: String) -> HeadlineParts? { HeadlineParts(headline: headline, lang: lang) }
+    func headlineParts(lang: String) -> HeadlineParts? {
+        HeadlineParts(headline: text.headline, lang: lang, departs: state == .untimed)
+    }
 }
 
 extension Answer {

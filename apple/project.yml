@@ -300,6 +300,7 @@ targets:
       - path: WhenBoat/Views/ClockRows.swift
       - path: WhenBoat/Views/ClockScreen.swift
       - path: WhenBoat/Views/GettingThereRow.swift
+      - path: WhenBoat/Views/LocationSheet.swift
       - path: WhenBoat/Views/Footnote.swift
       - path: WhenBoat/Views/NoticesView.swift
       - path: WhenBoat/Views/ReminderSheet.swift
@@ -321,6 +322,7 @@ targets:
       - path: WhenBoat/App/AppModel+Trip.swift
       - path: WhenBoat/App/AppModel+Live.swift
       - path: WhenBoat/App/AppModel+Pick.swift
+      - path: WhenBoat/App/AppModel+LocationOff.swift
       - path: WhenBoat/App/AppModel+TooFar.swift
       # Directions to the dock (docs/design/directions.md): the tap, the sheet's flow and MapKit.
       - path: WhenBoat/App/AppModel+Directions.swift

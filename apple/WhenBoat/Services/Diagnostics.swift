@@ -187,6 +187,13 @@ enum Diagnostics {
         s.terminals[id]?.ownTime = true
     }
 
+    /// `-WBNoTypedTime YES` (demo mode): the rider has set no time to any
+    /// terminal, for the location-off screens (`-WBFixedLocation denied`).
+    static func clearTypedTimesIfAsked(_ s: inout UserSettings) {
+        guard UserDefaults.standard.bool(forKey: "WBNoTypedTime") else { return }
+        s.terminals = [:]
+    }
+
     /// `-WBGettingThere` on the real timetable (the store screenshots), saved so
     /// `reloadSettings` keeps it. Demo mode applies it in `startDemo`.
     static func applyGettingThereToRealData(_ s: inout UserSettings, demo: Bool, store: SettingsStore) {

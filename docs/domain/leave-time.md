@@ -68,6 +68,9 @@ fix still counts, and the typed answer's boat departs today within the
 ([travel-time.md "Too far from here"](travel-time.md#too-far-from-here)).
 It never replaces the at-the-terminal answer.
 
+With no time to the terminal, `leave` and `leaveNow` become `untimed`
+([No time to the terminal](#no-time-to-the-terminal)).
+
 ### A picked sailing
 
 A tap on a boat's row, on the main screen or in the full timetable,
@@ -181,6 +184,39 @@ never out of reach: its class is `tight`.
 board's, which are **per pair** (see [Boards](#boards-offline)): a day the
 region runs boats but this pair has none is `noService`, so the water
 shuttle on a Monday says `No boats today`, never `No more boats today`.
+
+### No time to the terminal
+
+With location off, a rider who has set no time to the terminal has given the
+app nothing to work with. A guess of 10 minutes would look like an answer, so
+the app counts to the boat instead and never says when to leave.
+
+`untimed(canLocate, locationOn, source)` is true when all three hold (pace
+`untimed`):
+
+- the device can use location. A device that can't (the Mac) keeps the
+  default 10 minutes;
+- location is off: the switch, the permission, or approximate only;
+- the [usual time](commute-model.md#without-an-estimate-your-usual-time)'s
+  source is `default`: the rider typed no time, and no earlier trip taught one.
+
+The plan then carries `untimed`, with no minutes and no buffer, so every
+leave-by is the departure. The state is `untimed` wherever it would be `leave`
+or `leaveNow`; every other state is unchanged.
+
+| Part | Text |
+|---|---|
+| Headline | `Departs in 22 min` |
+| Detail | `5:20 ferry · arrives 5:45`; `5:20 ferry · est. 5:28` when a fresh estimate moved it |
+| Footnote | `Your time to the terminal isn't set` (Woodstock: `the dock`) |
+| Glance title | `Departs at 5:20` |
+
+The day's last boat, held in port by a later estimate, stays the answer until
+it leaves. A reminder can still be set: its sheet starts at the default
+minutes, which the rider sees and can change.
+
+`Leave here in` returns as soon as the rider sets a time or location is on.
+Pinned by the `untimed-*` scenarios.
 
 ## Text (English, identical on every platform)
 
@@ -809,7 +845,7 @@ pinned by `service/fixtures/glance/cases.json`):
 
 - **Absolute title**: `Leave 5:00` (time without day period) in `leave`
   **and** `leaveNow`, never a countdown and never `Leave now`; otherwise the
-  engine headline (`No more boats today`, `Timetable expired`, …).
+  engine headline (`Departs at 5:20` in `untimed`; `No more boats today`, `Timetable expired`, …).
 - **Ferry**: `5:20 ferry`, the scheduled departure (never the estimate), in
   `leave` and `leaveNow` only. Otherwise there is none: a time with no day
   label must not describe another day's boat.

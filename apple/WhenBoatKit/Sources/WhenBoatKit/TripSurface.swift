@@ -9,11 +9,13 @@ extension ClockState {
     /// The state for one trip: `leg.minutes` is the usual time `T` to its
     /// FROM, `settings.bufferMinutes` the buffer, and the footnote is the
     /// commute model's (`15 min to the terminal + 5 min early`). Typed-only:
-    /// the app's main screen adds its estimate with `tripLocated`.
+    /// the app's main screen adds its estimate with `tripLocated`. `untimed`:
+    /// the rider's time to FROM isn't known (`Pace.untimed`), so the answer
+    /// counts to the boat; a reminder still starts from the timed plan.
     public static func make(
         settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String = TimeZone.current.identifier, leg: TripLeg,
         usual: UsualTime? = nil, caption: TripCaption = .none, nextChange: Date? = nil, accessTo: AccessTarget = .terminal,
-        tooFarFlag: TooFarFlag? = nil, lang: String = "en"
+        tooFarFlag: TooFarFlag? = nil, untimed: Bool = false, lang: String = "en"
     ) -> Self? {
         guard let manifest = store.manifest else { return nil }
         let catalog = store.terminals
@@ -29,6 +31,8 @@ extension ClockState {
         // A surface without location takes the app's too-far flag while it is fresh (travel-time.md "The too-far flag").
         plan.tooFar = TooFarFlag.tooFar(
             tooFarFlag, terminal: board.from.id, mode: TooFarFlag.way(settings: settings, from: board.from.id), now: now)
+        let timed = plan
+        if untimed { plan = .untimed(to: accessTo) }
         let style = settings.clockStyle
         let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: deviceTimeZone, style: style, lang: lang)
         var state = Self(
@@ -37,6 +41,7 @@ extension ClockState {
             nextChange: Engine.nextTextChange(answer, now: now), lang: lang)
         state.spokenCaption = caption.spokenCaption
         state.tripNextChange = nextChange
+        if untimed { state.timedPlan = timed }
         return state
     }
 
@@ -73,7 +78,8 @@ extension ClockState {
     public func tripLocated(
         _ found: TripHere?, now: Date, deviceTimeZone: String = TimeZone.current.identifier, units: DistanceUnits = .current
     ) -> Self {
-        guard let found, var trip = plan.trip else { return self }
+        // No time to the terminal is only ever location off: nothing in memory may give it one.
+        guard let found, !plan.untimed, var trip = plan.trip else { return self }
         var s = self
         trip.mode = found.mode
         trip.held = found.held
@@ -140,6 +146,18 @@ public enum TripSurface {
         return TripLeg(at: now, from: from, to: to, minutes: usual(from).minutes, mode: nil)
     }
 
+    /// Whether a surface without location has no time to `from` to answer
+    /// with: the app's decision says location is off, and the rider's time is
+    /// neither typed nor learned. Read from the settings each time, so a time
+    /// set on another device counts at once.
+    /// Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+    public static func untimed(
+        settings: UserSettings, decision: TripDecision?, from: String, learned: Bool, catalog: TerminalCatalog? = nil
+    ) -> Bool {
+        let source = learned ? .learned : settings.usualTime(terminal: from, locationOn: false, catalog: catalog).source
+        return Pace.untimed(canLocate: decision?.locationOff == true, locationOn: false, source: source)
+    }
+
     /// The state a widget, the watch, the menu bar or an intent shows. With
     /// no decision yet but a migration the app hasn't run (a widget-only
     /// commuter on the day of the update), the decision the app will write
@@ -153,7 +171,9 @@ public enum TripSurface {
         let leg = leg(settings: settings, decision: decision, now: now, only: pair, catalog: store.terminals)
         return ClockState.make(
             settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, leg: leg,
-            nextChange: decision?.nextChange(after: now), accessTo: pair == nil ? .terminal : .dock, tooFarFlag: tooFarFlag, lang: lang)
+            nextChange: decision?.nextChange(after: now), accessTo: pair == nil ? .terminal : .dock, tooFarFlag: tooFarFlag,
+            untimed: untimed(settings: settings, decision: decision, from: leg.from, learned: leg.mode != nil, catalog: store.terminals),
+            lang: lang)
             ?? fallback(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, only: pair, lang: lang)
     }
 
@@ -186,7 +206,8 @@ public enum TripSurface {
         let back = usual(settings: settings, decision: nil, from: current.to, catalog: catalog)
         let first = TripLeg(at: now, from: current.to, to: current.from, minutes: back.minutes, mode: nil)
         let later = (decision?.timeline ?? []).filter { $0.at > now }
-        return TripDecision(madeAt: now, timeline: Array(([first] + later).prefix(TripDecision.maxLegs)))
+        return TripDecision(
+            madeAt: now, timeline: Array(([first] + later).prefix(TripDecision.maxLegs)), locationOff: decision?.locationOff)
     }
 
     /// The decision the app would write from the settings' migrated trips

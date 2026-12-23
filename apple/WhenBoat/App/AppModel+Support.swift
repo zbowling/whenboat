@@ -16,6 +16,8 @@ extension AppModel {
         /// The picker sheet on a stop: `Leaving from`, `Going to`.
         case pickFrom, pickTo
         case reminder(sailingId: String)
+        /// `Turn on location` (`LocationSheet`).
+        case location(LocationReason)
         var id: String { "\(self)" }
     }
 
@@ -39,7 +41,7 @@ extension AppModel {
 
         init(_ a: Answer, lang: String) {
             state = a.state
-            countdown = a.text.headlineParts(lang: lang) != nil
+            countdown = a.headlineParts(lang: lang) != nil
             next = a.text.next != nil
             notes = a.text.notes
             zoneNote = a.text.zoneNote
@@ -133,6 +135,7 @@ extension AppModel {
         }
         #if DEBUG
         Diagnostics.applyOwnTimeIfAsked(&s)
+        Diagnostics.clearTypedTimesIfAsked(&s)
         #endif
     }
 
@@ -173,6 +176,7 @@ extension AppModel {
         case "route": return .pickFrom
         case "route-to": return .pickTo
         case "notices": return .notices
+        case "location": return .location(.distance)
         case "reminder": return state?.answer.primary.map { .reminder(sailingId: $0.sailing.id) }
         default: return nil
         }

@@ -260,7 +260,7 @@ struct DockRoute: View {
         let directions = model.directionsControl(state)
         let atFrom = directions != nil && you.line == nil
         VStack(alignment: .leading, spacing: 0) {
-            let modes = model.choosesGettingThere
+            let modes = model.choosesGettingThere || model.locationOff
             if let line = you.line {
                 YouRow(line: line, toFromDot: dotTop, directions: directions != nil, modesToFrom: modes ? Self.modesToFrom : nil)
                     .directionsButton(directions, font: .wbZone, wholeLine: true)
