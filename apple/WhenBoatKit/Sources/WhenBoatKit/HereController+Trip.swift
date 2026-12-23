@@ -53,23 +53,23 @@ public struct TripHere: Hashable, Sendable, LocationRedacted {
 }
 
 /// How finding the rider's terminal went, for setup.
-public enum FindOutcome: Hashable, Sendable { case pending, found, denied, approximate, noFix, far }
+public enum FindOutcome: Hashable, Sendable {
+    case pending, found, denied, approximate, noFix, far
+    /// Between close terminals the first fix named one, and its confirming
+    /// fix is still to come (`HereController.likely`): enough for the first
+    /// run to show a trip.
+    case likely
+}
 
 /// How long `Finding your terminal…` waits (commute-model.md "What each
 /// answer does"): with no fix at all after 15 s, `Couldn't find you just
-/// now`. A fix in hand may wait for its confirming fix 20 s later between
-/// close terminals, and nothing waits past `maxSeconds`.
+/// now`. The first fix that names a terminal ends it, confirmed or not
+/// (`FindOutcome.likely`), and nothing waits past `maxSeconds`.
 public enum FindingWait {
     /// The first fix's own limit, counted from the OS's answer.
     public static let firstFixSeconds = 15
-    /// A first fix (15 s), a confirming fix 20 s later (15 s more), and a
-    /// little: one request per ask, as Android's walk request. An ask that
-    /// gets the retry at best (`requestFix`: a `rough` fix, or `wantsPrecise`)
-    /// can take 30 s, so with retries the confirming fix can land after this
-    /// (at worst 15 + 15 + 20 + 15 + 15 = 80 s); `Couldn't find you just now`
-    /// then shows first and a fix that lands later still moves to the main
-    /// screen (`AppModel.resolveFinding`). Whether Apple's cap should grow is
-    /// open (commute-model.md open question F).
+    /// A backstop: a first fix takes at most 15 s, and 30 s when it gets the
+    /// retry at best (`requestFix`: a `rough` fix, or `wantsPrecise`).
     public static let maxSeconds = 55
 
     /// Whether to stop waiting `elapsed` seconds after the OS answered.
@@ -85,6 +85,16 @@ extension HereController {
     public var located: Located? {
         guard available, enabled, permission == .granted(precise: true) else { return nil }
         return NearHold.located(nearHold)
+    }
+
+    /// The terminal the first fix named, waiting for its confirming fix, with
+    /// nothing else held: never confirmed, so it shows no `NEAR YOU`. Only
+    /// the first run starts a trip from it (`AppModel.firstRunLocated`).
+    public var likely: Located? {
+        guard available, enabled, permission == .granted(precise: true), NearHold.located(nearHold) == nil,
+            let hold = nearHold, let challenger = hold.challenger
+        else { return nil }
+        return Located(terminal: challenger.terminal, candidates: [challenger.terminal], confirmed: false, demo: hold.demo)
     }
 
     /// The FROM picker's `Near you` rows among `listed` (the ids `All
@@ -145,13 +155,12 @@ extension HereController {
         case .granted(precise: true): break
         }
         if NearHold.located(nearHold) != nil { return .found }
+        if likely != nil { return .likely }
         if pending || confirming { return .pending }
         if failed { return .noFix }
         guard fix != nil else { return visible ? .pending : .noFix }
-        // A long way only when a fix said so; one that settled nothing (a
-        // close pair still waiting for its second fix, on the water, a
-        // rough or stale reading) is "couldn't find you", never "far".
-        if nearHold?.challenger != nil { return .noFix }
+        // A long way only when a fix said so; one that settled nothing (on
+        // the water, a rough or stale reading) is "couldn't find you", never "far".
         switch lastNearest?.off {
         case .far?, .outOfArea?: return .far
         default: return .noFix

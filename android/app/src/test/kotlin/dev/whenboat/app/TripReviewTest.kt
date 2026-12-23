@@ -138,6 +138,10 @@ class TripReviewTest {
         // One fix between close terminals names none yet: it waits, and a confirming fix is due 20 s later.
         assertNull(first.located())
         assertTrue(first.waiting)
+        // The first run starts a trip from it, never as a confirmed terminal.
+        val likely = assertNotNull(first.likely())
+        assertEquals(TripDemo.SEAPLANE, likely.terminal)
+        assertFalse(likely.confirmed)
         assertFalse(first.far)
         assertEquals(at1648.plusSeconds(20), first.confirmDue(null, at1648))
         assertEquals(SetupUi.Finding, noTripSetup(true, LocationAccess.Precise, first), "never `a long way from the ferry`")
@@ -149,6 +153,7 @@ class TripReviewTest {
         assertEquals(TripDemo.SEAPLANE, located.terminal)
         assertTrue(located.confirmed)
         assertFalse(second.waiting)
+        assertNull(second.likely())
         assertNull(second.confirmDue(null, t2))
 
         // No second fix came (the tries ran out): the list, with `Couldn't find you`, not `a long way`.

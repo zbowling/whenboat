@@ -344,6 +344,7 @@ private fun Root(vm: AppViewModel) {
                 }
             },
             onPickMyself = { vm.trips.answerAsk(false) },
+            onStopFinding = vm.trips::stopFinding,
             onTerminal = vm.trips::pickTerminal,
             onOpenSettings = {
                 context.startActivity(

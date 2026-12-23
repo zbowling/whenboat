@@ -55,12 +55,14 @@ ends a pick in its first 15 minutes.
 
 The trip starts where the rider is. Its other end is today's way back when
 they came in that way, else their habit from there, else the likely
-destination. [Rules](../domain/commute-model.md#likely-destination).
+destination. On a first run, with no trip known yet, the first fix's terminal
+starts the trip before a second fix confirms it.
+[Rules](../domain/commute-model.md#likely-destination).
 
 <!-- code -->
 - Web: `chooseByRules` in [trip.ts](../../web/src/lib/engine/trip.ts)
-- Apple: `near` in [TripChooser.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripChooser.swift)
-- Android: `near` in [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt)
+- Apple: `tripLocated` in [AppModel+Location.swift](../../apple/WhenBoat/App/AppModel+Location.swift); `near` in [TripChooser.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripChooser.swift)
+- Android: `tripLocated` in [TripController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripController.kt); `near` in [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt)
 <!-- /code -->
 
 ### Guess the destination

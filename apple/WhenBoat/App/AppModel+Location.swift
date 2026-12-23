@@ -99,6 +99,49 @@ extension AppModel {
         return TravelTable.bundled(in: .main)
     }
 
+    // MARK: Finding the terminal on a first run (commute-model.md "What each answer does")
+
+    /// What the trip starts from: the located terminal, or on a first run
+    /// (no trip remembered, picked or set up) the terminal the first fix
+    /// named, until a confirming fix decides (commute-model.md "What each
+    /// answer does"). It is kept once taken, so a trip on screen never falls
+    /// back to the region's default pair.
+    /// Flow: docs/flows/trip.md#start-from-the-located-terminal
+    var tripLocated: Located? {
+        guard locationOn else { return nil }
+        if let located = location.located {
+            firstRunLocated = nil
+            return located
+        }
+        return tripDevice.trips.isEmpty && settings.seed == nil ? firstRunLocated : nil
+    }
+
+    /// `Use my location`: the only thing in setup that can raise the OS prompt.
+    func setupUseLocation() {
+        tripDevice.setup.askedAt = config.clock.now()
+        saveDevice()
+        setupStage = .finding
+        settings.useLocation = true
+        location.setEnabled(true)
+        Task {
+            await location.turnedOn()
+            location.show()
+            resolveFinding()
+            // `Couldn't find you just now` when the attempt itself ends with nothing (`findOutcome`, through
+            // resolveFinding), never on a timer that can beat a fix still on its way; 55 s caps the whole wait.
+            try? await Task.sleep(for: .seconds(FindingWait.maxSeconds))
+            if setupStage == .finding { finishFinding(.noFix) }
+        }
+    }
+
+    /// `Pick a terminal myself` while `Finding your terminal…` shows: the
+    /// list, with location left on for the next visit.
+    func setupStopFinding() {
+        guard setupStage == .finding else { return }
+        setupStage = settings.seed == nil && config.fixedPair == nil ? .fallback(nil) : .none
+        recompute()
+    }
+
     // MARK: Driver defaults (travel-time.md "Driver defaults")
 
     /// Copies the table's driver defaults (each terminal's usual parking and

@@ -2,8 +2,10 @@ package dev.whenboat.app
 
 import android.Manifest
 import android.app.Application
+import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,12 +14,20 @@ import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.PickReason
 import dev.whenboat.app.ui.SetupUi
+import dev.whenboat.core.engine.TripSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -27,13 +37,18 @@ import kotlin.test.assertTrue
  * does (read the grant again, then `answerAsk(true)`). Approximate only:
  * `Your location is set to approximate…` with `Open Settings`, at once, never
  * `Finding your terminal…` and never `Couldn't find you just now`. Denied:
- * the terminal list with no line. Neither asks the platform for a fix.
+ * the terminal list with no line. Neither asks the platform for a fix. With a
+ * precise grant, the first fix that names a terminal ends the wait.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
 class FirstRunLocationTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val lm = app.getSystemService(LocationManager::class.java)
+    private val scope = CoroutineScope(Dispatchers.Main)
+
+    @After
+    fun stop() = scope.cancel()
 
     private fun runMainUntil(done: () -> Boolean) {
         val until = System.currentTimeMillis() + 10_000
@@ -87,5 +102,71 @@ class FirstRunLocationTest {
     fun deniedShowsTheListWithoutCouldntFindYou() {
         assertEquals(LocationAccess.Denied, app.graph.here.refreshAccess())
         assertEquals(SetupUi.Pick(PickReason.Refused), useMyLocation())
+    }
+
+    /** The ask answered with a precise grant and the platform asked for a fix; the platform hasn't answered yet. */
+    private fun finding(): AppViewModel {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+        shadowOf(lm).setLocationEnabled(true)
+        shadowOf(lm).setProviderEnabled(LocationManager.GPS_PROVIDER, true)
+        val vm = viewModel()
+        runMainUntil { vm.trips.setup.value == SetupUi.Ask }
+        vm.here.refreshAccess()
+        vm.trips.answerAsk(true)
+        scope.launch { vm.trips.onShow(vm.profile.value) }
+        scope.launch { vm.here.whileVisible(vm.profile.value) }
+        runMainUntil { vm.trips.setup.value == SetupUi.Finding && !nothingAskedFor() }
+        return vm
+    }
+
+    /** Central Alameda, plainly nearest Seaplane Lagoon and inside another terminal's walk grid too: a close fix. */
+    private fun centralAlameda() =
+        Location(LocationManager.GPS_PROVIDER).apply {
+            latitude = 37.7745
+            longitude = -122.2820
+            accuracy = 10f
+            elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+            time = System.currentTimeMillis()
+        }
+
+    /** Between close terminals the first fix ends the wait: a trip from the terminal it names, without `NEAR YOU`. */
+    @Test
+    fun theFirstFixBetweenCloseTerminalsShowsATripAtOnce() {
+        val vm = finding()
+        shadowOf(lm).simulateLocation(centralAlameda())
+        runMainUntil { vm.trips.setup.value == SetupUi.None }
+        val choice = assertNotNull(vm.trips.choice.value)
+        assertEquals("alameda-seaplane", choice.from)
+        assertNotNull(choice.to)
+        assertNull(choice.caption, "not confirmed yet")
+        assertNull(vm.trips.closestTerminal())
+    }
+
+    /** A slow fix never holds the rider: their own terminal shows, and a fix that lands later doesn't turn it. */
+    @Test
+    fun aRiderCanPickATerminalInsteadOfWaiting() {
+        val vm = finding()
+        vm.trips.stopFinding()
+        runMainUntil { vm.trips.setup.value == SetupUi.Pick(PickReason.Chosen) }
+        shadowOf(lm).simulateLocation(centralAlameda())
+        runMainUntil { nothingAskedFor() }
+        assertEquals(SetupUi.Pick(PickReason.Chosen), vm.trips.setup.value, "the list stays under the rider's finger")
+        vm.trips.pickTerminal("oakland")
+        runMainUntil {
+            vm.trips.setup.value == SetupUi.None && vm.trips.choice.value
+                ?.source == TripSource.Pick
+        }
+        assertEquals(
+            "oakland",
+            vm.trips.choice.value
+                ?.from,
+        )
+        assertTrue(
+            runBlocking {
+                app.graph.live.settings
+                    .current()
+            }.useLocation,
+            "location stays on",
+        )
     }
 }

@@ -166,7 +166,7 @@ UI labels are owner copy, not engine strings:
 
 | The rider's answer | What happens next | Later |
 |---|---|---|
-| **Allow While Using App** (Android: While using the app), precise | One fix (up to 15 s, the panel reads `Finding your terminal…`, a UI label). The main screen appears with the closest terminal and its likely destination, `NEAR YOU`. No other setup step. | Fixes as in [When fixes are taken](#when-fixes-are-taken). |
+| **Allow While Using App** (Android: While using the app), precise | One fix (up to 15 s, the panel reads `Finding your terminal…`, a UI label). The main screen appears with the closest terminal and its likely destination, `NEAR YOU`. Between close terminals the first fix is enough to show the trip, without the caption until its [confirming fix](#hysteresis-nearhold); if that fix names another terminal, the trip changes to it. No other setup step. | Fixes as in [When fixes are taken](#when-fixes-are-taken). |
 | **Allow Once** (Android: Only this time) | Exactly the same for this visit. What the rider looked at goes into the trip memory like any other visit. | When the grant lapses the app does **not** ask again on its own. The next visit shows what [memory and time of day](#without-a-located-terminal) pick, and the picker's `Closest to me` row asks again when the rider taps it. |
 | **Don't Allow**, Location Services off, or restricted | [The fallback](#the-fallback-pick-a-terminal), with no comment about the refusal. | Never asked again. Settings shows `Use my location: Off` with `Open Settings`; the picker's `Closest to me` row opens the same place. |
 | **Precise Location off** (iOS), **Approximate** (Android) | The fallback, with one line above the list: `Your location is set to approximate, so WhenBoat can't tell which terminal is closest.` and `Open Settings`. | An approximate fix never picks a terminal and never gives an estimate (as travel-time.md). If the rider turns Precise on, the next visit picks for them. |
@@ -174,6 +174,11 @@ UI labels are owner copy, not engine strings:
 | Allowed, and the rider is **far from every terminal** or outside the table | The fallback with `You're a long way from the ferry right now. Pick the terminal you'll use.` | Location stays on; it decides once the rider is in the area. |
 | The rider dismisses the prompt without choosing (Android back, web) | As Don't Allow, except `Closest to me` can still ask. | |
 | **A restore to a new phone, or a reinstall** (settings come back, `askedAt` and the grant don't) | The ask, once, exactly as on a first run. Until it's answered the app uses the restored settings with no location: the restored typed times, pace and buffer. | `Use my location` answers as any row above. `Pick a terminal myself` turns the restored `useLocation` off, so the switch and the stored wish agree. |
+
+While `Finding your terminal…` shows, `Pick a terminal myself` (Woodstock on
+iPhone: `I'll pick`) opens the list at once. Location stays on, and the
+terminal picked there is a [manual pick](#a-manual-pick), so a fix that lands
+later doesn't change it.
 
 The main screen **never** shows a location banner, badge or prompt. The
 only places that mention location after setup are Settings and the
@@ -834,12 +839,8 @@ First match first:
   of the two is the fix (2026-12-07). Far from close terminals the first
   result decides, with no wait. Each request keeps its own 15 s, so an ask
   with its retry can take up to 30 s; whether a real iPhone indoors gets
-  under 30 m within the retry is not checked. `Finding your terminal…`'s
-  55 s cap was sized for one request per ask (15 s, 20 s, 15 s, as
-  Android's), so on Apple a first ask and a confirming ask that both retry
-  can run to 80 s and land the confirming fix after the cap:
-  `Couldn't find you just now` shows first, and that fix still moves to the
-  main screen (owner question F).
+  under 30 m within the retry is not checked. The first run doesn't wait for
+  the confirming fix ([What each answer does](#what-each-answer-does)).
 - In memory only, with the travel hold's lifetime: dropped by a show more
   than 15 minutes after its last confirming fix, the switch going off,
   Reset and process death. Never restored. (What the rider looked at is
@@ -3477,12 +3478,14 @@ behavior or engine text):
 - **Woodstock's memory footer** says `Never sent to WhenBoat or anyone
   else` on both platforms (WhenBoat makes Woodstock); the rest names
   Woodstock.
-- **`Finding your terminal…`** waits at most 15 s with no fix and at most
-  55 s in all (a fix in hand may wait for its confirming fix), then the
-  list with `Couldn't find you just now`, on both apps (owner question F).
-  On Apple an ask that gets the retry at best can take 30 s, so the
-  confirming fix can land after the cap (it still moves to the main
-  screen); see "A confirming fix".
+- **`Finding your terminal…`** ends at the first fix that names a terminal,
+  confirmed or not. With no fix it waits at most 15 s (on Apple 30 s when the
+  first fix gets the retry at best), then shows the list with `Couldn't find
+  you just now`. The 55 s cap stays as a backstop on both apps. A first
+  fix's terminal starts the trip only on a first run, with no trip
+  remembered, picked or set up; every later visit keeps the remembered trip
+  until the terminal is confirmed. The web board shows its default pair
+  under the note while it waits, so it keeps waiting for the confirming fix.
 
 **Made the same in a third pass (2026-12-07, after TestFlight build 3)**
 (platform tests, no shared fixture: none of it changes an engine rule or
@@ -3551,9 +3554,8 @@ both platforms"):
 - E. The re-fix at a gate with no band, and its cap. Also `Bike, bus or
   another way` at the gate.
 - F. Whether `Finding…` blocks a rider who already has a trip, and its cap
-  (built: 15 s with no fix, 55 s in all, on both apps; on Apple an ask with
-  its retry at best can take 30 s, so the confirming fix can land after the
-  cap, up to 80 s: should Apple's cap grow?). Also which pair a
+  (built: the first fix ends it on both apps; with no fix, 15 s, or 30 s on
+  Apple when the first fix gets its retry). Also which pair a
   no-trip visit shows (built: San Francisco Ferry Building to Alameda
   Seaplane Lagoon on all three, the web board included).
 - G. The widget with no decision (built: the seed or the migrated commute,

@@ -178,6 +178,16 @@ class TripController(
     /** `Finding your terminal…` has waited [FINDING_MAX_MS]. */
     private val gaveUp = MutableStateFlow(false)
 
+    /** The rider asked for the list instead of waiting for location: it stays until they pick, whatever a fix says. */
+    private val ownList = MutableStateFlow(false)
+
+    /**
+     * The terminal the first run's first fix named, not confirmed yet
+     * ([HereState.likely]). Kept once taken, so a trip on screen never falls
+     * back to the region's default pair. In memory only.
+     */
+    private var firstRunLocated: Located? = null
+
     /** This visit counted the hint: it stays to the visit's end. */
     private val hintCounted = MutableStateFlow(false)
 
@@ -258,7 +268,8 @@ class TripController(
             combine(chosen, firstRun, gaveUp) { c, f, late -> Triple(c, f, late) },
             g.here.state,
             g.here.access,
-        ) { (p, s, d), (c, first, late), here, access ->
+            ownList,
+        ) { (p, s, d), (c, first, late), here, access, own ->
             val located = s.useLocation && access == LocationAccess.Precise
             when {
                 !s.tripModel || p.kind == ProfileKind.Demo -> SetupUi.None
@@ -266,6 +277,8 @@ class TripController(
                 d == null -> SetupUi.Loading
 
                 setupState(s.useLocation, d.askedAt, located).ask -> SetupUi.Ask
+
+                own -> SetupUi.Pick(PickReason.Chosen)
 
                 c == null -> SetupUi.Loading
 
@@ -330,6 +343,28 @@ class TripController(
             .located()
             .takeIf { on(s, g.here.access.value) }
 
+    /**
+     * What the trip starts from: the located terminal, or on a first run (no
+     * trip remembered or set up) the terminal the first fix named, until a
+     * confirming fix decides (commute-model.md "What each answer does").
+     * Flow: docs/flows/trip.md#start-from-the-located-terminal
+     */
+    private fun tripLocated(
+        s: AppSettings,
+        nothingKnown: Boolean,
+    ): Located? {
+        val located = located(s)
+        if (located != null || !on(s, g.here.access.value)) {
+            firstRunLocated = null
+            return located
+        }
+        if (firstRun.value) {
+            firstRunLocated = g.here.state.value
+                .likely() ?: firstRunLocated
+        }
+        return firstRunLocated.takeIf { nothingKnown }
+    }
+
     private fun tripFix(s: AppSettings): TripFix? =
         g.here.state.value
             .tripFix()
@@ -364,25 +399,27 @@ class TripController(
         val d = p.trips.load()
         val pick = settlePick(d.pick, located(s), now)
         val settled = if (pick != d.pick) p.trips.update { it.copy(pick = pick) } else d
-        val input = input(p, s, settled)
+        val known = input(p, s, settled)
+        val from = tripLocated(s, nothingKnown = known.memory.isEmpty() && known.seed == null)
+        val input = known.copy(located = from)
         val previous = chosen.value
         val besidesFix =
-            listOf(v, settled.pick, settled.memory, s.seed, s.useLocation, snap.manifest, snap.catalog, snap.days.keys, located(s))
+            listOf(v, settled.pick, settled.memory, s.seed, s.useLocation, snap.manifest, snap.catalog, snap.days.keys, from)
         // A new fix, and nothing else, that leaves the trip on screen as it is (rule 5): the clock rules wait for a show.
         if (previous != null && besidesFix == chosenBesidesFix && neverTowardsHere(input, previous) == previous) return
         chosenBesidesFix = besidesFix
         val next = chooseTrip(input)
         // Said once a visit, and only when the located terminal alone turned the trip within this visit:
         // never for the rider's own pick or flip, a new visit, a clock rule or a new timetable.
-        val from = listOf(settled.pick, settled.memory, s.seed, s.useLocation, snap.manifest, snap.catalog)
-        if (shownVisit == v && announcedVisit != v && from == chosenFrom) {
+        val basis = listOf(settled.pick, settled.memory, s.seed, s.useLocation, snap.manifest, snap.catalog)
+        if (shownVisit == v && announcedVisit != v && basis == chosenFrom) {
             tripAnnouncement(previous, next, input.catalog, input.lang)?.let {
                 announcedVisit = v
                 said.value = SaidTrip(it, next.from.orEmpty(), next.to.orEmpty())
             }
         }
         val firstChoice = shownVisit != v
-        chosenFrom = from
+        chosenFrom = basis
         shownVisit = v
         chosen.value = next
         if (next.from != null && next.to != null) firstRun.value = false
@@ -557,8 +594,16 @@ class TripController(
             val to = defaultDestination(input.catalog, input.boards, from, p.now(), input.timeZone) ?: return@launch
             p.settings.update { it.copy(seed = TripSeed(from, to)) }
             p.trips.update { it.copy(askedAt = it.askedAt ?: p.now()) }
+            // Chosen instead of waiting for location: the rider's own pick, so a fix that lands later doesn't turn it.
+            if (ownList.value) pick(TripPair(from, to))
+            ownList.value = false
             g.afterDataChange(p)
         }
+    }
+
+    /** `Pick a terminal myself` while `Finding your terminal…` shows: the list, with location left on for the next visit. */
+    fun stopFinding() {
+        if (setup.value == SetupUi.Finding) ownList.value = true
     }
 
     /** The first-run ask's answer. [useLocation] is the rider's wish; the grant is the OS's. */
@@ -567,6 +612,7 @@ class TripController(
             val p = profile.value
             firstRun.value = true
             gaveUp.value = false
+            ownList.value = false
             if (useLocation) {
                 scope.launch {
                     delay(FINDING_MAX_MS)

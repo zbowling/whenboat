@@ -86,6 +86,8 @@ final class AppModel {
     /// The last announcement posted for a trip that changed on its own (tests read it).
     @ObservationIgnored var lastAnnouncement: String?
     @ObservationIgnored var mainVisible = false
+    /// The terminal the first run's first fix named, not confirmed yet (`tripLocated`). In memory only.
+    @ObservationIgnored var firstRunLocated: Located?
     @ObservationIgnored var watchedPair: TripPair?
     @ObservationIgnored var lookTimer: Task<Void, Never>?
     /// The unpicked entry this visit created, which a pick corrects.

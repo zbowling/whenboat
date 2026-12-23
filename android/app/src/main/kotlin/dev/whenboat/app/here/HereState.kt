@@ -349,6 +349,17 @@ class HereState private constructor(
             .located(trip.near)
 
     /**
+     * The terminal the first fix named, waiting for its confirming fix, with
+     * nothing else held: never confirmed, so it shows no `NEAR YOU`. Only the
+     * first run starts a trip from it (TripController). Memory only.
+     */
+    fun likely(): Located? {
+        val hold = trip.near
+        val terminal = hold?.challenger?.terminal
+        return if (terminal == null || located() != null) null else Located(terminal, listOf(terminal), confirmed = false, demo = hold.demo)
+    }
+
+    /**
      * The picker's `Near you` rows among [listed] (:core `nearYou`): the
      * located terminal or candidates, then the terminals within 30 minutes of
      * the fix `nearHold` last acted on, quickest first, at most 4; none with
@@ -384,7 +395,8 @@ class HereState private constructor(
 
     /**
      * A first fix named a terminal that a second one has yet to confirm, and
-     * nothing else is known from location: the screen keeps `Finding your
+     * nothing else is known from location. The first run shows a trip from it
+     * ([likely]); until that trip is chosen the screen keeps `Finding your
      * terminal…` rather than say the rider is far away.
      */
     val waiting: Boolean get() = !trip.settled && located() == null && trip.near?.challenger != null

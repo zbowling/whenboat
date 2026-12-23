@@ -96,8 +96,10 @@ struct TripSetupView: View {
     }
 
     /// `Pick a terminal myself` (Woodstock: `I'll pick`): never a prompt.
-    private var pickMyself: some View {
-        Button(companion ? String(localized: "I'll pick") : String(localized: "Pick a terminal myself")) { model.setupPickMyself() }
+    private var pickMyself: some View { pick { model.setupPickMyself() } }
+
+    private func pick(_ action: @escaping () -> Void) -> some View {
+        Button(companion ? String(localized: "I'll pick") : String(localized: "Pick a terminal myself"), action: action)
             .buttonStyle(WBLinkButtonStyle(font: .wbAction))
             .accessibilityIdentifier("setup-pick-myself")
     }
@@ -125,6 +127,8 @@ struct TripSetupView: View {
             }
             .padding(.top, WB.Metric.mastheadToRoute)
             .padding(.horizontal, -(WB.Metric.gutter - WB.Metric.panelMargin))
+            // A slow fix never holds the rider here.
+            pick { model.setupStopFinding() }.padding(.top, 16)
             Spacer()
         }
         .padding(.horizontal, WB.Metric.gutter)

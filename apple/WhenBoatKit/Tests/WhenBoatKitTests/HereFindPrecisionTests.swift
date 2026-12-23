@@ -42,7 +42,9 @@ struct HereFindPrecisionTests {
         #expect(c.fix?.accuracyMeters == 8)
         #expect(c.nearHold?.challenger != nil, "a close pick waits for its confirming fix")
         #expect(c.located == nil)
-        #expect(c.findOutcome == .pending)
+        // Enough for the first run to show a trip, never as a confirmed terminal.
+        #expect(c.findOutcome == .likely)
+        #expect(c.likely?.terminal == "alameda-seaplane" && c.likely?.confirmed == false)
         // The confirming fix, 20 s later (the controller's own wait is real time; a refresh stands in for it).
         now.value = later
         c.refresh()
@@ -50,6 +52,7 @@ struct HereFindPrecisionTests {
         #expect(fake.requested == [.nearestTenMeters, .best, .nearestTenMeters, .best])
         #expect(c.located?.terminal == "alameda-seaplane")
         #expect(c.findOutcome == .found)
+        #expect(c.likely == nil, "a confirmed terminal replaces the first fix's")
     }
 
     /// commute-model.md "Never towards where you are": indoors in Alameda the fix stays at 65 m, so between close
