@@ -1915,7 +1915,10 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   dock, and has no commutes). `About this data`
   (whenboat.com/licenses#travel) is the section's last row, a whole tap
   target tall (build 4 accessibility audit, A11Y-IOS-02; it was a 15 pt
-  footer link). The main screen never nags.
+  footer link). With location off the
+  main screen greys what needs it and explains on a tap
+  (`LocationSheet`, `AppModel+LocationOff`;
+  [mode-picker.md](../design/mode-picker.md#with-location-off)).
 - **Permission.** When In Use only, never Always. Background location
   only during a WhenBoat trip the rider started with On my way
   (`UIBackgroundModes` gains `location` in WhenBoat

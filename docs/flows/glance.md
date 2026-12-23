@@ -26,8 +26,9 @@ Fixtures: `service/fixtures/glance/`. Which surface shows what:
 ### Say it as a clock time
 
 The title is `Leave 5:00` with `5:20 ferry` under it, also when the main
-screen says `Leave now`. In every other state the title is the engine's
-headline, with no ferry named.
+screen says `Leave now`. With no time to the terminal it is
+`Departs at 5:20`. In every other state the title is the engine's headline,
+with no ferry named.
 [Rules](../domain/leave-time.md#widgets-and-other-surfaces-that-cant-tick).
 Not on: Web. The board is always a live page.
 

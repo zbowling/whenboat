@@ -46,7 +46,10 @@ public enum IntentAnswers {
             return ClockState.make(
                 settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone,
                 leg: TripLeg(at: now, from: from, to: to, minutes: usual.minutes, mode: usual.mode, pastDate: usual.pastDate),
-                accessTo: accessTo, tooFarFlag: tooFarFlag, lang: lang)
+                accessTo: accessTo, tooFarFlag: tooFarFlag,
+                untimed: TripSurface.untimed(
+                    settings: settings, decision: decision, from: from, learned: usual.source == .learned, catalog: store.terminals),
+                lang: lang)
         }
     }
 

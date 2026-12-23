@@ -188,7 +188,8 @@ extension AppModel {
                 settings: settings, store: store, now: now,
                 leg: TripLeg(at: now, from: pair.from, to: pair.to, minutes: usual.minutes, mode: usual.mode, pastDate: usual.pastDate),
                 usual: usual,
-                caption: caption, accessTo: config.fixedPair == nil ? .terminal : .dock, lang: lang)
+                caption: caption, accessTo: config.fixedPair == nil ? .terminal : .dock,
+                untimed: Pace.untimed(canLocate: locationOff, locationOn: on, source: usual.source), lang: lang)
                 ?? TripSurface.fallback(
                     settings: settings, store: store, now: now, deviceTimeZone: TimeZone.current.identifier, only: config.fixedPair,
                     lang: lang)
@@ -426,9 +427,10 @@ extension AppModel {
         let zone = scene.timeZone
         let decision = TripChooser.decision(
             .init(
-                scene: scene, now: now, pick: tripDevice.pick, memory: memory, seed: settings.seed,
+                scene: scene, now: now, pick: tripDevice.pick, memory: memory, seed: settings.seed, locationOff: locationOff,
                 usual: { settings.usualTime(terminal: $0, memory: memory, locationOn: on, catalog: catalog, now: $1, timeZone: zone) }))
-        guard decision.timeline != lastDecision?.timeline || !decisionStore.exists else { return }
+        guard decision.timeline != lastDecision?.timeline || decision.locationOff != lastDecision?.locationOff || !decisionStore.exists
+        else { return }
         lastDecision = decision
         decisionStore.save(decision)
         reloadWidgets()

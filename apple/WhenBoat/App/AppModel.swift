@@ -116,6 +116,7 @@ final class AppModel {
     var mainTab: MainTab = .next
     /// Counts Resets: Live boats goes back to its opening view at each.
     private(set) var liveBoatsResets = 0
+    var customTimeAsk = CustomTimeAsk.none
     var presentedSheet: Sheet? {
         didSet {
             if presentedSheet != oldValue { followBoats() }

@@ -179,14 +179,16 @@ struct TimingSettingsSection: View {
     /// stays at the trailing edge (stacked at accessibility text sizes).
     /// VoiceOver reads `Time to San Francisco Ferry Building`, `10 minutes`.
     private func typedRow(_ id: String, name: String) -> some View {
-        let minutes = model.settings.typedTime(id)?.typedMinutes ?? PaceConstants.defaultMinutes
+        let minutes = typedMinutes(id)
+        let notSet = L10n.tr(model.lang, "location.notSet")
         let picker = Picker("Time to \(name)", selection: typed(id)) {
-            ForEach(choices(id), id: \.self) { Text("\($0) min").tag($0) }
+            if minutes == nil { Text(notSet).tag(Int?.none) }
+            ForEach(choices(id), id: \.self) { Text("\($0) min").tag(Optional($0)) }
         }
         .labelsHidden()
         .fixedSize()
         .accessibilityLabel("Time to \(name)")
-        .accessibilityValue(minutes == 1 ? String(localized: "1 minute") : String(localized: "\(minutes) minutes"))
+        .accessibilityValue(minutes.map { $0 == 1 ? String(localized: "1 minute") : String(localized: "\($0) minutes") } ?? notSet)
         let label = Text(name).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
         return Group {
             if typeSize.isAccessibilitySize {
@@ -271,10 +273,16 @@ struct TimingSettingsSection: View {
         return Array(Set(PaceConstants.typedChoices + [current])).sorted()
     }
 
-    private func typed(_ terminal: String) -> Binding<Int> {
+    /// The rider's minutes, or with none the default the answer uses; nil
+    /// (`Not set`) with location off, when the answer uses none.
+    private func typedMinutes(_ terminal: String) -> Int? {
+        model.settings.typedTime(terminal)?.typedMinutes ?? (model.locationOff ? nil : PaceConstants.defaultMinutes)
+    }
+
+    private func typed(_ terminal: String) -> Binding<Int?> {
         Binding(
-            get: { model.settings.typedTime(terminal)?.typedMinutes ?? PaceConstants.defaultMinutes },
-            set: { model.setTypedMinutes($0, terminal: terminal) })
+            get: { typedMinutes(terminal) },
+            set: { if let minutes = $0 { model.setTypedMinutes(minutes, terminal: terminal) } })
     }
 
     #if os(iOS)

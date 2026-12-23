@@ -104,7 +104,7 @@ never reads as "no boats".
 <!-- code -->
 - Web: `computeAnswer` in [answer.ts](../../web/src/lib/engine/answer.ts)
 - Apple: `decideState` in [Engine.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Engine.swift)
-- Android: `state` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
+- Android: `stateFor` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
 <!-- /code -->
 
 ### A boat still in port
@@ -118,6 +118,18 @@ walk`) and never says `No more boats today`.
 - Web: `waysThatCatch`, `computeAnswer` in [answer.ts](../../web/src/lib/engine/answer.ts)
 - Apple: `catchingWays` in [Engine.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Engine.swift); `stillInPortText` in [EngineText.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineText.swift)
 - Android: `catchingWays`, `chance`, `stillInPort` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
+<!-- /code -->
+
+### Count to the boat when there is no time
+
+With no time to the terminal, the answer says when the boat departs and never
+when to leave: `Departs in 22 min`.
+[Rules](../domain/leave-time.md#no-time-to-the-terminal).
+
+<!-- code -->
+- Web: `computeAnswer`, `untimedDetail` in [answer.ts](../../web/src/lib/engine/answer.ts)
+- Apple: `untimedHeld` in [EngineUntimed.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineUntimed.swift)
+- Android: `state` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt); `untimedLines` in [Untimed.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Untimed.kt)
 <!-- /code -->
 
 ### Word the answer

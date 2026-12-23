@@ -23,7 +23,7 @@ struct LeaveEntry: TimelineEntry {
     var relevance: TimelineEntryRelevance? {
         // A countdown the rider started is the most relevant thing on the wrist.
         if countdown != nil { return TimelineEntryRelevance(score: 120) }
-        guard let p = state?.answer.primary, state?.answer.state == .leave || state?.answer.state == .leaveNow else { return nil }
+        guard let answer = state?.answer, let p = answer.primary, [.leave, .leaveNow, .untimed].contains(answer.state) else { return nil }
         let minutes = max(0, p.secondsRemaining / 60)
         return TimelineEntryRelevance(score: Float(max(0, 120 - minutes)))
     }

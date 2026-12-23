@@ -122,8 +122,14 @@ public struct TripDecision: Codable, Hashable, Sendable, LocationRedacted {
 
     public var madeAt: Date
     public var timeline: [TripLeg]
+    /// The phone has location and it was off when the app decided: a time the
+    /// rider never set is no time (`TripSurface.untimed`). Nil when it was on,
+    /// and in a decision written before this existed.
+    public var locationOff: Bool?
 
-    public init(madeAt: Date, timeline: [TripLeg]) { self.madeAt = madeAt; self.timeline = timeline }
+    public init(madeAt: Date, timeline: [TripLeg], locationOff: Bool? = nil) {
+        self.madeAt = madeAt; self.timeline = timeline; self.locationOff = locationOff
+    }
 
     /// The last leg whose `at` ≤ now; the last leg stays until the app decides again.
     public func leg(at now: Date) -> TripLeg? { timeline.last { $0.at <= now } ?? timeline.first }
@@ -269,12 +275,15 @@ extension TripChooser {
         /// start. A leg tomorrow morning dates the memory against tomorrow, so
         /// today's looks are a date before its day (`pastDate`).
         public var usual: @Sendable (String, Date) -> UsualTime
+        /// The device has location and it is off (`TripDecision.locationOff`).
+        public var locationOff = false
 
         public init(
             scene: TripScene, now: Date, pick: TripPick?, memory: [TripEntry], seed: TripPair?,
-            usual: @escaping @Sendable (String, Date) -> UsualTime
+            locationOff: Bool = false, usual: @escaping @Sendable (String, Date) -> UsualTime
         ) {
             self.scene = scene; self.now = now; self.pick = pick; self.memory = memory; self.seed = seed; self.usual = usual
+            self.locationOff = locationOff
         }
     }
 
@@ -304,7 +313,7 @@ extension TripChooser {
             }
             at = choice.nextChange.flatMap { $0 > t ? $0 : nil }
         }
-        return TripDecision(madeAt: input.now, timeline: legs)
+        return TripDecision(madeAt: input.now, timeline: legs, locationOff: input.locationOff ? true : nil)
     }
 }
 

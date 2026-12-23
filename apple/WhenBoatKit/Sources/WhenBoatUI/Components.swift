@@ -225,7 +225,7 @@ public struct AnswerText: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if answer.state == .leave, let parts = answer.text.headlineParts(lang: lang) {
+            if answer.state == .leave || answer.state == .untimed, let parts = answer.headlineParts(lang: lang) {
                 Text(parts.lead, innerTracking: -0.22).font(leadFont).foregroundStyle(WB.lead)
                 figures(parts).padding(.top, -0.06 * numberSize)
             } else {

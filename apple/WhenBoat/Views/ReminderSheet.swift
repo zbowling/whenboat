@@ -71,7 +71,7 @@ struct ReminderSheet: View {
                     // (travel-time.md, "Interactions"): the sheet keeps saying so, from the
                     // live clock and fix, never `Time to leave now`.
                     let cannot = ReminderPlanner.sheetCannotLine(
-                        board: s.board, sailingId: sailingId, plan: s.plan, here: s.here, now: model.now, style: s.style, lang: s.lang)
+                        board: s.board, sailingId: sailingId, plan: s.leavePlan, here: s.here, now: model.now, style: s.style, lang: s.lang)
                     Section {
                         // Inset from the section's own rounded clip so the block keeps radius 18.
                         AlertBlock(plan: plan, state: s, outcome: outcome, cannot: cannot)
@@ -127,7 +127,7 @@ struct ReminderSheet: View {
                                 Button("Stop") { model.stopTrip(trip) }
                                     .buttonStyle(WBLinkButtonStyle())
                                     .accessibilityIdentifier("reminder-stop-trip")
-                            } else if model.canStartTrip(sailingId: sailingId, access: access, margin: margin) {
+                            } else if !model.locationOff, model.canStartTrip(sailingId: sailingId, access: access, margin: margin) {
                                 Button("On my way") {
                                     working = true
                                     Task {

@@ -1,0 +1,83 @@
+import Foundation
+import Testing
+
+@testable import WhenBoatKit
+
+/// Location off with no time to the terminal, on the surfaces that follow the
+/// app's decision (docs/domain/leave-time.md "No time to the terminal"). The
+/// words themselves are pinned by the `untimed-*` scenarios.
+@Suite("Location off: no time to the terminal")
+struct LocationOffTests {
+    static let now = TripWiring.evening
+
+    static func decision(_ s: UserSettings, store: SnapshotStore, off: Bool) throws -> TripDecision {
+        let scene = try #require(TripScene.make(store: store, now: now))
+        return TripChooser.decision(
+            .init(
+                scene: scene, now: now, pick: nil, memory: [], seed: s.seed, locationOff: off,
+                usual: { from, _ in s.usualTime(terminal: from, locationOn: false) }))
+    }
+
+    static func seeded(typed: Int? = nil) -> UserSettings {
+        var s = UserSettings()
+        s.clock = .h12
+        s.seed = TripPair(from: TripWiring.work, to: TripWiring.home)
+        for id in [TripWiring.work, TripWiring.home] { s.terminals[id] = typed.map { TerminalTime(typedMinutes: $0) } }
+        return s
+    }
+
+    static func surface(_ s: UserSettings, _ decision: TripDecision, _ store: SnapshotStore) throws -> ClockState {
+        try #require(TripSurface.state(settings: s, store: store, decision: decision, now: now, deviceTimeZone: TripWiring.zone))
+    }
+
+    @Test func widgetsCountToTheBoatOnlyWithLocationOffAndNoTime() throws {
+        let store = TripWiring.store(now: Self.now)
+        let unset = Self.seeded()
+        let off = try Self.surface(unset, Self.decision(unset, store: store, off: true), store)
+        #expect(off.answer.state == .untimed && off.absoluteTitle.hasPrefix("Departs at"))
+        // The Mac, and any device with location on, keeps the default minutes.
+        let on = try Self.surface(unset, Self.decision(unset, store: store, off: false), store)
+        #expect(on.answer.state == .leave && on.plan.accessMinutes == PaceConstants.defaultMinutes)
+        let typed = Self.seeded(typed: 15)
+        #expect(try Self.surface(typed, Self.decision(typed, store: store, off: true), store).answer.state == .leave)
+    }
+
+    /// A time set after the app decided (on another device, say) counts at once.
+    @Test func aTimeSetSinceTheDecisionWins() throws {
+        let store = TripWiring.store(now: Self.now)
+        let decision = try Self.decision(Self.seeded(), store: store, off: true)
+        let state = try Self.surface(Self.seeded(typed: 15), decision, store)
+        #expect(state.answer.state == .leave && state.plan.accessMinutes == 15)
+    }
+
+    @Test func theWatchsOwnChoiceAndSiriFollowTheDecision() throws {
+        let store = TripWiring.store(now: Self.now)
+        let s = Self.seeded()
+        let decision = try Self.decision(s, store: store, off: true)
+        let choice = WatchChoice(from: TripWiring.home, to: TripWiring.work, setAt: Self.now)
+        #expect(WatchTrip.decision(phone: decision, choice: choice, settings: s, catalog: store.terminals)?.locationOff == true)
+        let siri = IntentAnswers.Inputs(
+            settings: s, store: store, decision: decision, now: Self.now, appName: "WhenBoat", deviceTimeZone: TripWiring.zone)
+        #expect(siri.state(from: TripWiring.home, to: TripWiring.work)?.plan.untimed == true)
+    }
+
+    /// The reminder sheet starts from the default minutes, never from none.
+    @Test func aReminderStartsFromTheDefaultMinutes() throws {
+        let store = TripWiring.store(now: Self.now)
+        let s = Self.seeded()
+        let state = try Self.surface(s, Self.decision(s, store: store, off: true), store)
+        let sailing = try #require(state.answer.primary?.sailing)
+        let timing = state.reminderTiming(sailingId: sailing.id, armed: nil, now: Self.now)
+        #expect(timing.access.minutes == PaceConstants.defaultMinutes && timing.margin == s.bufferMinutes)
+    }
+
+    @Test func aDecisionFromAnOlderBuildStillReads() throws {
+        let json = #"{"madeAt":"2026-12-07T16:00:00Z","timeline":[]}"#
+        #expect(try JSONDecoder.wb.decode(TripDecision.self, from: Data(json.utf8)).locationOff == nil)
+    }
+
+    @Test func theCountToTheBoatSplitsForTheBigNumber() {
+        #expect(HeadlineParts(headline: "Departs in 32 min", departs: true) != nil)
+        #expect(HeadlineParts(headline: "Departs in 32 min") == nil, "at the terminal it stays one line")
+    }
+}

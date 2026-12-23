@@ -112,7 +112,7 @@ enum ReminderActions {
         let chosen = pair.flatMap { ctx.inputs(settings: settings).state(from: $0.from, to: $0.to) }
         guard let current = chosen ?? ctx.state(settings: settings) else { return .said(ctx.needsTimetable) }
         var board = current.board
-        var plan = current.plan
+        var plan = current.leavePlan
         var target = current.answer.primary?.sailing.id
         if let id = sailingId, let address = SailingAddress(sailingId: id) {
             target = id
