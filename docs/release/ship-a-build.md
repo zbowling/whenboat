@@ -216,6 +216,29 @@ The commands are in the
 Build 4's sets were made by hand and are listed in
 [store-worksheet.md](store-worksheet.md#screenshots).
 
+### Store graphics
+
+[`web/brand/store`](../../web/brand/store) sets those screenshots in device
+frames under a headline, with the app's 3D bay behind them. `pieces.mjs`
+lists every picture: seven for iPhone, three for iPad, two for Mac, the App
+Store search result (3840 × 2560) and product page header (3840 × 1646),
+and Google Play's feature graphic. The words are English only.
+
+```bash
+cd web && npm ci
+node brand/store/shoot.mjs <shots dir> <out dir> [piece name prefix ...]
+```
+
+The shots dir has `iphone/`, `ipad/`, `mac/`, `watch/` and `android/`, with
+the file names the scripts give (`iphone/01-answer.png`).
+`iphone/07-live-boats.png`, the Live boats tab in 3D, is taken by hand.
+
+Apple's sizes and safe areas:
+[creative assets](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/).
+The search result and header are submitted from App Store Connect's Asset
+Library, without an app version
+([Apple's steps](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-assets-from-asset-library)).
+
 ### What a run sets up
 
 Each language gets a fresh simulator, or a fresh install on the script's

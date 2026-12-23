@@ -1,0 +1,136 @@
+// Draws one store graphic: the app's 3D bay (web/brand/bay) as the backdrop,
+// a headline and app screenshots in device frames. shoot.mjs opens this page
+// once per piece in pieces.mjs.
+import {
+  Color,
+  DirectionalLight,
+  Fog,
+  HemisphereLight,
+  Mesh,
+  MeshLambertMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  WebGLRenderer,
+} from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { LIGHT, PIECES } from "./pieces.mjs";
+
+const name = new URLSearchParams(location.search).get("piece");
+const piece = PIECES[name];
+const root = document.getElementById("piece");
+const { w, h } = piece;
+root.style.width = `${w}px`;
+root.style.height = `${h}px`;
+
+const loader = new GLTFLoader();
+const load = async (file) => (await loader.loadAsync(`/web/brand/bay/${file}.glb`)).scene;
+
+/** The boat in the app's colors: every painted face takes the ink. */
+function paint(boat) {
+  const ink = new Color("#0B2545");
+  boat.traverse((node) => {
+    if (!node.isMesh) return;
+    node.castShadow = true;
+    const color = node.geometry.attributes.color;
+    for (let i = 0; i < color.count; i++) {
+      const rgb = [color.getX(i), color.getY(i), color.getZ(i)];
+      if (Math.max(...rgb) - Math.min(...rgb) > 0.2) color.setXYZ(i, ink.r, ink.g, ink.b);
+    }
+    color.needsUpdate = true;
+  });
+}
+
+async function bay({ view, light, horizon }) {
+  const look = LIGHT[light];
+  root.style.background = `linear-gradient(${look.sky.map(([color, at]) => `${color} ${at * horizon * 100}%`)})`;
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(w, h);
+  renderer.shadowMap.enabled = true;
+  root.append(renderer.domElement);
+
+  const scene = new Scene();
+  scene.fog = new Fog(look.haze, 0.15, 1.2);
+  const land = await load("bay");
+  land.traverse((node) => {
+    if (node.isMesh) node.castShadow = node.receiveShadow = true;
+  });
+  const sea = new Mesh(new PlaneGeometry(40, 40), new MeshLambertMaterial({ color: look.sea }));
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.y = -0.047;
+  const [x, z] = view.focus;
+  const sun = new DirectionalLight(look.sun, look.sunPower);
+  sun.position.set(x + look.from[0], look.from[1], z + look.from[2]);
+  sun.target.position.set(x, 0, z);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.bias = -0.0002;
+  const r = view.shadow ?? 0.14;
+  Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.01, far: 5 });
+  scene.add(land, sea, sun, sun.target, new HemisphereLight(look.above, look.below, look.fill));
+  for (const at of view.boats ?? []) {
+    const boat = await load("ferry");
+    paint(boat);
+    boat.scale.setScalar(at.size);
+    boat.position.set(at.x, 0.0003, at.z);
+    boat.rotation.y = at.turn;
+    scene.add(boat);
+  }
+  // The camera is level, so towers stand straight; `horizon` slides the picture up or down instead.
+  const across = (view.across * Math.PI) / 360;
+  const camera = new PerspectiveCamera((Math.atan((Math.tan(across) * h) / w) * 360) / Math.PI, w / h, 0.002, 50);
+  camera.position.set(...view.from);
+  camera.lookAt(view.to[0], view.from[1], view.to[1]);
+  camera.setViewOffset(w, h, 0, (0.5 - horizon) * h, w, h);
+  renderer.render(scene, camera);
+}
+
+function words({ text, x, y, size, color, width, lineHeight = 0.98, spacing = -0.035 }) {
+  const el = document.createElement("div");
+  el.className = "words";
+  el.textContent = text;
+  Object.assign(el.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, fontSize: `${size}px`, letterSpacing: `${spacing}em`, lineHeight, color });
+  root.append(el);
+}
+
+const FRAMES = {
+  phone: { bezel: 0.028, radius: 0.155, island: true },
+  tablet: { bezel: 0.026, radius: 0.045 },
+  watch: { bezel: 0.075, radius: 0.27 },
+  window: { bezel: 0, radius: 0.012 },
+  card: { bezel: 0, radius: 0.065 },
+};
+
+/** An app screenshot in a drawn frame. `crop` is the part to show, in the shot's own pixels. */
+async function device({ shot, frame, x, y, width, crop, island = FRAMES[frame].island }) {
+  const img = new Image();
+  img.src = `/shots/${shot}`;
+  await img.decode();
+  const { bezel, radius } = FRAMES[frame];
+  const [cx, cy, cw, ch] = crop ?? [0, 0, img.naturalWidth, img.naturalHeight];
+  const b = width * bezel;
+  const inner = width - 2 * b;
+  const scale = inner / cw;
+  const body = document.createElement("div");
+  body.className = "device";
+  Object.assign(body.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${ch * scale + 2 * b}px`, borderRadius: `${width * radius}px`, fontSize: `${width}px` });
+  const screen = document.createElement("div");
+  screen.className = "screen";
+  Object.assign(screen.style, { inset: `${b}px`, borderRadius: `${width * radius - b}px` });
+  Object.assign(img.style, { width: `${img.naturalWidth * scale}px`, margin: `${-cy * scale}px 0 0 ${-cx * scale}px` });
+  screen.append(img);
+  body.append(screen);
+  if (island) {
+    const pill = document.createElement("div");
+    pill.className = "island";
+    Object.assign(pill.style, { top: `${b + inner * 0.028}px`, width: `${inner * 0.285}px`, height: `${inner * 0.083}px` });
+    body.append(pill);
+  }
+  root.append(body);
+}
+
+await document.fonts.load("700 100px Arimo");
+await bay(piece);
+for (const item of piece.words) words(item);
+for (const item of piece.devices ?? []) await device(item);
+document.body.dataset.ready = "true";

@@ -161,6 +161,13 @@ plus, for translations:
 - **Siri.** The Siri example phrase is quoted only in languages Siri
   speaks (English, Spanish, Chinese). The Vietnamese copy says "Siri và
   Phím tắt" without a phrase.
+- **Every operator.** Text about the ferries as a whole covers all four
+  operators, by name where there's room. "SF ferries" is the short form;
+  "the SF ferry" reads as San Francisco Bay Ferry alone. Live boats names
+  San Francisco Bay Ferry, the one operator it shows.
+- **Search words.** Google Play has no keyword field, so its short
+  description holds `when` and `boat` as separate words, for riders who
+  type the app's name as two.
 - **Keywords** are written for how riders in that language search, not
   translated from English: local words for boat, ferry, schedule and
   commute, and place names. They don't repeat the app name or a word in
