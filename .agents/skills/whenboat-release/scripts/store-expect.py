@@ -59,7 +59,8 @@ Lagoon in the mode-picker scene, which taps Walk again after its shot):
   Android's answer says `You're at the dock`. Woodstock's route block has
   no captions on either platform, so no `NEAR YOU` is checked. Its
   surfaces are checked with the catalog's own fixed words (a ferry, a
-  leave-by), not figures.
+  leave-by), not figures, but for the reminder sheet's alert time: 5:10, for
+  the 5:48.
 
 Change a place or the instant and these figures change with it: re-derive
 them with the engine (the travel band and the departures) before a run.
@@ -101,6 +102,7 @@ LEAD_MINUTES = 5  # an alert's lead (ReminderPlanner.leadMinutes)
 LARKSPUR_WALK = {"mode": "walk", "n": 30, "lo": 12, "leave": 20}
 LARKSPUR_LEAVE_BY = "16:40"
 WOODSTOCK_WALK = {"mode": "walk", "n": 31}
+WOODSTOCK_ALERT = "17:10"
 WOODSTOCK_NEAR = {"mode": "walk", "n": 19}  # Android's later-boats, nearer the dock
 # The store languages whose locale's own clock is 24-hour (see the docstring).
 H24 = {"zh-Hans", "vi"}
@@ -258,7 +260,8 @@ def woodstock(cat, platform):
         # The main screen scrolled to its table, away from the dock: rows with leave times.
         "later-boats": {"place": near, "shot": [[literal(cat, "row.spoken.leave"), literal(cat, "row.leave")]]},
         "towards-alameda": {"place": at_dock, "shot": []},
-        "reminder": {"place": walk, "shot": [ferry_word]},
+        # The alert time of the 5:48 (leave by 5:15): a sheet on another boat also names a ferry.
+        "reminder": {"place": walk, "shot": [ferry_word, [full_time(cat, WOODSTOCK_ALERT)]]},
         "timetable": {"place": walk, "shot": [[literal(cat, "row.spoken.leave"), literal(cat, "row.leave")]]},
         "dark": {"place": walk, "shot": []},
         "widget": {"place": walk, "shot": [[literal(cat, "row.leave").capitalize(), literal(cat, "row.leave")], ferry_word]},
