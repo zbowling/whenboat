@@ -1505,6 +1505,252 @@
         }
       }
     },
+    "Live boat" : {
+      "comment" : "Live boats tab (LiveBoatsView): the tab and the title, when one boat runs the route",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barco en vivo"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live na barko"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live na barko"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phà trực tiếp"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时船位"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即時船位"
+          }
+        }
+      }
+    },
+    "Boat" : {
+      "comment" : "Live boats tab (LiveBoatsView): the sheet's handle, when one boat runs the route",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barco"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barko"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barko"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tàu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "船只"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "船隻"
+          }
+        }
+      }
+    },
+    "Where the boat last reported. Your answer still comes from the timetable." : {
+      "comment" : "Live boats tab (LiveBoatsView): when one boat runs the route",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dónde informó el barco por última vez. Tu respuesta sigue saliendo del horario."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung saan huling nag-ulat ang barko. Mula pa rin sa iskedyul ang sagot mo."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung saan huling nag-ulat ang barko. Mula pa rin sa iskedyul ang sagot mo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nơi chiếc phà báo vị trí lần cuối. Câu trả lời vẫn dựa trên lịch phà."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "船只最后报告的位置。你的答案仍以时刻表为准。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "船隻最後回報的位置。你的答案仍以時刻表為準。"
+          }
+        }
+      }
+    },
+    "The boat isn’t reporting right now." : {
+      "comment" : "Live boats tab (LiveBoatsView): when one boat runs the route",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El barco no informa su posición ahora."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hindi nag-uulat ang barko ngayon."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hindi nag-uulat ang barko ngayon."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phà hiện không báo vị trí."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "船只目前没有报告位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "船隻目前沒有回報位置。"
+          }
+        }
+      }
+    },
+    "The boat’s position isn’t available right now." : {
+      "comment" : "Live boats tab (LiveBoatsView): when one boat runs the route",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La posición del barco no está disponible ahora."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hindi available ngayon ang posisyon ng barko."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hindi available ngayon ang posisyon ng barko."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện không có vị trí phà."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前无法获取船只位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前無法取得船隻位置。"
+          }
+        }
+      }
+    },
+    "Map of the estuary with the boat’s position" : {
+      "comment" : "Live boats tab (LiveBoatsView): when one boat runs the route",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa del estuario con la posición del barco"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa ng estuwaryo na may posisyon ng barko"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa ng estuwaryo na may posisyon ng barko"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bản đồ cửa sông với vị trí chiếc phà"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "河口地图，显示船只的位置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "河口地圖，顯示船隻的位置"
+          }
+        }
+      }
+    },
     "Both docks" : {
       "comment" : "Live boats tab (LiveBoatsView): the button that zooms the map back out to the two docks",
       "localizations" : {

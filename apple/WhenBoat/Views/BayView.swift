@@ -87,6 +87,8 @@ struct BayView: View {
     let cover: CGFloat
     /// The buttons over the map, in its own coordinates: names stay clear of them.
     let controls: CGRect
+    /// What a screen reader calls the map.
+    let label: Text
     let onPick: (String?) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -98,7 +100,7 @@ struct BayView: View {
             if let renderer = stage.renderer {
                 BayCanvas(stage: stage, scene: stage.scene, renderer: renderer, onPick: onPick)
                     .accessibilityElement()
-                    .accessibilityLabel(Text("Map of the bay with each boat’s position"))
+                    .accessibilityLabel(label)
                     .accessibilityAddTraits(.isImage)
                     .accessibilityIdentifier("bay-3d")
                 names

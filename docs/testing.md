@@ -288,6 +288,12 @@ an iPad, Wave motion off on the iPhone, the flash settings on the Mac, a
 picked boat in Woodstock on the iPhone, screen readers and physical devices
 are not covered.
 
+Woodstock's one-boat panel is covered by `WoodstockLiveBoatTest` on Android:
+one boat, a boat in its place, none reporting, no positions, two boats, and a
+wide screen, over the plain chart. On iPhone and iPad it is UNVERIFIED beyond
+the build and `SheetStopTests`: the card's height in the iPad's sidebar, the
+sheet's drag from the boat's row, and VoiceOver.
+
 The native Bay was checked on 2026-12-20 with the public vessels response,
 replayed locally. `LiveBoatsTests` passed on an iPhone 17 and an iPad Pro
 13-inch simulator (iOS 27.2): a pick from the list, zoom, pinch, twist, pan,

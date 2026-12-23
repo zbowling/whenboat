@@ -451,4 +451,11 @@
     <string name="live_knots">%1$d kn</string>
     <string name="live_map_label">Map of the bay with each boat’s position</string>
     <string name="live_note">Where each boat last reported. Your answer still comes from the timetable.</string>
+    <!-- Live boats when one boat runs the route (Woodstock). -->
+    <string name="live_title_one">Live boat</string>
+    <string name="live_list_one">Boat</string>
+    <string name="live_note_one">Where the boat last reported. Your answer still comes from the timetable.</string>
+    <string name="live_none_one">The boat isn’t reporting right now.</string>
+    <string name="live_unavailable_one">The boat’s position isn’t available right now.</string>
+    <string name="live_map_label_one">Map of the estuary with the boat’s position</string>
 </resources>

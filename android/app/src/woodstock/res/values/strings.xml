@@ -65,4 +65,6 @@
     <string name="towards_alameda">Towards Alameda</string>
     <!-- Live boats: the button that zooms the map back out, to the two docks. -->
     <string name="live_reset">Both docks</string>
+    <!-- The tab where the one boat is. -->
+    <string name="tab_live">Live boat</string>
 </resources>

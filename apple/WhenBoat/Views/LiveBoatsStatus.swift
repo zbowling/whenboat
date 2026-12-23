@@ -16,6 +16,8 @@ struct LiveBoatsStatus: View {
     let time: (Date) -> String
     /// No flash: Reduce Motion, or Wave motion off.
     let still: Bool
+    /// One boat runs the route: the words speak of it alone.
+    let one: Bool
 
     /// Counts the flashes.
     @State private var flashes = 0
@@ -81,6 +83,7 @@ struct LiveBoatsStatus: View {
 
     private var down: Text {
         if doc == nil, !loaded { return Text(verbatim: "") }
+        if one { return Text("The boat’s position isn’t available right now.") }
         return doc?.status == "off"
             ? Text("Live boat positions aren’t available for this region.")
             : Text("Live boat positions aren’t available right now.")
@@ -117,5 +120,34 @@ private struct LiveDot: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// The footnote under the boats: what a position is, and that the answer doesn't use it.
+struct LiveBoatsNote: View {
+    /// One boat runs the route.
+    let one: Bool
+
+    var body: some View {
+        one
+            ? Text("Where the boat last reported. Your answer still comes from the timetable.")
+            : Text("Where each boat last reported. Your answer still comes from the timetable.")
+    }
+}
+
+extension VesselLine {
+    /// The line in the app's language.
+    var words: String {
+        switch self {
+        case .dockedLeaves(let at, let time, let to): String(localized: "At \(at) · leaves \(time) for \(to)")
+        case .dockedTo(let at, let to): String(localized: "At \(at) · going to \(to)")
+        case .arrived(let at): String(localized: "Arrived at \(at)")
+        case .toVia(let to, let next, let time): String(localized: "To \(to) · next \(next), due \(time)")
+        case .toDue(let to, let time): String(localized: "To \(to) · due \(time)")
+        case .to(let to): String(localized: "To \(to)")
+        case .idleAt(let at): String(localized: "Docked at \(at)")
+        case .waiting(let at, let time, let to): String(localized: "At \(at) · next sailing from here \(time) to \(to)")
+        case .idle: String(localized: "Not on a sailing")
+        }
     }
 }

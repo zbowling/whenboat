@@ -237,6 +237,8 @@ fun BayTable(
     /** The size of the buttons in the top corner: names stay clear of them. */
     controls: Pair<Dp, Dp>,
     onPick: (String?) -> Unit,
+    /** What a screen reader calls the map. */
+    label: String,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -254,7 +256,6 @@ fun BayTable(
         },
     ) {
         val meshes = stage.meshes ?: return@Box
-        val label = stringResource(R.string.live_map_label)
         val pick by rememberUpdatedState(onPick)
         val moving by remember(stage) { derivedStateOf { stage.frame.moving } }
         LaunchedEffect(moving) {

@@ -373,4 +373,10 @@
     <string name="live_knots">%1$d nudos</string>
     <string name="live_map_label">Mapa de la bahía con la posición de cada barco</string>
     <string name="live_note">Dónde informó cada barco por última vez. Tu respuesta sigue saliendo del horario.</string>
+    <string name="live_title_one">Barco en vivo</string>
+    <string name="live_list_one">Barco</string>
+    <string name="live_note_one">Dónde informó el barco por última vez. Tu respuesta sigue saliendo del horario.</string>
+    <string name="live_none_one">El barco no informa su posición ahora.</string>
+    <string name="live_unavailable_one">La posición del barco no está disponible ahora.</string>
+    <string name="live_map_label_one">Mapa del estuario con la posición del barco</string>
 </resources>

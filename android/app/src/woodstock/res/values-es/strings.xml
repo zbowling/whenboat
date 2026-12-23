@@ -42,4 +42,6 @@
     <string name="towards_alameda">Hacia Alameda</string>
     <!-- Live boats: the button that zooms the map back out, to the two docks. -->
     <string name="live_reset">Ambos muelles</string>
+    <!-- The tab where the one boat is. -->
+    <string name="tab_live">Barco en vivo</string>
 </resources>

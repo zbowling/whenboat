@@ -66,7 +66,9 @@ isn't. Old positions are taken away, never shown as live.
 ### Group boats by route
 
 Riders look for a route, not a hull. Boats are listed under their route,
-routes by name, and boats on no route come last.
+routes by name, and boats on no route come last. Woodstock has one route and
+one boat, so it shows that boat with no list
+([rules](../design/woodstock.md#live-boats)).
 
 <!-- code -->
 - Web: `byRoute` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)

@@ -631,7 +631,7 @@ physical device.
 ## Live boats
 
 Three tabs under the screen, as in WhenBoat: `Next boat` (everything above),
-`Live boats` and `Settings`. The Live boats tab is WhenBoat's
+`Live boat` and `Settings`. The Live boat tab is WhenBoat's Live boats
 ([state.md](../state.md)), narrowed to this route:
 
 - On iPhone, iPad and Android the map opens in 3D on the
@@ -640,16 +640,26 @@ Three tabs under the screen, as in WhenBoat: `Next boat` (everything above),
 - The map shows the two docks, under their [dock labels](#dock-labels),
   and opens fitted to them. The button that zooms back out reads
   `Both docks`.
-- The list has one kind of row and no route headings. It shows MV Woodstock
-  wherever it reports from, and any other boat that is sailing between the
-  two docks or tied up at one of them with no sailing (a boat running in
-  its place).
+- One boat runs the route, so there is no list. The panel's title is the
+  boat: its picture, name and what it is doing, then the status line and
+  the footnote. A tap on it centres it on the map, and there is no ✕ or
+  marked row. The words speak of `the boat`.
+- The boat is MV Woodstock wherever it reports from, or another boat that is
+  sailing between the two docks or tied up at one of them with no sailing (a
+  boat running in its place).
+- When two or more of those boats report at once, the panel is a list under
+  `Live boats`, with one kind of row and no route headings.
+- With no boat reporting, the title is `Live boat` and the panel says
+  `The boat isn’t reporting right now.`
+- On a phone the sheet rests at 30 % of the screen part open (WhenBoat's
+  list, 42 %). On a wide screen the panel is a card as tall as its words.
 - Picking the boat centres it; the view is already close, so it doesn't
   zoom in.
 - The same request, timing and attribution line as WhenBoat's tab. No tab
   bar shows under the first-run ask.
 
-Code: Apple `LiveBoatsView(scope:)` with `Woodstock.liveBoats`
+Code: `one` in Apple's `LiveBoatsView` and Android's `LiveBoatsScreen`;
+Apple `LiveBoatsView(scope:)` with `Woodstock.liveBoats`
 (`LiveBoatsScope` in `WhenBoatKit/Vessels.swift`); Android
 `variantLiveBoats` in the flavor's `VariantUi.kt` (`LiveBoatsScope` in
 `data/Vessels.kt`).

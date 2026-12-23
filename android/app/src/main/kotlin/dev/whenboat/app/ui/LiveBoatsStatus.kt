@@ -74,6 +74,8 @@ internal fun LiveBoatsStatus(
     time: (String?) -> String?,
     /** Animations and Wave motion are on: a newer report flashes. */
     flashes: Boolean,
+    /** One boat runs the route: the words speak of it alone. */
+    one: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val colors = WB.colors
@@ -82,6 +84,7 @@ internal fun LiveBoatsStatus(
         val why =
             when {
                 doc == null && !loaded -> ""
+                one -> stringResource(R.string.live_unavailable_one)
                 doc?.status == "off" -> stringResource(R.string.live_off)
                 else -> stringResource(R.string.live_unavailable)
             }

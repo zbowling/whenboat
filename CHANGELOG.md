@@ -130,6 +130,10 @@ shipped alongside.
 - Woodstock's timetable leaves out the `Leave` column when no shuttle in it
   has a time to leave, as when you're at the dock. On iPhone, iPad and
   Android.
+- Woodstock's Live boats tab is `Live boat`: the shuttle itself is the
+  title, with where it is and when it leaves, and the map gets the room the
+  list took. If a second boat joins the route, both are listed. On iPhone,
+  iPad and Android.
 - The countdown says who leaves: `Leave here in 12 min`, on every screen,
   widget, watch face and Live Activity, spoken and in all six languages.
   It read `Leave in 12 min`, which could mean the boat.

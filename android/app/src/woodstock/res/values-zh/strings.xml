@@ -42,4 +42,6 @@
     <string name="towards_alameda">往 Alameda</string>
     <!-- Live boats: the button that zooms the map back out, to the two docks. -->
     <string name="live_reset">两个码头</string>
+    <!-- The tab where the one boat is. -->
+    <string name="tab_live">实时船位</string>
 </resources>
