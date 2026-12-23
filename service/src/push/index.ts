@@ -1,0 +1,64 @@
+// Workers entrypoint for whenboat-push: route alert pushes, and the devices
+// that asked for them. Bindings: DATA (R2, read only here), DB (D1), QUEUE,
+// PUSH_LIMIT. Secrets: the APNs keys and the FCM service account (run.ts
+// PushEnv). Setup: docs/operations.md "Route alert pushes".
+
+import { admission } from "../api/limit.ts";
+import { R2Store } from "../lib/store/r2.ts";
+import { handleSubscriptions } from "./app.ts";
+import { consume, runCheck, type Outgoing, type PushDeps, type PushEnv, type QueueMessage } from "./run.ts";
+import { PushStore } from "./store.ts";
+
+export interface Env extends PushEnv {
+  DATA: R2Bucket;
+  DB: D1Database;
+  QUEUE: Queue<QueueMessage>;
+  PUSH_LIMIT?: RateLimit;
+}
+
+/** `Queue.sendBatch` takes at most 100 messages. */
+const BATCH = 100;
+
+function depsFor(env: Env): PushDeps {
+  return {
+    objects: new R2Store(env.DATA),
+    store: new PushStore(env.DB),
+    env,
+    enqueue: async (messages: Outgoing[]) => {
+      for (let i = 0; i < messages.length; i += BATCH) await env.QUEUE.sendBatch(messages.slice(i, i + BATCH));
+    },
+    now: Date.now,
+    fetch: (input, init) => fetch(input, init),
+    log: (m) => {
+      console.error(m);
+    },
+  };
+}
+
+export default {
+  fetch(request, env): Promise<Response> {
+    const deps = depsFor(env);
+    const admit = admission(
+      env.PUSH_LIMIT,
+      request.headers.get("CF-Connecting-IP"),
+      request.headers.get("CF-Worker"),
+      deps.log,
+    );
+    return handleSubscriptions(request, deps, admit);
+  },
+  async scheduled(_controller, env): Promise<void> {
+    await runCheck(depsFor(env));
+  },
+  async queue(batch, env): Promise<void> {
+    const deps = depsFor(env);
+    for (const m of batch.messages) {
+      try {
+        await consume(deps, m.body);
+        m.ack();
+      } catch (e) {
+        deps.log(`push queue: ${(e instanceof Error ? e.message : String(e)).slice(0, 300)}`);
+        m.retry({ delaySeconds: 30 });
+      }
+    }
+  },
+} satisfies ExportedHandler<Env, QueueMessage>;

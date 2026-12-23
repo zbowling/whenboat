@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
 // with 2026-11-30 (wrangler 4.171.0's workerd). Nothing we use differs between them.
 const POOL_COMPAT_DATE = "2026-08-22";
 
-// `npm test` runs `unit` (Node) and `workers` (inside workerd). The real-feed
+// `npm test` runs `unit` (Node), and `workers` and `push` (inside workerd). The real-feed
 // smoke suites (`feed`, `feed-workerd`) download live data and run only via
 // `npm run test:feed`.
 export default defineConfig({
@@ -21,6 +21,15 @@ export default defineConfig({
           }),
         ],
         test: { name: "workers", include: ["test/workers/**/*.test.ts"] },
+      },
+      {
+        plugins: [
+          cloudflareTest({
+            wrangler: { configPath: "./wrangler.push.jsonc" },
+            miniflare: { compatibilityDate: POOL_COMPAT_DATE },
+          }),
+        ],
+        test: { name: "push", include: ["test/push/**/*.test.ts"] },
       },
       { test: { name: "feed", environment: "node", include: ["test/feed/**/*.feed.ts"], testTimeout: 120_000 } },
       {

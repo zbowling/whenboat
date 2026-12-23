@@ -1,0 +1,81 @@
+// whenboat-push: route alert pushes (docs/domain/route-alerts.md). It checks
+// the published alerts every minute, and keeps the push tokens of Apple
+// devices that asked for alerts. The API and ingest Workers know nothing of it.
+// Top level = local development. Bindings are not inherited by environments.
+// Sending is off (PUSH_ENABLED) until an environment has its keys.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "whenboat-push",
+  "main": "src/push/index.ts",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": false,
+  // Workers Logs: on for local/staging, off in production. The Worker's own lines never hold a token.
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["* * * * *"] },
+  "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-local" }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "whenboat-push-local",
+      "database_id": "00000000-0000-4000-8000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "queues": {
+    "producers": [{ "binding": "QUEUE", "queue": "whenboat-push-local" }],
+    "consumers": [{ "queue": "whenboat-push-local", "max_batch_size": 5, "max_batch_timeout": 1, "max_retries": 3 }],
+  },
+  // Per client address, which is never stored or logged (src/api/limit.ts).
+  "ratelimits": [{ "name": "PUSH_LIMIT", "namespace_id": "1301", "simple": { "limit": 1000, "period": 60 } }],
+  "vars": { "ENVIRONMENT": "development", "REGIONS": "sfbay", "PUSH_ENABLED": "false" },
+  // Secrets, per environment (`wrangler secret put NAME -c wrangler.push.jsonc --env <env>`):
+  //   APNS_TEAM_ID, APNS_KEY_SANDBOX + APNS_KEY_ID_SANDBOX,
+  //   APNS_KEY_PRODUCTION + APNS_KEY_ID_PRODUCTION, FCM_SERVICE_ACCOUNT.
+  "env": {
+    "staging": {
+      "name": "whenboat-push-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "whenboat-push-staging",
+          // Replaced by the id `wrangler d1 create whenboat-push-staging` prints.
+          "database_id": "00000000-0000-4000-8000-000000000001",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "queues": {
+        "producers": [{ "binding": "QUEUE", "queue": "whenboat-push-staging" }],
+        "consumers": [
+          { "queue": "whenboat-push-staging", "max_batch_size": 5, "max_batch_timeout": 1, "max_retries": 3 },
+        ],
+      },
+      "ratelimits": [{ "name": "PUSH_LIMIT", "namespace_id": "1302", "simple": { "limit": 20, "period": 60 } }],
+      "vars": { "ENVIRONMENT": "staging", "REGIONS": "sfbay", "PUSH_ENABLED": "false" },
+    },
+    "production": {
+      "name": "whenboat-push-production",
+      "workers_dev": false,
+      "observability": { "enabled": false },
+      "routes": [{ "pattern": "push.whenboat.com", "custom_domain": true }],
+      "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-production" }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "whenboat-push",
+          // Replaced by the id `wrangler d1 create whenboat-push` prints.
+          "database_id": "00000000-0000-4000-8000-000000000002",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "queues": {
+        "producers": [{ "binding": "QUEUE", "queue": "whenboat-push" }],
+        "consumers": [{ "queue": "whenboat-push", "max_batch_size": 5, "max_batch_timeout": 1, "max_retries": 3 }],
+      },
+      "ratelimits": [{ "name": "PUSH_LIMIT", "namespace_id": "1303", "simple": { "limit": 20, "period": 60 } }],
+      "vars": { "ENVIRONMENT": "production", "REGIONS": "sfbay", "PUSH_ENABLED": "false" },
+    },
+  },
+}

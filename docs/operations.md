@@ -129,6 +129,26 @@ npm run advisory -- remove <id> --env production --yes                      # de
 - **If `/alerts` answers 503**, the stored document is broken, and the log says `advisories (sfbay): …; answering 503`. `npm run advisory -- list --env production` tells you why. Inspect it with `npx wrangler r2 object get whenboat-data-production/regions/sfbay/advisories.json --remote --pipe`. Then either fix it and put it back, or `npx wrangler r2 object delete … --remote` to clear every advisory. Apps keep showing their last good list in the meantime. A hand-edited document is held to the CLI's rules on every read, and an item that breaks one is dropped (its id is logged): a header with spaces at either end, a URL that isn't `https://` plus the host, or a `\ud800`-style escape (an unpaired surrogate, which would make the whole list unreadable on Apple). After a hand edit, `npm run advisory -- list` shows any item as `invalid` with the rule it breaks.
 - **Not checked.** Only the local path has been run end to end. Staging and production use the same `wrangler r2 object` commands with `--remote` instead of `--local`. "Missing object" is detected by wrangler's `The specified key does not exist` message, which has been confirmed locally only. Bucket names come from `wrangler.api.jsonc` (TODO).
 
+## Route alert pushes
+
+The `whenboat-push` Worker ([domain/route-alerts.md](domain/route-alerts.md)) is deployed by hand and sends nothing until `PUSH_ENABLED` is `"true"` for its environment. It needs the Workers Paid plan: one queued message makes up to 100 requests, and the free plan allows 50 per run. For staging, from `service/`:
+
+```bash
+npx wrangler d1 create whenboat-push-staging      # put the id it prints in wrangler.push.jsonc
+npx wrangler queues create whenboat-push-staging
+npx wrangler d1 migrations apply DB --remote -c wrangler.push.jsonc --env staging
+for s in APNS_TEAM_ID APNS_KEY_ID_SANDBOX APNS_KEY_SANDBOX FCM_SERVICE_ACCOUNT; do
+  npx wrangler secret put $s -c wrangler.push.jsonc --env staging
+done
+npx wrangler deploy -c wrangler.push.jsonc --env staging
+```
+
+`APNS_KEY_SANDBOX` is the text of the `.p8` file, and `FCM_SERVICE_ACCOUNT` the service account's JSON. Production is the same with `whenboat-push`, `--env production` and the `APNS_…_PRODUCTION` pair.
+
+- **Stop all sending:** set `PUSH_ENABLED` to `"false"` and deploy. The Worker keeps up with the feed, so turning it back on sends no backlog.
+- **`held N pushes from one check`** in the log: more than 10 alerts appeared at once, which is usually a feed fault. They go out by themselves once a check finds 10 or fewer.
+- **`InvalidProviderToken`:** the key, its id or the team id is wrong, or the key is for the other APNs environment.
+
 ## Rotate credentials
 
 - **511 token:** get a new token at 511.org → `npx wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env production` (staging: `API_KEY_511_NONPROD … --env staging`, with a different token) → applies on the next cron tick → stop using the old one. After 511 refused the old key (`keyRejected` in the budget file, below), the new one is tried on the next tick: the poller keeps only a fingerprint of the refused key and any other key clears the stop. The budget file `state/realtime-511.json` lives in each environment's bucket and is per provider, not per token; delete it if the new token has a fresh quota and you want the window reset. It also holds the newest header seen per feed, for the regression and duplicate checks. Deleting it is still safe: `realtime.json` records, per feed, the newest header it reflects (`feedHeaders`), and an older feed is never published.

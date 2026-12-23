@@ -1,0 +1,1847 @@
+{
+  "description": "Route alert pushes (docs/domain/route-alerts.md). plans: one check of the /alerts list. Inputs: now, alerts (as /alerts serves them), sent (what is remembered: the header's FNV-1a hash, the routes it went to, whether it has sounded), index (published route → terminals it calls at) and recordOnly (the first run, or sending off). Rules: an alert counts only while active (the banner's rule 6); its routes are the published ones it names plus every route calling at a terminal it names, or all of them when it names nothing; one never seen is pushed to them all; a changed header is pushed again to them all; a wider scope is pushed only to the added routes, except to riders of the old ones; anything else pushes nothing. sound: only for NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE and STOP_MOVED, and never a second time for an edit. expiresAt: the alert's end or now + 4 h, whichever is sooner. When none of the routes an alert went to is published any more, the ids were renamed: remember the new ones, push nothing. More than 10 pushes in one check: push and remember nothing (held). topics: the FCM topic for a route, which Android builds too.",
+  "index": {
+    "R1": [
+      "oak",
+      "sf"
+    ],
+    "R2": [
+      "sf",
+      "val"
+    ],
+    "R3": [
+      "jls",
+      "oak"
+    ]
+  },
+  "plans": [
+    {
+      "id": "new-alert",
+      "note": "Never seen: pushed and remembered.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "same-again",
+      "note": "A minute later nothing has changed.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [
+        {
+          "source": "operator",
+          "id": "SB_1",
+          "hash": "e40c292c",
+          "routes": [
+            "R1"
+          ],
+          "sounded": true
+        }
+      ],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [],
+        "remember": []
+      }
+    },
+    {
+      "id": "first-run-records",
+      "note": "The first check pushes no backlog, but remembers it.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": true,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "quiet-effect",
+      "note": "The feed labels news and closures alike OTHER_EFFECT, so it makes no sound.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "OTHER_EFFECT",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": false,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "no-effect",
+      "note": "A null effect makes no sound.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": null,
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": false,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "edited",
+      "note": "New words replace the notification without a second sound.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [
+        {
+          "source": "operator",
+          "id": "SB_1",
+          "hash": "e40c292c",
+          "routes": [
+            "R1"
+          ],
+          "sounded": true
+        }
+      ],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "foobar",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "foobar",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": false,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "bf9cf968",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "edited-to-serious",
+      "note": "It arrived silently as news, then became a closure: its first sound.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [
+        {
+          "source": "operator",
+          "id": "SB_1",
+          "hash": "e40c292c",
+          "routes": [
+            "R1"
+          ],
+          "sounded": false
+        }
+      ],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "foobar",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "foobar",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "bf9cf968",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "description-only",
+      "note": "The notification shows the header alone, so a new description pushes nothing.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [
+        {
+          "source": "operator",
+          "id": "SB_1",
+          "hash": "e40c292c",
+          "routes": [
+            "R1"
+          ],
+          "sounded": true
+        }
+      ],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": "More.",
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [],
+        "remember": []
+      }
+    },
+    {
+      "id": "route-added",
+      "note": "R2's riders hear of it; R1's already have.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [
+        {
+          "source": "operator",
+          "id": "SB_1",
+          "hash": "e40c292c",
+          "routes": [
+            "R1"
+          ],
+          "sounded": true
+        }
+      ],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1",
+            "R2"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R2"
+            ],
+            "except": [
+              "R1"
+            ],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1",
+              "R2"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "route-removed",
+      "note": "Narrower: nobody needs a push.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [
+        {
+          "source": "operator",
+          "id": "SB_1",
+          "hash": "e40c292c",
+          "routes": [
+            "R1",
+            "R2"
+          ],
+          "sounded": true
+        }
+      ],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [],
+        "remember": []
+      }
+    },
+    {
+      "id": "terminal",
+      "note": "Every route that calls at the terminal.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [],
+          "terminals": [
+            "oak"
+          ]
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1",
+              "R3"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1",
+              "R3"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "route-and-terminal",
+      "note": "Both scopes together, each route once.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": [
+            "val"
+          ]
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1",
+              "R2"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1",
+              "R2"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "region-wide",
+      "note": "It names nothing: every route.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1",
+              "R2",
+              "R3"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1",
+              "R2",
+              "R3"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "unpublished-route",
+      "note": "A route nobody can ride is not region-wide.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R9"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [],
+        "remember": []
+      }
+    },
+    {
+      "id": "not-yet",
+      "note": "It starts in an hour. It is pushed then, when a tap can show its banner.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T09:00:00-08:00",
+              "end": null
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [],
+        "remember": []
+      }
+    },
+    {
+      "id": "starts-now",
+      "note": "The start counts as active.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T08:00:00-08:00",
+              "end": null
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "over",
+      "note": "The end does not: an alert that ended overnight is never pushed.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": null,
+              "end": "2027-01-11T08:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [],
+        "remember": []
+      }
+    },
+    {
+      "id": "ends-soon",
+      "note": "Delivery stops when the alert does.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": null,
+              "end": "2027-01-11T09:30:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T09:30:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "no-periods",
+      "note": "Always active, as in GTFS-Realtime.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "gone-and-back",
+      "note": "It left the feed in an outage and returned: still remembered.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [
+        {
+          "source": "operator",
+          "id": "SB_1",
+          "hash": "e40c292c",
+          "routes": [
+            "R1"
+          ],
+          "sounded": true
+        }
+      ],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [],
+        "remember": []
+      }
+    },
+    {
+      "id": "same-id-two-sources",
+      "note": "An advisory and an operator alert are two alerts.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [
+        {
+          "source": "operator",
+          "id": "SB_1",
+          "hash": "e40c292c",
+          "routes": [
+            "R1"
+          ],
+          "sounded": true
+        }
+      ],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_1",
+          "source": "whenboat",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "whenboat",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "whenboat",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "repeated-id",
+      "note": "The first of a repeated id wins.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "foobar",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "routes-renamed",
+      "note": "A new timetable renamed every route: nothing new for riders.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [
+        {
+          "source": "operator",
+          "id": "SB_1",
+          "hash": "e40c292c",
+          "routes": [
+            "OLD"
+          ],
+          "sounded": true
+        }
+      ],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "ten-at-once",
+      "note": "Ten is still news.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_2",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_3",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_4",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_5",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_6",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_7",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_8",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_9",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_10",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          },
+          {
+            "source": "operator",
+            "id": "SB_2",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          },
+          {
+            "source": "operator",
+            "id": "SB_3",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          },
+          {
+            "source": "operator",
+            "id": "SB_4",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          },
+          {
+            "source": "operator",
+            "id": "SB_5",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          },
+          {
+            "source": "operator",
+            "id": "SB_6",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          },
+          {
+            "source": "operator",
+            "id": "SB_7",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          },
+          {
+            "source": "operator",
+            "id": "SB_8",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          },
+          {
+            "source": "operator",
+            "id": "SB_9",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          },
+          {
+            "source": "operator",
+            "id": "SB_10",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          },
+          {
+            "source": "operator",
+            "id": "SB_2",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          },
+          {
+            "source": "operator",
+            "id": "SB_3",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          },
+          {
+            "source": "operator",
+            "id": "SB_4",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          },
+          {
+            "source": "operator",
+            "id": "SB_5",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          },
+          {
+            "source": "operator",
+            "id": "SB_6",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          },
+          {
+            "source": "operator",
+            "id": "SB_7",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          },
+          {
+            "source": "operator",
+            "id": "SB_8",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          },
+          {
+            "source": "operator",
+            "id": "SB_9",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          },
+          {
+            "source": "operator",
+            "id": "SB_10",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "eleven-at-once",
+      "note": "Eleven looks like a feed fault: held, and looked at again next time.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_2",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_3",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_4",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_5",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_6",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_7",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_8",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_9",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_10",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        },
+        {
+          "id": "SB_11",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-11T20:00:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 11,
+        "pushes": [],
+        "remember": []
+      }
+    }
+  ],
+  "topics": [
+    {
+      "environment": "production",
+      "region": "sfbay",
+      "route": "11110",
+      "topic": "route-sfbay-11110"
+    },
+    {
+      "environment": "staging",
+      "region": "sfbay",
+      "route": "11110",
+      "topic": "staging-route-sfbay-11110"
+    },
+    {
+      "environment": "development",
+      "region": "sfbay",
+      "route": "11110",
+      "topic": "staging-route-sfbay-11110"
+    },
+    {
+      "note": "bytes outside a topic's alphabet are percent-encoded",
+      "environment": "production",
+      "region": "sfbay",
+      "route": "gg:SF é",
+      "topic": "route-sfbay-gg%3ASF%20%C3%A9"
+    }
+  ]
+}
