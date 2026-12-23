@@ -79,7 +79,7 @@ extension Engine {
     static func rowItems(
         board: DepartureBoard, now: Date, plan: Plan, here: Here?, style: ClockStyle, lang: String = "en"
     ) -> [(Evaluated, RowStatus)] {
-        let ctx = Context(board: board, now: now, plan: plan, here: here, style: style, lang: lang)
+        let ctx = Context(board: board, now: now, plan: plan, here: plan.untimed ? nil : here, style: style, lang: lang)
         let tz = board.timeZone
         func words(_ key: String, _ params: [String: String] = [:]) -> String { L10n.tr(lang, "row.\(key)", params) }
         return ctx.all.filter { $0.retainUntil > now }.map { e in
@@ -99,8 +99,8 @@ extension Engine {
             }
             if e.sailing.boarding == .none { return row(.noBoarding, words("noBoarding")) }
             if e.sailing.alighting == .none { return row(.noDropOff, words("noDropOff", ["to": board.to.shortName])) }
-            if ctx.tooFar != nil, ctx.departsToday(e) {
-                // Too far: today's boats say when they arrive, never when to leave.
+            if plan.untimed || (ctx.tooFar != nil && ctx.departsToday(e)) {
+                // Too far, or no time to the terminal: boats say when they arrive, never when to leave.
                 let arrival = Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style, lang: lang)
                 return (
                     e,
@@ -223,6 +223,7 @@ extension Engine {
         var segments: [FootnoteSegment] = []
         var bandLabel = false, location = false, bandInText = false
         var travelBasis: FootnoteBasis?
+        if ctx.plan.untimed { return ([untimedSegment(ctx), .operatorPlaceholder], false, nil) }
         if let far = ctx.tooFar {
             // No leave time, so no travel number: the claim comes from the travel table.
             var out: [FootnoteSegment] = [.operatorPlaceholder, attribution(lang)]

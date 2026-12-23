@@ -48,6 +48,13 @@ data class Plan(
      * no leave time. In memory only, never stored.
      */
     val tooFar: TooFar? = null,
+    /**
+     * Nobody knows how long the rider takes to get to the terminal
+     * ([untimed]): the answer counts down to the boat and gives no leave
+     * time. [untimedPlan] makes one: both minutes are 0, and nothing else in
+     * the plan applies.
+     */
+    val untimed: Boolean = false,
 )
 
 /**
@@ -104,6 +111,9 @@ enum class AnswerState {
 
     /** FROM is out of the way's reach from where the rider is ([Plan.tooFar]): no leave time. */
     TooFar,
+
+    /** The rider's time to the terminal isn't known: a countdown to the boat, no leave time ([Plan.untimed]). */
+    Untimed,
 }
 
 data class Evaluated(
@@ -507,7 +517,7 @@ internal class AnswerContext(
     /** The sailing the rider picked from the rows, or null ([computeAnswer]). */
     picked: String? = null,
 ) {
-    val loc = HereContext(board, now, plan, here)
+    val loc = HereContext(board, now, plan, here.takeUnless { plan.untimed })
     val tz = board.timeZone
     val today = loc.today
     val all = loc.all
@@ -527,20 +537,40 @@ internal class AnswerContext(
             it.sailing.id == picked && loc.tooFar == null && it.usable && it.leaveBy < now && it.retainUntil > now &&
                 loc.reach(it) != Reach.Cannot
         }
-    val primary = late ?: options.getOrNull(maxOf(pickedAt, 0))
-    val second = options.getOrNull(if (late != null) 0 else maxOf(pickedAt, 0) + 1)
+    private val choice = late ?: options.getOrNull(maxOf(pickedAt, 0))
 
     /** The rider's pick, when the answer without it would be another one. */
-    val isPicked = late != null || (loc.tooFar == null && (pickedAt > 0 || (pickedAt == 0 && !loc.ofToday(primary!!))))
+    val isPicked = late != null || (loc.tooFar == null && (pickedAt > 0 || (pickedAt == 0 && !loc.ofToday(choice!!))))
     val coverage = board.schedule.coverage
+
+    /** With no time to the terminal, the day's last boat held in port by a later estimate is the answer until it leaves. */
+    val held =
+        if (plan.untimed && stateFor(choice) == AnswerState.NoMoreToday) {
+            all
+                .filter { it.usable && it.leaveBy < now && it.retainUntil > now && loc.ofToday(it) }
+                .minWithOrNull(catchableOrder)
+        } else {
+            null
+        }
+    val primary = held ?: choice
+    val second = if (held != null) null else options.getOrNull(if (late != null) 0 else maxOf(pickedAt, 0) + 1)
 
     fun t(at: Instant) = if (heard) fullTime(at, tz, clock, lang) else clockTime(at, tz, clock)
 
-    /** Flow: docs/flows/answer.md#decide-the-state */
+    /**
+     * The state; a boat to leave for becomes [AnswerState.Untimed] when the plan has no time to the terminal.
+     * Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
+     */
     fun state(): AnswerState {
+        val state = stateFor(choice)
+        val forBoat = held != null || state == AnswerState.Leave || state == AnswerState.LeaveNow
+        return if (plan.untimed && forBoat) AnswerState.Untimed else state
+    }
+
+    /** Flow: docs/flows/answer.md#decide-the-state */
+    private fun stateFor(p: Evaluated?): AnswerState {
         if (loc.tooFar != null) return AnswerState.TooFar
         val todayStatus = board.dates.firstOrNull { it.date == today }?.status ?: DateStatus.Unknown
-        val p = primary
         return when {
             p != null && (loc.ofToday(p) || isPicked) -> {
                 if (secondsUntil(p.leaveBy, now) <
@@ -595,8 +625,7 @@ internal class AnswerContext(
         val picked =
             when {
                 late != null -> lateLine(late)
-                isPicked && !loc.ofToday(p) -> pickedDetail(p, today, tz, clock, lang)
-                else -> null
+                else -> pickedDay(p)
             }
         if (picked != null) return if (spoken) said(lang, picked) else picked
         val form = if (spoken) VehicleForm.THE_TIME else VehicleForm.TIME
@@ -734,7 +763,15 @@ internal class AnswerContext(
         }
     }
 
-    private fun nextDetail(p: Evaluated) = nextDetail(p, today, tz, clock, lang)
+    private fun nextDetail(p: Evaluated) =
+        if (plan.untimed) {
+            tr(lang, "untimed.next", "ferry" to dayParts(p, today, tz, clock, lang).first)
+        } else {
+            nextDetail(p, today, tz, clock, lang)
+        }
+
+    /** `For the 7:10 AM ferry tomorrow` for a picked sailing of another day, else null. */
+    fun pickedDay(p: Evaluated): String? = if (isPicked && !loc.ofToday(p)) pickedDetail(p, today, tz, clock, lang) else null
 
     fun noBoats(state: AnswerState): Lines {
         val ahead = primary?.let(::nextDetail) ?: noBoatsAhead(board, today, lang)
@@ -815,6 +852,7 @@ internal class AnswerContext(
             AnswerState.Expired -> expired(board.schedule.coverage!!.end)
             AnswerState.Unverified -> unverified()
             AnswerState.TooFar -> tooFar()
+            AnswerState.Untimed -> untimedLines(primary!!)
         }
 
     /** `Too far to walk from here`, and the hint: pick another way, or switch direction. */
@@ -992,7 +1030,7 @@ fun nextTextChange(
 ): Instant {
     val midnight = nextMidnight(now, answer.timeZone)
     val p = answer.primary
-    val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
+    val counting = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow || answer.state == AnswerState.Untimed
     val base =
         when {
             p == null -> midnight
@@ -1000,7 +1038,7 @@ fun nextTextChange(
             // A picked boat past its leave time has no countdown: `hereChanges` has the instant it leaves.
             p.secondsRemaining < 0 -> midnight
 
-            !leaving -> minOf(p.leaveBy.plusMillis(1), midnight)
+            !counting -> minOf(p.leaveBy.plusMillis(1), midnight)
 
             else -> minOf(countdownBoundary(p, now), midnight)
         }

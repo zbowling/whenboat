@@ -55,6 +55,7 @@ object Fixtures {
             ownMinutes = o["ownMinutes"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.boolean ?: false,
             accessTo = AccessTo.entries.firstOrNull { it.wire == o["accessTo"].str } ?: AccessTo.Terminal,
             line = planLine(o["line"]),
+            untimed = o["untimed"]?.jsonPrimitive?.boolean ?: false,
         )
 
     /** A scenario's plan with its `tooFar` input (absent or null: none). */

@@ -111,6 +111,15 @@ export function evaluate(s: Sailing, now: number, plan: LeavePlan): Evaluated {
   };
 }
 
+/** `plan` for a rider whose time to the terminal isn't known (pace.ts `untimed`): every leave-by is the departure. */
+export const untimedPlan = (plan: Plan): Plan => ({
+  accessMinutes: 0,
+  marginMinutes: 0,
+  placeLabel: null,
+  accessTo: plan.accessTo ?? "terminal",
+  untimed: true,
+});
+
 /** Whole seconds until leave-by, rounded down (conservative). */
 export const secondsUntil = (leaveBy: number, now: number) => Math.floor((leaveBy - now) / 1000);
 
@@ -509,7 +518,8 @@ export function computeAnswer(args: {
 }): Answer {
   const { board, now, plan, deviceTimeZone, clock } = args;
   const lang = args.lang ?? "en";
-  const here = args.here ?? null;
+  const untimed = plan.untimed === true;
+  const here = untimed ? null : (args.here ?? null);
   const tz = board.timeZone;
   const today = localDate(now, tz);
   const departsToday = (e: Evaluated) => departsOn(e, today, tz);
@@ -594,7 +604,22 @@ export function computeAnswer(args: {
   }
   /** The rider's pick, when the answer without it would be another one. */
   const picked = late !== null || (!tooFar && (pickedAt > 0 || (pickedAt === 0 && !primaryIsToday)));
+  // Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
+  if (untimed) {
+    // The day's last boat held in port by a later estimate is still the answer until it leaves.
+    const held =
+      state === "noMoreToday"
+        ? all.filter((e) => e.usable && e.leaveBy < now && e.retainUntil > now && ofToday(e)).sort(byDeparture)[0]
+        : undefined;
+    if (held) {
+      primary = held;
+      second = null;
+    }
+    if (held || state === "leave" || state === "leaveNow") state = "untimed";
+  }
   const leaving = state === "leave" || state === "leaveNow";
+  /** The answer is about a boat the rider can still take, with or without a leave time. */
+  const forBoat = leaving || state === "untimed";
   /** The at-the-terminal answer: the rider is at the gate and the answer is today's next boat. */
   const atGate = hb.atGate && leaving && primary !== null && departsToday(primary);
   /** The answer's sailing has a from-here leave-by (`Leave here by`). */
@@ -635,7 +660,7 @@ export function computeAnswer(args: {
     const notes: string[] = [];
     const p = primary!;
     // 1. Cancellations / skipped stops between now and the answer (a picked sailing's rows say so themselves).
-    if (leaving && !picked) {
+    if (forBoat && !picked) {
       for (const e of all) {
         if (e.sailing.status === "scheduled") continue;
         if (e.scheduled > now && e.scheduled < p.scheduled) {
@@ -676,9 +701,9 @@ export function computeAnswer(args: {
           }),
         );
       }
-      // 4. Coverage.
-      if (coverage === null) notes.push(tr(lang, "note.coverageUnknown"));
     }
+    // 4. Coverage.
+    if (forBoat && coverage === null) notes.push(tr(lang, "note.coverageUnknown"));
     return notes;
   };
 
@@ -695,6 +720,12 @@ export function computeAnswer(args: {
           lang,
         )
       : missedNote(e, missedReach, here?.mode ?? null, deadlineFromHere(e), t, lang);
+
+  /** The next boat of another day: `Next: Mon 7:00 AM ferry · leave by 6:40 AM`, or without a leave time. */
+  const dayAhead = (e: Evaluated): string =>
+    untimed
+      ? tr(lang, "untimed.next", { ferry: dayParts(e, today, tz, clock, lang).ferry })
+      : nextDetail(e, today, tz, clock, lang);
 
   /** Detail and next lines, with times written by `t`. */
   const linesWith = (t: (ms: number) => string): { detail: string; next: string | null } => {
@@ -718,7 +749,7 @@ export function computeAnswer(args: {
       };
     }
     if (state === "noMoreToday" || state === "noServiceToday") {
-      const ahead = primary ? nextDetail(primary, today, tz, clock, lang) : noBoatsAhead(board, today, lang);
+      const ahead = primary ? dayAhead(primary) : noBoatsAhead(board, today, lang);
       if (chance) {
         const ferry = vehicle(lang, "ferry", "theTime", t(chance.scheduled));
         const last = isLastOfDay(chance);
@@ -766,7 +797,7 @@ export function computeAnswer(args: {
       };
     }
     return {
-      detail: primary ? nextDetail(primary, today, tz, clock, lang) : tr(lang, "answer.coverageUnknown"),
+      detail: primary ? dayAhead(primary) : tr(lang, "answer.coverageUnknown"),
       next: null,
     };
   };
@@ -795,9 +826,9 @@ export function computeAnswer(args: {
           );
   const lines = linesWith(shown);
   const notes = notesWith(shown);
-  // At the terminal: the departure, in words (commute-model.md "At the terminal").
+  // At the terminal, or with no time to it: the departure, in words (commute-model.md "At the terminal").
   const gate =
-    atGate && primary
+    (atGate || state === "untimed") && primary
       ? atTerminalText({
           now,
           departure: primary.effectiveDeparture,
@@ -814,6 +845,7 @@ export function computeAnswer(args: {
                 }
               : null,
           accessTo: plan.accessTo === "dock" ? "dock" : "terminal",
+          boat: state === "untimed" ? untimedDetail(primary, pickedDay, now, tz, clock, lang) : null,
           timeZone: tz,
           clock,
           lang,
@@ -860,8 +892,8 @@ export function computeAnswer(args: {
   const rows: RowStatus[] = all
     .filter((e) => e.retainUntil > now)
     .map((e) => {
-      // Too far: today's boats say when they leave and arrive, never when to leave.
-      if (tooFar && e.usable && departsToday(e)) {
+      // Too far, or no time to the terminal: boats say when they leave and arrive, never when to leave.
+      if (e.usable && (untimed || (tooFar && departsToday(e)))) {
         const a = arrivalLabel(e.sailing, now, tz, clock, "row", lang);
         return {
           sailingId: e.sailing.id,
@@ -905,6 +937,9 @@ export function computeAnswer(args: {
     // No leave time, so no travel number: the claim comes from the travel table.
     travelBasis = commute?.usualFootnote ?? null;
     bandShown = locationShown = true;
+  } else if (untimed) {
+    const at = plan.accessTo === "dock" ? "dock" : "terminal";
+    footnote.push(segment("plan", tr(lang, `footnote.notSet.${at}`), tr(lang, `footnote.notSet.${at}`)));
   } else if (commute) {
     // One number, the one the leave time used (commute-model.md "Footnote"); none at the terminal.
     // The boat the answer is about: today's primary, else the boat still in port.
@@ -975,6 +1010,7 @@ export function computeAnswer(args: {
   if (here && !hb.near && hb.typedPrimary && departsToday(hb.typedPrimary))
     refreshAt.push(hb.typedPrimary.effectiveDeparture - HERE_HORIZON_MINUTES * 60_000);
   // A boat still in port: the answer changes when it leaves.
+  if (state === "untimed" && primary!.leaveBy < now) refreshAt.push(primary!.retainUntil);
   if (chance ?? late) refreshAt.push((chance ?? late)!.retainUntil);
   // Another way named: it stops counting when its band expires, its leave-by passes or the boat leaves.
   for (const w of catchingWays) {
@@ -996,7 +1032,7 @@ export function computeAnswer(args: {
   return {
     state,
     timeZone: tz,
-    ...(gate ? { atTerminal: true } : {}),
+    ...(atGate && gate ? { atTerminal: true } : {}),
     ...(picked ? { picked: true } : {}),
     primary: primary
       ? {
@@ -1089,6 +1125,30 @@ function dayParts(p: Evaluated, today: string, tz: string, clock: Clock, lang: L
 }
 
 /**
+ * The detail for a rider whose time to the terminal isn't known: `5:59 ferry
+ * · arrives 6:06`, `5:59 ferry · est. 6:05` when a fresh estimate moved it,
+ * or a picked sailing of another day (`pickedDay`).
+ * Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
+ */
+function untimedDetail(p: Evaluated, pickedDay: string | null, now: number, tz: string, clock: Clock, lang: Lang) {
+  if (pickedDay) return { text: pickedDay, spoken: sentences(lang, [saidIn(lang, pickedDay)]) };
+  const moved = p.estimate === "fresh" && p.predicted !== p.scheduled;
+  const arrival =
+    p.sailing.scheduledArrival && arrivalLabel(p.sailing, now, tz, clock, "row", lang) !== null
+      ? parseInstant(p.sailing.scheduledArrival)
+      : null;
+  const time = moved ? p.predicted! : arrival;
+  const shown = vehicle(lang, "ferry", "time", clockTime(p.scheduled, tz, clock));
+  const heard = vehicle(lang, "ferry", "theTime", fullTime(p.scheduled, tz, clock, lang));
+  if (time === null) return { text: shown, spoken: tr(lang, "untimed.spoken.ferry", { ferry: heard }) };
+  const key = moved ? "estimated" : "arrives";
+  return {
+    text: tr(lang, `untimed.${key}`, { ferry: shown, time: clockTime(time, tz, clock) }),
+    spoken: tr(lang, `untimed.spoken.${key}`, { ferry: heard, time: fullTime(time, tz, clock, lang) }),
+  };
+}
+
+/**
  * With no catchable sailing ahead: count only verified dates (service or
  * noService). Never stretch "no boats" over dates without a verified timetable.
  * Flow: docs/flows/answer.md#word-the-answer
@@ -1125,7 +1185,7 @@ export function nextTextChange(answer: Answer, now: number): number {
   const p = answer.primary;
   // A picked boat past its leave time has no countdown: `refreshAt` has the instant it leaves.
   if (p && p.secondsRemaining >= 0) {
-    if (answer.state === "leave" || answer.state === "leaveNow") {
+    if (answer.state === "leave" || answer.state === "leaveNow" || answer.state === "untimed") {
       const s = p.secondsRemaining;
       const m = Math.floor(s / 60);
       let candidate = m >= 180 ? p.leaveBy - 10_800_000 + 1 : p.leaveBy - m * 60_000 + 1;

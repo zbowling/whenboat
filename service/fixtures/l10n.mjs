@@ -252,6 +252,40 @@ const answers = [
     },
   },
   {
+    id: "es-untimed-h12",
+    scenario: "untimed-22-min",
+    lang: "es",
+    clock: "h12",
+    note: "No time to the terminal: a countdown to the boat, and rows with the arrival only.",
+    expect: {
+      text: {
+        headline: "Sale en 22 min",
+        detail: "inicio de viaje a las 5:20 · llegada 5:45",
+        next: "Luego: inicio de viaje a las 6:05 · llegada 6:30",
+        notes: [],
+        zoneNote: null,
+      },
+      footnote: { text: ["Falta tu tiempo a la terminal", null], spoken: ["Falta tu tiempo a la terminal", null] },
+      row: { status: "llegada 5:45", spoken: "llegada a las 5:45 p. m.", arrival: null, arrivalSpoken: null },
+    },
+  },
+  {
+    id: "zh-Hant-untimed-delayed-h24",
+    scenario: "untimed-delayed",
+    lang: "zh-Hant",
+    clock: "h24",
+    expect: {
+      text: {
+        headline: "22 分鐘後開船",
+        detail: "17:20 的渡輪 · 預計17:28",
+        next: "接著是18:05 的渡輪 · 18:30 抵達",
+        notes: [],
+        zoneNote: null,
+      },
+      spoken: "22 分鐘後開船。搭乘17:20 的渡輪，預計17:28 開船。接著是18:05 的渡輪，18:30 抵達。",
+    },
+  },
+  {
     id: "zh-Hant-too-far-dock",
     scenario: "too-far-dock",
     lang: "zh-Hant",

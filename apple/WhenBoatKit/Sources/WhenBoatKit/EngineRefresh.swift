@@ -21,7 +21,7 @@ extension Engine {
         guard let p = answer.primary else { return wake }
         var candidate: Date
         switch answer.state {
-        case .leave, .leaveNow:
+        case .leave, .leaveNow, .untimed:
             let s = p.secondsRemaining
             // A picked boat past its leave time has no countdown: `changes` has the instant it leaves.
             if s < 0 { return wake }

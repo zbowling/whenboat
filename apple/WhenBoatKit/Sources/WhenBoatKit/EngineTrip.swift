@@ -98,12 +98,12 @@ extension Engine {
 
     /// `Departs in 8 min`, `You're at the terminal · 5:20 ferry`, and the next boat the same day.
     /// Flow: docs/flows/time-to-terminal.md#notice-the-rider-is-at-the-terminal
-    static func atTerminalText(_ ctx: Context, _ p: Evaluated, then second: Evaluated?) -> AtTerminalText {
+    static func atTerminalText(_ ctx: Context, _ p: Evaluated, then second: Evaluated?, boat: Said? = nil) -> AtTerminalText {
         let then = second.flatMap { $0.sailing.serviceDate == p.sailing.serviceDate ? $0 : nil }
         return Pace.atTerminalText(
             now: ctx.now, departure: p.effectiveDeparture, ferry: p.scheduled,
             next: then.map { Pace.NextFerry(ferry: $0.scheduled, arrival: $0.sailing.scheduledArrival.flatMap(WBTime.parse)) },
-            accessTo: ctx.plan.accessTo, timeZone: ctx.board.timeZone, style: ctx.style, lang: ctx.lang)
+            accessTo: ctx.plan.accessTo, timeZone: ctx.board.timeZone, style: ctx.style, lang: ctx.lang, boat: boat)
     }
 
     /// When the estimate a trip uses goes stale.

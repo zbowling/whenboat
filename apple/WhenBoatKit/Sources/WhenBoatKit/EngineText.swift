@@ -88,6 +88,7 @@ extension Engine {
     /// the day period in 12-hour time, and the leave-by day when that differs.
     static func nextDetail(_ ctx: Context, _ p: Evaluated) -> String {
         let parts = dayParts(ctx, p)
+        if ctx.plan.untimed { return L10n.tr(ctx.lang, "untimed.next", ["ferry": parts.ferry]) }
         return L10n.tr(ctx.lang, "answer.nextDetail", ["ferry": parts.ferry, "leave": parts.leave])
     }
 
@@ -162,14 +163,7 @@ extension Engine {
             next = L10n.tr(lang, "answer.lastBoat")
         }
 
-        var notes: [String] = []
-        // A picked sailing's rows say these themselves.
-        for e in choice.picked ? [] : ctx.all where e.sailing.status != .scheduled && e.scheduled > ctx.now && e.scheduled < p.scheduled {
-            notes.append(
-                e.sailing.status == .cancelled
-                    ? L10n.tr(lang, "ferry.cancelled", ["time": t(e.scheduled)])
-                    : L10n.tr(lang, "note.skips", ["ferry": L10n.vehicle(lang, .ferry, .timeSubject, time: t(e.scheduled))]))
-        }
+        var notes = cancellationNotes(ctx, t, choice, before: p)
         if let m = missed {
             notes.append(missedNote(ctx, t, m))
         }
@@ -189,6 +183,16 @@ extension Engine {
         return (headline, detail, next, notes)
     }
 
+    /// Cancellations and skipped stops between now and `p` (a picked sailing's rows say these themselves).
+    static func cancellationNotes(_ ctx: Context, _ t: (Date) -> String, _ choice: Choice, before p: Evaluated) -> [String] {
+        guard !choice.picked else { return [] }
+        return ctx.all.filter { $0.sailing.status != .scheduled && $0.scheduled > ctx.now && $0.scheduled < p.scheduled }.map { e in
+            e.sailing.status == .cancelled
+                ? L10n.tr(ctx.lang, "ferry.cancelled", ["time": t(e.scheduled)])
+                : L10n.tr(ctx.lang, "note.skips", ["ferry": L10n.vehicle(ctx.lang, .ferry, .timeSubject, time: t(e.scheduled))])
+        }
+    }
+
     /// A pick past its leave time: `Might make the 5:20 ferry` within reach, else that its leave time has passed.
     static func lateDetail(_ ctx: Context, _ t: (Date) -> String, _ e: Evaluated) -> String {
         guard ctx.reach(e) == .tight else { return missedNote(ctx, t, e) }
@@ -204,6 +208,8 @@ extension Engine {
         var picked = false
         /// The pick's leave time has passed, but it hasn't left.
         var late = false
+        /// With no time to the terminal: the day's last boat, kept in port by a later estimate.
+        var held = false
     }
 
     /// The next boat, or the sailing the rider picked from the rows
@@ -223,9 +229,12 @@ extension Engine {
             return Choice(primary: e, second: options.first, picked: true, late: true)
         }
         let at = found ?? 0
-        guard at < options.count else { return Choice() }
-        let isPick = ctx.tooFar == nil && found != nil && (at > 0 || !ctx.ofToday(options[at]))
-        return Choice(primary: options[at], second: at + 1 < options.count ? options[at + 1] : nil, picked: isPick)
+        var choice = Choice()
+        if at < options.count {
+            let isPick = ctx.tooFar == nil && found != nil && (at > 0 || !ctx.ofToday(options[at]))
+            choice = Choice(primary: options[at], second: at + 1 < options.count ? options[at + 1] : nil, picked: isPick)
+        }
+        return untimedHeld(ctx, choice).map { Choice(primary: $0, held: true) } ?? choice
     }
 
     /// Which `Leave … by` the answer says, as its key's last part: `leaveHereBy`

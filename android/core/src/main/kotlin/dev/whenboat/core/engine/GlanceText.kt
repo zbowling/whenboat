@@ -12,7 +12,10 @@ import java.time.Instant
  * Seaplane` line are not engine strings: surfaces add them.
  */
 data class GlanceText(
-    /** `Leave 5:00` in leave and leaveNow (never a countdown, never `Leave now`); otherwise the engine headline. */
+    /**
+     * `Leave 5:00` in leave and leaveNow (never a countdown, never `Leave now`), `Departs at 5:20` in untimed;
+     * otherwise the engine headline.
+     */
     val title: String,
     /**
      * `5:20 ferry`, the scheduled departure (never the estimate), in leave and
@@ -42,6 +45,11 @@ fun glanceText(
             title = glanceLeave(lang, clockTime(p.leaveBy, tz, clock)),
             ferry = vehicle(lang, Noun.FERRY, VehicleForm.TIME_START, clockTime(parseInstant(p.sailing.scheduledDeparture), tz, clock)),
         )
+    } else if (p != null && answer.state == AnswerState.Untimed) {
+        GlanceText(
+            tr(lang, "gate.departsAt", "time" to clockTime(parseInstant(p.sailing.scheduledDeparture), answer.timeZone, clock)),
+            ferry = null,
+        )
     } else {
         GlanceText(answer.text.headline, ferry = null)
     }
@@ -67,6 +75,8 @@ fun glanceNextChange(
         answer.primary
             ?.leaveBy
             ?.plusMillis(1)
+            // Past for a boat held in port by a later estimate: `hereChanges` has the instant it leaves.
+            ?.takeIf { it > now }
             ?.let { minOf(it, midnight) } ?: midnight
     return (answer.estimateExpiries + answer.hereChanges).filter { it > now }.fold(base, ::minOf)
 }

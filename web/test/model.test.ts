@@ -235,8 +235,8 @@ describe("the board's footnote is the engine's segments", () => {
         expect(after).toEqual(
           pinned.slice(at + 1).map((f, i) => ({ text: f.text, spoken: heard[at + 1 + i], url: f.url })),
         );
-        // Without location, the line is exactly today's.
-        if (sc.here === null && (sc.tooFar === null || a.state !== "tooFar")) {
+        // Without location, the line is exactly today's (with no time to the terminal, its own words).
+        if (!sc.plan.untimed && sc.here === null && (sc.tooFar === null || a.state !== "tooFar")) {
           expect(after).toEqual([]);
           expect(lead).toBe(
             assumptions({

@@ -201,6 +201,8 @@ data class GateText(
     val next: String,
     val spoken: String,
     val nextChange: Instant,
+    /** [next] as it is heard, a sentence. */
+    val spokenNext: String = "",
 )
 
 private const val MILLIS_PER_SECOND = 1000L
@@ -240,7 +242,8 @@ private fun gateHeadline(
  * scheduled departure (the boat's name), [next] the sailing after it on the
  * same service date. No pace, no buffer, no leave-by. `nextChange` is the
  * headline's next boundary; the caller adds the band's expiry when the gate
- * came from a band. Pinned by pace `atTerminalText`.
+ * came from a band. [boat] replaces `You're at the terminal` when the countdown
+ * is for a rider who isn't there ([AnswerState.Untimed]). Pinned by pace `atTerminalText`.
  * Flow: docs/flows/time-to-terminal.md#notice-the-rider-is-at-the-terminal
  */
 @Suppress("LongParameterList", "LongMethod") // The pinned inputs (pace `atTerminalText`), how to render a time, and the language.
@@ -253,6 +256,7 @@ fun atTerminalText(
     timeZone: String,
     clock: ClockFormat,
     lang: String = ENGLISH,
+    boat: Spoken? = null,
 ): GateText {
     val seconds = Math.floorDiv(Duration.between(now, departure).toMillis(), MILLIS_PER_SECOND)
     val minutes = Math.floorDiv(seconds, SECONDS_PER_MINUTE)
@@ -292,16 +296,17 @@ fun atTerminalText(
     val at = if (accessTo == AccessTo.Dock) "atDock" else "atTerminal"
     return GateText(
         headline = headline.text,
-        detail = tr(lang, "gate.$at", "ferry" to shown(ferry)),
+        detail = boat?.text ?: tr(lang, "gate.$at", "ferry" to shown(ferry)),
         next = then.text,
         spoken =
             tr(
                 lang,
                 "gate.spoken",
                 "headline" to headline.spoken,
-                "detail" to tr(lang, "gate.spoken.$at", "ferry" to heard(ferry)),
+                "detail" to (boat?.spoken ?: tr(lang, "gate.spoken.$at", "ferry" to heard(ferry))),
                 "then" to then.spoken,
             ),
         nextChange = nextChange,
+        spokenNext = then.spoken,
     )
 }

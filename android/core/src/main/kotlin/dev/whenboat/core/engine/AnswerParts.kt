@@ -50,8 +50,8 @@ internal fun AnswerContext.missedNote(m: Evaluated): String {
  */
 internal fun AnswerContext.rows(): List<RowStatus> =
     all.filter { it.retainUntil > now }.map { e ->
-        if (loc.tooFar != null && e.usable && loc.departsToday(e)) {
-            // Too far: today's boats say when they arrive, never when to leave.
+        if (e.usable && (plan.untimed || (loc.tooFar != null && loc.departsToday(e)))) {
+            // Too far, or no time to the terminal: boats say when they arrive, never when to leave.
             val arrival = arrivalLabel(e.sailing, now, tz, clock, lang = lang)
             return@map RowStatus(e.sailing.id, RowKind.TooFar, arrival?.text.orEmpty(), arrival?.spoken.orEmpty(), e.leaveBy)
         }
@@ -145,7 +145,7 @@ private fun AnswerContext.locationSegment(): FootnoteSegment? {
  * markers (location first).
  */
 internal fun AnswerContext.footnote(): Footnote =
-    loc.tooFar?.let { tooFarFootnote(it) } ?: plan.paced?.let { pacedFootnote(it) } ?: typedFootnote()
+    if (plan.untimed) untimedFootnote() else loc.tooFar?.let { tooFarFootnote(it) } ?: plan.paced?.let { pacedFootnote(it) } ?: typedFootnote()
 
 /** Too far: no leave time, so no travel number; the claim comes from the travel table. */
 private fun AnswerContext.tooFarFootnote(far: TooFar): Footnote {
@@ -208,7 +208,7 @@ internal fun AnswerContext.waysShown(): Boolean = catchingWays(noted()).isNotEmp
  */
 private fun AnswerContext.stillInPortChanges(): List<Instant> {
     val m = noted()
-    val leaves = (late ?: chance(state()))?.retainUntil
+    val leaves = (held ?: late ?: chance(state()))?.retainUntil
     val ways =
         catchingWays(m).flatMap { w ->
             listOf(

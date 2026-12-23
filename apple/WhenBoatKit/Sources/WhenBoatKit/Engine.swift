@@ -61,6 +61,11 @@ public struct Plan: Codable, Hashable, Sendable {
     /// "Too far from here"): near departure, today's boats get no leave time.
     /// In memory only: never encoded.
     public var tooFar: TooFar?
+    /// Nobody knows how long the rider takes to get to the terminal
+    /// (`Pace.untimed`): the answer counts down to the boat and gives no leave
+    /// time. `Plan.untimed(to:)` makes one. Decided from the current settings,
+    /// so it is never encoded.
+    public var untimed = false
 
     public init(
         accessMinutes: Int, marginMinutes: Int, placeLabel: String?, mode: AccessMode? = nil, parkingMinutes: Int? = nil,
@@ -112,6 +117,9 @@ public enum AnswerState: String, Codable, Sendable {
     /// FROM is out of the way's reach from where the rider is (`Plan.tooFar`):
     /// `Too far to walk from here`, and no leave time.
     case tooFar
+    /// The rider's time to the terminal isn't known (`Plan.untimed`): a
+    /// countdown to the boat, and no leave time.
+    case untimed
 }
 
 public struct AnswerText: Hashable, Sendable {
@@ -265,7 +273,7 @@ public enum Engine {
         board: DepartureBoard, now: Date, plan: Plan, here: Here? = nil, deviceTimeZone: String, style: ClockStyle,
         lang: String = "en", picked: String? = nil
     ) -> Answer {
-        let ctx = Context(board: board, now: now, plan: plan, here: here, style: style, lang: lang)
+        let ctx = Context(board: board, now: now, plan: plan, here: plan.untimed ? nil : here, style: style, lang: lang)
         let tz = board.timeZone
         let choice = choose(ctx, picked: picked)
         let state = decideState(ctx, choice)
@@ -292,7 +300,10 @@ public enum Engine {
         let catching = overdue.map(ctx.catchingWays) ?? []
 
         // At the terminal: `Departs in 8 min`, from `Pace.atTerminalText`.
-        let atGate = state == .atTerminal ? primary.map { atTerminalText(ctx, $0, then: second) } : nil
+        // With no time to it: the same countdown, for a rider who isn't there.
+        let atGate =
+            state == .atTerminal || state == .untimed
+            ? primary.map { atTerminalText(ctx, $0, then: second, boat: state == .untimed ? untimedDetail(ctx, $0, choice) : nil) } : nil
 
         func lines(_ t: (Date) -> String) -> (headline: String, detail: String, next: String?, notes: [String]) {
             switch state {
@@ -320,6 +331,9 @@ public enum Engine {
             case .atTerminal:
                 let text = atGate!
                 return (text.headline, text.detail, text.next, [])
+            case .untimed:
+                let text = atGate!
+                return (text.headline, text.detail, text.next, untimedNotes(ctx, t, choice, before: primary!))
             case .tooFar:
                 return (
                     L10n.tr(lang, "answer.tooFar.\(ctx.tooFar!.mode.rawValue)"),
@@ -365,10 +379,10 @@ public enum Engine {
             waysShown: !catching.isEmpty)
         var changes = ctx.all.compactMap(\.estimateExpiry)
         if bandInText, let here, let band = ctx.band { changes.append(band.expiry(here.mode)) }
-        changes += tripChanges(plan.trip) + [atGate?.nextChange].compactMap { $0 }
+        changes += tripChanges(plan.trip) + [plan.untimed ? nil : atGate?.nextChange].compactMap { $0 }
         // A boat still in port: the answer changes when it leaves. Another way named: when its band
         // expires, its own leave-by passes or the boat leaves.
-        if let c = choice.late ? primary : chance { changes.append(c.retainUntil) }
+        if let c = choice.late || choice.held ? primary : chance { changes.append(c.retainUntil) }
         if let m = overdue {
             for w in catching {
                 changes.append(w.expiry)
@@ -575,6 +589,11 @@ public enum Engine {
     /// The state table in docs/domain/leave-time.md, evaluated in order.
     /// Flow: docs/flows/answer.md#decide-the-state
     static func decideState(_ ctx: Context, _ choice: Choice) -> AnswerState {
+        let state = stateWithTime(ctx, choice)
+        return ctx.plan.untimed && (choice.held || state == .leave || state == .leaveNow) ? .untimed : state
+    }
+
+    static func stateWithTime(_ ctx: Context, _ choice: Choice) -> AnswerState {
         if ctx.tooFar != nil { return .tooFar }
         let todayStatus = ctx.board.dates.first { $0.date == ctx.today }?.status ?? .unknown
         if let p = choice.primary, ctx.ofToday(p) || choice.picked {

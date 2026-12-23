@@ -29,6 +29,7 @@ import {
   rowTravel,
   scaleMinutes,
   travelFootnote,
+  untimed,
   usualMinutes,
   usualTakesLine,
 } from "../src/lib/engine/pace";
@@ -219,6 +220,10 @@ describe("pace fixtures: gettingThereFor", () => {
 
 describe("pace fixtures: gettingThereFrom", () => {
   it.each(each("gettingThereFrom"))("%s", (_id, c: Json) => expect(gettingThereFrom(c.name, c.lang)).toBe(c.expect));
+});
+
+describe("pace fixtures: untimed", () => {
+  it.each(each("untimed"))("%s", (_id, c: Json) => expect(untimed(c)).toBe(c.expect));
 });
 
 describe("pace fixtures: usualLine", () => {

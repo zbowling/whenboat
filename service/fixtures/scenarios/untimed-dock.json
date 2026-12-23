@@ -1,0 +1,227 @@
+{
+  "id": "untimed-dock",
+  "title": "Woodstock, 5:10 PM: the same countdown, and the dock's footnote",
+  "now": "2026-12-08T17:10:00-08:00",
+  "deviceTimeZone": "America/Los_Angeles",
+  "plan": {
+    "accessMinutes": 0,
+    "marginMinutes": 0,
+    "placeLabel": null,
+    "mode": null,
+    "parkingMinutes": null,
+    "ownMinutes": false,
+    "accessTo": "dock",
+    "untimed": true
+  },
+  "here": null,
+  "tooFar": null,
+  "board": {
+    "apiVersion": 1,
+    "region": "sfbay",
+    "timeZone": "America/Los_Angeles",
+    "from": {
+      "id": "alameda-bohol-circle",
+      "name": "Alameda Bohol Circle Dock",
+      "shortName": "Alameda Bohol Circle"
+    },
+    "to": {
+      "id": "jack-london-water-shuttle",
+      "name": "Jack London Square Water Shuttle Dock",
+      "shortName": "Jack London Water Shuttle"
+    },
+    "generatedAt": "2026-12-01T00:00:00Z",
+    "schedule": {
+      "version": "fixture-1",
+      "synthetic": true,
+      "source": {
+        "id": "fixture",
+        "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+        "feedVersion": "fixture-1",
+        "url": null
+      },
+      "coverage": {
+        "start": "2026-11-02",
+        "end": "2027-03-01"
+      }
+    },
+    "realtime": {
+      "status": "none",
+      "observedAt": null,
+      "fetchedAt": null
+    },
+    "dates": [
+      {
+        "date": "2026-12-08",
+        "status": "service"
+      }
+    ],
+    "sailings": [
+      {
+        "id": "fx:2026-12-08:O1726:alameda-bohol-circle:jack-london-water-shuttle",
+        "serviceDate": "2026-12-08",
+        "tripId": "O1726",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-08T17:26:00-08:00",
+        "scheduledArrival": "2026-12-08T17:51:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-08:O1748:alameda-bohol-circle:jack-london-water-shuttle",
+        "serviceDate": "2026-12-08",
+        "tripId": "O1748",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-08T17:48:00-08:00",
+        "scheduledArrival": "2026-12-08T18:13:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-08:O1810:alameda-bohol-circle:jack-london-water-shuttle",
+        "serviceDate": "2026-12-08",
+        "tripId": "O1810",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-08T18:10:00-08:00",
+        "scheduledArrival": "2026-12-08T18:35:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      }
+    ],
+    "alerts": []
+  },
+  "expect": {
+    "state": "untimed",
+    "primary": {
+      "sailingId": "fx:2026-12-08:O1726:alameda-bohol-circle:jack-london-water-shuttle",
+      "leaveBy": "2026-12-08T17:26:00-08:00",
+      "secondsRemaining": 960
+    },
+    "next": {
+      "sailingId": "fx:2026-12-08:O1748:alameda-bohol-circle:jack-london-water-shuttle",
+      "leaveBy": "2026-12-08T17:48:00-08:00"
+    },
+    "missed": null,
+    "estimate": "none",
+    "text": {
+      "h12": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Then 5:48 ferry · arrives 6:13",
+        "headline": "Departs in 16 min",
+        "detail": "5:26 ferry · arrives 5:51"
+      },
+      "h24": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Then 17:48 ferry · arrives 18:13",
+        "headline": "Departs in 16 min",
+        "detail": "17:26 ferry · arrives 17:51"
+      }
+    },
+    "nextChange": "2026-12-08T17:10:00.001-08:00",
+    "spoken": {
+      "h12": "Departs in 16 minutes. For the 5:26 PM ferry, arriving at 5:51 PM. Then the 5:48 PM ferry arrives at 6:13 PM.",
+      "h24": "Departs in 16 minutes. For the 17:26 ferry, arriving at 17:51. Then the 17:48 ferry arrives at 18:13."
+    },
+    "footnoteSegments": {
+      "h12": [
+        {
+          "kind": "plan",
+          "text": "Your time to the dock isn't set",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ],
+      "h24": [
+        {
+          "kind": "plan",
+          "text": "Your time to the dock isn't set",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ]
+    },
+    "footnoteSpoken": {
+      "h12": [
+        "Your time to the dock isn't set",
+        null
+      ],
+      "h24": [
+        "Your time to the dock isn't set",
+        null
+      ]
+    },
+    "rows": {
+      "h12": [
+        {
+          "sailingId": "fx:2026-12-08:O1726:alameda-bohol-circle:jack-london-water-shuttle",
+          "status": "arrives 5:51",
+          "spoken": "arrives at 5:51 PM",
+          "arrival": null,
+          "arrivalSpoken": null
+        },
+        {
+          "sailingId": "fx:2026-12-08:O1748:alameda-bohol-circle:jack-london-water-shuttle",
+          "status": "arrives 6:13",
+          "spoken": "arrives at 6:13 PM",
+          "arrival": null,
+          "arrivalSpoken": null
+        },
+        {
+          "sailingId": "fx:2026-12-08:O1810:alameda-bohol-circle:jack-london-water-shuttle",
+          "status": "arrives 6:35",
+          "spoken": "arrives at 6:35 PM",
+          "arrival": null,
+          "arrivalSpoken": null
+        }
+      ],
+      "h24": [
+        {
+          "sailingId": "fx:2026-12-08:O1726:alameda-bohol-circle:jack-london-water-shuttle",
+          "status": "arrives 17:51",
+          "spoken": "arrives at 17:51",
+          "arrival": null,
+          "arrivalSpoken": null
+        },
+        {
+          "sailingId": "fx:2026-12-08:O1748:alameda-bohol-circle:jack-london-water-shuttle",
+          "status": "arrives 18:13",
+          "spoken": "arrives at 18:13",
+          "arrival": null,
+          "arrivalSpoken": null
+        },
+        {
+          "sailingId": "fx:2026-12-08:O1810:alameda-bohol-circle:jack-london-water-shuttle",
+          "status": "arrives 18:35",
+          "spoken": "arrives at 18:35",
+          "arrival": null,
+          "arrivalSpoken": null
+        }
+      ]
+    },
+    "departed": {
+      "h12": null,
+      "h24": null
+    }
+  }
+}

@@ -99,6 +99,10 @@ public extension Answer {
     func absoluteTitle(style: ClockStyle, lang: String = "en", tooFarWay: TravelMode? = nil) -> String {
         // Too far from here: the short form (`Too far to walk`), the hint is the line under it.
         if state == .tooFar, let way = tooFarWay { return L10n.tr(lang, "answer.tooFarShort.\(way.rawValue)") }
+        // No time to the terminal: when the boat leaves (`Departs at 5:20`).
+        if state == .untimed, let p = primary {
+            return L10n.tr(lang, "gate.departsAt", ["time": WBTime.clock(p.departure, timeZone, style)])
+        }
         guard let p = primary, state == .leave || state == .leaveNow else { return text.headline }
         let time = WBTime.clock(p.leaveBy, timeZone, style)
         // English keeps the pinned `Leave 5:00`; the catalog has no short form,

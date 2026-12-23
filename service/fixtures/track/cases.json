@@ -2543,6 +2543,97 @@
       }
     },
     {
+      "scenario": "untimed-22-min",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
+      "scenario": "untimed-departing-now",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
+      "scenario": "untimed-delayed",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
+      "scenario": "untimed-cancelled-selects-next",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
+      "scenario": "untimed-last-boat-still-in-port",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
+      "scenario": "untimed-dock",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
+      "scenario": "untimed-no-more-today",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
       "scenario": "too-far-before-the-horizon",
       "expect": {
         "mode": "countdown",
