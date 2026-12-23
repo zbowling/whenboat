@@ -18,20 +18,21 @@ extension Pace {
 
 extension Plan {
     /// The plan for a rider whose time to the terminal isn't known: every leave-by is the departure.
-    public static func untimed(to accessTo: AccessTarget) -> Plan {
+    /// `line` is the terminal's own boarding line, so it stays.
+    static func untimed(to accessTo: AccessTarget, line: PlanLine?) -> Plan {
         var plan = Plan(accessMinutes: 0, marginMinutes: 0, placeLabel: nil, accessTo: accessTo)
         plan.untimed = true
-        return plan
+        return plan.with(line: line)
     }
 }
 
 extension Engine {
-    /// The day's last boat, held in port by a later estimate: still the answer until it leaves.
+    /// The day's last boat, held in port by a later estimate: still the answer until it leaves (the last of several).
     /// Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
     static func untimedHeld(_ ctx: Context, _ choice: Choice) -> Evaluated? {
         guard ctx.plan.untimed, stateWithTime(ctx, choice) == .noMoreToday else { return nil }
         return ctx.all.filter { $0.usable && $0.leaveBy < ctx.now && $0.retainUntil > ctx.now && ctx.ofToday($0) }
-            .min { $0.effectiveDeparture < $1.effectiveDeparture }
+            .max { ($0.effectiveDeparture, $0.scheduled, $0.sailing.id) < ($1.effectiveDeparture, $1.scheduled, $1.sailing.id) }
     }
 
     /// `5:20 ferry · arrives 5:45`, `5:20 ferry · est. 5:28` when a fresh

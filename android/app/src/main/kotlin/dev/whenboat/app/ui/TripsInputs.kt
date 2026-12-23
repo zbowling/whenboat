@@ -132,7 +132,8 @@ fun shownPlan(
     trips: TripsInputs,
 ): Plan =
     if (untimed(trips.canLocate, trips.locationOn, side.usual.source)) {
-        untimedPlan(Variant.current.accessTo)
+        val accessTo = Variant.current.accessTo
+        untimedPlan(accessTo, line.takeIf { accessTo == AccessTo.Terminal })
     } else {
         tripPlan(side, settings, line)
     }

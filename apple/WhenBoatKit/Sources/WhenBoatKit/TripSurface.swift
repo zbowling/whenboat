@@ -32,7 +32,7 @@ extension ClockState {
         plan.tooFar = TooFarFlag.tooFar(
             tooFarFlag, terminal: board.from.id, mode: TooFarFlag.way(settings: settings, from: board.from.id), now: now)
         let timed = plan
-        if untimed { plan = .untimed(to: accessTo) }
+        if untimed { plan = .untimed(to: accessTo, line: timed.line) }
         let style = settings.clockStyle
         let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: deviceTimeZone, style: style, lang: lang)
         var state = Self(

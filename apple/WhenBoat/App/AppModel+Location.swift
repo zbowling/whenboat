@@ -20,12 +20,16 @@ extension AppModel {
         c.setEnabled(settings.useLocation && tripDevice.setup.askedAt != nil)
         c.onChange = { [weak self] in
             self?.recompute()
+            self?.locationChanged()
             self?.resolveFinding()
         }
         // A lapsed Allow Once: the app never asks again on its own. The wish
         // stays; the switch reads off (it needs the grant), and the picker's
         // `Closest to me` asks again when the rider taps it.
-        c.onLapse = { [weak self] in self?.recompute() }
+        c.onLapse = { [weak self] in
+            self?.recompute()
+            self?.locationChanged()
+        }
         // Once per launch, here because this runs with the first recompute: the
         // same table's few driver defaults, for plans typed with location off.
         refreshDriverDefaults()

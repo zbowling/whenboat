@@ -63,7 +63,7 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
     val heard = spokenGlance(answer, board, plan, inputs.clock, now, lang = inputs.lang)
     return WidgetUiState(
         headline = g.title,
-        detail = g.ferry ?: answer.text.detail,
+        detail = g.ferry ?: g.detail,
         leave = if (leaving) leaveParts(g.title, inputs.lang) else null,
         // `Towards Oakland` replaces WhenBoat's `to …` line.
         ferry = g.ferry?.let { FerryParts(it, direction.label(inputs.words)) },
@@ -72,7 +72,7 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
         fromName = Docks.label(route.from.id, route.from.name),
         toName = Docks.label(route.to.id, route.to.name),
         // `Times in Pacific Time` when the device's zone isn't the timetable's (as Apple's widgets).
-        next = answer.text.zoneNote ?: answer.text.next,
+        next = g.next,
         demo = snapshot.synthetic,
         deepLink = DeepLink.boardLink(route.from.id, route.to.id, auto = inputs.settings.tripModel),
         // glanceNextChange already includes the next terminal-local midnight; the decision's next leg turns the

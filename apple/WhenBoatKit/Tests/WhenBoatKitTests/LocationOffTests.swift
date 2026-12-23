@@ -42,6 +42,17 @@ struct LocationOffTests {
         #expect(try Self.surface(typed, Self.decision(typed, store: store, off: true), store).answer.state == .leave)
     }
 
+    /// The boarding line is the terminal's, whatever the rider's time: the footnote's note stays.
+    @Test func theBoardingLineStays() throws {
+        let store = TripWiring.store(now: Self.now)
+        var s = Self.seeded()
+        let window = LineWindow(minutes: 8, days: Array(1...7), from: "00:00", to: "23:59")
+        s.driverDefaults = DriverDefaults(tableVersion: "t", parking: [:], line: [TripWiring.work: [window]])
+        let state = try Self.surface(s, Self.decision(s, store: store, off: true), store)
+        #expect(state.answer.state == .untimed && state.answer.footnote.map(\.kind) == [.plan, .line, .operator])
+        #expect(state.glanceThird?.contains("arrives") == false, "a widget's third line has no arrival")
+    }
+
     /// A time set after the app decided (on another device, say) counts at once.
     @Test func aTimeSetSinceTheDecisionWins() throws {
         let store = TripWiring.store(now: Self.now)

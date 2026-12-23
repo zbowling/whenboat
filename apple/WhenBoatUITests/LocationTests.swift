@@ -404,14 +404,11 @@ final class LocationTests: XCTestCase {
         XCTAssertTrue(title.waitForNonExistence(timeout: 5))
 
         let onMyWay = app.buttons["clock-on-my-way"]
-        if onMyWay.exists {
-            onMyWay.tap()
-            XCTAssertTrue(title.waitForExistence(timeout: 5))
-            attach(app, "location-sheet-on-my-way")
-        } else {
-            app.buttons["turn-on-location"].tap()
-            XCTAssertTrue(title.waitForExistence(timeout: 5))
-        }
+        XCTAssertTrue(onMyWay.waitForExistence(timeout: 5), "On my way stays in view")
+        XCTAssertEqual(onMyWay.value as? String, "Needs your location")
+        onMyWay.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        attach(app, "location-sheet-on-my-way")
         app.buttons["location-custom-time"].tap()
         let twenty = app.buttons["20 min"]
         XCTAssertTrue(twenty.waitForExistence(timeout: 5), "the sheet's Set a custom time opens the row's choices")

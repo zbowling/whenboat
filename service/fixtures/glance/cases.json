@@ -1,5 +1,5 @@
 {
-  "description": "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Too far to walk` (the short form, no `from here`) when the answer is too far, `Departs at {scheduled departure}` in untimed (never a countdown), else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present, Apple's widgets and complications, which show no detail line) is the line under them: the zone note, else the next line, else, when too far, the hint. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
+  "description": "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Too far to walk` (the short form, no `from here`) when the answer is too far, `Departs at {scheduled departure}` in untimed (never a countdown), else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present, Apple's widgets and complications, which show no detail line) is the line under them: the zone note, else the next line, else, when too far, the hint. In untimed the next line leaves out the arrival (`Then 6:05 ferry`), and `detail` (when present, Android's widgets and tile) is `{scheduled departure} ferry` in place of the engine's detail. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
   "answers": [
     {
       "scenario": "evening-12-min",
@@ -208,12 +208,14 @@
         "h12": {
           "title": "Departs at 5:20",
           "ferry": null,
-          "third": "Then 6:05 ferry · arrives 6:30"
+          "detail": "5:20 ferry",
+          "third": "Then 6:05 ferry"
         },
         "h24": {
           "title": "Departs at 17:20",
           "ferry": null,
-          "third": "Then 18:05 ferry · arrives 18:30"
+          "detail": "17:20 ferry",
+          "third": "Then 18:05 ferry"
         }
       }
     },
@@ -223,12 +225,14 @@
         "h12": {
           "title": "Departs at 5:20",
           "ferry": null,
-          "third": "Then 6:05 ferry · arrives 6:30"
+          "detail": "5:20 ferry",
+          "third": "Then 6:05 ferry"
         },
         "h24": {
           "title": "Departs at 17:20",
           "ferry": null,
-          "third": "Then 18:05 ferry · arrives 18:30"
+          "detail": "17:20 ferry",
+          "third": "Then 18:05 ferry"
         }
       }
     },
@@ -238,11 +242,13 @@
         "h12": {
           "title": "Departs at 8:10",
           "ferry": null,
+          "detail": "8:10 ferry",
           "third": "Last boat of the day"
         },
         "h24": {
           "title": "Departs at 20:10",
           "ferry": null,
+          "detail": "20:10 ferry",
           "third": "Last boat of the day"
         }
       }
