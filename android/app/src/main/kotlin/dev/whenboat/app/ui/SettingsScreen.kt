@@ -197,6 +197,8 @@ fun SettingsScreen(
                 }
             }
 
+            actions.routeAlerts?.let { RouteAlertsSection(it, resumed) }
+
             // 4. Display: clock, language, Wave motion and the home-screen widget
             Section(stringResource(R.string.display))
             Subheader(stringResource(R.string.clock))

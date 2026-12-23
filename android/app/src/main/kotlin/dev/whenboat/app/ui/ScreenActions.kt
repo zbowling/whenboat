@@ -68,6 +68,8 @@ data class SettingsActions(
     /** The commute model's `Forget my trips`. */
     val onForgetTrips: () -> Unit = {},
     val armed: ArmedList = ArmedList(),
+    /** Route alerts; null where the build, the phone or the demo has none, and the section isn't shown. */
+    val routeAlerts: RouteAlertsUi? = null,
 )
 
 /** The reminders still waiting to sound, each with its `Remove`, in Settings' Leave alerts (as on iPhone). */

@@ -1,7 +1,7 @@
 // Woodstock's settings (docs/design/woodstock.md, "Settings"): a plain
 // Material 3 list in `ink`, with WhenBoat's own rows, in this order:
 // your timing (time to each dock, margin), from where you are (location),
-// leave alerts, display (only `Wave motion`, the motion spec's switch),
+// leave alerts, route alerts, display (only `Wave motion`, the motion spec's switch),
 // privacy, about, reset.
 // No commutes or Mac sections, and no clock choice: the 24-hour clock follows the system.
 package dev.whenboat.app.woodstock
@@ -49,6 +49,7 @@ import dev.whenboat.app.ui.LicensesDialog
 import dev.whenboat.app.ui.LocationSection
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.ResetDialog
+import dev.whenboat.app.ui.RouteAlertsSection
 import dev.whenboat.app.ui.RouteCountsToggle
 import dev.whenboat.app.ui.Section
 import dev.whenboat.app.ui.SettingsActions
@@ -136,6 +137,8 @@ fun WoodstockSettingsScreen(
 
             // 3. Leave alerts: WhenBoat's, without the commute heads-up.
             LeaveAlertsSection(settings, actions.update, resumed, actions.armed) { Docks.label(snapshot, it) }
+
+            actions.routeAlerts?.let { RouteAlertsSection(it, resumed) }
 
             // 4. Display: the language (as WhenBoat's) and WhenBoat's `Wave motion` switch (the track's drift and bob).
             Section(stringResource(R.string.display))

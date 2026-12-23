@@ -73,6 +73,10 @@
     <string name="on_my_way">Papunta na ako</string>
     <string name="show_on_lock_screen">Ipakita sa Lock Screen</string>
     <string name="remove_from_lock_screen">Alisin sa Lock Screen</string>
+    <string name="channel_route_alerts">Mga alerto sa ruta</string>
+    <string name="channel_route_alerts_desc">Problema sa rutang sinusundan mo, gaya ng mga nakanselang ferry.</string>
+    <string name="channel_route_alerts_quiet">Mga alerto sa ruta (tahimik)</string>
+    <string name="channel_route_alerts_quiet_desc">Iba pang abiso tungkol sa mga ruta mo, nang walang tunog.</string>
     <string name="channel_heads_up">Paunang abiso</string>
     <string name="channel_heads_up_desc">Opsyonal na tahimik na paunang abiso sa loob ng mga oras ng iyong commute.</string>
     <string name="commutes">Mga commute</string>

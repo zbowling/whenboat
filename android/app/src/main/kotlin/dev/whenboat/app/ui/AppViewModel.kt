@@ -604,11 +604,28 @@ class AppViewModel(
     private suspend fun showBoard(link: DeepLink.Board) {
         val s = profile.value.settingsNow()
         val route = BrowseRoute(link.from, link.to)
+        if (link.eitherWay) return showEitherWay(route, s)
         if (!shows(route)) return
         toAnswer()
         // A widget's own link shows the trip the app chooses (location included): tapping a widget is never a pick.
         val automatic = if (s.tripModel) link.auto else isAutomaticCommuteRoute(link, s)
         setBrowse(route.takeUnless { automatic }, s)
+    }
+
+    /**
+     * A route alert's tap: the main screen with its banner, on the way the
+     * rider is already shown when it runs between the same two terminals.
+     * Flow: docs/flows/route-alerts.md#open-the-route
+     */
+    private suspend fun showEitherWay(
+        route: BrowseRoute,
+        s: AppSettings,
+    ) {
+        val ways = listOf(route, BrowseRoute(route.to, route.from))
+        val served = ways.firstOrNull(::shows) ?: return
+        toAnswer()
+        val shown = withTimeoutOrNull(PREPARE_TIMEOUT_MS) { main.first { it?.route != null } }?.route
+        if (shown == null || BrowseRoute(shown.from.id, shown.to.id) !in ways) setBrowse(served, s)
     }
 
     /**

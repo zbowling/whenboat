@@ -49,10 +49,94 @@ const plan = (id, note, over, expect) => ({
 });
 const many = (n) => Array.from({ length: n }, (_, i) => alert({ id: `SB_${i + 1}` }));
 
+// The apps' side: which routes a rider can pick, and which one a tap opens.
+// R1 runs both ways between oak and sf, R2 goes sf, val, mare and back, R3
+// only oak to jls. Stops and times are the least a day file needs.
+const HOUR = (h) => `2027-01-11T${String(h).padStart(2, "0")}:00:00-08:00`;
+const trip = (tripId, routeId, terminals) => ({
+  tripId,
+  routeId,
+  stops: terminals.map((terminal, i) => ({
+    terminal,
+    stopId: `s-${terminal}`,
+    arrival: HOUR(8 + i),
+    departure: HOUR(8 + i),
+    pickup: "normal",
+    dropOff: "normal",
+  })),
+});
+const DAY = {
+  apiVersion: 1,
+  region: "sfbay",
+  date: "2027-01-11",
+  status: "service",
+  timeZone: "America/Los_Angeles",
+  schedule: {
+    version: "sb-fx-0001",
+    synthetic: true,
+    source: { id: "fixture", name: "WhenBoat golden fixture (synthetic, not a real timetable)", feedVersion: "fixture-1", url: null },
+    coverage: { start: "2027-01-01", end: "2027-03-01" },
+  },
+  trips: [
+    trip("T1", "R1", ["oak", "sf"]),
+    trip("T2", "R1", ["sf", "oak"]),
+    trip("T3", "R2", ["sf", "val", "mare"]),
+    trip("T4", "R2B", ["val", "sf"]),
+    trip("T5", "R3", ["oak", "jls"]),
+  ],
+};
+const ride = (date, lastAt, from, to) => ({ date, lastAt, from, to });
+const app = {
+  day: DAY,
+  choices: [
+    ["jls", "oak"],
+    ["mare", "sf"],
+    ["mare", "val"],
+    ["oak", "sf"],
+    ["sf", "val"],
+  ],
+  routes: [
+    { id: "both-ways", picked: [["sf", "val"]], expect: ["R2", "R2B"] },
+    { id: "one-way", picked: [["jls", "oak"]], expect: ["R3"] },
+    { id: "two-picks", picked: [["sf", "val"], ["oak", "sf"]], expect: ["R1", "R2", "R2B"] },
+    { id: "no-longer-served", picked: [["gone", "sf"]], expect: [] },
+    { id: "none", picked: [], expect: [] },
+  ],
+  suggested: [
+    {
+      id: "latest-first",
+      note: "There and back is one route.",
+      memory: [ride("2027-01-04", 480, "oak", "sf"), ride("2027-01-08", 1020, "sf", "val"), ride("2027-01-07", 1020, "sf", "oak")],
+      expect: [["sf", "val"], ["oak", "sf"]],
+    },
+    {
+      id: "same-day",
+      note: "The later look of a day comes first.",
+      memory: [ride("2027-01-08", 480, "sf", "val"), ride("2027-01-08", 1020, "oak", "sf")],
+      expect: [["oak", "sf"], ["sf", "val"]],
+    },
+    { id: "no-longer-served", memory: [ride("2027-01-08", 480, "gone", "sf")], expect: [] },
+    { id: "nothing-remembered", memory: [], expect: [] },
+  ],
+  opens: [
+    { id: "the-route-named", picked: [["oak", "sf"], ["sf", "val"]], routes: ["R2"], expect: ["sf", "val"] },
+    { id: "first-of-two", picked: [["oak", "sf"], ["sf", "val"]], routes: ["R1", "R2"], expect: ["oak", "sf"] },
+    { id: "not-theirs", note: "A route removed since: not shown.", picked: [["oak", "sf"]], routes: ["R2"], expect: null },
+    {
+      id: "cut-list",
+      note: "20 ids is the most a push carries, so theirs may be among those left out.",
+      picked: [["oak", "sf"]],
+      routes: Array.from({ length: 20 }, (_, i) => `X${i}`),
+      expect: ["oak", "sf"],
+    },
+    { id: "nothing-picked", picked: [], routes: ["R1"], expect: null },
+  ],
+};
+
 export function pushFixtures() {
   return {
     description:
-      "Route alert pushes (docs/domain/route-alerts.md). plans: one check of the /alerts list. Inputs: now, alerts (as /alerts serves them), sent (what is remembered: the header's FNV-1a hash, the routes it went to, whether it has sounded), index (published route → terminals it calls at) and recordOnly (the first run, or sending off). Rules: an alert counts only while active (the banner's rule 6); its routes are the published ones it names plus every route calling at a terminal it names, or all of them when it names nothing; one never seen is pushed to them all; a changed header is pushed again to them all; a wider scope is pushed only to the added routes, except to riders of the old ones; anything else pushes nothing. sound: only for NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE and STOP_MOVED, and never a second time for an edit. expiresAt: the alert's end or now + 4 h, whichever is sooner. When none of the routes an alert went to is published any more, the ids were renamed: remember the new ones, push nothing. More than 10 pushes in one check: push and remember nothing (held). topics: the FCM topic for a route, which Android builds too.",
+      "Route alert pushes (docs/domain/route-alerts.md). plans: one check of the /alerts list. Inputs: now, alerts (as /alerts serves them), sent (what is remembered: the header's FNV-1a hash, the routes it went to, whether it has sounded), index (published route → terminals it calls at) and recordOnly (the first run, or sending off). Rules: an alert counts only while active (the banner's rule 6); its routes are the published ones it names plus every route calling at a terminal it names, or all of them when it names nothing; one never seen is pushed to them all; a changed header is pushed again to them all; a wider scope is pushed only to the added routes, except to riders of the old ones; anything else pushes nothing. sound: only for NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE and STOP_MOVED, and never a second time for an edit. expiresAt: the alert's end or now + 4 h, whichever is sooner. When none of the routes an alert went to is published any more, the ids were renamed: remember the new ones, push nothing. More than 10 pushes in one check: push and remember nothing (held). topics: the FCM topic for a route, which Android builds too. app: what the apps do with it (the web has no pushes). A rider picks routes as pairs of terminals, not route ids, because ids change with the timetable. A pair is unordered, written with its ids in code-unit order. choices: every pair some trip visits in either order. routes: the sorted ids of the trips visiting any picked pair in either order. suggested: the remembered trips' served pairs, latest first, each once. opens: the first picked pair one of the push's routes serves; the first picked when the push carries 20 ids, its limit; else none, and the push is not shown.",
     index: INDEX,
     plans: [
       plan("new-alert", "Never seen: pushed and remembered.", {}, { pushes: [push()], remember: [known()] }),
@@ -208,5 +292,6 @@ export function pushFixtures() {
         topic: "route-sfbay-gg%3ASF%20%C3%A9",
       },
     ],
+    app,
   };
 }

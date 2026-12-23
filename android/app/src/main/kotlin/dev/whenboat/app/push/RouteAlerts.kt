@@ -1,0 +1,258 @@
+// Route alerts (docs/domain/route-alerts.md): the rider's switch and routes,
+// kept in step with Google's topic subscriptions, and the notification for a
+// push that arrives. Nothing here contacts Google until the switch is on, and
+// turning it off undoes everything Google holds.
+package dev.whenboat.app.push
+
+import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.core.engine.AdvisorySource
+import dev.whenboat.core.engine.RoutePair
+import dev.whenboat.core.engine.TripEntry
+import dev.whenboat.core.engine.fnv1a32
+import dev.whenboat.core.engine.routeAlertPair
+import dev.whenboat.core.engine.routeAlertRoutes
+import dev.whenboat.core.engine.routeAlertTopic
+import dev.whenboat.core.engine.suggestedRouteAlerts
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.IOException
+import java.time.Clock
+import java.time.Duration
+
+/** Google's side: Firebase Cloud Messaging on phones, nothing on Horizon OS. Each call throws [IOException] when it fails. */
+interface PushTopics {
+    /** Whether this build has its Firebase settings and this phone has Play services. Contacts nobody. */
+    val available: Boolean
+
+    /** Lets Firebase start in this process. Only called while alerts are on or being undone. */
+    fun start()
+
+    suspend fun subscribe(topic: String)
+
+    suspend fun unsubscribe(topic: String)
+
+    /** Deletes this phone's registration and its Firebase installation. */
+    suspend fun leave()
+}
+
+/** A build or a device with no push service: the setting isn't shown. */
+object NoPushTopics : PushTopics {
+    override val available = false
+
+    override fun start() = Unit
+
+    override suspend fun subscribe(topic: String) = Unit
+
+    override suspend fun unsubscribe(topic: String) = Unit
+
+    override suspend fun leave() = Unit
+}
+
+/** A push's data (service/src/lib/push/message.ts, `fcmData`). */
+data class RouteAlertMessage(
+    val region: String,
+    val source: AdvisorySource,
+    val tag: String,
+    val header: String,
+    val operator: String,
+    val routes: List<String>,
+    val sound: Boolean,
+    val expiresAt: Long,
+) {
+    companion object {
+        /** Null for anything that isn't a whole route alert. */
+        @Suppress("ReturnCount") // One per field a push must have.
+        fun parse(data: Map<String, String>): RouteAlertMessage? {
+            if (data["kind"] != "routeAlert") return null
+            return RouteAlertMessage(
+                region = data["region"] ?: return null,
+                source = AdvisorySource.entries.firstOrNull { it.wire == data["source"] } ?: return null,
+                tag = data["tag"] ?: return null,
+                header = data["header"]?.takeIf { it.isNotBlank() } ?: return null,
+                operator = data["operator"] ?: return null,
+                routes = data["routes"].orEmpty().split(',').filter { it.isNotEmpty() },
+                sound = data["sound"] == "1",
+                expiresAt = data["expiresAt"]?.toLongOrNull() ?: return null,
+            )
+        }
+    }
+}
+
+@Suppress("LongParameterList") // The app around it, passed in so tests can stand in for Google, the clock and the timetable.
+class RouteAlerts(
+    private val store: RouteAlertStore,
+    private val topics: PushTopics,
+    private val region: String,
+    /** Whether this build reads the production service; every other build has its own topics. */
+    private val production: Boolean,
+    private val clock: Clock,
+    /** The live timetable, read from disk if it hasn't been. */
+    private val timetable: suspend () -> TimetableSnapshot,
+    /** Runs [sync] in the background once there is a network, again after a failure. */
+    private val syncSoon: () -> Unit,
+    /** Shows the notification; false when notifications aren't allowed. */
+    private val post: (RouteAlertMessage, RoutePair) -> Boolean,
+    /** Woodstock's one route: always the pick, with nothing to choose. */
+    private val fixed: RoutePair? = null,
+) {
+    val state: StateFlow<RouteAlertState> get() = store.state
+
+    val available: Boolean get() = topics.available
+
+    private val syncing = Mutex()
+    private val receiving = Mutex()
+
+    /** Process start: a phone with alerts on lets Firebase refresh its registration. */
+    suspend fun start() {
+        val s = store.load()
+        if (s.on && topics.available) topics.start()
+        timetableChanged()
+    }
+
+    /**
+     * The rider turned the switch on, with the remembered trips' routes picked.
+     * Flow: docs/flows/route-alerts.md#pick-routes
+     */
+    suspend fun turnOn(memory: List<TripEntry>) {
+        if (!topics.available) return
+        val days = timetable().days.values
+        store.update { s ->
+            val picked = fixed?.let(::listOf) ?: s.pairs.ifEmpty { suggestedRouteAlerts(days, memory) }
+            s.copy(on = true, picked = picked.map(::stored), syncedAt = null)
+        }
+        syncSoon()
+    }
+
+    suspend fun turnOff() {
+        store.update { it.copy(on = false, shown = emptyList()) }
+        syncSoon()
+    }
+
+    suspend fun add(pair: RoutePair) = pick { it + pair }
+
+    suspend fun remove(pair: RoutePair) = pick { it - pair }
+
+    /** `Reset all data`: off, with no routes remembered. */
+    suspend fun reset() {
+        store.update { it.copy(on = false, picked = emptyList(), shown = emptyList()) }
+        syncSoon()
+    }
+
+    private suspend fun pick(change: (List<RoutePair>) -> List<RoutePair>) {
+        store.update { s -> s.copy(picked = change(s.pairs).distinct().map(::stored)) }
+        syncSoon()
+    }
+
+    private fun stored(pair: RoutePair) = StoredPair(pair.a, pair.b)
+
+    /** Firebase gave this phone another installation: Google may hold none of the old one's topics. */
+    suspend fun installationChanged(id: String) {
+        val before = store.load()
+        if (!before.on || before.installation == id) return
+        store.update { it.copy(installation = id, syncedAt = if (it.installation == null) it.syncedAt else null) }
+        if (before.installation != null) syncSoon()
+    }
+
+    /** A new timetable may have renamed the routes, and topics are confirmed once a month. */
+    suspend fun timetableChanged() {
+        if (topics.available && owes(store.load())) syncSoon()
+    }
+
+    /** The topics the picks stand for, or null while there is no timetable to read them from. */
+    private suspend fun wanted(s: RouteAlertState): Set<String>? {
+        val days = timetable().days.values
+        if (days.isEmpty()) return null
+        return routeAlertRoutes(days, s.pairs).map { routeAlertTopic(production, region, it) }.toSet()
+    }
+
+    private fun stale(s: RouteAlertState): Boolean {
+        val at = s.syncedAt ?: return true
+        // A clock set back counts as stale too.
+        return Duration.ofMillis(clock.millis() - at).abs() > CONFIRM_EVERY
+    }
+
+    private suspend fun owes(s: RouteAlertState): Boolean {
+        if (!s.on) return s.registered
+        val wanted = wanted(s)
+        return wanted != null && (wanted != s.topics || (wanted.isNotEmpty() && stale(s)))
+    }
+
+    /**
+     * Makes Google's subscriptions match the picks. False when a call failed
+     * and it should run again. Each topic is written down as it is accepted,
+     * so an interrupted run carries on where it stopped.
+     * Flow: docs/flows/route-alerts.md#register-the-device
+     */
+    suspend fun sync(): Boolean =
+        syncing.withLock {
+            if (!topics.available) return true
+            try {
+                // The rider may change the picks meanwhile: look again, a few times at most.
+                repeat(MAX_PASSES) {
+                    val s = store.load()
+                    if (!owes(s)) return true
+                    if (s.on) subscribe(s) else leave(s)
+                }
+                !owes(store.load())
+            } catch (_: IOException) {
+                false
+            }
+        }
+
+    private suspend fun subscribe(s: RouteAlertState) {
+        val wanted = wanted(s) ?: return
+        store.update { it.copy(registered = true) }
+        topics.start()
+        (if (stale(s)) wanted else wanted - s.topics).forEach { topic ->
+            topics.subscribe(topic)
+            store.update { it.copy(topics = it.topics + topic) }
+        }
+        (s.topics - wanted).forEach { topic ->
+            topics.unsubscribe(topic)
+            store.update { it.copy(topics = it.topics - topic) }
+        }
+        store.update { it.copy(syncedAt = clock.millis()) }
+    }
+
+    private suspend fun leave(s: RouteAlertState) {
+        topics.start()
+        s.topics.forEach { topic ->
+            topics.unsubscribe(topic)
+            store.update { it.copy(topics = it.topics - topic) }
+        }
+        topics.leave()
+        store.update { it.copy(registered = false, topics = emptySet(), syncedAt = null, installation = null) }
+    }
+
+    /**
+     * A push arrived. It is dropped when alerts are off, when it is late, when
+     * it is about none of the picked routes, and when the same words were
+     * shown for the same alert (one message comes per route topic).
+     * Flow: docs/flows/route-alerts.md#show-the-notification
+     */
+    @Suppress("ReturnCount") // One per reason to drop it.
+    suspend fun received(data: Map<String, String>): Boolean {
+        val m = RouteAlertMessage.parse(data) ?: return false
+        return receiving.withLock {
+            val s = store.load()
+            val now = clock.millis()
+            if (!s.on || m.region != region || m.expiresAt <= now) return false
+            val hash = fnv1a32(m.header)
+            if (s.shown.any { it.tag == m.tag && it.headerHash == hash }) return false
+            val pair = routeAlertPair(timetable().days.values, s.pairs, m.routes) ?: return false
+            if (!post(m, pair)) return false
+            store.update { cur ->
+                // One entry per alert: an edit replaces the words it corrects.
+                cur.copy(shown = (cur.shown.filter { it.tag != m.tag } + ShownAlert(m.tag, hash, now)).takeLast(MAX_SHOWN))
+            }
+            true
+        }
+    }
+
+    private companion object {
+        val CONFIRM_EVERY: Duration = Duration.ofDays(30)
+        const val MAX_PASSES = 3
+        const val MAX_SHOWN = 100
+    }
+}

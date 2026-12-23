@@ -73,6 +73,10 @@
     <string name="on_my_way">Tôi đang đến</string>
     <string name="show_on_lock_screen">Hiện trên màn hình khóa</string>
     <string name="remove_from_lock_screen">Gỡ khỏi màn hình khóa</string>
+    <string name="channel_route_alerts">Cảnh báo tuyến</string>
+    <string name="channel_route_alerts_desc">Sự cố trên tuyến bạn theo dõi, chẳng hạn như chuyến phà bị hủy.</string>
+    <string name="channel_route_alerts_quiet">Cảnh báo tuyến (im lặng)</string>
+    <string name="channel_route_alerts_quiet_desc">Các thông báo khác về tuyến của bạn, không có âm thanh.</string>
     <string name="channel_heads_up">Báo trước</string>
     <string name="channel_heads_up_desc">Báo trước im lặng, tùy chọn, trong các khung giờ đi làm.</string>
     <string name="commutes">Lộ trình đi làm</string>

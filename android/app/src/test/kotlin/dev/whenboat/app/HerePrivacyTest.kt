@@ -118,13 +118,36 @@ class HerePrivacyTest {
             Regex("""android\.permission\.FOREGROUND_SERVICE_LOCATION"\s+tools:node="remove"""").containsMatchIn(woodstock),
             "no location service permission in Woodstock",
         )
-        assertTrue("com.google.android.gms" !in text, "no Play services")
+        assertTrue("com.google.android.gms" !in text, "no Play services entry of the app's own")
         // Location is optional hardware.
         assertTrue(Regex("""android\.hardware\.location\.gps"\s+android:required="false"""").containsMatchIn(text))
         assertTrue(Regex("""android\.hardware\.location\.network"\s+android:required="false"""").containsMatchIn(text))
     }
 
-    /** No Play services, no maps SDK: the app's dependencies stay as they were. */
+    /**
+     * Route alerts are opt-in (docs/domain/route-alerts.md): Firebase's startup provider is removed and automatic
+     * registration is off, so an app whose rider never turned them on contacts nobody. Only src/phone names Firebase.
+     */
+    @Test
+    fun firebaseStartsOnlyWhenAsked() {
+        listOf("whenboat", "woodstock").forEach { flavor ->
+            val manifest = File(src, "$flavor/AndroidManifest.xml").readText()
+            assertTrue(
+                Regex("""FirebaseInitProvider"\s+android:authorities="[^"]+"\s+tools:node="remove"""").containsMatchIn(manifest),
+                flavor,
+            )
+            assertTrue(
+                Regex("""firebase_messaging_auto_init_enabled"\s+android:value="false"""").containsMatchIn(manifest),
+                flavor,
+            )
+        }
+        val google = Regex("""^import com\.google\.(firebase|android\.gms)\.""", RegexOption.MULTILINE)
+        val users = kotlin(src).filter { google.containsMatchIn(it.readText()) }
+        assertEquals(listOf("PushService.kt"), users.map { it.name })
+        assertTrue("analytics" !in File(System.getProperty("user.dir"), "build.gradle.kts").readText().lowercase())
+    }
+
+    /** No location, maps or analytics library: the location code uses the platform's own. */
     @Test
     fun noLocationLibraries() {
         val build = File(System.getProperty("user.dir"), "build.gradle.kts").readText()

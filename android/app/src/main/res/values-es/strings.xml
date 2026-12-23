@@ -73,6 +73,10 @@
     <string name="on_my_way">Voy en camino</string>
     <string name="show_on_lock_screen">Mostrar en la pantalla de bloqueo</string>
     <string name="remove_from_lock_screen">Quitar de la pantalla de bloqueo</string>
+    <string name="channel_route_alerts">Alertas de ruta</string>
+    <string name="channel_route_alerts_desc">Un problema en una ruta que sigues, como ferries cancelados.</string>
+    <string name="channel_route_alerts_quiet">Alertas de ruta (silenciosas)</string>
+    <string name="channel_route_alerts_quiet_desc">Otros avisos sobre tus rutas, sin sonido.</string>
     <string name="channel_heads_up">Aviso previo</string>
     <string name="channel_heads_up_desc">Aviso previo silencioso y opcional dentro de los horarios de tu trayecto.</string>
     <string name="commutes">Trayectos</string>

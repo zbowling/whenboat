@@ -106,6 +106,39 @@ class AppViewModelTest {
         assertAnswerUncovered(vm)
     }
 
+    /** A route alert's tap: the way the rider already sees stays; another pair is shown in a way the timetable serves. */
+    @Test
+    fun aRouteAlertOpensItsRouteEitherWay() {
+        val vm = viewModel()
+        val snap = app.graph.current.timetable.snapshot.value
+        val served = snap.terminals.first { it.destinations.isNotEmpty() }.let { BrowseRoute(it.id, it.destinations.first()) }
+
+        fun shown() =
+            vm.main.value
+                ?.route
+                ?.let { BrowseRoute(it.from.id, it.to.id) }
+
+        fun open(
+            from: String,
+            to: String,
+        ) {
+            val job = assertNotNull(vm.handleLink(Uri.parse(DeepLink.boardLink(from, to, eitherWay = true))))
+            runMainUntil { job.isCompleted }
+        }
+        val direct = vm.handleLink(Uri.parse(DeepLink.boardLink(served.from, served.to)))!!
+        runMainUntil { direct.isCompleted && shown() == served }
+        vm.nav.push(Screen.Timetable(served.from, served.to, null))
+        open(served.to, served.from)
+        assertEquals(listOf<Screen>(Screen.Main), vm.nav.stack.value)
+        assertEquals(served, shown())
+        val other =
+            snap.terminals
+                .flatMap { t -> t.destinations.map { BrowseRoute(t.id, it) } }
+                .firstOrNull { it != served && it != BrowseRoute(served.to, served.from) } ?: return
+        open(other.from, other.to)
+        runMainUntil { shown() == other }
+    }
+
     /** A plain tap on an alert: the boat's timetable and sheet, over the answer. */
     @Test
     fun anAlertsBoatOpensOverTheAnswer() {

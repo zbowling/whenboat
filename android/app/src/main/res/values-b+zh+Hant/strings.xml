@@ -73,6 +73,10 @@
     <string name="on_my_way">我在路上</string>
     <string name="show_on_lock_screen">在鎖定畫面顯示</string>
     <string name="remove_from_lock_screen">從鎖定畫面移除</string>
+    <string name="channel_route_alerts">航線警示</string>
+    <string name="channel_route_alerts_desc">你關注的航線出現問題，例如船班取消。</string>
+    <string name="channel_route_alerts_quiet">航線警示（靜音）</string>
+    <string name="channel_route_alerts_quiet_desc">與你的航線有關的其他公告，不出聲。</string>
     <string name="channel_heads_up">預先提醒</string>
     <string name="channel_heads_up_desc">在通勤時段內的選用靜音預先提醒。</string>
     <string name="commutes">通勤</string>

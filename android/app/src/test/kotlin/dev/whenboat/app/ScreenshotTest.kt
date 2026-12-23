@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -40,6 +41,9 @@ import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.MainTabBar
 import dev.whenboat.app.ui.PickedBoat
 import dev.whenboat.app.ui.ReminderSheetContent
+import dev.whenboat.app.ui.RouteAlertRow
+import dev.whenboat.app.ui.RouteAlertsSection
+import dev.whenboat.app.ui.RouteAlertsUi
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsScreen
 import dev.whenboat.app.ui.SheetState
@@ -49,6 +53,7 @@ import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.TripsInputs
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.timetableUiState
@@ -56,6 +61,7 @@ import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.TooFarFlag
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.parseInstant
@@ -401,6 +407,21 @@ class ScreenshotTest {
                 syncing = false,
                 actions = SettingsActions({}, {}, {}, {}, {}, {}),
             )
+        }
+
+    /** Settings → Route alerts, turned on with two routes. */
+    @Config(qualifiers = "w393dp-h560dp-xxhdpi")
+    @Test
+    fun routeAlerts() =
+        screen("settings_route_alerts") {
+            val rows =
+                listOf(
+                    RouteAlertRow(RoutePair("oakland", "sf-ferry-building"), "Oakland and San Francisco"),
+                    RouteAlertRow(RoutePair("sf-ferry-building", "vallejo"), "San Francisco and Vallejo"),
+                )
+            Column(Modifier.fillMaxSize().background(WB.colors.bg).padding(horizontal = Space.gutter)) {
+                RouteAlertsSection(RouteAlertsUi(on = true, picked = rows, choices = rows), resumed = 0)
+            }
         }
 
     /** The three tabs, Settings chosen. */
