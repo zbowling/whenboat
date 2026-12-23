@@ -27,7 +27,7 @@ final class LocationTests: XCTestCase {
     /// 4:48 PM, the demo trip's typed 15 minutes, from 1.7 km away: the
     /// leave time moves to 5:21 for the 6:05, `Might make the 5:20`, and the
     /// footnote's walk, attribution and demo markers; the reminder sheet
-    /// starts from the estimate. The first look reads `Leave here by` and
+    /// starts from the estimate, its alert 5 minutes before the leave time. The first look reads `Leave here by` and
     /// `39 minutes' walk from here`; once that look is in the trip memory the
     /// same 39 minutes read `Leave by` and `39 minutes to the terminal` (a
     /// look from today alone is not yet `Your usual`, commute-model.md
@@ -46,7 +46,7 @@ final class LocationTests: XCTestCase {
         app.swipeDown()
         app.buttons["Remind me to leave"].tap()
         expect(app, "Travel to the terminal: 39 min")
-        expect(app, "alert at 5:21 PM")
+        expect(app, "alert at 5:16 PM")
         attach(app, "location-reminder-sheet")
     }
 
