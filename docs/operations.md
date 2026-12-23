@@ -145,6 +145,13 @@ npx wrangler deploy -c wrangler.push.jsonc --env staging
 
 `APNS_KEY_SANDBOX` is the text of the `.p8` file, and `FCM_SERVICE_ACCOUNT` the service account's JSON. Production is the same with `whenboat-push`, `--env production` and the `APNS_…_PRODUCTION` pair.
 
+The apps show the Route alerts switch only when their build knows where to register:
+
+- **Apple:** `WB_PUSH_BASE` in `apple/Config/Base.xcconfig`, the Worker's origin. Empty by default. For a local build against staging, set it in `Config/Local.xcconfig`; a Debug build registers with APNs' sandbox. The App IDs `com.whenboat.app` and `com.whenboat.woodstock` need the Push Notifications capability. `WhenBoatDirect` has no key for it until its Developer ID profile includes push.
+- **Android:** `whenboat.firebase.project`, `whenboat.firebase.sender`, `whenboat.firebase.apiKey` and `whenboat.firebase.app`, and `woodstock.firebase.app`, in `android/gradle.properties`, from the Firebase project's settings. They identify the project and ship in every APK. Empty by default.
+
+Before a store build turns them on, update the privacy manifests (`PrivacyInfo.xcprivacy`), both stores' privacy answers ([store-worksheet.md](release/store-worksheet.md)) and the privacy page.
+
 - **Stop all sending:** set `PUSH_ENABLED` to `"false"` and deploy. The Worker keeps up with the feed, so turning it back on sends no backlog.
 - **`held N pushes from one check`** in the log: more than 10 alerts appeared at once, which is usually a feed fault. They go out by themselves once a check finds 10 or fewer.
 - **`InvalidProviderToken`:** the key, its id or the team id is wrong, or the key is for the other APNs environment.

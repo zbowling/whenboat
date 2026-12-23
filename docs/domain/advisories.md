@@ -206,8 +206,9 @@ The existing **Notice** component ([components](../design/components.md),
 - Shown in the main answer view and the timetable view on iPhone, iPad, the
   Mac window, Android and the web board. **Never** on widgets, the Lock
   Screen, Live Activities, complications, the watch app, the Mac menu bar
-  extra, Android tiles or shortcuts, or in notifications. Those can be added
-  later as a spec change.
+  extra, Android tiles or shortcuts. Those can be added later as a spec
+  change. A rider who turns on [route alerts](route-alerts.md) also gets the
+  header as a notification.
 - Operator alerts reach riders only through this banner. Clients stop
   rendering `board.alerts` as notes, so nothing is shown twice. Boards keep
   `alerts` and `alertIds` in their shape.

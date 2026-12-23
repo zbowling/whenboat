@@ -17,9 +17,27 @@ If prose and fixtures disagree, the fixtures win. Fix the prose.
 - Turning it on suggests the routes of the trips the device remembers. The
   rider can add or remove any route. Notification permission is asked for at
   that moment.
+- A pick is two terminals, in either direction, because route ids change
+  with the timetable. A renamed terminal keeps its picks.
+- Woodstock has one route, so only the switch.
 - Turning it off deletes the registration: the row on WhenBoat's server
   (Apple), or the topic subscriptions and the Firebase installation
-  (Android).
+  (Android). Offline, the app does it at the next chance.
+- The switch and the picks are left out of backups, so a restored phone
+  starts with it off.
+
+The web board, the watch app, widgets and the Meta Horizon OS build have no
+route alerts. A paired Apple Watch mirrors the iPhone's notifications. The
+switch is also missing from a build without the settings it needs
+([operations.md](../operations.md#route-alert-pushes)), from an Android phone
+without Google Play services, and from the directly downloaded Mac app.
+
+## Registering
+
+The app turns the picks into the route ids that serve them, in either
+direction, and registers those. It registers again when the token, the picks
+or the timetable's route ids change, and every 30 days. A failed call is
+tried again at the next data refresh.
 
 ## Which alerts
 
@@ -66,9 +84,12 @@ A push never changes the answer, a row or a reminder.
 The operator's feed labels closures and news alike `OTHER_EFFECT`, so an
 operator alert with that label arrives silently even when it is a closure.
 
+A tap keeps the direction on screen when it is already that route.
+
 A rider of several routes in one alert gets one notification. On Apple the
 Worker sends one per device. On Android one message goes to each route's
-topic, and the app drops a message whose tag and header it has shown.
+topic, and the app drops a message whose tag and header it has shown, one
+that has expired, and one about no picked route.
 
 ## Sending
 

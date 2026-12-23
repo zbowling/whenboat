@@ -358,8 +358,14 @@ advisory banner").
   answer panel and above the timetable list, chosen by `:core
   selectAdvisories` from the cached `/alerts` list only. Fetched only while
   visible (≥ 60 s gap, then every 5 min). Never on widgets, the tile, the live
-  countdown, shortcuts or notifications, and never part of the answer. Header
+  countdown or shortcuts, and never part of the answer. Header
   and description are shown verbatim.
+- Route alerts (`push/`, `docs/domain/route-alerts.md`): opt-in, off by
+  default. Firebase starts only through `PushTopics.start()`, never by itself
+  (both manifests remove its start-up provider), so nothing contacts Google
+  until the switch is on. `src/phone` holds the Firebase code, `src/quest`
+  has none. With the `whenboat.firebase.*` properties empty the switch isn't
+  shown.
 - The live countdown, the leave alert and the cancellation notice share one
   notification id per reminder (`ArmedReminder.notificationId`, stable across
   re-keys and re-arms); the countdown alone has the tag `countdown` (a
@@ -438,7 +444,8 @@ advisory banner").
   trip's FROM's, and settings v10 turns a stored `auto` into Drive at each
   driven terminal and the default walk (the memory's half in
   `AppGraph.settleTrips`).
-- No third-party SDKs, no analytics. No telemetry in
+- No third-party SDKs except Firebase Messaging (route alerts only), no
+  analytics. No telemetry in
   v1: `whenboat.telemetryAvailable=false` in
   `gradle.properties` → `BuildConfig.TELEMETRY_AVAILABLE`. Off means
   `AppGraph.telemetry` is null (no `POST /v1/telemetry`, no

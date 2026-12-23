@@ -183,17 +183,17 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
 
   | App ID | Platforms | Capabilities |
   |---|---|---|
-  | `com.whenboat.app` | iOS, iPadOS, macOS (one universal App ID) | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); **Time Sensitive Notifications** (iOS); on the Mac also App Sandbox + outgoing connections, Hardened Runtime on |
+  | `com.whenboat.app` | iOS, iPadOS, macOS (one universal App ID) | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); **Time Sensitive Notifications** (iOS); **Push Notifications** (route alerts); on the Mac also App Sandbox + outgoing connections, Hardened Runtime on |
   | `com.whenboat.app.widgets` | iOS, iPadOS, **macOS** | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS, so the Mac widgets read the app's store); App Sandbox on the Mac |
   | `com.whenboat.app.watchkitapp` | watchOS | **App Groups** `group.com.whenboat.watch` |
   | `com.whenboat.app.watchkitapp.complications` | watchOS | **App Groups** `group.com.whenboat.watch` |
   | `com.whenboat.uitests` | iOS (development only) | none |
-  | `com.whenboat.woodstock` (Woodstock) | iOS, iPadOS | **App Groups** `group.com.whenboat.woodstock`; **Time Sensitive Notifications** |
+  | `com.whenboat.woodstock` (Woodstock) | iOS, iPadOS | **App Groups** `group.com.whenboat.woodstock`; **Time Sensitive Notifications**; **Push Notifications** (route alerts) |
   | `com.whenboat.woodstock.widgets` (Woodstock) | iOS, iPadOS | **App Groups** `group.com.whenboat.woodstock` |
   | `com.whenboat.woodstock.uitests` (Woodstock) | iOS (development only) | none |
 
   Nothing else needs a capability: Live Activities are an Info.plist key,
-  there is no push, App Intents need no SiriKit entitlement, and background
+  App Intents need no SiriKit entitlement, and background
   fetch is an Info.plist mode. Woodstock has no Live Activities key, no URL
   scheme and no associated domains; its background refresh
   (`com.whenboat.woodstock.refresh`) is an Info.plist entry. Details:

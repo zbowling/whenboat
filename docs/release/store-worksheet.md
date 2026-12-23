@@ -472,6 +472,11 @@ Location* (IP-derived, server-side), not linked to the user, not tracking,
 purpose *Analytics*
 ([../privacy/telemetry.md](../privacy/telemetry.md#disclosures-it-would-create-owner-must-confirm-before-it-ships)).
 
+Route alerts ([../domain/route-alerts.md](../domain/route-alerts.md)) also
+change the answers before the first build that shows its switch: while it is
+on, WhenBoat's server keeps the push token and route ids. Nothing is used for
+tracking, and the purpose is app functionality.
+
 - Privacy manifest: `apple/WhenBoat/Resources/PrivacyInfo.xcprivacy`, with
   copies in each extension.
 - Background location (since build 3): WhenBoat's Info.plist has
@@ -558,6 +563,10 @@ that build is submitted: **App activity → App interactions** and
 **Location → Approximate location** (IP-derived, server-side), collected,
 not shared, optional (off unless the rider turns it on), purpose
 Analytics.
+
+The first build with Route alerts' switch needs new answers too: while it is
+on, Google holds a Firebase installation id, a registration token and the
+route topics. It is optional, and the purpose is app functionality.
 
 - Permissions to justify:
   - `POST_NOTIFICATIONS`

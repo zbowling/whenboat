@@ -11,6 +11,10 @@ shipped alongside.
 
 ### Added
 
+- Route alerts on iPhone, iPad, Mac and Android: turn them on in Settings,
+  pick your routes, and get a notification when a ferry operator or WhenBoat
+  posts a notice about one. Off until you turn it on
+  ([docs/domain/route-alerts.md](docs/domain/route-alerts.md)).
 - The timetable is a table with column heads: when to leave, when the boat
   departs and when it arrives, under `Today` or `Tomorrow`. On iPhone,
   iPad, Mac, Android and the web board.

@@ -389,6 +389,20 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
 `board`, `commute` / `trip`, `sailing/<id>`, `remind/<id>`. A link never
 starts On my way and never persists browsing.
 
+### Route alerts (iPhone, iPad, App Store Mac app; WhenBoat and WS)
+
+- **Shows:** Settings → `Route alerts` (off by default; WS has only the
+  switch) and the operator's or WhenBoat's alert as a notification
+  ([domain/route-alerts.md](domain/route-alerts.md)). It never changes an
+  answer.
+- **Engine:** `RouteAlerts` (`Kit/RouteAlerts.swift`); registration
+  `RouteAlertsModel`. The title is the app's `route_alert.*` string, equal
+  to the engine's banner label.
+- **Code:** `apple/WhenBoat/Views/RouteAlertsSection.swift`,
+  `App/AppModel+RouteAlerts.swift`, `Services/RemotePush.swift`; taps
+  through `NotificationRouter`.
+- **Tests:** `RouteAlertFixtureTests`, `RouteAlertsModelTests`.
+
 ## Android (phone)
 
 Two flavors of one app: `whenboat` (`com.whenboat.app`) and `woodstock`
@@ -590,6 +604,17 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 - **Tests:** `ReminderManagerTest`, `ReminderRekeyTest`, `AppGraphTest`.
 - **Retired:** the commute heads-up (`app/reminders/HeadsUp.kt`) runs only
   for `headsUp && !tripModel`; new installs are `tripModel = true`.
+
+### Route alerts (not on the quest flavor)
+
+- **Shows:** as on Apple. Channels `route_alerts` and `route_alerts_quiet`,
+  created with the first alert.
+- **Engine:** `core/RouteAlerts.kt`.
+- **Code:** `app/push/` (`RouteAlerts`, `RouteAlertStore`,
+  `RouteAlertWorker`, `RouteAlertNotification`), `PushService.kt` in
+  `src/phone` (Firebase) and `src/quest` (none), `ui/RouteAlertsSection.kt`.
+- **Tests:** `RouteAlertFixtureTest`, `RouteAlertsTest`,
+  `RouteAlertsSectionTest`, `HerePrivacyTest`.
 
 ### Links
 
