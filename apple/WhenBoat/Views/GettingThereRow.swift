@@ -18,6 +18,7 @@ import WhenBoatUI
 struct GettingThereRow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.terminalLabels) private var labels
+    @Environment(\.dynamicTypeSize) private var typeSize
     let state: ClockState
     @State private var asking = false
 
@@ -31,6 +32,10 @@ struct GettingThereRow: View {
                     .buttonStyle(WBLinkButtonStyle(font: .wbZone))
                     .padding(.leading, TravelModeRow.capsuleInset)
                     .accessibilityIdentifier("turn-on-location")
+                    // Its words sit where the `You` line's would: the 44 pt target reaches past them, over
+                    // the greyed ways, which open the same sheet. Larger text fills the target itself.
+                    .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -12)
+                    .zIndex(1)
                 row(selected: typed == nil ? nil : .other, needsLocation: L10n.tr(model.lang, "location.needed"))
             }
         } else {
