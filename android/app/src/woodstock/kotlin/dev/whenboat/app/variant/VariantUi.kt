@@ -72,7 +72,15 @@ fun VariantSettingsScreen(
     onFocusReturned: () -> Unit,
     location: LocationUi,
 ) {
-    WoodstockSettingsScreen(settings = settings, snapshot = snapshot, demoOn = demoOn, actions = actions, location = location)
+    WoodstockSettingsScreen(
+        settings = settings,
+        snapshot = snapshot,
+        demoOn = demoOn,
+        actions = actions,
+        returnedFrom = returnedFrom,
+        onFocusReturned = onFocusReturned,
+        location = location,
+    )
 }
 
 /** The full timetable's subtitle in dock labels, in the selected direction: `Alameda Landing → Jack London Square`. */

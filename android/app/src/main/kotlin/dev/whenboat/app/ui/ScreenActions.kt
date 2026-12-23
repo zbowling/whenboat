@@ -72,8 +72,8 @@ data class SettingsActions(
     val onLocation: (Boolean) -> Unit = {},
     /** Reads the location grant again (back from system settings). */
     val onRefreshLocation: () -> Unit = {},
-    /** The commute model's `Forget my trips`. */
-    val onForgetTrips: () -> Unit = {},
+    /** The commute model's `Trips WhenBoat remembers`: opens its page. */
+    val onTrips: () -> Unit = {},
     val armed: ArmedList = ArmedList(),
 )
 

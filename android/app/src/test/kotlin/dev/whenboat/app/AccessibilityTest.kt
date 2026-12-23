@@ -47,6 +47,7 @@ import dev.whenboat.app.ui.SheetState
 import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.Stepper
 import dev.whenboat.app.ui.TimetableScreen
+import dev.whenboat.app.ui.TripMemoryScreen
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.sheetZoneNote
@@ -491,6 +492,7 @@ class AccessibilityTest {
                     null -> SettingsScreen(Demo.settings, snap, Demo.now, ClockFormat.H12, true, false, settingsActions)
                     is Screen.Timetable -> TimetableScreen(timetable, onBack = {}, onRow = {})
                     is Screen.EditCommute -> Unit
+                    Screen.TripMemory -> TripMemoryScreen(emptyList(), onForget = {}, onBack = {})
                 }
             }
         }
@@ -499,6 +501,7 @@ class AccessibilityTest {
                 Screen.Main to "WhenBoat",
                 null to "Settings",
                 Screen.Timetable("sf-ferry-building", "alameda-seaplane", null) to "Timetable",
+                Screen.TripMemory to "Trips WhenBoat remembers",
             )
         for ((s, title) in titles) {
             screen = s
@@ -556,7 +559,7 @@ class AccessibilityTest {
                     }
 
                     // Stand-ins: only the way back matters here.
-                    is Screen.Timetable, is Screen.EditCommute -> {
+                    is Screen.Timetable, is Screen.EditCommute, Screen.TripMemory -> {
                         androidx.compose.material3.Text("another screen")
                     }
                 }
@@ -575,6 +578,40 @@ class AccessibilityTest {
         compose.runOnIdle { nav.pop() }
         compose.onNodeWithText("Full timetable").assertIsFocused()
         compose.runOnIdle { assertNull(nav.returnedFrom.value) }
+    }
+
+    /** The same back from `Trips WhenBoat remembers`: focus lands on Settings' row for it. */
+    @Test
+    fun backFromTheRememberedTripsFocusReturnsToTheirRow() {
+        val nav = Navigator()
+        compose.setContent {
+            val stack by nav.stack.collectAsState()
+            val returned by nav.returnedFrom.collectAsState()
+            val modes = LocalInputModeManager.current
+            LaunchedEffect(Unit) { modes.requestInputMode(InputMode.Keyboard) }
+            WhenBoatTheme(dark = false, highContrast = false) {
+                if (stack.last() == Screen.TripMemory) {
+                    TripMemoryScreen(emptyList(), onForget = {}, onBack = { nav.pop() })
+                } else {
+                    SettingsScreen(
+                        TripDemo.located,
+                        Demo.snapshot(),
+                        Demo.now,
+                        ClockFormat.H12,
+                        true,
+                        false,
+                        settingsActions.copy(onTrips = { nav.push(Screen.TripMemory) }),
+                        returnedFrom = returned,
+                        onFocusReturned = nav::focusReturned,
+                    )
+                }
+            }
+        }
+        val row = compose.onNodeWithText("Trips WhenBoat remembers")
+        row.performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("No trips remembered.").assertExists()
+        compose.onNodeWithContentDescription("Back").performSemanticsAction(SemanticsActions.OnClick)
+        row.assertIsFocused()
     }
 
     @Test

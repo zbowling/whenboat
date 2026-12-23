@@ -1,17 +1,23 @@
 package dev.whenboat.app
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -22,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -30,6 +37,7 @@ import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.gettingThereFrom
+import dev.whenboat.app.settings.typedTime
 import dev.whenboat.app.ui.DIRECTIONS_TAG
 import dev.whenboat.app.ui.GettingThereRow
 import dev.whenboat.app.ui.LocationUi
@@ -226,6 +234,57 @@ class TravelModeRowTest {
         compose.onNode(hasText("40 min") and isSelectable()).assertIsSelected()
         compose.onNodeWithText("15 min").performClick()
         assertEquals(listOf(15), t.typed)
+    }
+
+    // ── In Settings ──
+
+    /**
+     * `Custom time` in Settings asks for the time at once, as the row does, and its `Time to …` row
+     * sits right under it; the row opens the list again. Another way takes the row away.
+     */
+    @Test
+    fun customTimeInSettingsAsksTheTimeAndShowsItUnderneath() {
+        settings = TripDemo.located
+        val ends = listOf(TerminalChoice(TripDemo.SF, "San Francisco"))
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    TimingSection(
+                        settings,
+                        LocationUi(LocationAccess.Precise, trips = TripSettingsUi(terminals = ends)),
+                        { settings = it(settings) },
+                        {},
+                        {},
+                        {},
+                        0,
+                    )
+                }
+            }
+        }
+        val row = hasContentDescription("Time to San Francisco") and hasClickAction()
+        compose.onNode(row).assertDoesNotExist()
+        compose.onNode(hasText("Custom time") and isSelectable()).performScrollTo().performClick()
+        compose.onNode(hasText("10 min") and isSelectable()).assertIsSelected()
+        compose.onNode(hasText("20 min") and isSelectable()).performClick()
+        assertEquals(GettingThere.Other, settings.gettingThereFrom(TripDemo.SF))
+        assertEquals(20, settings.typedTime(TripDemo.SF)?.typedMinutes)
+        // The list closed; the row says the time, under the choice that needs it.
+        compose.onNode(hasText("15 min") and isSelectable()).assertDoesNotExist()
+        compose.onNode(row).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "20 minutes"))
+        val choice = compose.onNode(hasText("Custom time") and isSelectable()).getUnclippedBoundsInRoot()
+        assertEquals(
+            choice.bottom.value,
+            compose
+                .onNode(row)
+                .getUnclippedBoundsInRoot()
+                .top.value,
+            1f,
+        )
+        compose.onNode(row).performScrollTo().performClick()
+        compose.onNode(hasText("45 min") and isSelectable()).performClick()
+        assertEquals(45, settings.typedTime(TripDemo.SF)?.typedMinutes)
+        compose.onNode(hasText("Walk") and isSelectable()).performScrollTo().performClick()
+        compose.onNode(row).assertDoesNotExist()
     }
 
     // ── On the main screen, with the engine ──

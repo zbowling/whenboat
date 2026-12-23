@@ -1,7 +1,8 @@
 // `Your timing` with the commute model (docs/domain/commute-model.md section
 // 6 and the setup study's set A): the pace, the buffer, how the rider gets
 // there, their own time where there is no estimate, the location switch, and
-// the trips the device remembers. The pace and getting-there words and the
+// the row that opens the trips the device remembers (TripMemoryScreen.kt).
+// The pace and getting-there words and the
 // pace footer's numbers are the engine's (PaceSteps, GettingThere,
 // paceEffect); the rest is the spec's copy in strings.xml.
 package dev.whenboat.app.ui
@@ -18,20 +19,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -41,10 +43,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.whenboat.app.R
@@ -83,9 +83,8 @@ data class TripRowUi(
     val spoken: String = "",
 )
 
-/** What `Your timing` shows besides the settings: the memory, the band the pace footer uses, the terminals to time. */
+/** What `Your timing` shows besides the settings: the band the pace footer uses, the terminals to time. */
 data class TripSettingsUi(
-    val rows: List<TripRowUi> = emptyList(),
     /** The estimate from here now, for `From here now: 21 min → 17 min.`; null without one. */
     val effect: PaceEstimate? = null,
     /** Where `Time to …` applies: the terminal the trip on screen leaves from (Woodstock: each dock). */
@@ -248,7 +247,7 @@ fun pickRow(
 }
 
 @Composable
-private fun Footer(text: String) {
+internal fun Footer(text: String) {
     Text(text, Modifier.padding(top = 4.dp, bottom = 4.dp), style = WB.type.zoneNote, color = WB.colors.ink2)
 }
 
@@ -349,22 +348,17 @@ private fun BufferStepper(
 }
 
 /**
- * `Time to San Francisco   10 min`: one row for a terminal, which opens the
- * short list of choices under it (commute-model.md "Settings": one number,
- * from a list, never a stepper).
+ * `Time to San Francisco   10 min`: one row for a terminal, whose tap
+ * ([onOpen]) opens the short list of choices (commute-model.md "Settings":
+ * one number, from a list, never a stepper).
  */
 @Composable
 private fun TimeToRow(
     terminal: TerminalChoice,
-    settings: AppSettings,
-    update: ((AppSettings) -> AppSettings) -> Unit,
-    estimateAction: Boolean = false,
-    locationOff: Boolean = false,
+    minutes: Int?,
+    onOpen: () -> Unit,
+    onUseEstimate: (() -> Unit)? = null,
 ) {
-    var open by rememberSaveable(terminal.id) { mutableStateOf(false) }
-    val current = settings.typedTime(terminal.id)
-    // With location off, a time nobody set is no time: `Not set`, as the answer has none.
-    val minutes = current?.typedMinutes ?: PaceTuning.DEFAULT_MINUTES.takeUnless { locationOff }
     val notSet = tr(rememberEngineLanguage(), "location.notSet")
     val title = stringResource(R.string.trip_time_to, terminal.name)
     val spoken = minutes?.let { pluralStringResource(R.plurals.minutes_spoken, it, it) } ?: notSet
@@ -372,7 +366,7 @@ private fun TimeToRow(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(role = Role.Button) { open = !open }
+            .clickable(role = Role.Button, onClick = onOpen)
             .semantics(mergeDescendants = true) {
                 contentDescription = title
                 stateDescription = spoken
@@ -386,23 +380,12 @@ private fun TimeToRow(
             color = WB.colors.ink,
             maxLines = 1,
         )
-    }
-    if (open) {
-        Column(Modifier.selectableGroup()) {
-            (PaceTuning.TYPED_CHOICES + listOfNotNull(minutes)).distinct().sorted().forEach { m ->
-                Choice(stringResource(R.string.minutes_short, m), m == minutes) {
-                    update { it.copy(terminals = it.terminals + (terminal.id to (current ?: TerminalTime()).copy(typedMinutes = m))) }
-                    open = false
-                }
-            }
-        }
+        Icon(WhenBoatIcons.Chevron, contentDescription = null, tint = WB.colors.ink2, modifier = Modifier.padding(start = 8.dp).size(20.dp))
     }
     // A terminal reached the rider's own way has no estimate until they clear it.
-    if (estimateAction && current?.ownTime == true) {
+    onUseEstimate?.let {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) {
-                update { it.copy(terminals = it.terminals + (terminal.id to current.copy(ownTime = false))) }
-            },
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = it),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.trip_use_estimate), style = WB.type.body, color = WB.colors.blue)
@@ -413,7 +396,8 @@ private fun TimeToRow(
 /**
  * The commute model's `Your timing` and location sections, shared by both
  * products. [onToggle] is the location switch (it alone may raise the
- * permission prompt from Settings); [onForget] is `Forget my trips`.
+ * permission prompt from Settings); [onTrips] opens [TripMemoryScreen], and
+ * Back from it puts focus on the row that did ([tripsOpener]).
  */
 @Suppress("LongMethod", "LongParameterList") // One settings section, row after row.
 @Composable
@@ -423,13 +407,15 @@ internal fun TimingSection(
     update: ((AppSettings) -> AppSettings) -> Unit,
     onToggle: (Boolean) -> Unit,
     onRefresh: () -> Unit,
-    onForget: () -> Unit,
+    onTrips: () -> Unit,
     resumed: Int,
+    tripsOpener: FocusRequester = remember { FocusRequester() },
 ) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     val trips = location.trips ?: TripSettingsUi()
-    var confirmForget by rememberSaveable { mutableStateOf(false) }
+    // The terminal whose `Time to …` list is open.
+    var timing by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(resumed) { onRefresh() }
     // `Getting there` is the trip's FROM's: its own choice, else the default.
     val from = trips.terminals.firstOrNull()
@@ -437,13 +423,38 @@ internal fun TimingSection(
     val located = settings.useLocation && location.access == LocationAccess.Precise
     val lang = rememberEngineLanguage()
 
-    Section(stringResource(R.string.your_timing))
+    // With location off, a time nobody set is no time: `Not set`, as the answer has none.
+    fun minutesTo(t: TerminalChoice) = settings.typedTime(t.id)?.typedMinutes ?: PaceTuning.DEFAULT_MINUTES.takeUnless { location.unset }
+
+    fun setTime(
+        t: TerminalChoice,
+        change: (TerminalTime) -> TerminalTime,
+    ) = update { it.copy(terminals = it.terminals + (t.id to change(it.typedTime(t.id) ?: TerminalTime()))) }
+
     // The rider's own time, only where there is no estimate: location off, their own way there, or a terminal
-    // they reach their own way (a migrated bike or bus leg, with `Use WhenBoat's estimate`). First, so with
-    // location off the rows read Time to the terminal, Arrive early, Use my location (commute-model.md, Settings).
-    trips.terminals
-        .filter { t -> !located || getting == GettingThere.Other || settings.typedTime(t.id)?.ownTime == true }
-        .forEach { t -> TimeToRow(t, settings, update, estimateAction = located && getting != GettingThere.Other, location.unset) }
+    // they reach their own way (a migrated bike or bus leg, with `Use WhenBoat's estimate`).
+    val timeRows: @Composable () -> Unit = {
+        trips.terminals.forEach { t ->
+            val own = settings.typedTime(t.id)?.ownTime == true
+            if (!located || getting == GettingThere.Other || own) {
+                TimeToRow(
+                    t,
+                    minutesTo(t),
+                    onOpen = { timing = t.id },
+                    onUseEstimate =
+                        if (located && own && getting != GettingThere.Other) {
+                            { setTime(t) { it.copy(ownTime = false) } }
+                        } else {
+                            null
+                        },
+                )
+            }
+        }
+    }
+
+    Section(stringResource(R.string.your_timing))
+    // With location off the rows read Time to the terminal, Arrive early, Use my location (commute-model.md, Settings).
+    if (!located) timeRows()
 
     // The pace scales an estimate: with location off there is nothing to scale, so it isn't shown.
     if (located) {
@@ -477,11 +488,26 @@ internal fun TimingSection(
                 ChoiceWithLine(g.label(lang), g.line(lang), getting == g, gettingThereGlyph(g)) {
                     // Settings leaves "my own way" to `Use WhenBoat's estimate`.
                     update { it.choosingGettingThere(g, from?.id, clearOwnTime = false) }
+                    // `Custom time` asks for the time on every tap, as the main screen's row does.
+                    if (g == GettingThere.Other) timing = from?.id
                 }
             }
         }
+        // Right under `Custom time`, the choice that needs it.
+        timeRows()
         // Remembered per terminal: which terminal the choice is for.
         from?.let { Footer(GettingThere.fromLabel(it.name, lang)) }
+    }
+    trips.terminals.firstOrNull { it.id == timing }?.let { t ->
+        TypedTimeDialog(
+            t.name,
+            minutesTo(t),
+            onChoose = { m ->
+                setTime(t) { it.copy(typedMinutes = m) }
+                timing = null
+            },
+            onDismiss = { timing = null },
+        )
     }
 
     // The switch shows what's true: on only with the rider's wish AND the grant. A tap on it asks again.
@@ -512,52 +538,8 @@ internal fun TimingSection(
     Footer(stringResource(R.string.trip_privacy_data))
     TextLink(stringResource(R.string.here_about_data), { runCatching { uri.openUri(TRAVEL_DATA_URL) } }, style = WB.type.zoneNote)
 
-    Section(stringResource(R.string.trip_memory))
-    if (trips.rows.isEmpty()) {
-        Text(stringResource(R.string.trip_memory_empty), Modifier.padding(vertical = 8.dp), style = WB.type.body, color = WB.colors.ink)
-    }
-    trips.rows.forEachIndexed { i, row ->
-        if (row.day.isNotEmpty() && row.day != trips.rows.getOrNull(i - 1)?.day) {
-            Text(
-                row.day,
-                Modifier.padding(top = 12.dp).semantics { heading() },
-                style = WB.type.body.copy(fontWeight = FontWeight.Medium),
-                color = WB.colors.ink,
-            )
-        }
-        Column(
-            Modifier.fillMaxWidth().padding(vertical = 8.dp).clearAndSetSemantics {
-                contentDescription = row.spoken.ifEmpty { "${row.title}, ${row.detail}" }
-            },
-        ) {
-            Text(row.title, style = WB.type.body, color = WB.colors.ink)
-            Text(row.detail.keepNumbersWhole(), style = WB.type.zoneNote, color = WB.colors.ink2)
-        }
-    }
-    Footer(stringResource(R.string.trip_memory_footer))
-    if (trips.rows.isNotEmpty()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button) { confirmForget = true },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.trip_forget), style = WB.type.body, color = WB.colors.blue)
-        }
-    }
-    if (confirmForget) {
-        AlertDialog(
-            onDismissRequest = { confirmForget = false },
-            containerColor = WB.colors.bg,
-            titleContentColor = WB.colors.ink,
-            title = { Text(stringResource(R.string.trip_forget_title)) },
-            confirmButton = {
-                TextButton({
-                    confirmForget = false
-                    onForget()
-                }) { Text(stringResource(R.string.trip_forget_confirm), color = WB.colors.blue) }
-            },
-            dismissButton = { TextButton({ confirmForget = false }) { Text(stringResource(R.string.cancel), color = WB.colors.blue) } },
-        )
-    }
+    // The list has a screen of its own (TripMemoryScreen), as on iPhone.
+    SettingsRow(stringResource(R.string.trip_memory), onTrips, modifier = Modifier.focusRequester(tripsOpener))
 }
 
 @Composable

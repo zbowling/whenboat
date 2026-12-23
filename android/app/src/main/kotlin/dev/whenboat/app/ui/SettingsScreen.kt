@@ -104,10 +104,17 @@ fun SettingsScreen(
     location: LocationUi = LocationUi(),
 ) {
     // Back from the commute editor, focus returns to the row that opened it: the commute's own
-    // (none once it's deleted), or "Add a commute" (id null).
+    // (none once it's deleted), or "Add a commute" (id null); back from the remembered trips, to their row.
     val rowIds: List<String?> = settings.commutes.map { it.id } + null
     val openers = remember(rowIds) { rowIds.associateWith { FocusRequester() } }
-    ReturnFocus(returnedFrom, onFocusReturned) { screen -> (screen as? Screen.EditCommute)?.let { openers[it.id] } }
+    val tripsOpener = remember { FocusRequester() }
+    ReturnFocus(returnedFrom, onFocusReturned) { screen ->
+        when (screen) {
+            is Screen.EditCommute -> openers[screen.id]
+            Screen.TripMemory -> tripsOpener.takeIf { settings.tripModel }
+            else -> null
+        }
+    }
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     var confirmReset by rememberSaveable { mutableStateOf(false) }
@@ -137,15 +144,16 @@ fun SettingsScreen(
             Text(stringResource(R.string.settings), Modifier.semantics { heading() }, style = WB.type.title, color = WB.colors.ink)
 
             if (settings.tripModel) {
-                // The commute model: no commutes. `Your timing`, location and the remembered trips.
+                // The commute model: no commutes. `Your timing`, location and the way to the remembered trips.
                 TimingSection(
                     settings,
                     location,
                     actions.update,
                     actions.onLocation,
                     actions.onRefreshLocation,
-                    actions.onForgetTrips,
+                    actions.onTrips,
                     resumed,
+                    tripsOpener,
                 )
             } else {
                 // 1. Commutes (and the assumptions for routes you browse)

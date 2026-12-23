@@ -248,13 +248,13 @@ class AppViewModel(
             )
         }
 
-    /** The answer's rows or the full timetable are on screen: not Live boats, Settings, the first run's setup or a commute's editor. */
+    /** The answer's rows or the full timetable are on screen: not Live boats, Settings and its pages, or the first run's setup. */
     private val timetableShown =
         combine(nav.stack, mainTab, trips.setup) { stack, tab, setup ->
             when (stack.last()) {
                 Screen.Main -> tab == TAB_NEXT && setup == SetupUi.None
                 is Screen.Timetable -> true
-                is Screen.EditCommute -> false
+                is Screen.EditCommute, Screen.TripMemory -> false
             }
         }
 

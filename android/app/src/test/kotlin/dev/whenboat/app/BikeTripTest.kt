@@ -227,7 +227,7 @@ class BikeTripTest {
         compose.onAllNodesWithText("Not walking?").assertCountEquals(0)
     }
 
-    /** `Your timing` with location on and Bike chosen, and a ride in the remembered trips. */
+    /** `Your timing` with location on and Bike chosen; a ride in the remembered trips' words. */
     @Test
     @Config(qualifiers = "w393dp-h1700dp-xxhdpi")
     fun settingsWithBike() {
@@ -262,7 +262,7 @@ class BikeTripTest {
             Column(Modifier.fillMaxSize().background(WB.colors.bg).padding(horizontal = Space.gutter)) {
                 TimingSection(
                     bike,
-                    LocationUi(LocationAccess.Precise, trips = TripSettingsUi(effect = effect, terminals = ends, rows = rows)),
+                    LocationUi(LocationAccess.Precise, trips = TripSettingsUi(effect = effect, terminals = ends)),
                     {},
                     {},
                     {},

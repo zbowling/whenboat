@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -49,7 +50,9 @@ import dev.whenboat.app.ui.LicensesDialog
 import dev.whenboat.app.ui.LocationSection
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.ResetDialog
+import dev.whenboat.app.ui.ReturnFocus
 import dev.whenboat.app.ui.RouteCountsToggle
+import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.Section
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsRow
@@ -69,8 +72,13 @@ fun WoodstockSettingsScreen(
     snapshot: TimetableSnapshot,
     demoOn: Boolean,
     actions: SettingsActions,
+    returnedFrom: Screen? = null,
+    onFocusReturned: () -> Unit = {},
     location: LocationUi = LocationUi(),
 ) {
+    // Back from the remembered trips, focus returns to the row that opened them.
+    val tripsOpener = remember { FocusRequester() }
+    ReturnFocus(returnedFrom, onFocusReturned) { screen -> tripsOpener.takeIf { screen == Screen.TripMemory && settings.tripModel } }
     val uri = LocalUriHandler.current
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     var showLicenses by rememberSaveable { mutableStateOf(false) }
@@ -98,15 +106,16 @@ fun WoodstockSettingsScreen(
             Text(stringResource(R.string.settings), Modifier.semantics { heading() }, style = WB.type.title, color = WB.colors.ink)
 
             if (settings.tripModel) {
-                // The commute model: the pace, the buffer, each dock's own time, location and the remembered trips.
+                // The commute model: the pace, the buffer, each dock's own time, location and the way to the remembered trips.
                 TimingSection(
                     settings,
                     location,
                     actions.update,
                     actions.onLocation,
                     actions.onRefreshLocation,
-                    actions.onForgetTrips,
+                    actions.onTrips,
                     resumed,
+                    tripsOpener,
                 )
             } else {
                 // 1. Your timing: the time to each dock (the footer's `8 min to the dock`) and the margin.
