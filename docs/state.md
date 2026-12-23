@@ -1,11 +1,10 @@
 # Current state of WhenBoat
 
-> **As of 2026-12-21: `main` is 1.2.0, build 12, in TestFlight for the
-> Team group; build 8 is in the Public beta; version 1.1.0 is on the App
-> Store** (WhenBoat for iPhone and iPad, and Woodstock; the native Mac
-> app's listing is UNVERIFIED, see below). Source: App Store Connect on
-> 2026-12-21 for the builds, on 2026-12-20 for 1.1.0. Android 1.2.0
-> (`versionCode` 12) is in Google Play closed testing. This page says what is built,
+> **As of 2026-12-23: `main` is 1.2.1, build 16 (`8167c54c`); version
+> 1.2.0 is on the App Store** (WhenBoat for iPhone and iPad, and
+> Woodstock; the native Mac app's listing is UNVERIFIED, see below).
+> Source: the App Store's public lookup, 2026-12-23. The TestFlight and
+> Google Play facts below were last checked on 2026-12-21. This page says what is built,
 > shipped and deployed, and what isn't. It is a snapshot: when you ship,
 > deploy or merge something a rider can see, update the row and the date.
 > Facts checked outside the repo name their source and date; the ones
@@ -17,7 +16,7 @@
 
 | Product | Platforms | How riders get it | Status |
 |---|---|---|---|
-| **WhenBoat** | iPhone, iPad, Mac (window + menu bar), Apple Watch | The App Store since 2026-12-08 (<https://apps.apple.com/app/whenboat/id6843750387>; on that day the listing showed the iPad app on Mac, "Not verified for macOS", so the native Mac app's App Store status is UNVERIFIED), and the TestFlight public beta ([release/testflight.md](release/testflight.md)) | 1.1.0 on the App Store; 1.2.0 (12) in TestFlight for Team, 1.2.0 (8) in the Public beta |
+| **WhenBoat** | iPhone, iPad, Mac (window + menu bar), Apple Watch | The App Store since 2026-12-08 (<https://apps.apple.com/app/whenboat/id6843750387>; on that day the listing showed the iPad app on Mac, "Not verified for macOS", so the native Mac app's App Store status is UNVERIFIED), and the TestFlight public beta ([release/testflight.md](release/testflight.md)) | 1.2.0 on the App Store for iPhone and iPad since 2026-12-23. TestFlight, checked 2026-12-21: 1.2.0 (12) for Team, 1.2.0 (8) in the Public beta |
 | **WhenBoat for Mac, direct download** | Mac | A notarized DMG from `downloads.whenboat.com`, updated by Sparkle ([release/mac-direct.md](release/mac-direct.md)) | 1.2.0 (11), published 2026-12-21 after 1.2.0 (9) the same day (UTC): <https://downloads.whenboat.com/mac/WhenBoat.dmg> and the GitHub Releases `v1.2.0-11` and `v1.2.0-9`. No update has been installed through Sparkle yet |
 | **Woodstock by WhenBoat** | iPhone, iPad | The App Store since 2026-12-08 (<https://apps.apple.com/app/woodstock-by-whenboat/id6843750368>), and the TestFlight public beta | Same builds as WhenBoat |
 | **WhenBoat** and **Woodstock** for Android | Android 10+ phones | Google Play closed testing | 1.2.0 (`versionCode` 12) in closed testing since 2026-12-21. Production is at `versionCode` 4. Source: the Play Developer API, 2026-12-21. Bundles with `versionCode` 3 were built on 2026-12-07 from a release branch whose bump never reached `main` |
@@ -64,9 +63,12 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   boat likely to run each sailing, with the people and bikes it carries, and
   the web board and the apps show it as a column
   ([flows/likely-boat.md](flows/likely-boat.md)). San Francisco Bay Ferry
-  and the water shuttle only. Live since 2026-12-23 (Workers from `8167c54c`).
+  and the water shuttle only. Live since 2026-12-23: both Workers
+  deployed from `8167c54c`. Source: `wrangler deploy` and requests to the
+  live API, 2026-12-23.
   On 2026-12-22, in nine samples of the live positions from 7:30 AM to
-  7:30 PM, a run still had the same boat at the next sample 63 of 66 times.
+  7:30 PM, a run still had the same boat at the next sample 63 of 66 times, and 21
+  of 23 runs had one boat in every sample. Other days are UNVERIFIED.
 - **Live boats tab: web board, Android, iPhone, iPad, Mac.** `GET
   /v1/regions/sfbay/vessels` serves San Francisco Bay Ferry's vehicle
   positions from Swiftly (agency key `sfbay-ferry`, 180 requests per 15
