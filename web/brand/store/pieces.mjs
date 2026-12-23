@@ -143,14 +143,14 @@ export const PIECES = {
     ...desktop,
     light: "day",
     view: { ...VIEWS.wide, across: 80 },
-    words: [{ ...heading("Know when to leave for your SF ferry."), size: 140 }, operators(138, 286, 52, [[BAY, GATE, TREASURE, ANGEL]])],
+    words: [{ ...heading("Know when to leave for your SF ferry."), y: 92, size: 140 }, operators(138, 246, 52, [[BAY, GATE, TREASURE, ANGEL]])],
     devices: [{ shot: "mac/02-window.png", ...WINDOW }],
   },
   "mac-2-window-dark": {
     ...desktop,
     light: "night",
     view: { ...VIEWS.goldenGate, across: 90 },
-    words: [{ ...heading("Works offline. No account. No ads.", PAPER), size: 140 }],
+    words: [{ ...heading("Works offline. No account. No ads.", PAPER), y: 92, size: 140 }],
     devices: [{ shot: "mac/03-window-dark.png", ...WINDOW }],
   },
   // App Store search results: 3:2, everything that matters inside 2168 x 1030 at (836, 765).
