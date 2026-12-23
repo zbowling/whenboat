@@ -25,7 +25,7 @@
 | Store releases (App Store, Play) | — | — | WhenBoat and Woodstock went live on the App Store on 2026-12-08 (both listings load; the build each one carries isn't recorded here). How: [release/ship-a-build.md](release/ship-a-build.md). Google Play: both listings load (checked 2026-12-12). Store links: whenboat.com's `web/site/lib/stores.ts` (words in `web/site/i18n/strings/<lang>.ts`, `stores`) shows Apple's and Google's badges for both apps ([marketing/site.md](marketing/site.md#store-links)); the board's `web/src/data/store-links.json` has both links |
 | **Departure board** | any browser | <https://whenboat.app> | Live; deploys from `main` after the web workflow passes |
 | **Marketing site** | any browser | <https://whenboat.com> | Live, with the private beta sign-up, in English, Spanish, Chinese (Traditional, Simplified), Tagalog and Vietnamese ([localization.md](localization.md)). Store badges for both apps on both stores ([marketing/site.md](marketing/site.md#store-links)). Deploys from `main` with the board |
-| **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06; Live boats and its basemap since 2026-12-20, the rate limit since 2026-12-21. Deployed by hand. Source: requests to the live API, 2026-12-21 |
+| **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06; Live boats and its basemap since 2026-12-20, the rate limit since 2026-12-21, likely boats since 2026-12-23. Deployed by hand. Source: requests to the live API, 2026-12-23 |
 | **For AI assistants** | the `whenboat` command (npm), an agent skill, an MCP server | `npx whenboat`, `https://mcp.whenboat.app/mcp`, <https://whenboat.com/assistants> | Live since 2026-12-21; 0.0.1 is the version published on npm (`web/agent/package.json` is at 0.1.0). Source: the npm registry and requests to both addresses, 2026-12-21 |
 
 The [Quest debug study](design/studies/bay/README.md) adds a Spatial SDK
@@ -64,9 +64,9 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   boat likely to run each sailing, with the people and bikes it carries, and
   the web board and the apps show it as a column
   ([flows/likely-boat.md](flows/likely-boat.md)). San Francisco Bay Ferry
-  and the water shuttle only. **Not deployed**: it needs the ingest and API
-  Workers, then an import by importer 5; until then the column stays hidden.
-  UNVERIFIED: how often a run keeps its boat all day.
+  and the water shuttle only. Live since 2026-12-23 (Workers from `8167c54c`).
+  On 2026-12-22, in nine samples of the live positions from 7:30 AM to
+  7:30 PM, a run still had the same boat at the next sample 63 of 66 times.
 - **Live boats tab: web board, Android, iPhone, iPad, Mac.** `GET
   /v1/regions/sfbay/vessels` serves San Francisco Bay Ferry's vehicle
   positions from Swiftly (agency key `sfbay-ferry`, 180 requests per 15
