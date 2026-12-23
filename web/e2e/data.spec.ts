@@ -93,14 +93,14 @@ test("first visit with the API down: the timetable built into the site answers",
   await page.goto("/?from=sf-ferry-building&to=alameda-seaplane");
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
   // A real answer from the operator's timetable, never a demo one.
-  await expect(headline(page)).toHaveText(/^Leave (here in \d|at \d|now)/);
+  await expect(headline(page)).toHaveText(/^Departs (in|at) \d/);
   await expect(page.locator("#foot-shown")).toContainText("San Francisco Bay Ferry timetable");
   await expect(page.locator("#foot-shown")).not.toContainText("Demo timetable");
   expect((await rowTexts(page)).length).toBeGreaterThan(0);
   await expect(page.locator("#net")).toContainText(`Can’t reach WhenBoat. Using the timetable built into this site on`);
   // Riders get the day it was built, never an internal version id.
   await expect(page.locator("body")).not.toContainText(sidecar.version);
-  await expect(page.locator(".sea .t-boat").first()).toBeVisible();
+  await expect(page.locator(".sea")).toBeVisible();
   // It's read, not stored: nothing bundled lands in localStorage.
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("wb:cache:day")))).toEqual([]);
   expect(snapshotHits).toHaveLength(1);
@@ -121,7 +121,7 @@ test("a stalled API doesn't hold up a first visit: the built-in timetable answer
   // Well before the API's 15 s timeout: the grace is two seconds.
   await page.clock.runFor(2_100);
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready", { timeout: 5_000 });
-  await expect(headline(page)).toHaveText(/^Leave (here in \d|at \d|now)/);
+  await expect(headline(page)).toHaveText(/^Departs (in|at) \d/);
   await expect(page.locator("#foot-shown")).toContainText("San Francisco Bay Ferry timetable");
   await expect(page.locator("#foot-shown")).not.toContainText("Demo timetable");
   await expect(page.locator("#net")).toHaveText(/^Using the timetable built into this site on \w{3} \w{3} \d+\.$/);
@@ -158,7 +158,7 @@ test("first visit with no network and no bundled timetable: honest, no fabricate
   // Try again, with the API back.
   api.setOffline(false);
   await page.locator("#retry").click();
-  await expect(headline(page)).toHaveText("Leave here in 17 min"); // 10 + the default 5 before the 5:20
+  await expect(headline(page)).toHaveText("Departs in 32 min"); // 10 + the default 5 before the 5:20
   await expect(page.locator("#status")).toBeHidden();
 });
 
@@ -258,7 +258,7 @@ test("share link has only from/to, and no preference ever reaches a URL", async 
 });
 
 test("settings: reset clears everything stored on this device", async ({ page }) => {
-  await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
+  await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane", unset: true });
   await page.locator("#to").selectOption("oakland"); // writes wb:route
   await page.locator("#open-settings").click();
   await page.getByLabel("Arrive early at the terminal, minutes").fill("7"); // saved as it's typed
@@ -287,7 +287,7 @@ test("reset with settings from an earlier build (route counts on): everything go
     sessionStorage.setItem("seeded", "1");
     localStorage.setItem("wb:prefs", p);
   }, JSON.stringify(COMMUTE_PREFS));
-  const { api } = await openBoard(page);
+  const { api } = await openBoard(page, { unset: true });
   await expect(headline(page)).toHaveText("Leave here in 12 min");
   await page.locator("#open-settings").click();
   await page.locator("#s-reset").click();
@@ -302,7 +302,7 @@ test("reset with settings from an earlier build (route counts on): everything go
   await page.locator("#from").selectOption("sf-ferry-building");
   await page.locator("#to").selectOption("oakland");
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
-  await expect(headline(page)).toHaveText(/^Leave /);
+  await expect(headline(page)).toHaveText(/^Departs /);
   await page.waitForTimeout(300);
   expect(api.telemetry).toEqual([]);
   expect(api.urls.filter((u) => u.includes("/v1/telemetry"))).toEqual([]);

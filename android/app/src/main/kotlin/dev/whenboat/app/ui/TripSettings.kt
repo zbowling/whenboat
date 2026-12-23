@@ -359,12 +359,15 @@ private fun TimeToRow(
     settings: AppSettings,
     update: ((AppSettings) -> AppSettings) -> Unit,
     estimateAction: Boolean = false,
+    locationOff: Boolean = false,
 ) {
     var open by rememberSaveable(terminal.id) { mutableStateOf(false) }
     val current = settings.typedTime(terminal.id)
-    val minutes = current?.typedMinutes ?: PaceTuning.DEFAULT_MINUTES
+    // With location off, a time nobody set is no time: `Not set`, as the answer has none.
+    val minutes = current?.typedMinutes ?: PaceTuning.DEFAULT_MINUTES.takeUnless { locationOff }
+    val notSet = tr(rememberEngineLanguage(), "location.notSet")
     val title = stringResource(R.string.trip_time_to, terminal.name)
-    val spoken = pluralStringResource(R.plurals.minutes_spoken, minutes, minutes)
+    val spoken = minutes?.let { pluralStringResource(R.plurals.minutes_spoken, it, it) } ?: notSet
     Row(
         Modifier
             .fillMaxWidth()
@@ -377,11 +380,16 @@ private fun TimeToRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, Modifier.weight(1f).padding(end = 12.dp), style = WB.type.body, color = WB.colors.ink)
-        Text(stringResource(R.string.minutes_short, minutes), style = WB.type.rowTime, color = WB.colors.ink, maxLines = 1)
+        Text(
+            minutes?.let { stringResource(R.string.minutes_short, it) } ?: notSet,
+            style = WB.type.rowTime,
+            color = WB.colors.ink,
+            maxLines = 1,
+        )
     }
     if (open) {
         Column(Modifier.selectableGroup()) {
-            (PaceTuning.TYPED_CHOICES + minutes).distinct().sorted().forEach { m ->
+            (PaceTuning.TYPED_CHOICES + listOfNotNull(minutes)).distinct().sorted().forEach { m ->
                 Choice(stringResource(R.string.minutes_short, m), m == minutes) {
                     update { it.copy(terminals = it.terminals + (terminal.id to (current ?: TerminalTime()).copy(typedMinutes = m))) }
                     open = false
@@ -435,7 +443,7 @@ internal fun TimingSection(
     // location off the rows read Time to the terminal, Arrive early, Use my location (commute-model.md, Settings).
     trips.terminals
         .filter { t -> !located || getting == GettingThere.Other || settings.typedTime(t.id)?.ownTime == true }
-        .forEach { t -> TimeToRow(t, settings, update, estimateAction = located && getting != GettingThere.Other) }
+        .forEach { t -> TimeToRow(t, settings, update, estimateAction = located && getting != GettingThere.Other, location.unset) }
 
     // The pace scales an estimate: with location off there is nothing to scale, so it isn't shown.
     if (located) {

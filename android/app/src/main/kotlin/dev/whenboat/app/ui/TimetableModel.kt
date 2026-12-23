@@ -362,7 +362,7 @@ private data class RowBasis(
 
 /**
  * The main screen's plan (a pace from here included) and location when
- * [main] shows this pair, else the typed plan and no location.
+ * [main] shows this pair, else the typed plan (or no time at all) and no location.
  */
 private fun rowBasis(
     inputs: UiInputs,
@@ -374,8 +374,15 @@ private fun rowBasis(
     return if (answered != null) {
         RowBasis(answered.plan, main.here)
     } else {
-        val typed = planFor(inputs.settings, fromId, toId, inputs.now, inputs.snapshot.timeZone, inputs.lineFrom(fromId), inputs.trips)
-        RowBasis(typed.first, null)
+        val line = inputs.lineFrom(fromId)
+        val plan =
+            if (inputs.settings.tripModel) {
+                val side = tripSide(inputs.settings, fromId, inputs.trips, inputs.now, inputs.snapshot.timeZone)
+                shownPlan(side, inputs.settings, line, inputs.trips)
+            } else {
+                planFor(inputs.settings, fromId, toId, inputs.now, inputs.snapshot.timeZone, line, inputs.trips).first
+            }
+        RowBasis(plan, null)
     }
 }
 

@@ -22,6 +22,8 @@ import dev.whenboat.core.engine.TooFarFlag
 import dev.whenboat.core.engine.TripChoice
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripPair
+import dev.whenboat.core.engine.untimed
+import dev.whenboat.core.engine.untimedPlan
 import dev.whenboat.core.engine.usualMinutes
 import dev.whenboat.core.model.TelemetrySource
 import java.time.Instant
@@ -41,7 +43,12 @@ data class TripsInputs(
     val hint: Boolean = false,
     /** What the app last said about being too far to walk or bike to the terminal; surfaces without location read it. */
     val tooFarFlag: TooFarFlag? = null,
+    /** This device has location, for live data: with it off, a time nobody set is no time ([shownPlan]). */
+    val canLocate: Boolean = false,
 ) {
+    /** Location could be on and isn't: the switch, the grant (approximate counts as off) or the whole phone. */
+    val locationOff: Boolean get() = canLocate && !locationOn
+
     override fun toString(): String = "TripsInputs(redacted)"
 }
 
@@ -114,6 +121,23 @@ fun tripPlan(
 }
 
 /**
+ * The plan a surface answers with: [tripPlan], or no time to the terminal at
+ * all when location is off and the rider's time is only the default.
+ * Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+ */
+fun shownPlan(
+    side: TripSide,
+    settings: AppSettings,
+    line: PlanLine?,
+    trips: TripsInputs,
+): Plan =
+    if (untimed(trips.canLocate, trips.locationOn, side.usual.source)) {
+        untimedPlan(Variant.current.accessTo)
+    } else {
+        tripPlan(side, settings, line)
+    }
+
+/**
  * The commute model's route: a pair the rider is browsing, else the trip the
  * engine chose (the main screen), else the decision's current leg (widgets,
  * the tile), else the seed, else the default pair.
@@ -139,6 +163,6 @@ internal fun tripRoute(
     if (pair == null || from == null || to == null) return null
     val minutes = leg?.takeIf { chosen == null && browse == null && it.from == pair.from && it.to == pair.to }?.minutes
     val side = tripSide(settings, pair.from, trips, now, snapshot.timeZone, minutes)
-    val plan = tripPlan(side, settings, driver.line(pair.from, snapshot.timeZone))
+    val plan = shownPlan(side, settings, driver.line(pair.from, snapshot.timeZone), trips)
     return RouteContext(from, to, plan, null, null, null, TelemetrySource.Browse, side, choice.takeIf { chosen == pair })
 }

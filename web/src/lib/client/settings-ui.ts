@@ -6,6 +6,7 @@
 
 import { TELEMETRY_AVAILABLE } from "../config";
 import { type GettingThere, GETTING_THERE, gettingThereFrom, PACE, type Said } from "../engine/pace";
+import { tr } from "../engine/i18n";
 import type { Clock } from "../engine/types";
 import { $, h, setText, show } from "./dom";
 import type { HereStatus } from "./here-session";
@@ -29,10 +30,10 @@ export interface SettingsDeps {
   /**
    * The terminal on screen (the trip's FROM), for `Getting there` and
    * `Time to the terminal`: its name, the rider's time for it (else the
-   * default 10), whether they reach it their own way, and the way of getting
+   * default 10) and whether they set it, whether they reach it their own way, and the way of getting
    * there (its own choice, else the default). Null with no trip on screen.
    */
-  terminal(): { id: string; name: string; minutes: number; ownTime: boolean; way: GettingThere } | null;
+  terminal(): { id: string; name: string; minutes: number; set: boolean; ownTime: boolean; way: GettingThere } | null;
   setTerminal(id: string, time: TerminalTime): void;
   /**
    * `Getting there` for one terminal: its own choice. Keeps the terminal's
@@ -91,6 +92,19 @@ export function locationInUse(loc: Pick<SettingsDeps["location"], "supported" | 
   const on = loc.supported && loc.on();
   const st = loc.status();
   return on && !(st.access === "denied" || st.refused) && loc.granted();
+}
+
+/**
+ * Location is off, in a browser that has it: no wish, no grant, or a no. Not
+ * while a tap waits for its fix or before the grant is read, so nothing says
+ * `off` for a moment on the way to on.
+ * Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+ */
+export function locationOff(loc: Pick<SettingsDeps["location"], "supported" | "on" | "status" | "granted">): boolean {
+  if (!loc.supported || locationInUse(loc)) return false;
+  const st = loc.status();
+  const denied = st.access === "denied" || st.refused;
+  return !loc.on() || denied || (st.known && !st.attempting);
 }
 
 /**
@@ -207,16 +221,19 @@ export function createSettings(deps: SettingsDeps) {
       setText(timeLabel, ui("settings.timeTo", { name: t.name }));
       // The short list; a time carried over from an old commute (12, say) keeps its own row.
       const choices = [...new Set([...PACE.typedChoices, t.minutes])].sort((a, b) => a - b);
-      const key = [uiLang(), ...choices].join("|");
+      // With location off and no time set, the answer uses none, so the list doesn't claim one.
+      const unset = !t.set && locationOff(deps.location);
+      const key = [uiLang(), unset, ...choices].join("|");
       if (timeSelect.dataset.key !== key) {
         timeSelect.replaceChildren(
+          ...(unset ? [h("option", { value: "", disabled: true }, tr(uiLang(), "location.notSet"))] : []),
           ...choices.map((m) =>
             h("option", { value: String(m) }, m === 1 ? ui("settings.oneMinute") : ui("settings.minutes", { n: m })),
           ),
         );
         timeSelect.dataset.key = key;
       }
-      timeSelect.value = String(t.minutes);
+      timeSelect.value = unset ? "" : String(t.minutes);
       timeSelect.dataset.terminal = t.id;
       // A terminal the rider reaches their own way has no estimate until they clear it.
       show(timeEstimate, using && t.ownTime && way !== "other");
@@ -324,7 +341,7 @@ export function createSettings(deps: SettingsDeps) {
     const id = timeSelect.dataset.terminal;
     const minutes = Number(timeSelect.value);
     const t = deps.terminal();
-    if (!id || !Number.isFinite(minutes) || t?.id !== id) return;
+    if (!id || timeSelect.value === "" || !Number.isFinite(minutes) || t?.id !== id) return;
     deps.setTerminal(id, { typedMinutes: minutes, ownTime: t.ownTime });
     showTiming();
   });

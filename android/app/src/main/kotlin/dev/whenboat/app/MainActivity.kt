@@ -89,6 +89,9 @@ import dev.whenboat.app.ui.Label
 import dev.whenboat.app.ui.LiveBoatsScreen
 import dev.whenboat.app.ui.LiveSheetActions
 import dev.whenboat.app.ui.LocalTimetableBeside
+import dev.whenboat.app.ui.LocationReason
+import dev.whenboat.app.ui.LocationSheet
+import dev.whenboat.app.ui.LocationSheetActions
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainTabBar
 import dev.whenboat.app.ui.ReminderDelivery
@@ -306,8 +309,15 @@ private fun Root(vm: AppViewModel) {
     // `Estimate from my location` is the only thing that asks for location: coarse and fine together,
     // never background. Turning it on without a grant asks; the switch stays on whatever the answer,
     // and Settings then says what's off, with `Open Settings`.
+    var locationAnswers by remember { mutableIntStateOf(0) }
     val locationPermission =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.here.refreshAccess() }
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            vm.here.refreshAccess()
+            locationAnswers++
+        }
+    // The location sheet, and its `Set a custom time` on the way back to the `Getting there` row.
+    var locationSheet by rememberSaveable { mutableStateOf<LocationReason?>(null) }
+    var customTimeAsked by remember { mutableStateOf(false) }
     // The commute model (ui/TripController.kt): the ask, its fallbacks, the pick and the memory.
     val setup by vm.trips.setup.collectAsStateWithLifecycle()
     val tripsInputs by vm.trips.inputs.collectAsStateWithLifecycle()
@@ -451,6 +461,7 @@ private fun Root(vm: AppViewModel) {
                             profile.now().atZone(java.time.ZoneId.of(snapshot.timeZone)).toLocalDate()
                         }
                     location.copy(
+                        unset = tripsInputs.locationOff,
                         trips =
                             TripSettingsUi(
                                 rows =
@@ -581,13 +592,26 @@ private fun Root(vm: AppViewModel) {
                                                 onMyWay =
                                                     start?.let { tapped ->
                                                         {
-                                                            withNotifications {
-                                                                vm.sheets.startAnswerTrip(vm.main.value, tapped) {
-                                                                    Toast.makeText(context, R.string.try_again, Toast.LENGTH_SHORT).show()
+                                                            if (main?.locationOff == true) {
+                                                                locationSheet = LocationReason.OnMyWay
+                                                            } else {
+                                                                withNotifications {
+                                                                    vm.sheets.startAnswerTrip(vm.main.value, tapped) {
+                                                                        Toast
+                                                                            .makeText(
+                                                                                context,
+                                                                                R.string.try_again,
+                                                                                Toast.LENGTH_SHORT,
+                                                                            ).show()
+                                                                    }
                                                                 }
                                                             }
                                                         }
                                                     },
+                                                onMyWayNeedsLocation = main?.locationOff == true,
+                                                onTurnOnLocation = { locationSheet = LocationReason.Distance },
+                                                customTimeAsked = customTimeAsked,
+                                                onCustomTimeAsked = { customTimeAsked = false },
                                                 onStopTrip = trip?.let { id -> { vm.sheets.stopTrip(id) } },
                                                 // Past the leave time the answer moves on; the rider is still on the way.
                                                 tripFerry = tripFerry.takeIf { onTrip != main?.answer?.primary?.sailingId },
@@ -693,7 +717,11 @@ private fun Root(vm: AppViewModel) {
             // Again on every recompute of the main screen (a tick, a fix): the row's words, live.
             val cannot = remember(main, clockTick, st, settings) { vm.sheets.cannotLine(st) }
             val onLockScreen by vm.sheets.onLockScreen.collectAsStateWithLifecycle()
-            val live = remember(main, clockTick, st, settings, onLockScreen, onTrip, liveAsk) { vm.sheets.liveOffer(st) }
+            val live =
+                remember(main, clockTick, st, settings, onLockScreen, onTrip, liveAsk, tripsInputs.locationOff) {
+                    // On my way needs location: the main screen says so, and the sheet doesn't offer it.
+                    vm.sheets.liveOffer(st)?.let { if (tripsInputs.locationOff) it.copy(onMyWay = false) else it }
+                }
             ReminderSheet(
                 view =
                     SheetView(
@@ -743,6 +771,38 @@ private fun Root(vm: AppViewModel) {
     } else if (advisoryList) {
         // Every notice was dismissed (or they ended): the list closes itself.
         LaunchedEffect(Unit) { vm.showAdvisoryList(false) }
+    }
+
+    val needsLocation = locationSheet
+    if (needsLocation != null) {
+        val activity = context as? android.app.Activity
+        // As `Closest to me`: the wish is on, the grant is gone and Android won't ask again.
+        val asksAgain =
+            remember(locationAnswers, settings.useLocation, location.access) {
+                !settings.useLocation ||
+                    activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) != false
+            }
+        LaunchedEffect(tripsInputs.locationOff) { if (!tripsInputs.locationOff) locationSheet = null }
+        LocationSheet(
+            needsLocation,
+            location.access,
+            asksAgain,
+            Variant.current.accessTo,
+            LocationSheetActions(
+                onUse = { onLocation(true) },
+                onAppSettings = setupActions.onOpenSettings,
+                onPhoneSettings = {
+                    // The switch too, so the answer follows as soon as the phone's location is back.
+                    vm.here.setLocation(true)
+                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                },
+                onCustomTime = {
+                    locationSheet = null
+                    customTimeAsked = true
+                },
+                onDismiss = { locationSheet = null },
+            ),
+        )
     }
 
     if (routePicker) {

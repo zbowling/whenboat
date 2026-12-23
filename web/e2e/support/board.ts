@@ -7,6 +7,12 @@ export interface OpenOptions {
   at?: string;
   /** Seed wb:prefs before the page loads (only if not already set). */
   prefs?: object;
+  /**
+   * Keep the rider's time to the terminal unset, as on a first visit: with
+   * location off the answer then counts to the boat (untimed.spec.ts). By
+   * default a spec whose prefs say nothing about it gets 10 minutes everywhere.
+   */
+  unset?: boolean;
   path?: string;
   mock?: MockOptions;
 }
@@ -16,6 +22,12 @@ export interface Opened {
   /** Page errors and CSP violations seen so far. */
   problems: string[];
 }
+
+/** What already says how long the way to the terminal takes, or lets the board work it out. */
+const SAYS_TIME = ["commutes", "browse", "terminals", "carriedMinutes", "useLocation"];
+
+const withTime = (prefs: object = { schema: 9 }) =>
+  SAYS_TIME.some((k) => k in prefs) ? prefs : { ...prefs, carriedMinutes: 10 };
 
 /**
  * Load the board with a fake clock. The clock starts one minute early, the
@@ -31,10 +43,11 @@ export async function openBoard(page: Page, o: OpenOptions = {}): Promise<Opened
   });
   await page.clock.install({ time: new Date(at - 60_000) });
   const api = await mockApi(page, o.mock);
-  if (o.prefs) {
+  const prefs = o.unset ? o.prefs : withTime(o.prefs);
+  if (prefs) {
     await page.addInitScript((p) => {
       if (!localStorage.getItem("wb:prefs")) localStorage.setItem("wb:prefs", p);
-    }, JSON.stringify(o.prefs));
+    }, JSON.stringify(prefs));
   }
   await page.goto(o.path ?? "/");
   // Let the first sync finish in (fake) real time before jumping to `at`.

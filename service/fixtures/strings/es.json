@@ -295,6 +295,7 @@
     "location.custom": "Elegir un tiempo personalizado",
     "location.notNow": "Ahora no",
     "location.needed": "Necesita tu ubicación",
+    "location.notSet": "Sin definir",
     "directions.app.appleMaps": "Apple Maps",
     "directions.app.googleMaps": "Google Maps",
     "directions.app.waze": "Waze",

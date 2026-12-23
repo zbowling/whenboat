@@ -372,9 +372,9 @@ test("after a reload the grant reads `prompt`: no fix until a tap, then Use my l
   await stubGeolocation(page, { state: "prompt" });
   await serveTravelTable(page);
   await openOn(page);
-  // Never a prompt the rider didn't tap for, and no nag on the board.
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
-  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+  // Never a prompt the rider didn't tap for: until then there is no time to the terminal.
+  await expect(detail(page)).toHaveText("5:20 ferry · arrives 5:45");
+  await expect(foot(page)).toHaveText(`Your time to the terminal isn't set · ${OP}`);
   expect(await geoCalls(page)).toEqual([]);
   await openSettings(page);
   await expect(page.locator("#s-here-status-text")).toHaveText("Not using your location yet");
@@ -477,7 +477,7 @@ test("switching off forgets the fix at once and keeps the trips; on again asks a
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
   // No seeded preferences (a seed would come back with the reload Reset does).
-  await openBoard(page, { path: LINK });
+  await openBoard(page, { path: LINK, unset: true });
   const on = async (n: number) => {
     await openSettings(page);
     await page.getByRole("switch", { name: SWITCH }).click();
@@ -497,10 +497,10 @@ test("switching off forgets the fix at once and keeps the trips; on again asks a
   await openSettings(page);
   await page.getByRole("switch", { name: SWITCH }).uncheck();
   // Off in the dialog is off at once: nothing asked behind it.
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("5:20 ferry · arrives 5:45");
   expect(await prefsStored(page)).toMatchObject({ useLocation: false });
   await done(page);
-  await expect(foot(page)).toHaveText(`10 min to the terminal + 5 min early · ${OP}`);
+  await expect(foot(page)).toHaveText(`Your time to the terminal isn't set · ${OP}`);
   expect(await geoCalls(page)).toHaveLength(1);
   // The trips it remembers stay (Forget my trips is the way to drop them).
   expect(await page.evaluate(() => localStorage.getItem("wb:trips"))).not.toBeNull();
@@ -582,7 +582,7 @@ test("a no from the browser while it reports the grant (the device blocks it): L
   await expect(page.locator("#s-here-status-text")).toHaveText("Location is off for WhenBoat");
   await expect(page.locator("#s-here-status-help")).toBeVisible();
   await expect(page.locator("#s-here-use")).toBeHidden();
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("5:20 ferry · arrives 5:45");
 });
 
 // The sheet reads every fix, not only the one it opened with.

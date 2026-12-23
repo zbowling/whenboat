@@ -50,7 +50,8 @@ internal fun AnswerContext.missedNote(m: Evaluated): String {
  */
 internal fun AnswerContext.rows(): List<RowStatus> =
     all.filter { it.retainUntil > now }.map { e ->
-        if (e.usable && (plan.untimed || (loc.tooFar != null && loc.departsToday(e)))) {
+        val noLeave = plan.untimed || (loc.tooFar != null && loc.departsToday(e))
+        if (e.usable && noLeave) {
             // Too far, or no time to the terminal: boats say when they arrive, never when to leave.
             val arrival = arrivalLabel(e.sailing, now, tz, clock, lang = lang)
             return@map RowStatus(e.sailing.id, RowKind.TooFar, arrival?.text.orEmpty(), arrival?.spoken.orEmpty(), e.leaveBy)
@@ -145,7 +146,12 @@ private fun AnswerContext.locationSegment(): FootnoteSegment? {
  * markers (location first).
  */
 internal fun AnswerContext.footnote(): Footnote =
-    if (plan.untimed) untimedFootnote() else loc.tooFar?.let { tooFarFootnote(it) } ?: plan.paced?.let { pacedFootnote(it) } ?: typedFootnote()
+    if (plan.untimed) {
+        untimedFootnote()
+    } else {
+        loc.tooFar?.let { tooFarFootnote(it) } ?: plan.paced?.let { pacedFootnote(it) }
+            ?: typedFootnote()
+    }
 
 /** Too far: no leave time, so no travel number; the claim comes from the travel table. */
 private fun AnswerContext.tooFarFootnote(far: TooFar): Footnote {

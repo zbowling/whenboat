@@ -3,7 +3,7 @@
 // and its reminder behind the panel's own link. Nothing opens by itself.
 import { expect, type Page, test } from "@playwright/test";
 import { headline, openBoard } from "./support/board";
-import { answerFix, seedStorage, serveTravelTable, stubGeolocation, tripStorage } from "./support/geo";
+import { answerFix, NEAR_GATE, seedStorage, serveTravelTable, stubGeolocation, tripStorage } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
 const row = (page: Page, time: string) =>
@@ -43,13 +43,18 @@ test("a later boat shows in the panel, and the rows stay where they are", async 
 });
 
 test("the ways there switch the boat in the panel, not the panel's boat", async ({ page }) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await seedStorage(page, tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
   await openBoard(page);
+  await answerFix(page, NEAR_GATE);
   const later = (await page.locator("#rows td.t > [aria-hidden]").nth(2).innerText()).trim();
   await row(page, later).locator("td.t").click();
   await expect(detail(page)).toContainText(`${later} ferry`);
-  const ways = page.locator("#modes:visible [role=radio], #modes:visible button");
-  for (let i = 0; i < Math.min(3, await ways.count()); i++) {
-    await ways.nth(i).click();
+  const ways = page.locator("#modes button");
+  await expect(ways).toHaveCount(4);
+  for (const way of ["Bike", "Drive", "Walk"]) {
+    await ways.filter({ hasText: way }).click();
     await expect(detail(page)).toContainText(`${later} ferry`);
   }
 });

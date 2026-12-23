@@ -476,7 +476,10 @@ class AppViewModel(
 
     /** The boat the panel says when to leave for, if any. */
     private fun MainUiState.leavingFor(): String? =
-        answer?.takeIf { it.state == AnswerState.Leave || it.state == AnswerState.LeaveNow }?.primary?.sailingId
+        answer
+            ?.takeIf { it.state in setOf(AnswerState.Leave, AnswerState.LeaveNow, AnswerState.Untimed) }
+            ?.primary
+            ?.sailingId
 
     fun openTimetable() {
         val m = main.value?.route ?: return

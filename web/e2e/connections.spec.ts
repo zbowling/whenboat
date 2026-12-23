@@ -11,7 +11,6 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { mockApi, tuesdayInSnapshot } from "./support/api";
 import { openBoard } from "./support/board";
-import { COMMUTE_PREFS } from "./support/mock-data";
 
 const SHUTTLE = "/?from=alameda-bohol-circle&to=jack-london-water-shuttle";
 const NOTE = "WhenBoat's connections, from the timetable. Not guaranteed.";
@@ -107,7 +106,7 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
 });
 
 test("24-hour clock: the engine's 24 h line and heard line", async ({ page }) => {
-  await openBoard(page, { path: SHUTTLE, prefs: { ...COMMUTE_PREFS, clock: "h24" } });
+  await openBoard(page, { path: SHUTTLE, prefs: { schema: 9, clock: "h24" } });
   const two = "For the 17:30 ferry to San Francisco and the 17:40 to South San Francisco";
   await expect(lines(today(page))).toHaveText([two, "For the 18:10 ferry to South San Francisco"]);
   await expect(sailing(today(page), "W2").getByRole("button")).toHaveAccessibleName(
@@ -196,7 +195,7 @@ test("the timetable built into the site: real shuttle rows get the engine's line
   // Each connecting row's button hears the same line with its day period.
   const first = day(page, date).locator("tbody.conn-row").first();
   await expect(first.getByRole("button")).toHaveAccessibleName(
-    /^\d{1,2}:\d{2} (AM|PM) ferry, leave by \d{1,2}:\d{2} (AM|PM), arrives at \d{1,2}:\d{2} (AM|PM)\. For the \d{1,2}:\d{2} (AM|PM) ferry to .+\. Show this ferry$/,
+    /^\d{1,2}:\d{2} (AM|PM) ferry, arrives at \d{1,2}:\d{2} (AM|PM)\. For the \d{1,2}:\d{2} (AM|PM) ferry to .+\. Show this ferry$/,
   );
 });
 

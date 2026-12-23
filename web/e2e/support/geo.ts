@@ -273,7 +273,8 @@ export async function seedStorage(page: Page, values: Record<string, unknown>) {
 /**
  * Preferences of the commute model (schema 9) with `Use my location` on and
  * the ask already answered in this browser (`wb:asked`), as `seedStorage`
- * values. `on: false` is a rider who said `Not now`.
+ * values. `on: false` is a rider who said `Not now` and has 10 minutes to every
+ * terminal (`prefs: { carriedMinutes: null }`: who set no time either).
  */
 export function tripStorage(o: { on?: boolean; prefs?: object; trips?: object[]; route?: object } = {}) {
   return {
@@ -285,6 +286,7 @@ export function tripStorage(o: { on?: boolean; prefs?: object; trips?: object[];
       gettingThere: "walk",
       gettingThereAsked: false,
       terminals: {},
+      ...(o.on === false ? { carriedMinutes: 10 } : {}),
       moved: null,
       clock: "auto",
       telemetry: false,

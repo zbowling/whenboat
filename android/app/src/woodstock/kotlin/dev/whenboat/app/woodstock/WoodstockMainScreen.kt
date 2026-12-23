@@ -99,6 +99,7 @@ import dev.whenboat.app.ui.TextLink
 import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.WhenBoatIcons
 import dev.whenboat.app.ui.WithDirections
+import dev.whenboat.app.ui.locationInvite
 import dev.whenboat.app.ui.noServiceToday
 import dev.whenboat.app.ui.rememberTrackCaption
 import dev.whenboat.app.ui.theme.MAX_COLUMN
@@ -418,18 +419,34 @@ private fun RouteBlock(
     val directions = ui.main?.directions
     val spot = remember { DirectionsSpot() }
     val modes: (@Composable (Modifier) -> Unit)? =
-        ui.main?.let { main ->
-            main.gettingThere?.let { current ->
-                { place ->
-                    GettingThereRow(current, ui.fromLabel, main.fromMinutes, actions.onGettingThere, actions.onTypedTime, place)
-                }
+        ui.main?.takeIf { it.gettingThere != null || it.locationOff }?.let { main ->
+            { place ->
+                GettingThereRow(
+                    main.gettingThere,
+                    ui.fromLabel,
+                    main.fromMinutes,
+                    actions.onGettingThere,
+                    actions.onTypedTime,
+                    place,
+                    main.locationInvite(actions),
+                )
             }
         }
     WithDirections(directions, spot, first = line != null, actions.onDirections) {
         Box(Modifier.padding(horizontal = gutter).fillMaxWidth().height(IntrinsicSize.Min)) {
             JourneyRail(marks, line)
             Column {
-                JourneyLead(line, marks, spot.takeIf { directions != null }, MODES_TO_FROM, modes)
+                JourneyLead(
+                    line,
+                    marks,
+                    spot.takeIf { directions != null },
+                    MODES_TO_FROM,
+                    modes,
+                    actions.onTurnOnLocation.takeIf {
+                        ui.main?.locationOff ==
+                            true
+                    },
+                )
                 Column(
                     Modifier
                         .fillMaxWidth()

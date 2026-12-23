@@ -168,7 +168,7 @@ export function rowsFor(
           : null,
       kind,
       outOfReach: said?.reach === "cannot",
-      isAnswer: answer?.primary?.sailingId === s.id && (answer.state === "leave" || answer.state === "leaveNow"),
+      isAnswer: answer?.primary?.sailingId === s.id && ["leave", "leaveNow", "untimed"].includes(answer.state),
       leaveBy: e.leaveBy,
       retainUntil: e.retainUntil,
       scheduled: e.scheduled,

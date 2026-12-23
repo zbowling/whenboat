@@ -295,6 +295,7 @@
     "location.custom": "Đặt thời gian tùy chỉnh",
     "location.notNow": "Để sau",
     "location.needed": "Cần vị trí của bạn",
+    "location.notSet": "Chưa đặt",
     "directions.app.appleMaps": "Apple Maps",
     "directions.app.googleMaps": "Google Maps",
     "directions.app.waze": "Waze",

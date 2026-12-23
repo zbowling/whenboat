@@ -53,6 +53,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -71,6 +72,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -85,6 +87,7 @@ import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.fixedSize
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.LiveLine
+import dev.whenboat.core.engine.tr
 import kotlinx.coroutines.delay
 
 /** From this system font scale on, the answer panel moves above the route (design: AX1+). */
@@ -348,16 +351,33 @@ private fun Route(
     val directions = state.directions
     val spot = remember { DirectionsSpot() }
     val modes: (@Composable (Modifier) -> Unit)? =
-        state.gettingThere?.let { current ->
+        if (state.gettingThere == null && !state.locationOff) {
+            null
+        } else {
             { place ->
-                GettingThereRow(current, state.fromName, state.fromMinutes, actions.onGettingThere, actions.onTypedTime, place)
+                GettingThereRow(
+                    state.gettingThere,
+                    state.fromName,
+                    state.fromMinutes,
+                    actions.onGettingThere,
+                    actions.onTypedTime,
+                    place,
+                    state.locationInvite(actions),
+                )
             }
         }
     WithDirections(directions, spot, first = line != null, actions.onDirections) {
         Box(Modifier.padding(horizontal = gutter).fillMaxWidth().height(IntrinsicSize.Min)) {
             JourneyRail(marks, line)
             Column {
-                JourneyLead(line, marks, spot.takeIf { directions != null }, MODES_TO_FROM, modes)
+                JourneyLead(
+                    line,
+                    marks,
+                    spot.takeIf { directions != null },
+                    MODES_TO_FROM,
+                    modes,
+                    actions.onTurnOnLocation.takeIf { state.locationOff },
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(
                         Modifier
@@ -621,6 +641,9 @@ private fun AnswerActions(
             delivery == ReminderDelivery.About -> timedString(R.string.reminder_set_short_inexact, reminderAt)
             else -> stringResource(R.string.reminder_set_short, reminderAt)
         }.keepNumbersWhole()
+    // Location is off: greyed, and a tap says what it needs.
+    val greyed = actions.onStopTrip == null && actions.onMyWayNeedsLocation
+    val needed = tr(rememberEngineLanguage(), "location.needed")
     if (actions.onStopTrip != null) actions.tripFerry?.let { TripBoat(it) }
     FlowRow(
         Modifier.fillMaxWidth().padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = 4.dp),
@@ -631,12 +654,18 @@ private fun AnswerActions(
                 Modifier
                     .sizeIn(minWidth = Space.target, minHeight = Space.target)
                     .clickable(role = Role.Button, onClick = trip)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
+                    .semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        if (greyed) stateDescription = needed
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     stringResource(if (actions.onStopTrip != null) R.string.stop else R.string.on_my_way),
-                    Modifier.background(WB.colors.blue, WB.shapes.button).padding(horizontal = 12.dp, vertical = 8.dp),
+                    Modifier
+                        .alpha(if (greyed) GREYED else 1f)
+                        .background(WB.colors.blue, WB.shapes.button)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     style = WB.type.remind,
                     color = WB.colors.bg,
                 )

@@ -608,6 +608,11 @@
   height: 20px;
 }
 
+/* Location is off: greyed, still a target (it opens the location sheet). */
+.mode[aria-disabled="true"] svg {
+  opacity: 0.45;
+}
+
 .mode:hover:not([aria-pressed="true"]) {
   color: var(--ink);
 }
@@ -619,6 +624,10 @@
 @media (forced-colors: active) {
   .mode {
     color: ButtonText;
+  }
+
+  .mode[aria-disabled="true"] {
+    color: GrayText;
   }
 
   .mode[aria-pressed="true"] {

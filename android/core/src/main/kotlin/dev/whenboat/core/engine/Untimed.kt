@@ -28,6 +28,7 @@ fun untimedPlan(accessTo: AccessTo = AccessTo.Terminal): Plan =
  * `5:20 ferry · arrives 5:45`, `5:20 ferry · est. 5:28` when a fresh estimate
  * moved it, or a picked sailing of another day.
  */
+@Suppress("ReturnCount") // A picked boat of another day, a boat with no arrival, else both times.
 private fun AnswerContext.untimedDetail(p: Evaluated): Spoken {
     pickedDay(p)?.let { return Spoken(it, sentences(lang, listOf(said(lang, it)))) }
     val moved = p.predicted?.takeIf { p.estimate == EstimateKind.Fresh && it != p.scheduled }

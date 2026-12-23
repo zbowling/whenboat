@@ -25,7 +25,7 @@ import {
   pairRouteIds,
   selectAdvisories,
 } from "../engine/advisory";
-import { computeAnswer, evaluateBoard, nextTextChange } from "../engine/answer";
+import { computeAnswer, evaluateBoard, nextTextChange, untimedPlan } from "../engine/answer";
 import { buoyCaptionWidest, continuum, track } from "../engine/track";
 import { connectionsNote } from "../engine/connections";
 import { commutePlan, tripBoard } from "../engine/commute";
@@ -37,6 +37,7 @@ import {
   gettingThereFor,
   PACE,
   paceEffect,
+  untimed,
   type Usual,
   usualMinutes,
 } from "../engine/pace";
@@ -161,7 +162,8 @@ import {
   shareUrl,
 } from "./route";
 import { createTrackFoot } from "./track-foot";
-import { createSettings, locationInUse, type SettingsDeps } from "./settings-ui";
+import { createLocationSheet } from "./location-sheet";
+import { createSettings, locationInUse, locationOff, type SettingsDeps } from "./settings-ui";
 import { loadTravelTable, travelPath } from "./travel-table";
 import { directionsTarget } from "./directions-ui";
 import { directionsHidden } from "../engine/directions";
@@ -360,6 +362,7 @@ export function boot() {
     changed: () => {
       render();
       settings.locationChanged();
+      locationSheet.locationChanged();
     },
   });
   /** The main screen's `here` and its route, as last drawn: only then can it set the reminder sheet's default. */
@@ -1146,9 +1149,9 @@ export function boot() {
     // Reminder entry point and the armed line.
     const remind = $("remind-answer", HTMLButtonElement);
     // Never at the gate (`atTerminal`): the rider is already there, so there is no leaving to be reminded of.
-    // Nor for a picked boat past its leave time.
+    // Nor for a picked boat past its leave time. With no time to the terminal, the sheet's own minutes set it.
     const primaryId =
-      (answer.state === "leave" || answer.state === "leaveNow") &&
+      (answer.state === "leave" || answer.state === "leaveNow" || answer.state === "untimed") &&
       answer.atTerminal !== true &&
       (answer.primary?.secondsRemaining ?? -1) >= 0
         ? (answer.primary?.sailingId ?? null)
@@ -1946,7 +1949,13 @@ export function boot() {
     const trip = here.forRoute(tripView(route, board, now, from, to));
     if (!trip) return;
     drawModes(route.from);
-    const pc = { plan: trip.plan };
+    // Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+    const noTime = untimed({
+      canLocate: here.supported,
+      locationOn: !locationOff(settingsLocation),
+      source: usualFor(route.from, now).source,
+    });
+    const pc = { plan: noTime ? untimedPlan(trip.plan) : trip.plan };
     const located = trip.here;
     shownHere = located ? { from: route.from, to: route.to, here: located } : null;
     shownTrip = { from: route.from, to: route.to, plan: trip.plan, trip };
@@ -1968,7 +1977,7 @@ export function boot() {
     const boat = browsed?.id ?? heldBoat(alert, route, released);
     const answer = boat ? answering(boat) : nextAnswer;
     panelTooFar = answer.state === "tooFar";
-    panelBoat = answer.state === "leave" || answer.state === "leaveNow" ? (answer.primary?.sailingId ?? null) : null;
+    panelBoat = ["leave", "leaveNow", "untimed"].includes(answer.state) ? (answer.primary?.sailingId ?? null) : null;
     const rows = rowsFor(board, now, pc.plan, ck, answer, located, uiLang(), boats.of);
 
     const extra: string[] = [];
@@ -2218,6 +2227,8 @@ export function boot() {
   const useAction = $("use-location", HTMLButtonElement);
   const locNote = $("loc-note");
   const movedNote = $("moved-note");
+  /** A tap on the quiet action asks the browser at once; otherwise it opens the location sheet. */
+  let asksAtOnce = true;
   /** The rider tapped `Use my location` this visit: only then may a line say what came of it. */
   let tapped = false;
   /** The rider chose `Closest to me` and hasn't picked a terminal since: a browser's no gets one line. */
@@ -2228,20 +2239,21 @@ export function boot() {
    * per browser, on a first visit with no shared link; otherwise one quiet
    * `Use my location` action while the rider hasn't been asked here, or has
    * said yes and the browser hasn't a grant to show for it. After `Not now`,
-   * or the browser's no, nothing asks again: Settings keeps the switch.
+   * the switch going off or the browser's no, nothing asks by itself: the
+   * action reads `Turn on location` and opens the location sheet.
+   * Flow: docs/flows/time-to-terminal.md#invite-the-rider-to-turn-location-on
    */
   function drawLocation() {
     const st = here.status();
     const denied = st.access === "denied" || st.refused;
     const card = here.supported && askedAt === null && !viaLink;
-    const action =
-      here.supported &&
-      !card &&
-      !denied &&
-      !st.attempting &&
-      (askedAt === null || (prefs.useLocation && st.access !== "granted"));
+    // One tap from the browser's own question, or by way of the sheet.
+    asksAtOnce = !denied && (askedAt === null || prefs.useLocation);
     show(askCard, card);
-    show(useAction, action);
+    show(useAction, !card && !st.attempting && locationOff(settingsLocation));
+    setText(useAction, asksAtOnce ? ui("ask.use") : tr(uiLang(), "location.title"));
+    if (asksAtOnce) useAction.removeAttribute("aria-haspopup");
+    else useAction.setAttribute("aria-haspopup", "dialog");
     // What came of the rider's own tap, in the fallback's words. Never on its own, never about a refusal.
     let note = "";
     // `Closest to me` can't work while the browser blocks location for the site: say so, once, in Settings' words.
@@ -2260,22 +2272,33 @@ export function boot() {
   const modeBtns = [...modesEl.querySelectorAll<HTMLButtonElement>("button[data-mode]")];
   /**
    * The mode row between the journey line and FROM (docs/design/mode-picker.md):
-   * shown exactly when Settings shows `Getting there` (`locationInUse`), with a trip on
-   * screen. The pressed segment is the setting FROM uses: `other` where the
-   * rider reaches FROM their own way, as the journey line and footnote say.
-   * One tab stop: the focused segment while focus is in the row, else the
-   * pressed one.
+   * shown with a trip on screen in a browser that has location. The pressed
+   * segment is the setting FROM uses: `other` where the rider reaches FROM
+   * their own way, as the journey line and footnote say. With location off,
+   * walk, bike and drive are greyed (a tap opens the location sheet), and
+   * `other` is pressed once FROM has a time of the rider's own. One tab stop:
+   * the focused segment while focus is in the row, else the pressed one, else
+   * `other`.
    */
   function drawModes(from: string | null) {
-    const on = from !== null && locationInUse(settingsLocation);
+    const off = locationOff(settingsLocation);
+    const on = from !== null && (off || locationInUse(settingsLocation));
     show(modesEl, on);
     if (!on) return;
-    const chosen = settingFor(from);
+    const setting = settingFor(from);
+    const typed = (timeFor(from)?.typedMinutes ?? null) !== null;
+    const chosen = off ? (typed ? "other" : null) : setting;
     const focused = modeBtns.find((b) => b === document.activeElement);
     for (const b of modeBtns) {
       const pressed = b.dataset.mode === chosen;
+      const needs = off && b.dataset.mode !== "other";
+      if (needs) {
+        b.setAttribute("aria-disabled", "true");
+        b.setAttribute("aria-haspopup", "dialog");
+        b.setAttribute("aria-description", tr(uiLang(), "location.needed"));
+      } else for (const a of ["aria-disabled", "aria-haspopup", "aria-description"]) b.removeAttribute(a);
       b.setAttribute("aria-pressed", String(pressed));
-      b.tabIndex = (focused ?? (pressed ? b : null)) === b ? 0 : -1;
+      b.tabIndex = (focused ? focused === b : b.dataset.mode === (chosen ?? "other")) ? 0 : -1;
     }
   }
 
@@ -2284,11 +2307,17 @@ export function boot() {
    * the trip's FROM only (the way of getting there is per terminal). Away
    * from a terminal the rider reaches their own way it also clears that, as
    * Settings' `Use WhenBoat's estimate` does. `Custom time` has no
-   * estimate, so every tap on it opens Settings on `Time to {FROM}`.
+   * estimate, so every tap on it opens Settings on `Time to {FROM}`. With
+   * location off no way is saved: the others open the location sheet.
    */
   function chooseMode(way: GettingThere) {
     const r = current(Date.now()).route;
     if (!r) return;
+    if (locationOff(settingsLocation)) {
+      if (way === "other") settings.open("time");
+      else locationSheet.open();
+      return;
+    }
     if (way !== settingFor(r.from)) setWay(r.from, way, true);
     if (way === "other") settings.open("time");
   }
@@ -2630,6 +2659,7 @@ export function boot() {
         id: t.id,
         name: t.name,
         minutes: own?.typedMinutes ?? PACE.defaultMinutes,
+        set: (own?.typedMinutes ?? null) !== null,
         ownTime: own?.ownTime === true,
         way: gettingThereFor({ ...prefs, terminals: terminalTimes() }, t.id),
       };
@@ -2671,6 +2701,15 @@ export function boot() {
       render();
     },
     location: settingsLocation,
+  });
+
+  const locationSheet = createLocationSheet({
+    blocked: () => here.status().access === "denied" || here.status().refused,
+    off: () => locationOff(settingsLocation),
+    use: useLocationTap,
+    custom: () => {
+      settings.open("time");
+    },
   });
 
   // ---------- events ----------
@@ -2739,6 +2778,10 @@ export function boot() {
     fromSel.focus();
   });
   useAction.addEventListener("click", () => {
+    if (!asksAtOnce) {
+      locationSheet.open();
+      return;
+    }
     useLocationTap();
     fromSel.focus();
   });

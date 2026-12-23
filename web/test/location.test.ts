@@ -916,6 +916,7 @@ describe("the location session: when a fix is taken", () => {
     expect(h.session.status()).toEqual({
       access: "unknown",
       refused: false,
+      known: false,
       attempting: false,
       located: false,
       fresh: false,
