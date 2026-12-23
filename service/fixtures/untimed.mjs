@@ -49,8 +49,16 @@ export function untimedFixtures(h) {
         missed: null,
         estimate: "none",
         text: textBoth(
-          { headline: "Departs in 22 min", detail: "5:20 ferry · arrives 5:45", next: "Then 6:05 ferry · arrives 6:30" },
-          { headline: "Departs in 22 min", detail: "17:20 ferry · arrives 17:45", next: "Then 18:05 ferry · arrives 18:30" },
+          {
+            headline: "Departs in 22 min",
+            detail: "5:20 ferry · arrives 5:45",
+            next: "Then 6:05 ferry · arrives 6:30",
+          },
+          {
+            headline: "Departs in 22 min",
+            detail: "17:20 ferry · arrives 17:45",
+            next: "Then 18:05 ferry · arrives 18:30",
+          },
         ),
         spoken: sp(
           "Departs in 22 minutes. For the 5:20 PM ferry, arriving at 5:45 PM. Then the 6:05 PM ferry arrives at 6:30 PM.",
@@ -76,7 +84,11 @@ export function untimedFixtures(h) {
         estimate: "none",
         text: textBoth(
           { headline: "Departing now", detail: "5:20 ferry · arrives 5:45", next: "Then 6:05 ferry · arrives 6:30" },
-          { headline: "Departing now", detail: "17:20 ferry · arrives 17:45", next: "Then 18:05 ferry · arrives 18:30" },
+          {
+            headline: "Departing now",
+            detail: "17:20 ferry · arrives 17:45",
+            next: "Then 18:05 ferry · arrives 18:30",
+          },
         ),
         spoken: sp(
           "Departing now. For the 5:20 PM ferry, arriving at 5:45 PM. Then the 6:05 PM ferry arrives at 6:30 PM.",
@@ -102,7 +114,11 @@ export function untimedFixtures(h) {
         estimate: "fresh",
         text: textBoth(
           { headline: "Departs in 22 min", detail: "5:20 ferry · est. 5:28", next: "Then 6:05 ferry · arrives 6:30" },
-          { headline: "Departs in 22 min", detail: "17:20 ferry · est. 17:28", next: "Then 18:05 ferry · arrives 18:30" },
+          {
+            headline: "Departs in 22 min",
+            detail: "17:20 ferry · est. 17:28",
+            next: "Then 18:05 ferry · arrives 18:30",
+          },
         ),
         spoken: sp(
           "Departs in 22 minutes. For the 5:20 PM ferry, estimated at 5:28 PM. Then the 6:05 PM ferry arrives at 6:30 PM.",
@@ -127,8 +143,18 @@ export function untimedFixtures(h) {
         missed: null,
         estimate: "none",
         text: textBoth(
-          { headline: "Departs in 1 hr 7 min", detail: "6:05 ferry · arrives 6:30", next: "Then 7:00 ferry · arrives 7:25", notes: ["5:20 ferry cancelled"] },
-          { headline: "Departs in 1 hr 7 min", detail: "18:05 ferry · arrives 18:30", next: "Then 19:00 ferry · arrives 19:25", notes: ["17:20 ferry cancelled"] },
+          {
+            headline: "Departs in 1 hr 7 min",
+            detail: "6:05 ferry · arrives 6:30",
+            next: "Then 7:00 ferry · arrives 7:25",
+            notes: ["5:20 ferry cancelled"],
+          },
+          {
+            headline: "Departs in 1 hr 7 min",
+            detail: "18:05 ferry · arrives 18:30",
+            next: "Then 19:00 ferry · arrives 19:25",
+            notes: ["17:20 ferry cancelled"],
+          },
         ),
         spoken: sp(
           "Departs in 1 hour 7 minutes. For the 6:05 PM ferry, arriving at 6:30 PM. Then the 7:00 PM ferry arrives at 7:25 PM. 5:20 PM ferry cancelled.",
@@ -142,7 +168,8 @@ export function untimedFixtures(h) {
     },
     {
       id: "untimed-last-boat-still-in-port",
-      title: "8:12 PM: the day's last boat, due out at 8:10, is estimated at 8:18, so it is still the answer until it leaves",
+      title:
+        "8:12 PM: the day's last boat, due out at 8:10, is estimated at 8:18, so it is still the answer until it leaves",
       now: at(MON, "20:12"),
       board: baseBoard({ T2010: { predicted: at(MON, "20:18"), observed: at(MON, "20:11") } }, live(at(MON, "20:11"))),
       plan: PLAN,
