@@ -2915,7 +2915,7 @@ contributors · Demo location · Demo travel times`), `location-reminder-sheet`
 (the 6:05's sheet: `Travel to the terminal: 39 min` with the band's caption
 and its link), `location-cant-make-it` (5:12 PM, same spot: `Can't walk to
 the 5:20 ferry in time`, row `can't walk there in time`), `location-off`
-(the switch off: today's `Leave work by 5:00`), `location-settings-off` and
+(location refused, no time set: `Departs in 32 min`, with the greyed ways), `location-settings-off` and
 `location-settings-on` (the section and the owner's footer; on: `Getting
 there when browsing` Walk), `location-denied` (iOS denied: the switch on,
 `Location is off for WhenBoat` and `Open Settings`; the main screen
