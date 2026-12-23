@@ -16,6 +16,11 @@ shipped alongside.
   Walk, bike, drive and `On my way` stay in view, greyed: tap one to see why
   it needs your location and how to turn it on. `Custom time` works without
   it. On iPhone, iPad, Android and the web board.
+- WhenBoat and Woodstock may ask for a rating, with the system's own prompt,
+  after you set a leave alert or catch a boat with `On my way`. Only after
+  two weeks of use, never when it's time to leave, and at most once every
+  120 days. On iPhone, iPad, the Mac App Store app and Android
+  ([docs/flows/store-review.md](docs/flows/store-review.md)).
 - The timetable is a table with column heads: when to leave, when the boat
   departs and when it arrives, under `Today` or `Tomorrow`. On iPhone,
   iPad, Mac, Android and the web board.

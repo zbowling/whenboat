@@ -183,6 +183,7 @@ class AppViewModel(
         showJob?.cancel()
         if (tab == TAB_LIVE) {
             trips.onHide()
+            g.reviews.hidden()
         } else {
             showJob =
                 scope.launch {
@@ -370,6 +371,14 @@ class AppViewModel(
         hiddenAt = null
         // Is the saved timetable stale? Only known once it has been read.
         p.timetable.load()
+        // Flow: docs/flows/store-review.md#count-the-days
+        if (p.kind == ProfileKind.Live) {
+            g.reviews.seen(
+                p.timetable.snapshot.value
+                    .today(p.now()),
+                p.trips.load().askedAt,
+            )
+        }
         tick.value++
         // The widget's text sizes follow the system font size when it is drawn: coming back
         // from Settings → Font size, redraw it now rather than at its next change.
@@ -401,6 +410,7 @@ class AppViewModel(
         // A show still loading never marks the trip visible once the app is in the background.
         showJob?.cancel()
         trips.onHide()
+        g.reviews.hidden()
         hiddenAt = profile.value.now()
         if (settings.value.commutes.isNotEmpty() || settings.value.tripModel) browse.value = null
     }

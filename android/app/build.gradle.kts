@@ -305,6 +305,10 @@ dependencies {
     "questImplementation"(libs.metavrx.layout.compose)
     "questImplementation"(libs.metavrx.layout.window.compose)
 
+    // Google Play's in-app review card (src/phone/.../review): Horizon OS has no Play Store.
+    "whenboatImplementation"(libs.play.review)
+    "woodstockImplementation"(libs.play.review)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

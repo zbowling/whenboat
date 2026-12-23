@@ -30,6 +30,14 @@ extension AppModel {
         return (asked.from, asked.to)
     }
 
+    /// A pair the rider chose (the picker, a widget's link, Woodstock's switch): a pick.
+    func browse(from: String, to: String) {
+        let (from, to) = followedPair(from, to)
+        // Woodstock remembers the tap as its direction too (`FixedPair.choosing`), for a rider with no memory yet.
+        if let pair = config.fixedPair, let way = pair.way(from: from, to: to) { settings = pair.choosing(way, in: settings) }
+        pickTrip(TripPair(from: from, to: to))
+    }
+
     var armedKeys: Set<String> { Set(armedReminders.map(\.key)) }
 
     /// When each armed alert sounds, by its key: the rows say `Reminder set
@@ -51,7 +59,9 @@ extension AppModel {
     /// request. It ends with the alert it confirms (removed, re-armed,
     /// sounded early, gone).
     func showArmedConfirmation(_ text: String, key: String) {
-        reminderToast = ReminderNotice(id: "armed", message: text, symbol: .bell, confirms: scheduler.armed.first { $0.key == key })
+        let alert = scheduler.armed.first { $0.key == key }
+        reminderToast = ReminderNotice(id: "armed", message: text, symbol: .bell, confirms: alert)
+        if let alert { reviewAlertSet(alert) }
     }
 
     /// A confirmation (`Boat horn set for 4:57 PM`) is shown only while the
@@ -146,5 +156,79 @@ extension AppModel {
     func dismissAdvisory(_ item: AdvisoryItem) {
         advisoryModel.dismiss(item)
         if advisories.list.isEmpty, presentedSheet == .notices { presentedSheet = nil }
+    }
+}
+
+// MARK: Asking for a rating (docs/flows/store-review.md)
+
+extension AppModel {
+    private var reviews: ReviewStore { ReviewStore(defaults: defaults) }
+
+    /// The answer came into view, or went out of it. An alert's moment ends
+    /// with the visit; a caught boat's waits for the rider to come back.
+    /// Flow: docs/flows/store-review.md#count-the-days
+    func reviewSeen(_ visible: Bool) {
+        guard !config.demo else { return }
+        guard visible else {
+            if case .alertSet = reviewMoment { reviewMoment = nil }
+            return
+        }
+        let now = config.clock.now()
+        let day = WBTime.localDate(now, state?.board.timeZone ?? TimeZone.current.identifier)
+        reviews.update { $0.opened(now: now, day: day, setUpAt: tripDevice.setup.askedAt) }
+    }
+
+    /// The rider set a leave alert. One set in the Mac's menu-bar window counts, but never leads to an ask there.
+    /// Flow: docs/flows/store-review.md#notice-a-good-moment
+    private func reviewAlertSet(_ alert: ArmedReminder) {
+        guard !config.demo else { return }
+        reviews.update { $0.alerts += 1 }
+        if presentedSheet != nil { reviewMoment = .alertSet(leaveBy: alert.leaveBy) }
+    }
+
+    #if os(iOS) && !WOODSTOCK
+    /// On my way's trip after an evaluation: the rider reached the terminal, or the trip ended.
+    /// Flow: docs/flows/store-review.md#notice-a-good-moment
+    func reviewTrip(_ result: LiveResult) {
+        guard !config.demo else { return }
+        if result.status == .show, result.follow.trip?.stopped == .arrived, let departure = result.content?.face.departure {
+            reviewMoment = .caughtBoat(departure: departure)
+        } else if result.status == .end {
+            reviewTripEnded()
+        }
+    }
+
+    /// A trip that ends before its boat leaves (`Stop`, a cancelled sailing) caught nothing.
+    func reviewTripEnded() {
+        if case .caughtBoat(let departure) = reviewMoment, departure > config.clock.now() { reviewMoment = nil }
+    }
+    #endif
+
+    /// Whether the answer is on screen with nothing over it, nothing wrong
+    /// and nothing to hurry for, and the moment may ask.
+    /// Flow: docs/flows/store-review.md#wait-for-a-calm-screen
+    var reviewReady: Bool {
+        guard let moment = reviewMoment, visibleSurfaces.contains(Self.sceneSurface), mainTab == .next else { return false }
+        guard presentedSheet == nil, setupStage == .none, migrationNote == nil, customTimeAsk == .none else { return false }
+        guard reminderNotices.isEmpty, advisories.banner == nil, notice == nil, lockScreenTrips.isEmpty else { return false }
+        return ReviewAsk.isDue(reviews.load(), moment: moment, now: now, version: config.appVersion)
+    }
+
+    /// Takes the moment, if it may still ask, and records the ask before the
+    /// system is told, so a crash or a second window never asks again.
+    /// Flow: docs/flows/store-review.md#ask-once
+    func takeReviewAsk() -> Bool {
+        let now = config.clock.now()
+        guard reviewReady, let moment = reviewMoment else { return false }
+        reviewMoment = nil
+        guard ReviewAsk.isDue(reviews.load(), moment: moment, now: now, version: config.appVersion) else { return false }
+        reviews.update { $0.asked(now: now, version: config.appVersion) }
+        return true
+    }
+
+    /// Reset: the counts go with everything else this device stored.
+    func resetReview() {
+        reviews.reset()
+        reviewMoment = nil
     }
 }

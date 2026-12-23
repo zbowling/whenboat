@@ -58,6 +58,7 @@ import dev.whenboat.core.engine.LiveFollow
 import dev.whenboat.core.engine.LiveHere
 import dev.whenboat.core.engine.LiveLine
 import dev.whenboat.core.engine.LiveMemory
+import dev.whenboat.core.engine.LiveResult
 import dev.whenboat.core.engine.LiveStatus
 import dev.whenboat.core.engine.LiveTrip
 import dev.whenboat.core.engine.OffReason
@@ -65,6 +66,7 @@ import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelLookup
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TravelTuning
+import dev.whenboat.core.engine.TripStopped
 import dev.whenboat.core.engine.liveContent
 import dev.whenboat.core.engine.paceBand
 import dev.whenboat.core.engine.travelBand
@@ -142,6 +144,7 @@ class LiveTrips(
             identified.value = value?.id
             followed.value = value?.follow?.sailingId
             named.value = value?.ferry
+            if (value == null) graph.reviews.tripEnded()
         }
     private var stopUpdates: AutoCloseable? = null
     private var demoFixes: Job? = null
@@ -560,6 +563,7 @@ class LiveTrips(
                 ?.live
         val result = liveContent(board, r.follow, now, settings, alert, r.here, r.memory)
         val content = result.content
+        noticeArrival(p, result)
         when {
             result.status == LiveStatus.Keep || (content == null && result.status == LiveStatus.Show) -> {
                 // No board, or one that doesn't verify the date: the last post stays, but never past its own truth.
@@ -738,6 +742,18 @@ class LiveTrips(
     private fun cancelNotification() {
         app.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         app.getSystemService(AlarmManager::class.java).cancel(intent(ACTION_LOOK, "look"))
+    }
+
+    /**
+     * The rider reached the terminal: a good moment, once the boat has left. In memory only.
+     * Flow: docs/flows/store-review.md#notice-a-good-moment
+     */
+    private fun noticeArrival(
+        p: Profile,
+        result: LiveResult,
+    ) {
+        if (p.kind != ProfileKind.Live || result.status != LiveStatus.Show) return
+        if (result.follow.trip?.stopped == TripStopped.Arrived) result.content?.let { graph.reviews.arrived(it.face.departure) }
     }
 
     /** The trip ended or was stopped: the countdown for that boat doesn't come back. */

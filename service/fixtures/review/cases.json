@@ -1,0 +1,530 @@
+{
+  "description": "When the apps may ask for a store rating (docs/flows/store-review.md). log: { since: the first use, days: how many days the app was opened, lastDay, alerts: leave alerts set, askedAt, askedVersion }. opened(log, now, day, setUpAt) → log: since is set once, to setUpAt (when the rider answered the first run) if that is earlier than now, and a day counts once. due(log, moment, now, version) → boolean: true only when now − since ≥ minAgeDays (of 24 h), days ≥ minDays, askedVersion isn't version, askedAt is null or now − askedAt ≥ gapDays (of 24 h), and the moment is a good one. alertSet: alerts ≥ minAlerts (the one just set counts) and leaveBy − now ≥ calmMinutes. caughtBoat: departure ≤ now < departure + aboardMinutes. settleSeconds is how long the answer must have been on screen with nothing over it.",
+  "config": {
+    "minAgeDays": 14,
+    "minDays": 5,
+    "minAlerts": 3,
+    "calmMinutes": 15,
+    "aboardMinutes": 60,
+    "gapDays": 120,
+    "settleSeconds": 4
+  },
+  "opened": [
+    {
+      "id": "first-open",
+      "note": "Nothing stored: the first use starts the log.",
+      "log": {
+        "since": null,
+        "days": 0,
+        "lastDay": null,
+        "alerts": 0,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "day": "2026-12-07",
+      "setUpAt": null,
+      "expect": {
+        "since": "2026-12-07T17:25:00-08:00",
+        "days": 1,
+        "lastDay": "2026-12-07",
+        "alerts": 0,
+        "askedAt": null,
+        "askedVersion": null
+      }
+    },
+    {
+      "id": "first-open-after-an-update",
+      "note": "Nothing stored, but the rider set the app up in November: the wait counts from then.",
+      "log": {
+        "since": null,
+        "days": 0,
+        "lastDay": null,
+        "alerts": 0,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "day": "2026-12-07",
+      "setUpAt": "2026-11-09T08:00:00-08:00",
+      "expect": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 1,
+        "lastDay": "2026-12-07",
+        "alerts": 0,
+        "askedAt": null,
+        "askedVersion": null
+      }
+    },
+    {
+      "id": "same-day",
+      "note": "Opened again on a day already counted: nothing changes.",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "day": "2026-12-07",
+      "setUpAt": null,
+      "expect": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      }
+    },
+    {
+      "id": "another-day",
+      "note": "A new day counts once.",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-04",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "day": "2026-12-07",
+      "setUpAt": null,
+      "expect": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 10,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      }
+    },
+    {
+      "id": "after-an-ask",
+      "note": "What was asked, and when, stays.",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-04",
+        "alerts": 6,
+        "askedAt": "2026-12-04T17:25:00-08:00",
+        "askedVersion": "1.3.0"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "day": "2026-12-07",
+      "setUpAt": null,
+      "expect": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 10,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": "2026-12-04T17:25:00-08:00",
+        "askedVersion": "1.3.0"
+      }
+    }
+  ],
+  "due": [
+    {
+      "id": "alert-set",
+      "note": "A regular rider sets an alert with 45 min to spare.",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T18:10:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": true
+    },
+    {
+      "id": "never-opened",
+      "note": "An empty log never asks.",
+      "log": {
+        "since": null,
+        "days": 0,
+        "lastDay": null,
+        "alerts": 3,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T18:10:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": false
+    },
+    {
+      "id": "fourteen-days",
+      "note": "First used exactly 14 days ago.",
+      "log": {
+        "since": "2026-11-23T17:25:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T18:10:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": true
+    },
+    {
+      "id": "a-second-short-of-fourteen-days",
+      "note": "One second less.",
+      "log": {
+        "since": "2026-11-23T17:25:01-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T18:10:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": false
+    },
+    {
+      "id": "five-days-used",
+      "note": "",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 5,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T18:10:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": true
+    },
+    {
+      "id": "four-days-used",
+      "note": "Installed long ago, hardly used.",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 4,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T18:10:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": false
+    },
+    {
+      "id": "third-alert",
+      "note": "",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 3,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T18:10:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": true
+    },
+    {
+      "id": "second-alert",
+      "note": "Still learning what an alert does.",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 2,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T18:10:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": false
+    },
+    {
+      "id": "fifteen-minutes-to-spare",
+      "note": "",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T17:40:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": true
+    },
+    {
+      "id": "a-second-short-of-fifteen-minutes",
+      "note": "The rider is about to go.",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T17:39:59-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": false
+    },
+    {
+      "id": "aboard",
+      "note": "On my way said the rider was at the terminal, and the boat left 5 min ago.",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "caughtBoat",
+        "departure": "2026-12-07T17:20:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": true
+    },
+    {
+      "id": "aboard-without-alerts",
+      "note": "Alerts don't count towards a caught boat.",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 0,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "caughtBoat",
+        "departure": "2026-12-07T17:20:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": true
+    },
+    {
+      "id": "as-it-leaves",
+      "note": "",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "caughtBoat",
+        "departure": "2026-12-07T17:25:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": true
+    },
+    {
+      "id": "still-at-the-dock",
+      "note": "The boat leaves in a second.",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "caughtBoat",
+        "departure": "2026-12-07T17:25:01-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": false
+    },
+    {
+      "id": "a-second-short-of-an-hour-aboard",
+      "note": "",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "caughtBoat",
+        "departure": "2026-12-07T16:25:01-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": true
+    },
+    {
+      "id": "an-hour-later",
+      "note": "The trip is over.",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "caughtBoat",
+        "departure": "2026-12-07T16:25:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": false
+    },
+    {
+      "id": "aboard-but-new-to-the-app",
+      "note": "The same patience for both moments.",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 4,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": null,
+        "askedVersion": null
+      },
+      "moment": {
+        "kind": "caughtBoat",
+        "departure": "2026-12-07T17:20:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": false
+    },
+    {
+      "id": "asked-in-this-version",
+      "note": "Once per version, however long ago.",
+      "log": {
+        "since": "2026-05-01T08:00:00-07:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": "2026-06-01T17:25:00-07:00",
+        "askedVersion": "1.3.0"
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T18:10:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": false
+    },
+    {
+      "id": "asked-120-days-ago",
+      "note": "Exactly 120 days of 24 h, across the end of daylight time.",
+      "log": {
+        "since": "2026-05-01T08:00:00-07:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": "2026-08-10T01:25:00Z",
+        "askedVersion": "1.2.0"
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T18:10:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": true
+    },
+    {
+      "id": "a-second-short-of-120-days",
+      "note": "",
+      "log": {
+        "since": "2026-05-01T08:00:00-07:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": "2026-08-10T01:25:01Z",
+        "askedVersion": "1.2.0"
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T18:10:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": false
+    },
+    {
+      "id": "the-clock-moved-back",
+      "note": "Asked after now: never asks.",
+      "log": {
+        "since": "2026-11-09T08:00:00-08:00",
+        "days": 9,
+        "lastDay": "2026-12-07",
+        "alerts": 6,
+        "askedAt": "2026-12-08T09:00:00-08:00",
+        "askedVersion": "1.2.0"
+      },
+      "moment": {
+        "kind": "alertSet",
+        "leaveBy": "2026-12-07T18:10:00-08:00"
+      },
+      "now": "2026-12-07T17:25:00-08:00",
+      "version": "1.3.0",
+      "expect": false
+    }
+  ]
+}
