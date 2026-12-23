@@ -16,6 +16,10 @@ public enum LocationPermission: Hashable, Sendable {
     /// When In Use (or Allow Once, for this visit); `precise` is false under
     /// Approximate Location, which never gives an estimate.
     case granted(precise: Bool)
+
+    /// Whether a request that ended in an error is made again until its
+    /// timeout: only while a fix could still come. A refusal ends it at once.
+    public var asksAgainAfterError: Bool { self == .granted(precise: true) }
 }
 
 /// The accuracy a one-shot fix asks for (travel-time.md, the Apple row of
@@ -49,8 +53,8 @@ public protocol LocationProvider: AnyObject {
     /// Asks for When In Use. Only the Settings switch calls it, and it returns
     /// once the OS has answered.
     func requestPermission() async -> LocationPermission
-    /// One fix, or nil when none came (an error, no accuracy, the timeout, or
-    /// `cancel`).
+    /// One fix, or nil when none came (no accuracy, the timeout, `cancel`, or
+    /// an error without a precise grant: `asksAgainAfterError`).
     func fix(accuracy: LocationAccuracy, timeout: Duration) async -> HereFix?
     /// Ends a pending fix (the screen went away).
     func cancel()

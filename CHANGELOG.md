@@ -214,7 +214,8 @@ Landing → Jack London Square`.
   walk. The first location fix shows your trip, and a second one confirms or
   corrects it. `Pick a terminal myself` is there while it looks.
 - First launch on iPhone and iPad: `Couldn't find you just now` no longer
-  flashes right after you allow location.
+  shows right after you allow location because one request failed or was
+  cut short. WhenBoat keeps trying for 15 seconds.
 - iPhone and iPad: the countdown on the Lock Screen and in the Dynamic
   Island shows whether its leave time is for walking, biking, driving or
   your own time.
