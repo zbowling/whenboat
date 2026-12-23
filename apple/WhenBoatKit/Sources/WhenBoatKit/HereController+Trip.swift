@@ -158,7 +158,9 @@ extension HereController {
         if likely != nil { return .likely }
         if pending || confirming { return .pending }
         if failed { return .noFix }
-        guard fix != nil else { return visible ? .pending : .noFix }
+        // No attempt has finished. One cancelled when the screen went away (the
+        // OS's own prompt closing does that for a moment) runs again at the next show.
+        guard fix != nil else { return .pending }
         // A long way only when a fix said so; one that settled nothing (on
         // the water, a rough or stale reading) is "couldn't find you", never "far".
         switch lastNearest?.off {

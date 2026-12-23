@@ -55,6 +55,28 @@ struct HereFindPrecisionTests {
         #expect(c.likely == nil, "a confirmed terminal replaces the first fix's")
     }
 
+    /// The OS's prompt closing can make the app inactive for a moment, which
+    /// cancels the first request. That is not an answer: setup keeps looking,
+    /// and the request at the next show decides.
+    @Test func aRequestCancelledByTheScreenGoingAwayIsNotAFailure() async {
+        let screen = DemoScreen()
+        let fake = FakeLocationProvider(.granted(precise: true))
+        // One for the cancelled request, one for the next.
+        fake.fixes = [Self.westAlameda(accuracy: 8, at: screen.now), Self.westAlameda(accuracy: 8, at: screen.now)]
+        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        c.findsTerminal = true
+        c.confirmDelay = .seconds(3600)
+        c.setEnabled(true)
+        c.show()
+        #expect(c.findOutcome == .pending)
+        c.hide()
+        #expect(c.fix == nil)
+        #expect(c.findOutcome == .pending, "a cancelled request found nothing out")
+        c.show()
+        await c.settle(until: { c.fix != nil })
+        #expect(c.findOutcome == .likely)
+    }
+
     /// commute-model.md "Never towards where you are": indoors in Alameda the fix stays at 65 m, so between close
     /// terminals nothing is located, yet its straight lines already say the
     /// rider is at Seaplane Lagoon's end. `tripFix` hands them to
