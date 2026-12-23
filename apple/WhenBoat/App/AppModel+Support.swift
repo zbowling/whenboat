@@ -17,7 +17,7 @@ extension AppModel {
         case pickFrom, pickTo
         case reminder(sailingId: String)
         /// `Turn on location` (`LocationSheet`).
-        case location(LocationReason)
+        case turnOnLocation(LocationReason)
         var id: String { "\(self)" }
     }
 
@@ -176,7 +176,7 @@ extension AppModel {
         case "route": return .pickFrom
         case "route-to": return .pickTo
         case "notices": return .notices
-        case "location": return .location(.distance)
+        case "location": return .turnOnLocation(.distance)
         case "reminder": return state?.answer.primary.map { .reminder(sailingId: $0.sailing.id) }
         default: return nil
         }

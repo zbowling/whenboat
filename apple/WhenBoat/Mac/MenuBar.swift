@@ -198,7 +198,7 @@ private struct PopoverSheetContent: View {
         case .reminder(let id): ReminderSheet(sailingId: id).id(id)
         case .notices: NoticesView()
         // Settings opens its own window (`openSettingsAlone`), never in the popover. The Mac never uses location.
-        case .settings, .location: EmptyView()
+        case .settings, .turnOnLocation: EmptyView()
         }
     }
 }

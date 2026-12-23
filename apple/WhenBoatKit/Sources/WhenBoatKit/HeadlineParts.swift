@@ -40,7 +40,9 @@ public struct HeadlineParts: Hashable, Sendable {
         guard let catalog = engineCatalog[lang] else { return nil }
         let words = headline.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
         let parts =
-            (departs ? Self.departsKeys : Self.countdownKeys).lazy.compactMap { catalog[$0].flatMap { Self.countdown(words, template: $0) } }.first
+            (departs ? Self.departsKeys : Self.countdownKeys).lazy.compactMap {
+                catalog[$0].flatMap { Self.countdown(words, template: $0) }
+            }.first
             ?? catalog["answer.leaveAt"].flatMap { Self.leaveAt(words, template: $0) }
         guard let parts, parts.joined == headline else { return nil }
         self = parts

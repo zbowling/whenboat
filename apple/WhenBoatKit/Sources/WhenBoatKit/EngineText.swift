@@ -212,6 +212,28 @@ extension Engine {
         var held = false
     }
 
+    /// The state table in docs/domain/leave-time.md, evaluated in order.
+    /// Flow: docs/flows/answer.md#decide-the-state
+    static func decideState(_ ctx: Context, _ choice: Choice) -> AnswerState {
+        let state = stateWithTime(ctx, choice)
+        return ctx.plan.untimed && (choice.held || state == .leave || state == .leaveNow) ? .untimed : state
+    }
+
+    static func stateWithTime(_ ctx: Context, _ choice: Choice) -> AnswerState {
+        if ctx.tooFar != nil { return .tooFar }
+        let todayStatus = ctx.board.dates.first { $0.date == ctx.today }?.status ?? .unknown
+        if let p = choice.primary, ctx.ofToday(p) || choice.picked {
+            if ctx.atFrom, ctx.departsToday(p) { return .atTerminal }
+            return secondsUntil(p.leaveBy, now: ctx.now) < 60 ? .leaveNow : .leave
+        }
+        guard let coverage = ctx.coverage else { return .unverified }
+        switch todayStatus {
+        case .noService: return .noServiceToday
+        case .service: return .noMoreToday
+        default: return coverage.end <= ctx.today ? .expired : .unverified
+        }
+    }
+
     /// The next boat, or the sailing the rider picked from the rows
     /// (leave-time.md "A picked sailing") while it can still be caught, or is
     /// past its leave time, in port and not out of reach. A pick that has
