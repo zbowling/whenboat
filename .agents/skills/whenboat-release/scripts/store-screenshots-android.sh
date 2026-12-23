@@ -926,8 +926,12 @@ for app in ${APPS//,/ }; do
       # Every scene starts with a cold launch: after the clock goes back, the
       # app must not hold a fix from "later".
       # The reminder's starts 6 min before: its sheet can take 20 or more small moves
-      # to settle (Traditional Chinese), past the shot's minute with 3.
-      set_clock "$(shift_instant "$NOW" $([ "$s" = reminder ] && echo -360 || echo -180))"
+      # to settle (Traditional Chinese), past the shot's minute with 3. Woodstock's
+      # starts 3.5 min before: until 4:53 the answer is the 5:26, and a sheet opened
+      # then keeps it past its leave time.
+      run_up=180
+      [ "$s" = reminder ] && run_up=$([ "$FLAVOR" = woodstock ] && echo 210 || echo 360)
+      set_clock "$(shift_instant "$NOW" "-$run_up")"
       SHOT_AT=$(shift_instant "$NOW" -30)
       # The app's own place for every scene that doesn't set one: Woodstock's
       # reminder, widget, timetable and dark walk from Alameda Landing, never
