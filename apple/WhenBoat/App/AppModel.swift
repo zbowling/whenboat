@@ -402,13 +402,6 @@ final class AppModel {
     /// Moves Live Activity timers onto the real clock while the app's clock is pinned or offset; else 0.
     var timerOffset: TimeInterval { config.timerOffset }
 
-    /// The app left the screen: transient views end, the commute comes back.
-    func movedToBackground() {
-        guard transientRoute != nil else { return }
-        transientRoute = nil
-        recompute()
-    }
-
     func refresh() async {
         guard !config.demo, !syncing else { return }
         syncing = true

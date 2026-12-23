@@ -49,10 +49,19 @@ struct RouteAlertsSection: View {
                     Text(words.waiting).font(.wbNote)
                 }
                 if alerts.lists, !alerts.choices.isEmpty {
-                    Menu(words.add) {
+                    Menu {
                         ForEach(alerts.choices.map { (pair: $0, label: label($0)) }.sorted { $0.label < $1.label }, id: \.pair) { choice in
                             Button(choice.label) { change { await alerts.add(choice.pair) } }
                         }
+                    } label: {
+                        #if os(macOS)
+                        Text(words.add)
+                        #else
+                        // The whole row opens it, as a button's row does.
+                        Text(words.add)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        #endif
                     }
                 }
             }
