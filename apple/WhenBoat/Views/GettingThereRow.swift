@@ -27,7 +27,7 @@ struct GettingThereRow: View {
     var body: some View {
         if model.locationOff {
             VStack(alignment: .leading, spacing: 0) {
-                Button(L10n.tr(model.lang, "location.title")) { model.presentedSheet = .location(.distance) }
+                Button(L10n.tr(model.lang, "location.title")) { model.presentedSheet = .turnOnLocation(.distance) }
                     .buttonStyle(WBLinkButtonStyle(font: .wbZone))
                     .padding(.leading, TravelModeRow.capsuleInset)
                     .accessibilityIdentifier("turn-on-location")
@@ -43,42 +43,44 @@ struct GettingThereRow: View {
         return TravelModeRow(
             options: options, selected: selected, label: String(localized: "Getting there"), needsLocation: needsLocation
         ) { choose($0) }
-            .overlay {
-                // `Time to {FROM}` comes from its segment itself: an invisible twin
-                // of each segment (they are equal width) with the popover on that one, so
-                // its arrow points at the segment that asked.
-                HStack(spacing: 0) {
-                    ForEach(options, id: \.id) { option in
-                        if option.id == .other {
-                            Color.clear.popover(isPresented: $asking) {
-                                TypedTimeChoice(
-                                    title: String(localized: "Time to \(state.from.label(labels))"),
-                                    choices: TimingSettingsSection.typedChoices(model.settings, terminal: from),
-                                    current: typed ?? (model.locationOff ? nil : PaceConstants.defaultMinutes)
-                                ) { minutes in
-                                    model.setTypedMinutes(minutes, terminal: from)
-                                    asking = false
-                                }
+        .overlay {
+            // `Time to {FROM}` comes from its segment itself: an invisible twin
+            // of each segment (they are equal width) with the popover on that one, so
+            // its arrow points at the segment that asked.
+            HStack(spacing: 0) {
+                ForEach(options, id: \.id) { option in
+                    if option.id == .other {
+                        Color.clear.popover(isPresented: $asking) {
+                            TypedTimeChoice(
+                                title: String(localized: "Time to \(state.from.label(labels))"),
+                                choices: TimingSettingsSection.typedChoices(model.settings, terminal: from),
+                                current: typed ?? (model.locationOff ? nil : PaceConstants.defaultMinutes)
+                            ) { minutes in
+                                model.setTypedMinutes(minutes, terminal: from)
+                                asking = false
                             }
-                        } else {
-                            Color.clear
                         }
+                    } else {
+                        Color.clear
                     }
                 }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
             }
-            .onChange(of: model.customTimeAsk, initial: true) { _, ask in
-                guard ask == .now else { return }
-                model.customTimeAsk = .none
-                asking = true
-            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .onChange(of: model.customTimeAsk, initial: true) { _, ask in
+            guard ask == .now else { return }
+            model.customTimeAsk = .none
+            asking = true
+        }
     }
 
     private func choose(_ way: GettingThere) {
         if model.locationOff {
-            if way != .other { model.presentedSheet = .location(.distance) }
-        } else if way != model.shownGettingThere { model.chooseGettingThere(way) }
+            if way != .other { model.presentedSheet = .turnOnLocation(.distance) }
+        } else if way != model.shownGettingThere {
+            model.chooseGettingThere(way)
+        }
         if way == .other { asking = true }
     }
 }

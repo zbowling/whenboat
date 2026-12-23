@@ -132,7 +132,7 @@ struct RootView: View {
         } message: {
             Text(model.migrationNote?.message ?? "")
         }
-        .sheet(item: $model.presentedSheet, onDismiss: { model.sheetClosed() }) { sheet in
+        .sheet(item: $model.presentedSheet, onDismiss: model.sheetClosed) { sheet in
             Group {
                 switch sheet {
                 case .timetable: TimetableView(showsClose: true)
@@ -141,7 +141,7 @@ struct RootView: View {
                 case .pickTo: TripPickerSheet(stop: .to)
                 case .reminder(let id): ReminderSheet(sailingId: id)
                 case .notices: NoticesView()
-                case .location(let reason): LocationSheet(reason: reason)
+                case .turnOnLocation(let reason): LocationSheet(reason: reason)
                 }
             }
             .environment(model)

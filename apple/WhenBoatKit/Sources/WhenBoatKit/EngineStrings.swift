@@ -205,6 +205,18 @@ extension Engine {
         FootnoteSegment(kind: .line, text: L10n.tr(lang, "footnote.lineNote"), spoken: L10n.tr(lang, "footnote.spoken.lineNote"))
     }
 
+    /// The footnote of an answer that gives no leave time: the rider's time
+    /// isn't known, or FROM is too far from here.
+    private static func footnoteWithoutLeaveTime(_ ctx: Context) -> (segments: [FootnoteSegment], basis: FootnoteBasis?)? {
+        if ctx.plan.untimed { return ([untimedSegment(ctx), .operatorPlaceholder], nil) }
+        guard let far = ctx.tooFar else { return nil }
+        // No travel number either: the claim comes from the travel table.
+        var out: [FootnoteSegment] = [.operatorPlaceholder, attribution(ctx.lang)]
+        if far.demo.location { out.append(demoMarker(ctx.lang, "footnote.demoLocation")) }
+        if far.demo.table { out.append(demoMarker(ctx.lang, "footnote.demoTravelTimes")) }
+        return (out, ctx.plan.trip.map { FootnoteBasis.usual($0.usual) })
+    }
+
     /// The footnote (travel-time.md "The footnote"), whether the current
     /// band shows in the text (its expiry then changes the text), and the
     /// commute model's travel basis (nil for a plan of the older kind), which
@@ -223,14 +235,7 @@ extension Engine {
         var segments: [FootnoteSegment] = []
         var bandLabel = false, location = false, bandInText = false
         var travelBasis: FootnoteBasis?
-        if ctx.plan.untimed { return ([untimedSegment(ctx), .operatorPlaceholder], false, nil) }
-        if let far = ctx.tooFar {
-            // No leave time, so no travel number: the claim comes from the travel table.
-            var out: [FootnoteSegment] = [.operatorPlaceholder, attribution(lang)]
-            if far.demo.location { out.append(demoMarker(lang, "footnote.demoLocation")) }
-            if far.demo.table { out.append(demoMarker(lang, "footnote.demoTravelTimes")) }
-            return (out, false, ctx.plan.trip.map { FootnoteBasis.usual($0.usual) })
-        }
+        if let untold = footnoteWithoutLeaveTime(ctx) { return (untold.segments, false, untold.basis) }
         if let trip = ctx.plan.trip, let basis = ctx.tripBasis {
             // The commute model's travel segment: one number, the one the leave time used.
             var about = FootnoteBasis.usual(trip.usual)

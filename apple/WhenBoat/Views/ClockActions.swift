@@ -48,7 +48,7 @@ struct ClockActions<Reminder: View>: View {
                 actions {
                     Button("On my way") {
                         if model.locationOff {
-                            model.presentedSheet = .location(.onMyWay)
+                            model.presentedSheet = .turnOnLocation(.onMyWay)
                             return
                         }
                         working = true

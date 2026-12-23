@@ -44,7 +44,8 @@ struct TrackedTextTests {
 
     /// Every headline the shared fixtures show without a number (`Leave now`,
     /// `No more boats today`, …), at the narrow, default, xxxLarge and capped
-    /// sizes, on one line and wrapped.
+    /// sizes, on one line and wrapped. A width too narrow for one of its words
+    /// is left out: SwiftUI breaks inside that word (`everyWordThatEndsALineIsWhole`).
     @Test func everyHeadlineIsWhole() {
         let headlines = Set(
             Fixtures.scenarioIds.flatMap { id in
@@ -57,7 +58,10 @@ struct TrackedTextTests {
         for headline in headlines.sorted() {
             for size: CGFloat in [35, WBType.headline, 47, WBType.headlineCap] {
                 let own = Self.ownOverhang(headline, "HelveticaNeue-Bold", size)
-                for width: CGFloat? in [nil, 260, 180] {
+                let widest = headline.split(separator: " ").map {
+                    Self.picture(AnswerText.headline(String($0), size: size), cutAt: nil, width: nil).frameWidth
+                }.max()!
+                for width: CGFloat? in [nil, 260, 180] where width.map({ $0 >= widest }) ?? true {
                     Self.expectInkInside(
                         AnswerText.headline(headline, size: size), width: width, ownOverhang: own,
                         "\(headline) at \(size) pt in \(width.map { "\($0)" } ?? "any")")
