@@ -2,6 +2,7 @@ package dev.whenboat.app.ui
 
 import dev.whenboat.app.AppGraph
 import dev.whenboat.app.Profile
+import dev.whenboat.app.ProfileKind
 import dev.whenboat.app.Variant
 import dev.whenboat.app.live.LiveFeatures
 import dev.whenboat.app.live.liveTripMode
@@ -253,6 +254,7 @@ class ReminderSheetController(
                     graph.reminderArmed(st.sailingId)
                     p.settings.update { it.copy(reminderSound = st.sound) }
                     onArmed(st.fromId, st.toId)
+                    if (p.kind == ProfileKind.Live && outcome.confirmed) graph.reviews.alertSet(outcome.reminder.leaveBy)
                 }
             } finally {
                 // Never leave the button disabled, even when a store write fails (a full disk).

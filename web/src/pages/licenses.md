@@ -66,6 +66,7 @@ The WhenBoat apps don't keep a separate list: Settings links to this page (**Lic
 - [AndroidX](https://developer.android.com/jetpack/androidx) libraries (Apache License 2.0): Jetpack Compose (UI, Foundation and Material 3), Activity, Lifecycle, WorkManager, DataStore, Core, and the AndroidX libraries they use.
 - The [Kotlin](https://kotlinlang.org/) standard library, [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) and [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) (Apache License 2.0).
 - Libraries those depend on: [Okio](https://square.github.io/okio/), Guava's ListenableFuture, JetBrains Java Annotations and JSpecify (Apache License 2.0).
+- [Google Play In-App Review](https://developer.android.com/guide/playcore/in-app-review), for the Play Store's rating card (Play Core Software Development Kit Terms of Service).
 - The [Arimo](https://github.com/googlefonts/arimo) font, for all of the apps' text (Copyright 2020 The Arimo Project Authors), under the [SIL Open Font License 1.1](https://openfontlicense.org/). The license text also ships inside each app.
 
 The Apache License 2.0 is at [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0).

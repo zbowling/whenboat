@@ -1,4 +1,6 @@
+import StoreKit
 import SwiftUI
+import WhenBoatKit
 
 // What a scene showing the answer needs, shared by the WhenBoat app and the
 // Woodstock app (docs/design/woodstock.md): visibility for realtime and
@@ -36,6 +38,29 @@ struct AnswerVisibility: ViewModifier {
             .onAppear { update(phase == .active, model.mainTab) }
             .onChange(of: phase) { _, p in update(p == .active, model.mainTab) }
             .onChange(of: model.mainTab) { _, t in update(phase == .active, t) }
+        #endif
+    }
+}
+
+/// Asks for a store rating, with the system's own prompt, once a good moment
+/// has had a calm screen for a few seconds. Anything that covers the answer
+/// starts the wait again. The Mac's direct download has no store to rate in.
+struct ReviewPrompt: ViewModifier {
+    let model: AppModel
+    @Environment(\.requestReview) private var requestReview
+
+    func body(content: Content) -> some View {
+        #if DIRECT_DISTRIBUTION
+        content
+        #else
+        content
+            .onChange(of: model.visibleSurfaces.contains(AppModel.sceneSurface), initial: true) { _, seen in model.reviewSeen(seen) }
+            .task(id: model.reviewReady) {
+                guard model.reviewReady else { return }
+                try? await Task.sleep(for: .seconds(ReviewAsk.settle))
+                guard !Task.isCancelled, model.takeReviewAsk() else { return }
+                requestReview()
+            }
         #endif
     }
 }

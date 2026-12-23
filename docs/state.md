@@ -268,6 +268,9 @@ platform pages:
 - Too far from here, and the `Too far to walk` flag on glance surfaces
   ([domain/travel-time.md](domain/travel-time.md#too-far-from-here)): no
   device run is recorded.
+- The store rating prompt ([flows/store-review.md](flows/store-review.md))
+  hasn't been seen on a device. TestFlight never shows Apple's, and Play
+  shows its card only to an app installed from the Play Store.
 - The playful splash sound hasn't been heard by anyone; don't ship it
   unheard.
 - Directions to the terminal: no tap has opened a real Google Maps or

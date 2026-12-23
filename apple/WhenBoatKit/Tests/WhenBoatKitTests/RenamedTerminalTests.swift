@@ -286,9 +286,8 @@ struct RenamedTerminalTests {
         #expect(scheduler.contains("ReminderPlanner.reconcile(\n                \(followed)"))
         #expect(scheduler.contains("ReminderPlanner.deliver(\n            \(followed)"))
         #expect(!scheduler.contains("store.board(from: saved.from.id"), "never a board by the ids as saved")
-        let model = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel.swift"))
-        #expect(model.contains("let (from, to) = followedPair(from, to)"))
         let notices = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel+Notices.swift"))
+        #expect(notices.contains("let (from, to) = followedPair(from, to)"))
         #expect(notices.contains("UserSettings.Route(from: from, to: to).following(store.terminals)"))
     }
 

@@ -58,6 +58,7 @@ import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderManager
 import dev.whenboat.app.reminders.ReminderStore
 import dev.whenboat.app.reminders.boardFor
+import dev.whenboat.app.review.StoreReviews
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.ClockPreference
 import dev.whenboat.app.settings.SettingsStore
@@ -233,6 +234,9 @@ class AppGraph(
     private val demoReminderStore by lazy { DataStoreReminderStore.create(File(storeDir, "demo-reminders.json"), scope) }
     private val liveSession by lazy { FileLiveSessionStore(File(deviceDir, "live-countdown.json")) }
     private val demoSession by lazy { FileLiveSessionStore(File(deviceDir, "demo-live-countdown.json")) }
+
+    /** When to ask for a store rating (review/StoreReviews.kt). Live data only: callers check. */
+    val reviews by lazy { StoreReviews(File(deviceDir, "review.json"), systemClock, BuildConfig.VERSION_NAME) }
 
     val liveTimetable by lazy {
         TimetableRepository(
@@ -814,6 +818,7 @@ class AppGraph(
         onTheWay.clear()
         LiveUpdate.cancelAll(app)
         liveSession.set(null)
+        reviews.clear()
         installBundledTimetable()
         afterDataChange(live)
         SyncWorker.syncSoon(app)

@@ -75,6 +75,7 @@ import dev.whenboat.app.panel.TimetableWindow
 import dev.whenboat.app.panel.sideWindows
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderReceiver
+import dev.whenboat.app.review.ReviewPrompt
 import dev.whenboat.app.shortcuts.Shortcuts
 import dev.whenboat.app.trips.nearTerminals
 import dev.whenboat.app.trips.setupTerminals
@@ -856,6 +857,12 @@ private fun Root(vm: AppViewModel) {
     }
     // Once, after the move from commutes: what was kept and what wasn't, in the words Apple and the web board use.
     val carried = settings.carryOver?.takeIf { settings.tripModel && !it.seen && (it.notes.isNotEmpty() || it.dropped.isNotEmpty()) }
+    // The answer alone on screen, with nothing wrong, no trip running and no banner: only then may the app ask for a rating.
+    val tab by vm.mainTab.collectAsStateWithLifecycle()
+    val calm =
+        !covered && tab == TAB_NEXT && locationSheet == null && !customTimeAsked && carried == null && trip == null &&
+            profile.kind == ProfileKind.Live && main?.let { it.hasData && it.notices.isEmpty() && it.advisory == null } == true
+    ReviewPrompt(context.graph.reviews, calm, clockTick)
     if (carried != null && setup == SetupUi.None) {
         val gone = carriedOverItems(carried.notes, carried.dropped) { id -> snapshot.terminal(id)?.name ?: id }
         AlertDialog(

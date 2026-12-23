@@ -6,6 +6,7 @@ import dev.whenboat.core.engine.SavedReminder
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.Duration
 import java.time.Instant
 
 /**
@@ -73,6 +74,9 @@ data class ArmedReminder(
     /** What the live countdown reads: the leave time the alert is for never moves later. */
     val live: LiveAlert
         get() = LiveAlert(sailingId, Instant.ofEpochMilli(fireAt), accessMinutes, marginMinutes, leadMinutes)
+
+    /** The leave time the alert is for. */
+    val leaveBy: Instant get() = Instant.ofEpochMilli(fireAt) + Duration.ofMinutes(leadMinutes.toLong())
 }
 
 @Serializable

@@ -112,6 +112,8 @@ final class AppModel {
     /// `Boat horn set for 5:00 PM` after arming, shown while that alert is set.
     var reminderToast: ReminderNotice?
     var focusedSailingId: String?
+    /// Something that went well, waiting for a calm screen to ask for a rating (`reviewReady`). In memory only.
+    var reviewMoment: ReviewMoment?
     /// The main window's tab: the answer, or where the boats are now (`LiveBoatsView`).
     var mainTab: MainTab = .next
     /// Counts Resets: Live boats goes back to its opening view at each.
@@ -473,14 +475,6 @@ final class AppModel {
         pickTrip(TripPair(from: s.to.id, to: s.from.id))
     }
 
-    /// A pair the rider chose (the picker, a widget's link, Woodstock's switch): a pick.
-    func browse(from: String, to: String) {
-        let (from, to) = followedPair(from, to)
-        // Woodstock remembers the tap as its direction too (`FixedPair.choosing`), for a rider with no memory yet.
-        if let pair = config.fixedPair, let way = pair.way(from: from, to: to) { settings = pair.choosing(way, in: settings) }
-        pickTrip(TripPair(from: from, to: to))
-    }
-
     func armReminder(sailingId: String, access: Int, margin: Int, sound: ReminderSound) async -> ReminderScheduler.Outcome {
         guard let s = state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) else {
             return .failed(Voice.sentences(lang).sailingGone)
@@ -554,6 +548,7 @@ final class AppModel {
         deviceStore.remove()
         decisionStore.remove()
         resetTooFarFlag()
+        resetReview()
         TripFiles.pendingPick(appGroup: config.appGroup, demo: config.demo).remove()
         lastDecision = nil
         tripVisit.reset()

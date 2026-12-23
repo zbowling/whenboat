@@ -33,6 +33,7 @@ struct WhenBoatApp: App {
                 .task { await model.becameActive() }
                 // Realtime is polled only while the answer is on screen.
                 .modifier(AnswerVisibility(model: model, phase: phase))
+                .modifier(ReviewPrompt(model: model))
                 .onChange(of: phase) { _, p in
                     if p == .active { Task { await model.becameActive() } }
                     if p == .background { model.movedToBackground() }

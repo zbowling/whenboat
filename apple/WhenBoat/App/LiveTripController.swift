@@ -175,6 +175,7 @@ final class LiveTripController {
         defer { model.liveActivitiesChanged() }
         guard LiveActivities.trips.contains(where: { $0.activityId == trip.activityId }) else { return }
         ended(key: trip.key)
+        model.reviewTripEnded()
         await LiveActivities.stop(key: trip.key)
     }
 
@@ -304,6 +305,7 @@ final class LiveTripController {
             memory: tracked?.memory ?? LiveMemory())
         if let panelSailing, r.follow.sailingId != panelSailing { return false }
         if tracked != nil { session?.memory = r.memory }
+        model.reviewTrip(r)
         let action = LiveActivityRun.action(r, now: m.now, offset: m.offset, previous: previous, tripMode: tripMode)
         var post = true
         if !force, case .update(let s, _, let alert) = action, alert == nil {
