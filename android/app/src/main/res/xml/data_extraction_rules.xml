@@ -6,7 +6,8 @@
      armed reminders (alarms belong to this device and expire within hours),
      route-count de-duplication state (none in v1), the advisory list and dismissals
      (datastore/advisories.json: re-downloadable, and dismissals belong to
-     this device) and anything from the debug demo mode. -->
+     this device), the parking document (datastore/parking.json:
+     re-downloadable) and anything from the debug demo mode. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="datastore/settings.json" />

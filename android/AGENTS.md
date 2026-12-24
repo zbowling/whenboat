@@ -270,6 +270,9 @@ advisory banner").
 - Rows are a table (`ui/SailingTable.kt`). Its Likely boat column comes from
   `data/LikelyBoats.kt` and never changes an answer or a row's words
   (`../docs/flows/likely-boat.md`).
+- The parking line (`ui/ParkingLine.kt`, `data/ParkingStore.kt`) shows only where
+  the manifest lists `parking`, and never changes an answer, a row or a
+  reminder (`../docs/flows/parking.md`).
 - "Boat horn set for …" only after AlarmManager accepted an exact alarm on an
   enabled horn channel; otherwise show the real state. Every "Reminder set"
   (remind action, rows, timetable rows, sheet, tile) goes through

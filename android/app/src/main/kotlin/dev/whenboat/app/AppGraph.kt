@@ -22,6 +22,7 @@ import dev.whenboat.app.data.DriverDefaultsCache
 import dev.whenboat.app.data.HttpWhenBoatApi
 import dev.whenboat.app.data.LikelyBoats
 import dev.whenboat.app.data.NoAdvisories
+import dev.whenboat.app.data.ParkingStore
 import dev.whenboat.app.data.SyncOutcome
 import dev.whenboat.app.data.SyncWorker
 import dev.whenboat.app.data.TimetableCache
@@ -304,6 +305,9 @@ class AppGraph(
             BuildConfig.REGION,
         ) { liveTimetable.snapshot.value.manifest }
     }
+
+    /** datastore/parking.json: excluded from backup too. */
+    val parking by lazy { ParkingStore(ParkingStore.store(File(storeDir, "parking.json"), scope), api, systemClock, ::elapsedMillis) }
 
     val live: Profile by lazy {
         profile(ProfileKind.Live, liveTimetable, liveSettings, liveReminderStore, systemClock, liveAdvisories)
@@ -813,6 +817,7 @@ class AppGraph(
         liveTrips.clear()
         liveTimetable.clear()
         liveAdvisories.clear()
+        if (Variant.current.parking) parking.clear()
         clearRouteCounts()
         HeadsUp.cancel(app)
         onTheWay.clear()

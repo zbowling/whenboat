@@ -11,6 +11,7 @@ import dev.whenboat.app.ProfileKind
 import dev.whenboat.app.StorageErrors
 import dev.whenboat.app.Variant
 import dev.whenboat.app.data.DriverDefaults
+import dev.whenboat.app.data.SavedParking
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.VisibleRefresh
 import dev.whenboat.app.graph
@@ -49,6 +50,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
@@ -121,6 +123,10 @@ class AppViewModel(
 
     /** The cached advisory list and dismissals: banners only, never the answer. */
     val advisories = AdvisoryController(profile, viewModelScope, scope)
+
+    /** The saved parking document: a line under the answer, never the answer. The answer doesn't wait for it to be read. */
+    private val parking: StateFlow<SavedParking?> =
+        (if (Variant.current.parking) g.parking.saved else flowOf(null)).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val browse = MutableStateFlow<BrowseRoute?>(null)
 
@@ -266,11 +272,11 @@ class AppViewModel(
             combine(profile, snapshot, settings, g.languageVersion) { p, snap, s, _ -> Triple(p, snap, s) },
             reminders,
             browse,
-            combine(clockTick, g.boats.sailings) { _, boats -> boats },
+            combine(clockTick, g.boats.sailings, parking) { _, boats, lots -> boats to lots },
             combine(advisories.state, hereInputs, driver, trips.inputs, combine(picked, released, ::Pair)) { adv, located, d, t, boat ->
                 Triple(adv, located, d) to (t to boat)
             },
-        ) { (p, snap, s), r, b, boats, (rest, shown) ->
+        ) { (p, snap, s), r, b, (boats, lots), (rest, shown) ->
             val (t, boat) = shown
             val (adv, located, d) = rest
             val inputs =
@@ -296,6 +302,7 @@ class AppViewModel(
                     boats = boats,
                     picked = boat.first,
                     held = heldBoats(r.reminders, boat.second),
+                    parking = lots,
                 )
             mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -395,6 +402,19 @@ class AppViewModel(
             launch { advisories.pollWhileVisible(p) }
             // Likely boats: only while a timetable is on screen, and never beside demo data.
             if (Variant.current.likelyBoats && p.kind == ProfileKind.Live) launch { g.boats.askWhile(timetableShown) }
+            // Parking: the same request whether or not the rider drives, and only where the manifest lists it.
+            if (Variant.current.parking && p.kind == ProfileKind.Live) {
+                launch {
+                    g.parking.askWhile(
+                        combine(timetableShown, p.timetable.snapshot) { on, t ->
+                            t.manifest
+                                ?.links
+                                ?.parking
+                                .takeIf { on }
+                        },
+                    )
+                }
+            }
             VisibleRefresh(
                 source = p.timetable,
                 needsSync = { p.kind == ProfileKind.Live && isStale(p.timetable.snapshot.value, p) },

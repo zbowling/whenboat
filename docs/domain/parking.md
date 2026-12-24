@@ -4,9 +4,9 @@ How WhenBoat describes parking at the City of Alameda's three ferry lots:
 Seaplane Lagoon, Harbor Bay and Main Street.
 
 **State:** the service has the rules, the records and `/parking`, switched on
-in development and staging only. The web board shows it where the service
-does. The apps have the words and no screen, and no source of live counts is
-connected.
+in development and staging only. The web board and the Android app show it
+where the service does. iPhone, iPad and Mac have the words and no screen, and
+no source of live counts is connected.
 [What isn't built](#not-built) lists the rest.
 
 Parking never changes an answer, a row or a reminder.
@@ -141,7 +141,7 @@ No rule needs a plate, a card or a person's identifier.
 
 ## Not built
 
-- The line and its details in the apps.
+- The line and its details on iPhone, iPad and Mac.
 - The import for files of past counts or payments, and the "usually full"
   figures made from them.
 - Any provider for a real source.
@@ -153,4 +153,4 @@ No rule needs a plate, a card or a person's identifier.
 corrections, live counts and sessions). `service/test/unit/parking.test.ts`
 covers the lots, the provider and `/parking`. On the web board,
 `web/test/parking-client.test.ts` covers the requests and `web/e2e/parking.spec.ts`
-the line.
+the line. On Android, `ParkingLineTest.kt` covers both.
