@@ -15,7 +15,8 @@ const ALAMEDA_PARKING: LotConfig["source"] = {
  */
 const ALAMEDA_PAID: ParkingRule = {
   from: "2026-12-23",
-  until: null,
+  // `unknownOn` lists the holidays up to here.
+  until: "2028-01-01",
   paid: [{ days: [2, 3, 4], start: "06:00", end: "16:00", hourlyCents: 75, dailyCents: 300, mobileFeeCents: 35 }],
   // Veterans Day and Thanksgiving Day.
   unknownOn: ["2027-11-11", "2027-11-25"],
@@ -83,7 +84,7 @@ export const sfbay: RegionConfig = {
         id: "alameda-seaplane",
         terminal: "alameda-seaplane",
         spaces: { cars: 400, ev: 10, ada: null, motorcycles: null },
-        rules: [ALAMEDA_PAID],
+        rules: [{ ...ALAMEDA_PAID, exempt: ["adaEv"] }],
         source: ALAMEDA_PARKING,
       },
       {

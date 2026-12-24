@@ -1,7 +1,7 @@
 // Parking records (docs/domain/parking.md "Records"): checking one, applying
 // corrections, and choosing the readings that may be called live. Pure.
 
-import { formatInstant, parseInstant } from "../time.ts";
+import { formatInstant, isDate, parseInstant } from "../time.ts";
 import {
   COUNT_TYPES,
   METHOD_COUNTS,
@@ -33,7 +33,8 @@ const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => list
 /** Only with a zone: a bare local time would be read in the machine's own. */
 const INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 function instant(v: unknown): number | null {
-  if (typeof v !== "string" || !INSTANT_RE.test(v)) return null;
+  // Date.parse turns February 30 into March 2.
+  if (typeof v !== "string" || !INSTANT_RE.test(v) || !isDate(v.slice(0, 10))) return null;
   try {
     return parseInstant(v);
   } catch {
@@ -79,7 +80,8 @@ export function readRecord(
   const ingested = instant(v.ingestedAt);
   if (start === null || end === null || start > end) return { refused: "interval" };
   if (collected === null || ingested === null) return { refused: "clock" };
-  if (end > collected + CLOCK_SLACK_MS || collected > ingested + CLOCK_SLACK_MS) return { refused: "clock" };
+  if (end > Math.min(collected, ingested) + CLOCK_SLACK_MS || collected > ingested + CLOCK_SLACK_MS)
+    return { refused: "clock" };
 
   const spaces = countType === "occupiedSpaces" || countType === "openSpaces";
   const over = spaces && value !== null && effectiveCapacity !== null && (value as number) > effectiveCapacity;
@@ -104,22 +106,34 @@ export function readRecord(
   };
 }
 
-/**
- * The records left once corrections apply, in any order of arrival: a record
- * another one from its source names in `supersedes` is dropped, and of two with one id the
- * one received first stays.
- */
-export function currentRecords(records: readonly ParkingRecord[]): ParkingRecord[] {
-  const key = (source: string, id: string) => JSON.stringify([source, id]);
+const key = (source: string, id: string) => JSON.stringify([source, id]);
+
+/** Of two records with one id, the one received first. */
+export function firstReceived(records: readonly ParkingRecord[]): ParkingRecord[] {
   const byId = new Map<string, ParkingRecord>();
   for (const r of records) {
     const known = byId.get(key(r.source.id, r.id));
     if (!known || parseInstant(r.ingestedAt) < parseInstant(known.ingestedAt)) byId.set(key(r.source.id, r.id), r);
   }
-  const replaced = new Set(
-    [...byId.values()].flatMap((r) => (r.supersedes === null ? [] : [key(r.source.id, r.supersedes)])),
-  );
-  return [...byId].filter(([k]) => !replaced.has(k)).map(([, r]) => r);
+  return [...byId.values()];
+}
+
+/**
+ * The records left once corrections apply, in any order of arrival: a record
+ * another one from its source names in `supersedes` is dropped.
+ */
+export function currentRecords(records: readonly ParkingRecord[]): ParkingRecord[] {
+  const first = firstReceived(records);
+  const replaced = new Set(first.flatMap((r) => (r.supersedes === null ? [] : [key(r.source.id, r.supersedes)])));
+  return first.filter((r) => !replaced.has(key(r.source.id, r.id)));
+}
+
+/** The later count. A tie goes to the one collected later, then to the greater id, so arrival order never decides. */
+function isNewer(a: ParkingRecord, b: ParkingRecord): boolean {
+  const by =
+    parseInstant(a.interval.end) - parseInstant(b.interval.end) ||
+    parseInstant(a.collectedAt) - parseInstant(b.collectedAt);
+  return by === 0 ? a.id > b.id : by > 0;
 }
 
 /** When a reading stops being live: two of its source's updates after it was true, at most 20 minutes. */
@@ -145,7 +159,7 @@ export function liveParking(
     if (r.countType !== "occupiedSpaces" && r.countType !== "openSpaces") continue;
     const k = `${r.lot} ${r.spaceType} ${r.countType}`;
     const known = newest.get(k);
-    if (!known || parseInstant(r.interval.end) > parseInstant(known.interval.end)) newest.set(k, r);
+    if (!known || isNewer(r, known)) newest.set(k, r);
   }
   const readings: ParkingReading[] = [];
   for (const r of newest.values()) {

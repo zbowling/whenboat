@@ -102,6 +102,18 @@ export function parkingFixtures() {
         expect: { refused: "clock" },
       },
       {
+        id: "two-minutes-ahead-in-two-steps",
+        note: "Each clock is a minute ahead of the next: the count is still two minutes in the future.",
+        record: r({ interval: { start: T("08:00"), end: T("08:08") }, collectedAt: T("08:07") }),
+        expect: { refused: "clock" },
+      },
+      {
+        id: "february-30",
+        note: "A lenient parser reads it as March 2.",
+        record: r({ interval: { start: "2026-02-30T08:00:00-08:00", end: T("08:05") } }),
+        expect: { refused: "interval" },
+      },
+      {
         id: "a-minute-of-clock-difference",
         note: "The source's clock is exactly a minute ahead of ours.",
         record: r({ collectedAt: T("08:07") }),
@@ -130,6 +142,16 @@ export function parkingFixtures() {
       {
         id: "a-correction-of-a-correction",
         records: [r({ id: "a" }), r({ id: "b", supersedes: "a" }), r({ id: "c", supersedes: "b" })],
+        expect: ["c"],
+      },
+      {
+        id: "a-withdrawal-of-a-correction",
+        note: "Taking back the correction doesn't bring back the count it replaced.",
+        records: [
+          r({ id: "a" }),
+          r({ id: "b", supersedes: "a" }),
+          r({ id: "c", value: null, quality: "withdrawn", supersedes: "b" }),
+        ],
         expect: ["c"],
       },
       {
@@ -198,6 +220,26 @@ export function parkingFixtures() {
           base,
         ],
         expect: { status: "live", readings: [{ id: "new", liveUntil: T("08:20") }] },
+      },
+      {
+        id: "two-corrections-of-one-count",
+        note: "The one collected later is served.",
+        now: T("08:07"),
+        refreshSeconds: 300,
+        records: [
+          base,
+          r({ id: "z", value: 59, supersedes: "r1" }),
+          r({ id: "b", value: 58, supersedes: "r1", collectedAt: T("08:06") }),
+        ],
+        expect: { status: "live", readings: [{ id: "b", liveUntil: T("08:15") }] },
+      },
+      {
+        id: "two-corrections-at-one-moment",
+        note: "Nothing says which is right, so the greater id is served every time.",
+        now: T("08:07"),
+        refreshSeconds: 300,
+        records: [base, r({ id: "b", value: 58, supersedes: "r1" }), r({ id: "z", value: 59, supersedes: "r1" })],
+        expect: { status: "live", readings: [{ id: "z", liveUntil: T("08:15") }] },
       },
       {
         id: "a-withdrawn-reading-goes",
@@ -354,12 +396,13 @@ export function parkingFixtures() {
       },
       {
         id: "left-out-and-reported",
-        note: "An extension with no payment, one ref for two payments, and a payment that ends before it starts.",
+        note: "An extension with no payment, one ref for two payments, and a payment that ends before it starts, extended or not.",
         transactions: [
           { ref: "x9", kind: "extension", of: "gone", end: T("12:00") },
           { ref: "p1", kind: "payment", lot: "demo-lot", start: T("07:00"), end: T("10:00") },
           { ref: "p1", kind: "payment", lot: "demo-lot", start: T("08:00"), end: T("11:00") },
           { ref: "p2", kind: "payment", lot: "demo-lot", start: T("09:00"), end: T("08:00") },
+          { ref: "x2", kind: "extension", of: "p2", end: T("11:00") },
         ],
         expect: { sessions: [], unmatched: ["x9"], conflicting: ["p1"], invalid: ["p2"] },
         active: [{ at: T("09:00"), count: 0 }],

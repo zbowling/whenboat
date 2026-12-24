@@ -591,6 +591,66 @@
       }
     },
     {
+      "id": "two-minutes-ahead-in-two-steps",
+      "note": "Each clock is a minute ahead of the next: the count is still two minutes in the future.",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:08:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:07:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "clock"
+      }
+    },
+    {
+      "id": "february-30",
+      "note": "A lenient parser reads it as March 2.",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-02-30T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "interval"
+      }
+    },
+    {
       "id": "a-minute-of-clock-difference",
       "note": "The source's clock is exactly a minute ahead of ours.",
       "record": {
@@ -916,6 +976,84 @@
           },
           "method": "sensor",
           "quality": "ok",
+          "coverage": 1,
+          "supersedes": "b"
+        }
+      ],
+      "expect": [
+        "c"
+      ]
+    },
+    {
+      "id": "a-withdrawal-of-a-correction",
+      "note": "Taking back the correction doesn't bring back the count it replaced.",
+      "records": [
+        {
+          "id": "a",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        },
+        {
+          "id": "b",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": "a"
+        },
+        {
+          "id": "c",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": null,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "withdrawn",
           "coverage": 1,
           "supersedes": "b"
         }
@@ -1283,6 +1421,178 @@
           {
             "id": "new",
             "liveUntil": "2026-12-08T08:20:00-08:00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "two-corrections-of-one-count",
+      "note": "The one collected later is served.",
+      "now": "2026-12-08T08:07:00-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        },
+        {
+          "id": "z",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 59,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": "r1"
+        },
+        {
+          "id": "b",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 58,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:06:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": "r1"
+        }
+      ],
+      "expect": {
+        "status": "live",
+        "readings": [
+          {
+            "id": "b",
+            "liveUntil": "2026-12-08T08:15:00-08:00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "two-corrections-at-one-moment",
+      "note": "Nothing says which is right, so the greater id is served every time.",
+      "now": "2026-12-08T08:07:00-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        },
+        {
+          "id": "b",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 58,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": "r1"
+        },
+        {
+          "id": "z",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 59,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": "r1"
+        }
+      ],
+      "expect": {
+        "status": "live",
+        "readings": [
+          {
+            "id": "z",
+            "liveUntil": "2026-12-08T08:15:00-08:00"
           }
         ]
       }
@@ -1864,7 +2174,7 @@
     },
     {
       "id": "left-out-and-reported",
-      "note": "An extension with no payment, one ref for two payments, and a payment that ends before it starts.",
+      "note": "An extension with no payment, one ref for two payments, and a payment that ends before it starts, extended or not.",
       "transactions": [
         {
           "ref": "x9",
@@ -1892,6 +2202,12 @@
           "lot": "demo-lot",
           "start": "2026-12-08T09:00:00-08:00",
           "end": "2026-12-08T08:00:00-08:00"
+        },
+        {
+          "ref": "x2",
+          "kind": "extension",
+          "of": "p2",
+          "end": "2026-12-08T11:00:00-08:00"
         }
       ],
       "expect": {

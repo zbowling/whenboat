@@ -6,7 +6,7 @@ import type { RegionConfig } from "../../regions/types.ts";
 import { keys } from "../publish/layout.ts";
 import { getJSON, putJSON, type ObjectStore } from "../store/types.ts";
 import { formatInstant, parseInstant } from "../time.ts";
-import { currentRecords, readRecord, type Refusal } from "./records.ts";
+import { currentRecords, firstReceived, readRecord, type Refusal } from "./records.ts";
 import type { LotConfig, ParkingRecord, StoredParking } from "./types.ts";
 
 export interface ParkingProvider {
@@ -21,6 +21,7 @@ export interface ParkingProvider {
 }
 
 export type ParkingRefresh =
+  /** `kept`: the stored records no other one corrects. */
   | { status: "stored"; kept: number; refused: Partial<Record<Refusal | "source", number>> }
   /** What was stored before stays, and goes out of date by itself. */
   | { status: "failed"; detail: string }
@@ -28,6 +29,10 @@ export type ParkingRefresh =
 
 /** Records older than this are dropped: only the newest readings are served. */
 const KEEP_MS = 60 * 60_000;
+/** A correction stays this long after it arrived too: what it replaced may still turn up. */
+const keep = (r: ParkingRecord, now: number) =>
+  now - parseInstant(r.interval.end) <= KEEP_MS ||
+  (r.supersedes !== null && now - parseInstant(r.ingestedAt) <= KEEP_MS);
 const MAX_CONFLICTS = 5;
 
 export async function refreshParking(opts: {
@@ -70,8 +75,9 @@ export async function refreshParking(opts: {
   for (let i = 0; i < MAX_CONFLICTS; i++) {
     const prev = await getJSON<StoredParking>(store, key);
     // Merged, so an older poll that finishes late neither hides a newer reading nor brings back a corrected one.
+    // Corrected records stay stored: each still names the one before it. `liveParking` leaves them out.
     const kept = prev?.value.source === provider.id ? prev.value.records : [];
-    const records = currentRecords([...kept, ...fetched]).filter((r) => now - parseInstant(r.interval.end) <= KEEP_MS);
+    const records = firstReceived([...kept, ...fetched]).filter((r) => keep(r, now));
     const checked = Math.max(now, kept.length > 0 && prev ? parseInstant(prev.value.checkedAt) : 0);
     const doc: StoredParking = {
       schema: 1,
@@ -82,7 +88,7 @@ export async function refreshParking(opts: {
       records,
     };
     if (await putJSON(store, key, doc, prev ? { ifMatch: prev.etag } : { ifNoneMatch: "*" }))
-      return { status: "stored", kept: records.length, refused };
+      return { status: "stored", kept: currentRecords(records).length, refused };
   }
   return { status: "failed", detail: `${MAX_CONFLICTS} write conflicts` };
 }

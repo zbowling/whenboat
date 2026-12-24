@@ -40,7 +40,8 @@ date it was checked.
 | Harbor Bay | 250, and 2 motorcycle spaces | the same |
 | Main Street | 324 | free |
 
-Paying by phone adds $0.35. Source: the
+Paying by phone adds $0.35. Accessible EV spaces at Seaplane Lagoon are
+free (`exempt`). Source: the
 [City's ferry parking page](https://www.alamedaca.gov/RESIDENTS/Auto-Parking-in-Alameda/Ferry-Terminal-Transit-Parking),
 checked 2026-12-23.
 
@@ -49,7 +50,8 @@ checked 2026-12-23.
   rule and starts the next, so both dates stay right.
 - **Holidays are unknown.** The page doesn't mention them, so every holiday
   on a paid day is in `unknownOn`: Veterans Day and Thanksgiving Day in 2027.
-  A test fails when one is missing through 2027.
+  A test fails when one is missing. The price is unknown from 2028 on, until
+  that year's holidays are listed.
 - **A space count is what the lot holds.** `null` means the page gives no
   number, not that there are none.
 - The lot's own local time decides. The start of paid hours is included and
@@ -67,7 +69,7 @@ is never stored as a record.
   counts spaces, arrivals or departures. Payments count sessions. Any other
   pair is refused.
 - **Refused:** an unknown lot, no number, a fraction, a time with no zone, an
-  interval that ends before it starts, or a count more than a minute in the
+  date that doesn't exist, an interval that ends before it starts, or a count more than a minute in the
   future. No count is never read as zero.
 - **Suspect:** more cars than `effectiveCapacity`, the spaces in use that
   day. The record is kept and never served. Sessions can outnumber spaces,
@@ -75,8 +77,10 @@ is never stored as a record.
 - **Capacity stays with the record,** so closing part of a lot doesn't
   rewrite older counts.
 - **Corrections:** a new record names the one it replaces in `supersedes`,
-  from the same source. The result is the same in any order of arrival. A
-  `withdrawn` record removes a count and gives no other.
+  from the same source. The result is the same in any order of arrival, so
+  a corrected record stays stored and is never served. Of two counts for one
+  moment, the one collected later is served, then the one with the greater
+  id. A `withdrawn` record removes a count and gives no other.
 - Only the listed fields are kept. Anything else a source sends is dropped.
 
 ## Live counts
@@ -105,7 +109,8 @@ A paid session is when parking was paid for, not when a car was there.
 - a refund or a void takes back the payment or extension it names;
 - a repeated row counts once;
 - a row that names a missing payment, reuses a reference for something else,
-  or ends before it starts is left out and listed for the import's report.
+  or ends before it starts is left out and listed for the import's report. An
+  extension doesn't repair a payment that ends before it starts.
 
 No rule needs a plate, a card or a person's identifier.
 

@@ -1052,6 +1052,7 @@ components:
                     hourlyCents: { type: integer, description: US cents. }
                     dailyCents: { type: integer, description: The most a day costs. }
                     mobileFeeCents: { type: integer, description: Added to each payment made by phone. }
+              exempt: { type: array, items: { type: string, enum: [general, ada, ev, adaEv, motorcycle, reserved] }, description: Kinds of space that are free during paid hours too. Absent means none is known. }
               unknownOn: { type: array, items: { type: string, format: date }, description: "Dates the source says nothing about, such as holidays: claim no price." }
         source:
           type: object
