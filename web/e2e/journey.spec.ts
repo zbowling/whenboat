@@ -118,6 +118,10 @@ test("far from every grid: counts to the boat, the distance with no leg, no dire
   await expect(you(page).locator(".you-dot")).toBeVisible();
   await expect(you(page).locator(".you-leg")).toBeHidden();
   await expect(from(page)).toHaveAccessibleDescription("7.1 miles away in a straight line");
+  // The reminder sheet says why too, never `Time to leave now` for a boat out of reach.
+  await page.locator("#remind-answer").click();
+  await expect(page.locator("#r-message")).toContainText("Too far to walk from here");
+  await expect(page.locator("#r-message")).not.toContainText("Time to leave now");
 });
 
 test("at the terminal (the answer's own test): today's route", async ({ page }) => {

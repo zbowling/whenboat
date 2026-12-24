@@ -249,18 +249,26 @@ describe("the reminder sheet's cannot line", () => {
       it(`${c.id} [${clock}]`, () => {
         const here = hereIn(c.here);
         const now = parseInstant(c.now);
-        const line = sheetCannotLine({ board: c.board, sailingId: c.sailingId, plan: c.plan, here, now, clock });
+        const line = sheetCannotLine({
+          board: c.board,
+          sailingId: c.sailingId,
+          plan: scenarioPlan(c),
+          here,
+          now,
+          clock,
+        });
         expect(line).toBe(c.expect.line[clock]);
         if (line) {
           const answer = computeAnswer({
             board: c.board,
             now,
-            plan: c.plan,
+            plan: scenarioPlan(c),
             deviceTimeZone: c.board.timeZone,
             clock,
             here,
           });
-          expect(answer.rows.find((r) => r.sailingId === c.sailingId)?.reach).toBe("cannot");
+          if (c.tooFar) expect(answer.footnote[0]?.text).toBe(line);
+          else expect(answer.rows.find((r) => r.sailingId === c.sailingId)?.reach).toBe("cannot");
         }
       });
     }

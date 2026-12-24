@@ -87,10 +87,18 @@ extension ReminderPlanner {
     /// 5:20 PM ferry in time`, ` · est. 5:22 PM` for a fresh estimate that
     /// moved it); nil for any other row and without `here`. The sheet shows it
     /// in place of `Time to leave now`, and keeps it when the rider's own
-    /// minutes arm the alert. Pinned by service/fixtures/reminders `sheetCannot`.
+    /// minutes arm the alert. Too far to walk or bike from here, every boat
+    /// still to leave today gets the footnote's reason instead (`Too far to
+    /// walk from here`). Pinned by service/fixtures/reminders `sheetCannot`.
     public static func sheetCannotLine(
         board: DepartureBoard, sailingId: String, plan: Plan, here: Here?, now: Date, style: ClockStyle, lang: String = "en"
     ) -> String? {
+        if let far = Engine.planNow(board: board, now: now, plan: plan).away?.tooFar {
+            let ctx = Engine.Context(board: board, now: now, plan: plan, here: nil, style: style, lang: lang)
+            guard let s = board.sailings.first(where: { $0.id == sailingId }) else { return nil }
+            let e = Engine.evaluate(s, now: now, plan: plan)
+            return e.effectiveDeparture > now && ctx.departsToday(e) ? L10n.tr(lang, "answer.tooFar.\(far.mode.rawValue)") : nil
+        }
         guard let here else { return nil }
         let items = Engine.rowItems(board: board, now: now, plan: plan, here: here, style: style)
         guard let (e, row) = items.first(where: { $0.1.sailingId == sailingId }), row.kind == .cannot else { return nil }

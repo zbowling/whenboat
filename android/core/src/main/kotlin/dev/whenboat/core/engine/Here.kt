@@ -237,10 +237,11 @@ private fun pacedSheetAccess(
  * in time`, and ` · est. 5:28 PM` for a fresh estimate that moved it). Null for
  * any other sailing, or without [here]. The sheet shows it instead of `Time to
  * leave now`, which would contradict the row, and keeps it when the rider's
- * own minutes (a taxi) arm the alert. Pinned by service/fixtures/reminders
- * `sheetCannot`.
+ * own minutes (a taxi) arm the alert. Too far to walk or bike from here, every
+ * boat still to leave today gets the footnote's reason instead (`Too far to
+ * walk from here`). Pinned by service/fixtures/reminders `sheetCannot`.
  */
-@Suppress("LongParameterList") // The answer's inputs, and which sailing.
+@Suppress("LongParameterList", "ReturnCount") // The answer's inputs, and which sailing; too far has its own words.
 fun sheetCannotLine(
     board: DepartureBoard,
     sailingId: String,
@@ -250,6 +251,11 @@ fun sheetCannotLine(
     clock: ClockFormat,
     lang: String = ENGLISH,
 ): String? {
+    planNow(board, now, plan).away?.tooFar?.let { far ->
+        val e = board.sailings.firstOrNull { it.id == sailingId }?.let { evaluate(it, now, plan) }
+        val ahead = e != null && e.effectiveDeparture > now && HereContext(board, now, plan, null).departsToday(e)
+        return if (ahead) tr(lang, "answer.tooFar.${far.mode.wire}") else null
+    }
     val ctx = here?.let { AnswerContext(board, now, plan, clock, it, heard = true, lang = lang) } ?: return null
     val cannot = ctx.rows().any { it.sailingId == sailingId && it.kind == RowKind.CantMakeIt }
     return ctx.all

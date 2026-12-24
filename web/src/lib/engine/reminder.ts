@@ -13,6 +13,7 @@ import {
   heldLabel,
   hereBasis,
   missedNote,
+  planNow,
 } from "./answer";
 import { alternativeLabel } from "./labels";
 import { travelFootnote } from "./pace";
@@ -568,7 +569,9 @@ export function sheetAccessMinutes(args: {
  * walk to the 5:20 PM ferry in time`). Null for any other sailing, or without
  * `here`. The sheet shows it instead of `Time to leave now`, which would
  * contradict the row, and keeps it when the rider's own minutes (a taxi) arm
- * the alert. Pinned by service/fixtures/reminders `sheetCannot`.
+ * the alert. Too far to walk or bike from here, every boat still to leave
+ * today gets the footnote's reason instead (`Too far to walk from here`).
+ * Pinned by service/fixtures/reminders `sheetCannot`.
  */
 export function sheetCannotLine(args: {
   board: DepartureBoard;
@@ -583,7 +586,14 @@ export function sheetCannotLine(args: {
   const { board, sailingId, plan, here, now, clock } = args;
   const lang = args.lang ?? "en";
   const s = board.sailings.find((x) => x.id === sailingId);
-  if (!here || !s) return null;
+  if (!s) return null;
+  const { away } = planNow(board, now, plan);
+  if (away && away !== "unplaced") {
+    const leaves = evaluate(s, now, plan).effectiveDeparture;
+    const today = localDate(leaves, board.timeZone) === localDate(now, board.timeZone);
+    return today && leaves > now ? tr(lang, `answer.tooFar.${away.mode}`) : null;
+  }
+  if (!here) return null;
   const answer = computeAnswer({ board, now, plan, deviceTimeZone: board.timeZone, clock, here });
   if (answer.rows.find((r) => r.sailingId === sailingId)?.reach !== "cannot") return null;
   return missedNote(

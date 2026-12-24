@@ -45,6 +45,8 @@ final class TooFarTests: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)["reminder-from"].firstMatch.waitForExistence(timeout: 5), "the sheet opens")
             expect(app, "minutes to the terminal. Copyright OpenStreetMap contributors")
             XCTAssertFalse(app.buttons["Set leave alert"].exists)
+            expect(app, "Too far to \(way) from here")
+            XCTAssertFalse(element(app, "Time to leave now").exists, "no order to go to a boat out of reach")
             attach(app, "too-far-\(way)-reminder")
             app.swipeUp()
             XCTAssertFalse(app.buttons["reminder-on-my-way"].exists, "not in the sheet either")

@@ -293,7 +293,8 @@ Landing → Jack London Square`.
   make from where you are. Near departure it says when the boat departs
   (`Departs in 22 min`), with `Too far to walk from here` (or bike) in the
   footnote, and drops the directions button and `On my way`. No leave time
-  is ever earlier than the distance allows.
+  is ever earlier than the distance allows. `Remind me to leave` says the
+  same, no longer `Time to leave now`, for a boat you're too far from.
 - In a moving car, or with no fix yet, WhenBoat no longer assumes you are 10
   minutes from the terminal. It says when the boat departs until it can
   place you, or answers from the time you set. Widgets, the watch, Siri and
