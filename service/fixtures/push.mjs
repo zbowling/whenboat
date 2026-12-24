@@ -74,7 +74,12 @@ const DAY = {
   schedule: {
     version: "sb-fx-0001",
     synthetic: true,
-    source: { id: "fixture", name: "WhenBoat golden fixture (synthetic, not a real timetable)", feedVersion: "fixture-1", url: null },
+    source: {
+      id: "fixture",
+      name: "WhenBoat golden fixture (synthetic, not a real timetable)",
+      feedVersion: "fixture-1",
+      url: null,
+    },
     coverage: { start: "2027-01-01", end: "2027-03-01" },
   },
   trips: [
@@ -104,7 +109,16 @@ const boat = (from, to, time, over = {}, date = "2027-01-11") => ({
 });
 const there = (time, over, date) => boat("oak", "sf", time, over, date);
 const back = (time, over, date) => boat("sf", "oak", time, over, date);
-const way = (id, note, boats, expect) => ({ id, note, now: "2027-01-11T16:48:00-08:00", pair: ["oak", "sf"], there: [], back: [], ...boats, expect });
+const way = (id, note, boats, expect) => ({
+  id,
+  note,
+  now: "2027-01-11T16:48:00-08:00",
+  pair: ["oak", "sf"],
+  there: [],
+  back: [],
+  ...boats,
+  expect,
+});
 const app = {
   day: DAY,
   choices: [
@@ -117,7 +131,14 @@ const app = {
   routes: [
     { id: "both-ways", picked: [["sf", "val"]], expect: ["R2", "R2B"] },
     { id: "one-way", picked: [["jls", "oak"]], expect: ["R3"] },
-    { id: "two-picks", picked: [["sf", "val"], ["oak", "sf"]], expect: ["R1", "R2", "R2B"] },
+    {
+      id: "two-picks",
+      picked: [
+        ["sf", "val"],
+        ["oak", "sf"],
+      ],
+      expect: ["R1", "R2", "R2B"],
+    },
     { id: "no-longer-served", picked: [["gone", "sf"]], expect: [] },
     { id: "none", picked: [], expect: [] },
   ],
@@ -125,22 +146,54 @@ const app = {
     {
       id: "latest-first",
       note: "There and back is one route.",
-      memory: [ride("2027-01-04", 480, "oak", "sf"), ride("2027-01-08", 1020, "sf", "val"), ride("2027-01-07", 1020, "sf", "oak")],
-      expect: [["sf", "val"], ["oak", "sf"]],
+      memory: [
+        ride("2027-01-04", 480, "oak", "sf"),
+        ride("2027-01-08", 1020, "sf", "val"),
+        ride("2027-01-07", 1020, "sf", "oak"),
+      ],
+      expect: [
+        ["sf", "val"],
+        ["oak", "sf"],
+      ],
     },
     {
       id: "same-day",
       note: "The later look of a day comes first.",
       memory: [ride("2027-01-08", 480, "sf", "val"), ride("2027-01-08", 1020, "oak", "sf")],
-      expect: [["oak", "sf"], ["sf", "val"]],
+      expect: [
+        ["oak", "sf"],
+        ["sf", "val"],
+      ],
     },
     { id: "no-longer-served", memory: [ride("2027-01-08", 480, "gone", "sf")], expect: [] },
     { id: "nothing-remembered", memory: [], expect: [] },
   ],
   opens: [
-    { id: "the-route-named", picked: [["oak", "sf"], ["sf", "val"]], routes: ["R2"], expect: ["sf", "val"] },
-    { id: "first-of-two", picked: [["oak", "sf"], ["sf", "val"]], routes: ["R1", "R2"], expect: ["oak", "sf"] },
-    { id: "not-theirs", note: "A route removed since: not shown.", picked: [["oak", "sf"]], routes: ["R2"], expect: null },
+    {
+      id: "the-route-named",
+      picked: [
+        ["oak", "sf"],
+        ["sf", "val"],
+      ],
+      routes: ["R2"],
+      expect: ["sf", "val"],
+    },
+    {
+      id: "first-of-two",
+      picked: [
+        ["oak", "sf"],
+        ["sf", "val"],
+      ],
+      routes: ["R1", "R2"],
+      expect: ["oak", "sf"],
+    },
+    {
+      id: "not-theirs",
+      note: "A route removed since: not shown.",
+      picked: [["oak", "sf"]],
+      routes: ["R2"],
+      expect: null,
+    },
     {
       id: "cut-list",
       note: "20 ids is the most a push carries, so theirs may be among those left out.",
@@ -151,7 +204,10 @@ const app = {
     { id: "nothing-picked", picked: [], routes: ["R1"], expect: null },
   ],
   way: [
-    way("there-first", "The boat that leaves next decides.", { there: [there("17:00")], back: [back("17:20")] }, ["oak", "sf"]),
+    way("there-first", "The boat that leaves next decides.", { there: [there("17:00")], back: [back("17:20")] }, [
+      "oak",
+      "sf",
+    ]),
     way("back-first", "The same the other way.", { there: [there("17:20")], back: [back("17:00")] }, ["sf", "oak"]),
     way(
       "last-boat-gone",
@@ -159,7 +215,10 @@ const app = {
       { there: [there("16:30"), there("06:30", {}, "2027-01-12")], back: [back("17:20")] },
       ["sf", "oak"],
     ),
-    way("leaving-now", "A boat leaving this minute still counts.", { there: [there("17:00")], back: [back("16:48")] }, ["sf", "oak"]),
+    way("leaving-now", "A boat leaving this minute still counts.", { there: [there("17:00")], back: [back("16:48")] }, [
+      "sf",
+      "oak",
+    ]),
     way(
       "cancelled",
       "A cancelled boat doesn't leave.",
@@ -172,9 +231,15 @@ const app = {
       { there: [there("17:00", { boarding: "none" }), there("18:00")], back: [back("17:20")] },
       ["sf", "oak"],
     ),
-    way("same-minute", "A tie keeps the pair's order.", { there: [there("17:00")], back: [back("17:00")] }, ["oak", "sf"]),
+    way("same-minute", "A tie keeps the pair's order.", { there: [there("17:00")], back: [back("17:00")] }, [
+      "oak",
+      "sf",
+    ]),
     way("one-way", "No boat runs there.", { back: [back("17:20")] }, ["sf", "oak"]),
-    way("no-boats", "No boat either way: the pair's order.", { there: [there("16:30")], back: [back("16:40")] }, ["oak", "sf"]),
+    way("no-boats", "No boat either way: the pair's order.", { there: [there("16:30")], back: [back("16:40")] }, [
+      "oak",
+      "sf",
+    ]),
   ],
 };
 
