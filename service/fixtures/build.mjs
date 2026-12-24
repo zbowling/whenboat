@@ -26,6 +26,8 @@ import { directionsFixtures } from "./directions.mjs";
 import { tooFarFlagFixtures } from "./too-far-flag.mjs";
 // The age group from the app store's answer (docs/flows/age.md).
 import { ageFixtures } from "./age.mjs";
+// What a rider chose to share (docs/flows/sharing.md).
+import { sharingFixtures } from "./sharing.mjs";
 // When the apps ask for a store rating (docs/flows/store-review.md).
 import { reviewAskFixtures } from "./review-ask.mjs";
 // The gate a boat leaves from (docs/domain/leave-time.md "The gate").
@@ -10186,6 +10188,7 @@ const picked = pickedFixtures({ at, MON, TUE, id });
 for (const c of picked.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`picked names unknown scenario ${c.scenario}`);
 emit("picked/cases.json", picked);
 emit("age/cases.json", ageFixtures());
+emit("sharing/cases.json", sharingFixtures());
 emit("review/cases.json", reviewAskFixtures({ at, MON }));
 const gates = gateFixtures({ at, MON, TUE, id });
 for (const c of gates.answers.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`gates names unknown scenario ${c.scenario}`);

@@ -1,0 +1,1137 @@
+{
+  "description": "Helping improve WhenBoat (docs/flows/sharing.md). state: what is saved. choice: notSet | recommended | nothing | custom; version: the recommended set the rider said yes to (0: none); kinds: the switches turned on by hand, read only for custom; closed: how often the full screen was left without a choice; offered: the newest set the rider has been asked about. sets: the kinds each version of the recommended set adds, oldest first, so version 1 is sets[0]. send(state, group, sets) → kinds that may be sent, in the sets' order: none unless the age group allows sharing (age/cases.json `allows`). ask(state, group, sets, setUp, ordinary, onTrip) → full (the screen with the three choices) | more (the one question about a newer set) | none. setUp: the rider has a trip; ordinary: opened by its icon, not from a widget, a reminder, an alert or a link; onTrip: On my way is running. apply(state, action, sets) → the state after it. Actions: recommended, nothing, custom with its kinds, close (the full screen left without a choice), add and decline (the one question), minor (the store says the rider is under 18).",
+  "config": {
+    "sets": [
+      [
+        "crashes",
+        "features",
+        "distance"
+      ]
+    ],
+    "screenShowsAtMost": 2
+  },
+  "send": [
+    {
+      "id": "not-set-sends-nothing",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "kinds": []
+    },
+    {
+      "id": "nothing-sends-nothing",
+      "note": "",
+      "state": {
+        "choice": "nothing",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "kinds": []
+    },
+    {
+      "id": "recommended-sends-the-set",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "kinds": [
+        "crashes",
+        "features",
+        "distance"
+      ]
+    },
+    {
+      "id": "recommended-with-no-age",
+      "note": "The store has no age to give.",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "group": "unknown",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "kinds": [
+        "crashes",
+        "features",
+        "distance"
+      ]
+    },
+    {
+      "id": "recommended-before-the-store-answers",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "group": "unanswered",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "kinds": []
+    },
+    {
+      "id": "recommended-teen",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "group": "teen",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "kinds": []
+    },
+    {
+      "id": "recommended-child",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "group": "child",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "kinds": []
+    },
+    {
+      "id": "an-earlier-yes-does-not-cover-a-new-kind",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ],
+        [
+          "surveys"
+        ]
+      ],
+      "kinds": [
+        "crashes",
+        "features",
+        "distance"
+      ]
+    },
+    {
+      "id": "a-yes-to-the-newer-set",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 2,
+        "kinds": [],
+        "closed": 0,
+        "offered": 2
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ],
+        [
+          "surveys"
+        ]
+      ],
+      "kinds": [
+        "crashes",
+        "features",
+        "distance",
+        "surveys"
+      ]
+    },
+    {
+      "id": "custom-sends-its-switches",
+      "note": "",
+      "state": {
+        "choice": "custom",
+        "version": 0,
+        "kinds": [
+          "distance",
+          "crashes"
+        ],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "kinds": [
+        "crashes",
+        "distance"
+      ]
+    },
+    {
+      "id": "custom-with-none-on",
+      "note": "",
+      "state": {
+        "choice": "custom",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "kinds": []
+    },
+    {
+      "id": "custom-teen",
+      "note": "",
+      "state": {
+        "choice": "custom",
+        "version": 0,
+        "kinds": [
+          "crashes"
+        ],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "teen",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "kinds": []
+    },
+    {
+      "id": "switches-left-over-count-only-for-custom",
+      "note": "",
+      "state": {
+        "choice": "nothing",
+        "version": 0,
+        "kinds": [
+          "crashes"
+        ],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "kinds": []
+    },
+    {
+      "id": "a-kind-this-build-does-not-know",
+      "note": "Saved by a newer build.",
+      "state": {
+        "choice": "custom",
+        "version": 0,
+        "kinds": [
+          "crashes",
+          "surveys"
+        ],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "kinds": [
+        "crashes"
+      ]
+    }
+  ],
+  "ask": [
+    {
+      "id": "first-ordinary-launch",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "full"
+    },
+    {
+      "id": "no-age-is-asked",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "unknown",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "full"
+    },
+    {
+      "id": "waits-for-the-store",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "unanswered",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "none"
+    },
+    {
+      "id": "never-a-teen",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "teen",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "none"
+    },
+    {
+      "id": "never-a-child",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "child",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "none"
+    },
+    {
+      "id": "not-before-the-trip-is-set-up",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "setUp": false,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "none"
+    },
+    {
+      "id": "not-when-opened-from-a-widget",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": false,
+      "onTrip": false,
+      "ask": "none"
+    },
+    {
+      "id": "not-on-my-way",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": true,
+      "ask": "none"
+    },
+    {
+      "id": "closed-once-shows-once-more",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 1,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "full"
+    },
+    {
+      "id": "closed-twice-never-again",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 2,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "none"
+    },
+    {
+      "id": "answered-nothing",
+      "note": "",
+      "state": {
+        "choice": "nothing",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ],
+        [
+          "surveys"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "none"
+    },
+    {
+      "id": "answered-custom",
+      "note": "",
+      "state": {
+        "choice": "custom",
+        "version": 0,
+        "kinds": [
+          "crashes"
+        ],
+        "closed": 0,
+        "offered": 0
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ],
+        [
+          "surveys"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "none"
+    },
+    {
+      "id": "answered-recommended",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "none"
+    },
+    {
+      "id": "a-newer-set",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ],
+        [
+          "surveys"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "more"
+    },
+    {
+      "id": "a-newer-set-already-declined",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 2
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ],
+        [
+          "surveys"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "none"
+    },
+    {
+      "id": "a-newer-set-from-a-reminder",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "group": "adult",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ],
+        [
+          "surveys"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": false,
+      "onTrip": false,
+      "ask": "none"
+    },
+    {
+      "id": "a-newer-set-teen",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "group": "teen",
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ],
+        [
+          "surveys"
+        ]
+      ],
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "ask": "none"
+    }
+  ],
+  "apply": [
+    {
+      "id": "share-recommended",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "action": {
+        "kind": "recommended"
+      },
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "after": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      }
+    },
+    {
+      "id": "share-recommended-in-a-later-build",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "action": {
+        "kind": "recommended"
+      },
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ],
+        [
+          "surveys"
+        ]
+      ],
+      "after": {
+        "choice": "recommended",
+        "version": 2,
+        "kinds": [],
+        "closed": 0,
+        "offered": 2
+      }
+    },
+    {
+      "id": "share-nothing",
+      "note": "The switches are forgotten too.",
+      "state": {
+        "choice": "custom",
+        "version": 0,
+        "kinds": [
+          "crashes"
+        ],
+        "closed": 0,
+        "offered": 0
+      },
+      "action": {
+        "kind": "nothing"
+      },
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "after": {
+        "choice": "nothing",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      }
+    },
+    {
+      "id": "nothing-after-recommended",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "action": {
+        "kind": "nothing"
+      },
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "after": {
+        "choice": "nothing",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      }
+    },
+    {
+      "id": "choose-by-hand",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "action": {
+        "kind": "custom",
+        "kinds": [
+          "features"
+        ]
+      },
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "after": {
+        "choice": "custom",
+        "version": 0,
+        "kinds": [
+          "features"
+        ],
+        "closed": 0,
+        "offered": 0
+      }
+    },
+    {
+      "id": "recommended-then-by-hand",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "action": {
+        "kind": "custom",
+        "kinds": [
+          "crashes",
+          "features"
+        ]
+      },
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "after": {
+        "choice": "custom",
+        "version": 0,
+        "kinds": [
+          "crashes",
+          "features"
+        ],
+        "closed": 0,
+        "offered": 0
+      }
+    },
+    {
+      "id": "close-the-screen",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "action": {
+        "kind": "close"
+      },
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "after": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 1,
+        "offered": 0
+      }
+    },
+    {
+      "id": "choosing-forgets-the-closes",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 1,
+        "offered": 0
+      },
+      "action": {
+        "kind": "recommended"
+      },
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "after": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      }
+    },
+    {
+      "id": "add-the-new-kind",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "action": {
+        "kind": "add"
+      },
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ],
+        [
+          "surveys"
+        ]
+      ],
+      "after": {
+        "choice": "recommended",
+        "version": 2,
+        "kinds": [],
+        "closed": 0,
+        "offered": 2
+      }
+    },
+    {
+      "id": "decline-the-new-kind",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "action": {
+        "kind": "decline"
+      },
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ],
+        [
+          "surveys"
+        ]
+      ],
+      "after": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 2
+      }
+    },
+    {
+      "id": "under-18-turns-sharing-off",
+      "note": "",
+      "state": {
+        "choice": "recommended",
+        "version": 1,
+        "kinds": [],
+        "closed": 0,
+        "offered": 1
+      },
+      "action": {
+        "kind": "minor"
+      },
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "after": {
+        "choice": "nothing",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      }
+    },
+    {
+      "id": "under-18-turns-switches-off",
+      "note": "",
+      "state": {
+        "choice": "custom",
+        "version": 0,
+        "kinds": [
+          "crashes"
+        ],
+        "closed": 0,
+        "offered": 0
+      },
+      "action": {
+        "kind": "minor"
+      },
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "after": {
+        "choice": "nothing",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      }
+    },
+    {
+      "id": "under-18-with-no-choice",
+      "note": "",
+      "state": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      },
+      "action": {
+        "kind": "minor"
+      },
+      "sets": [
+        [
+          "crashes",
+          "features",
+          "distance"
+        ]
+      ],
+      "after": {
+        "choice": "notSet",
+        "version": 0,
+        "kinds": [],
+        "closed": 0,
+        "offered": 0
+      }
+    }
+  ]
+}
