@@ -192,6 +192,12 @@ its flows).
   answer or the timetable. The line (`ParkingLine`) never changes an answer, a
   row or a reminder, and no other surface reads it. `-WBDemoParking
   rules|live` shows an invented lot.
+- Route alerts ([docs/domain/route-alerts.md](../docs/domain/route-alerts.md)):
+  opt-in, off by default. Only `RouteAlertsModel` asks for a push token or
+  calls the push Worker, and only while the switch is on or being undone.
+  `AppModel.routeAlerts` is nil, and Settings has no switch, without
+  `WB_PUSH_BASE`; `WhenBoatDirect` never has it. Debug `-WBDemoRouteAlerts
+  YES` shows the setting in demo mode, with nobody contacted.
 - The Mac menu-bar popover keeps what it opens: a sheet shows in place of
   its clock (`PopoverSheetContent`), and views that open or close a sheet
   go through `ShowSheet` and `CloseSheet` (`SceneSupport.swift`), never

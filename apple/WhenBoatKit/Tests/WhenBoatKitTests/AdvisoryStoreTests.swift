@@ -110,6 +110,23 @@ struct AdvisoryStoreTests {
         #expect(sleeps.values == ["300.0", "280.0", "300.0"])
     }
 
+    /// A route alert tapped while the app is open: the poll's next turn is minutes away.
+    @MainActor @Test func aTappedRouteAlertFetchesTheListAtOnce() async throws {
+        let store = store()
+        let service = FakeService()
+        service.serveAlerts(body("[]"))
+        let sync = SyncEngine(config: .init(baseURL: service.baseURL), store: store, session: service.session)
+        await poll(sync, Seen())
+        service.serveAlerts(body(woodstock))
+        let defaults = try #require(UserDefaults(suiteName: "wb-adv-\(UUID().uuidString)"))
+        let model = AdvisoryModel(store: store, sync: sync, defaults: defaults, clock: .fixed(now), fetches: true)
+        var changes = 0
+        model.onChange = { changes += 1 }
+        await model.fetchNow()
+        #expect(store.advisoryFeed(region: "sfbay")?.alerts.first?["id"]?.string == "wb-woodstock-out")
+        #expect(changes == 1, "the holder selects the banner again")
+    }
+
     /// One turn of the poll: the first sleep is recorded, then cancels it.
     private func poll(_ sync: SyncEngine, _ sleeps: Seen) async {
         let now = now

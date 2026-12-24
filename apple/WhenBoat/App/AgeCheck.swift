@@ -29,7 +29,15 @@ final class AgeCheck {
 struct AgeCheckPrompt: ViewModifier {
     let model: AppModel
 
+    /// Flow: docs/flows/age.md#decide-what-to-offer
     func body(content: Content) -> some View {
+        asking(content).onChange(of: model.age.group) { _, group in
+            if !group.allowsAlerts, model.routeAlerts?.state.on == true { Task { await model.setRouteAlerts(false) } }
+        }
+    }
+
+    @ViewBuilder
+    private func asking(_ content: Content) -> some View {
         #if !DIRECT_DISTRIBUTION
         if #available(iOS 26.4, macOS 26.4, *), !model.config.demo {
             content.modifier(StoreAgeCheck(age: model.age))

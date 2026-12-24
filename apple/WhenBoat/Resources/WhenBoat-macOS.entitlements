@@ -14,5 +14,8 @@
 	<!-- The App Store's age range (docs/flows/age.md). -->
 	<key>com.apple.developer.declared-age-range</key>
 	<true/>
+	<!-- Route alerts (docs/domain/route-alerts.md). Xcode writes `production` when it exports for the stores. -->
+	<key>com.apple.developer.aps-environment</key>
+	<string>development</string>
 </dict>
 </plist>

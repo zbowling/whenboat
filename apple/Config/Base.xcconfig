@@ -7,6 +7,8 @@
 //                       Debug builds use the local Worker on http://localhost:8787
 //   WB_SITE_BASE        public site for legal and support pages: https://whenboat.com
 //                       (whenboat.app redirects to .com at Cloudflare)
+//   WB_PUSH_BASE        the push Worker's origin (docs/domain/route-alerts.md). Empty: the
+//                       build has no Route alerts
 //   WB_UPDATES_FEED     Sparkle appcast of the Developer ID Mac build (WhenBoatDirect)
 //   WB_UPDATES_PUBLIC_KEY  its EdDSA public key; the private key never enters the repo
 //                       (docs/release/mac-direct.md)
@@ -19,6 +21,7 @@ WB_WATCH_APP_GROUP = group.$(WB_BUNDLE_PREFIX).watch
 WB_API_BASE = https:/$()/api.whenboat.com
 WB_API_BASE[config=Debug] = http:/$()/localhost:8787
 WB_SITE_BASE = https:/$()/whenboat.com
+WB_PUSH_BASE =
 WB_UPDATES_FEED = https:/$()/downloads.whenboat.com/mac/appcast.xml
 WB_UPDATES_PUBLIC_KEY = uGM33mbL2/yjmEjyNbWASKxIPHRcELCHTuh1UnoExtI=
 // No App Transport Security exception in any Info.plist: Release talks https

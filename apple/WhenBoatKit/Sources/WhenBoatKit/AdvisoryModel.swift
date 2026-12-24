@@ -123,6 +123,13 @@ public final class AdvisoryModel {
         }
     }
 
+    /// Fetches the list now, however recent the last try: a tapped route alert
+    /// is about a notice the cached list may not have yet.
+    public func fetchNow() async {
+        guard fetches else { return }
+        fetched(await sync.refreshAdvisories(now: clock.now()))
+    }
+
     private func fetched(_ result: SyncEngine.AdvisoryRefresh) {
         switch result {
         case .replaced(let live):

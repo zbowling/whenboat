@@ -11,6 +11,13 @@ import BackgroundTasks
 // MARK: Background refresh
 
 extension AppModel {
+    /// The app left the screen: transient views end, the commute comes back.
+    func movedToBackground() {
+        guard transientRoute != nil else { return }
+        transientRoute = nil
+        recompute()
+    }
+
     /// The system-scheduled refresh ("a few times a day"): new timetable data,
     /// reminder reconcile (a cancellation removes its alert even while the app
     /// is closed), heads-ups, the decision the widgets and the watch follow
@@ -22,6 +29,7 @@ extension AppModel {
         await reconcileReminders()
         writeDecision()
         reloadWidgets()
+        await routeAlerts?.sync()
         scheduleBackgroundRefresh()
     }
 

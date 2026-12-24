@@ -8,6 +8,8 @@ struct WhenBoatApp: App {
     @State private var model = AppModel()
     #if os(macOS)
     @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
+    #else
+    @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var appDelegate
     #endif
     @Environment(\.scenePhase) private var phase
     private let router = NotificationRouter()
