@@ -324,6 +324,26 @@ struct ParkingLineTests {
         #expect(Parking.line(picked, settings: settings, saved: copy, now: now)?.title == "Parking: $3 a day today")
     }
 
+    /// After an On my way trip (docs/flows/trip-check.md): the lot is reached
+    /// before the boat by the margin and the walk, however late the look is.
+    @Test func theQuestionAfterATripRemindsOnlyARiderWhoDroveOnAPaidDay() throws {
+        let scheduled = try #require(WBTime.parse("2026-12-08T16:05:00-08:00"))
+        let late = scheduled.addingTimeInterval(-60)
+        let copy = SavedParking(doc: try saved(body()).doc, etag: nil, fetchedAt: late)
+        func asks(_ settings: UserSettings, _ boat: Date) -> String? {
+            let lot = Parking.tripLot(settings, saved: copy, terminal: sf, scheduled: boat, marginMinutes: 5)
+            let trip = TripCheck.Trip(
+                scheduled: boat, departure: boat, cancelled: false, stopped: nil, timeZone: "America/Los_Angeles", parking: lot)
+            return TripCheck.make(trip, now: late, style: .h12)?.body
+        }
+        var settings = driving()
+        // Paid until 4:00 PM on a Tuesday, and this lot is reached at 4:00 PM.
+        #expect(asks(settings, scheduled) == nil)
+        settings.driverDefaults = DriverDefaults(tableVersion: "tt-test", parking: [sf: 1], line: [:])
+        #expect(asks(settings, scheduled) == "Remember to pay for parking")
+        #expect(asks(driving("walk"), scheduled.addingTimeInterval(-3600)) == nil)
+    }
+
     @Test func aLiveCountGivesWayToThePriceAtItsLimit() throws {
         let store = SnapshotStore(
             directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-parking-\(UUID().uuidString)"))

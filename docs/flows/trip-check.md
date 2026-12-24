@@ -7,8 +7,8 @@ Five minutes after the boat leaves, one notification asks a rider who tapped
 costs, it also says `Remember to pay for parking`. A rider who missed the
 boat is one tap from the next one.
 
-**State:** iPhone, iPad and Android ask the question. The parking reminder is
-on Android only, and only where the service lists `parking`.
+**State:** iPhone, iPad and Android ask the question. The parking reminder
+shows only where the service lists `parking`.
 
 ```mermaid
 flowchart TD

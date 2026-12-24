@@ -3,7 +3,7 @@ import Observation
 
 // The saved `/parking` document and the line made from it (docs/flows/parking.md).
 // The request carries no route, terminal or identifier: the document covers the
-// region and is matched here. Parking never changes an answer, a row or a reminder.
+// region and is matched here. Parking never changes an answer, a row or a leave alert.
 
 /// The document as last received, and when a 200 or 304 last confirmed it.
 public struct SavedParking: Codable, Hashable, Sendable {
@@ -208,6 +208,19 @@ public extension Parking {
         return text(
             saved.doc, terminal: from, at: max(now, departure.addingTimeInterval(-Double(before) * 60)), now: now,
             fetchedAt: saved.fetchedAt, style: s.style, lang: s.lang)
+    }
+
+    /// The lot for the question after an On my way trip (`TripCheck`), or nil
+    /// for a rider who doesn't drive to `terminal`. It is reached as the line
+    /// says, but never held to now: a look late in the trip still means the
+    /// car left before it.
+    static func tripLot(
+        _ settings: UserSettings, saved: SavedParking, terminal: String, scheduled: Date, marginMinutes: Int
+    ) -> TripCheck.Lot? {
+        guard drives(settings, to: terminal) else { return nil }
+        let before = marginMinutes + (settings.driverDefaults?.parking[terminal] ?? 0)
+        return TripCheck.Lot(
+            doc: saved.doc, terminal: terminal, at: scheduled.addingTimeInterval(-Double(before) * 60), fetchedAt: saved.fetchedAt)
     }
 
     /// Whether the rider drives to `terminal`, by what they chose or typed for it, never by a learned time.

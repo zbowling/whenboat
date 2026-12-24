@@ -12,9 +12,9 @@ shipped alongside.
 ### Added
 
 - After `On my way`, WhenBoat asks whether you made the boat, 5 minutes after
-  it leaves. `Missed it` opens the app on the next one. On iPhone, iPad and
-  Android. On Android it also reminds you to pay for parking when you drove
-  on a day it costs, once parking prices are on.
+  it leaves. `Missed it` opens the app on the next one. It also reminds you
+  to pay for parking when you drove on a day it costs, once parking prices
+  are on. On iPhone, iPad and Android.
 - whenboat.com's questions and the web board's Settings say who makes
   WhenBoat, that it is free, ad-free and open source, and where to support
   the work. The repository has a Sponsor button.

@@ -83,7 +83,7 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   then no gate shows.
 - **The question after an On my way trip: iPhone, iPad and Android.** `Did you
   make the 7:30 ferry?` 5 minutes after the boat leaves, with a reminder to
-  pay for parking on Android while `/parking` is on
+  pay for parking while `/parking` is on
   ([flows/trip-check.md](flows/trip-check.md)). The notification on a device
   is UNVERIFIED.
 - **Live boats tab: web board, Android, iPhone, iPad, Mac.** `GET
