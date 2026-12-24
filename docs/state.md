@@ -1,6 +1,6 @@
 # Current state of WhenBoat
 
-> **As of 2026-12-24: `main` is 1.2.1, build 16 (`8167c54c`); version
+> **As of 2026-12-24: `main` is 1.3.0, build 17; version
 > 1.2.0 is on the App Store** (WhenBoat for iPhone and iPad, and
 > Woodstock; the native Mac app's listing is UNVERIFIED, see below).
 > Source: the App Store's public lookup, 2026-12-23. The TestFlight and
@@ -127,7 +127,8 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   the 2D map; the store privacy worksheet doesn't yet.
 - **Bundled timetable** (every app and the web board): build 4 bundles
   `sfbay-0e64bb2d`, 2026-12-06 to 2027-03-01, both operators. `main`
-  bundles `sfbay-f9eabf07`, 2026-12-07 to 2027-03-01, all four operators.
+  bundles `sfbay-0c9bb157`, 2026-12-23 to 2027-03-01, all four operators,
+  with the Ferry Building's gates.
 - **Travel-time table** (from where you are): shipped as a beta with the
   owner's ground truth and some landmarks still open (`fieldChecksOpen`);
   rebuilt 2026-12-07 with Golden Gate Ferry's terminals (the Ferry
