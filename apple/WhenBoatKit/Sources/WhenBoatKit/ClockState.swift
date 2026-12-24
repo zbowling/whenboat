@@ -235,6 +235,10 @@ public struct ClockState: Sendable {
         return wake
     }
 
+    /// When the answer next drops its leave time, or gets it back, because the rider is too far away or was
+    /// never placed (`Engine.awayChanges`): a widget needs an entry then, though no boat has passed.
+    public func awayChange(after now: Date) -> Date? { Engine.awayChange(board: board, now: now, plan: plan) }
+
     /// Stable absolute text for surfaces that cannot update every minute
     /// (`Leave 5:00`, or the engine's headline): `Answer.absoluteTitle`.
     public var absoluteTitle: String { answer.absoluteTitle(style: style, lang: lang) }

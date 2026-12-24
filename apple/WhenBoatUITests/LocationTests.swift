@@ -14,6 +14,8 @@ import XCTest
 final class LocationTests: XCTestCase {
     /// About 1.7 km from the demo San Francisco terminal (DemoTravel.bayLocation).
     static let demoLocation = "37780000,-122396000,10"
+    /// 42 miles away: beyond the walk and bike tables.
+    static let farAway = "37340000,-121890000,10"
 
     override func setUp() async throws { continueAfterFailure = false }
 
@@ -335,7 +337,7 @@ final class LocationTests: XCTestCase {
         expect(app, "From San Francisco Ferry Building, 1.1 miles away in a straight line, 39 minutes' walk")
         attach(app, "journey-line")
         app.terminate()
-        let far = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", "37340000,-121890000,10"])
+        let far = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", Self.farAway])
         XCTAssertTrue(far.buttons["route-from"].waitForExistence(timeout: 10))
         expect(far, "From San Francisco Ferry Building, 42 miles away in a straight line")
         XCTAssertTrue(far.buttons["route-from"].label.hasSuffix("42 miles away in a straight line"), "no leg far away")
