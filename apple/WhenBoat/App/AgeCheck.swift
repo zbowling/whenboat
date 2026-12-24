@@ -66,6 +66,9 @@ private struct StoreAgeCheck: ViewModifier {
             case .declinedSharing: return .notShared
             @unknown default: return .notShared
             }
+        } catch AgeRangeService.Error.declinedOnboarding, AgeRangeService.Error.notAvailable, AgeRangeService.Error.invalidAccount {
+            // A no, or no age to give: asking again would bring the sheet back.
+            return .notShared
         } catch {
             return .unavailable
         }
