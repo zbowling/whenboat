@@ -192,7 +192,7 @@ A post reaches phones within about a minute, or in the morning when it starts ov
 ```sh
 env=staging
 token=$(openssl rand -hex 32)
-security add-generic-password -U -a whenboat -s "whenboat-admin-$env" -w "$token"
+printf 'add-generic-password -U -a whenboat -s "whenboat-admin-%s" -w %s\n' "$env" "$token" | security -i
 printf %s "$token" | shasum -a 256 | cut -d' ' -f1 |
   npx wrangler secret put ADMIN_TOKEN_SHA256 -c wrangler.push.jsonc --env "$env"
 unset token
