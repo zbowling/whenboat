@@ -199,7 +199,7 @@ class Catamaran(Boat):
     tunnel  height of the arch between the hulls
     """
 
-    def __init__(self, length, plan, deck, stern, transom, stem, tunnel, hull, curves, colors=(GREEN, AZURE, BLUE), boot=.14, lean=.05):
+    def __init__(self, length, plan, deck, stern, transom, stem, tunnel, hull, curves, colors=(GREEN, AZURE, BLUE), boot=.14, lean=.05, paint=None):
         super().__init__(length)
         self.plan, self.deck, self.lean = plan, deck, lean
         outer, inner = hull
@@ -222,7 +222,7 @@ class Catamaran(Boat):
         under = [([(-9, keel - 1), (length + 9, keel - 1), (length + 9, boot), (-9, boot)], BOOT)]
         steps = [entry + (length - entry) * i / 5 for i in range(5)]
         for s in (-1, 1):
-            self.skin(s, side, outline, bands(curves, length, colors) + under, stations=steps)
+            self.skin(s, side, outline, (paint or bands(curves, length, colors)) + under, stations=steps)
             # The inside of the hull, up the arch to the middle.
             rows = []
             for y in [stern[0][0], transom, length * .5, entry, *steps[1:], length]:
@@ -754,9 +754,196 @@ def woodstock():
     return b
 
 
+# Golden Gate Ferry's boats. Lengths and beams are from its fleet page.
+NAVY, SKY, SEA = "1b4fa8", "2f93d3", "2a63c4"
+MARK_GREEN, MARK_RED = "3f8a3c", "b8322f"
+
+
+def wave(sweep, crest, tail, deck):
+    """The two-blue wave on the catamarans: up from the bow, along under the deck and out to the stern."""
+    top = deck - .12
+    arc = [(sweep, .2), (sweep - 1.6, .9), (sweep - 4.0, 1.5), (crest, top - .35)]
+    return [([(-1, .2), (-1, 1.05), (tail, 1.35), (crest - 3, top), (crest + 2, top), (sweep - 3.2, 1.85), (sweep - .2, 1.1),
+              (sweep + 1.4, .2), *arc, (crest - 4, 1.3), (tail + 3, .75), (tail + 1, .2)], SKY),
+            ([(sweep + 1.4, .2), (sweep - .2, 1.1), (sweep - 3.0, 1.75), (sweep - 6.0, 2.1), (crest + 1, top - .25), (crest - 6, top - .75),
+               (crest, top - .6), (sweep - 6.0, 1.45), *arc[1::-1]], NAVY),
+            ([(tail + 1.5, .5), (tail + 5, .8), (tail + 8, 1.35), (tail + 4.8, 1.05), (tail + 4.4, .85)], NAVY)]
+
+
+def spaulding():
+    """Marin, Sonoma, San Francisco. 51.5 by 10.4 m: one hull, with a raised bow."""
+    L = 51.5
+    b = Catamaran.__new__(Catamaran)
+    Boat.__init__(b, L)
+    plan = [(0, 4.55), (4, 4.95), (12, 5.2), (28, 5.2), (34, 4.95), (39, 4.25), (43, 3.25), (47, 1.85), (50, .65), (L, .06)]
+    b.plan, b.deck, b.lean = plan, 4.1, .03
+    b.x = lambda y, z: between(plan, y) - .03 * max(0, z - 4.1)
+
+    def sheer(y):
+        return between([(0, 4.1), (34, 4.1), (42, 4.75), (L, 5.7)], y)
+
+    def side(y, z):
+        up = max(0, min(1, z / 3.4))
+        wide = between([(0, 4.2), (10, 4.75), (26, 4.75), (33, 4.2), (39, 2.8), (43, 1.35), (45.4, .06), (L, .06)], y)
+        return max(.05, wide + (between(plan, y) - wide) * up ** .9)
+
+    ys = [0, 6, 12, 20, 28, 34, 38, 41, 44, 46, 48, 50, L]
+    outline = [(0, -.45), (44.95, -.45), (45.4, 0), (L, 5.7), (47, 5.25), (42, 4.75), (38, 4.42), (34, 4.1), (0, 4.1)]
+    paint = [([(-1, -1), (60, -1), (60, .2), (-1, .2)], BOOT),
+             ([(-1, 1.55), (36.5, 1.85), (36.5, 2.75), (-1, 2.45)], SEA), ([(-1, 2.45), (36.5, 2.75), (36.5, 3.35), (-1, 3.05)], SKY),
+             ([(41.6, 2.4), (54, 3.3), (54, 4.85), (41.6, 3.9)], SEA),
+             ([(37.4, 3.55), (40.9, 3.8), (41.1, 4.55), (37.8, 4.3)], MARK_GREEN),
+             ([(36.9, 2.35), (39, 2.75), (41.3, 2.45), (41.3, 3.45), (39, 3.72), (36.9, 3.35)], MARK_RED),
+             ([(37.5, 1.45), (39.6, 1.55), (39.8, 2.4), (38.8, 2.5), (37.5, 2.15)], SEA),
+             *[(ring, GLASS) for ring, _ in windows(3.0, 34.0, 1.75, 2.75, 22, .5)]]
+    for s in (-1, 1):
+        b.skin(s, side, outline, paint, stations=ys[1:-1])
+        # The inside of the bow bulwark and its cap.
+        rim = [34, 38, 41, 44, 46, 48, 49.3]
+        faces = []
+        for u, v in zip(rim, rim[1:]):
+            a, c = max(0, between(plan, u) - THICK), max(0, between(plan, v) - THICK)
+            wall = [(s * a, u, 4.05), (s * c, v, 4.05), (s * c, v, sheer(v)), (s * a, u, sheer(u))]
+            cap = [(s * a, u, sheer(u)), (s * c, v, sheer(v)), (s * side(v, 5), v, sheer(v)), (s * side(u, 5), u, sheer(u))]
+            faces += [(wall[::-1] if s > 0 else wall, WHITE), (cap[::-1] if s > 0 else cap, WHITE)]
+        tip = [(0, 49.3, sheer(49.3)), (0, L, sheer(L)), (s * side(L, 5), L, sheer(L)), (s * side(49.3, 5), 49.3, sheer(49.3))]
+        b.part(faces + [(tip[::-1] if s > 0 else tip, WHITE)])
+        # The rubbing strake.
+        for u, v in zip(ys[:7], ys[1:7]):
+            p, q = side(u, 1.2), side(v, 1.2)
+            b.loft([(s * (p - .1), u, 1.05), (s * (p + .14), u, 1.05), (s * (p + .14), u, 1.25), (s * (p - .1), u, 1.25)],
+                   [(s * (q - .1), v, 1.05), (s * (q + .14), v, 1.05), (s * (q + .14), v, 1.25), (s * (q - .1), v, 1.25)], RUBBER)
+    # Transom, decks and platform.
+    b.part([([(-side(0, z), 0, z), (side(0, z), 0, z), (side(0, w), 0, w), (-side(0, w), 0, w)], c)
+            for z, w, c in ((-.45, .2, BOOT), (.2, 1.55, WHITE), (1.55, 2.45, SEA), (2.45, 3.05, SKY), (3.05, 4.1, WHITE))])
+    b.part([([(-between(plan, u) + .04, u, 4.05), (between(plan, u) - .04, u, 4.05), (between(plan, v) - .04, v, 4.05), (-between(plan, v) + .04, v, 4.05)], DECK)
+            for u, v in zip([*ys[:-2], 48, 49.3], [*ys[1:-2], 48, 49.3])])
+    b.box((-3.6, 3.6), (-.5, .1), (.45, .7), SKY)
+    # The upper saloon, with its rounded break, and the roof over it.
+    for s in (-1, 1):
+        b.skin(s, lambda y, z: b.x(y, z) - .12, [(6.2, 4.0), (7.6, 6.9), (27.6, 6.9), (29.0, 6.7), (35.2, 6.45), (37.2, 4.0)],
+               [*windows(8.6, 25.4, 4.95, 6.2, 11, .4), ([(28.2, 4.95), (28.7, 4.8), (36.0, 4.8), (34.9, 6.05), (28.7, 6.05), (28.2, 5.8)], GLASS),
+                *panes(28.4, 35.4, 4.8, 6.05, 4)], stations=[12, 28, 34])
+    b.wall(6.3, 4.0, 6.9, (4.9, 6.2), .14, top=7.6)
+    b.wall(37.2, 4.0, 6.45, (4.75, 6.0), .14, top=35.2, panes=8)
+    b.slab(5.6, 27.9, 6.86, 7.1, inset=-.02)
+    b.slab(27.4, 36.0, 6.42, 6.96, SKY, inset=.05)
+    # The top deck: a glazed shelter under a blue roof, open aft, with the wheelhouse ahead of it.
+    b.box((-3.4, 3.4), (12.2, 25.4), (7.05, 7.75), WHITE)
+    b.box((-3.34, 3.34), (12.3, 25.4), (7.75, 9.0), GLASS)
+    for s in (-1, 1):
+        for y in (12.3, 14.9, 17.5, 20.1, 22.7):
+            b.box((min(s * 3.3, s * 3.42), max(s * 3.3, s * 3.42)), (y, y + .14), (7.7, 9.05), WHITE)
+    b.box((-3.75, 3.75), (11.4, 26.2), (9.0, 9.2), SKY)
+    b.wheelhouse(25.2, 30.6, 3.0, 6.9, (7.9, 9.0), 9.35, round_=1.5, lean=.45, back=.1, eave=.35)
+    b.box((-4.6, 4.6), (26.2, 27.6), (6.9, 7.85), WHITE)
+    b.mast(20.2, 9.15, 13.6, rake=.9, radius=.26)
+    b.loft([(-.5, 17.6, 9.15), (.5, 17.6, 9.15), (.3, 22.6, 9.15), (-.3, 22.6, 9.15)],
+           [(-.2, 18.9, 10.4), (.2, 18.9, 10.4), (.2, 20.6, 10.4), (-.2, 20.6, 10.4)], NAVY)
+    b.light(1.9, 29.6, 9.3)
+    b.light(-1.9, 29.6, 9.3)
+    for s in (-1, 1):
+        b.rail([(s * 4.95, 6.0, 7.08), (s * 5.0, 25.8, 7.08)], 1.0, 3)
+        b.rail([(s * 4.45, .2, 4.08), (s * 4.85, 6.0, 4.08)], 1.0, 3)
+        b.raft(s * 4.35, 23.0, 7.08)
+        for i in range(2):
+            b.box((min(s * .6, s * 3.4), max(s * .6, s * 3.4)), (8.0 + 1.7 * i, 8.5 + 1.7 * i), (7.05, 7.55), SEA)
+            b.box((min(s * .6, s * 3.2), max(s * .6, s * 3.2)), (2.0 + 1.7 * i, 2.5 + 1.7 * i), (4.0, 4.55), SEA)
+    b.rail([(-4.95, 6.0, 7.08), (4.95, 6.0, 7.08)], 1.0, 3)
+    b.rail([(-4.45, .2, 4.08), (4.45, .2, 4.08)], 1.0, 3)
+    b.tube((0, 49.4, 4.0), (0, 49.2, 8.2), .08, WHITE, 5)
+    return b
+
+
+def delnorte(L=41.25, extra=0.0):
+    """Del Norte. 41.3 by 12 m. Napa and Golden Gate are 43.7 m, longer by `extra` in the saloon."""
+    e = extra
+    deck = 2.6
+    b = Catamaran(L, [(0, 5.95), (27 + e, 5.95), (33 + e, 5.75), (38 + e, 5.3), (L, 4.9)], deck,
+                  [(0, 0), (0, .7), (1.5, .8), (1.5, deck)], 1.6, (39.6 + e, 4.3), 1.5, (5.6, 3.0), [], (INSIDE,), .3, paint=wave(37.5 + e, 26 + e, 8, deck))
+    b.house([(1.5, deck), (2.0, 3.5), (8.0, 3.5), (8.2, 5.1), (3.0, 5.1), (3.4, 5.9), (9.2, 5.9), (9.6, 7.9), (24.4 + e, 7.95), (27.5 + e, 7.55),
+             (31.0 + e, 6.6), (34.4 + e, 5.35), (36.6 + e, 4.2), (37.6 + e, 3.5), (L - .3, 3.35), (L, deck)],
+            [([(10.6, 3.45), (29.4 + e, 3.45), (28.2 + e, 4.85), (10.6, 4.85)], GLASS), *panes(10.6, 28.8 + e, 3.45, 4.85, 14, WHITE),
+             ([(30.4 + e, 3.5), (33.6 + e, 3.5), (30.4 + e, 4.9)], GLASS),
+             *windows(11.0, 21.6, 6.0, 7.2, 5, .35), ([(19.4, 5.3), (21.2, 5.3), (21.2, 7.3), (19.4, 7.3)], DECK),
+             ([(21.9, 7.0), (26.4 + e, 7.2), (25.0 + e, 7.75), (21.9, 7.75)], SKY)],
+            bulwarks=[(1.5, 8.0), (3.0, 9.4), (37.4 + e, L)])
+    b.slab(3.0, 8.4, 5.05, 5.3)
+    b.slab(6.6, 24.6 + e, 7.8, 8.0)
+    b.across([(24.4 + e, 7.95), (27.5 + e, 7.55), (31.0 + e, 6.6), (34.4 + e, 5.35)], [WHITE] * 3)
+    b.wall(8.2, deck, 5.1, (3.5, 4.8), .1)
+    b.wall(9.5, 5.3, 7.85, (6.0, 7.2), .1)
+    b.wall(35.6 + e, deck, 5.36, (3.5, 4.95), .3, top=34.3 + e, panes=9)
+    b.fender(1.6, L)
+    b.wheelhouse(20.4 + e, 26.2 + e, 3.9, 7.7, (8.1, 9.25), 9.7, round_=2.0, lean=-.7, back=.3, eave=.2)
+    b.mast(22.0 + e, 9.55, 14.0, rake=1.2, radius=.24)
+    b.light(1.4, 25.0 + e, 9.6)
+    for i in range(6):
+        for s in (-1, 1):
+            b.box((min(s * .5, s * 1.35), max(s * .5, s * 1.35)), (10.4 + i * 1.5, 11.6 + i * 1.5), (7.95, 8.06), NAVY)
+    for s in (-1, 1):
+        b.raft(s * 5.0, 4.2, 5.25)
+        b.raft(s * 5.0, 6.2, 5.25)
+        for y in (3.6, 6.6):
+            b.tube((s * 5.7, y, deck - .05), (s * 5.7, y, 5.15), .08, WHITE)
+        b.tube((s * 5.6, 7.0, 5.2), (s * 5.6, 7.0, 7.9), .08, WHITE)
+        b.rail([(s * 5.78, 3.4, 5.85), (s * 5.78, 9.0, 5.85)], .5, 1)
+        b.rail([(s * 5.85, 2.1, 3.45), (s * 5.85, 7.8, 3.45)], .4, 1)
+    b.rail([(-5.78, 3.2, 5.25), (5.78, 3.2, 5.25)], 1.1, 3)
+    b.box((-5.8, 5.8), (1.5, 1.5 + THICK), (deck - .05, 3.5), WHITE)
+    b.foredeck_rail(37.4 + e)
+    return b
+
+
+def mendocino():
+    """Mendocino. 43 by 10.4 m."""
+    L = 43.0
+    deck = 2.7
+    b = Catamaran(L, [(0, 4.9), (6, 5.15), (30, 5.15), (35, 4.95), (39.5, 4.5), (L, 4.0)], deck,
+                  [(0, 0), (0, .9), (3.4, deck)], 3.2, (41.0, 3.4), 1.5, (4.85, 2.6), [], (INSIDE,), .2, paint=wave(39.5, 27, 8, deck))
+    band = [(16.6, 3.4), (35.4, 3.4), (35.4, 4.55), (16.6, 4.55)]
+    b.house([(3.4, deck), (4.2, 3.5), (9.6, 3.5), (9.8, 4.95), (5.0, 4.95), (5.0, 5.7), (10.0, 5.7), (10.2, 7.15), (9.4, 7.15), (9.7, 8.35), (19.6, 8.5),
+             (26.8, 8.5), (31.2, 7.4), (31.6, 7.1), (30.4, 7.1), (30.4, 5.75), (36.2, 5.0), (37.2, 4.7), (35.8, 4.6), (35.8, 3.5), (L - .3, 3.75), (L, deck)],
+            [(band, GLASS), *panes(16.6, 35.4, 3.4, 4.55, 8), ([(33.2, 3.0), (35.0, 3.0), (35.0, 4.7), (33.2, 4.7)], INSIDE),
+             ([(11.6, 3.0), (15.6, 3.0), (15.6, 4.7), (11.6, 4.7)], DECK), ([(12.4, 3.4), (14.8, 3.4), (14.8, 4.5), (12.4, 4.5)], GLASS),
+             ([(12.4, 6.0), (30.0, 6.0), (30.0, 7.0), (12.4, 7.0)], GLASS), *panes(12.4, 30.0, 6.0, 7.0, 8),
+             ([(18.4, 5.4), (21.2, 5.4), (21.2, 7.4), (18.4, 7.4)], DECK)],
+            bulwarks=[(3.4, 9.6), (5.0, 10.0), (36.0, L), (9.4, 19.6)])
+    b.slab(5.0, 10.2, 4.9, 5.1)
+    b.slab(9.4, 30.8, 7.1, 7.4)
+    b.across([(26.8, 8.5), (31.2, 7.4), (31.6, 7.1), (30.4, 7.1)], [WHITE] * 3)
+    b.across([(30.2, 5.8), (36.2, 5.0), (37.2, 4.7), (35.8, 4.6)], [WHITE] * 3)
+    b.slab(19.4, 26.8, 8.3, 8.5)
+    b.wall(9.8, deck, 4.95, (3.4, 4.6), .1)
+    b.wall(10.2, 5.1, 7.15, (5.9, 6.9), .1)
+    b.wall(19.5, 7.4, 8.4, None, .1)
+    b.wall(30.4, 5.7, 7.12, (6.0, 7.0), .02, panes=8)
+    b.wall(35.8, deck, 4.62, (3.4, 4.5), .02, panes=8)
+    b.fender(3.4, L)
+    b.wheelhouse(19.8, 26.0, 2.5, 8.45, (8.8, 9.8), 10.2, round_=1.7, lean=.35, back=.2, eave=.35)
+    # The canopy over the top deck.
+    b.box((-3.2, 3.2), (13.2, 19.9), (9.55, 9.7), WHITE)
+    for s in (-1, 1):
+        for y in (13.6, 16.6):
+            b.tube((s * 3.0, y, 7.35), (s * 3.0, y, 9.6), .07, WHITE)
+        b.tube((s * 4.7, 5.8, deck - .05), (s * 4.7, 5.8, 4.95), .08, WHITE)
+        b.tube((s * 4.7, 8.2, deck - .05), (s * 4.7, 8.2, 4.95), .08, WHITE)
+        b.rail([(s * 4.9, 9.6, 8.28), (s * 4.9, 19.4, 8.42)], .45, 1)
+        b.rail([(s * 4.9, 5.1, 5.65), (s * 4.95, 9.8, 5.65)], .45, 1)
+        b.rail([(s * 4.95, 4.3, 3.45), (s * 5.0, 9.4, 3.45)], .4, 1)
+    b.rail([(-4.85, 9.6, 7.35), (4.85, 9.6, 7.35)], 1.3, 3)
+    b.rail([(-4.85, 5.15, 5.05), (4.85, 5.15, 5.05)], 1.0, 3)
+    b.mast(21.6, 10.05, 14.0, rake=1.4, radius=.22)
+    b.light(1.2, 25.2, 10.1)
+    b.box((-4.9, 4.9), (3.5, 3.5 + THICK), (deck - .05, 3.5), WHITE)
+    b.foredeck_rail(37.2)
+    return b
+
+
 FLEET = {"gemini": gemini, "hydrus": hydrus, "pyxis": pyxis, "dorado": dorado, "karl": lambda: dorado(True),
          "intintoli": intintoli, "peralta": peralta,
-         "breeze": breeze, "ferry": lambda: peralta(False), "woodstock": woodstock}
+         "breeze": breeze, "ferry": lambda: peralta(False), "woodstock": woodstock,
+         "spaulding": spaulding, "delnorte": delnorte, "napa": lambda: delnorte(43.66, 2.41), "mendocino": mendocino}
 
 if __name__ == "__main__":
     output = Path(sys.argv[sys.argv.index("--") + 1])
