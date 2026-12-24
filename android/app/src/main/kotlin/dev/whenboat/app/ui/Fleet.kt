@@ -3,41 +3,43 @@ package dev.whenboat.app.ui
 import androidx.annotation.DrawableRes
 import dev.whenboat.app.R
 
-internal fun hull(name: String) =
-    when (name.trim().lowercase().removePrefix("mv ")) {
-        "woodstock" -> "woodstock"
-
-        "dorado", "delphinus" -> "dorado"
-
+private val HULLS =
+    mapOf(
+        "woodstock" to listOf("woodstock"),
+        "dorado" to listOf("dorado", "delphinus"),
         // Dorado class too, with the upper deck enclosed.
-        "karl", "zalophus" -> "karl"
+        "karl" to listOf("karl", "zalophus"),
+        "hydrus" to listOf("argo", "carina", "cetus", "hydrus"),
+        "gemini" to listOf("gemini", "pisces", "scorpio", "taurus"),
+        "pyxis" to listOf("lyra", "pyxis", "vela"),
+        "intintoli" to listOf("intintoli", "mare island"),
+        "peralta" to listOf("peralta"),
+        "breeze" to listOf("bay breeze"),
+        // Golden Gate Ferry's.
+        "spaulding" to listOf("marin", "sonoma", "san francisco"),
+        "delnorte" to listOf("del norte"),
+        "napa" to listOf("napa", "golden gate"),
+        "mendocino" to listOf("mendocino"),
+    ).flatMap { (hull, names) -> names.map { it to hull } }.toMap()
 
-        "argo", "carina", "cetus", "hydrus" -> "hydrus"
+private val PORTRAITS =
+    mapOf(
+        "woodstock" to R.drawable.fleet_woodstock,
+        "dorado" to R.drawable.fleet_dorado,
+        "karl" to R.drawable.fleet_karl,
+        "hydrus" to R.drawable.fleet_hydrus,
+        "gemini" to R.drawable.fleet_gemini,
+        "pyxis" to R.drawable.fleet_pyxis,
+        "intintoli" to R.drawable.fleet_intintoli,
+        "peralta" to R.drawable.fleet_peralta,
+        "breeze" to R.drawable.fleet_breeze,
+        "spaulding" to R.drawable.fleet_spaulding,
+        "delnorte" to R.drawable.fleet_delnorte,
+        "napa" to R.drawable.fleet_napa,
+        "mendocino" to R.drawable.fleet_mendocino,
+    )
 
-        "gemini", "pisces", "scorpio", "taurus" -> "gemini"
-
-        "lyra", "pyxis", "vela" -> "pyxis"
-
-        "intintoli", "mare island" -> "intintoli"
-
-        "peralta" -> "peralta"
-
-        "bay breeze" -> "breeze"
-
-        else -> "ferry"
-    }
+internal fun hull(name: String) = HULLS[name.trim().lowercase().removePrefix("mv ")] ?: "ferry"
 
 @DrawableRes
-internal fun portrait(name: String): Int =
-    when (hull(name)) {
-        "woodstock" -> R.drawable.fleet_woodstock
-        "dorado" -> R.drawable.fleet_dorado
-        "karl" -> R.drawable.fleet_karl
-        "hydrus" -> R.drawable.fleet_hydrus
-        "gemini" -> R.drawable.fleet_gemini
-        "pyxis" -> R.drawable.fleet_pyxis
-        "intintoli" -> R.drawable.fleet_intintoli
-        "peralta" -> R.drawable.fleet_peralta
-        "breeze" -> R.drawable.fleet_breeze
-        else -> R.drawable.fleet_ferry
-    }
+internal fun portrait(name: String): Int = PORTRAITS[hull(name)] ?: R.drawable.fleet_ferry

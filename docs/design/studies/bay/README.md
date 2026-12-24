@@ -208,8 +208,8 @@ The table includes vessels that may be out of service.
 | Yellow pontoon | [Woodstock](https://www.alamedaca.gov/Shortcut-Content/News-Media/Oakland-Alameda-Water-Shuttle-to-Launch-July-17) |
 | Generic ferry | Any other reported name |
 
-Golden Gate Ferry's boats are modeled too. No app loads them, because the live
-positions cover only San Francisco Bay Ferry. Lengths and beams are from its
+Golden Gate Ferry's boats have models too, for when Live boats has their
+positions. Lengths and beams are from its
 [fleet page](https://www.goldengate.org/ferry/history-research/fleet/) (checked
 2026-12-24). The rest is estimated from photographs.
 

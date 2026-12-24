@@ -10147,6 +10147,10 @@ emit("fleet/cases.json", {
     peralta: ["Peralta"],
     breeze: ["Bay Breeze"],
     woodstock: ["Woodstock", "MV Woodstock"],
+    spaulding: ["Marin", "Sonoma", "San Francisco"],
+    delnorte: ["Del Norte"],
+    napa: ["Napa", "Golden Gate"],
+    mendocino: ["Mendocino"],
     ferry: ["Unknown", "../", ""],
   },
 });

@@ -417,7 +417,7 @@ console.log("Mac DMG background rendered to apple/WhenBoatDirect/dmg/");
 console.log("Woodstock icons synced to apple/Woodstock/, android/app/src/woodstock/, android/store/woodstock/ from web/brand/woodstock-harbor.svg");
 
 // The web board, the iPhone, iPad and Android apps and Quest use the same Blender exports.
-const fleet = ["breeze", "dorado", "ferry", "gemini", "hydrus", "intintoli", "karl", "peralta", "pyxis", "woodstock"];
+const fleet = ["breeze", "delnorte", "dorado", "ferry", "gemini", "hydrus", "intintoli", "karl", "mendocino", "napa", "peralta", "pyxis", "spaulding", "woodstock"];
 const androidModels = (flavor) => join(root, "android", "app", "src", flavor, "assets", "bay");
 for (const model of [...fleet, "bay", "dot", "selection"]) {
   const file = model + ".glb";
