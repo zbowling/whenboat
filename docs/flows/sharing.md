@@ -1,0 +1,79 @@
+# Helping improve WhenBoat: what a rider can share
+
+**The rider's question.** "What does this app send about me?"
+Nothing, unless the rider chooses to share it. The app asks once, on a full
+screen, and Settings keeps the same three choices: the recommended set,
+nothing, or a switch for each kind.
+
+```mermaid
+flowchart TD
+  O[The app is opened by its icon] --> A{May this age group share?}
+  A -->|no| N[Nothing is asked or sent]
+  A -->|not known yet| N
+  A -->|yes| C{Has the rider chosen?}
+  C -->|no, and closed it under twice| F[The full screen: three choices]
+  C -->|no, closed it twice| N2[Off, in Settings]
+  C -->|the recommended set, and a newer one exists| M[One question about the new kind]
+  C -->|yes| S[Only the chosen kinds may be sent]
+```
+
+| Kind | What it is |
+|---|---|
+| Crash reports | What went wrong, the device model and system version |
+| Feature counts | Which features get used, with no ID |
+| Rough distance | The terminal and a distance range when `On my way` is tapped, with no ID |
+
+No build asks or sends any of this yet. The rule is in the shared engine,
+and nothing reads it.
+
+Which ages may share: [age.md](age.md#decide-what-to-offer). Fixtures:
+`service/fixtures/sharing/`.
+
+## Steps
+
+### Decide whether to ask
+
+The full screen shows when all of these hold:
+
+- The age group may share. While the store hasn't answered, the app waits.
+- The rider has a trip, so new riders see it after they set one up.
+- The app was opened by its icon, not from a widget, a reminder, an alert or
+  a link, and `On my way` isn't running.
+- The rider hasn't chosen, and has left the screen without choosing at most
+  once.
+
+A rider on the recommended set gets one short question when a build adds a
+new kind of data to it. Riders who chose nothing, or their own switches, are
+never asked again: the new switch appears in Settings, off.
+Not on: Web. The board sends no usage data and has no such choice.
+
+<!-- code -->
+- Apple: `ask` in [SharingRule.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SharingRule.swift)
+- Android: `ask` in [SharingRule.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/SharingRule.kt)
+<!-- /code -->
+
+### Save the choice
+
+The app saves the choice itself, apart from the switches, with the version
+of the recommended set the rider said yes to. No choice counts as nothing.
+Choosing the set or nothing clears the switches. When the store says the
+rider is under 18, an earlier yes becomes nothing.
+Not on: Web. The board sends no usage data and has no such choice.
+
+<!-- code -->
+- Apple: `applying` in [SharingRule.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SharingRule.swift)
+- Android: `after` in [SharingRule.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/SharingRule.kt)
+<!-- /code -->
+
+### Decide what may be sent
+
+For the recommended set: the kinds in the version the rider agreed to, never
+a kind added since. For their own switches: the ones that are on. Nothing
+for any other choice, or for an age group that may not share, whatever is
+saved.
+Not on: Web. The board sends no usage data and has no such choice.
+
+<!-- code -->
+- Apple: `sends` in [SharingRule.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SharingRule.swift)
+- Android: `sends` in [SharingRule.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/SharingRule.kt)
+<!-- /code -->
