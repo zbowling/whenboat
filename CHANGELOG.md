@@ -17,6 +17,9 @@ shipped alongside.
   board.
 - Live boats names the ferry operator under each route when boats of more than
   one are out. On iPhone, iPad, Mac, Android and the web board.
+- Where the app store must share a rider's age range, the iPhone, iPad, Mac
+  App Store and Android apps ask it for one, so that nothing is ever shared
+  from riders it says are under 18. The range stays in memory on the device.
 - Live boats says how many people and bikes a boat carries. Pick a boat to see
   it large on the water, with its speed, its class, the year it began service
   and what its name means, as far as they are known. Woodstock shows the same

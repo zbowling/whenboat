@@ -2707,12 +2707,12 @@ include the same group.
 
 | App ID | Platforms | Capabilities |
 |---|---|---|
-| `com.whenboat.app` | iOS, iPadOS, macOS (one universal App ID) | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); **Time Sensitive Notifications** (iOS); on the Mac the entitlements also carry App Sandbox + outgoing connections, and Hardened Runtime is on |
+| `com.whenboat.app` | iOS, iPadOS, macOS (one universal App ID) | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); **Time Sensitive Notifications** (iOS); **Declared Age Range** (iOS **and** macOS); on the Mac the entitlements also carry App Sandbox + outgoing connections, and Hardened Runtime is on |
 | `com.whenboat.app.widgets` | iOS, iPadOS, macOS | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); App Sandbox on the Mac |
 | `com.whenboat.app.watchkitapp` | watchOS | **App Groups** `group.com.whenboat.watch` |
 | `com.whenboat.app.watchkitapp.complications` | watchOS | **App Groups** `group.com.whenboat.watch` |
 | `com.whenboat.uitests` | iOS (development only) | none |
-| `com.whenboat.woodstock` | iOS, iPadOS | **App Groups** `group.com.whenboat.woodstock`; **Time Sensitive Notifications** |
+| `com.whenboat.woodstock` | iOS, iPadOS | **App Groups** `group.com.whenboat.woodstock`; **Time Sensitive Notifications**; **Declared Age Range** |
 | `com.whenboat.woodstock.widgets` | iOS, iPadOS | **App Groups** `group.com.whenboat.woodstock` |
 | `com.whenboat.woodstock.uitests` | iOS (development only) | none |
 

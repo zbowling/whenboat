@@ -24,6 +24,7 @@ final class AppModel {
     let sync: SyncEngine
     let scheduler: ReminderScheduler
     let telemetry: Telemetry
+    let age = AgeCheck()
     let defaults: UserDefaults
 
     var settings: UserSettings {
@@ -412,7 +413,7 @@ final class AppModel {
         reloadWidgets()
         // Route counts: never in v1 (`Telemetry.available` is false), opt-in when a build has them (`routeUsed`
         // checks both), never in demo mode; the unordered pair, never whether location or a pick chose it.
-        if Telemetry.available, settings.shareRouteCounts, !config.demo, let s = state {
+        if Telemetry.available, settings.shareRouteCounts, age.group.allowsSharing, !config.demo, let s = state {
             await telemetry.routeUsed(
                 region: s.board.region, between: s.from.id, and: s.to.id, today: WBTime.localDate(now, s.board.timeZone),
                 enabled: settings.shareRouteCounts)

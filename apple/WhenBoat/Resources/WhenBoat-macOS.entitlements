@@ -11,5 +11,8 @@
 	<array>
 		<string>$(WB_APP_GROUP)</string>
 	</array>
+	<!-- The App Store's age range (docs/flows/age.md). -->
+	<key>com.apple.developer.declared-age-range</key>
+	<true/>
 </dict>
 </plist>

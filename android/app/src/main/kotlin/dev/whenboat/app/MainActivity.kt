@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import dev.whenboat.app.age.AgeCheckPrompt
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.Fetch
@@ -884,6 +885,7 @@ private fun Root(vm: AppViewModel) {
         !covered && tab == TAB_NEXT && locationSheet == null && !customTimeAsked && carried == null && trip == null &&
             profile.kind == ProfileKind.Live && main?.let { it.hasData && it.notices.isEmpty() && it.advisory == null } == true
     ReviewPrompt(context.graph.reviews, calm, clockTick)
+    if (profile.kind == ProfileKind.Live) AgeCheckPrompt(context.graph.age)
     if (carried != null && setup == SetupUi.None) {
         val gone = carriedOverItems(carried.notes, carried.dropped) { id -> snapshot.terminal(id)?.name ?: id }
         AlertDialog(

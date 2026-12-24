@@ -11,6 +11,7 @@ import dev.whenboat.app.reminders.INEXACT_WINDOW
 import dev.whenboat.app.reminders.ScheduleResult
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.widget.WidgetUpdater
+import dev.whenboat.core.engine.AgeAnswer
 import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -65,8 +66,12 @@ class AppGraphTest {
     fun tearDown() = graphs.forEach { close(it) }
 
     /** What the main screen does when a live route is on screen (AppViewModel.recordRoute). */
-    private suspend fun viewARoute(g: AppGraph): Boolean {
+    private suspend fun viewARoute(
+        g: AppGraph,
+        age: AgeAnswer = AgeAnswer.Range(18, null),
+    ): Boolean {
         g.ready()
+        g.age.ask { age }
         check(g.live.timetable.snapshot.value.hasData) { "the bundled timetable is in place" }
         return g.recordRoute(g.live, "sf-ferry-building", "alameda-seaplane", TelemetrySource.Browse)
     }
@@ -232,6 +237,18 @@ class AppGraphTest {
             close(g)
             assertTrue(viewARoute(openWithRouteCounts(root, api)))
             assertEquals(1, api.telemetry.size)
+        }
+
+    /** A teen's phone sends no route count, even with the switch on. */
+    @Test
+    fun aTeensOptInSendsNothing() =
+        runBlocking {
+            val api = FakeService()
+            val g = openWithRouteCounts(tmp.newFolder(), api)
+            g.installBundledTimetable()
+            g.live.settings.update { it.copy(telemetryEnabled = true) }
+            assertFalse(viewARoute(g, AgeAnswer.Range(16, 17)))
+            assertTrue(api.telemetry.isEmpty(), "sent ${api.telemetry}")
         }
 
     @Test
