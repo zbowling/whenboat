@@ -30,6 +30,16 @@ class AgeCheckTest {
         }
 
     @Test
+    fun aSecondWindowThatFailsKeepsTheAnswer() =
+        runTest {
+            age.ask {
+                age.ask { AgeAnswer.Range(0, 12) }
+                AgeAnswer.Unavailable
+            }
+            assertEquals(AgeGroup.Child, age.group.value)
+        }
+
+    @Test
     fun aStoreThatSharesNothingHasNoAgeToGive() =
         runTest {
             age.ask { null }

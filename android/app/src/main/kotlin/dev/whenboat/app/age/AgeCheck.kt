@@ -24,7 +24,10 @@ class AgeCheck {
      * Asked once per app start, and again while the store can't be reached.
      */
     suspend fun ask(answer: suspend () -> AgeAnswer?) {
-        if (current.value == AgeGroup.Unanswered) current.value = ageGroup(answer() ?: AgeAnswer.NotShared)
+        if (current.value != AgeGroup.Unanswered) return
+        val group = ageGroup(answer() ?: AgeAnswer.NotShared)
+        // Two windows can ask at once: the first answer stays.
+        current.compareAndSet(AgeGroup.Unanswered, group)
     }
 }
 

@@ -38,7 +38,8 @@ Fixtures: `service/fixtures/age/`. What is asked and kept:
 
 ### Ask the store
 
-Each time the app starts, it asks the store whether an age range has to be
+Each time the app starts, at the first window that opens (on the Mac, the
+menu-bar window counts), it asks the store whether an age range has to be
 shared for this rider, and asks for the range only then. The store may show
 its own sheet; WhenBoat shows nothing. Apple is asked about ages 13 and 18.
 When the store can't be reached, the app asks again the next time it comes

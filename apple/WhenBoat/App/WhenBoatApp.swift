@@ -53,7 +53,7 @@ struct WhenBoatApp: App {
 
         #if os(macOS)
         MenuBarExtra(isInserted: menuBarInserted) {
-            MenuBarPopover().environment(model).frame(width: 340)
+            MenuBarPopover().environment(model).frame(width: 340).modifier(AgeCheckPrompt(model: model))
         } label: {
             // With no window at launch, the menu bar is what makes an alert's tap land.
             MenuBarLabel(model: model).onAppear { router.ready(model) }
@@ -61,7 +61,7 @@ struct WhenBoatApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView().environment(model).frame(width: 520, height: 620)
+            SettingsView().environment(model).frame(width: 520, height: 620).modifier(AgeCheckPrompt(model: model))
         }
         #endif
     }
