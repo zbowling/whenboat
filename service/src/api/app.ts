@@ -308,7 +308,14 @@ async function parking(d: Data, r: RegionConfig): Promise<Payload> {
     apiVersion: 1,
     region: r.id,
     timeZone: r.timeZone,
-    lots: r.parking.lots.map(({ id, terminal, spaces, rules, source }) => ({ id, terminal, spaces, rules, source })),
+    lots: r.parking.lots.map(({ id, terminal, spaces, rules, pay, source }) => ({
+      id,
+      terminal,
+      spaces,
+      rules,
+      ...(pay ? { pay } : {}),
+      source,
+    })),
     live: liveParking(await d.json<StoredParking>(keys.parkingLive(r.id)), {
       now: d.deps.now(),
       timeZone: r.timeZone,

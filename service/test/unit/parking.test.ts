@@ -290,6 +290,8 @@ describe("GET /parking", () => {
     assertMatches("/v1/regions/{region}/parking", "get", 200, body);
     const doc = body as ParkingDoc;
     expect(doc.lots.map((l) => l.terminal)).toEqual(["alameda-seaplane", "harbor-bay", "main-street-alameda"]);
+    expect(doc.lots.map((l) => l.pay)).toEqual(sfbay.parking!.lots.map((l) => l.pay));
+    expect(doc.lots[0]!.pay?.text?.zone).toBe("SPLFT");
     expect(doc.live).toEqual({ status: "off", synthetic: false, checkedAt: null, readings: [] });
     expect(JSON.stringify(doc)).not.toContain("evidence");
   });
