@@ -1,0 +1,60 @@
+# Parking at the terminal
+
+**The rider's question.** "I'm driving. What does parking cost, and will
+there be room?"
+
+One line about the lot at the terminal the rider leaves from, for the moment
+they get there. It never changes an answer, a row or a reminder.
+
+**State:** the engines have the words. No screen shows them yet, and the
+service answers `/parking` in development and staging only.
+
+```mermaid
+flowchart TD
+  A[A terminal with a listed lot] --> B{A live count, still fresh?}
+  B -->|yes, and the rider is there within the hour| L[Parking: 32 spaces open]
+  B -->|no| C{Is the price known for that day?}
+  C -->|no| N[Parking: 400 spaces]
+  C -->|paid then| P[Parking: $3 a day today]
+  C -->|free then| F[Parking: free today]
+```
+
+Rules: [domain/parking.md](../domain/parking.md). Fixtures:
+`service/fixtures/parking/` (`text`, `textLangs`, `nothing`).
+
+## Steps
+
+### Drop a count that is too old
+
+A count is live until its `liveUntil` by the device's clock, and never for
+more than 20 minutes after it was true. A count from more than a minute in
+the future is dropped too, since its age can't be told. Taken spaces become
+open ones only when the number in use that day is known.
+
+<!-- code -->
+- Web: `liveCount` in [parking.ts](../../web/src/lib/engine/parking.ts)
+- Apple: `count` in [Parking.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Parking.swift)
+- Android: `liveCount` in [Parking.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Parking.kt)
+<!-- /code -->
+
+### Say the strongest thing that is known
+
+In this order:
+
+1. **Live:** the open spaces that aren't held for anyone, when the rider
+   gets there within the hour.
+2. **The price:** for the day and minute the rider gets there. Before paid
+   hours on a paid day the line gives the price, because a car left then is
+   still there when they begin.
+3. **The size alone,** when the price isn't known: a holiday the source
+   doesn't mention, no rule for the date, a saved copy over 14 days old, or a
+   page last checked over 90 days ago.
+
+The details list the price, the spaces, how full the lot is and the source.
+Without a live count, how full says `No current parking data`.
+
+<!-- code -->
+- Web: `parkingText` in [parking.ts](../../web/src/lib/engine/parking.ts)
+- Apple: `text` in [Parking.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Parking.swift)
+- Android: `parkingText` in [Parking.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Parking.kt)
+<!-- /code -->

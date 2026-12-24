@@ -23,6 +23,7 @@ then the fixtures, then the code. Stop when you know enough.
 | [Advisories](advisories.md) | Choosing and dismissing the banner |
 | [Live boats](live-boats.md) | From the operator's feed to one line per boat |
 | [The likely boat](likely-boat.md) | Guessing which boat runs each sailing in the timetable |
+| [Parking](parking.md) | The price or the live count at the terminal's lot |
 | [Voice](voice.md) | What Siri and Shortcuts say |
 | [Timetable data](timetable-data.md) | Publishing, syncing and building a board |
 
