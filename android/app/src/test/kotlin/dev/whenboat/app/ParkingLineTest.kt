@@ -23,9 +23,12 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
+import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.theme.WhenBoatTheme
+import dev.whenboat.app.ui.timetableUiState
+import dev.whenboat.core.engine.isoWeekday
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.TelemetryBatch
 import kotlinx.coroutines.CompletableDeferred
@@ -69,6 +72,13 @@ private const val LIVE =
     """{"status":"live","synthetic":true,"readings":[{"lot":"demo-lot","spaceType":"general","countType":"openSpaces",
        "value":32,"effectiveCapacity":100,"interval":{"start":"2026-12-07T16:40:00-08:00","end":"2026-12-07T16:44:00-08:00"},
        "liveUntil":"2026-12-07T16:54:00-08:00"}]}"""
+
+/** Usually, on Mondays: 5:25 PM is 95, so it is full from 5:20, and it empties after 7. */
+private const val USUAL =
+    """"usual":{"synthetic":true,"profiles":[{"lot":"demo-lot","days":[1],"from":"2026-10-05","to":"2026-11-23","daysCounted":8,
+       "notOn":[],"start":"06:00","stepMinutes":60,"levels":[5,8,10,12,15,15,18,20,25,30,50,90,100,100,70,30]}]}"""
+
+private fun usually() = body().replace(""""live":""", "$USUAL,\"live\":")
 
 private fun saved(json: String) = SavedParking(assertNotNull(parkingDocument(json)), "\"p\"", Demo.now.toEpochMilli())
 
@@ -195,6 +205,7 @@ class ParkingStoreTest {
     @Test
     fun aDocumentTheEngineCannotReadIsRefused() {
         assertNotNull(parkingDocument(body(LIVE)))
+        assertNotNull(parkingDocument(usually()))
         val good = body(LIVE)
         listOf(
             "<html>",
@@ -204,6 +215,8 @@ class ParkingStoreTest {
             good.replace("[2,3,4]", "[]"),
             good.replace("[2,3,4]", "[8]"),
             good.replace("2026-12-07T16:54:00-08:00", "later"),
+            usually().replace("\"stepMinutes\":60", "\"stepMinutes\":0"),
+            usually().replace("\"start\":\"06:00\",\"step", "\"start\":\"23:00\",\"step"),
         ).forEach { assertNull(parkingDocument(it), it) }
     }
 }
@@ -310,6 +323,56 @@ class ParkingLineTest {
         val heard = "Parking: 32 spaces open"
         val line = hasContentDescription(heard, substring = true) and hasContentDescription(", Demo", substring = true)
         compose.onNode(line).assertIsDisplayed()
+    }
+
+    private fun timetable(json: String) =
+        inputs(json = json).let {
+            timetableUiState(it, TripDemo.SF, "alameda-seaplane", null, mainUiState(it, null))
+        }
+
+    @Test
+    fun theTimetableSaysHowFullTheLotUsuallyIsOnTheDaysCounted() {
+        val sections = timetable(usually()).sections
+        val monday = sections.first { it.date == "2026-12-07" }
+        assertTrue(monday.demoParking)
+        val full = monday.rows.indexOfFirst { it.lotFull != null }
+        assertEquals("Lot usually full from 5:20 PM", monday.rows[full].lotFull)
+        assertEquals("Parking: usually full", monday.rows[full].parking?.label)
+        assertTrue(monday.rows.take(full).any { it.parking != null })
+        assertTrue("Parking: usually full" in monday.rows[full].spoken)
+        assertTrue(sections.filter { isoWeekday(it.date) != 1 }.all { s -> !s.demoParking && s.rows.all { it.parking == null } })
+        assertTrue(timetable(body()).sections.all { s -> s.rows.all { it.parking == null } })
+    }
+
+    @Test
+    fun usualLevelsInTheTimetable() {
+        val state = timetable(usually())
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) { TimetableScreen(state, onBack = {}, onRow = {}) }
+        }
+        capture("parking_usual_timetable")
+    }
+
+    @Test
+    fun usualLevelsOpen() {
+        show(usually())
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand)).performClick()
+        compose.onNode(hasContentDescription("6:00 AM, has room", substring = true)).assertExists()
+        capture("parking_usual_open")
+    }
+
+    @Test
+    fun usualLevelsInDark() {
+        show(usually(), dark = true)
+        capture("parking_usual_dark")
+    }
+
+    @Test
+    @Config(fontScale = 2f, qualifiers = "w360dp-h2800dp-xxhdpi")
+    fun usualLevelsAtLargeText() {
+        show(usually())
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand)).performClick()
+        capture("parking_usual_font_200")
     }
 
     private fun capture(name: String) = compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)

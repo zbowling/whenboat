@@ -11,6 +11,7 @@ import dev.whenboat.core.model.ParkingReading
 import dev.whenboat.core.model.ParkingRule
 import java.time.Duration
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 /** The details' lines, by heading. */
 data class ParkingFacts(
@@ -24,15 +25,19 @@ data class ParkingFacts(
 )
 
 data class ParkingText(
-    /** The line is a live count; else it is the lot's price and size. */
+    /** The line is a live count; else how full the lot usually is ([fill]), or its price and size. */
     val live: Boolean,
     val title: String,
     val detail: String?,
     val spoken: String,
+    /** Null where how full the lot is isn't known: never an empty bar, which would look like room. */
+    val fill: ParkingFill?,
+    /** The usual day, hour by hour; empty where it isn't known. */
+    val hours: List<ParkingHour>,
     val facts: ParkingFacts,
-    /** An invented reading is shown: mark it Demo. */
+    /** An invented reading or level is shown: mark it Demo. */
     val demo: Boolean,
-    /** When a live reading's words next change; null without one. */
+    /** When the words next change by themselves; null when they don't. */
     val nextChange: Instant?,
 )
 
@@ -65,6 +70,11 @@ private const val LIVE_MAX_MINUTES = 20L
 private const val LIVE_AHEAD_MINUTES = 60L
 private val CLOCK_SLACK = Duration.ofMinutes(1)
 private const val CENTS = 100
+private const val PERCENT = 100
+private const val HOURS = 24
+
+/** The chart names every third hour. */
+private const val LABEL_EVERY = 3
 
 /** Three days or more in a row are a range. */
 private const val RANGE_DAYS = 3
@@ -272,6 +282,59 @@ private class ParkingWords(
         return line(title, spaces, tr(lang, "parking.paidDays", "days" to dayList(first.days, lang)))
     }
 
+    /** What the rider pays then, short; null when the price isn't known. */
+    private fun cost(): String? {
+        if (rule == null) return null
+        val windows = rule.paid.filter { isoWeekday(date) in it.days }
+        val next = windows.firstOrNull { at < instantOn(date, it.end, zone) }
+        val over = windows.lastOrNull()
+        return when {
+            next != null -> tr(lang, "parking.costDay", "price" to dollars(next.dailyCents))
+            over != null -> tr(lang, "parking.costFreeAfter", "time" to time(over.end))
+            else -> tr(lang, "parking.costFree")
+        }
+    }
+
+    /** `Usually full from 8:10 AM`, until the lot starts to empty. */
+    private fun fullFrom(usual: UsualAt): String? =
+        usual.day.full
+            ?.takeIf { usual.minute < it.until }
+            ?.let { tr(lang, "parking.fullFrom", "time" to time(hourMinute(it.from))) }
+
+    fun usual(usual: UsualAt): Line = line(tr(lang, usual.band.usualKey), fullFrom(usual) ?: spaces, cost())
+
+    fun usualFacts(usual: UsualAt): List<String> {
+        val levels = usual.day.levels
+        return listOfNotNull(
+            tr(lang, "parking.arrive", "time" to fullTime(at, zone, clock, lang)),
+            fullFrom(usual),
+            tr(
+                lang,
+                "parking.counted",
+                "n" to levels.daysCounted,
+                "days" to dayList(levels.days, lang),
+                "first" to absoluteDate(levels.from, lang),
+                "last" to absoluteDate(levels.to, lang),
+                "year" to levels.to.substringBefore('-'),
+            ),
+        )
+    }
+
+    /** The usual day by the clock hour, each at the fullest it gets. */
+    fun hours(usual: UsualAt): List<ParkingHour> =
+        (0 until HOURS).mapNotNull { hour ->
+            val percent = (hour * HOUR until (hour + 1) * HOUR).mapNotNull(usual.day::level).maxOrNull() ?: return@mapNotNull null
+            val band = parkingBand(percent)
+            val start = instantOn(date, hourMinute(hour * HOUR), zone)
+            ParkingHour(
+                label = if (hour % LABEL_EVERY == 0) clockTime(start, zone, clock) else null,
+                percent = percent,
+                band = band,
+                here = usual.minute / HOUR == hour,
+                spoken = said(lang, "${fullTime(start, zone, clock, lang)} · ${tr(lang, band.wordKey)}"),
+            )
+        }
+
     fun live(
         open: Int,
         updated: String,
@@ -343,7 +406,8 @@ private class ParkingWords(
 
 /**
  * The parking line for a [terminal] and its details, or null where no lot is
- * listed. A live count comes first, then the price when the rider gets there.
+ * listed. A live count comes first, then how full the lot usually is when the
+ * rider gets there, then the price.
  * [at]: when the rider reaches the lot. [fetchedAt]: when this device got
  * [doc].
  *
@@ -366,51 +430,60 @@ fun parkingText(
     val words = ParkingWords(lot, rule, at, today, zone, clock, lang)
 
     val general = liveCount(doc, lot.id, "general", now)
-    return if (general == null) {
-        val line = words.price()
-        val facts = words.facts(listOf(tr(lang, "parking.noData")))
-        ParkingText(false, line.title, line.detail, line.spoken, facts, demo = false, nextChange = null)
-    } else {
-        withCount(doc, lot, words, general, at, now, lang)
-    }
-}
-
-/** The text with [general], a count that is still live: in the line when the rider gets there soon, else in the details. */
-@Suppress("LongParameterList") // parkingText's inputs, and the count it found.
-private fun withCount(
-    doc: ParkingDoc,
-    lot: ParkingLot,
-    words: ParkingWords,
-    general: LiveCount,
-    at: Instant,
-    now: Instant,
-    lang: String,
-): ParkingText {
-    val live = Duration.between(now, at) <= Duration.ofMinutes(LIVE_AHEAD_MINUTES)
-    val line = if (live) words.live(general.open, general.updated(now, lang), general.age(now)) else words.price()
-    val open =
-        general.total?.let { tr(lang, "parking.openOf", "n" to general.open, "total" to it) }
-            ?: tr(lang, "parking.openPlain", "n" to general.open)
-    // Without a general count, how full the lot is isn't known, so no other kind is listed.
-    val kinds =
-        listOf("ev" to "parking.openEv", "ada" to "parking.openAda").mapNotNull { (kind, key) ->
-            liveCount(doc, lot.id, kind, now)?.let { it to tr(lang, key, "n" to it.open) }
+    val usual = usualAt(doc, lot.id, at, today)
+    val live = general != null && Duration.between(now, at) <= Duration.ofMinutes(LIVE_AHEAD_MINUTES)
+    val line =
+        when {
+            live -> words.live(general.open, general.updated(now, lang), general.age(now))
+            usual != null -> words.usual(usual)
+            else -> words.price()
         }
-    val counts = listOf(general to open) + kinds
-    // Counts of the same age share one line for it.
-    val full =
-        counts.flatMapIndexed { i, (count, words) ->
-            val updated = count.updated(now, lang)
-            val shared = counts.getOrNull(i + 1)?.first?.updated(now, lang) == updated
-            if (shared) listOf(words) else listOf(words, updated)
-        }
+    val counts = general?.let { listOf(it to it.words(lang)) + otherCounts(doc, lot, now, lang) }.orEmpty()
+    val full = countLines(counts, now, lang) + usual?.let(words::usualFacts).orEmpty()
+    // A rider due there now is due there a minute later in a minute.
+    val dueNow = usual?.takeIf { at <= now }?.let { now.truncatedTo(ChronoUnit.MINUTES).plus(1, ChronoUnit.MINUTES) }
     return ParkingText(
         live = live,
         title = line.title,
         detail = line.detail,
         spoken = line.spoken,
-        facts = words.facts(full),
-        demo = doc.live.synthetic,
-        nextChange = counts.minOf { (count, _) -> count.nextChange(now) },
+        fill = if (live) general.fill() else usual?.let { ParkingFill(it.percent, it.band, live = false) },
+        hours = usual?.let(words::hours).orEmpty(),
+        facts = words.facts(full.ifEmpty { listOf(tr(lang, "parking.noData")) }),
+        demo = (general != null && doc.live.synthetic) || (usual != null && doc.usual.synthetic),
+        nextChange = (counts.map { (count, _) -> count.nextChange(now) } + listOfNotNull(dueNow)).minOrNull(),
     )
 }
+
+/** `32 of 100 open`. */
+private fun LiveCount.words(lang: String): String =
+    total?.let { tr(lang, "parking.openOf", "n" to open, "total" to it) } ?: tr(lang, "parking.openPlain", "n" to open)
+
+private fun LiveCount.fill(): ParkingFill? {
+    if (total == null || total == 0) return null
+    val percent = maxOf(0, (total - open) * PERCENT / total)
+    return ParkingFill(percent, parkingBand(percent), live = true)
+}
+
+/** EV and accessible spaces. Asked for only with a general count: without one, how full the lot is isn't known. */
+private fun otherCounts(
+    doc: ParkingDoc,
+    lot: ParkingLot,
+    now: Instant,
+    lang: String,
+): List<Pair<LiveCount, String>> =
+    listOf("ev" to "parking.openEv", "ada" to "parking.openAda").mapNotNull { (kind, key) ->
+        liveCount(doc, lot.id, kind, now)?.let { it to tr(lang, key, "n" to it.open) }
+    }
+
+/** Each count's words, then its age; counts of the same age share one line for it. */
+private fun countLines(
+    counts: List<Pair<LiveCount, String>>,
+    now: Instant,
+    lang: String,
+): List<String> =
+    counts.flatMapIndexed { i, (count, words) ->
+        val updated = count.updated(now, lang)
+        val shared = counts.getOrNull(i + 1)?.first?.updated(now, lang) == updated
+        if (shared) listOf(words) else listOf(words, updated)
+    }

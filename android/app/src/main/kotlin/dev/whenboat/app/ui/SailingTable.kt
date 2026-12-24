@@ -8,6 +8,7 @@ package dev.whenboat.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -36,6 +37,7 @@ import dev.whenboat.app.Variant
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.BoatLabel
+import dev.whenboat.core.engine.ParkingRow
 import dev.whenboat.core.engine.TableCells
 import dev.whenboat.core.engine.tr
 
@@ -74,6 +76,8 @@ data class TableLine(
     val selected: Boolean = false,
     val connection: String? = null,
     val bell: ImageVector? = null,
+    /** How full the lot usually is for this boat; the full timetable only. */
+    val parking: ParkingRow? = null,
 )
 
 internal fun RowUi.line() =
@@ -99,6 +103,7 @@ internal fun TimetableRowUi.line() =
         arrival = arrival,
         state = state,
         connection = connection?.keepPhrasesTogether(connectionPlaces),
+        parking = parking,
         bell = reminderIcon(reminderAt != null, reminderDelivery),
     )
 
@@ -253,9 +258,23 @@ internal fun TableRow(
                 }
                 row.cells.words?.let { Under(it.forWrapping(), WB.type.zoneNote) }
             }
+            row.parking?.let { Lot(it) }
             row.connection?.let { Under(it, WB.type.footnote) }
         }
         Hairline()
+    }
+}
+
+/** A small bar and its words; the words go under it when they don't fit beside it. */
+@Composable
+private fun Lot(parking: ParkingRow) {
+    FlowRow(
+        Modifier.padding(top = 2.dp, end = Space.rowTrailingColumn),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        FillBar(parking.percent, Modifier.width(96.dp), height = 8.dp)
+        Text(parking.label, style = WB.type.footnote, color = WB.colors.ink2)
     }
 }
 

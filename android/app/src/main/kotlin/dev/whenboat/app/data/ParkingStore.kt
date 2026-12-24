@@ -15,6 +15,7 @@ import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.PaidHours
 import dev.whenboat.core.model.ParkingDoc
 import dev.whenboat.core.model.ParkingLot
+import dev.whenboat.core.model.UsualLevels
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -43,6 +44,8 @@ data class SavedParking(
 )
 
 private const val DAYS_IN_WEEK = 7
+private const val SECONDS = 60
+private const val MINUTES_IN_DAY = 24 * 60
 
 private fun PaidHours.readable(): Boolean {
     LocalTime.parse(start)
@@ -59,6 +62,13 @@ private fun ParkingLot.readable(): Boolean {
     return source.url.startsWith("https://") && rules.all { r -> r.paid.all { it.readable() } }
 }
 
+private fun UsualLevels.readable(): Boolean {
+    LocalDate.parse(from)
+    LocalDate.parse(to)
+    val last = LocalTime.parse(start).toSecondOfDay() / SECONDS + (levels.size - 1) * stepMinutes
+    return stepMinutes > 0 && levels.size > 1 && last < MINUTES_IN_DAY
+}
+
 /** The document in [body], or null when the engine couldn't read every date and time in it. */
 fun parkingDocument(body: String): ParkingDoc? =
     runCatching {
@@ -68,7 +78,7 @@ fun parkingDocument(body: String): ParkingDoc? =
                 parseInstant(it.interval.end)
                 parseInstant(it.liveUntil)
             }
-            doc.lots.all { it.readable() }
+            doc.lots.all { it.readable() } && doc.usual.profiles.all { it.readable() }
         }
     }.getOrNull()
 

@@ -88,9 +88,31 @@ data class ParkingLive(
     val readings: List<ParkingReading>,
 )
 
+/** How full a lot usually is on the weekdays that were counted. */
+@Serializable
+data class UsualLevels(
+    val lot: String,
+    val days: List<Int>,
+    val from: IsoDate,
+    val to: IsoDate,
+    val daysCounted: Int,
+    val notOn: List<IsoDate>,
+    val start: String,
+    val stepMinutes: Int,
+    val levels: List<Int>,
+)
+
+@Serializable
+data class ParkingUsual(
+    val synthetic: Boolean = false,
+    val profiles: List<UsualLevels> = emptyList(),
+)
+
 @Serializable
 data class ParkingDoc(
     val timeZone: String,
     val lots: List<ParkingLot>,
     val live: ParkingLive,
+    /** Empty from servers that predate it. */
+    val usual: ParkingUsual = ParkingUsual(),
 )

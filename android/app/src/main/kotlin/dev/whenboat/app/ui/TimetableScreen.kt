@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.R
@@ -138,6 +140,10 @@ fun TimetableScreen(
                 item(key = "h-${section.date}") {
                     Column(Modifier.padding(horizontal = gutter).padding(top = 24.dp)) {
                         Label(section.header, Modifier.padding(bottom = 4.dp).semantics { heading() })
+                        if (section.demoParking) {
+                            val demo = stringResource(R.string.demo_marker_short)
+                            Text(demo, Modifier.padding(bottom = 4.dp), style = WB.type.footnote, color = WB.colors.ink2)
+                        }
                         if (section.rows.isNotEmpty()) {
                             TableHead(table, Modifier.padding(top = 4.dp), named = section.rows.any { it.boat != null })
                         }
@@ -219,6 +225,7 @@ private fun TimetableRow(
     timeWidth: Dp,
     onClick: () -> Unit,
 ) {
+    row.lotFull?.let { LotFull(it, Modifier.padding(horizontal = gutter)) }
     Column(
         Modifier
             .padding(horizontal = gutter)
@@ -227,5 +234,22 @@ private fun TimetableRow(
     ) {
         // The connection line is quiet, with no glyph and no colour (connections.md, How it looks); the row's one node says it.
         TableRow(row.line(), table, timeWidth)
+    }
+}
+
+/** The boats under it find the lot full, usually. */
+@Composable
+private fun LotFull(
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth()) {
+        HorizontalDivider(thickness = 2.dp, color = FULL_COLOR)
+        Text(
+            label.keepNumbersWhole(),
+            Modifier.padding(vertical = 9.dp).semantics { heading() },
+            style = WB.type.zoneNote.copy(fontWeight = FontWeight.Bold),
+            color = WB.colors.ink,
+        )
     }
 }
