@@ -181,6 +181,11 @@ data class MainUiState(
     /** `5:00 PM` when a reminder is armed for the answer's sailing. */
     val reminderAt: String? = null,
     val reminderDelivery: ReminderDelivery = ReminderDelivery.OnTime,
+    /**
+     * The boat likely to run the panel's ferry, a tap from Live boats; null when none is known.
+     * Flow: docs/flows/likely-boat.md#name-it-on-the-answer
+     */
+    val boat: BoatLabel? = null,
     /** Changes only when the answer switches to a different sailing (drives the cross-fade). */
     val answerKey: String = "none",
     val spoken: String = "",
@@ -745,6 +750,7 @@ fun mainUiState(
             },
         reminderDelivery =
             armedForAnswer?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
+        boat = answer.primary?.let { inputs.boat(it.sailing) },
         answerKey = "${answer.state}|${answer.primary?.sailingId}",
         spoken = answer.spoken,
         panelSpoken = boats.panelSpoken,

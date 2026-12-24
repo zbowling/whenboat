@@ -17,6 +17,7 @@ import {
   arrivalLabel,
   boatFacts,
   boatLabel,
+  findBoat,
   dateLine,
   rowDay,
   tableCells,
@@ -462,6 +463,11 @@ describe("the timetable's day headings and likely boats", () => {
   for (const c of doc.boats.cases) it(c.id, () => expect(boatLabel(c.boat)).toEqual(c.expect));
   for (const c of doc.boatFacts.cases)
     it(`facts: ${c.id}`, () => expect(boatFacts(c.facts, c.lang ?? "en")).toEqual(c.expect));
+  for (const c of doc.boatFinds.cases)
+    it(c.id, () => {
+      const reports = c.reports.map((name: string) => ({ name }));
+      expect(findBoat(reports, c.name)).toBe(c.index === null ? null : reports[c.index]);
+    });
 });
 
 describe("the boat you're on", () => {

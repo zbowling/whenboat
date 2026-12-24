@@ -119,6 +119,10 @@ public enum Labels {
         public var bikes: String?
         /// `likely the Argo, up to 400 people and 50 bikes`
         public var spoken: String
+        /// The answer panel's button: `Likely boat: Argo`.
+        public var line: String
+        /// Said in Live boats when that button's boat isn't in the live report.
+        public var silent: String
     }
 
     /// The Likely boat cell's words. Always heard as `likely`: boats get
@@ -126,13 +130,29 @@ public enum Labels {
     ///
     /// Flow: docs/flows/likely-boat.md#show-it-as-a-guess
     public static func boat(name: String, people: Int?, bikes: Int?, lang: String = "en") -> Boat {
+        let line = L10n.tr(lang, "boat.line", ["name": name])
+        let silent = L10n.tr(lang, "boat.silent", ["name": name])
         guard let people, let bikes else {
-            return Boat(name: name, people: nil, bikes: nil, spoken: L10n.tr(lang, "boat.spoken", ["name": name]))
+            return Boat(
+                name: name, people: nil, bikes: nil, spoken: L10n.tr(lang, "boat.spoken", ["name": name]), line: line, silent: silent)
         }
         let (p, b) = (String(people), String(bikes))
         return Boat(
             name: name, people: p, bikes: b,
-            spoken: L10n.tr(lang, "boat.spokenCapacity", ["name": name, "people": p, "bikes": b]))
+            spoken: L10n.tr(lang, "boat.spokenCapacity", ["name": name, "people": p, "bikes": b]), line: line, silent: silent)
+    }
+
+    /// Where the boat called `name` is in a live report's names, or nil when it
+    /// isn't reporting. Pinned by service/fixtures/labels `boatFinds`.
+    ///
+    /// Flow: docs/flows/live-boats.md#find-the-boat-from-the-answer
+    public static func findBoat(_ reports: [String], name: String) -> Int? {
+        reports.firstIndex { boatKey($0) == boatKey(name) }
+    }
+
+    private static func boatKey(_ name: String) -> String {
+        let key = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return key.hasPrefix("mv ") ? key.dropFirst(3).trimmingCharacters(in: .whitespaces) : key
     }
 
     /// `arrives 5:45` (a row, the timetable) or `Arrives 5:45` (a line of its own).

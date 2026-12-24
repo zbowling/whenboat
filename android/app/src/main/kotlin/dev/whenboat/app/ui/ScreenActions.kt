@@ -5,6 +5,7 @@ package dev.whenboat.app.ui
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.GettingThere
@@ -31,6 +32,8 @@ data class MainActions(
     val onPanelInView: () -> Unit = {},
     /** `Back to the next ferry` under a picked boat. */
     val onBackToNext: () -> Unit = {},
+    /** The panel's likely boat ([MainUiState.boat]): Live boats, on that boat. */
+    val onBoat: (BoatLabel) -> Unit = {},
     val onTimetable: () -> Unit = {},
     val onSetup: () -> Unit = {},
     val onBackToCommute: () -> Unit = {},

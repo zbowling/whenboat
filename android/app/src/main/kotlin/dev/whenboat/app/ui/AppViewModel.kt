@@ -28,6 +28,7 @@ import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.variant.variantLiveBoats
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Override
@@ -85,6 +86,12 @@ private const val MICRO = 1e6
 const val TAB_NEXT = 0
 const val TAB_LIVE = 1
 const val TAB_SETTINGS = 2
+
+/** The boat the answer's likely boat leads to in Live boats. [missed]: the first live report didn't have it. */
+data class SoughtBoat(
+    val boat: BoatLabel,
+    val missed: Boolean = false,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("TooManyFunctions") // One entry point per screen action, as the screens call them.
@@ -165,6 +172,19 @@ class AppViewModel(
             BayStage(if (variantLiveBoats == null) BayHome.Bay else BayHome.Estuary, g::elapsedMillis)
         }
 
+    /** The boat the answer led to, until Live boats has found it or the rider leaves the tab. */
+    val soughtBoat = MutableStateFlow<SoughtBoat?>(null)
+
+    /**
+     * Live boats, on the answer's likely boat (`LiveBoatsScreen` picks it).
+     *
+     * Flow: docs/flows/live-boats.md#find-the-boat-from-the-answer
+     */
+    fun findBoat(boat: BoatLabel) {
+        selectTab(TAB_LIVE)
+        soughtBoat.value = SoughtBoat(boat)
+    }
+
     private var showJob: Job? = null
 
     /** Where the rider is, for the 3D Live boats map (latitude, longitude): one fix, kept only by the map while it shows. */
@@ -186,6 +206,7 @@ class AppViewModel(
     fun selectTab(tab: Int) {
         val from = mainTab.value
         if (from == tab) return
+        soughtBoat.value = null
         mainTab.value = tab
         // Between the answer and Settings nothing is hidden or shown again.
         if (from != TAB_LIVE && tab != TAB_LIVE) return

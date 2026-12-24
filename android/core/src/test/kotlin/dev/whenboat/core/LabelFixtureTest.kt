@@ -18,6 +18,7 @@ import dev.whenboat.core.engine.boatFacts
 import dev.whenboat.core.engine.boatLabel
 import dev.whenboat.core.engine.dateLine
 import dev.whenboat.core.engine.departedRow
+import dev.whenboat.core.engine.findBoat
 import dev.whenboat.core.engine.footnotePlan
 import dev.whenboat.core.engine.inLineWindow
 import dev.whenboat.core.engine.parseInstant
@@ -69,6 +70,7 @@ class LabelFixtureTest(
                 "tableCells",
                 "boats",
                 "boatFacts",
+                "boatFinds",
             ).flatMap { f ->
                 cases(f).flatMap { c -> ClockFormat.entries.map { arrayOf<Any>(f, c["id"].str!!, it) } }
             }
@@ -124,6 +126,11 @@ class LabelFixtureTest(
                 matchesBoat(c)
             }
 
+            "boatFinds" -> {
+                val reports = c["reports"]!!.jsonArray.map { it.str!! }
+                assertEquals(c["index"].str?.toInt(), findBoat(reports, c["name"].str!!))
+            }
+
             "rowDays" -> {
                 // Identical in 12 h and 24 h: a day word, no time.
                 assertEquals(c["expect"].str, rowDay(parseInstant(c["departure"].str!!), parseInstant(c["now"].str!!), c["timeZone"].str!!))
@@ -168,7 +175,9 @@ class LabelFixtureTest(
         if (family == "boats") {
             val b = c["boat"]!!.jsonObject
             val got = boatLabel(b["name"].str!!, b["people"].str?.toInt(), b["bikes"].str?.toInt())
-            assertEquals(BoatLabel(e["name"].str!!, e["people"].str, e["bikes"].str, e["spoken"].str!!), got)
+            val want =
+                BoatLabel(e["name"].str!!, e["people"].str, e["bikes"].str, e["spoken"].str!!, e["line"].str!!, e["silent"].str!!)
+            assertEquals(want, got)
             return
         }
         val facts = Fixtures.json.decodeFromJsonElement(BoatFacts.serializer(), c["facts"]!!)

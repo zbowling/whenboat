@@ -4,6 +4,7 @@ package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.Sailing
 import java.time.Instant
+import java.util.Locale
 
 /**
  * The heading over the rows that depart on one terminal-local date: `Today`,
@@ -35,6 +36,10 @@ data class BoatLabel(
     val people: String?,
     val bikes: String?,
     val spoken: String,
+    /** The answer panel's button: `Likely boat: Argo`. */
+    val line: String,
+    /** Said in Live boats when that button's boat isn't in the live report. */
+    val silent: String,
 )
 
 /**
@@ -49,10 +54,27 @@ fun boatLabel(
     bikes: Int?,
     lang: String = ENGLISH,
 ): BoatLabel {
-    if (people == null || bikes == null) return BoatLabel(name, null, null, tr(lang, "boat.spoken", "name" to name))
+    val line = tr(lang, "boat.line", "name" to name)
+    val silent = tr(lang, "boat.silent", "name" to name)
+    if (people == null || bikes == null) return BoatLabel(name, null, null, tr(lang, "boat.spoken", "name" to name), line, silent)
     val (p, b) = people.toString() to bikes.toString()
-    return BoatLabel(name, p, b, tr(lang, "boat.spokenCapacity", "name" to name, "people" to p, "bikes" to b))
+    return BoatLabel(name, p, b, tr(lang, "boat.spokenCapacity", "name" to name, "people" to p, "bikes" to b), line, silent)
 }
+
+private val MV = Regex("^mv\\s+")
+
+private fun boatKey(name: String): String = name.trim().lowercase(Locale.ROOT).replace(MV, "")
+
+/**
+ * Where the boat called [name] is in a live report's names, or null when it
+ * isn't reporting. Pinned by service/fixtures/labels/cases.json `boatFinds`.
+ *
+ * Flow: docs/flows/live-boats.md#find-the-boat-from-the-answer
+ */
+fun findBoat(
+    reports: List<String>,
+    name: String,
+): Int? = reports.indexOfFirst { boatKey(it) == boatKey(name) }.takeIf { it >= 0 }
 
 /** The timetable's Arrives column: `5:45`, and the day under it. */
 data class ArrivalCell(

@@ -236,6 +236,7 @@ struct ClockPanel: View {
             let remind = s.answer.offersReminder(quiet: model.config.fixedPair != nil)
             if let p = s.answer.primary, remind {
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
+                    PanelBoat(state: s)
                     let links = PanelLinks(
                         remind: s.answer.isPastLeaveTime ? nil : remindAction(s, p.sailing), back: s.answer.picked ? backToNext : nil)
                     #if os(iOS) && !WOODSTOCK
@@ -250,9 +251,13 @@ struct ClockPanel: View {
                     }
                     #endif
                 }
-            } else if s.answer.picked || !model.lockScreenTrips.isEmpty || !model.lockScreenCountdowns.isEmpty {
-                // No leave time to be reminded of (at the terminal, no more boats), but a trip or countdown to stop, or a way back.
+            } else if s.answer.picked || (!inPopover && model.panelBoat(s) != nil) || !model.lockScreenTrips.isEmpty
+                || !model.lockScreenCountdowns.isEmpty
+            {
+                // No leave time to be reminded of (at the terminal, no more boats), but a boat to find,
+                // a trip or countdown to stop, or a way back.
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
+                    PanelBoat(state: s)
                     #if os(iOS) && !WOODSTOCK
                     ClockActions(state: s, reminder: EmptyView?.none)
                     #endif

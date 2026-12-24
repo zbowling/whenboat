@@ -2,7 +2,8 @@
 
 **The rider's question.** "Which boat is it, and is it a big one?"
 The timetable's `Likely boat` column names the boat and the most people and
-bikes it carries.
+bikes it carries. The answer names it too, and a tap there finds it in Live
+boats.
 
 No feed says which boat runs a later sailing. The service works it out from
 the boats that are out and the runs they are planned to make, and the
@@ -23,10 +24,12 @@ flowchart TD
   F -->|no| H{Does one boat wait alone where it leaves next?}
   H -->|yes| N
   H -->|no| X[Leave the row without a boat]
-  N --> S[Likely boat: Argo, 400 people, 50 bikes]
+  N --> S[In the timetable: Argo, 400 people, 50 bikes]
+  N --> P[On the answer: Likely boat: Argo]
+  P -->|tap| L[Live boats, on the Argo]
 ```
 
-Fixtures: `service/fixtures/labels/` (`boats`). The endpoint is in
+Fixtures: `service/fixtures/labels/` (`boats`, `boatFinds`). The endpoint is in
 [api.md](../api.md), the feed and the poller in
 [data-pipeline.md](../data-pipeline.md).
 
@@ -115,9 +118,26 @@ without one leaves its cell empty. Layout is in
 
 Widgets, the watch, Siri, notifications and the Live Activity leave it out.
 They answer one question, and the boat isn't part of it.
+Nor does the Mac's menu-bar window name it on the answer.
 
 <!-- code -->
 - Web: `tableHead` in [main.ts](../../web/src/lib/client/main.ts); `boatLabel` in [labels.ts](../../web/src/lib/engine/labels.ts)
 - Apple: `boat` in [Labels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Labels.swift); `SailingTableHead` in [SailingTable.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/SailingTable.swift)
 - Android: `TableHead` in [SailingTable.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/SailingTable.kt); `boatLabel` in [Table.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Table.kt)
+<!-- /code -->
+
+### Name it on the answer
+
+The answer panel says `Likely boat: Argo` over its actions, for the ferry it
+shows: the next one, or the one the rider tapped in the timetable. With no
+likely boat for that ferry the line isn't there. It has no people or bikes:
+those are in the timetable's row.
+
+The line is a button. It opens Live boats on that boat:
+[Find the boat from the answer](live-boats.md#find-the-boat-from-the-answer).
+
+<!-- code -->
+- Web: `drawPanelBoat` in [main.ts](../../web/src/lib/client/main.ts)
+- Apple: `panelBoat` in [AppModel+Boats.swift](../../apple/WhenBoat/App/AppModel+Boats.swift)
+- Android: `boat` in [MainModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainModel.kt)
 <!-- /code -->

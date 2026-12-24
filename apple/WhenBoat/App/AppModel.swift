@@ -115,7 +115,11 @@ final class AppModel {
     /// Something that went well, waiting for a calm screen to ask for a rating (`reviewReady`). In memory only.
     var reviewMoment: ReviewMoment?
     /// The main window's tab: the answer, or where the boats are now (`LiveBoatsView`).
-    var mainTab: MainTab = .next
+    var mainTab: MainTab = .next {
+        didSet { if mainTab != .live { soughtBoat = nil } }
+    }
+    /// The boat the answer led to, until Live boats has found it or the rider leaves the tab.
+    var soughtBoat: SoughtBoat?
     /// Counts Resets: Live boats goes back to its opening view at each.
     private(set) var liveBoatsResets = 0
     var customTimeAsk = CustomTimeAsk.none
