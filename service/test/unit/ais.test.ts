@@ -128,6 +128,14 @@ describe("aisVessels", () => {
     });
   });
 
+  it("says a sailing that loops back to the same terminal is going to its next stop", () => {
+    const out = sailing("loop", "tiburon", "sf-ferry-building", "14:40", "tiburon", "15:20");
+    const back = sailing("loop", "tiburon", "tiburon", "15:20", "sf-ferry-building", "16:15");
+    const loop = { ...out, stops: [...out.stops, ...back.stops.slice(1)] };
+    const docked = report({ mmsi: 3, lat: 37.795, lon: -122.392, sog: 0.1 });
+    expect(build([docked], undefined, dayOf(loop))[0]?.nextSailing).toMatchObject({ tripId: "loop", to: "tiburon" });
+  });
+
   it("leaves out boats it doesn't follow, and reports too old or from the future", () => {
     const now = at("14:28");
     expect(build([report({ mmsi: 9 })])).toEqual([]);

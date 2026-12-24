@@ -72,7 +72,7 @@ export interface NextSailing {
   routeId: string;
   routeName: string;
   routeColor: string | null;
-  /** The sailing's last terminal. */
+  /** The sailing's last terminal, or its next one when the sailing ends where the boat is (a loop). */
   to: string | null;
   /** Its scheduled departure from the terminal the boat is at. */
   scheduledDeparture: string;
@@ -298,7 +298,7 @@ export function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: M
   for (const [terminal, boats] of waiting) {
     const boat = boats.length === 1 ? boats[0] : undefined;
     if (!boat) continue;
-    let best: { trip: DayTrip; departure: string; t: number } | null = null;
+    let best: { trip: DayTrip; departure: string; t: number; to: string | null } | null = null;
     for (const trip of trips) {
       if (claimed.has(trip.tripId)) continue;
       // A departure from this terminal that isn't the trip's last call.
@@ -307,7 +307,11 @@ export function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: M
       if (!departure) continue;
       const t = Date.parse(departure);
       if (t < now - 60_000 || t > now + NEXT_SAILING_MINUTES * 60_000) continue;
-      if (!best || t < best.t) best = { trip, departure, t };
+      if (best && t >= best.t) continue;
+      const last = trip.stops.at(-1)?.terminal ?? null;
+      // A loop back to this terminal is going to the next stop, not to where the boat already is.
+      const to = last === terminal ? (trip.stops[i + 1]?.terminal ?? null) : last;
+      best = { trip, departure, t, to };
     }
     if (best)
       boat.nextSailing = {
@@ -315,7 +319,7 @@ export function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: M
         routeId: best.trip.routeId,
         routeName: routes.get(best.trip.routeId)?.name ?? best.trip.routeId,
         routeColor: routes.get(best.trip.routeId)?.color ?? null,
-        to: best.trip.stops[best.trip.stops.length - 1]?.terminal ?? null,
+        to: best.to,
         scheduledDeparture: best.departure,
       };
   }
