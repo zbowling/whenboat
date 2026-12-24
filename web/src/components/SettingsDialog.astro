@@ -4,14 +4,16 @@
 // "Settings"): the pace, `Arrive early`, `Getting there`, one `Time to the
 // terminal` row, the `Use my location` switch and `Trips WhenBoat
 // remembers`. With location off it is three rows: the time, the buffer and
-// the switch with the trips. Then Display, Privacy, About, Reset. Every
+// the switch with the trips. Then Display, Privacy, who makes
+// WhenBoat, About, Reset. Every
 // control acts and is saved at once, as in the apps; there is nothing to
 // save or cancel. The web has no separate "Leave alerts" section: its one
 // alert is set from the board and works only while the page is open. Privacy
 // (the route-count switch) is built only when TELEMETRY_AVAILABLE, which is
 // off in v1: no switch and no words about route counts.
 import { bundledOperators } from "../lib/build/operators";
-import { COFFEE_URL, REPO_URL } from "../lib/author";
+import authorPhoto from "../assets/author.jpg";
+import { AUTHOR, COFFEE_URL, REPO_URL } from "../lib/author";
 import { APP_VERSION, legalUrl, TELEMETRY_AVAILABLE } from "../lib/config";
 import { GETTING_THERE, PACE, PACES } from "../lib/engine/pace";
 import { WAVE_MOTION_FOOTER, WAVE_MOTION_LABEL } from "../lib/engine/track";
@@ -365,6 +367,33 @@ const credits = bundledOperators()
       </fieldset>
     )}
 
+    <!-- Who makes WhenBoat: a card of its own, apart from About's small print. -->
+    <div class="maker" id="s-author">
+      <img src={authorPhoto.src} width="64" height="64" alt="" loading="lazy" decoding="async" />
+      <div>
+        <p class="made">
+          <span data-i18n="settings.author">{enText("settings.author")}</span>{" "}
+          <span data-i18n="settings.supportLead">{enText("settings.supportLead")}</span>
+          <a href={COFFEE_URL} target="_blank" rel="noopener" data-i18n="settings.coffee">
+            {enText("settings.coffee")}
+          </a>
+          <span data-i18n="settings.supportEnd">{enText("settings.supportEnd")}</span>
+        </p>
+        <p class="facts" data-i18n="settings.facts">
+          {enText("settings.facts")}
+        </p>
+        <p class="links">
+          <a href={AUTHOR.url} target="_blank" rel="noopener">
+            {AUTHOR.site}
+          </a>{" "}
+          ·{" "}
+          <a href={REPO_URL} target="_blank" rel="noopener" data-i18n="settings.sourceCode">
+            {enText("settings.sourceCode")}
+          </a>
+        </p>
+      </div>
+    </div>
+
     <fieldset>
       <legend data-i18n="settings.about">{enText("settings.about")}</legend>
       <p class="help">
@@ -394,20 +423,6 @@ const credits = bundledOperators()
         ·{" "}
         <a href="/apps" data-i18n="site.apps">
           {enText("site.apps")}
-        </a>
-      </p>
-      <p class="help" id="s-author">
-        <span data-i18n="settings.author">{enText("settings.author")}</span>{" "}
-        <span data-i18n="settings.supportLead">{enText("settings.supportLead")}</span>
-        <a href={COFFEE_URL} target="_blank" rel="noopener" data-i18n="settings.coffee">
-          {enText("settings.coffee")}
-        </a>
-        <span data-i18n="settings.supportEnd">{enText("settings.supportEnd")}</span>
-      </p>
-      <p class="help">
-        <span data-i18n="settings.facts">{enText("settings.facts")}</span>{" "}
-        <a href={REPO_URL} target="_blank" rel="noopener" data-i18n="settings.sourceCode">
-          {enText("settings.sourceCode")}
         </a>
       </p>
     </fieldset>

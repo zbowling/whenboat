@@ -134,6 +134,8 @@ const zhHans: Strings = {
       "其他 app 告诉我渡轮几点开。我想要的是告诉我几点该出门才赶得上的 app。",
       'WhenBoat 免费，我也不打算靠它赚钱，而且<a class="link" href="{source}">代码是开源的</a>。这是我出于热爱做的，是写给渡轮的一封情书。它还很新，我仍在继续做，所以如果它让你太早出门，或者让你赶得太紧，请告诉我。',
     ],
+    madeHtml:
+      '由 <a href="{author}" class="link">Zac Bowling</a> 在 Alameda, CA 用爱打造。支持我的作品：<a href="{coffee}" class="link">请我喝杯咖啡</a>。',
 
     woodH: "认识 Woodstock by WhenBoat。",
     wood: "Oakland–Alameda Water Shuttle 是一艘黄色小船：Woodstock。所以它有自己专属的黄色小 App。轻点一下选方向，一个答案告诉你何时出发。",

@@ -124,7 +124,19 @@ test("the author's note says why, signed and linked to the author's site and the
   const why = page.getByTestId("why");
   await expect(why.getByRole("heading", { name: "Why I built WhenBoat." })).toBeVisible();
   await expect(why.getByRole("link", { name: "the code is open source" })).toHaveAttribute("href", REPO);
-  await expect(why.getByRole("link", { name: "Zac Bowling" })).toHaveAttribute("href", "https://zacbowling.com");
+  const maker = why.getByTestId("maker");
+  await expect(maker).toContainText(
+    "Built with love in Alameda, CA by Zac Bowling. Support my work by buying me a coffee.",
+  );
+  for (const [name, href] of [
+    ["Zac Bowling", "https://zacbowling.com"],
+    ["zacbowling.com", "https://zacbowling.com"],
+    ["buying me a coffee", "https://buymeacoffee.com/zbowling"],
+  ])
+    await expect(maker.getByRole("link", { name })).toHaveAttribute("href", href!);
+  const photo = maker.locator("img");
+  await photo.scrollIntoViewIfNeeded();
+  await expect.poll(() => photo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
   await expect(page.locator("footer").getByRole("link", { name: "Zac Bowling" })).toHaveAttribute(
     "href",
     "https://zacbowling.com",

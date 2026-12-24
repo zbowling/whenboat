@@ -1299,6 +1299,26 @@
   }
 
   /* FAQ: shadcn Accordion's look on native details/summary (no script). */
+  /* The author's card, which signs "Why I built WhenBoat". */
+  .maker {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 28px;
+    padding: 16px;
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    font-size: 17px;
+  }
+
+  .maker img {
+    flex: none;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
   .faq details {
     border-bottom: 1px solid var(--rule);
   }

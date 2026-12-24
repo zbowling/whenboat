@@ -676,6 +676,41 @@ dialog.sheet::backdrop {
   background: var(--panel);
 }
 
+/* Who makes WhenBoat, with the author's photo: a card with no heading. */
+#settings-form > .maker {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 32px;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+
+.maker img {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.maker .made {
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.maker .facts {
+  margin-top: 4px;
+  color: var(--ink2);
+  font-size: 0.8125rem;
+}
+
+.maker .links {
+  margin-top: 6px;
+  font-size: 0.875rem;
+}
+
 #settings-form > fieldset > legend {
   position: absolute;
   top: -24px;

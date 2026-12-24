@@ -54,6 +54,8 @@ make test-android     # Kotlin engine against the fixtures, and app unit tests
 
 ## Support my work
 
+<img src="web/src/assets/author.jpg" width="96" align="right" alt="Zac Bowling, drinking coffee">
+
 Built with love in Alameda, CA by [Zac Bowling](https://zacbowling.com).
 Support my work by [buying me a coffee](https://buymeacoffee.com/zbowling).
 [GitHub Sponsors](https://github.com/sponsors/zbowling) and

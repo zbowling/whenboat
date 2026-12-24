@@ -148,6 +148,9 @@ const en = {
       "Other apps tell me when the ferry leaves. I wanted one that tells me when I need to leave to catch it.",
       "WhenBoat is free, I'm not trying to make money from it, and <a class=\"link\" href=\"{source}\">the code is open source</a>. It's a labor of love, and a love letter to the ferry. It's new and I'm still building it, so if it tells you to leave way too early or cuts it too close, I want to hear about it.",
     ],
+    /** The card that signs the note, beside the author's photo. */
+    madeHtml:
+      'Built with love in Alameda, CA by <a href="{author}" class="link">Zac Bowling</a>. Support my work by <a href="{coffee}" class="link">buying me a coffee</a>.',
 
     woodH: "Meet Woodstock by WhenBoat.",
     wood: "The Oakland–Alameda Water Shuttle is one little yellow boat: the Woodstock. So it gets its own little yellow app. One tap for your direction, one answer for when to leave.",
