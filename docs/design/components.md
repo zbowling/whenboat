@@ -295,7 +295,7 @@ labelled in a column: the picture leads, and the words are centred under it.
 - **The boat**, its [portrait](miniatures.md#live-boats-in-2d) 150 wide,
   centred. The row's small picture and its capacity line go while it shows.
 - **The water**: a still wave from edge to edge, 20 tall with a crest every 36,
-  in the accent at 16 %, drawn in front of the hull.
+  in `blue` (Woodstock: `sea`) at 16 %, drawn in front of the hull.
 - **Figures**: people, bikes and knots, the number 20 bold `ink`, its unit 15
   `ink2`, with a 1 pt line (`ink2` at 35 %) between them. When they don't fit
   on one line, each has its own and the lines go.

@@ -52,7 +52,7 @@ internal fun BoatOnWater(
 /** Water with a wave along its top, a crest every 36 dp. */
 @Composable
 private fun Water(modifier: Modifier) {
-    val sea = WB.colors.blue.copy(alpha = 0.16f)
+    val sea = WB.colors.sea.copy(alpha = 0.16f)
     Canvas(modifier) {
         val half = 18.dp.toPx()
         val rise = 7.dp.toPx()
