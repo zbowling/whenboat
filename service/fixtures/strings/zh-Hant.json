@@ -490,7 +490,11 @@
     "live.spoken.departingNow": "{ferry}正在開船",
     "live.shortCannot.walk": "步行趕不上{time}",
     "live.shortCannot.drive": "開車趕不上{time}",
-    "live.shortCannot.bike": "騎車趕不上{time}"
+    "live.shortCannot.bike": "騎車趕不上{time}",
+    "tripCheck.title": "你趕上{ferry}了嗎？",
+    "tripCheck.payParking": "記得付停車費",
+    "tripCheck.made": "趕上了",
+    "tripCheck.missed": "沒趕上"
   },
   "forms": {}
 }

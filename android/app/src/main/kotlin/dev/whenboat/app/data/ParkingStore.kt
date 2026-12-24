@@ -2,7 +2,7 @@
 // API's `/v1/regions/{region}/parking` (docs/flows/parking.md), kept on the
 // device in datastore/parking.json, which backup rules exclude. The request
 // carries no route, terminal or identifier: the document covers the region and
-// is matched here. Parking never changes an answer, a row or a reminder.
+// is matched here. Parking never changes an answer, a row or a leave alert.
 package dev.whenboat.app.data
 
 import android.util.Log

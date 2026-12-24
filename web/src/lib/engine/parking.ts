@@ -1,7 +1,7 @@
 // What a rider reads about parking at a terminal (docs/domain/parking.md
 // "What a rider reads"). Pure; pinned by service/fixtures/parking/cases.json
 // `text`. Swift and Kotlin build the same text. Parking never changes an
-// answer, a row or a reminder.
+// answer, a row or a leave alert.
 
 import { type Lang, listOf, said, tr } from "./i18n";
 import {
@@ -162,8 +162,30 @@ function ruleOn(lot: ParkingLot, date: string, now: number, fetchedAt: number, t
   return rule && !rule.unknownOn.includes(date) ? rule : null;
 }
 
-const at = (date: string, hm: string, timeZone: string) =>
+const instantOn = (date: string, hm: string, timeZone: string) =>
   zonedInstant(date, Number(hm.slice(0, 2)), Number(hm.slice(3, 5)), timeZone);
+
+/** The paid hours still ahead on `date` for a car left at `at`: before they begin counts, after they end doesn't. */
+const paidAhead = (rule: ParkingRule, date: string, at: number, zone: string) =>
+  rule.paid.find((p) => p.days.includes(isoWeekday(date)) && at < instantOn(date, p.end, zone));
+
+/**
+ * Whether a car left at `terminal` at `at` has to be paid for that day. False
+ * when the price isn't known: never a reminder on a guess.
+ *
+ * Flow: docs/flows/trip-check.md#add-the-parking-reminder
+ */
+export function parkingCosts(
+  doc: ParkingDoc,
+  terminal: string,
+  opts: { at: number; now: number; fetchedAt: number },
+): boolean {
+  const lot = doc.lots.find((l) => l.terminal === terminal);
+  if (!lot) return false;
+  const date = localDate(opts.at, doc.timeZone);
+  const rule = ruleOn(lot, date, opts.now, opts.fetchedAt, localDate(opts.now, doc.timeZone));
+  return rule !== null && paidAhead(rule, date, opts.at, doc.timeZone) !== undefined;
+}
 
 /**
  * The parking line for a terminal and its details, or null where no lot is
@@ -195,7 +217,7 @@ export function parkingText(
   const evs = ev === null ? null : tr(lang, "parking.ev", { n: ev });
 
   const rule = ruleOn(lot, date, now, opts.fetchedAt, today);
-  const time = (hm: string) => fullTime(at(date, hm, zone), zone, clock, lang);
+  const time = (hm: string) => fullTime(instantOn(date, hm, zone), zone, clock, lang);
   const general = liveCount(doc, lot.id, "general", now);
   const ageOf = (observed: number) => Math.max(0, Math.floor((now - observed) / MINUTE));
   const updatedAt = (observed: number) => {
@@ -215,7 +237,7 @@ export function parkingText(
     const first = rule.paid[0];
     if (!first) return line(tr(lang, `parking.free${which}`, day), [spaces, evs]);
     const windows = rule.paid.filter((p) => p.days.includes(isoWeekday(date)));
-    const next = windows.find((p) => opts.at < at(date, p.end, zone));
+    const next = paidAhead(rule, date, opts.at, zone);
     if (next)
       return line(tr(lang, `parking.paid${which}`, { price: dollars(next.dailyCents), ...day }), [
         spaces,

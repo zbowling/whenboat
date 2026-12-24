@@ -490,7 +490,11 @@
     "live.spoken.departingNow": "{ferry} is departing now",
     "live.shortCannot.walk": "Can't walk to the {time}",
     "live.shortCannot.drive": "Can't drive to the {time}",
-    "live.shortCannot.bike": "Can't bike to the {time}"
+    "live.shortCannot.bike": "Can't bike to the {time}",
+    "tripCheck.title": "Did you make {ferry}?",
+    "tripCheck.payParking": "Remember to pay for parking",
+    "tripCheck.made": "Made it",
+    "tripCheck.missed": "Missed it"
   },
   "forms": {
     "space": {

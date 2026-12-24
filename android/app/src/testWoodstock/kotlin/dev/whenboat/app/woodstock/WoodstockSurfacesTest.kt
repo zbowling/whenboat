@@ -136,6 +136,7 @@ class WoodstockSurfacesTest {
         assertNotNull(nm.getNotificationChannel(Channels.COUNTDOWN))
         assertNull(nm.getNotificationChannel(Channels.HEADS_UP))
         assertNull(nm.getNotificationChannel(Channels.ON_MY_WAY))
+        assertNull(nm.getNotificationChannel(Channels.AFTER_TRIP))
     }
 
     /** Runs the main thread until [done], as Android would between frames. */

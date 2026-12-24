@@ -1,6 +1,7 @@
 package dev.whenboat.app
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -13,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.whenboat.app.live.TripChecks
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.reminders.LiveNotification
 import dev.whenboat.app.reminders.LiveUpdate
@@ -31,6 +33,7 @@ import dev.whenboat.core.engine.LiveTrip
 import dev.whenboat.core.engine.LiveVariant
 import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.TripCheck
 import dev.whenboat.core.engine.liveContent
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Test
@@ -282,4 +285,24 @@ class LiveNotificationScreenshotTest {
     /** The boat left: final content, not ongoing, until its arrival. */
     @Test fun departed() =
         result(at("17:20:00"), trip(located = false)).let { (s, c) -> capture("trip_departed", at("17:20:00"), s, c, trip = true) }
+
+    /** After the trip (docs/flows/trip-check.md), for a rider who drove on a day parking costs. */
+    @Test
+    fun afterTheTrip() {
+        val checks = TripChecks(context) { 0L }
+        val check =
+            TripCheck(
+                at("17:25:00"),
+                "Did you make the 5:20 ferry?",
+                "Remember to pay for parking",
+                "Made it",
+                "Missed it",
+            )
+        checks.show(checks.intent(check, Demo.reminder.fromId, Demo.reminder.toId))
+        val nm = context.getSystemService(NotificationManager::class.java)
+        val n = nm.activeNotifications.single().notification
+        // Posted now on Robolectric's paused clock, which the shade reads.
+        n.`when` = ShadowSystem.currentTimeMillis()
+        draw("after_trip", n)
+    }
 }

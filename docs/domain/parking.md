@@ -9,7 +9,9 @@ Android apps show it where the service does. No source of live counts is
 connected.
 [What isn't built](#not-built) lists the rest.
 
-Parking never changes an answer, a row or a reminder.
+Parking never changes an answer, a row or a leave alert. It adds one line to
+the notification after an `On my way` trip
+([flows/trip-check.md](../flows/trip-check.md)).
 
 ## Three separate questions
 

@@ -218,10 +218,17 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
         let to = info["to"] as? String
         #if os(iOS) && !WOODSTOCK
         let action = response.actionIdentifier
+        let category = response.notification.request.content.categoryIdentifier
         let carried = ArmedReminder(userInfoValue: info[ArmedReminder.userInfoKey])
         #endif
         Task { @MainActor in
             defer { done() }
+            #if os(iOS) && !WOODSTOCK
+            if category == TripCheckAlert.identifier {
+                if action != TripCheckAlert.made, let from, let to { deliver { $0.openTripCheck(from: from, to: to) } }
+                return
+            }
+            #endif
             guard let id else { return }
             #if os(iOS) && !WOODSTOCK
             // The leave alert's `On my way` action (`.foreground`): a rider's tap, delivered here, never through a URL.
@@ -252,6 +259,10 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
     ) {
         let request = notification.request
         let identifier = request.identifier
+        #if os(iOS) && !WOODSTOCK
+        // The question after a trip has no boat to check again.
+        if identifier == TripCheckAlert.identifier { return done([.banner, .sound, .list]) }
+        #endif
         let sounds = request.content.sound != nil
         let carried = ArmedReminder(userInfoValue: request.content.userInfo[ArmedReminder.userInfoKey])
         Task { @MainActor in

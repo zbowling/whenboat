@@ -23,6 +23,8 @@ final class LiveTripController {
     private var starting = false
     private var source: (any TripLocationSource)?
     private var wake: Task<Void, Never>?
+    /// The notification after the trip.
+    let afterTrip = TripCheckAlert()
 
     init(model: AppModel) { self.model = model }
 
@@ -137,6 +139,7 @@ final class LiveTripController {
         else { return await refuse() }
         stopSource()
         session = nil
+        afterTrip.dismiss()
         if located {
             // A scripted demo trip walks when the settings give no mode. A
             // drive's parking is the table's, as the main screen plans it.

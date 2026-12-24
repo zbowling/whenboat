@@ -59,17 +59,23 @@ import dev.whenboat.core.engine.LiveHere
 import dev.whenboat.core.engine.LiveLine
 import dev.whenboat.core.engine.LiveMemory
 import dev.whenboat.core.engine.LiveResult
+import dev.whenboat.core.engine.LiveSettings
 import dev.whenboat.core.engine.LiveStatus
 import dev.whenboat.core.engine.LiveTrip
 import dev.whenboat.core.engine.OffReason
+import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelLookup
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TravelTuning
+import dev.whenboat.core.engine.TripCheckInput
 import dev.whenboat.core.engine.TripStopped
+import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.liveContent
 import dev.whenboat.core.engine.paceBand
 import dev.whenboat.core.engine.travelBand
+import dev.whenboat.core.engine.tripCheck
+import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.TravelTable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -223,6 +229,7 @@ class LiveTrips(
             val snapshot = p.timetable.snapshot.value
             if (!offersOnMyWay(p, snapshot, session, mode, now, start?.sailingId.takeIf { fromAnswer })) return false
             LiveUpdate.cancelCountdown(app, session.notificationId)
+            graph.tripChecks.dismiss()
             p.live.set(noted)
             close()
             running =
@@ -345,7 +352,10 @@ class LiveTrips(
             TripService.finish(keepNotification = false)
             cancelNotification()
             running = null
-            p?.let { endSession(it, r) }
+            p?.let {
+                cancelCheck(it, r)
+                endSession(it, r)
+            }
         }
     }
 
@@ -365,6 +375,8 @@ class LiveTrips(
             close()
             TripService.finish(keepNotification = false)
             cancelNotification()
+            graph.tripChecks.cancel()
+            graph.tripChecks.dismiss()
             running = null
         }
     }
@@ -476,6 +488,7 @@ class LiveTrips(
             TripService.finish(keepNotification = false)
             cancelNotification()
             running = null
+            cancelCheck(p, r)
             endSession(p, r)
         } else {
             withoutLocation()
@@ -597,6 +610,7 @@ class LiveTrips(
             withoutLocationKeepingClaims()
             next = running!!
         }
+        planCheck(p, s, board, next, settings, now)
         val key = shownKey(content, now)
         if (key != next.shown || content.alert != null) {
             val (post, n) = post(p, next, content, final = false, now)
@@ -620,6 +634,45 @@ class LiveTrips(
                 ),
             )
         }
+    }
+
+    /**
+     * The check for the boat the trip follows now. Once that boat has left it stands as set, so it shows only once.
+     * Never on the demo's pinned clock, whose time doesn't pass.
+     * Flow: docs/flows/trip-check.md#keep-it-with-the-trip
+     */
+    @Suppress("LongParameterList") // What the look already read.
+    private suspend fun planCheck(
+        p: Profile,
+        s: AppSettings,
+        board: DepartureBoard?,
+        r: Running,
+        settings: LiveSettings,
+        now: Instant,
+    ) {
+        val departure = r.departure
+        val sailing = board?.sailings?.firstOrNull { it.id == r.follow.sailingId }
+        if (departure == null || sailing == null) return
+        if (!p.appWaits || now >= departure) return
+        val boat = evaluate(sailing, now, Plan(accessMinutes = settings.accessMinutes, marginMinutes = settings.marginMinutes))
+        val input =
+            TripCheckInput(
+                scheduled = boat.scheduled,
+                departure = departure,
+                cancelled = !boat.usable,
+                stopped = r.follow.trip?.stopped,
+                timeZone = board.timeZone,
+                parking = graph.tripParking(p, s, board.from.id, boat.scheduled, settings.marginMinutes),
+            )
+        graph.tripChecks.plan(tripCheck(input, now, settings.clock, settings.lang), now, board.from.id, board.to.id)
+    }
+
+    /** The trip ended early. After its boat has left the check still comes: the rider only cleared the last post. */
+    private fun cancelCheck(
+        p: Profile,
+        r: Running,
+    ) {
+        if (r.departure == null || p.now() < r.departure) graph.tripChecks.cancel()
     }
 
     /**

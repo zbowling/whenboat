@@ -25,6 +25,9 @@ object Channels {
     /** An On my way trip (WhenBoat): silent reposts, and one alert per trip when the boat can't be reached. */
     const val ON_MY_WAY = "on_my_way"
 
+    /** After an On my way trip (WhenBoat): whether the rider made the boat, and the parking reminder. */
+    const val AFTER_TRIP = "after_trip"
+
     fun forSound(sound: ReminderSound) = if (sound == ReminderSound.Horn) LEAVE_HORN else LEAVE_QUIET
 
     fun hornUri(context: Context): Uri =
@@ -81,6 +84,7 @@ object Channels {
                 },
             )
         }
+        ensureAfterTrip(context, nm)
         if (nm.getNotificationChannel(HEADS_UP) == null) {
             nm.createNotificationChannel(
                 NotificationChannel(HEADS_UP, context.getString(R.string.channel_heads_up), NotificationManager.IMPORTANCE_LOW).apply {
@@ -90,6 +94,22 @@ object Channels {
                 },
             )
         }
+    }
+
+    private fun ensureAfterTrip(
+        context: Context,
+        nm: NotificationManager,
+    ) {
+        if (nm.getNotificationChannel(AFTER_TRIP) != null) return
+        nm.createNotificationChannel(
+            NotificationChannel(
+                AFTER_TRIP,
+                context.getString(R.string.channel_after_trip),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.channel_after_trip_desc)
+            },
+        )
     }
 
     /**
@@ -105,6 +125,7 @@ object Channels {
             LEAVE_QUIET to (R.string.channel_leave_quiet to R.string.channel_leave_quiet_desc),
             COUNTDOWN to (R.string.channel_countdown to R.string.channel_countdown_desc),
             ON_MY_WAY to (R.string.channel_on_my_way to R.string.channel_on_my_way_desc),
+            AFTER_TRIP to (R.string.channel_after_trip to R.string.channel_after_trip_desc),
             HEADS_UP to (R.string.channel_heads_up to R.string.channel_heads_up_desc),
         ).forEach { (id, words) ->
             val channel = nm.getNotificationChannel(id) ?: return@forEach

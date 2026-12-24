@@ -69,6 +69,7 @@ import dev.whenboat.app.data.Fetch
 import dev.whenboat.app.data.demoBoats
 import dev.whenboat.app.data.fetchVessels
 import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.live.TripChecks
 import dev.whenboat.app.locale.AppLanguage
 import dev.whenboat.app.locale.AppLocales
 import dev.whenboat.app.panel.PanelScene
@@ -178,6 +179,7 @@ class MainActivity : ComponentActivity() {
         fresh: Boolean,
     ) {
         if (!fresh) return
+        if (intent.getBooleanExtra(TripChecks.EXTRA_ANSWERS_CHECK, false)) graph.tripChecks.dismiss()
         // On my way from a notification action: only this non-exported alias, which no other app can
         // name, starts a trip. A link (ACTION_VIEW) only ever navigates.
         if (intent.component?.className == LiveUpdate.ON_MY_WAY) {

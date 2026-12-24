@@ -70,6 +70,8 @@
     <string name="channel_countdown_desc">距离你为所选班次出发还剩多少时间：配合出发提醒（最早 3 小时前开始）或“在锁屏上显示”。开船后结束。</string>
     <string name="channel_on_my_way">我在路上</string>
     <string name="channel_on_my_way_desc">点按“我在路上”后：你到码头还有多少时间，以及赶不上船时的一条提醒。</string>
+    <string name="channel_after_trip">行程之后</string>
+    <string name="channel_after_trip_desc">“我在路上”行程之后：问你是否赶上了船；如果你在收费日开车，还会提醒你付停车费。</string>
     <string name="on_my_way">我在路上</string>
     <string name="show_on_lock_screen">在锁屏上显示</string>
     <string name="remove_from_lock_screen">从锁屏上移除</string>

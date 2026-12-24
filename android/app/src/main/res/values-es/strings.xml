@@ -70,6 +70,8 @@
     <string name="channel_countdown_desc">El tiempo que falta para que salgas a tomar un barco que elegiste: con una alerta de salida (hasta 3 horas antes) o con Mostrar en la pantalla de bloqueo. Termina cuando sale el barco.</string>
     <string name="channel_on_my_way">Voy en camino</string>
     <string name="channel_on_my_way_desc">Después de tocar Voy en camino: el tiempo que tienes para llegar a la terminal, y un aviso si ya no alcanzas tu barco.</string>
+    <string name="channel_after_trip">Después de tu viaje</string>
+    <string name="channel_after_trip_desc">Después de Voy en camino: si alcanzaste el barco y, si manejaste en un día de pago, un recordatorio para pagar el estacionamiento.</string>
     <string name="on_my_way">Voy en camino</string>
     <string name="show_on_lock_screen">Mostrar en la pantalla de bloqueo</string>
     <string name="remove_from_lock_screen">Quitar de la pantalla de bloqueo</string>

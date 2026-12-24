@@ -85,6 +85,8 @@
     <string name="channel_countdown_desc">The time left until you leave for a boat you chose: with a leave alert (from up to 3 hours before) or Show on Lock Screen. Ends when the boat leaves.</string>
     <string name="channel_on_my_way">On my way</string>
     <string name="channel_on_my_way_desc">After you tap On my way: the time you have to get to the terminal, and one alert if you can no longer make your boat.</string>
+    <string name="channel_after_trip">After your trip</string>
+    <string name="channel_after_trip_desc">After an On my way trip: whether you made the boat, and a reminder to pay for parking if you drove on a day it costs.</string>
     <string name="on_my_way">On my way</string>
     <string name="show_on_lock_screen">Show on Lock Screen</string>
     <string name="remove_from_lock_screen">Remove from Lock Screen</string>

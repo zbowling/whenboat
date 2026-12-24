@@ -81,6 +81,11 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   ([domain/leave-time.md](domain/leave-time.md#the-gate)). **Not deployed**:
   it needs the ingest and API Workers, then an import by importer 6. Until
   then no gate shows.
+- **The question after an On my way trip: iPhone, iPad and Android.** `Did you
+  make the 7:30 ferry?` 5 minutes after the boat leaves, with a reminder to
+  pay for parking on Android while `/parking` is on
+  ([flows/trip-check.md](flows/trip-check.md)). The notification on a device
+  is UNVERIFIED.
 - **Live boats tab: web board, Android, iPhone, iPad, Mac.** `GET
   /v1/regions/sfbay/vessels` serves San Francisco Bay Ferry's vehicle
   positions from Swiftly (agency key `sfbay-ferry`, 180 requests per 15

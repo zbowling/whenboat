@@ -490,7 +490,11 @@
     "live.spoken.departingNow": "{ferry} está saliendo",
     "live.shortCannot.walk": "No llegas a pie al de {time|art} {time}",
     "live.shortCannot.drive": "No llegas en auto al de {time|art} {time}",
-    "live.shortCannot.bike": "No llegas en bici al de {time|art} {time}"
+    "live.shortCannot.bike": "No llegas en bici al de {time|art} {time}",
+    "tripCheck.title": "¿Alcanzaste {ferry}?",
+    "tripCheck.payParking": "Recuerda pagar el estacionamiento",
+    "tripCheck.made": "Lo alcancé",
+    "tripCheck.missed": "Lo perdí"
   },
   "forms": {
     "free": {
