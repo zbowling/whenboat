@@ -226,7 +226,7 @@ struct ReminderSheetTests {
     func cannotLine(_ sc: StyledCase) throws {
         let c = Fixtures.find(Self.cannotCases, sc.id)
         let board = Fixtures.decode(DepartureBoard.self, c["board"]!)
-        let plan = Fixtures.decode(Plan.self, c["plan"]!)
+        let plan = Fixtures.scenarioPlan(c)
         let here = Fixtures.here(c["here"])
         let now = try #require(Fixtures.date(c["now"]))
         let sailingId = c["sailingId"] as! String
@@ -235,7 +235,7 @@ struct ReminderSheetTests {
         #expect(line == expected)
         if line != nil {
             let row = Engine.rows(board: board, now: now, plan: plan, here: here, style: sc.style).first { $0.sailingId == sailingId }
-            #expect(row?.kind == .cannot)
+            #expect(row?.kind == (plan.tooFar == nil ? .cannot : .noLeaveTime))
         }
         #expect(
             ReminderPlanner.sheetCannotLine(board: board, sailingId: "no-such-sailing", plan: plan, here: here, now: now, style: sc.style)

@@ -45,7 +45,7 @@ class SheetFixtureTest(
     fun matchesGolden() {
         val c = cases(family).first { it["id"].str == id }
         val board = Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), c["board"]!!)
-        val plan = Fixtures.plan(c["plan"]!!.jsonObject)
+        val plan = Fixtures.scenarioPlan(c)
         val here = Fixtures.here(c["here"])
         val armed = (c["armed"] as? JsonObject)?.get("accessMinutes")?.jsonPrimitive?.int
         val now = parseInstant(c["now"].str!!)
@@ -63,7 +63,8 @@ class SheetFixtureTest(
             assertEquals(e["line"]!!.jsonObject[Fixtures.clockKey(clock)].str, line, "line")
             if (line != null) {
                 val answer = computeAnswer(board, now, plan, board.timeZone, clock, here = here)
-                assertEquals(RowKind.CantMakeIt, answer.rows.first { it.sailingId == sailingId }.kind, "row")
+                val kind = if (plan.tooFar != null) RowKind.NoLeaveTime else RowKind.CantMakeIt
+                assertEquals(kind, answer.rows.first { it.sailingId == sailingId }.kind, "row")
             }
             assertEquals(null, sheetCannotLine(board, "no-such-sailing", plan, here, now, clock))
         } else {

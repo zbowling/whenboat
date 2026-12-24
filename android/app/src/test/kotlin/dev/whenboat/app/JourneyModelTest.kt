@@ -19,6 +19,7 @@ import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.YouLocation
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.sheetAccessMinutes
+import dev.whenboat.core.engine.sheetCannotLine
 import org.junit.Test
 import java.util.Locale
 import kotlin.test.assertEquals
@@ -109,6 +110,8 @@ class JourneyModelTest {
         val sheet = sheetAccessMinutes(board, today, plan, m.here, null, at0700, ClockFormat.H12)
         assertEquals(plan.paced?.basis, sheet.minutes)
         assertTrue(sheet.minutes > plan.accessMinutes, "${sheet.minutes} > ${plan.accessMinutes}")
+        // And says why in place of `Time to leave now`.
+        assertEquals("Too far to walk from here", sheetCannotLine(board, today.id, plan, m.here, at0700, ClockFormat.H12))
         // Without the fix, the same trip counts down and keeps its button.
         val typed = main(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.outOfTown, access = LocationAccess.Denied))
         assertNotNull(typed.directions)

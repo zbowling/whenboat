@@ -1465,7 +1465,11 @@ What the main screen does while it lasts:
 - The mode row stays live. Nothing is greyed, and no tap opens the location
   sheet: location is on.
 - A tap on a row shows that boat, still with no leave time.
-- `Remind me to leave` stays. Its sheet starts from the straight line.
+- `Remind me to leave` stays. Its sheet starts from the straight line, and for
+  a boat still to leave today it says `Too far to walk from here` (or bike)
+  where it would say `Time to leave now`. The line stays under an alert the
+  rider's own minutes set. It is `sheetCannotLine`, pinned by reminders
+  `sheet-too-far-*`.
 - `On my way` goes, in the panel and in the sheet: there is no trip to start
   to a boat the rider can't reach. A trip already running keeps `Stop`.
 - The rider's choice stands: the trip is never turned round and the way
@@ -2369,8 +2373,10 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
     in time`, ` · est. 5:22 PM` when a fresh estimate moved it) while its
     main-screen row is `cannot`, else none. It replaces `Time to leave now`,
     stays under an alert the rider's own minutes arm, and is worked out from
-    the live clock and fix (never once when the sheet opens). Pinned by
-    reminders `sheetCannot`.
+    the live clock and fix (never once when the sheet opens). Too far from
+    here, the line is the footnote's `Too far to walk from here`
+    ([Too far: the answer](#too-far-the-answer-pinned-by-the-too-far--scenarios)).
+    Pinned by reminders `sheetCannot`.
   - No in-app "move alert earlier" notice in v1 (owner decision 16).
 - **Typed-only surfaces.** These never receive `here`. They plan from
   settings, with typed minutes, exactly as today:

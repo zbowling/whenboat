@@ -4214,9 +4214,15 @@ const cannotCase = (id, title, now, boardV, here, sailingId, h12, h24) => ({
   expect: { line: { h12, h24 } },
 });
 const CANNOT_HERE = browseHeld(hband(11, 21, 6, at(MON, "17:14:00.001")));
+// Too far to walk or bike from here: the main screen gives no leave time and its footnote says why, so the sheet does too.
+const tooFarCase = (id, title, sailingId, words, over = {}) => ({
+  ...cannotCase(id, title, at(MON, "16:30"), baseBoard(), null, sailingId, words, words),
+  tooFar: { mode: "walk", until: at(MON, "16:31:30.001"), demo: { table: false, location: false } },
+  ...over,
+});
 reminders.sheetCannot = {
   description:
-    "sheetCannotLine(board, sailingId, plan, here, now, clock) → string | null: the reminder sheet's cannot line. For a sailing whose main-screen row (the answer's rows at now, with here) is `cannot` (`can't walk there in time`, `can't drive there in time`, `can't bike there in time`): rule 2's note for it with full times (`Can't walk to the 5:20 PM ferry in time`, plus ` · est. 5:22 PM` when a fresh estimate moved it). null for any other row (tight, catchable, another sailing) and without here. The sheet shows it in place of `Time to leave now` (its too-late line), which would contradict the row, and keeps it after the rider's own minutes arm the alert: it takes no armed reminder. The sheet works it out from the live now and here, as the main screen's rows are, never once when it opens.",
+    "sheetCannotLine(board, sailingId, plan, here, now, clock) → string | null: the reminder sheet's cannot line. For a sailing whose main-screen row (the answer's rows at now, with here) is `cannot` (`can't walk there in time`, `can't drive there in time`, `can't bike there in time`): rule 2's note for it with full times (`Can't walk to the 5:20 PM ferry in time`, plus ` · est. 5:22 PM` when a fresh estimate moved it). null for any other row (tight, catchable, another sailing) and without here. The sheet shows it in place of `Time to leave now` (its too-late line), which would contradict the row, and keeps it after the rider's own minutes arm the alert: it takes no armed reminder. The sheet works it out from the live now and here, as the main screen's rows are, never once when it opens. tooFar (absent: none) is the plan's too-far input, as in the scenarios: while the answer is the too-far one (near departure, now < until), the line for every boat still to leave today is the footnote's `Too far to walk from here` or `Too far to bike from here`, with or without here; another day's boat has none.",
   cases: [
     cannotCase("sheet-cannot", "here-cannot: the 5:20's row says can't walk there in time, and so does its sheet", at(MON, "17:14:30"), baseBoard(), CANNOT_HERE, T1720, "Can't walk to the 5:20 PM ferry in time", "Can't walk to the 17:20 ferry in time"),
     cannotCase(
@@ -4253,6 +4259,15 @@ reminders.sheetCannot = {
       "Can't walk to the 5:20 PM ferry in time · est. 5:22 PM",
       "Can't walk to the 17:20 ferry in time · est. 17:22",
     ),
+    tooFarCase("sheet-too-far-walk", "Too far to walk at 4:30: the 5:20's sheet says why, never `Time to leave now`", T1720, "Too far to walk from here"),
+    tooFarCase("sheet-too-far-bike", "The same by bike", T1720, "Too far to bike from here", {
+      tooFar: { mode: "bike", until: at(MON, "16:31:00.001"), demo: { table: false, location: false } },
+    }),
+    tooFarCase("sheet-too-far-later-today", "The 8:10, beyond the 90 minutes: the answer is still the too-far one, so its sheet says so too", T2010, "Too far to walk from here"),
+    tooFarCase("sheet-too-far-other-day", "Tomorrow's 7:10: the rider may be home by then, so no line", id(TUE, "T0710"), null),
+    tooFarCase("sheet-too-far-expired", "The fix stops counting exactly now: the usual time answers, so no line", T1720, null, {
+      tooFar: { mode: "walk", until: at(MON, "16:30"), demo: { table: false, location: false } },
+    }),
   ],
 };
 reminders.remindTarget = {
