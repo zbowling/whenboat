@@ -208,6 +208,18 @@ The table includes vessels that may be out of service.
 | Yellow pontoon | [Woodstock](https://www.alamedaca.gov/Shortcut-Content/News-Media/Oakland-Alameda-Water-Shuttle-to-Launch-July-17) |
 | Generic ferry | Any other reported name |
 
+Golden Gate Ferry's boats are modeled too. No app loads them, because the live
+positions cover only San Francisco Bay Ferry. Lengths and beams are from its
+[fleet page](https://www.goldengate.org/ferry/history-research/fleet/) (checked
+2026-12-24). The rest is estimated from photographs.
+
+| Model | Names | Length × beam |
+|---|---|---|
+| Spaulding | Marin, Sonoma, San Francisco | 51.5 × 10.4 m |
+| Del Norte | Del Norte | 41.3 × 12 m |
+| Napa | Napa, Golden Gate: Del Norte's shape with a longer saloon | 43.7 × 12 m |
+| Mendocino | Mendocino | 43 × 10.4 m |
+
 [WhenBoat](https://api.whenboat.com/v1/regions/sfbay/vessels) carries
 San Francisco Bay Ferry positions via Swiftly. The terminal list covers
 more operators than the vehicle feed. Golden Gate, Angel Island Tiburon
