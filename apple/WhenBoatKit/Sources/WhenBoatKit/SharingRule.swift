@@ -32,6 +32,10 @@ public enum SharingAction: Equatable, Sendable {
 public struct SharingChoice: Codable, Equatable, Sendable {
     public enum Choice: String, Codable, Sendable { case notSet, recommended, nothing, custom }
 
+    /// Whether this build asks at all: the question, its Settings section and
+    /// everything it lets the app send. Off: none of it is there.
+    public static let available = false
+
     /// The kinds each version of the recommended set adds, oldest first. Add a new kind as a new version.
     public static let sets: [[String]] = [[SharedKind.crashes, .features, .distance].map(\.rawValue)]
     /// The full screen shows this many times to a rider who leaves it without choosing.

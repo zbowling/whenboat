@@ -138,6 +138,9 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// opens. Nil: ask next time. A value another build wrote reads as
     /// nothing saved (`Directions.tap`). Never on the Mac; nil is never encoded.
     public var directionsApp: String?
+    /// `Help improve WhenBoat` (docs/flows/sharing.md): nothing until the rider
+    /// chooses. Reset asks again.
+    public var sharing = SharingChoice()
 
     public init() {}
 
@@ -193,6 +196,8 @@ public struct UserSettings: Codable, Hashable, Sendable {
         pendingTripMigration = try? c.decodeIfPresent(TripSetup.Pending.self, forKey: .pendingTripMigration)
         pendingGettingThereMigration = (try? c.decodeIfPresent(Bool.self, forKey: .pendingGettingThereMigration)) ?? false
         directionsApp = try? c.decodeIfPresent(String.self, forKey: .directionsApp)
+        // Damaged or from a newer format: not chosen, so nothing is shared.
+        sharing = (try? c.decodeIfPresent(SharingChoice.self, forKey: .sharing)) ?? d.sharing
     }
 
     public var defaultCommute: Commute? {

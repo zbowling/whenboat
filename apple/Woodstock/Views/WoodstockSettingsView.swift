@@ -85,6 +85,7 @@ struct WoodstockSettingsView: View {
                         ).font(.wbZone).wbFormNote()
                     }
                 }
+                SharingSettingsSection()
                 AuthorSection()
                 Section {
                     WBValueRow("\(Woodstock.name) \(Woodstock.byline)", value: model.config.appVersion)

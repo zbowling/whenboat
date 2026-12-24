@@ -34,6 +34,7 @@ struct WoodstockApp: App {
                 .modifier(AnswerVisibility(model: model, phase: phase))
                 .modifier(ReviewPrompt(model: model))
                 .modifier(AgeCheckPrompt(model: model))
+                .modifier(SharingCover(model: model))
                 .onChange(of: phase) { _, p in
                     if p == .active { Task { await model.becameActive() } }
                     if p == .background { model.movedToBackground() }

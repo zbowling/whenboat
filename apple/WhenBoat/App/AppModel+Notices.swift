@@ -210,6 +210,7 @@ extension AppModel {
     var reviewReady: Bool {
         guard let moment = reviewMoment, visibleSurfaces.contains(Self.sceneSurface), mainTab == .next else { return false }
         guard presentedSheet == nil, setupStage == .none, migrationNote == nil, customTimeAsk == .none else { return false }
+        guard sharingAsk == .none else { return false }
         guard reminderNotices.isEmpty, advisories.banner == nil, notice == nil, lockScreenTrips.isEmpty else { return false }
         return ReviewAsk.isDue(reviews.load(), moment: moment, now: now, version: config.appVersion)
     }

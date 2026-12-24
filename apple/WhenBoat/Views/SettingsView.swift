@@ -93,6 +93,7 @@ struct SettingsView: View {
                         ).font(.wbZone).wbFormNote()
                     }
                 }
+                SharingSettingsSection()
                 AuthorSection()
                 Section {
                     Link("Terms", destination: model.config.site("terms"))

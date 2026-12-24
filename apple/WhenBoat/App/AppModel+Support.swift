@@ -197,12 +197,15 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
         self.model = model
         let taps = waiting
         waiting = []
+        if !taps.isEmpty { model.sharing.open = false }
         for tap in taps { tap(model) }
     }
 
     @MainActor
     private func deliver(_ tap: @escaping @MainActor (AppModel) -> Void) {
-        if let model { tap(model) } else { waiting.append(tap) }
+        guard let model else { return waiting.append(tap) }
+        model.sharing.open = false
+        tap(model)
     }
 
     // Completion handlers, not `async`: an `async` one answers the system off
@@ -285,6 +288,7 @@ extension AppModel {
     /// tapped alert's pair, for a moment, never a pick. Navigation only.
     func takeOpenRequest() {
         guard let pair = IntentOpen.take() else { return }
+        sharing.open = false
         // The requested board shows, never behind the Live boats tab.
         mainTab = .next
         show(from: pair.from, to: pair.to)
@@ -308,6 +312,7 @@ extension AppModel {
     /// whenboat://remind/<id>?from=…&to=…. A URL only navigates: it never starts a trip or location.
     func open(_ url: URL) {
         guard url.scheme == "whenboat" else { return }
+        sharing.open = false
         // A link shows the answer (or a sheet over it), never behind the Live boats tab.
         mainTab = .next
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
