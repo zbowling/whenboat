@@ -1,7 +1,7 @@
 # Parking at the terminal
 
 **The rider's question.** "I'm driving. What does parking cost, and will
-there be room?"
+there be room? When does the lot fill up?"
 
 One line about the lot at the terminal the rider leaves from, for the moment
 they get there. It never changes an answer, a row or a leave alert. After an
@@ -17,14 +17,16 @@ flowchart TD
   Q -->|no| Z[No line]
   Q -->|yes| B{A live count, still fresh?}
   B -->|yes, and the rider is there within the hour| L[Parking: 32 spaces open]
-  B -->|no| C{Is the price known for that day?}
+  B -->|no| U{Usual levels for that weekday and time?}
+  U -->|yes| V[Parking: usually almost full]
+  U -->|no| C{Is the price known for that day?}
   C -->|no| N[Parking: 400 spaces]
   C -->|paid then| P[Parking: $3 a day today]
   C -->|free then| F[Parking: free today]
 ```
 
 Rules: [domain/parking.md](../domain/parking.md). Fixtures:
-`service/fixtures/parking/` (`text`, `textLangs`, `nothing`).
+`service/fixtures/parking/` (`text`, `textLangs`, `rows`, `nothing`).
 
 ## Steps
 
@@ -74,20 +76,56 @@ In this order:
 
 1. **Live:** the open spaces that aren't held for anyone, when the rider
    gets there within the hour.
-2. **The price:** for the day and minute the rider gets there. Before paid
+2. **How full it usually is:** for the weekday and minute the rider gets
+   there, where that weekday was counted.
+3. **The price:** for the day and minute the rider gets there. Before paid
    hours on a paid day the line gives the price, because a car left then is
    still there when they begin.
-3. **The size alone,** when the price isn't known: a holiday the source
+4. **The size alone,** when the price isn't known: a holiday the source
    doesn't mention, no rule for the date, a saved copy over 14 days old, or a
    page last checked over 90 days ago.
 
 The details list the price, how to pay when there is a price, the spaces, how
 full the lot is and the source. Each live count there keeps its own age;
-counts of the same age share one line for it. Without a live count, how full
-says `No current parking data`.
+counts of the same age share one line for it. With neither a live count nor
+usual levels, how full says `No current parking data`.
 
 <!-- code -->
 - Web: `parkingText` in [parking.ts](../../web/src/lib/engine/parking.ts)
 - Apple: `text` in [Parking.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Parking.swift)
 - Android: `parkingText` in [Parking.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Parking.kt)
+<!-- /code -->
+
+### Say how full it usually is
+
+A bar beside the words shows the share of the lot that is taken when the
+rider gets there: a live count's, else the usual level. The usual level rises
+evenly between two counted times and rounds up, toward full. A weekday or a
+minute that wasn't counted, a holiday, and counts over 180 days old have no
+level: then there is no bar and no chart, because an empty bar would look like
+room.
+
+`Usually full from 8:10 AM` is the first minute the lot is full, rounded down
+to 10 minutes. It is said until the lot starts to empty. The details add the
+day hour by hour, each hour at its fullest, and how many days were counted.
+
+<!-- code -->
+- Web: `usualOn` in [parking.ts](../../web/src/lib/engine/parking.ts)
+- Apple: `usual` in [UsualParking.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/UsualParking.swift)
+- Android: `usualAt` in [UsualParking.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/UsualParking.kt)
+<!-- /code -->
+
+### Show it on the timetable
+
+Each boat of the full timetable has a small bar and its words on a line under
+its times, for when the rider would get to the lot for it. A boat that can't
+be caught, or a time with no usual level, has none. `Lot usually full from
+8:10 AM` goes over the first boat the lot is full for, only when a boat
+before it finds room. A live count is never used here: it says nothing about
+later boats.
+
+<!-- code -->
+- Web: `parkingRows` in [parking.ts](../../web/src/lib/engine/parking.ts)
+- Apple: `rows` in [UsualParking.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/UsualParking.swift)
+- Android: `parkingRows` in [UsualParking.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/UsualParking.kt)
 <!-- /code -->

@@ -49,6 +49,22 @@ Built (build 4 accessibility audit):
   between rows), and its fields, steppers, pickers and toggles are system
   controls, drawn by the system at its own contrast.
 
+### Fill
+
+One gradient, for how full a parking lot is ([components.md](components.md)
+"Parking"). It is laid over the whole bar and cut at the level, so a color
+always means the same level. An hour's column takes the one color at its
+level. It is the same in light and dark, the empty part is `rule`, and the
+engine's words are always beside it, so color never says anything alone.
+
+| Percent taken | Color |
+|---|---|
+| 0 | `#6EAEFF` |
+| 42 | `#3484E2` |
+| 58 | `#68BAAA` |
+| 74 | `#F0B040` |
+| 100 | `#D64E26` |
+
 There are no other colors. Cancelled and skipped sailings use `ink2` plus a
 strike-through and the word itself, never red. The watch is always dark and
 uses the dark set.

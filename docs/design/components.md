@@ -273,6 +273,25 @@ A sheet (iPhone) or the right-hand column (iPad, Mac, wide web).
   to a sailing never hides it. The pinned day header is opaque `bg` with
   6 pt under its words, so the rows passing under it never touch them.
 
+## Parking
+
+The line under the answer, its details and the timetable's lot line
+([flows/parking.md](../flows/parking.md)).
+
+- **Fill bar.** Full width, 12 high, between the line's title and its detail.
+  The [fill gradient](tokens.md#fill) is cut at the level; the rest is `rule`.
+  No level known: no bar, never an empty one.
+- **Hour chart.** Under `How full` in the details: a column an hour, 120 high
+  for a full lot, in the fill color at its level. The rider's hour has a 2 px
+  `ink` outline, a dashed `ink2` line marks full, and every third hour is
+  named (every sixth at accessibility text sizes). Screen readers hear each hour in words.
+- **Timetable.** A 96 by 8 bar and its words (`footnote`, `ink2`) on a line of
+  their own under a boat's times; the words wrap under the bar when they don't
+  fit. `Lot usually full from 8:10 AM` is a heading over the first boat the
+  lot is full for, under a 2 px line in the color of a full lot. A bar is
+  hidden from screen readers, and its words end the row's sentence.
+- Invented levels show `Demo` beside the line's title and under the day's heading.
+
 ## Reminder sheet
 - A grouped list on the page's own `bg` (not the system's grouped grey),
   its rows on `panel`, as in the trip picker; so `blue` actions on it

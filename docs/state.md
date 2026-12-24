@@ -72,7 +72,8 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
 - **Terminal parking: service, engines, web board and apps, off in production.**
   `/parking` serves the three Alameda lots' spaces and prices in development
   and staging. The web board and the iPhone, iPad, Mac and Android apps show it
-  there. No source of live counts is connected. On an iPhone simulator the app
+  there. No source of live counts is connected, and the only usual levels (the
+  fill bar, the hour chart and the timetable's lot line) are synthetic. On an iPhone simulator the app
   has asked a stub `/parking` and followed its 200, 304, 404 and 500. A deployed
   `/parking`, and the line on a Mac's screen, an iPhone or an Android device,
   are UNVERIFIED ([domain/parking.md](domain/parking.md)).

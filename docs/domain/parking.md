@@ -83,6 +83,7 @@ in [flows/parking.md](../flows/parking.md).
 | Another day | `Parking: free today` | `400 spaces · paid Tue to Thu` |
 | A lot that is always free | `Parking: free today` | `324 spaces` |
 | The price isn't known | `Parking: 400 spaces` | nothing |
+| A time with a usual level | `Parking: usually almost full` | `Usually full from 8:10 AM · $3 a day` |
 | A live count, within the hour | `Parking: 32 spaces open` | `Live · updated 4 min ago` |
 | A live count of none | `Parking: no spaces open` | `Live · updated 4 min ago` |
 
@@ -90,7 +91,8 @@ in [flows/parking.md](../flows/parking.md).
 gets there. The details are `Price`, `How to pay`, `Spaces`, `How full` and `Source`, with
 the date the source was checked. `Price` ends with `Accessible EV spaces are
 free` where they are. `How full` lists EV and accessible spaces
-apart, each count with its own age unless the next one's is the same, and says `No current parking data` when there is no live count.
+apart, each count with its own age unless the next one's is the same, and says `No current parking data` when there is no live count and no
+usual level.
 
 The hour's limit on a live count, the 14 days and the 90 days are
 provisional.
@@ -138,6 +140,36 @@ fails, the last counts stay stored and expire by themselves. The only provider
 is synthetic: invented counts for 100-space lots, marked `synthetic: true` and
 refused in production.
 
+## Usual levels
+
+How full a lot usually is, from counts of its cars on past days
+(`usual` in `/parking`, checked by `service/src/lib/parking/usual.ts`). A
+profile has a lot, the weekdays counted, the first and last day, the number of
+days, and the percent taken at even steps from `start`.
+
+- **Only the weekdays counted.** Counts from Tuesday to Thursday say nothing
+  about Monday, Friday or a weekend. At least 3 days are needed.
+- **Never on a holiday.** `notOn` lists those on a counted weekday.
+- **Dropped 180 days after the last count.**
+- **Never from payments.** A paid session doesn't show that a car was there.
+- **Between two steps** the level rises or falls evenly and rounds up. Outside
+  the first and last step there is no level.
+
+| Percent taken | Words |
+|---|---|
+| under 50 | `usually has room` |
+| 50 to 79 | `usually over half full` |
+| 80 to 94 | `usually almost full` |
+| 95 and over | `usually full` |
+
+`Usually full from` is the first minute at 95, rounded down to 10 minutes; the
+minutes between count as full too. The line, the details, the hour chart and
+the timetable all use the same levels. The bands, the 3 days and the 180 days
+are provisional.
+
+The only levels stored are synthetic, for 100-space lots, marked
+`synthetic: true` and refused in production.
+
 ## Paid sessions
 
 A paid session is when parking was paid for, not when a car was there.
@@ -154,17 +186,16 @@ No rule needs a plate, a card or a person's identifier.
 
 ## Not built
 
-- The import for files of past counts or payments, and the "usually full"
-  figures made from them.
+- The import that makes usual levels from files of past counts.
 - Any provider for a real source.
 
 ## Checked by
 
 `service/fixtures/parking/cases.json`, all invented: the three engines run
-`text`, `textLangs` and `nothing`, and the service runs the rest (records,
-corrections, live counts and sessions). `service/test/unit/parking.test.ts`
+`text`, `textLangs`, `rows` and `nothing`, and the service runs the rest
+(records, corrections, live counts, sessions and `usuals`). `service/test/unit/parking.test.ts`
 covers the lots, the provider and `/parking`. On the web board,
 `web/test/parking-client.test.ts` covers the requests and `web/e2e/parking.spec.ts`
 the line. On Android, `ParkingLineTest.kt` covers both. On Apple,
 `ParkingModelTests.swift` covers the requests and when there is a line, and
-`ParkingTests.swift` the line on iPhone and iPad.
+`ParkingTests.swift` the line, the bar and the timetable on iPhone and iPad.
