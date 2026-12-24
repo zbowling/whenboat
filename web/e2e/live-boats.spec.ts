@@ -882,6 +882,7 @@ test("a boat's capacity is in its row, and picking it opens its facts", async ({
 
   await karl.click();
   await expect(karl.locator(".live-capacity")).toBeHidden();
+  await expect(karl.locator(".live-facts")).toBeVisible();
   await expect(karl.locator(".live-facts > div")).toHaveText([
     "ClassDorado",
     "In serviceSince 2025",
@@ -892,4 +893,46 @@ test("a boat's capacity is in its row, and picking it opens its facts", async ({
   ]);
   await karl.click();
   await expect(karl.locator(".live-facts")).toBeHidden();
+});
+
+test("a boat picked at large text keeps its name in view, from the map or its row", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const observedAt = MON + "T16:48:00-08:00";
+  const facts = { people: 400, bikes: 50, class: "Hydrus", since: 2018, knots: 27, builder: "Vigor", name: "argo" };
+  const vessels = fleet(observedAt).map((v) => ({ ...v, facts }));
+  await openBoard(page, {
+    at: observedAt,
+    mock: { world, vessels: { status: "live", terminals, vessels, observedAt, attribution: "Demo" } },
+  });
+  await page.route("**/basemap/style-*.json", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { version: 8, sources: {}, layers: [] },
+    }),
+  );
+  await page.locator('[data-tab="live"]').click();
+  await page.locator("#view-flat").click();
+  await expect(async () => {
+    await page.clock.runFor(200);
+    await expect(page.locator(".map-marker")).toHaveCount(2, { timeout: 100 });
+  }).toPass();
+  const argo = page.locator('[data-vessel="Argo"]');
+  const nameShows = () =>
+    expect(async () => {
+      const name = (await argo.locator(".live-name").boundingBox())!;
+      const status = (await page.locator("#live-status").boundingBox())!;
+      expect(name.y).toBeGreaterThanOrEqual(status.y + status.height - 1);
+      expect(name.y + name.height).toBeLessThanOrEqual(844);
+    }).toPass({ timeout: 3000 });
+  await page.locator('.map-marker[title="Argo"]').dispatchEvent("click");
+  await expect(argo.locator(".live-facts")).toBeVisible();
+  await nameShows();
+  await argo.press("Escape");
+  await expect(argo.locator(".live-facts")).toBeHidden();
+  await argo.locator(".live-name").click();
+  await expect(argo.locator(".live-facts")).toBeVisible();
+  await nameShows();
 });

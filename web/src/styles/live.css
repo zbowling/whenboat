@@ -367,8 +367,8 @@ ul.live-boats {
 }
 
 .live-boat {
-  /* Clear of the handle and status line. */
-  scroll-margin-top: 88px;
+  /* Clear of the handle and status line, which grows with the text. */
+  scroll-margin-top: 5.5rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

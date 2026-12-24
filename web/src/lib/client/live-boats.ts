@@ -471,7 +471,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (!row) return;
     phone("part")();
     row.scrollIntoView({
-      block: "center",
+      block: "start",
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
     row.focus({ preventScroll: true });
@@ -491,7 +491,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (!wide.matches) {
       // Room for both the boat and its entry.
       rest("part");
-      row.scrollIntoView({ block: "nearest" });
+      row.scrollIntoView({ block: "start" });
     }
     activeMap()?.focus(row.dataset.vessel);
     return true;
