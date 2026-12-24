@@ -296,6 +296,11 @@ extension HereController {
         }
     }
 
+    /// `TripDecision.neverTimed`, from the travel table this controller estimates with.
+    public func neverTimed(settings: UserSettings, memory: [TripEntry], catalog: TerminalCatalog?) -> [String] {
+        TripSurface.neverTimed(settings: settings, memory: memory, table: currentTable(), catalog: catalog)
+    }
+
     /// The estimate for the trip on screen: `travelBand` to FROM in the way
     /// of getting there `chooseMode` picks, the pace hold, and whether the
     /// rider is at the terminal. Nil when location isn't in use. Idempotent

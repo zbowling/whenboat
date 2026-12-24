@@ -570,6 +570,23 @@ export function unplaced(args: {
 }
 
 /**
+ * Whether a surface that never sees a location has no time to `terminal` to
+ * answer with, though location is on (pace/cases.json `neverTimed`): no time of
+ * the rider's own, and no look that ever estimated the trip there in their
+ * way. Its plan is then `unplaced`. The web board has no such surface.
+ * Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+ */
+export const neverTimed = (args: {
+  estimates: boolean;
+  terminal: string;
+  source: Usual["source"];
+  way: string;
+  memory: readonly Pick<UsualEntry, "from" | "est">[];
+}): boolean =>
+  unplaced({ ...args, placed: false, straight: false }) &&
+  !args.memory.some((e) => e.from === args.terminal && e.est?.mode === args.way);
+
+/**
  * `departure − travel − buffer`, in instants. The buffer is never scaled by
  * the pace; a stored buffer that is null or negative counts as 0, so it can
  * never make a leave-by later, and one above the stepper's 30 is used as it

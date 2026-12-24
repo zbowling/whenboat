@@ -224,7 +224,8 @@ usual time's boat leaves today within 90 minutes (`planNow`):
   ([travel-time.md](travel-time.md#no-way-to-place-the-rider); the
   `unplaced-*` scenarios).
 
-Nothing then asks for location, and walk, bike and drive aren't greyed.
+Widgets, the watch, Siri and the tile follow the same rule for a trip the app
+has never timed. Nothing then asks for location, and walk, bike and drive aren't greyed.
 
 ## Text (English, identical on every platform)
 

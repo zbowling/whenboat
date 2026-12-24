@@ -1497,6 +1497,25 @@ carries it as `plan.unplaced`:
 
 `On my way` stays: the rider may be close by.
 
+**Surfaces that never see a location** (widgets, complications, the watch,
+Siri, the Quick Settings tile) can't tell that a fix failed. With location
+on, they give no leave time near departure only when nothing has ever timed
+the trip (`neverTimed`, pace/cases.json): the rider has no time of their own,
+and no look has estimated the trip to that terminal in their way.
+
+- One estimate is enough. A rider six minutes away keeps `Leave 5:05` from
+  their first look on, though the default 10 minutes stands until there are
+  five days of them.
+- On Apple the app lists those terminals in the decision
+  (`TripDecision.neverTimed`, ids only), which the watch gets too. A time
+  typed since then counts at once. Android works it out from the trip memory
+  when it draws.
+- A rebuilt travel table clears the estimates
+  ([Usual time and the travel table](#usual-time-and-the-travel-table)), so
+  these surfaces count to the boat until the next look.
+- A rider who has been timed once and then travels far away still gets a
+  leave time there, unless the [too-far flag](#the-too-far-flag) is fresh.
+
 ### The straight-line floor (every estimated way)
 
 Near departure, with no usable band in the rider's way (walk, bike or

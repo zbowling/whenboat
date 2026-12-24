@@ -1233,6 +1233,210 @@
       }
     ]
   },
+  "neverTimed": {
+    "description": "neverTimed({ estimates, terminal, source, way, memory }) → boolean: whether a surface that never sees a location (a widget, the watch, Siri, the tile) has no time to `terminal` to answer with, though location is on: the rider has no time of their own, and no look has ever estimated the trip there in their way. The surface's plan then carries `plan.unplaced`, so near departure it counts to the boat instead of assuming the default. estimates and way as for `unplaced`, whose answer with no fix this starts from (unplaced({ estimates, source, way, placed: false, straight: false })). source: usualMinutes' source. memory: the trip memory; an entry counts when its `from` is the terminal and its `est.mode` is the way. One estimate is enough, also when the default stands because it is the longer: that rider has been near enough to time.",
+    "cases": [
+      {
+        "id": "nothing-ever",
+        "note": "Location on, never timed from anywhere.",
+        "estimates": true,
+        "terminal": "sf-ferry-building",
+        "source": "default",
+        "way": "walk",
+        "memory": [],
+        "expect": true
+      },
+      {
+        "id": "one-short-walk",
+        "note": "Six minutes, once: the default 10 stands, and so does the leave time.",
+        "estimates": true,
+        "terminal": "sf-ferry-building",
+        "source": "default",
+        "way": "walk",
+        "memory": [
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 6,
+              "floor": 3
+            },
+            "seeded": false
+          }
+        ],
+        "expect": false
+      },
+      {
+        "id": "a-look-with-no-estimate",
+        "note": "Only ever opened too far away.",
+        "estimates": true,
+        "terminal": "sf-ferry-building",
+        "source": "default",
+        "way": "walk",
+        "memory": [
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": null,
+            "seeded": false
+          }
+        ],
+        "expect": true
+      },
+      {
+        "id": "another-terminal",
+        "estimates": true,
+        "terminal": "sf-ferry-building",
+        "source": "default",
+        "way": "walk",
+        "memory": [
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "somewhere-else",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 6,
+              "floor": 3
+            },
+            "seeded": false
+          }
+        ],
+        "expect": true
+      },
+      {
+        "id": "another-way",
+        "note": "Driven there before; walking now.",
+        "estimates": true,
+        "terminal": "sf-ferry-building",
+        "source": "default",
+        "way": "walk",
+        "memory": [
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 6,
+              "floor": 3
+            },
+            "seeded": false
+          }
+        ],
+        "expect": true
+      },
+      {
+        "id": "a-bike-look",
+        "estimates": true,
+        "terminal": "sf-ferry-building",
+        "source": "default",
+        "way": "bike",
+        "memory": [
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 6,
+              "floor": 3
+            },
+            "seeded": false
+          }
+        ],
+        "expect": false
+      },
+      {
+        "id": "typed",
+        "estimates": true,
+        "terminal": "sf-ferry-building",
+        "source": "typed",
+        "way": "walk",
+        "memory": [],
+        "expect": false
+      },
+      {
+        "id": "learned",
+        "estimates": true,
+        "terminal": "sf-ferry-building",
+        "source": "learned",
+        "way": "walk",
+        "memory": [
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 6,
+              "floor": 3
+            },
+            "seeded": false
+          }
+        ],
+        "expect": false
+      },
+      {
+        "id": "custom-time",
+        "estimates": true,
+        "terminal": "sf-ferry-building",
+        "source": "default",
+        "way": "other",
+        "memory": [],
+        "expect": false
+      },
+      {
+        "id": "location-off-or-no-table",
+        "note": "Location off is `untimed`; a terminal the table lacks keeps the usual time.",
+        "estimates": false,
+        "terminal": "sf-ferry-building",
+        "source": "default",
+        "way": "walk",
+        "memory": [],
+        "expect": false
+      }
+    ]
+  },
   "usual": {
     "description": "usualMinutes({ terminal, settings: { locationOn, gettingThere, terminals: { [id]: { typedMinutes, ownTime, gettingThere } } }, memory, pace, now, timeZone }) → { minutes, source: typed | default | learned, mode, pastDate }. Every `setting` below is gettingThereFor(settings, terminal): the terminal's own way of getting there, else the default (per terminal since 2026-12-08). memory is the trip memory as recordLook left it: it has no window of its own, because recordLook drops entries older than 56 days and entries dated after today (trip/cases.json `recordLook`). locationOn is the rider's wish AND the OS grant (trip/cases.json `setup`). base = the terminal's typedMinutes, else 10. dates = the most recent dates in memory, at most 5, that have an entry FROM this terminal whose est is in a mode the setting can give (walk: walk; drive: drive; bike: bike; a setting this build doesn't know, `auto` included, counts as walk, as in `mode`). An entry with est null is never a date: a look made at the terminal carries none (`lookEstimate`), so gate-side looks can't shorten the usual time. learned = pacedMinutes over the largest est.hi among those dates' qualifying entries, with that entry's floor and mode (equal hi: the larger floor). In order: ownTime or setting other → base (a migrated bike leg is ownTime: its typed minutes stay under the Bike setting until the rider taps `Use WhenBoat's estimate` on its row, travel-time.md open question B4); locationOn false and a typed time → base; no dates → base; 1 to 4 dates → the larger of base and learned (a tie is base); 5 dates → learned, which may be shorter than a typed or default time (`usual-five-low-dates-replace`; whether a typed time may ever be shortened this way is open question 18). source is typed or default for base and learned otherwise; mode is the learned entry's, else null. today = the terminal-local date of now in timeZone, as recordLook dates an entry. pastDate = source is learned AND the dates before today alone give the same learned value in the same mode (pacedMinutes over the largest est.hi among those dates' qualifying entries dated before today, equal hi: the larger floor, equals minutes, and that entry's mode equals mode: `Your usual 21 min drive` needs a drive before today, `Your usual 10 min bike ride` a bike ride); false for typed and default. Today's looks still count toward the number (a rider 49 min out on their first day leaves 49 min early, never 10, and so do the widgets and every later day), but a number that rests only on today is not yet the rider's usual: the footnote reads `Your usual …` only for learned with pastDate (travelFootnote).",
     "cases": [

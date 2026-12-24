@@ -12,6 +12,7 @@ import dev.whenboat.app.ui.FerryParts
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.WidgetUiState
 import dev.whenboat.app.ui.decisionNextLeg
+import dev.whenboat.app.ui.glancePlan
 import dev.whenboat.app.ui.leaveParts
 import dev.whenboat.app.ui.resolveRoute
 import dev.whenboat.core.engine.AnswerState
@@ -19,8 +20,6 @@ import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
 import dev.whenboat.core.engine.spokenGlance
-import dev.whenboat.core.engine.tooFarFromFlag
-import dev.whenboat.core.engine.tooFarWay
 
 /** Absolute leave-by text for Woodstock's widget, never a countdown. Advisories never show here. */
 fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
@@ -54,9 +53,7 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
             null,
         )
     }
-    // The app's too-far flag, while it is fresh for this dock and way (travel-time.md "The too-far flag").
-    val far = tooFarFromFlag(inputs.trips.tooFarFlag, route.from.id, inputs.settings.shownGettingThere(route.from.id).tooFarWay(), now)
-    val plan = if (far != null) route.plan.copy(tooFar = far) else route.plan
+    val plan = glancePlan(inputs, route)
     val answer = computeAnswer(board, now, plan, inputs.deviceZone, inputs.clock, lang = inputs.lang)
     val g = glanceText(answer, inputs.clock, inputs.lang)
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow

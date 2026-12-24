@@ -185,6 +185,16 @@ struct PaceFixtureTests {
         #expect(got == c["expect"] as! Bool)
     }
 
+    @Test(arguments: Fixtures.ids(group("neverTimed")))
+    func neverTimed(_ id: String) throws {
+        let c = Fixtures.find(Self.group("neverTimed"), id)
+        let got = Pace.neverTimed(
+            estimates: c["estimates"] as! Bool, terminal: c["terminal"] as! String,
+            source: try #require(UsualTime.Source(rawValue: c["source"] as! String)),
+            way: try #require(GettingThere(rawValue: c["way"] as! String)), memory: (c["memory"] as! [Any]).map(Fixtures.tripEntry))
+        #expect(got == c["expect"] as! Bool)
+    }
+
     @Test(arguments: Fixtures.ids(group("usual")))
     func usual(_ id: String) {
         let c = Fixtures.find(Self.group("usual"), id)

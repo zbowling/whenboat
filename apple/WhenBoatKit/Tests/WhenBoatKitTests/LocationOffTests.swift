@@ -82,6 +82,41 @@ struct LocationOffTests {
         #expect(timing.access.minutes == PaceConstants.defaultMinutes && timing.margin == s.bufferMinutes)
     }
 
+    /// Location on, no time set, and no look has ever timed the trip (`Pace.neverTimed`): no guessed minutes.
+    @Test func locationOnWithATripNeverTimedCountsToTheBoatToo() throws {
+        let store = TripWiring.store(now: Self.now)
+        let s = Self.seeded()
+        var decision = try Self.decision(s, store: store, off: false)
+        decision.neverTimed = [TripWiring.work, TripWiring.home].sorted()
+        let state = try Self.surface(s, decision, store)
+        #expect(state.answer.state == .untimed && !state.answer.tooFar && state.absoluteTitle.hasPrefix("Departs at"))
+        #expect(state.answer.footnote.first?.text == "No estimate from here")
+        // A time typed since the decision, or `Custom time`, answers at once.
+        #expect(try Self.surface(Self.seeded(typed: 15), decision, store).answer.state == .leave)
+        var own = s
+        own.terminals[TripWiring.work] = TerminalTime(gettingThere: GettingThere.other.rawValue)
+        #expect(try Self.surface(own, decision, store).answer.state == .leave)
+        // The watch's own choice, a flip and Siri follow it.
+        let choice = WatchChoice(from: TripWiring.home, to: TripWiring.work, setAt: Self.now)
+        #expect(WatchTrip.decision(phone: decision, choice: choice, settings: s, catalog: store.terminals)?.neverTimed == decision.neverTimed)
+        let flipped = TripSurface.flipped(settings: s, decision: decision, now: Self.now, catalog: store.terminals)
+        #expect(flipped.neverTimed == decision.neverTimed)
+        let siri = IntentAnswers.Inputs(
+            settings: s, store: store, decision: decision, now: Self.now, appName: "WhenBoat", deviceTimeZone: TripWiring.zone)
+        #expect(siri.state(from: TripWiring.home, to: TripWiring.work)?.plan.unplaced == true)
+    }
+
+    @Test func theDecisionListsOnlyTerminalsTheTableCanTimeAndNobodyHas() throws {
+        let table = try #require(DemoTravel.table(.bay))
+        let all = table.terminals.keys.sorted()
+        #expect(TripSurface.neverTimed(settings: UserSettings(), memory: [], table: table, catalog: nil) == all)
+        #expect(TripSurface.neverTimed(settings: UserSettings(), memory: [], table: nil, catalog: nil).isEmpty)
+        let look = TripEntry(
+            date: "2026-12-04", near: nil, from: all[0], to: "x", firstAt: 0, lastAt: 0, boatAt: nil, picked: false, guessed: false,
+            est: TripEstimate(mode: .walk, hi: 6, floor: 3), seeded: false)
+        #expect(TripSurface.neverTimed(settings: UserSettings(), memory: [look], table: table, catalog: nil) == Array(all.dropFirst()))
+    }
+
     @Test func aDecisionFromAnOlderBuildStillReads() throws {
         let json = #"{"madeAt":"2026-12-07T16:00:00Z","timeline":[]}"#
         #expect(try JSONDecoder.wb.decode(TripDecision.self, from: Data(json.utf8)).locationOff == nil)

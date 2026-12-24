@@ -376,6 +376,11 @@ extension UserSettings {
         GettingThere(own: terminals[terminal]?.gettingThere, default: gettingThere)
     }
 
+    /// `gettingThere(from:)` as estimates read it: `Custom time` where the rider goes their own way.
+    func shownWay(from terminal: String) -> GettingThere {
+        terminals[terminal]?.ownTime == true ? .other : gettingThere(from: terminal)
+    }
+
     /// Sets the way of getting to `terminal` (the mode row and Settings): its
     /// own choice, never the default (with no terminal, the default). Away
     /// from `Custom time` the row also clears "my own way" there

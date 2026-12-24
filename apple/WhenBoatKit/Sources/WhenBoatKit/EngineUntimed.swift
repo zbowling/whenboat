@@ -29,6 +29,19 @@ extension Pace {
         if !estimates || placed || way == .other || source == .typed { return false }
         return straight ? way == .drive : source == .standard
     }
+
+    /// Whether a surface that never sees a location (a widget, the watch,
+    /// Siri) has no time to `terminal` to answer with, though location is on
+    /// (pace/cases.json `neverTimed`): no time of the rider's own, and no look
+    /// that ever estimated the trip there in their way. Its plan is then
+    /// `Plan.unplaced`.
+    /// Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+    public static func neverTimed(
+        estimates: Bool, terminal: String, source: UsualTime.Source, way: GettingThere, memory: [TripEntry]
+    ) -> Bool {
+        unplaced(estimates: estimates, source: source, way: way, placed: false, straight: false)
+            && !memory.contains { $0.from == terminal && $0.est?.mode.rawValue == way.rawValue }
+    }
 }
 
 /// Why `Engine.planNow` gives no leave time: `tooFar`, or with nil no estimate from here.

@@ -1,12 +1,15 @@
 package dev.whenboat.app
 
 import dev.whenboat.app.data.DemoTravel
+import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.trips.TripDevice
 import dev.whenboat.app.ui.TripsInputs
 import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.tileUiState
 import dev.whenboat.app.ui.tripSide
 import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.core.engine.AnswerState
@@ -233,6 +236,28 @@ class TripModelTest {
         // With nothing known the widget says so rather than answer for another route.
         val none = widgetUiState(TripDemo.inputs(at0700, settings = TripDemo.located.copy(useLocation = false)))
         assertEquals("Pick your terminal", none.headline)
+    }
+
+    /** Location on, no time set: the widget guesses no time to a terminal the app has never timed (`neverTimed`). */
+    @Test
+    fun theWidgetGivesNoLeaveTimeUntilTheAppHasTimedTheTrip() {
+        val at0638 = parseInstant("2026-12-07T06:38:00-08:00")
+
+        fun widget(
+            settings: AppSettings = seeded,
+            memory: List<TripEntry> = emptyList(),
+        ) = TripDemo.inputs(at0638, settings = settings, device = TripDevice(memory = memory))
+        val look = look("2026-12-04")
+        val near = look.copy(est = look.est!!.copy(hi = 6, floor = 3))
+        assertEquals("Departs at 7:00", widgetUiState(widget()).headline)
+        assertEquals("Departs at 7:00", tileUiState(widget()).label)
+        assertEquals("Departs at 7:00", widgetUiState(widget(memory = listOf(look.copy(est = null)))).headline)
+        // One short walk timed: the default 10 min stands, and so does the leave time.
+        assertEquals("Leave 6:45", widgetUiState(widget(memory = listOf(near))).headline)
+        val typed = seeded.copy(terminals = mapOf(TripDemo.SEAPLANE to TerminalTime(20)))
+        assertTrue(widgetUiState(widget(typed)).headline.startsWith("Leave"))
+        // A terminal the travel table can't time keeps the default.
+        assertEquals("Leave 6:45", widgetUiState(widget().copy(driver = DriverDefaults.None)).headline)
     }
 
     /** In another zone the widget's last line is the engine's `Times in Pacific Time`, as Apple's widgets. */

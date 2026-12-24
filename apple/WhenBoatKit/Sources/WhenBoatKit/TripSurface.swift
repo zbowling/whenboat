@@ -12,10 +12,11 @@ extension ClockState {
     /// the app's main screen adds its estimate with `tripLocated`. `untimed`:
     /// the rider's time to FROM isn't known (`Pace.untimed`), so the answer
     /// counts to the boat; a reminder still starts from the timed plan.
+    /// `neverTimed`: the same near departure, with location on (`Pace.neverTimed`).
     public static func make(
         settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String = TimeZone.current.identifier, leg: TripLeg,
         usual: UsualTime? = nil, caption: TripCaption = .none, nextChange: Date? = nil, accessTo: AccessTarget = .terminal,
-        tooFarFlag: TooFarFlag? = nil, untimed: Bool = false, lang: String = "en"
+        tooFarFlag: TooFarFlag? = nil, untimed: Bool = false, neverTimed: Bool = false, lang: String = "en"
     ) -> Self? {
         guard let manifest = store.manifest else { return nil }
         let catalog = store.terminals
@@ -31,6 +32,7 @@ extension ClockState {
         // A surface without location takes the app's too-far flag while it is fresh (travel-time.md "The too-far flag").
         plan.tooFar = TooFarFlag.tooFar(
             tooFarFlag, terminal: board.from.id, mode: TooFarFlag.way(settings: settings, from: board.from.id), now: now)
+        plan.unplaced = neverTimed
         let timed = plan
         if untimed { plan = .untimed(to: accessTo, line: timed.line) }
         let style = settings.clockStyle
@@ -159,6 +161,37 @@ public enum TripSurface {
         return Pace.untimed(canLocate: decision?.locationOff == true, locationOn: false, source: source)
     }
 
+    /// Whether the app's decision lists `from` as never timed, and the rider
+    /// has set no time and no `Custom time` for it since.
+    /// Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+    public static func neverTimed(
+        settings: UserSettings, decision: TripDecision?, from: String, learned: Bool, catalog: TerminalCatalog? = nil
+    ) -> Bool {
+        let from = catalog?.resolved(from) ?? from
+        guard !learned, decision?.neverTimed?.contains(from) == true else { return false }
+        let source = settings.usualTime(terminal: from, locationOn: true, catalog: catalog).source
+        return source == .standard && settings.following(catalog).shownWay(from: from) != .other
+    }
+
+    /// The terminals `TripDecision.neverTimed` lists, with location on:
+    /// every one `table` can time in the rider's way.
+    public static func neverTimed(
+        settings: UserSettings, memory: [TripEntry], table: TravelTable?, catalog: TerminalCatalog?
+    ) -> [String] {
+        let settings = settings.following(catalog)
+        let memory = memory.map { e in
+            var e = e
+            e.from = catalog?.resolved(e.from) ?? e.from
+            return e
+        }
+        return (table?.terminals ?? [:]).filter { id, terminal in
+            let way = settings.shownWay(from: id)
+            return Pace.neverTimed(
+                estimates: TravelMode(way).map { terminal.layer($0) != nil } ?? false, terminal: id,
+                source: settings.usualTime(terminal: id, locationOn: true).source, way: way, memory: memory)
+        }.keys.sorted()
+    }
+
     /// The state a widget, the watch, the menu bar or an intent shows. With
     /// no decision yet but a migration the app hasn't run (a widget-only
     /// commuter on the day of the update), the decision the app will write
@@ -174,6 +207,8 @@ public enum TripSurface {
             settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, leg: leg,
             nextChange: decision?.nextChange(after: now), accessTo: pair == nil ? .terminal : .dock, tooFarFlag: tooFarFlag,
             untimed: untimed(settings: settings, decision: decision, from: leg.from, learned: leg.mode != nil, catalog: store.terminals),
+            neverTimed: neverTimed(
+                settings: settings, decision: decision, from: leg.from, learned: leg.mode != nil, catalog: store.terminals),
             lang: lang)
             ?? fallback(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, only: pair, lang: lang)
     }
@@ -207,8 +242,8 @@ public enum TripSurface {
         let back = usual(settings: settings, decision: nil, from: current.to, catalog: catalog)
         let first = TripLeg(at: now, from: current.to, to: current.from, minutes: back.minutes, mode: nil)
         let later = (decision?.timeline ?? []).filter { $0.at > now }
-        return TripDecision(
-            madeAt: now, timeline: Array(([first] + later).prefix(TripDecision.maxLegs)), locationOff: decision?.locationOff)
+        let timeline = Array(([first] + later).prefix(TripDecision.maxLegs))
+        return decision?.following(madeAt: now, timeline: timeline) ?? TripDecision(madeAt: now, timeline: timeline)
     }
 
     /// The decision the app would write from the settings' migrated trips

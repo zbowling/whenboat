@@ -22,6 +22,10 @@ import dev.whenboat.core.engine.TooFarFlag
 import dev.whenboat.core.engine.TripChoice
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripPair
+import dev.whenboat.core.engine.UsualSource
+import dev.whenboat.core.engine.neverTimed
+import dev.whenboat.core.engine.tooFarFromFlag
+import dev.whenboat.core.engine.tooFarWay
 import dev.whenboat.core.engine.untimed
 import dev.whenboat.core.engine.untimedPlan
 import dev.whenboat.core.engine.usualMinutes
@@ -137,6 +141,25 @@ fun shownPlan(
     } else {
         tripPlan(side, settings, line)
     }
+
+/**
+ * The plan a surface without location (the widget, the tile) answers with on
+ * [route]: the app's too-far flag while it is fresh (travel-time.md "The
+ * too-far flag"), and no guessed time to a terminal nobody has ever timed.
+ * Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+ */
+fun glancePlan(
+    inputs: UiInputs,
+    route: RouteContext,
+): Plan {
+    val from = route.from.id
+    val way = inputs.settings.shownGettingThere(from)
+    val trips = inputs.trips
+    val far = tooFarFromFlag(trips.tooFarFlag, from, way.tooFarWay(), inputs.now)
+    val estimates = inputs.settings.tripModel && trips.locationOn && inputs.driver.times(from, way)
+    val source = route.trip?.usual?.source ?: UsualSource.Typed
+    return route.plan.copy(tooFar = far ?: route.plan.tooFar, unplaced = neverTimed(estimates, from, source, way, trips.memory))
+}
 
 /**
  * The commute model's route: a pair the rider is browsing, else the trip the

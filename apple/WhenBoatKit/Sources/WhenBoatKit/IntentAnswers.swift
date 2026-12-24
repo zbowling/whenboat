@@ -49,6 +49,8 @@ public enum IntentAnswers {
                 accessTo: accessTo, tooFarFlag: tooFarFlag,
                 untimed: TripSurface.untimed(
                     settings: settings, decision: decision, from: from, learned: usual.source == .learned, catalog: store.terminals),
+                neverTimed: TripSurface.neverTimed(
+                    settings: settings, decision: decision, from: from, learned: usual.source == .learned, catalog: store.terminals),
                 lang: lang)
         }
     }

@@ -36,6 +36,7 @@ import dev.whenboat.core.engine.chooseMode
 import dev.whenboat.core.engine.holdCandidate
 import dev.whenboat.core.engine.leaveBy
 import dev.whenboat.core.engine.lookEstimate
+import dev.whenboat.core.engine.neverTimed
 import dev.whenboat.core.engine.paceBasis
 import dev.whenboat.core.engine.paceEffect
 import dev.whenboat.core.engine.paceHold
@@ -82,6 +83,7 @@ class PaceFixtureTest(
                 "beyondWalk",
                 "untimed",
                 "unplaced",
+                "neverTimed",
                 "usual",
                 "gettingThereFor",
                 "gettingThereFrom",
@@ -129,6 +131,14 @@ class PaceFixtureTest(
                 val source = UsualSource.entries.first { it.wire == c["source"].str }
                 val way = GettingThere.of(c["way"].str)
                 assertEquals(c["expect"].flag, unplaced(c["estimates"].flag, source, way, c["placed"].flag, c["straight"].flag))
+            },
+            "neverTimed" to {
+                val source = UsualSource.entries.first { it.wire == c["source"].str }
+                val memory = CommuteFixtures.memory(c["memory"])
+                assertEquals(
+                    c["expect"].flag,
+                    neverTimed(c["estimates"].flag, c["terminal"].str!!, source, GettingThere.of(c["way"].str), memory),
+                )
             },
             "usual" to ::usual,
             "gettingThereFor" to {
