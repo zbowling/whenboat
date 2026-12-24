@@ -28,8 +28,7 @@ flowchart TD
 | Unknown: the store has no age to give | Offered, off until turned on | Offered, off until turned on |
 | Unanswered: not asked yet, or the store couldn't be reached | Waits for an answer | Offered, off until turned on |
 
-The apps have neither sharing nor route alerts switched on in any build yet:
-the table is the rule both must follow.
+No build shares anything yet: that column is the rule it must follow.
 
 Fixtures: `service/fixtures/age/`. What is asked and kept:
 [privacy/inventory.md](../privacy/inventory.md#the-stores-age-range).
@@ -69,10 +68,12 @@ Not on: Web. The board doesn't come from an app store.
 ### Decide what to offer
 
 The table above. Where sharing isn't offered nothing is sent, even if a
-switch was turned on earlier.
+switch was turned on earlier. Where route alerts aren't offered, Settings has
+no switch, and alerts turned on earlier are turned off and their registration
+deleted ([route-alerts.md](route-alerts.md#register-the-device)).
 Not on: Web. The board doesn't come from an app store.
 
 <!-- code -->
-- Apple: `allowsSharing`, `allowsAlerts` in [AgeRule.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/AgeRule.swift)
-- Android: `allowsSharing`, `allowsAlerts` in [AgeRule.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/AgeRule.kt)
+- Apple: `body` in [AgeCheck.swift](../../apple/WhenBoat/App/AgeCheck.swift); `body` in [RouteAlertsSection.swift](../../apple/WhenBoat/Views/RouteAlertsSection.swift); `allowsSharing`, `allowsAlerts` in [AgeRule.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/AgeRule.swift)
+- Android: `ageKnown` in [RouteAlerts.kt](../../android/app/src/main/kotlin/dev/whenboat/app/push/RouteAlerts.kt); `rememberRouteAlerts` in [RouteAlertsSection.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/RouteAlertsSection.kt); `allowsSharing`, `allowsAlerts` in [AgeRule.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/AgeRule.kt)
 <!-- /code -->

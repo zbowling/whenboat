@@ -1333,7 +1333,7 @@ own owner decision, split in two:
 ## Keeping it current without push
 
 No APNs and no FCM: a push token is a per-device identifier on a server,
-which invariant 5 forbids. Every update is made by the app on the phone.
+which invariant 5 allows only for [route alerts](route-alerts.md). Every update is made by the app on the phone.
 
 **iOS, layer 1.** The app updates the activity when it starts, on every
 data refresh (`reconcile`), when WhenBoat comes to the foreground, when

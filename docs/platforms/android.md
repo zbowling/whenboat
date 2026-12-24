@@ -2214,7 +2214,8 @@ Symbols `directions`, drawn in the house line style), `ink2`, no label.
 `uses-feature` `android.hardware.location.gps` and `.network` are
 `required="false"`. Never `ACCESS_BACKGROUND_LOCATION`, no location
 foreground service other than On my way's (WhenBoat only, started by the
-rider's tap), no Play services, no maps and no third-party SDKs
+rider's tap), no Play services for location and no maps. Firebase Messaging
+is there for [route alerts](../domain/route-alerts.md) alone
 (`HerePrivacyTest` checks the manifests and the build file). The Play
 precise-location declaration: [store-worksheet.md](../release/store-worksheet.md).
 

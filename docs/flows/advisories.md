@@ -6,7 +6,7 @@ reminder.
 
 ```mermaid
 flowchart LR
-  P[Service publishes the list] --> F[Fetch while the view is on screen]
+  W[Write an advisory] --> P[Service publishes the list] --> F[Fetch while the view is on screen]
   F --> S[Select for the pair and the clock]
   S --> B[One banner, and how many more]
   B --> D[The rider dismisses it]
@@ -17,6 +17,17 @@ Full rules: [advisories.md](../domain/advisories.md). Fixtures:
 `service/fixtures/advisories/`.
 
 ## Steps
+
+### Write an advisory
+
+WhenBoat posts one from the command line or through the admin API. Both check
+it the same way before it is stored.
+[Rules](../domain/advisories.md#authoring-owner-only).
+Not on: Web, Apple, Android. Riders only read them.
+
+<!-- code -->
+- Service: `handleAdmin` in [admin.ts](../../service/src/push/admin.ts)
+<!-- /code -->
 
 ### Publish the list
 
@@ -30,7 +41,8 @@ Not on: Web, Apple, Android. Clients only read the list.
 
 ### Fetch while someone is looking
 
-A view that shows banners asks when it appears, then every five minutes. The
+A view that shows banners asks when it appears, then every five minutes. A
+tapped route alert asks at once, for the notice it is about. The
 request names no route or terminal. A failure keeps the last list, for 48
 hours. [Rules](../domain/advisories.md#fetching-and-offline-cache).
 

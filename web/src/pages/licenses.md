@@ -68,6 +68,7 @@ The WhenBoat apps don't keep a separate list: Settings links to this page (**Lic
 - Libraries those depend on: [Okio](https://square.github.io/okio/), Guava's ListenableFuture, JetBrains Java Annotations and JSpecify (Apache License 2.0).
 - [Google Play In-App Review](https://developer.android.com/guide/playcore/in-app-review), for the Play Store's rating card (Play Core Software Development Kit Terms of Service).
 - [Google Play Age Signals](https://developer.android.com/google/play/age-signals/overview), for the Play Store's age range (Android Software Development Kit License).
+- [Firebase Cloud Messaging](https://github.com/firebase/firebase-android-sdk) and the Firebase libraries it uses (Apache License 2.0), with Google Play services libraries ([Android Software Development Kit License](https://developer.android.com/studio/terms.html)), for Route alerts.
 - The [Arimo](https://github.com/googlefonts/arimo) font, for all of the apps' text (Copyright 2020 The Arimo Project Authors), under the [SIL Open Font License 1.1](https://openfontlicense.org/). The license text also ships inside each app.
 
 The Apache License 2.0 is at [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0).

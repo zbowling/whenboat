@@ -54,6 +54,13 @@ shipped alongside.
 - With location on, Live boats opens on you and your closest dock, in 3D and
   2D (Woodstock: you and both docks). `Whole bay` shows everything. On
   iPhone, iPad, Android and the web board.
+- Route alerts on iPhone, iPad, Mac and Android: turn them on in Settings,
+  pick your routes, and get a notification when a ferry operator or WhenBoat
+  posts a notice about one. Off until you turn it on
+  ([docs/domain/route-alerts.md](docs/domain/route-alerts.md)).
+- An admin API for WhenBoat advisories, behind a private token: preview, post
+  and take one down, and see how many notifications Apple and Google accepted
+  ([docs/operations.md](docs/operations.md#admin-api)).
 - The timetable is a table with column heads: when to leave, when the boat
   departs and when it arrives, under `Today` or `Tomorrow`. On iPhone,
   iPad, Mac, Android and the web board.
