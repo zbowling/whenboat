@@ -25,6 +25,7 @@ final class AppModel {
     let scheduler: ReminderScheduler
     let telemetry: Telemetry
     let age = AgeCheck()
+    let sharing = SharingPrompt()
     let defaults: UserDefaults
 
     var settings: UserSettings {

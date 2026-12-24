@@ -699,6 +699,46 @@
         }
       }
     },
+    "About how far you are from the terminal when you tap On my way, such as “1 to 2 miles”" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más o menos a qué distancia de la terminal estás cuando tocas Voy en camino, por ejemplo “de 1 a 2 millas”"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung gaano ka humigit-kumulang kalayo sa terminal kapag tinap mo ang Papunta na ako, tulad ng “1 hanggang 2 milya”"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung gaano ka humigit-kumulang kalayo sa terminal kapag tinap mo ang Papunta na ako, tulad ng “1 hanggang 2 milya”"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn cách bến phà khoảng bao xa khi nhấn Tôi đang đến, chẳng hạn “1 đến 2 dặm”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你点按“我在路上”时离码头大约多远，例如“1 到 2 英里”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你點一下「我在路上」時離碼頭大約多遠，例如「1 到 2 英里」"
+          }
+        }
+      }
+    },
     "About this data" : {
       "localizations" : {
         "es" : {
@@ -1015,6 +1055,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "會要求取用你的位置。"
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atrás"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bumalik"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bumalik"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quay lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回"
           }
         }
       }
@@ -1379,6 +1459,46 @@
         }
       }
     },
+    "Choose what to share" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir qué compartir"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piliin ang ibabahagi"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piliin ang ibabahagi"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn nội dung chia sẻ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择分享内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇分享內容"
+          }
+        }
+      }
+    },
     "Close" : {
       "localizations" : {
         "es" : {
@@ -1535,6 +1655,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暫時找不到你的位置。請選擇一個碼頭，%@ 下次會再試一次。"
+          }
+        }
+      }
+    },
+    "Crash reports" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informes de fallos"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mga ulat ng pag-crash"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mga ulat ng pag-crash"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Báo cáo sự cố"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "崩溃报告"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當機報告"
+          }
+        }
+      }
+    },
+    "Crash reports go to Google’s Crashlytics with a random ID for this install. We don’t use it to work out who you are. The rest has no ID." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los informes de fallos van a Crashlytics, de Google, con un ID aleatorio de esta instalación. No lo usamos para saber quién eres. Lo demás no lleva ID."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napupunta ang mga ulat ng pag-crash sa Crashlytics ng Google na may random na ID para sa install na ito. Hindi namin ito ginagamit para alamin kung sino ka. Walang ID ang iba."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napupunta ang mga ulat ng pag-crash sa Crashlytics ng Google na may random na ID para sa install na ito. Hindi namin ito ginagamit para alamin kung sino ka. Walang ID ang iba."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Báo cáo sự cố được gửi đến Crashlytics của Google kèm một mã ngẫu nhiên cho lần cài đặt này. Chúng tôi không dùng mã đó để tìm hiểu bạn là ai. Các mục còn lại không có mã."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "崩溃报告会发送到 Google 的 Crashlytics，并附带此次安装的随机标识符。我们不会用它来查明你是谁。其他内容不含标识符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當機報告會傳送到 Google 的 Crashlytics，並附上這次安裝的隨機識別碼。我們不會用它來查出你是誰。其他內容不含識別碼。"
           }
         }
       }
@@ -1780,6 +1980,46 @@
         }
       }
     },
+    "Don’t share" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No compartir"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huwag magbahagi"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huwag magbahagi"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không chia sẻ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不分享"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不分享"
+          }
+        }
+      }
+    },
     "Extra minutes at the dock, in case the line gets long." : {
       "localizations" : {
         "es" : {
@@ -1856,6 +2096,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在碼頭多預留幾分鐘，以防排隊人多。"
+          }
+        }
+      }
+    },
+    "Feature counts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conteo de funciones"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilang ng mga feature"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilang ng mga feature"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số lượt dùng tính năng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "功能计数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "功能計數"
           }
         }
       }
@@ -1976,6 +2256,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在尋找你的碼頭⋯"
+          }
+        }
+      }
+    },
+    "For riders 18 and over." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para pasajeros de 18 años o más."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para sa mga pasaherong 18 taong gulang pataas."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para sa mga pasaherong 18 taong gulang pataas."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dành cho hành khách từ 18 tuổi trở lên."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于 18 岁及以上的乘客。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "適用於 18 歲以上的乘客。"
+          }
+        }
+      }
+    },
+    "For riders 18 and over. Change it any time in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para pasajeros de 18 años o más. Puedes cambiarlo cuando quieras en Ajustes."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para sa mga pasaherong 18 taong gulang pataas. Mababago mo ito anumang oras sa Mga Setting."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para sa mga pasaherong 18 taong gulang pataas. Mababago mo ito anumang oras sa Mga Setting."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dành cho hành khách từ 18 tuổi trở lên. Bạn có thể thay đổi bất cứ lúc nào trong Cài đặt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于 18 岁及以上的乘客。可随时在“设置”中更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "適用於 18 歲以上的乘客。可隨時在「設定」中更改。"
           }
         }
       }
@@ -2376,6 +2736,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目的地"
+          }
+        }
+      }
+    },
+    "Help improve WhenBoat" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayuda a mejorar WhenBoat"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tumulong na pahusayin ang WhenBoat"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tumulong na pahusayin ang WhenBoat"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giúp cải thiện WhenBoat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帮助改进 WhenBoat"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "協助改進 WhenBoat"
+          }
+        }
+      }
+    },
+    "Help improve WhenBoat?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ayudas a mejorar WhenBoat?"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tumulong na pahusayin ang WhenBoat?"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tumulong na pahusayin ang WhenBoat?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giúp cải thiện WhenBoat?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帮助改进 WhenBoat？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "協助改進 WhenBoat？"
           }
         }
       }
@@ -4358,6 +4798,46 @@
         }
       }
     },
+    "Rough distance" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distancia aproximada"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinatayang layo"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinatayang layo"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoảng cách ước chừng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大致距离"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大致距離"
+          }
+        }
+      }
+    },
     "Set leave alert" : {
       "localizations" : {
         "es" : {
@@ -4478,6 +4958,46 @@
         }
       }
     },
+    "Share a little about how the app is working. Never your name, your exact location or your trips." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte un poco sobre cómo funciona la app. Nunca tu nombre, tu ubicación exacta ni tus viajes."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magbahagi ng kaunti tungkol sa takbo ng app. Hindi kailanman ang pangalan mo, eksaktong lokasyon mo, o mga biyahe mo."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magbahagi ng kaunti tungkol sa takbo ng app. Hindi kailanman ang pangalan mo, eksaktong lokasyon mo, o mga biyahe mo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chia sẻ một chút về cách ứng dụng hoạt động. Không bao giờ gồm tên, vị trí chính xác hay các chuyến đi của bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享一点应用的运行情况。绝不包含你的姓名、确切位置或行程。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享一點 App 的運作情況。絕不包含你的姓名、確切位置或行程。"
+          }
+        }
+      }
+    },
     "Share anonymous route counts" : {
       "localizations" : {
         "es" : {
@@ -4514,6 +5034,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分享匿名航線計數"
+          }
+        }
+      }
+    },
+    "Share recommended" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir lo recomendado"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ibahagi ang inirerekomenda"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ibahagi ang inirerekomenda"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chia sẻ mục đề xuất"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享推荐内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享建議內容"
           }
         }
       }
@@ -5721,6 +6281,86 @@
         }
       }
     },
+    "What went wrong, and on what kind of device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué salió mal y en qué tipo de dispositivo"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung ano ang nagkaproblema, at sa anong uri ng device"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung ano ang nagkaproblema, at sa anong uri ng device"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lỗi gì đã xảy ra và trên loại thiết bị nào"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出了什么问题，以及在哪类设备上"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出了什麼問題，以及在哪類裝置上"
+          }
+        }
+      }
+    },
+    "What went wrong, your device model and system version, and a random ID for this install. Sent to Google’s Crashlytics." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué salió mal, el modelo de tu dispositivo y la versión del sistema, y un ID aleatorio de esta instalación. Se envía a Crashlytics, de Google."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung ano ang nagkaproblema, ang modelo ng device mo at bersyon ng system, at isang random na ID para sa install na ito. Ipinapadala sa Crashlytics ng Google."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung ano ang nagkaproblema, ang modelo ng device mo at bersyon ng system, at isang random na ID para sa install na ito. Ipinapadala sa Crashlytics ng Google."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lỗi gì đã xảy ra, kiểu thiết bị và phiên bản hệ thống của bạn, cùng một mã ngẫu nhiên cho lần cài đặt này. Gửi đến Crashlytics của Google."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出了什么问题、你的设备型号和系统版本，以及此次安装的随机标识符。发送到 Google 的 Crashlytics。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出了什麼問題、你的裝置型號和系統版本，以及這次安裝的隨機識別碼。傳送到 Google 的 Crashlytics。"
+          }
+        }
+      }
+    },
     "When's the next shuttle?" : {
       "localizations" : {
         "es" : {
@@ -5837,6 +6477,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你在哪裡搭船？"
+          }
+        }
+      }
+    },
+    "Which features get used" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué funciones se usan"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung aling mga feature ang ginagamit"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung aling mga feature ang ginagamit"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Những tính năng nào được dùng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪些功能有人使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪些功能有人使用"
+          }
+        }
+      }
+    },
+    "Which features get used, such as On my way. No ID." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué funciones se usan, como Voy en camino. Sin ID."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung aling mga feature ang ginagamit, tulad ng Papunta na ako. Walang ID."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung aling mga feature ang ginagamit, tulad ng Papunta na ako. Walang ID."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Những tính năng nào được dùng, chẳng hạn Tôi đang đến. Không có mã."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪些功能有人使用，例如“我在路上”。不含标识符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪些功能有人使用，例如「我在路上」。不含識別碼。"
+          }
+        }
+      }
+    },
+    "Which features get used. No ID." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué funciones se usan. Sin ID."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung aling mga feature ang ginagamit. Walang ID."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kung aling mga feature ang ginagamit. Walang ID."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Những tính năng nào được dùng. Không có mã."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪些功能有人使用。不含标识符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪些功能有人使用。不含識別碼。"
           }
         }
       }
@@ -6199,6 +6959,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的速度"
+          }
+        }
+      }
+    },
+    "Your terminal and about how far away you are when you tap On my way. Your phone works it out, and your location stays there. No ID." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu terminal y más o menos a qué distancia estás cuando tocas Voy en camino. Tu teléfono lo calcula y tu ubicación se queda ahí. Sin ID."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ang terminal mo at kung gaano ka humigit-kumulang kalayo kapag tinap mo ang Papunta na ako. Ang telepono mo ang nagkukuwenta nito, at doon lang nananatili ang lokasyon mo. Walang ID."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ang terminal mo at kung gaano ka humigit-kumulang kalayo kapag tinap mo ang Papunta na ako. Ang telepono mo ang nagkukuwenta nito, at doon lang nananatili ang lokasyon mo. Walang ID."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bến phà của bạn và bạn cách đó khoảng bao xa khi nhấn Tôi đang đến. Điện thoại của bạn tự tính, và vị trí của bạn ở lại trên máy. Không có mã."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的码头，以及你点按“我在路上”时大约离它多远。由你的手机计算，你的位置只留在手机上。不含标识符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的碼頭，以及你點一下「我在路上」時大約離它多遠。由你的手機計算，你的位置只留在手機上。不含識別碼。"
           }
         }
       }
