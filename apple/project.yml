@@ -295,6 +295,8 @@ targets:
       - path: WhenBoat/App/AppModel+Boats.swift
       - path: WhenBoat/App/AppModel+Location.swift
       - path: WhenBoat/App/AppModel+Notices.swift
+      # Woodstock asks for nothing and has no line (`followParking`).
+      - path: WhenBoat/App/AppModel+Parking.swift
       - path: WhenBoat/App/AppModel+Support.swift
       - path: WhenBoat/App/SceneSupport.swift
       - path: WhenBoat/Views/ClockRows.swift

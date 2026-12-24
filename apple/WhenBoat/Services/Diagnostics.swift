@@ -331,6 +331,36 @@ enum Diagnostics {
             })
     }
 
+    /// `-WBDemoParking rules|live` (demo mode): an invented lot at San
+    /// Francisco, confirmed at `now`, for the parking line's screenshots and UI
+    /// tests. `live` adds a synthetic count, which the line marks Demo.
+    static func injectDemoParking(into store: SnapshotStore, now: Date) {
+        store.saveParking(nil)
+        guard let mode = UserDefaults.standard.string(forKey: "WBDemoParking"), var manifest = store.manifest else { return }
+        let instant = { (minutes: Double) in WBTime.rfc3339(now.addingTimeInterval(minutes * 60), DemoData.zone) }
+        let count = { (kind: String, open: Int, of: Int) in
+            #"""
+            {"lot":"demo-lot","spaceType":"\#(kind)","countType":"openSpaces","value":\#(open),"effectiveCapacity":\#(of),
+             "interval":{"start":"\#(instant(-8))","end":"\#(instant(-4))"},"liveUntil":"\#(instant(6))"}
+            """#
+        }
+        let live = mode == "live"
+        let body = #"""
+            {"timeZone":"\#(DemoData.zone)","lots":[{"id":"demo-lot","terminal":"sf-ferry-building",
+             "spaces":{"cars":100,"ev":10,"ada":null,"motorcycles":null},"rules":[{"from":"2026-12-01","until":null,
+             "paid":[{"days":[1,2,3,4],"start":"06:00","end":"22:00","hourlyCents":75,"dailyCents":300,"mobileFeeCents":35}],
+             "exempt":["adaEv"],"unknownOn":[]}],
+             "pay":{"machine":true,"app":"ParkDemo","text":{"word":"PARK","to":"00000","zone":"DEMO"}},
+             "source":{"name":"Demo City","url":"https://example.com/parking","checked":"2026-12-01"}}],
+             "live":{"status":"\#(live ? "live" : "off")","synthetic":\#(live),
+             "readings":[\#(live ? [count("general", 32, 90), count("ev", 3, 10)].joined(separator: ",") : "")]}}
+            """#
+        guard let doc = ParkingDoc.read(Data(body.utf8)) else { return assertionFailure("the demo lot is unreadable") }
+        manifest.links.parking = "/v1/regions/sfbay/parking"
+        try? store.write(manifest, to: "manifest.json")
+        store.saveParking(SavedParking(doc: doc, etag: nil, fetchedAt: now))
+    }
+
     /// `-WBDemoAdvisory YES|noService` (demo mode): a synthetic `/alerts` list,
     /// confirmed at `now`, for the advisory banner's screenshots and UI tests.
     /// Every header says `Demo`. `YES` gives a reduced-service notice on the

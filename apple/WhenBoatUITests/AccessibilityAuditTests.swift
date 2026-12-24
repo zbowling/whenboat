@@ -57,6 +57,20 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// A rider who drives, with an invented live count: the parking line under the answer, its details open.
+    func testMainParking() throws {
+        for v in variants {
+            let app = launch(v, ["-WBGettingThere", "drive", "-WBDemoParking", "live"])
+            let line = app.buttons["parking-line"]
+            wait(line, "the parking line")
+            for _ in 0..<12 where !line.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(line.label.hasPrefix("Parking: 32 spaces open"), line.label)
+            line.tap()
+            audit(app, "main-parking@\(v.rawValue)", pages: v.largest ? 5 : 1)
+            app.terminate()
+        }
+    }
+
     /// 5:12 PM: `5:20 likely boarding` under the wave is part of the hidden
     /// track; only the panel says it, after the notes.
     func testMainBoarding() throws {

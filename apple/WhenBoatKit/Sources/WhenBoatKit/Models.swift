@@ -254,6 +254,8 @@ public struct Manifest: Codable, Hashable, Sendable {
         /// `GET /alerts`: advisories and operator alerts. Absent from manifests
         /// that predate it (then `/v1/regions/{region}/alerts`).
         public var alerts: String?
+        /// `GET /parking`: absent where the service has none.
+        public var parking: String?
     }
     public var apiVersion: Int
     public var region: String

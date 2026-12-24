@@ -148,8 +148,8 @@ final class AppModel {
     /// WhenBoat advisories for the pair on screen (docs/domain/advisories.md).
     let advisoryModel: AdvisoryModel
     @ObservationIgnored private(set) lazy var location = makeLocation()  // From where you are (AppModel+Location)
-    /// The timetable's likely boats (AppModel+Boats).
-    @ObservationIgnored private(set) lazy var boats = Self.makeBoats(config)
+    @ObservationIgnored private(set) lazy var parking = makeParking()  // The parking line (AppModel+Parking)
+    @ObservationIgnored private(set) lazy var boats = Self.makeBoats(config)  // The timetable's likely boats (AppModel+Boats)
     /// The directions button (AppModel+Directions): the tap's flow and the travel table's points.
     @ObservationIgnored private(set) lazy var directions = makeDirections()
     #if DEBUG
@@ -256,35 +256,12 @@ final class AppModel {
         let lines = state.map { Connections.timetable(shown: $0.board, store: store, style: $0.style, now: now, lang: $0.lang) } ?? [:]
         if lines != connections { connections = lines }
         advisoryModel.update(state: state, now: now)
+        followParking()
         confirmationsEnd = endStaleConfirmations()
         #if os(iOS)
         lookAtLiveActivitiesIfDue()
         #endif
         scheduleNextTick()
-    }
-
-    /// Wakes once, at the next instant anything on screen can change (the
-    /// answer's text, local midnight, a direction change, a row's deadline).
-    private func scheduleNextTick() {
-        tick?.cancel()
-        guard config.fixedNow == nil else { return }
-        var wake = shown.map { $0.nextRefresh(now: now, track: $0.track(now: now), rail: rail($0)) } ?? now.addingTimeInterval(3600)
-        // An advisory starts, ends, or its cached list reaches 48 hours.
-        if let change = advisories.nextChange, change < wake { wake = change }
-        // A leave alert sounds: the panel holds its boat.
-        if let sounds = armedReminders.map(\.fireAt).filter({ $0 > now }).min(), sounds < wake { wake = sounds }
-        // A confirmation's boat leaves.
-        if let end = confirmationsEnd, end < wake { wake = end }
-        #if os(iOS)
-        // A Live Activity's next change (its last call, its boat's end) while the app is open.
-        if let look = liveActivityLook, look < wake { wake = look }
-        #endif
-        let delay = max(0.05, wake.timeIntervalSince(now))
-        tick = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(delay))
-            guard !Task.isCancelled else { return }
-            self?.recompute()
-        }
     }
 
     // MARK: Data
@@ -555,6 +532,7 @@ final class AppModel {
         visitSlot = nil
         location.reset()
         advisoryModel.reset()
+        parking.reset()
         // Back to the timetable the app ships with, switched in one step: a
         // widget or App Intent reading meanwhile never finds an empty store.
         if config.demo {
@@ -575,6 +553,30 @@ final class AppModel {
 }
 
 extension AppModel {
+    /// Wakes once, at the next instant anything on screen can change (the
+    /// answer's text, local midnight, a direction change, a row's deadline).
+    private func scheduleNextTick() {
+        tick?.cancel()
+        guard config.fixedNow == nil else { return }
+        var wake = shown.map { $0.nextRefresh(now: now, track: $0.track(now: now), rail: rail($0)) } ?? now.addingTimeInterval(3600)
+        // An advisory starts, ends, or its cached list reaches 48 hours; a live parking count's age changes, or it is too old.
+        for change in [advisories.nextChange, parking.line?.nextChange].compactMap({ $0 }) where change < wake { wake = change }
+        // A leave alert sounds: the panel holds its boat.
+        if let sounds = armedReminders.map(\.fireAt).filter({ $0 > now }).min(), sounds < wake { wake = sounds }
+        // A confirmation's boat leaves.
+        if let end = confirmationsEnd, end < wake { wake = end }
+        #if os(iOS)
+        // A Live Activity's next change (its last call, its boat's end) while the app is open.
+        if let look = liveActivityLook, look < wake { wake = look }
+        #endif
+        let delay = max(0.05, wake.timeIntervalSince(now))
+        tick = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.recompute()
+        }
+    }
+
     /// `Getting there` shows, in Settings and as the main screen's mode row,
     /// exactly while an estimate can be made: the wish, the grant and Precise
     /// Location (docs/design/mode-picker.md "When it shows"). Never on the Mac

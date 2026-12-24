@@ -187,6 +187,11 @@ its flows).
   the watch, complications or the Mac menu bar (label or popover). Debug
   `-WBDemoAdvisory YES|noService` caches synthetic ones for screenshots, and
   `-WBDemoBoats YES` names likely boats.
+- Parking (`docs/flows/parking.md`): `ParkingModel` (WhenBoatKit) asks only
+  where the manifest lists `parking` and only while the main screen shows the
+  answer or the timetable. The line (`ParkingLine`) never changes an answer, a
+  row or a reminder, and no other surface reads it. `-WBDemoParking
+  rules|live` shows an invented lot.
 - The Mac menu-bar popover keeps what it opens: a sheet shows in place of
   its clock (`PopoverSheetContent`), and views that open or close a sheet
   go through `ShowSheet` and `CloseSheet` (`SceneSupport.swift`), never
