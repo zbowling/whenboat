@@ -4,9 +4,9 @@ How WhenBoat describes parking at the City of Alameda's three ferry lots:
 Seaplane Lagoon, Harbor Bay and Main Street.
 
 **State:** the service has the rules, the records and `/parking`, switched on
-in development and staging only. No app or web board shows parking, and no
-source of live counts is connected. [What isn't built](#not-built) lists the
-rest.
+in development and staging only. The three engines have the words. No app or
+web board shows them, and no source of live counts is connected.
+[What isn't built](#not-built) lists the rest.
 
 Parking never changes an answer, a row or a reminder.
 
@@ -56,6 +56,30 @@ checked 2026-12-23.
   number, not that there are none.
 - The lot's own local time decides. The start of paid hours is included and
   the end isn't.
+
+## What a rider reads
+
+A line and its details, from the engine in all six languages. The steps are
+in [flows/parking.md](../flows/parking.md).
+
+| When the rider gets there | Line | Under it |
+|---|---|---|
+| A paid day, before paid hours end | `Parking: $3 a day today` | `400 spaces · paid Tue to Thu until 4:00 PM` |
+| A paid day, after them | `Parking: free after 4:00 PM` | `400 spaces · paid Tue to Thu` |
+| Another day | `Parking: free today` | `400 spaces · paid Tue to Thu` |
+| A lot that is always free | `Parking: free today` | `324 spaces` |
+| The price isn't known | `Parking: 400 spaces` | nothing |
+| A live count, within the hour | `Parking: 32 spaces open` | `Live · updated 4 min ago` |
+| A live count of none | `Parking: no spaces open` | `Live · updated 4 min ago` |
+
+`today` becomes `tomorrow`, `on Fri` or `on Mon Dec 14` by the date the rider
+gets there. The details are `Price`, `Spaces`, `How full` and `Source`, with
+the date the source was checked. `Price` ends with `Accessible EV spaces are
+free` where they are. `How full` lists EV and accessible spaces
+apart, and says `No current parking data` when there is no live count.
+
+The hour's limit on a live count, the 14 days and the 90 days are
+provisional.
 
 ## Records
 
@@ -116,14 +140,14 @@ No rule needs a plate, a card or a person's identifier.
 
 ## Not built
 
-- What the apps and the web board say, and their shared fixtures. They need
-  the same rules in Swift, Kotlin and TypeScript first.
+- The line and its details on any screen.
 - The import for files of past counts or payments, and the "usually full"
   figures made from them.
 - Any provider for a real source.
 
 ## Checked by
 
-`service/fixtures/parking/cases.json` (records, corrections, live counts and
-sessions, all invented) and `service/test/unit/parking.test.ts` (the lots, the
-provider and `/parking`).
+`service/fixtures/parking/cases.json`, all invented: the three engines run
+`text`, `textLangs` and `nothing`, and the service runs the rest (records,
+corrections, live counts and sessions). `service/test/unit/parking.test.ts`
+covers the lots, the provider and `/parking`.

@@ -1,0 +1,306 @@
+import Foundation
+
+// What a rider reads about parking at a terminal (docs/domain/parking.md
+// "What a rider reads"). Pure; pinned by service/fixtures/parking/cases.json
+// `text`. Parking never changes an answer, a row or a reminder.
+
+/// `GET /v1/regions/{region}/parking` (service/contracts/openapi.yaml
+/// `Parking`), the fields the text reads.
+public struct ParkingDoc: Codable, Hashable, Sendable {
+    public struct Spaces: Codable, Hashable, Sendable {
+        public var cars: Int
+        public var ev: Int?
+        public var ada: Int?
+        public var motorcycles: Int?
+    }
+    public struct PaidHours: Codable, Hashable, Sendable {
+        /// ISO weekdays, Monday = 1.
+        public var days: [Int]
+        public var start: String
+        public var end: String
+        public var hourlyCents: Int
+        public var dailyCents: Int
+        public var mobileFeeCents: Int
+    }
+    public struct Rule: Codable, Hashable, Sendable {
+        public var from: String
+        public var until: String?
+        public var paid: [PaidHours]
+        /// Kinds of space that are free during paid hours too.
+        public var exempt: [String]?
+        public var unknownOn: [String]
+    }
+    public struct Source: Codable, Hashable, Sendable {
+        public var name: String
+        public var url: String
+        public var checked: String
+    }
+    public struct Lot: Codable, Hashable, Sendable {
+        public var id: String
+        public var terminal: String
+        public var spaces: Spaces
+        public var rules: [Rule]
+        public var source: Source
+    }
+    public struct Interval: Codable, Hashable, Sendable {
+        public var start: String
+        public var end: String
+    }
+    public struct Reading: Codable, Hashable, Sendable {
+        public var lot: String
+        public var spaceType: String
+        public var countType: String
+        public var value: Int
+        public var effectiveCapacity: Int?
+        public var interval: Interval
+        public var liveUntil: String
+    }
+    public struct Live: Codable, Hashable, Sendable {
+        public var status: String
+        public var synthetic: Bool
+        public var readings: [Reading]
+    }
+    public var timeZone: String
+    public var lots: [Lot]
+    public var live: Live
+}
+
+public struct ParkingText: Hashable, Sendable {
+    /// The details' lines, by heading.
+    public struct Facts: Hashable, Sendable {
+        public var price: [String]
+        public var spaces: [String]
+        public var full: [String]
+        public var source: [String]
+        public var sourceURL: String
+    }
+    /// The line is a live count; else it is the lot's price and size.
+    public var live: Bool
+    public var title: String
+    public var detail: String?
+    public var spoken: String
+    public var facts: Facts
+    /// An invented reading is shown: mark it Demo.
+    public var demo: Bool
+    /// When a live reading's words next change; nil without one.
+    public var nextChange: Date?
+}
+
+public enum Parking {
+    /// The headings of the details, in order.
+    public struct Headings: Hashable, Sendable {
+        public var price: String
+        public var spaces: String
+        public var full: String
+        public var source: String
+    }
+
+    public static func headings(lang: String = "en") -> Headings {
+        Headings(
+            price: L10n.tr(lang, "parking.labelPrice"), spaces: L10n.tr(lang, "parking.labelSpaces"),
+            full: L10n.tr(lang, "parking.labelFull"), source: L10n.tr(lang, "parking.labelSource"))
+    }
+
+    /// A saved copy older than this says no price.
+    static let copyMax: TimeInterval = 14 * 86_400
+    /// Nor does a lot whose source was last checked longer ago than this.
+    static let checkedMaxDays = 90
+    static let liveMax: TimeInterval = 20 * 60
+    /// A live count is the line only for a lot reached this soon.
+    static let liveAhead: TimeInterval = 60 * 60
+    static let clockSlack: TimeInterval = 60
+
+    /// The parking line for a terminal and its details, or nil where no lot is
+    /// listed. A live count comes first, then the price when the rider gets
+    /// there. `at`: when the rider reaches the lot. `fetchedAt`: when this
+    /// device got `doc`.
+    ///
+    /// Flow: docs/flows/parking.md#say-the-strongest-thing-that-is-known
+    public static func text(
+        _ doc: ParkingDoc, terminal: String, at: Date, now: Date, fetchedAt: Date, style: ClockStyle, lang: String = "en"
+    ) -> ParkingText? {
+        guard let lot = doc.lots.first(where: { $0.terminal == terminal }) else { return nil }
+        let today = WBTime.localDate(now, doc.timeZone)
+        let date = WBTime.localDate(at, doc.timeZone)
+        let words = Words(
+            lot: lot, rule: rule(lot, on: date, now: now, fetchedAt: fetchedAt, today: today), at: at, date: date, today: today,
+            zone: doc.timeZone, style: style, lang: lang)
+        guard let general = count(doc, lot: lot.id, spaceType: "general", now: now) else {
+            let line = words.price()
+            return ParkingText(
+                live: false, title: line.title, detail: line.detail, spoken: line.spoken,
+                facts: words.facts(full: [L10n.tr(lang, "parking.noData")]), demo: false, nextChange: nil)
+        }
+        let age = max(0, Int((now.timeIntervalSince(general.observed) / 60).rounded(.down)))
+        let updated = age == 0 ? L10n.tr(lang, "parking.liveNow") : L10n.tr(lang, "parking.liveMinutes", ["n": "\(age)"])
+        let live = at.timeIntervalSince(now) <= liveAhead
+        let line = live ? words.live(open: general.open, updated: updated, age: age) : words.price()
+        let open =
+            general.total.map { L10n.tr(lang, "parking.openOf", ["n": "\(general.open)", "total": "\($0)"]) }
+            ?? L10n.tr(lang, "parking.openPlain", ["n": "\(general.open)"])
+        // Without a general count there is no age to give the other kinds, so none is listed.
+        let kinds = [("ev", "parking.openEv"), ("ada", "parking.openAda")].compactMap { kind, key in
+            count(doc, lot: lot.id, spaceType: kind, now: now).map { L10n.tr(lang, key, ["n": "\($0.open)"]) }
+        }
+        return ParkingText(
+            live: live, title: line.title, detail: line.detail, spoken: line.spoken,
+            facts: words.facts(full: [open] + kinds + [updated]), demo: doc.live.synthetic,
+            nextChange: min(general.until, general.observed.addingTimeInterval(Double(age + 1) * 60)))
+    }
+
+    /// Open spaces of one kind, out of `total` where the number in use is known.
+    struct Count {
+        var open: Int
+        var total: Int?
+        var observed: Date
+        var until: Date
+    }
+
+    /// The open spaces of one kind, from the newest reading still live by the
+    /// device's clock. Taken spaces count only when the number in use is known.
+    ///
+    /// Flow: docs/flows/parking.md#drop-a-count-that-is-too-old
+    static func count(_ doc: ParkingDoc, lot: String, spaceType: String, now: Date) -> Count? {
+        guard doc.live.status == "live" else { return nil }
+        var best: Count?
+        for r in doc.live.readings where r.lot == lot && r.spaceType == spaceType {
+            let open: Int
+            switch (r.countType, r.effectiveCapacity) {
+            case ("openSpaces", _): open = r.value
+            case ("occupiedSpaces", let total?): open = max(0, total - r.value)
+            default: continue
+            }
+            guard let observed = WBTime.parse(r.interval.end), let limit = WBTime.parse(r.liveUntil) else { continue }
+            let until = min(limit, observed.addingTimeInterval(liveMax))
+            guard observed <= now.addingTimeInterval(clockSlack), now < until else { continue }
+            if let best, best.observed >= observed { continue }
+            best = Count(open: open, total: r.effectiveCapacity, observed: observed, until: until)
+        }
+        return best
+    }
+
+    /// The rule that holds on `date`, or nil: then the price is unknown, never free.
+    static func rule(_ lot: ParkingDoc.Lot, on date: String, now: Date, fetchedAt: Date, today: String) -> ParkingDoc.Rule? {
+        guard now.timeIntervalSince(fetchedAt) <= copyMax, WBTime.daysBetween(lot.source.checked, today) <= checkedMaxDays,
+            let rule = lot.rules.first(where: { r in r.from <= date && r.until.map { date < $0 } ?? true }),
+            !rule.unknownOn.contains(date)
+        else { return nil }
+        return rule
+    }
+
+    /// `$3`, `$0.75`.
+    static func dollars(_ cents: Int) -> String {
+        let (whole, rest) = cents.quotientAndRemainder(dividingBy: 100)
+        return rest == 0 ? "$\(whole)" : "$\(whole).\(rest < 10 ? "0" : "")\(rest)"
+    }
+
+    /// `Tue to Thu`, `Mon to Wed and Fri`: three days or more in a row are a range.
+    static func days(_ days: [Int], lang: String) -> String {
+        let name = { (d: Int) in L10n.tr(lang, "weekday.\(d)") }
+        var runs: [[Int]] = []
+        for d in Set(days).sorted() {
+            if let last = runs.last?.last, last == d - 1 { runs[runs.count - 1].append(d) } else { runs.append([d]) }
+        }
+        let parts = runs.flatMap { run in
+            run.count >= 3 ? [L10n.tr(lang, "parking.dayRange", ["first": name(run[0]), "last": name(run[run.count - 1])])] : run.map(name)
+        }
+        return L10n.listOf(lang, parts)
+    }
+}
+
+extension Parking {
+    struct Line {
+        var title: String
+        var detail: String?
+        var spoken: String
+    }
+
+    /// The words for one lot on the date the rider gets there.
+    struct Words {
+        var lot: ParkingDoc.Lot
+        var rule: ParkingDoc.Rule?
+        var at: Date
+        var date: String
+        var today: String
+        var zone: String
+        var style: ClockStyle
+        var lang: String
+
+        private func tr(_ key: String, _ params: [String: String] = [:]) -> String { L10n.tr(lang, "parking.\(key)", params) }
+        private var spaces: String { tr("spaces", ["n": "\(lot.spaces.cars)"]) }
+        private var evs: String? { lot.spaces.ev.map { tr("ev", ["n": "\($0)"]) } }
+
+        private func instant(_ hm: String) -> Date {
+            let parts = hm.split(separator: ":").compactMap { Int($0) }
+            return WBTime.instant(date: date, hour: parts.first ?? 0, minute: parts.last ?? 0, zone: zone)
+        }
+        private func time(_ hm: String) -> String { WBTime.full(instant(hm), zone, style, lang: lang) }
+
+        private func line(_ title: String, _ details: String?...) -> Line {
+            let detail = details.compactMap { $0 }.joined(separator: " · ")
+            guard !detail.isEmpty else { return Line(title: title, detail: nil, spoken: L10n.said(lang, title)) }
+            return Line(title: title, detail: detail, spoken: L10n.said(lang, "\(title) · \(detail)"))
+        }
+
+        private func onDay(_ key: String, _ params: [String: String] = [:]) -> String {
+            switch WBTime.dayKind(date, today: today) {
+            case .today: return tr("\(key)Today", params)
+            case .tomorrow: return tr("\(key)Tomorrow", params)
+            case .weekday, .date:
+                let day = WBTime.dayLabel(date, today: today, lang: lang)
+                return tr("\(key)On", params.merging(["day": day]) { a, _ in a })
+            }
+        }
+
+        func price() -> Line {
+            guard let rule else { return line(tr("noPrice", ["n": "\(lot.spaces.cars)"])) }
+            guard let first = rule.paid.first else { return line(onDay("free"), spaces, evs) }
+            let windows = rule.paid.filter { $0.days.contains(WBTime.isoWeekday(date)) }
+            if let next = windows.first(where: { at < instant($0.end) }) {
+                return line(
+                    onDay("paid", ["price": Parking.dollars(next.dailyCents)]), spaces,
+                    tr("paidDaysUntil", ["days": Parking.days(next.days, lang: lang), "time": time(next.end)]))
+            }
+            let title = windows.last.map { tr("freeAfter", ["time": time($0.end)]) } ?? onDay("free")
+            return line(title, spaces, tr("paidDays", ["days": Parking.days(first.days, lang: lang)]))
+        }
+
+        func live(open: Int, updated: String, age: Int) -> Line {
+            var shown = line(open == 0 ? tr("openNone") : tr("open", ["n": "\(open)"]), updated)
+            if age > 0 { shown.spoken = L10n.said(lang, "\(shown.title) · \(tr("liveMinutesSpoken", ["n": "\(age)"]))") }
+            return shown
+        }
+
+        private func rate(_ p: ParkingDoc.PaidHours) -> [String] {
+            let rate = tr(
+                "rate",
+                [
+                    "hourly": Parking.dollars(p.hourlyCents), "daily": Parking.dollars(p.dailyCents),
+                    "days": Parking.days(p.days, lang: lang), "start": time(p.start), "end": time(p.end),
+                ])
+            return p.mobileFeeCents > 0 ? [rate, tr("mobileFee", ["fee": Parking.dollars(p.mobileFeeCents)])] : [rate]
+        }
+
+        func facts(full: [String]) -> ParkingText.Facts {
+            let price: [String]
+            if let rule {
+                price =
+                    rule.paid.isEmpty
+                    ? [tr("free")] : rule.paid.flatMap(rate) + (rule.exempt?.contains("adaEv") == true ? [tr("exemptAdaEv")] : [])
+            } else {
+                price = [tr("priceUnknown")]
+            }
+            let checked = lot.source.checked
+            return ParkingText.Facts(
+                price: price,
+                spaces: [spaces, evs, lot.spaces.motorcycles.map { tr("motorcycles", ["n": "\($0)"]) }].compactMap { $0 },
+                full: full,
+                source: [
+                    tr(
+                        "checked",
+                        ["name": lot.source.name, "date": WBTime.absoluteDate(checked, lang: lang), "year": String(checked.prefix(4))])
+                ],
+                sourceURL: lot.source.url)
+        }
+    }
+}

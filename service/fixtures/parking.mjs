@@ -1,7 +1,8 @@
 // parking/cases.json: terminal parking records (docs/domain/parking.md).
 //
 // Hand-written, like everything build.mjs emits. The lots and every count are
-// invented: `demo-lot` holds 100 spaces and is no real place.
+// invented: `demo-lot` holds 100 spaces and is no real place. The clients run
+// `text`, `textLangs` and `nothing`; the service runs the rest.
 
 const T = (hm) => `2026-12-08T${hm}:00-08:00`; // a Tuesday
 
@@ -25,11 +26,429 @@ const base = {
 };
 const r = (over) => ({ ...base, ...over });
 
+// ---------- what a rider reads ----------
+
+/** Paid Tue to Thu 6:00 to 16:00, free other days. */
+const PAID = [{ days: [2, 3, 4], start: "06:00", end: "16:00", hourlyCents: 75, dailyCents: 300, mobileFeeCents: 35 }];
+const rule = (over) => ({ from: "2026-12-01", until: null, paid: PAID, unknownOn: ["2026-12-24"], ...over });
+const lot = (over) => ({
+  id: "demo-lot",
+  terminal: "n-dock",
+  spaces: { cars: 100, ev: null, ada: null, motorcycles: null },
+  rules: [rule()],
+  source: { name: "Demo City", url: "https://example.com/parking", checked: "2026-12-01" },
+  ...over,
+});
+const OFF = { status: "off", synthetic: false, checkedAt: null, readings: [] };
+const doc = (over, live = OFF) => ({
+  apiVersion: 1,
+  region: "demo",
+  timeZone: "America/Los_Angeles",
+  lots: [
+    lot({ id: "other-lot", terminal: "s-dock", spaces: { cars: 7, ev: null, ada: null, motorcycles: null } }),
+    lot(over),
+  ],
+  live,
+});
+/** 32 of 100 open, true at 8:05, live until 8:15. */
+const reading = (over) => ({
+  id: "g1",
+  lot: "demo-lot",
+  spaceType: "general",
+  countType: "openSpaces",
+  value: 32,
+  effectiveCapacity: 100,
+  interval: { start: T("08:00"), end: T("08:05") },
+  collectedAt: T("08:05"),
+  ingestedAt: T("08:05"),
+  source: { id: "demo", version: "1" },
+  method: "sensor",
+  coverage: 1,
+  liveUntil: T("08:15"),
+  ...over,
+});
+const liveDoc = (readings, over) => doc(over, { status: "live", synthetic: true, checkedAt: T("08:05"), readings });
+
+const both = (h12, h24 = h12) => ({ h12, h24 });
+const row = (title, detail, spoken) => ({ title, detail, spoken });
+const RATE_12 = ["$0.75 an hour, up to $3 a day · Tue to Thu, 6:00 AM to 4:00 PM", "Paying by phone adds $0.35"];
+const RATE_24 = ["$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00", "Paying by phone adds $0.35"];
+const NO_PRICE = ["No current price. Check the signs at the lot."];
+const NO_DATA = ["No current parking data"];
+const CHECKED = ["Demo City, checked Tue Dec 1 2026"];
+const facts = (price, spaces = ["100 spaces"], full = NO_DATA, source = CHECKED) => ({ price, spaces, full, source });
+
+const PAID_TODAY = both(
+  row(
+    "Parking: $3 a day today",
+    "100 spaces · paid Tue to Thu until 4:00 PM",
+    "Parking: $3 a day today, 100 spaces, paid Tue to Thu until 4:00 PM",
+  ),
+  row(
+    "Parking: $3 a day today",
+    "100 spaces · paid Tue to Thu until 16:00",
+    "Parking: $3 a day today, 100 spaces, paid Tue to Thu until 16:00",
+  ),
+);
+const free = (when) =>
+  both(
+    row(`Parking: free ${when}`, "100 spaces · paid Tue to Thu", `Parking: free ${when}, 100 spaces, paid Tue to Thu`),
+  );
+const NO_CLAIM = both(row("Parking: 100 spaces", null, "Parking: 100 spaces"));
+const live = (n, heard) => both(row("Parking: 32 spaces open", n, `Parking: 32 spaces open, ${heard}`));
+
+const NOW = T("07:00");
+/** `at`: when the rider reaches the lot. `now` and `fetchedAt` are 7:00 that Tuesday unless given. */
+const text = (id, at, expect, over = {}) => {
+  const { note, kind = "rules", demo = false, nextChange = null, facts: f, ...rest } = over;
+  return {
+    id,
+    ...(note ? { note } : {}),
+    doc: doc(),
+    terminal: "n-dock",
+    at,
+    now: NOW,
+    fetchedAt: rest.now ?? NOW,
+    ...rest,
+    expect: { kind, demo, nextChange, row: expect, ...(f ? { facts: f } : {}) },
+  };
+};
+const day = (date, hm) => `${date}T${hm}:00-08:00`;
+const livePlus = (id, now, expect, over = {}) =>
+  text(id, T("08:30"), expect, { doc: liveDoc([reading()]), now, kind: "live", demo: true, ...over });
+
+const TEXT = [
+  text("tuesday-morning", T("07:40"), PAID_TODAY, { facts: both(facts(RATE_12), facts(RATE_24)) }),
+  text("before-paid-hours", T("05:59"), PAID_TODAY, {
+    note: "A car left at 5:59 is still there at 6:00.",
+    now: T("05:30"),
+  }),
+  text("some-spaces-are-exempt", T("07:40"), PAID_TODAY, {
+    note: "Free for accessible EV spaces only, so the line still gives the price.",
+    doc: doc({ rules: [rule({ exempt: ["adaEv"] })] }),
+    facts: both(
+      facts([...RATE_12, "Accessible EV spaces are free"]),
+      facts([...RATE_24, "Accessible EV spaces are free"]),
+    ),
+  }),
+  text("last-paid-minute", T("15:59"), PAID_TODAY),
+  text(
+    "paid-hours-over",
+    T("16:00"),
+    both(
+      row(
+        "Parking: free after 4:00 PM",
+        "100 spaces · paid Tue to Thu",
+        "Parking: free after 4:00 PM, 100 spaces, paid Tue to Thu",
+      ),
+      row(
+        "Parking: free after 16:00",
+        "100 spaces · paid Tue to Thu",
+        "Parking: free after 16:00, 100 spaces, paid Tue to Thu",
+      ),
+    ),
+    { note: "The end of paid hours isn't one of them." },
+  ),
+  text("monday-is-free", day("2026-12-07", "07:40"), free("today"), { now: day("2026-12-07", "07:00") }),
+  text("friday-is-free", day("2026-12-11", "07:40"), free("today"), { now: day("2026-12-11", "07:00") }),
+  text("saturday-is-free", day("2026-12-12", "09:00"), free("today"), { now: day("2026-12-12", "08:00") }),
+  text(
+    "paid-tomorrow",
+    day("2026-12-09", "07:40"),
+    both(
+      row(
+        "Parking: $3 a day tomorrow",
+        "100 spaces · paid Tue to Thu until 4:00 PM",
+        "Parking: $3 a day tomorrow, 100 spaces, paid Tue to Thu until 4:00 PM",
+      ),
+      row(
+        "Parking: $3 a day tomorrow",
+        "100 spaces · paid Tue to Thu until 16:00",
+        "Parking: $3 a day tomorrow, 100 spaces, paid Tue to Thu until 16:00",
+      ),
+    ),
+  ),
+  text("free-tomorrow", day("2026-12-11", "07:40"), free("tomorrow"), { now: day("2026-12-10", "20:00") }),
+  text("free-on-friday", day("2026-12-11", "07:40"), free("on Fri")),
+  text("holiday", day("2026-12-24", "07:40"), NO_CLAIM, {
+    note: "The source says nothing about this Thursday, so neither do we.",
+    now: day("2026-12-24", "07:00"),
+    facts: both(facts(NO_PRICE)),
+  }),
+  text("no-rule-is-not-free", T("07:40"), NO_CLAIM, { doc: doc({ rules: [rule({ from: "2026-12-09" })] }) }),
+  text("rule-over", T("07:40"), NO_CLAIM, {
+    note: "`until` is the first date it no longer holds.",
+    doc: doc({ rules: [rule({ until: "2026-12-08" })] }),
+  }),
+  text(
+    "new-price",
+    T("07:40"),
+    both(
+      row(
+        "Parking: $3.50 a day today",
+        "100 spaces · paid Mon to Wed and Fri until 5:00 PM",
+        "Parking: $3.50 a day today, 100 spaces, paid Mon to Wed and Fri until 5:00 PM",
+      ),
+      row(
+        "Parking: $3.50 a day today",
+        "100 spaces · paid Mon to Wed and Fri until 17:00",
+        "Parking: $3.50 a day today, 100 spaces, paid Mon to Wed and Fri until 17:00",
+      ),
+    ),
+    {
+      doc: doc({
+        rules: [
+          rule({ until: "2026-12-08" }),
+          rule({
+            from: "2026-12-08",
+            paid: [
+              {
+                days: [1, 2, 3, 5],
+                start: "06:00",
+                end: "17:00",
+                hourlyCents: 100,
+                dailyCents: 350,
+                mobileFeeCents: 0,
+              },
+            ],
+          }),
+        ],
+      }),
+      facts: both(
+        facts(["$1 an hour, up to $3.50 a day · Mon to Wed and Fri, 6:00 AM to 5:00 PM"]),
+        facts(["$1 an hour, up to $3.50 a day · Mon to Wed and Fri, 06:00 to 17:00"]),
+      ),
+    },
+  ),
+  text(
+    "always-free",
+    T("07:40"),
+    both(
+      row(
+        "Parking: free today",
+        "100 spaces · 10 of them for EVs",
+        "Parking: free today, 100 spaces, 10 of them for EVs",
+      ),
+    ),
+    {
+      note: "With nothing to say about paid days, the kinds of space get the room.",
+      doc: doc({ rules: [rule({ paid: [] })], spaces: { cars: 100, ev: 10, ada: null, motorcycles: 2 } }),
+      facts: both(facts(["Free"], ["100 spaces", "10 of them for EVs", "plus 2 for motorcycles"])),
+    },
+  ),
+  text("copy-14-days-old", day("2026-12-22", "07:40"), PAID_TODAY, { now: day("2026-12-22", "07:00"), fetchedAt: NOW }),
+  text("copy-older-than-14-days", day("2026-12-22", "07:40"), NO_CLAIM, {
+    now: "2026-12-22T07:00:01-08:00",
+    fetchedAt: NOW,
+    facts: both(facts(NO_PRICE)),
+  }),
+  text("checked-90-days-ago", day("2027-03-01", "07:40"), free("today"), { now: day("2027-03-01", "07:00") }),
+  text("checked-91-days-ago", day("2027-03-02", "07:40"), NO_CLAIM, { now: day("2027-03-02", "07:00") }),
+
+  livePlus("live", T("08:09"), live("Live · updated 4 min ago", "Live, updated 4 minutes ago"), {
+    nextChange: T("08:10"),
+    facts: both(
+      facts(RATE_12, undefined, ["32 of 100 open", "Live · updated 4 min ago"]),
+      facts(RATE_24, undefined, ["32 of 100 open", "Live · updated 4 min ago"]),
+    ),
+  }),
+  livePlus("live-just-updated", "2026-12-08T08:05:59-08:00", live("Live · just updated", "Live, just updated"), {
+    nextChange: T("08:06"),
+  }),
+  livePlus("live-one-minute", T("08:06"), live("Live · updated 1 min ago", "Live, updated 1 minute ago"), {
+    nextChange: T("08:07"),
+  }),
+  livePlus(
+    "live-last-second",
+    "2026-12-08T08:14:59-08:00",
+    live("Live · updated 9 min ago", "Live, updated 9 minutes ago"),
+    {
+      nextChange: T("08:15"),
+    },
+  ),
+  livePlus("live-at-its-limit", T("08:15"), PAID_TODAY, {
+    note: "From its limit on, the rules speak.",
+    kind: "rules",
+    demo: false,
+    facts: both(facts(RATE_12), facts(RATE_24)),
+  }),
+  livePlus("live-limit-too-long", T("08:25"), PAID_TODAY, {
+    note: "The device allows 20 minutes at most, whatever the reading says.",
+    doc: liveDoc([reading({ liveUntil: T("09:00") })]),
+    kind: "rules",
+    demo: false,
+  }),
+  livePlus("live-from-the-future", T("08:03"), PAID_TODAY, {
+    note: "The device's clock is two minutes behind the reading, so its age can't be told.",
+    kind: "rules",
+    demo: false,
+  }),
+  livePlus("live-an-hour-ahead", T("08:09"), live("Live · updated 4 min ago", "Live, updated 4 minutes ago"), {
+    at: T("09:09"),
+    nextChange: T("08:10"),
+  }),
+  livePlus("live-too-early-to-help", T("08:09"), PAID_TODAY, {
+    note: "It says little about a lot reached more than an hour from now. The details keep it.",
+    at: T("09:10"),
+    kind: "rules",
+    nextChange: T("08:10"),
+    facts: both(
+      facts(RATE_12, undefined, ["32 of 100 open", "Live · updated 4 min ago"]),
+      facts(RATE_24, undefined, ["32 of 100 open", "Live · updated 4 min ago"]),
+    ),
+  }),
+  livePlus("live-from-occupied", T("08:09"), live("Live · updated 4 min ago", "Live, updated 4 minutes ago"), {
+    doc: liveDoc([reading({ countType: "occupiedSpaces", value: 28, effectiveCapacity: 60 })]),
+    note: "40 spaces are closed today: 28 of the 60 in use are taken.",
+    nextChange: T("08:10"),
+    facts: both(
+      facts(RATE_12, undefined, ["32 of 60 open", "Live · updated 4 min ago"]),
+      facts(RATE_24, undefined, ["32 of 60 open", "Live · updated 4 min ago"]),
+    ),
+  }),
+  livePlus("live-occupied-without-capacity", T("08:09"), PAID_TODAY, {
+    note: "Taken spaces of an unknown number say nothing about open ones.",
+    doc: liveDoc([reading({ countType: "occupiedSpaces", value: 28, effectiveCapacity: null })]),
+    kind: "rules",
+    demo: false,
+    facts: both(facts(RATE_12), facts(RATE_24)),
+  }),
+  livePlus(
+    "live-full",
+    T("08:09"),
+    both(
+      row(
+        "Parking: no spaces open",
+        "Live · updated 4 min ago",
+        "Parking: no spaces open, Live, updated 4 minutes ago",
+      ),
+    ),
+    {
+      note: "ADA and EV spaces are counted apart, and never fill in for the rest.",
+      doc: liveDoc([
+        reading({ value: 0 }),
+        reading({ id: "e1", spaceType: "ev", value: 1, effectiveCapacity: 10 }),
+        reading({ id: "a1", spaceType: "ada", value: 3, effectiveCapacity: null }),
+      ]),
+      nextChange: T("08:10"),
+      facts: both(
+        facts(RATE_12, undefined, [
+          "0 of 100 open",
+          "EV spaces: 1 open",
+          "Accessible spaces: 3 open",
+          "Live · updated 4 min ago",
+        ]),
+        facts(RATE_24, undefined, [
+          "0 of 100 open",
+          "EV spaces: 1 open",
+          "Accessible spaces: 3 open",
+          "Live · updated 4 min ago",
+        ]),
+      ),
+    },
+  ),
+  livePlus(
+    "live-one-space",
+    T("08:09"),
+    both(
+      row("Parking: 1 space open", "Live · updated 4 min ago", "Parking: 1 space open, Live, updated 4 minutes ago"),
+    ),
+    {
+      doc: liveDoc([reading({ value: 1, effectiveCapacity: null })]),
+      nextChange: T("08:10"),
+      facts: both(
+        facts(RATE_12, undefined, ["1 space open", "Live · updated 4 min ago"]),
+        facts(RATE_24, undefined, ["1 space open", "Live · updated 4 min ago"]),
+      ),
+    },
+  ),
+  livePlus("live-of-another-lot", T("08:09"), PAID_TODAY, {
+    doc: liveDoc([reading({ lot: "other-lot" })]),
+    kind: "rules",
+    demo: false,
+  }),
+];
+
+const langCase = (lang, id, clock, expectRow, price) => ({ lang, case: id, clock, expect: { row: expectRow, price } });
+const TEXT_LANGS = [
+  langCase(
+    "es",
+    "tuesday-morning",
+    "h12",
+    row(
+      "Estacionamiento: $3 al día hoy",
+      "100 lugares · de pago de mar a jue hasta las 4:00 p. m.",
+      "Estacionamiento: $3 al día hoy, 100 lugares, de pago de mar a jue hasta las 4:00 p. m.",
+    ),
+    ["$0.75 por hora, máximo $3 al día · de mar a jue, 6:00 a. m. a 4:00 p. m.", "Pagar por teléfono agrega $0.35"],
+  ),
+  langCase(
+    "es",
+    "live-one-space",
+    "h12",
+    row(
+      "Estacionamiento: 1 lugar libre",
+      "En vivo · actualizado hace 4 min",
+      "Estacionamiento: 1 lugar libre, En vivo, actualizado hace 4 minutos",
+    ),
+  ),
+  langCase(
+    "zh-Hant",
+    "tuesday-morning",
+    "h12",
+    row(
+      "停車：今天每日 $3",
+      "100 個車位 · 週二至週四收費至 下午4:00",
+      "停車：今天每日 $3，100 個車位，週二至週四收費至 下午4:00",
+    ),
+    ["每小時 $0.75，每日最多 $3 · 週二至週四，上午6:00 至 下午4:00", "用手機付款另加 $0.35"],
+  ),
+  langCase(
+    "zh-Hans",
+    "live",
+    "h24",
+    row("停车：剩 32 个车位", "实时 · 4 分钟前更新", "停车：剩 32 个车位，实时，4 分钟前更新"),
+  ),
+  langCase(
+    "tl",
+    "free-on-friday",
+    "h12",
+    row(
+      "Paradahan: libre sa Biy",
+      "100 puwesto · may bayad Mar hanggang Huw",
+      "Paradahan: libre sa Biy, 100 puwesto, may bayad Mar hanggang Huw",
+    ),
+  ),
+  langCase(
+    "vi",
+    "tuesday-morning",
+    "h24",
+    row(
+      "Đỗ xe: hôm nay $3 một ngày",
+      "100 chỗ · thu phí T3 đến T5, đến 16:00",
+      "Đỗ xe: hôm nay $3 một ngày, 100 chỗ, thu phí T3 đến T5, đến 16:00",
+    ),
+  ),
+];
+
 export function parkingFixtures() {
   return {
     description:
       "Terminal parking records in the service (docs/domain/parking.md). Everything here is invented. `records`: one record is refused with a reason, or accepted with a quality. `corrections`: the ids left once `supersedes` applies, the same in any order of arrival. `live`: the readings served as live at `now` from a source that updates every `refreshSeconds`, by id, each with its `liveUntil`; `status` as in /parking. `sessions`: paid sessions rebuilt from transactions, what was left out, and how many are active at an instant.",
     synthetic: true,
+    text: {
+      description:
+        "What a rider reads: parkingText(doc, terminal, { at, now, fetchedAt, clock, lang }), in 12 h and 24 h. `at`: when the rider reaches the lot. `fetchedAt`: when the device got `doc`. `row`: the line on the main screen (`detail` null: none). `facts`, where listed: the details' lines by heading. `demo`: an invented reading is shown. `nextChange`: when a live reading's words next change.",
+      cases: TEXT,
+    },
+    textLangs: {
+      description: "The same `text` case (`case`) in another language. `price`, where listed: the lines under Price.",
+      cases: TEXT_LANGS,
+    },
+    nothing: {
+      description: "parkingText is null: a terminal with no lot in the document.",
+      cases: [{ id: "no-lot", doc: doc(), terminal: "far-dock", at: T("07:40"), now: NOW, fetchedAt: NOW }],
+    },
     lots: ["demo-lot", "demo-lot-2"],
     records: [
       { id: "sensor-count", record: base, expect: { quality: "ok" } },

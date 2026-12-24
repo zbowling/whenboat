@@ -53,6 +53,7 @@ is the short form of this page. Use it with:
 | Labels, several operators | [domain/leave-time.md](../domain/leave-time.md#several-operators) | `labels/`, `operators/` | `labels.ts` / `board.ts`, `Labels.swift` / `BoardBuilder.swift`, `Labels.kt` / `Board.kt` |
 | Advisories | [domain/advisories.md](../domain/advisories.md) | `advisories/` | `advisory.ts`, `Advisories.swift`, `Advisory.kt`, `service/src/lib/advisories.ts` |
 | Connections | [domain/connections.md](../domain/connections.md) | `connections/` | `connections.ts`, `Connections.swift`, `Connections.kt` |
+| Terminal parking | [domain/parking.md](../domain/parking.md) | `parking/` (`parking.mjs`; `text` groups in the clients, the rest in the service) | `parking.ts`, `Parking.swift`, `Parking.kt`, `service/src/lib/parking/` |
 | Offline boards | [architecture.md](../architecture.md) | `boards/` | `board.ts` (web and service), `BoardBuilder.swift`, `Board.kt` |
 | Share links | [domain/share-links.md](../domain/share-links.md) | — (`web/test/parity.test.ts`) | `web/src/lib/client/route.ts`, the apps' link parsers |
 | API or data contract | [api.md](../api.md), [data-pipeline.md](../data-pipeline.md) | `boards/`, `operators/`, `realtime/` | `service/contracts/openapi.yaml` first (additive only) |
