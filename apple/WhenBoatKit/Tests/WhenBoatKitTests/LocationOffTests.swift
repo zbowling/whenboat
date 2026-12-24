@@ -98,12 +98,35 @@ struct LocationOffTests {
         #expect(try Self.surface(own, decision, store).answer.state == .leave)
         // The watch's own choice, a flip and Siri follow it.
         let choice = WatchChoice(from: TripWiring.home, to: TripWiring.work, setAt: Self.now)
-        #expect(WatchTrip.decision(phone: decision, choice: choice, settings: s, catalog: store.terminals)?.neverTimed == decision.neverTimed)
+        let watch = WatchTrip.decision(phone: decision, choice: choice, settings: s, catalog: store.terminals)
+        #expect(watch?.neverTimed == decision.neverTimed)
         let flipped = TripSurface.flipped(settings: s, decision: decision, now: Self.now, catalog: store.terminals)
         #expect(flipped.neverTimed == decision.neverTimed)
         let siri = IntentAnswers.Inputs(
             settings: s, store: store, decision: decision, now: Self.now, appName: "WhenBoat", deviceTimeZone: TripWiring.zone)
         #expect(siri.state(from: TripWiring.home, to: TripWiring.work)?.plan.unplaced == true)
+    }
+
+    /// A widget draws its entries ahead: one is due when the boat comes near, where the leave time goes.
+    @Test func aWidgetRedrawsWhenABoatNeverTimedComesNear() throws {
+        let store = TripWiring.store(now: Self.now)
+        let s = Self.seeded()
+        var decision = try Self.decision(s, store: store, off: false)
+        func state(_ now: Date) throws -> ClockState {
+            try #require(TripSurface.state(settings: s, store: store, decision: decision, now: now, deviceTimeZone: TripWiring.zone))
+        }
+        // Long before the first boat.
+        let early = try #require(WBTime.parse("2026-12-07T03:00:00-08:00"))
+        #expect(try state(early).awayChange(after: early) == nil, "a timed trip keeps its leave time")
+        decision.neverTimed = [TripWiring.work, TripWiring.home].sorted()
+        let before = try state(early)
+        #expect(before.answer.state == .leave)
+        let near = try #require(before.awayChange(after: early))
+        #expect(near == before.answer.primary?.departure.addingTimeInterval(-90 * 60))
+        #expect(try state(near.addingTimeInterval(-1)).answer.state == .leave)
+        let after = try state(near)
+        #expect(after.answer.state == .untimed && after.absoluteTitle.hasPrefix("Departs at"))
+        #expect(after.awayChange(after: near) == nil)
     }
 
     @Test func theDecisionListsOnlyTerminalsTheTableCanTimeAndNobodyHas() throws {

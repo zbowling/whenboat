@@ -138,6 +138,8 @@ struct LeaveProvider: TimelineProvider {
             var next = WBTime.nextMidnight(after: t, s.board.timeZone)
             if let p = s.answer.primary, p.leaveBy.addingTimeInterval(1) < next { next = p.leaveBy.addingTimeInterval(1) }
             if let d = s.tripNextChange, d > t, d < next { next = d }
+            // A boat comes near for a rider who can't be placed: its leave time goes.
+            if let away = s.awayChange(after: t), away < next { next = away }
             // The flag stops counting: the usual answer comes back.
             if let until = s.plan.tooFar?.until, until > t, until < next { next = until }
             for r in rows {

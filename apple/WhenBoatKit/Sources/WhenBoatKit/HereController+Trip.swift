@@ -346,13 +346,7 @@ extension HereController {
         let choice = Pace.chooseMode(
             setting: setting, walkHiMinutes: walk?.band.hiMinutes, driveHiMinutes: drive?.band.hiMinutes,
             bikeHiMinutes: bike?.band.hiMinutes)
-        let used: (band: TravelBand, pace: PaceBand)? =
-            switch choice.mode {
-            case .walk: walk
-            case .drive: drive
-            case .bike: bike
-            case nil: nil
-            }
+        let used = Self.used(choice.mode, walk: walk, bike: bike, drive: drive)
         follow(Route(terminal: from, mode: choice.mode ?? .walk, parking: nil))
         // The gate is read at `now`, never kept from the fix's moment: a
         // rider who walked away and reopened the app where no fix arrives is
@@ -387,15 +381,7 @@ extension HereController {
             here = Here(mode: choice.mode ?? .walk, status: .off, offReason: reason ?? .notEstimated, demo: demo)
         }
         if setting == GettingThere.other.rawValue { here.offReason = .notEstimated }
-        // The lookup the answer's number came from (labels `youLocations` `mode`): a drive estimate, or the drive
-        // floor when it sets the leave time (EngineTrip `tripRows`: no chosen mode and the drive figure beats the
-        // usual time), counts the fix by the drive's limits, a bike estimate by the bike's; else the walk's (the
-        // stricter), as on Android and the web.
-        let floorWins =
-            choice.mode == nil
-            && beyond.map { Pace.beyondWalkBasis(usual: t, driveBand: $0, pace: settings.pace).source == .driveFloor } == true
-        let you = Journey.youLocation(
-            grant: .precise, fix: fix, mode: floorWins ? .drive : (choice.mode ?? .walk), now: now)
+        let you = Self.you(fix, mode: choice.mode, driveFloor: beyond, usual: t, pace: settings.pace, now: now)
         let crow = you.location == .fresh ? Journey.crowMm(table: table, terminal: from, fix: fix) : nil
         placing.placed = used != nil || (choice.mode != nil && paceHold != nil) || beyond != nil || gate == from
         placing.straight = straight != nil
@@ -411,11 +397,36 @@ extension HereController {
 }
 
 extension HereController {
+    /// The estimate in the chosen way; none for no way.
+    nonisolated private static func used<Found>(_ mode: TravelMode?, walk: Found?, bike: Found?, drive: Found?) -> Found? {
+        switch mode {
+        case .walk: walk
+        case .bike: bike
+        case .drive: drive
+        case nil: nil
+        }
+    }
+
+    /// The journey line's fix, by the limits of the lookup the answer's number
+    /// came from (labels `youLocations` `mode`): a drive estimate, or the drive
+    /// floor when it sets the leave time (EngineTrip `tripRows`: no chosen mode
+    /// and the drive figure beats the usual time), counts it by the drive's, a
+    /// bike estimate by the bike's; else the walk's (the stricter), as on
+    /// Android and the web.
+    nonisolated private static func you(
+        _ fix: HereFix, mode: TravelMode?, driveFloor: PaceMinutes?, usual: Int, pace: String, now: Date
+    ) -> YouFix {
+        let floorWins =
+            mode == nil && driveFloor.map { Pace.beyondWalkBasis(usual: usual, driveBand: $0, pace: pace).source == .driveFloor } == true
+        return Journey.youLocation(grant: .precise, fix: fix, mode: floorWins ? .drive : (mode ?? .walk), now: now)
+    }
+
     /// The straight line from `fix` to `from` in the rider's way (walk, bike or drive; nil for `Custom time`).
     nonisolated static func straight(
         table: TravelTable, from: String, setting: String, fix: HereFix, now: Date
     ) -> (mode: TravelMode, line: Travel.Straight)? {
-        guard let way = TravelMode(GettingThere(setting: setting)), let line = Travel.straightFromHere(table: table, terminal: from, mode: way.accessMode, fix: fix, now: now)
+        guard let way = TravelMode(GettingThere(setting: setting)),
+            let line = Travel.straightFromHere(table: table, terminal: from, mode: way.accessMode, fix: fix, now: now)
         else { return nil }
         return (way, line)
     }

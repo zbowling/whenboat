@@ -90,6 +90,12 @@ extension Engine {
         return away.tooFar.map { comesNear < $0.until } ?? true ? [comesNear] : []
     }
 
+    /// The first of `awayChanges` after `now`, for a surface that draws ahead of time.
+    static func awayChange(board: DepartureBoard, now: Date, plan: Plan) -> Date? {
+        let plan = planNow(board: board, now: now, plan: plan)
+        return awayChanges(Context(board: board, now: now, plan: plan, here: nil, style: .h24)).filter { $0 > now }.min()
+    }
+
     /// The day's last boat, held in port by a later estimate: still the answer until it leaves (the last of several).
     /// Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
     static func untimedHeld(_ ctx: Context, _ choice: Choice) -> Evaluated? {

@@ -107,10 +107,10 @@ shipped alongside.
   [NOTICE](NOTICE), [TRADEMARKS.md](TRADEMARKS.md),
   [CONTRIBUTING.md](CONTRIBUTING.md) with a DCO sign-off,
   [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md).
-- Widgets, the watch, Siri and the Android tile say `Too far to walk` (or
-  bike) for 10 minutes after the app does, and a boat countdown for that
-  terminal ends. The app saves only the terminal, the way and the time:
-  never where you are.
+- For 10 minutes after the app finds you too far away to walk or bike,
+  widgets, the watch, Siri and the Android tile give no leave time either,
+  only when the boat departs, and a boat countdown for that terminal ends.
+  The app saves only the terminal, the way and the time: never where you are.
 - Android: Settings → Leave alerts lists the reminders you have set, each
   with `Remove reminder`.
 - For contributors: the product's logic as short flow pages, each step linked
