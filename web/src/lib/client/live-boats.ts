@@ -12,6 +12,7 @@ import { ui, uiLang } from "./i18n";
 import { keepLetter } from "./model";
 import type { BayMap, BayModel, MapView, Place } from "./live-map";
 import { type LiveOpening, liveOpening } from "./live-opening";
+import { recoverPage } from "./page-version";
 import { dragSheet, onBrowse, onMapMoved, SHARE, type SheetStop } from "./live-sheet";
 
 const hulls = new Map<string, string>();
@@ -507,6 +508,21 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   });
 
   let doc: VesselsDoc | null = null;
+  /** A map's files didn't load and the site couldn't be reached to find out why. */
+  let unsure = false;
+  let recovering = false;
+  /** Brings a map back when its files are gone since a deploy, by reloading onto this same tab and view. */
+  const recover = async () => {
+    if (recovering) return;
+    if (!open) {
+      // Found out when the tab opens again.
+      unsure = true;
+      return;
+    }
+    recovering = true;
+    unsure = await recoverPage(unsure);
+    recovering = false;
+  };
   // Load MapLibre only for a 2D view. The chart also covers the first model download.
   let bay: BayMap | null = null;
   let bayState: "none" | "loading" | "failed" = "none";
@@ -536,6 +552,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       .catch(() => {
         bayState = "failed";
         render();
+        void recover();
       });
   };
   function displayModel(on: boolean) {
@@ -603,7 +620,10 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
         openTable();
         if (picked) result.focus(picked);
       })
-      .catch(fallback)
+      .catch(() => {
+        fallback();
+        void recover();
+      })
       .finally(() => {
         three.disabled = false;
         three.removeAttribute("aria-busy");
@@ -734,6 +754,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       if (r.kind === "ok") {
         doc = r.body;
         fetchedAt = now();
+        if (unsure) void recover();
       } else if (r.kind !== "notModified") doc = doc && now() - fetchedAt < 120_000 ? doc : null;
     } catch {
       if (now() - fetchedAt > 120_000) doc = null;

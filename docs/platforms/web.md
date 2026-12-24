@@ -1470,6 +1470,12 @@ holds all of them:
 - **Deploys:** `.github/workflows/web-deploy.yml` deploys both production
   Workers after the web workflow passes on main
   ([checklist](../release/checklist.md#automatic-deploys)).
+- **Tabs open across a deploy:** a deploy replaces every `/_astro/` file, so
+  a page loaded before it gets a 404 for what it loads on demand (the Live
+  boats maps). When one fails, `src/lib/client/page-version.ts` compares the
+  page's entry script with the one the site serves now, and reloads onto the
+  same tab and view if it changed. If the site can't be reached, it asks again
+  after the next boat report. It reloads at most once for each version.
 - **Owner, in Cloudflare:** both zones on the owner's account; `www.` of
   each redirected to its apex if wanted (a Redirect Rule, status 301,
   preserving path and query). Don't create a whenboat.app → whenboat.com
