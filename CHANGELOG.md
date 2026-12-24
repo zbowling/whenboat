@@ -11,10 +11,10 @@ shipped alongside.
 
 ### Added
 
-- Live boats says how many people and bikes each boat carries. Pick a boat for
-  its class, the year it began service, its speed, who built it and what its
-  name means. Woodstock shows the same for its one boat. On iPhone, iPad, Mac,
-  Android and the web board.
+- Live boats says how many people and bikes a boat carries. Pick a boat for
+  what is known of its class, the year it began service, its speed, who built
+  it and what its name means. Woodstock shows what is known of its one boat.
+  On iPhone, iPad, Mac, Android and the web board.
 - After `On my way`, WhenBoat asks whether you made the boat, 5 minutes after
   it leaves. `Missed it` opens the app on the next one. On iPhone, iPad and
   Android. On Android it also reminds you to pay for parking when you drove
