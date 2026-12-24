@@ -978,7 +978,7 @@ components:
                   routeId: { type: string }
                   routeName: { type: string }
                   routeColor: { type: [string, "null"], pattern: "^#[0-9A-F]{6}$" }
-                  to: { type: [string, "null"] }
+                  to: { type: [string, "null"], description: "Its last terminal, or its next one when it ends where the boat is (a loop)." }
                   scheduledDeparture: { type: string, format: date-time }
               trip:
                 type: [object, "null"]

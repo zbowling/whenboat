@@ -65,7 +65,8 @@ Not on: Web, Apple, Android. The service sends each boat with its sailing.
 
 A docked boat that reports no trip, alone at its terminal, gets that
 terminal's next sailing within 30 minutes. It says what leaves next, not that
-this boat runs it. [Rules](../api.md#endpoints).
+this boat runs it. A sailing that loops back to the same terminal is named by
+its next stop. [Rules](../api.md#endpoints).
 Not on: Web, Apple, Android. The service sends it as `nextSailing`.
 
 <!-- code -->
