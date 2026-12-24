@@ -5480,21 +5480,20 @@ const labels = {
   },
   boatFacts: {
     description:
-      "boatFacts(facts): a boat's own facts in Live boats (docs/flows/live-boats.md#say-what-the-boat-is), from /vessels `facts`. line is the capacity under every boat in the list, null unless people and bikes are both known. rows, in order: class, since, carries, speed, builder, name, each with its label; a fact that is null has no row, and neither does a name whose boatFact.name string the engine doesn't have. mph is knots × 1.15078, rounded. The same in 12 h and 24 h. `lang` is en unless given.",
+      "boatFacts(facts): a boat's own facts in Live boats (docs/flows/live-boats.md#say-what-the-boat-is), from /vessels `facts`. line is the capacity under every boat in the list, null unless people and bikes are both known. The picked boat's: figures, in order people, bikes, knots (its service speed), each a value and its unit, without the unknown ones; about, its class and the year it began service, either alone when the other is null, null without both; name, what its name means, null when the engine has no boatFact.name string for it. The builder has no words. The same in 12 h and 24 h. `lang` is en unless given.",
     cases: [
       {
         id: "every-fact",
         facts: { people: 445, bikes: 24, class: "Pyxis", since: 2019, knots: 34, builder: "Dakota Creek Industries", name: "pyxis" },
         expect: {
           line: "445 people · 24 bikes",
-          rows: [
-            { id: "class", label: "Class", value: "Pyxis" },
-            { id: "since", label: "In service", value: "Since 2019" },
-            { id: "carries", label: "Carries", value: "445 people, 24 bikes" },
-            { id: "speed", label: "Speed", value: "34 knots (39 mph)" },
-            { id: "builder", label: "Builder", value: "Dakota Creek Industries" },
-            { id: "name", label: "Name", value: "A constellation: the mariner’s compass" },
+          figures: [
+            { id: "people", value: "445", unit: "people" },
+            { id: "bikes", value: "24", unit: "bikes" },
+            { id: "knots", value: "34", unit: "knots" },
           ],
+          about: "Pyxis class, in service since 2019",
+          name: "A constellation: the mariner’s compass",
         },
       },
       {
@@ -5502,23 +5501,37 @@ const labels = {
         facts: { people: 331, bikes: 20, class: null, since: 2002, knots: 25, builder: "Nichols Brothers", name: null },
         expect: {
           line: "331 people · 20 bikes",
-          rows: [
-            { id: "since", label: "In service", value: "Since 2002" },
-            { id: "carries", label: "Carries", value: "331 people, 20 bikes" },
-            { id: "speed", label: "Speed", value: "25 knots (29 mph)" },
-            { id: "builder", label: "Builder", value: "Nichols Brothers" },
+          figures: [
+            { id: "people", value: "331", unit: "people" },
+            { id: "bikes", value: "20", unit: "bikes" },
+            { id: "knots", value: "25", unit: "knots" },
           ],
+          about: "In service since 2002",
+          name: null,
         },
       },
       {
         id: "a-name-the-engine-doesnt-know",
         facts: { people: 150, bikes: 20, class: null, since: null, knots: null, builder: null, name: "rosie" },
-        expect: { line: "150 people · 20 bikes", rows: [{ id: "carries", label: "Carries", value: "150 people, 20 bikes" }] },
+        expect: {
+          line: "150 people · 20 bikes",
+          figures: [
+            { id: "people", value: "150", unit: "people" },
+            { id: "bikes", value: "20", unit: "bikes" },
+          ],
+          about: null,
+          name: null,
+        },
       },
       {
-        id: "half-known-capacity-shows-neither",
-        facts: { people: 150, bikes: null, class: null, since: 2027, knots: null, builder: null, name: null },
-        expect: { line: null, rows: [{ id: "since", label: "In service", value: "Since 2027" }] },
+        id: "half-known-capacity-has-no-line",
+        facts: { people: 150, bikes: null, class: "Hydrus", since: null, knots: null, builder: null, name: null },
+        expect: { line: null, figures: [{ id: "people", value: "150", unit: "people" }], about: "Hydrus class", name: null },
+      },
+      {
+        id: "only-a-builder-says-nothing",
+        facts: { people: null, bikes: null, class: null, since: null, knots: null, builder: "Vigor", name: null },
+        expect: { line: null, figures: [], about: null, name: null },
       },
       {
         id: "spanish",
@@ -5526,14 +5539,13 @@ const labels = {
         facts: { people: 320, bikes: 25, class: "Dorado", since: 2025, knots: 36, builder: "Mavrik Marine", name: "zalophus" },
         expect: {
           line: "320 personas · 25 bicicletas",
-          rows: [
-            { id: "class", label: "Clase", value: "Dorado" },
-            { id: "since", label: "En servicio", value: "Desde 2025" },
-            { id: "carries", label: "Capacidad", value: "320 personas, 25 bicicletas" },
-            { id: "speed", label: "Velocidad", value: "36 nudos (41 mph)" },
-            { id: "builder", label: "Constructor", value: "Mavrik Marine" },
-            { id: "name", label: "Nombre", value: "El león marino de California, por su nombre científico" },
+          figures: [
+            { id: "people", value: "320", unit: "personas" },
+            { id: "bikes", value: "25", unit: "bicicletas" },
+            { id: "knots", value: "36", unit: "nudos" },
           ],
+          about: "Clase Dorado, en servicio desde 2025",
+          name: "El león marino de California, por su nombre científico",
         },
       },
     ],

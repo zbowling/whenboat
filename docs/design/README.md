@@ -43,7 +43,8 @@ From top to bottom:
 - **One** accent: blue. It goes on the lead, the middle dot, links, the
   route line, the bell and the wave. Status is never shown by color alone.
 - **One** playful element: the boat on the wave (on the apps' and the
-  board's answer panel, the boat-progress track with its buoy and pier).
+  board's answer panel, the boat-progress track with its buoy and pier; in
+  Live boats, the picked boat [on the water](components.md#boat-on-the-water)).
   No flags, wheels, stamps, chips, badges or patterns.
 - **One** typeface: Helvetica Neue, with Helvetica and Arial as fallbacks.
   Only the logo isn't Helvetica.

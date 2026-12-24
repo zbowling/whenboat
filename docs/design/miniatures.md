@@ -86,6 +86,9 @@ The image is decorative and has no spoken label. At accessibility text
 sizes on Apple, Android font scales of 1.5 and up, or web widths up to
 22 rem, the list gives the space back to the text.
 
+The [picked boat](components.md#boat-on-the-water) shows at 150 wide from the
+same file, which is 480 × 312.
+
 The portraits use a lower camera than the tabletop to show the stripes
 and open sides. To regenerate them, rebuild the [models](studies/bay/README.md)
 and run these commands from the repository root.

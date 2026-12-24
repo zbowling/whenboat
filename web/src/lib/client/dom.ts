@@ -221,3 +221,15 @@ export function closeIcon(): SVGSVGElement {
   svg.append(path);
   return svg;
 }
+
+/** Water with a wave along its top, wider than any panel; CSS crops and centres it. */
+export function waterSvg(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 1440 20");
+  svg.setAttribute("width", "1440");
+  svg.setAttribute("height", "20");
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", `M0 4${"q9-7 18 0t18 0".repeat(40)}V20H0Z`);
+  svg.append(path);
+  return svg;
+}

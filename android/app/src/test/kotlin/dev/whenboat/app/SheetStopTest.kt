@@ -136,6 +136,9 @@ class SheetStopTest {
         name.assertDoesNotExist()
         compose.onNodeWithText("Karl").performClick()
         capacity.assertDoesNotExist()
+        for (words in listOf("320 people", "25 bikes", "36 knots", "Dorado class, in service since 2025")) {
+            compose.onNodeWithText(words).assertExists()
+        }
         name.assertExists()
         compose.onNodeWithText("Karl").performClick()
         name.assertDoesNotExist()

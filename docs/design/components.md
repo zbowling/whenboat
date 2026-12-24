@@ -289,6 +289,21 @@ A sheet (iPhone) or the right-hand column (iPad, Mac, wide web).
   white text, radius 14, 50 tall). Secondary: `Remove reminder` in `blue`
   text.
 
+## Boat on the water
+The boat picked in Live boats, and Woodstock's one boat. Nothing here is
+labelled in a column: the picture leads, and the words are centred under it.
+- **The boat**, its [portrait](miniatures.md#live-boats-in-2d) 150 wide,
+  centred. The row's small picture and its capacity line go while it shows.
+- **The water**: a still wave from edge to edge, 20 tall with a crest every 36,
+  in the accent at 16 %, drawn in front of the hull.
+- **Figures**: people, bikes and knots, the number 20 bold `ink`, its unit 15
+  `ink2`, with a 1 pt line (`ink2` at 35 %) between them. When they don't fit
+  on one line, each has its own and the lines go.
+- **Class and year** in 15 `ink`, then **the name's meaning** in 15 `ink2`.
+- What isn't known is left out. A boat with nothing known keeps its small row.
+- **Accessibility:** the picture and the water are decorative. Each figure is
+  read as one phrase, `400 people`.
+
 ## Notices (after a cancellation and similar)
 A 15 pt `ink` sentence with a leading ⓘ in `blue`, then up to two one-tap
 actions in `blue` (`Use the 6:05 PM ferry`). Placed under the answer

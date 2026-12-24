@@ -43,7 +43,7 @@ and a `boatFact.name.*` string in each catalog if its name has a source.
 | The constellations | [OpenStax Astronomy, appendix L](https://openstax.org/books/astronomy/pages/l-the-constellations). These say what the word means, not why the boat has it |
 
 Peralta has no source for its name, and Woodstock none for its speed or
-builder.
+builder. The apps and the board don't show the builder.
 
 ## Static import (`lib/gtfs`, `lib/pipeline/static-import.ts`)
 
