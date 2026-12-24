@@ -109,3 +109,24 @@ test("on the 2D map the boat is centred too, once the map has loaded", async ({ 
     expect(page.url()).toMatch(/#live-boats\/[\d.]+\/37\.82\d*\/-122\.38/);
   }).toPass({ timeout: 10_000 });
 });
+
+test("the found boat keeps the keyboard, whatever row had it while the report was on its way", async ({ page }) => {
+  const doc = report("Pisces", "Argo");
+  await open(page, doc);
+  await page.locator('[data-tab="live"]').click();
+  const pisces = page.locator('[data-vessel="v-Pisces"]');
+  await expect(pisces).toBeVisible();
+  await page.locator('[data-tab="next"]').click();
+  const landed = Promise.withResolvers<undefined>();
+  await page.route("**/vessels", async (route) => {
+    await landed.promise;
+    await route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: doc });
+  });
+  await button(page).click();
+  await pisces.focus();
+  await expect(pisces).toBeFocused();
+  landed.resolve(undefined);
+  const argo = page.locator('[data-vessel="v-Argo"]');
+  await expect(argo).toHaveClass(/picked/);
+  await expect(argo).toBeFocused();
+});

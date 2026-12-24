@@ -849,7 +849,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     const focused = active?.closest<HTMLElement>("[data-vessel]")?.dataset.vessel ?? null;
     const onCross = active?.classList.contains("live-unselect") === true;
     queueMicrotask(() => {
-      if (focused === null) return;
+      // Not from the boat the answer led here, which this report may have picked.
+      if (focused === null || list.contains(document.activeElement)) return;
       const row = list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(focused)}"]`);
       const cross = onCross && focused === picked ? row?.querySelector<HTMLElement>(".live-unselect") : null;
       (cross ?? row)?.focus({ preventScroll: true });
