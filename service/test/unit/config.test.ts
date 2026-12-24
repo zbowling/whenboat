@@ -34,7 +34,7 @@ const wrangler = (file: string): Wrangler => jsonc(join(SERVICE_ROOT, file));
 const logsOn = (c: Wrangler, env: string) => (c.env[env]?.observability ?? c.observability)?.enabled ?? false;
 
 describe("Workers Logs", () => {
-  for (const file of ["wrangler.api.jsonc", "wrangler.ingest.jsonc"]) {
+  for (const file of ["wrangler.api.jsonc", "wrangler.ingest.jsonc", "wrangler.push.jsonc"]) {
     it(`${file}: off in production by default, on for local and staging`, () => {
       const c = wrangler(file);
       expect(logsOn(c, "production")).toBe(false);

@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { handle, type ApiDeps } from "../../src/api/app.ts";
 import {
+  advisoryStatus,
   alertsFeed,
   documentProblems,
   readAdvisoryDocument,
@@ -28,15 +29,14 @@ import type {
   RealtimeAlert,
   RealtimeDoc,
 } from "../../src/lib/types.ts";
+import { parseWhen } from "../../src/lib/when.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
 import {
-  advisoryStatus,
   checkScope,
   endAdvisory,
   generateId,
   loadScopeCatalog,
   parseEffect,
-  parseWhen,
   scopeFrom,
   staleScopeWarnings,
   type ScopeCatalog,
