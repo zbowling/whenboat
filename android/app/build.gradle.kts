@@ -63,6 +63,8 @@ android {
         buildConfigField("String", "FIREBASE_SENDER", "\"${prop("whenboat.firebase.sender")}\"")
         buildConfigField("String", "FIREBASE_KEY", "\"${prop("whenboat.firebase.apiKey")}\"")
         buildConfigField("String", "FIREBASE_APP", "\"${prop("whenboat.firebase.app")}\"")
+        // Helping improve WhenBoat (sharing/): off, so no question, no section and nothing sent. See gradle.properties.
+        buildConfigField("boolean", "SHARING_AVAILABLE", prop("whenboat.sharingAvailable").toBooleanStrict().toString())
         // Meta Horizon OS (Quest headsets, Meta VR Glasses): true only in the quest flavor.
         buildConfigField("boolean", "HORIZON_OS", "false")
     }

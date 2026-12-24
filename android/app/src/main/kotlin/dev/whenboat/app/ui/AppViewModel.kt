@@ -22,11 +22,13 @@ import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.ReminderState
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.CommuteSettings
+import dev.whenboat.app.sharing.SharingPrompt
 import dev.whenboat.app.shortcuts.Shortcuts
 import dev.whenboat.app.ui.bay.BayHome
 import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.variant.variantLiveBoats
 import dev.whenboat.app.widget.WidgetUpdater
+import dev.whenboat.core.engine.AgeGroup
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.DateWindow
@@ -34,6 +36,7 @@ import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.RoutePair
+import dev.whenboat.core.engine.SharingAction
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.addDays
@@ -341,7 +344,27 @@ class AppViewModel(
     /** Location: the switch, the grant, fixes while visible, the sheet's default (in memory only). */
     val here = HereController(g, profile, settings, main, editor, scope)
 
+    /** `Help improve WhenBoat?`, once, after the trip is set up. */
+    val sharing =
+        SharingPrompt(
+            available = profile.map { g.sharingAvailable && it.kind == ProfileKind.Live },
+            settings = profile.flatMapLatest { it.settingsData },
+            age = g.age.group,
+            setUp = trips.setup.map { it == SetupUi.None },
+            onTrip = sheets.onTrip.map { it != null },
+            scope = viewModelScope,
+            update = editor::update,
+        )
+
     init {
+        // The store says the rider is under 18: an earlier yes is over.
+        scope.launch {
+            g.age.group.collect { group ->
+                if (group == AgeGroup.Child || group == AgeGroup.Teen) {
+                    editor.update { it.copy(sharing = it.sharing.after(SharingAction.Minor)) }
+                }
+            }
+        }
         // Read once per profile, off the main thread; the main screen recomputes when they arrive.
         scope.launch { profile.collect { g.loadDriverDefaults(it) } }
         // Where the rider was, if Android ended the process while the app was in the background.
@@ -462,6 +485,7 @@ class AppViewModel(
         showJob?.cancel()
         trips.onHide()
         g.reviews.hidden()
+        sharing.left()
         hiddenAt = profile.value.now()
         if (settings.value.commutes.isNotEmpty() || settings.value.tripModel) browse.value = null
     }

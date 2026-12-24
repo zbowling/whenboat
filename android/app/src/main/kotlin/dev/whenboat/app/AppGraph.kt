@@ -205,6 +205,8 @@ class AppGraph(
      * true.
      */
     val telemetryAvailable: Boolean = BuildConfig.TELEMETRY_AVAILABLE,
+    /** Whether this build asks to share anything (BuildConfig.SHARING_AVAILABLE). Tests of the question pass true. */
+    val sharingAvailable: Boolean = BuildConfig.SHARING_AVAILABLE,
     /** The grant check (tests pass a fake); the device's own by default. */
     private val locationAccess: LocationAccessCheck? = null,
     /** The live profile's one-shot fixes (tests pass a fake); the platform LocationManager by default. */

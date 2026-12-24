@@ -239,6 +239,8 @@ fun SettingsScreen(
                 RouteCountsToggle(settings, actions.update)
             }
 
+            actions.onSharing?.let { SharingSection(settings.sharing, it) }
+
             MakerCard()
 
             // 6. About: the timetable, attribution and links

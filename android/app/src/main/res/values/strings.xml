@@ -131,6 +131,27 @@
     <string name="telemetry">Share anonymous route counts</string>
     <string name="telemetry_explain">Once a day per route, sends which two terminals you looked at. No location, no identifiers.</string>
     <string name="reset_keeps_route_counts">Your choice about anonymous route counts stays as it is.</string>
+    <!-- Helping improve WhenBoat (docs/flows/sharing.md): only in a build with
+         BuildConfig.SHARING_AVAILABLE. -->
+    <string name="sharing_title">Help improve WhenBoat?</string>
+    <string name="sharing_intro">Share a little about how the app is working. Never your name, your exact location or your trips.</string>
+    <string name="sharing_crashes">Crash reports</string>
+    <string name="sharing_crashes_line">What went wrong, and on what kind of device</string>
+    <string name="sharing_features">Feature counts</string>
+    <string name="sharing_features_line">Which features get used</string>
+    <string name="sharing_distance">Rough distance</string>
+    <string name="sharing_distance_line">About how far you are from the terminal when you tap On my way, such as “1 to 2 miles”</string>
+    <string name="sharing_id">Crash reports go to Google’s Crashlytics with a random ID for this install. We don’t use it to work out who you are. The rest has no ID.</string>
+    <string name="sharing_age">For riders 18 and over.</string>
+    <string name="sharing_change">Change it any time in Settings.</string>
+    <string name="sharing_recommended">Share recommended</string>
+    <string name="sharing_nothing">Don’t share</string>
+    <string name="sharing_custom">Choose what to share</string>
+    <string name="sharing_crashes_detail">What went wrong, your device model and system version, and a random ID for this install. Sent to Google’s Crashlytics.</string>
+    <string name="sharing_features_detail">Which features get used, such as On my way. No ID.</string>
+    <string name="sharing_distance_detail">Your terminal and about how far away you are when you tap On my way. Your phone works it out, and your location stays there. No ID.</string>
+    <string name="sharing_done">Done</string>
+    <string name="sharing_section">Help improve WhenBoat</string>
     <string name="timetable">Timetable</string>
     <string name="update_now">Update now</string>
     <string name="updating">Updating…</string>

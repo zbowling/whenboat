@@ -44,4 +44,5 @@
     <string name="live_reset">Cả hai bến</string>
     <!-- The tab where the one boat is. -->
     <string name="tab_live">Phà trực tiếp</string>
+    <string name="sharing_features_detail">Những tính năng nào được dùng. Không có mã.</string>
 </resources>

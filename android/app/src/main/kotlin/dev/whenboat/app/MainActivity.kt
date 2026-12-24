@@ -104,6 +104,7 @@ import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SetupActions
 import dev.whenboat.app.ui.SetupUi
+import dev.whenboat.app.ui.SharingScreen
 import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.SplashPlayer
 import dev.whenboat.app.ui.TAB_LIVE
@@ -137,6 +138,7 @@ import dev.whenboat.app.variant.variantLiveBoats
 import dev.whenboat.app.variant.variantStopLabel
 import dev.whenboat.app.variant.variantTimetable
 import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.SharingAsk
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.catchable
 import dev.whenboat.core.engine.parseInstant
@@ -185,13 +187,16 @@ class MainActivity : ComponentActivity() {
         // On my way from a notification action: only this non-exported alias, which no other app can
         // name, starts a trip. A link (ACTION_VIEW) only ever navigates.
         if (intent.component?.className == LiveUpdate.ON_MY_WAY) {
+            vm.sharing.opened(ordinary = false)
             vm.onMyWay(intent.getStringExtra(ReminderReceiver.EXTRA_PROFILE), intent.getStringExtra(LiveUpdate.EXTRA_REMINDER))
             return
         }
         lifecycleScope.launch {
             applyDemoExtras(intent)
             // A deep link, a shortcut, the tile, or the assistant's OPEN_APP_FEATURE `feature` extra.
-            Shortcuts.linkFor(this@MainActivity, intent)?.let(vm::handleLink)
+            val link = Shortcuts.linkFor(this@MainActivity, intent)
+            vm.sharing.opened(ordinary = link == null && intent.hasCategory(Intent.CATEGORY_LAUNCHER))
+            link?.let(vm::handleLink)
         }
     }
 
@@ -422,6 +427,9 @@ private fun Root(vm: AppViewModel) {
         state
     }
 
+    val ageGroup by context.graph.age.group
+        .collectAsStateWithLifecycle()
+    val sharingOffered = context.graph.sharingAvailable && ageGroup.allowsSharing && profile.kind == ProfileKind.Live
     val settingsTab: @Composable () -> Unit = {
         VariantSettingsScreen(
             settings = settings,
@@ -454,6 +462,7 @@ private fun Root(vm: AppViewModel) {
                     onLocation = onLocation,
                     onRefreshLocation = { vm.here.refreshAccess() },
                     onTrips = { vm.nav.push(Screen.TripMemory) },
+                    onSharing = vm.sharing::choose.takeIf { sharingOffered },
                     armed = ArmedList(reminders.armed, clock, vm.sheets::remove),
                     routeAlerts = rememberRouteAlerts(profile, snapshot),
                 ),
@@ -478,6 +487,12 @@ private fun Root(vm: AppViewModel) {
                     location
                 },
         )
+    }
+
+    val sharingAsk by vm.sharing.ask.collectAsStateWithLifecycle()
+    if (sharingAsk == SharingAsk.Full && stack.last() == Screen.Main) {
+        SharingScreen(onChoose = vm.sharing::choose, onLeave = vm.sharing::left)
+        return
     }
 
     // Settings keeps its place while a page it opened is up, and starts at the top on the next visit to the tab.

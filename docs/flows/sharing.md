@@ -23,8 +23,13 @@ flowchart TD
 | Feature counts | Which features get used, with no ID |
 | Rough distance | The terminal and a distance range when `On my way` is tapped, with no ID |
 
-No build asks or sends any of this yet. The rule is in the shared engine,
-and nothing reads it.
+No build asks yet, and nothing sends any of this. Android has the screen and
+its Settings section behind `whenboat.sharingAvailable`, Apple behind
+`SharingChoice.available`; both are off. No kind has been added since the first set, so the one question
+about a new kind has no screen. Woodstock, the Mac and the Quest app have
+no `On my way`, so they don't offer rough distance. On the Mac the question
+is in the main window only; a rider who uses just the menu bar finds the
+choice in Settings.
 
 Which ages may share: [age.md](age.md#decide-what-to-offer). Fixtures:
 `service/fixtures/sharing/`.
@@ -40,7 +45,8 @@ The full screen shows when all of these hold:
 - The app was opened by its icon, not from a widget, a reminder, an alert or
   a link, and `On my way` isn't running.
 - The rider hasn't chosen, and has left the screen without choosing at most
-  once.
+  once. Going Back, or leaving the app while it shows, counts. It doesn't
+  come back until the next launch.
 
 A rider on the recommended set gets one short question when a build adds a
 new kind of data to it. Riders who chose nothing, or their own switches, are
