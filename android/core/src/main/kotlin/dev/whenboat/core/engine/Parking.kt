@@ -98,7 +98,19 @@ private data class LiveCount(
     val total: Int?,
     val observed: Instant,
     val until: Instant,
-)
+) {
+    /** Whole minutes since the count was true. */
+    fun age(now: Instant): Long = maxOf(0L, Duration.between(observed, now).toMinutes())
+
+    /** `Live · updated 4 min ago`. */
+    fun updated(
+        now: Instant,
+        lang: String,
+    ): String = age(now).let { if (it == 0L) tr(lang, "parking.liveNow") else tr(lang, "parking.liveMinutes", "n" to it) }
+
+    /** When the age next changes, or the count is dropped. */
+    fun nextChange(now: Instant): Instant = minOf(until, observed + Duration.ofMinutes(age(now) + 1))
+}
 
 /** Taken spaces count only when the number in use is known. */
 private fun openSpaces(r: ParkingReading): Int? =
@@ -327,25 +339,31 @@ private fun withCount(
     now: Instant,
     lang: String,
 ): ParkingText {
-    val age = maxOf(0L, Duration.between(general.observed, now).toMinutes())
-    val updated = if (age == 0L) tr(lang, "parking.liveNow") else tr(lang, "parking.liveMinutes", "n" to age)
     val live = Duration.between(now, at) <= Duration.ofMinutes(LIVE_AHEAD_MINUTES)
-    val line = if (live) words.live(general.open, updated, age) else words.price()
+    val line = if (live) words.live(general.open, general.updated(now, lang), general.age(now)) else words.price()
     val open =
         general.total?.let { tr(lang, "parking.openOf", "n" to general.open, "total" to it) }
             ?: tr(lang, "parking.openPlain", "n" to general.open)
-    // Without a general count there is no age to give the other kinds, so none is listed.
+    // Without a general count, how full the lot is isn't known, so no other kind is listed.
     val kinds =
         listOf("ev" to "parking.openEv", "ada" to "parking.openAda").mapNotNull { (kind, key) ->
-            liveCount(doc, lot.id, kind, now)?.let { tr(lang, key, "n" to it.open) }
+            liveCount(doc, lot.id, kind, now)?.let { it to tr(lang, key, "n" to it.open) }
+        }
+    val counts = listOf(general to open) + kinds
+    // Counts of the same age share one line for it.
+    val full =
+        counts.flatMapIndexed { i, (count, words) ->
+            val updated = count.updated(now, lang)
+            val shared = counts.getOrNull(i + 1)?.first?.updated(now, lang) == updated
+            if (shared) listOf(words) else listOf(words, updated)
         }
     return ParkingText(
         live = live,
         title = line.title,
         detail = line.detail,
         spoken = line.spoken,
-        facts = words.facts(listOf(open) + kinds + updated),
+        facts = words.facts(full),
         demo = doc.live.synthetic,
-        nextChange = minOf(general.until, general.observed + Duration.ofMinutes(age + 1)),
+        nextChange = counts.minOf { (count, _) -> count.nextChange(now) },
     )
 }

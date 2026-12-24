@@ -180,8 +180,11 @@ export function parkingText(
   const rule = ruleOn(lot, date, now, opts.fetchedAt, today);
   const time = (hm: string) => fullTime(at(date, hm, zone), zone, clock, lang);
   const general = liveCount(doc, lot.id, "general", now);
-  const age = general ? Math.max(0, Math.floor((now - general.observed) / MINUTE)) : 0;
-  const updated = age === 0 ? tr(lang, "parking.liveNow") : tr(lang, "parking.liveMinutes", { n: age });
+  const ageOf = (observed: number) => Math.max(0, Math.floor((now - observed) / MINUTE));
+  const updatedAt = (observed: number) => {
+    const n = ageOf(observed);
+    return n === 0 ? tr(lang, "parking.liveNow") : tr(lang, "parking.liveMinutes", { n });
+  };
 
   const line = (title: string, details: (string | null)[]) => {
     const detail = details.filter((d) => d !== null).join(" · ") || null;
@@ -211,15 +214,34 @@ export function parkingText(
   const live = general !== null && opts.at - now <= LIVE_AHEAD_MS;
   let shown = price();
   if (live) {
+    const age = ageOf(general.observed);
     shown = line(general.open === 0 ? tr(lang, "parking.openNone") : tr(lang, "parking.open", { n: general.open }), [
-      updated,
+      updatedAt(general.observed),
     ]);
     if (age > 0) shown.spoken = said(lang, `${shown.title} · ${tr(lang, "parking.liveMinutesSpoken", { n: age })}`);
   }
 
-  const kinds = (["ev", "ada"] as const).flatMap((k) => {
-    const c = liveCount(doc, lot.id, k, now);
-    return c ? [tr(lang, k === "ev" ? "parking.openEv" : "parking.openAda", { n: c.open })] : [];
+  // Without a general count, how full the lot is isn't known, so no other kind is listed.
+  const counts = general
+    ? [
+        {
+          ...general,
+          words:
+            general.total === null
+              ? tr(lang, "parking.openPlain", { n: general.open })
+              : tr(lang, "parking.openOf", { n: general.open, total: general.total }),
+        },
+        ...(["ev", "ada"] as const).flatMap((k) => {
+          const c = liveCount(doc, lot.id, k, now);
+          return c ? [{ ...c, words: tr(lang, k === "ev" ? "parking.openEv" : "parking.openAda", { n: c.open }) }] : [];
+        }),
+      ]
+    : [];
+  // Counts of the same age share one line for it.
+  const full = counts.flatMap((c, i) => {
+    const updated = updatedAt(c.observed);
+    const next = counts[i + 1];
+    return next && updatedAt(next.observed) === updated ? [c.words] : [c.words, updated];
   });
   return {
     kind: live ? "live" : "rules",
@@ -247,16 +269,7 @@ export function parkingText(
         ...(evs === null ? [] : [evs]),
         ...(motorcycles === null ? [] : [tr(lang, "parking.motorcycles", { n: motorcycles })]),
       ],
-      // Without a general count there is no age to give the other kinds, so none is listed.
-      full: general
-        ? [
-            general.total === null
-              ? tr(lang, "parking.openPlain", { n: general.open })
-              : tr(lang, "parking.openOf", { n: general.open, total: general.total }),
-            ...kinds,
-            updated,
-          ]
-        : [tr(lang, "parking.noData")],
+      full: general ? full : [tr(lang, "parking.noData")],
       source: [
         tr(lang, "parking.checked", {
           name: lot.source.name,
@@ -267,7 +280,9 @@ export function parkingText(
       sourceUrl: lot.source.url,
     },
     demo: general !== null && doc.live.synthetic,
-    nextChange: general ? Math.min(general.until, general.observed + (age + 1) * MINUTE) : null,
+    nextChange: general
+      ? Math.min(...counts.flatMap((c) => [c.until, c.observed + (ageOf(c.observed) + 1) * MINUTE]))
+      : null,
   };
 }
 

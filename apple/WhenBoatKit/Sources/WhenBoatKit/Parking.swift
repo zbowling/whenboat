@@ -131,21 +131,26 @@ public enum Parking {
                 live: false, title: line.title, detail: line.detail, spoken: line.spoken,
                 facts: words.facts(full: [L10n.tr(lang, "parking.noData")]), demo: false, nextChange: nil)
         }
-        let age = max(0, Int((now.timeIntervalSince(general.observed) / 60).rounded(.down)))
-        let updated = age == 0 ? L10n.tr(lang, "parking.liveNow") : L10n.tr(lang, "parking.liveMinutes", ["n": "\(age)"])
         let live = at.timeIntervalSince(now) <= liveAhead
-        let line = live ? words.live(open: general.open, updated: updated, age: age) : words.price()
+        let line = live ? words.live(open: general.open, updated: general.updated(now, lang: lang), age: general.age(now)) : words.price()
         let open =
             general.total.map { L10n.tr(lang, "parking.openOf", ["n": "\(general.open)", "total": "\($0)"]) }
             ?? L10n.tr(lang, "parking.openPlain", ["n": "\(general.open)"])
-        // Without a general count there is no age to give the other kinds, so none is listed.
+        // Without a general count, how full the lot is isn't known, so no other kind is listed.
         let kinds = [("ev", "parking.openEv"), ("ada", "parking.openAda")].compactMap { kind, key in
-            count(doc, lot: lot.id, spaceType: kind, now: now).map { L10n.tr(lang, key, ["n": "\($0.open)"]) }
+            count(doc, lot: lot.id, spaceType: kind, now: now).map { (count: $0, words: L10n.tr(lang, key, ["n": "\($0.open)"])) }
+        }
+        let counts = [(count: general, words: open)] + kinds
+        // Counts of the same age share one line for it.
+        let full = counts.enumerated().flatMap { i, c in
+            let updated = c.count.updated(now, lang: lang)
+            let shared = i + 1 < counts.count && counts[i + 1].count.updated(now, lang: lang) == updated
+            return shared ? [c.words] : [c.words, updated]
         }
         return ParkingText(
             live: live, title: line.title, detail: line.detail, spoken: line.spoken,
-            facts: words.facts(full: [open] + kinds + [updated]), demo: doc.live.synthetic,
-            nextChange: min(general.until, general.observed.addingTimeInterval(Double(age + 1) * 60)))
+            facts: words.facts(full: full), demo: doc.live.synthetic,
+            nextChange: counts.map { $0.count.nextChange(now) }.min())
     }
 
     /// Open spaces of one kind, out of `total` where the number in use is known.
@@ -154,6 +159,22 @@ public enum Parking {
         var total: Int?
         var observed: Date
         var until: Date
+
+        /// Whole minutes since the count was true.
+        func age(_ now: Date) -> Int {
+            max(0, Int((now.timeIntervalSince(observed) / 60).rounded(.down)))
+        }
+
+        /// `Live · updated 4 min ago`.
+        func updated(_ now: Date, lang: String) -> String {
+            let n = age(now)
+            return n == 0 ? L10n.tr(lang, "parking.liveNow") : L10n.tr(lang, "parking.liveMinutes", ["n": "\(n)"])
+        }
+
+        /// When the age next changes, or the count is dropped.
+        func nextChange(_ now: Date) -> Date {
+            min(until, observed.addingTimeInterval(Double(age(now) + 1) * 60))
+        }
     }
 
     /// The open spaces of one kind, from the newest reading still live by the

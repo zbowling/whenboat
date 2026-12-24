@@ -78,6 +78,15 @@ const NO_DATA = ["No current parking data"];
 const CHECKED = ["Demo City, checked Tue Dec 1 2026"];
 const facts = (price, spaces = ["100 spaces"], full = NO_DATA, source = CHECKED) => ({ price, spaces, full, source });
 
+const MIXED_AGES = [
+  "32 of 100 open",
+  "Live · updated 4 min ago",
+  "EV spaces: 1 open",
+  "Live · updated 15 min ago",
+  "Accessible spaces: 3 open",
+  "Live · updated 4 min ago",
+];
+
 const PAID_TODAY = both(
   row(
     "Parking: $3 a day today",
@@ -348,6 +357,28 @@ const TEXT = [
     },
   ),
   livePlus(
+    "live-kinds-of-different-ages",
+    T("08:09"),
+    live("Live · updated 4 min ago", "Live, updated 4 minutes ago"),
+    {
+      note: "Each count shows its own age. The next change is the first for any count listed: the EV count's limit.",
+      doc: liveDoc([
+        reading(),
+        reading({
+          id: "e1",
+          spaceType: "ev",
+          value: 1,
+          effectiveCapacity: 10,
+          interval: { start: T("07:49"), end: T("07:54") },
+          liveUntil: "2026-12-08T08:09:10-08:00",
+        }),
+        reading({ id: "a1", spaceType: "ada", value: 3, effectiveCapacity: null }),
+      ]),
+      nextChange: "2026-12-08T08:09:10-08:00",
+      facts: both(facts(RATE_12, undefined, MIXED_AGES), facts(RATE_24, undefined, MIXED_AGES)),
+    },
+  ),
+  livePlus(
     "live-one-space",
     T("08:09"),
     both(
@@ -369,7 +400,12 @@ const TEXT = [
   }),
 ];
 
-const langCase = (lang, id, clock, expectRow, price) => ({ lang, case: id, clock, expect: { row: expectRow, price } });
+const langCase = (lang, id, clock, expectRow, price, full) => ({
+  lang,
+  case: id,
+  clock,
+  expect: { row: expectRow, price, full },
+});
 const TEXT_LANGS = [
   langCase(
     "es",
@@ -391,6 +427,25 @@ const TEXT_LANGS = [
       "En vivo · actualizado hace 4 min",
       "Estacionamiento: 1 lugar libre, En vivo, actualizado hace 4 minutos",
     ),
+  ),
+  langCase(
+    "es",
+    "live-kinds-of-different-ages",
+    "h12",
+    row(
+      "Estacionamiento: 32 lugares libres",
+      "En vivo · actualizado hace 4 min",
+      "Estacionamiento: 32 lugares libres, En vivo, actualizado hace 4 minutos",
+    ),
+    undefined,
+    [
+      "32 de 100 libres",
+      "En vivo · actualizado hace 4 min",
+      "Lugares para autos eléctricos: 1 libre",
+      "En vivo · actualizado hace 15 min",
+      "Lugares accesibles: 3 libres",
+      "En vivo · actualizado hace 4 min",
+    ],
   ),
   langCase(
     "zh-Hant",
@@ -438,11 +493,12 @@ export function parkingFixtures() {
     synthetic: true,
     text: {
       description:
-        "What a rider reads: parkingText(doc, terminal, { at, now, fetchedAt, clock, lang }), in 12 h and 24 h. `at`: when the rider reaches the lot. `fetchedAt`: when the device got `doc`. `row`: the line on the main screen (`detail` null: none). `facts`, where listed: the details' lines by heading. `demo`: an invented reading is shown. `nextChange`: when a live reading's words next change.",
+        "What a rider reads: parkingText(doc, terminal, { at, now, fetchedAt, clock, lang }), in 12 h and 24 h. `at`: when the rider reaches the lot. `fetchedAt`: when the device got `doc`. `row`: the line on the main screen (`detail` null: none). `facts`, where listed: the details' lines by heading. `demo`: an invented reading is shown. `nextChange`: when the words of a live count in the line or the details next change.",
       cases: TEXT,
     },
     textLangs: {
-      description: "The same `text` case (`case`) in another language. `price`, where listed: the lines under Price.",
+      description:
+        "The same `text` case (`case`) in another language. `price` and `full`, where listed: the lines under Price and How full.",
       cases: TEXT_LANGS,
     },
     nothing: {
