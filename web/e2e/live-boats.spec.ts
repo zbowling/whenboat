@@ -637,3 +637,46 @@ test("a picked boat is unselected by its ✕, its row, Escape or open water, in 
   await expect(picked).toHaveCount(1);
   expect(problems).toEqual([]);
 });
+
+test("a boat's capacity is in its row, and picking it opens its facts", async ({ page }) => {
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const at = MON + "T16:48:00-08:00";
+  await openBoard(page, { at, mock: { world } });
+  const facts = {
+    people: 320,
+    bikes: 25,
+    class: "Dorado",
+    since: 2025,
+    knots: 36,
+    builder: "Mavrik Marine",
+    name: "karl",
+  };
+  const boat = { lat: 37.79, lon: -122.28, at: null, trip: null, nextSailing: null, bearing: null, speedKnots: null };
+  const vessels = [
+    { ...boat, id: "Karl", name: "Karl", state: "stopped", observedAt: at, facts },
+    { ...boat, id: "Encinal", name: "Encinal", state: "stopped", observedAt: at, facts: null },
+  ];
+  await page.route("**/vessels", (route) =>
+    route.fulfill({
+      json: { apiVersion: 1, status: "live", observedAt: at, attribution: null, terminals: [], vessels },
+    }),
+  );
+  await page.locator('[data-tab="live"]').click();
+  const karl = page.locator('[data-vessel="Karl"]');
+  await expect(karl).toContainText("320 people · 25 bikes");
+  await expect(karl.locator(".live-facts")).toBeHidden();
+  await expect(page.locator('[data-vessel="Encinal"] .live-facts')).toHaveCount(0);
+
+  await karl.click();
+  await expect(karl.locator(".live-capacity")).toBeHidden();
+  await expect(karl.locator(".live-facts > div")).toHaveText([
+    "ClassDorado",
+    "In serviceSince 2025",
+    "Carries320 people, 25 bikes",
+    "Speed36 knots (41 mph)",
+    "BuilderMavrik Marine",
+    "NameKarl the Fog, the Bay Area’s name for its fog",
+  ]);
+  await karl.click();
+  await expect(karl.locator(".live-facts")).toBeHidden();
+});

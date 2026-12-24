@@ -4,10 +4,11 @@
 // the answer, rows or reminders: positions are shown, not used.
 
 import { API_BASE, REGION } from "../config";
+import { boatFacts, type BoatFacts } from "../engine/labels";
 import { clockTime } from "../engine/time";
 import { apiUrl, getJSON } from "./api";
 import { $, h, setText, show } from "./dom";
-import { ui } from "./i18n";
+import { ui, uiLang } from "./i18n";
 import type { BayMap, BayModel, MapView, Place } from "./live-map";
 import { dragSheet, onBrowse, onMapMoved, SHARE, type SheetStop } from "./live-sheet";
 
@@ -51,6 +52,8 @@ export interface Vessel {
   state: "docked" | "underway" | "stopped";
   at: string | null;
   observedAt: string;
+  /** The boat itself: null or absent when the service has nothing on it. */
+  facts?: BoatFacts | null;
   /** For a docked boat with no trip: its terminal's next sailing (not a claim that this boat runs it). */
   nextSailing: {
     routeId: string;
@@ -717,6 +720,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       const ul = h("ul", { class: "live-boats" });
       if (color) ul.style.setProperty("--route", color);
       for (const v of vs) {
+        const facts = v.facts ? boatFacts(v.facts, uiLang()) : null;
         const speed =
           v.state === "underway" && v.speedKnots !== null ? ui("live.knots", { n: Math.round(v.speedKnots) }) : "";
         ul.append(
@@ -733,9 +737,17 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
               { class: "live-text" },
               h("span", { class: "live-name" }, h("span", { class: "live-dot", "aria-hidden": "true" }), v.name),
               h("span", { class: "live-line" }, vesselLine(v, name, time)),
+              facts?.line ? h("span", { class: "live-capacity" }, facts.line) : null,
             ),
             h("span", { class: "live-speed" }, speed),
             h("button", { type: "button", class: "live-unselect", "aria-label": ui("live.unselect") }, "✕"),
+            facts && facts.rows.length > 0
+              ? h(
+                  "dl",
+                  { class: "live-facts" },
+                  ...facts.rows.map((r) => h("div", {}, h("dt", {}, r.label), h("dd", {}, r.value))),
+                )
+              : null,
           ),
         );
       }

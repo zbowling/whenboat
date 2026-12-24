@@ -4,7 +4,7 @@
 // (docs/domain/leave-time.md, "Timetable lines and alternatives"). Swift and
 // Kotlin build the same text.
 
-import { type Lang, listOf, tr } from "./i18n";
+import { hasString, type Lang, listOf, tr } from "./i18n";
 import { absoluteDate, addDays, clockTime, dayKind, dayLabel, fullTime, localDate, parseInstant } from "./time";
 import type { Clock, DateStatus, DepartureBoard, Sailing, ScheduleOperator, TerminalRef } from "./types";
 
@@ -113,6 +113,58 @@ export function boatLabel(
     people: String(people),
     bikes: String(bikes),
     spoken: tr(lang, "boat.spokenCapacity", { name, people, bikes }),
+  };
+}
+
+/** `/vessels` `facts`: a boat's own facts. Null where no source gives one. */
+export interface BoatFacts {
+  people: number | null;
+  bikes: number | null;
+  class: string | null;
+  since: number | null;
+  knots: number | null;
+  builder: string | null;
+  /** What its name means: the string `boatFact.name.<name>`. */
+  name: string | null;
+}
+
+/** One fact with its label, in the order shown. */
+export interface BoatFactRow {
+  id: "class" | "since" | "carries" | "speed" | "builder" | "name";
+  label: string;
+  value: string;
+}
+
+/** Statute miles in a nautical mile. */
+const MILES_PER_NAUTICAL_MILE = 1.15078;
+
+/**
+ * A boat's facts in Live boats: its capacity in one line, and every known
+ * fact with a label. A name this build has no words for is left out.
+ * Pinned by service/fixtures/labels/cases.json `boatFacts`.
+ *
+ * Flow: docs/flows/live-boats.md#say-what-the-boat-is
+ */
+export function boatFacts(f: BoatFacts, lang: Lang = "en"): { line: string | null; rows: BoatFactRow[] } {
+  const { people, bikes, since, knots } = f;
+  const capacity = people !== null && bikes !== null ? { people, bikes } : null;
+  const name = f.name === null ? null : `boatFact.name.${f.name}`;
+  const values: [BoatFactRow["id"], string | null][] = [
+    ["class", f.class],
+    ["since", since === null ? null : tr(lang, "boatFact.since", { year: since })],
+    ["carries", capacity && tr(lang, "boatFact.carries", capacity)],
+    [
+      "speed",
+      knots === null ? null : tr(lang, "boatFact.speed", { knots, mph: Math.round(knots * MILES_PER_NAUTICAL_MILE) }),
+    ],
+    ["builder", f.builder],
+    ["name", name !== null && hasString(lang, name) ? tr(lang, name) : null],
+  ];
+  return {
+    line: capacity && tr(lang, "boatFact.line", capacity),
+    rows: values.flatMap(([id, value]) =>
+      value === null ? [] : [{ id, label: tr(lang, `boatFact.label.${id}`), value }],
+    ),
   };
 }
 

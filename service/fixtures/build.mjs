@@ -5471,6 +5471,66 @@ const labels = {
       { id: "half-known-shows-neither", boat: { name: "Encinal", people: 388, bikes: null }, expect: { name: "Encinal", people: null, bikes: null, spoken: "likely the Encinal" } },
     ],
   },
+  boatFacts: {
+    description:
+      "boatFacts(facts): a boat's own facts in Live boats (docs/flows/live-boats.md#say-what-the-boat-is), from /vessels `facts`. line is the capacity under every boat in the list, null unless people and bikes are both known. rows, in order: class, since, carries, speed, builder, name, each with its label; a fact that is null has no row, and neither does a name whose boatFact.name string the engine doesn't have. mph is knots × 1.15078, rounded. The same in 12 h and 24 h. `lang` is en unless given.",
+    cases: [
+      {
+        id: "every-fact",
+        facts: { people: 445, bikes: 24, class: "Pyxis", since: 2019, knots: 34, builder: "Dakota Creek Industries", name: "pyxis" },
+        expect: {
+          line: "445 people · 24 bikes",
+          rows: [
+            { id: "class", label: "Class", value: "Pyxis" },
+            { id: "since", label: "In service", value: "Since 2019" },
+            { id: "carries", label: "Carries", value: "445 people, 24 bikes" },
+            { id: "speed", label: "Speed", value: "34 knots (39 mph)" },
+            { id: "builder", label: "Builder", value: "Dakota Creek Industries" },
+            { id: "name", label: "Name", value: "A constellation: the mariner’s compass" },
+          ],
+        },
+      },
+      {
+        id: "no-class-and-no-name",
+        facts: { people: 331, bikes: 20, class: null, since: 2002, knots: 25, builder: "Nichols Brothers", name: null },
+        expect: {
+          line: "331 people · 20 bikes",
+          rows: [
+            { id: "since", label: "In service", value: "Since 2002" },
+            { id: "carries", label: "Carries", value: "331 people, 20 bikes" },
+            { id: "speed", label: "Speed", value: "25 knots (29 mph)" },
+            { id: "builder", label: "Builder", value: "Nichols Brothers" },
+          ],
+        },
+      },
+      {
+        id: "a-name-the-engine-doesnt-know",
+        facts: { people: 150, bikes: 20, class: null, since: null, knots: null, builder: null, name: "rosie" },
+        expect: { line: "150 people · 20 bikes", rows: [{ id: "carries", label: "Carries", value: "150 people, 20 bikes" }] },
+      },
+      {
+        id: "half-known-capacity-shows-neither",
+        facts: { people: 150, bikes: null, class: null, since: 2027, knots: null, builder: null, name: null },
+        expect: { line: null, rows: [{ id: "since", label: "In service", value: "Since 2027" }] },
+      },
+      {
+        id: "spanish",
+        lang: "es",
+        facts: { people: 320, bikes: 25, class: "Dorado", since: 2025, knots: 36, builder: "Mavrik Marine", name: "zalophus" },
+        expect: {
+          line: "320 personas · 25 bicicletas",
+          rows: [
+            { id: "class", label: "Clase", value: "Dorado" },
+            { id: "since", label: "En servicio", value: "Desde 2025" },
+            { id: "carries", label: "Capacidad", value: "320 personas, 25 bicicletas" },
+            { id: "speed", label: "Velocidad", value: "36 nudos (41 mph)" },
+            { id: "builder", label: "Constructor", value: "Mavrik Marine" },
+            { id: "name", label: "Nombre", value: "El león marino de California, por su nombre científico" },
+          ],
+        },
+      },
+    ],
+  },
   departedRows: {
     description:
       "departedRow(board, now, clock): the boat you're on (docs/domain/commute-model.md \"The boat you're on\"). The latest usable sailing (status scheduled, boarding and alighting not none, a non-null arrivalLabel) that is no longer in port (retainUntil ≤ now: the scheduled departure, or a fresh estimate's later departure) and whose scheduledArrival is after now; latest by (effective departure, scheduled departure, id). { sailingId, status `departed`, spoken `departed`, arrival, arrivalSpoken } with the row arrival, else null. A boat still in port keeps its own row (it is never also departed).",

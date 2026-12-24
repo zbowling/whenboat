@@ -197,6 +197,8 @@ struct BoatRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let vessel: Vessel
     let line: String
+    /// The most people and bikes it carries. A marked boat's facts say it instead (`BoatFactsTable`).
+    var capacity: String?
 
     /// Half the name's cap height: the dot's centre sits this far above the first line's baseline.
     @ScaledMetric(relativeTo: .body) private var capHalf: CGFloat = 6
@@ -239,6 +241,10 @@ struct BoatRow: View {
                 }
                 Text(verbatim: line).font(.wbNext).foregroundStyle(WB.ink2)
                     .fixedSize(horizontal: false, vertical: true)
+                if let capacity {
+                    Text(verbatim: capacity).font(.wbFootnote).foregroundStyle(WB.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 // At the largest text sizes the speed goes under the line, which keeps the row's width.
                 if typeSize.isAccessibilitySize { speed }
             }

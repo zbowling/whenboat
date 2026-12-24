@@ -23,6 +23,28 @@ Each fetch also updates `regions/{r}/live/sightings.json`, the last boat to
 report each sailing on the two latest service dates and the last sailing each
 boat reported. `/boats` joins it to the day files' `block` ([flows/likely-boat.md](flows/likely-boat.md)).
 
+## Boat facts
+
+`/vessels` sends `facts` with each boat, and `/boats` its capacity, from the
+region's fleet list
+([`sfbay-fleet.ts`](../service/src/regions/sfbay-fleet.ts)). It is typed by
+hand from these pages, checked 2026-12-24. A new boat needs an entry there,
+and a `boatFact.name.*` string in each catalog if its name has a source.
+
+| Fact | Source |
+|---|---|
+| People, bikes, class, builder, service speed | [Meet our fleet](https://sanfranciscobayferry.com/meet-our-fleet/) |
+| Year | The same page. For the Hydrus, Pyxis and Dorado classes, the operator's [timeline](https://sanfranciscobayferry.com/timeline/), because the fleet page gives two years for Carina. Zalophus: its [commissioning](https://sanfranciscobayferry.com/celebrating-mv-zalophus/) |
+| Woodstock's people, bikes, year and settlement | [City of Alameda](https://www.alamedaca.gov/watershuttle) |
+| Woodstock's Peanuts bird and first name | Alameda Post, [launch](https://alamedapost.com/news/estuary-water-shuttle-overcomes-hiccups-launches-to-fanfare/) and [history](https://alamedapost.com/news/woodstock-the-little-yellow-ferry/) |
+| Karl, Zalophus | Their commissionings: [Karl](https://sanfranciscobayferry.com/carb-chair-liane-randolph-joins-sf-bay-ferry-in-celebrating-mv-karls-commissioning/), [Zalophus](https://sanfranciscobayferry.com/celebrating-mv-zalophus/) |
+| Intintoli | [Ferry Riders](https://ferryriders.com/m-v-intintoli) |
+| Mare Island | [California landmark 751](https://ohp.parks.ca.gov/ListedResources/Detail/751) |
+| The constellations | [OpenStax Astronomy, appendix L](https://openstax.org/books/astronomy/pages/l-the-constellations). These say what the word means, not why the boat has it |
+
+Peralta has no source for its name, and Woodstock none for its speed or
+builder.
+
 ## Static import (`lib/gtfs`, `lib/pipeline/static-import.ts`)
 
 1. **Fetch** each source's `feed.url` (the sources this deployment sees, "Several operators" below; a transcribed source is built from the region config instead, "Transcribed timetables" below) with `If-None-Match`/`If-Modified-Since` from `state/static-fetch.json` and `User-Agent: WhenBoat-ingest/1 (+https://whenboat.com)` (the site host is checked against the clients' in `test/unit/config.test.ts`); body capped at `feed.maxBytes` (5 MB for SF Bay Ferry, ZIP is ~31 KB). 304, or identical SHA-256, ends the run with zero snapshot writes, unless the importer version or the region's source config changed since the last finished run (a fingerprint in `state/static-fetch.json`): then every source is imported again. State written before the fingerprint existed counts as changed, so the first run after it shipped imports once more; for SF Bay Ferry that import gives the version already published and writes only the state file ("Versions are content-derived"). Each source's ZIP is kept in the store as downloaded ("Last good copies" below): a source that answered 304 while another changed is imported from its kept copy, not downloaded again, and a source whose fetch or import fails is imported from it too.

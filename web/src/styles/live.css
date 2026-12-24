@@ -370,6 +370,7 @@ ul.live-boats {
   /* Clear of the handle and status line. */
   scroll-margin-top: 88px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 10px 0;
@@ -431,6 +432,42 @@ ul.live-boats {
 .live-line {
   color: var(--ink2);
   font-size: var(--t-next);
+}
+
+.live-capacity {
+  color: var(--ink2);
+  font-size: var(--t-foot);
+}
+
+/* The picked boat's facts, across the row's foot; they say the capacity, so its line goes. */
+.live-facts {
+  display: none;
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--t-foot);
+}
+
+/* The labels are as wide as the portrait, so the values line up with the name above. */
+.live-boat.picked .live-facts {
+  display: grid;
+  grid-template-columns: minmax(64px, max-content) minmax(0, 1fr);
+  gap: 4px 12px;
+}
+
+.live-boat.picked .live-capacity {
+  display: none;
+}
+
+.live-facts > div {
+  display: contents;
+}
+
+.live-facts dt {
+  color: var(--ink2);
+}
+
+.live-facts dd {
+  margin: 0;
 }
 
 .live-speed {

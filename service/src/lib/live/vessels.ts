@@ -4,6 +4,7 @@
 // ingest Worker's poller fetches the feed (poll.ts) and `/vessels` reads it.
 
 import type { DayFile, DayTrip } from "../types.ts";
+import { factsOf, type BoatFacts } from "./boats.ts";
 
 /** The subset of a GTFS-realtime FeedMessage (JSON encoding) that this reads. */
 export interface VehicleFeed {
@@ -96,6 +97,8 @@ export interface Vessel {
    * the boat is probably waiting for. Null otherwise.
    */
   nextSailing: NextSailing | null;
+  /** Capacity, class, year and the rest; null when the boat isn't in the region's fleet list. */
+  facts: BoatFacts | null;
   /** When the boat reported this position. */
   observedAt: string;
 }
@@ -254,6 +257,8 @@ export interface BuildInput {
   terminals: LiveTerminal[];
   /** The feed's route colors (region config `vessels.colors`). */
   colors?: RouteColors;
+  /** What is known of each boat (region config `vessels.fleet`). */
+  fleet?: Record<string, BoatFacts>;
   now: number;
   fetchedAt: number;
   format: (ms: number) => string;
@@ -307,7 +312,10 @@ function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: Map<stri
   }
 }
 
-/** Flow: docs/flows/live-boats.md#join-each-boat-to-its-sailing */
+/**
+ * Flow: docs/flows/live-boats.md#join-each-boat-to-its-sailing
+ * Flow: docs/flows/live-boats.md#say-what-the-boat-is
+ */
 export function buildVessels(input: BuildInput): VesselsDoc {
   const { feed, terminals, now } = input;
   const byTrip = new Map<string, DayTrip>();
@@ -355,9 +363,10 @@ export function buildVessels(input: BuildInput): VesselsDoc {
 
     const bearing = num(v.position?.bearing);
     const id = v.vehicle?.id ?? e.id ?? `${lat},${lon}`;
+    const name = v.vehicle?.label ?? id;
     vessels.push({
       id,
-      name: v.vehicle?.label ?? id,
+      name,
       operator: input.operator,
       lat: Math.round(lat * 1e5) / 1e5,
       lon: Math.round(lon * 1e5) / 1e5,
@@ -367,6 +376,7 @@ export function buildVessels(input: BuildInput): VesselsDoc {
       at,
       trip,
       nextSailing: null,
+      facts: factsOf(name, input.fleet ?? {}),
       observedAt: input.format(ts * 1000),
     });
   }

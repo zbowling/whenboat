@@ -42,6 +42,9 @@ export function tr(
   return fill(lang, template, params, key);
 }
 
+/** Whether the catalog has `key`: for a key that comes from data. */
+export const hasString = (lang: Lang, key: string): boolean => Object.hasOwn(CATALOG[lang], key);
+
 /**
  * Fills a template by the catalog's rules, with `lang`'s forms: for UI copy
  * kept outside the engine catalog (the web board's own words) that needs the

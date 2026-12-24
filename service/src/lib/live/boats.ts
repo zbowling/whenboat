@@ -30,6 +30,19 @@ export interface Capacity {
   bikes: number;
 }
 
+/** A boat's own facts, for its entry in Live boats. Null where no source gives one. */
+export interface BoatFacts extends Capacity {
+  /** The class it was built in (`Hydrus`). */
+  class: string | null;
+  /** The year it began service on the Bay. */
+  since: number | null;
+  /** Its service speed. */
+  knots: number | null;
+  builder: string | null;
+  /** What its name means: the engine string `boatFact.name.<name>`. */
+  name: string | null;
+}
+
 /**
  * How the boat is known. `reported`: it reported this sailing. `run`: it was
  * the last boat to report an earlier sailing of the same run. `dock`: it waits
@@ -102,11 +115,18 @@ export function recordSightings(prev: Sightings | null, feed: VehicleFeed): Sigh
   };
 }
 
+/** A boat's name as feeds vary it: any case, with or without `MV `. */
 const fleetKey = (name: string) =>
   name
     .trim()
     .toLowerCase()
     .replace(/^mv\s+/, "");
+
+/** The fleet's entry for a boat, or null. */
+export function factsOf(name: string, fleet: Record<string, BoatFacts>): BoatFacts | null {
+  const key = fleetKey(name);
+  return Object.entries(fleet).find(([n]) => fleetKey(n) === key)?.[1] ?? null;
+}
 
 const departs = (t: DayTrip) => Date.parse(t.stops[0]?.departure ?? "");
 const ends = (t: DayTrip) => {

@@ -107,6 +107,7 @@ import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.ui.bay.BayTable
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.boatFacts
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.delay
@@ -149,7 +150,7 @@ internal fun showsSidebar(
 private const val FLING = 0.2f
 
 /** From this font scale a boat's row drops its picture. */
-private const val LARGE_TEXT = 1.5f
+internal const val LARGE_TEXT = 1.5f
 private val SHEET_CORNER = 20.dp
 
 /** The words a boat's line is built from (string resources), so the line is testable without them. */
@@ -627,6 +628,8 @@ fun LiveBoatsScreen(
                 item {
                     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
                         Note(stringResource(if (one) R.string.live_note_one else R.string.live_note))
+                        // Under the note, so the short part-open sheet still shows it.
+                        single?.facts?.let { BoatFactsTable(boatFacts(it, rememberEngineLanguage()).rows, Modifier.padding(16.dp, 8.dp)) }
                         d?.attribution?.let { Note(it) }
                     }
                 }
@@ -702,6 +705,9 @@ private fun BoatRow(
 ) {
     val colors = WB.colors
     val unselect = stringResource(R.string.live_unselect)
+    val lang = rememberEngineLanguage()
+    // Alone, the boat's facts are in the panel under its title, always there.
+    val facts = remember(v.facts, lang) { v.facts?.takeIf { onUnpick != null }?.let { boatFacts(it, lang) } }
     val onTrip = v.trip != null
     val route = routeColor(v.trip?.routeColor ?: v.nextSailing?.routeColor) ?: colors.blue
     Column(
@@ -749,6 +755,8 @@ private fun BoatRow(
                     )
                 }
                 Text(line, style = WB.type.next, color = colors.ink2)
+                // The marked boat's facts say it below.
+                if (!picked) facts?.line?.let { Text(it, style = WB.type.footnote, color = colors.ink2) }
             }
             if (v.state == "underway" && v.speedKnots != null) {
                 Text(stringResource(R.string.live_knots, v.speedKnots.roundToInt()), style = WB.type.next, color = colors.ink2)
@@ -759,6 +767,7 @@ private fun BoatRow(
                 }
             }
         }
+        if (picked && facts != null) BoatFactsTable(facts.rows, Modifier.padding(bottom = 12.dp))
         if (onUnpick != null) HorizontalDivider(color = colors.rule)
     }
 }

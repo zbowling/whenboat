@@ -11,6 +11,10 @@ shipped alongside.
 
 ### Added
 
+- Live boats says how many people and bikes each boat carries. Pick a boat for
+  its class, the year it began service, its speed, who built it and what its
+  name means. Woodstock shows the same for its one boat. On iPhone, iPad, Mac,
+  Android and the web board.
 - whenboat.com's questions and the web board's Settings say who makes
   WhenBoat, that it is free, ad-free and open source, and where to support
   the work. The repository has a Sponsor button.

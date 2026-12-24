@@ -54,6 +54,7 @@ public struct Vessel: Codable, Sendable, Equatable, Identifiable {
     public var trip: VesselTrip?
     /// For a docked boat with no trip: its terminal's next sailing (not a claim that this boat runs it).
     public var nextSailing: NextSailing?
+    public var facts: BoatFacts?
     public var observedAt: String
 
     /// The route the boat is on, or waiting for at its terminal: id, name and color.

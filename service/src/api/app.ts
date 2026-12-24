@@ -480,6 +480,7 @@ async function positions(
     days,
     terminals,
     colors: cfg.colors,
+    fleet: cfg.fleet,
     now: d.deps.now(),
     fetchedAt: got.fetchedAt,
     format: (ms) => formatInstant(ms, r.timeZone),

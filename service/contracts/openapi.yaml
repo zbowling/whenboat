@@ -933,7 +933,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, operator, lat, lon, bearing, speedKnots, state, at, trip, nextSailing, observedAt]
+            required: [id, name, operator, lat, lon, bearing, speedKnots, state, at, trip, nextSailing, facts, observedAt]
             properties:
               id: { type: string }
               name: { type: string }
@@ -945,6 +945,18 @@ components:
               state: { enum: [docked, underway, stopped] }
               at: { type: [string, "null"], description: "Terminal id when docked." }
               observedAt: { type: string, format: date-time }
+              facts:
+                type: [object, "null"]
+                description: "The boat itself. Null when it isn't in the region's fleet list; a fact is null when no source gives it."
+                required: [people, bikes, class, since, knots, builder, name]
+                properties:
+                  people: { type: integer, description: "The most people it carries." }
+                  bikes: { type: integer, description: "The most bikes it carries." }
+                  class: { type: [string, "null"], description: "The class it was built in (Hydrus)." }
+                  since: { type: [integer, "null"], description: "The year it began service on the Bay." }
+                  knots: { type: [integer, "null"], description: "Its service speed." }
+                  builder: { type: [string, "null"] }
+                  name: { type: [string, "null"], description: "What its name means, as a key of the engine strings boatFact.name.*. A client that doesn't know the key shows nothing for it." }
               nextSailing:
                 type: [object, "null"]
                 description: "For a boat with no trip, docked and alone at a terminal: the timetable's next sailing from there within 30 min that no boat reports. Not a claim that this boat runs it."

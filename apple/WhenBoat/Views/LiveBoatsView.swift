@@ -380,12 +380,15 @@ struct LiveBoatsView: View {
                         if one && typeSize.isAccessibilitySize { header }
                         if doc?.isLive == true { list }
                         VStack(alignment: .leading, spacing: 6) {
-                            LiveBoatsNote(one: one)
-                            if let a = doc?.attribution { Text(verbatim: a) }
+                            LiveBoatsNote(one: one).padding(.horizontal, WB.Metric.narrowGutter)
+                            // Under the note, so the short part-open sheet still shows it.
+                            if one, let f = reported.first?.facts {
+                                BoatFactsTable(rows: Labels.boatFacts(f, lang: model.lang).rows).padding(.top, 6)
+                            }
+                            if let a = doc?.attribution { Text(verbatim: a).padding(.horizontal, WB.Metric.narrowGutter) }
                         }
                         .font(.wbFootnote).foregroundStyle(WB.ink2)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, WB.Metric.narrowGutter)
                         .padding(.vertical, 20)
                     }
                     .onGeometryChange(for: CGFloat.self, of: \.size.height) { scrolled = $0 }
@@ -533,11 +536,11 @@ extension LiveBoatsView {
         } else {
             let (routes, idle) = LiveBoatsList.byRoute(reported)
             ForEach(routes) { r in
-                group(Text(verbatim: "\(r.name) (\(r.boats.count))"), color: r.color)
+                LiveBoatsHead(title: Text(verbatim: "\(r.name) (\(r.boats.count))"), color: r.color)
                 ForEach(r.boats) { row($0) }
             }
             if !idle.isEmpty {
-                group(Text("Not in service (\(idle.count))"))
+                LiveBoatsHead(title: Text("Not in service (\(idle.count))"))
                 ForEach(idle) { row($0) }
             }
         }
@@ -551,50 +554,38 @@ extension LiveBoatsView {
 
     private func row(_ v: Vessel) -> some View {
         let marked = v.id == picked
-        return HStack(spacing: 0) {
-            Button {
-                if marked { return unpick() }
-                picked = v.id
-                showEntry += 1
-                focus(v)
-            } label: {
-                BoatRow(selected: marked, vessel: v, line: line(v))
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(marked ? Text("Unselect boat") : Text("Shows it on the map"))
-            .accessibilityAddTraits(marked ? .isSelected : [])
-            if marked {
-                Button(action: unpick) {
-                    Image(systemName: "xmark").font(.system(size: 13, weight: .medium)).foregroundStyle(WB.ink2)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+        let facts = v.facts.map { Labels.boatFacts($0, lang: model.lang) }
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                Button {
+                    if marked { return unpick() }
+                    picked = v.id
+                    showEntry += 1
+                    focus(v)
+                } label: {
+                    BoatRow(selected: marked, vessel: v, line: line(v), capacity: marked ? nil : facts?.line)
                 }
                 .buttonStyle(.plain)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityLabel(Text("Unselect boat"))
-                .accessibilityIdentifier("live-unselect")
+                .accessibilityHint(marked ? Text("Unselect boat") : Text("Shows it on the map"))
+                .accessibilityAddTraits(marked ? .isSelected : [])
+                if marked {
+                    Button(action: unpick) {
+                        Image(systemName: "xmark").font(.system(size: 13, weight: .medium)).foregroundStyle(WB.ink2)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityLabel(Text("Unselect boat"))
+                    .accessibilityIdentifier("live-unselect")
+                }
             }
+            if marked, let facts { BoatFactsTable(rows: facts.rows) }
         }
         .overlay(alignment: .bottom) {
             Rectangle().fill(WB.rule).frame(height: 1).padding(.horizontal, WB.Metric.narrowGutter)
         }
         .background(marked ? WB.panel : .clear)
         .id(v.id)
-    }
-
-    private func group(_ title: Text, color: String? = nil) -> some View {
-        HStack(spacing: 8) {
-            // The route's color, as its boats have on the map.
-            if let hex = color, hex.count == 7, let rgb = Int(hex.dropFirst(), radix: 16) {
-                RoundedRectangle(cornerRadius: 3).fill(routeColor(rgb)).frame(width: 12, height: 12)
-                    .accessibilityHidden(true)
-            }
-            title
-        }
-        .wbLabelStyle()
-        .accessibilityAddTraits(.isHeader)
-        .padding(.horizontal, WB.Metric.narrowGutter)
-        .padding(.top, 22)
-        .padding(.bottom, 4)
     }
 }
