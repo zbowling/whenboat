@@ -131,6 +131,8 @@
     <string name="license_bsd2_title">BSD 2-Clause License</string>
     <string name="license_bsd2_covers">Ang MapLibre Native para sa Android at ang gestures library nito, na gumuguhit ng mapa ng Live na barko.</string>
     <string name="support">Suporta</string>
+    <string name="maker">Ginawa nang may pagmamahal sa Alameda, CA ni Zac Bowling</string>
+    <string name="maker_facts">Libre, walang ads, at open source.</string>
     <string name="here_section">Mula sa kinaroroonan mo</string>
     <string name="here_toggle">Tantiyahin mula sa aking lokasyon</string>
     <string name="here_mode">Paano ka pupunta kapag tumitingin</string>

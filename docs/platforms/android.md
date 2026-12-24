@@ -122,7 +122,8 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   the app's notification page (horn, quiet alerts and the countdown);
   "Allow on-time alerts" shows only while exact alarms aren't allowed
   (re-checked on return). "Update now" says `Updated Today, 4:52 PM` or
-  `Couldn't update. The saved timetable still works.`
+  `Couldn't update. The saved timetable still works.` A card above About
+  (`MakerCard`) says who makes WhenBoat, with the author's photo and website.
 - **Commute editor:** days are quiet toggles (`panel` with a ✓ when on, a
   hairline when off), access mode and pace are radio rows (`Walk`, `Bike`, …),
   window times follow the rider's clock (`4:00 PM`, and a 12- or 24-hour
