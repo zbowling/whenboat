@@ -319,7 +319,11 @@ paths:
       summary: Live boat positions
       description: |
         Where the operator's boats are now, from its GTFS-realtime vehicle
-        positions, each joined to the published sailing it reports. `off`:
+        positions, each joined to the published sailing it reports. An
+        operator whose feed has no boats is known by what the boats broadcast
+        (AIS): each is given the sailing that fits where it is and when, or
+        none, and its report can be several minutes old (`observedAt` of the
+        boat). `status` is `live` while either source is. `off`:
         the region has no position feed configured, or none was ever
         fetched. `unavailable`: the last fetch is more than 300 s old or the
         feed's newest report is; `vessels`

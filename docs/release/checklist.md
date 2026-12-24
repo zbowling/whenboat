@@ -137,6 +137,10 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
   `SWIFTLY_API_KEY` on the ingest Worker); live operator alerts reach
   riders only once 511 is on. Until then the only advisories are the ones you
   write with `npm run advisory` ([../domain/advisories.md](../domain/advisories.md)).
+- [ ] **Open Waters.** Golden Gate Ferry's boats in `/vessels` need
+  `OPENWATERS_TOKEN` on the ingest Worker, per environment
+  (`wrangler secret put OPENWATERS_TOKEN -c wrangler.ingest.jsonc --env <env>`).
+  One token serves staging and production: each asks at most once a minute.
 - [ ] **Travel-time table: take it out of beta.** It shipped with
   `npm run travel -- ship --field-checks-open`: every automated check
   passed except one bike-route sample (`service/travel/graph-exceptions.json`

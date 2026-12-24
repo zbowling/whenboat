@@ -102,7 +102,9 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   the last request and stores the feed in R2; the API reads it and holds no
   secret. Needs the
   `SWIFTLY_API_KEY` secret on the ingest Worker; without it the tab says
-  positions aren't available.
+  positions aren't available. Golden Gate Ferry's seven boats are added from
+  Open Waters AIS, every 60 s on the same terms, once the ingest Worker has an
+  `OPENWATERS_TOKEN`; the deployed Workers don't have this yet.
   The map fills the tab and the list floats over it: a sidebar on the
   Mac and from 720 points of width elsewhere (600 on an Android phone held
   sideways), else a sheet along the bottom (phones, and an unfolded phone held

@@ -13,6 +13,8 @@ export const keys = {
   realtime: (region: string) => `regions/${region}/realtime.json`,
   /** The last vehicle-positions feed the ingest Worker's poller fetched (lib/live/poll.ts); read by `/vessels`. */
   vehicles: (region: string) => `regions/${region}/live/vehicles.json`,
+  /** The last AIS reports the same poller fetched, for `vessels.ais`; read by `/vessels`. */
+  ais: (region: string) => `regions/${region}/live/ais.json`,
   /** Which boat reported which sailing, today and the service date before (lib/live/boats.ts); read by `/boats`. */
   sightings: (region: string) => `regions/${region}/live/sightings.json`,
   /** The last parking counts a provider gave (lib/parking/provider.ts); read by `/parking`. */
