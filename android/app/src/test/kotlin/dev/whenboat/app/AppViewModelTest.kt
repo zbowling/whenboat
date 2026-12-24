@@ -15,6 +15,7 @@ import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.TAB_NEXT
 import dev.whenboat.app.ui.TAB_SETTINGS
+import dev.whenboat.app.ui.defaultPair
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.parseInstant
@@ -25,6 +26,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Instant
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -154,6 +157,53 @@ class AppViewModelTest {
         open(other.from, other.to)
         runMainUntil { shown().let { it == other || it == back } }
         if (next(other) != next(back)) assertEquals(expected, shown())
+    }
+
+    /** A tap that opens the app: the default pair stands in until the trip is read, and isn't the rider's route. */
+    @Test
+    fun aRouteAlertForTheDefaultPairOpensItInANewScreen() {
+        fun trip(vm: AppViewModel) =
+            vm.trips.choice.value
+                ?.let { setOf(it.from, it.to) }
+        val before = viewModel()
+        val snap = app.graph.current.timetable.snapshot.value
+        val alert = assertNotNull(defaultPair(snap))
+        val alertEnds = setOf(alert.from, alert.to)
+        val other =
+            snap.terminals
+                .flatMap { t -> t.destinations.map { BrowseRoute(t.id, it) } }
+                .first { setOf(it.from, it.to) != alertEnds }
+        before.setBrowse(other)
+        val stored = app.graph.current.trips
+        runMainUntil { trip(before) == setOf(other.from, other.to) && stored.decision.value != null }
+        // No current decision either: with one, its trip stands in instead.
+        runBlocking { stored.setDecision(null) }
+        // The trip file is busy until the default pair is on screen, as when Android has just started the app.
+        val held = CountDownLatch(1)
+        val read = CountDownLatch(1)
+        val reader =
+            thread {
+                runBlocking {
+                    stored.update {
+                        held.countDown()
+                        read.await()
+                        it
+                    }
+                }
+            }
+        held.await()
+        val opened = AppViewModel(app, SavedStateHandle())
+        val tap = assertNotNull(opened.handleLink(Uri.parse(DeepLink.boardLink(alert.from, alert.to, eitherWay = true))))
+        runMainUntil {
+            opened.main.value
+                ?.route
+                ?.let { setOf(it.from.id, it.to.id) } == alertEnds
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        read.countDown()
+        reader.join()
+        runMainUntil { tap.isCompleted }
+        runMainUntil { trip(opened) == alertEnds }
     }
 
     /** A plain tap on an alert: the boat's timetable and sheet, over the answer. */

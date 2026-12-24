@@ -633,8 +633,17 @@ class AppViewModel(
         val ways = listOf(first, BrowseRoute(first.to, first.from))
         val served = ways.firstOrNull(::shows) ?: return
         toAnswer()
-        val shown = withTimeoutOrNull(PREPARE_TIMEOUT_MS) { main.first { it?.route != null } }?.route
-        if (shown == null || BrowseRoute(shown.from.id, shown.to.id) !in ways) setBrowse(served, s)
+        if (withTimeoutOrNull(PREPARE_TIMEOUT_MS) { ridersRoute(s) } !in ways) setBrowse(served, s)
+    }
+
+    /**
+     * The rider's route once it is known. The main screen shows the default
+     * pair while the trip is still being read, which is nobody's route.
+     */
+    private suspend fun ridersRoute(s: AppSettings): BrowseRoute? {
+        if (!s.tripModel) return main.mapNotNull { it?.route }.first().let { BrowseRoute(it.from.id, it.to.id) }
+        val trip = trips.choice.filterNotNull().first()
+        return trip.from?.let { from -> trip.to?.let { BrowseRoute(from, it) } }
     }
 
     private fun nextWay(route: BrowseRoute): BrowseRoute {
