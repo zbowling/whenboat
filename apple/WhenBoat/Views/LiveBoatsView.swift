@@ -411,7 +411,9 @@ struct LiveBoatsView: View {
                 }
                 .onChange(of: showEntry) {
                     guard let id = picked else { return }
-                    move(.default) { reader.scrollTo(id, anchor: .center) }
+                    // An entry with its facts can be taller than the sheet: its name stays in view.
+                    let anchor: UnitPoint = sidebar && !typeSize.isAccessibilitySize ? .center : .top
+                    move(.default) { reader.scrollTo(id, anchor: anchor) }
                 }
             }
         }

@@ -324,7 +324,12 @@ centred. Split screen on the Duo is not covered.
 Boat facts were checked on 2026-12-23 in the web board, 390 px (light and
 dark) and 1200 px wide, with a saved copy of the live feed and the fleet list
 added to it. Woodstock's panel was checked on Android in its reference images.
-Facts from a deployed API, screen readers and physical devices are not covered.
+WhenBoat and Woodstock were checked the same way on an iPhone 17 and an iPad
+Pro 11-inch simulator (iOS 27.2), in light, dark and an accessibility text
+size, on the 3D map. At that size on the iPhone, Woodstock's part-open sheet
+shows the boat and its status; the timetable note and the facts are a scroll
+away. Facts on screen on the Mac, Woodstock with two boats, facts from a
+deployed API, screen readers and physical devices are not covered.
 
 On an unfolded iPhone Duo simulator with the live feed, Live boats held
 upright shows the list as a sheet with the bay framed above it, in 3D and 2D
