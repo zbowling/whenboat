@@ -19,9 +19,12 @@ without nagging.
 
 ### Parking fills up
 
+The service has the lots, prices and record rules, switched off in
+production: [domain/parking.md](domain/parking.md).
+
 - **Seaplane Lagoon (Alameda):** paid parking **Tuesday to Thursday, 6:00 AM–4:00 PM**
-  ($0.75/hr or $3.00/day, ~$3.35 with app fee; free Mon, Fri, weekends and
-  holidays; no monthly permits, no overnight parking). Pay via **ParkSmarter**
+  ($0.75/hr or $3.00/day, ~$3.35 with app fee; free Mon, Fri and
+  weekends; the City's page doesn't mention holidays, checked 2026-12-23). Pay via **ParkSmarter**
   (works *after* boarding), text-to-pay, or pay-by-plate kiosk (`alamedaca.gov`).
   - **When it fills (community-reported):** regularly fills well before the
     ~8:45 AM boat on Tue–Thu, especially after weekday Main Street service

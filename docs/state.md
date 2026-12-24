@@ -69,6 +69,10 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   On 2026-12-22, in nine samples of the live positions from 7:30 AM to
   7:30 PM, a run still had the same boat at the next sample 63 of 66 times, and 21
   of 23 runs had one boat in every sample. Other days are UNVERIFIED.
+- **Terminal parking: service only, off in production.** `/parking` serves
+  the three Alameda lots' spaces and prices in development and staging. No
+  client asks for it, and no source of live counts is connected
+  ([domain/parking.md](domain/parking.md)).
 - **Live boats tab: web board, Android, iPhone, iPad, Mac.** `GET
   /v1/regions/sfbay/vessels` serves San Francisco Bay Ferry's vehicle
   positions from Swiftly (agency key `sfbay-ferry`, 180 requests per 15

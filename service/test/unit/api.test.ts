@@ -99,6 +99,7 @@ describe("every documented 200 matches the contract", () => {
     ["/v1/regions/{region}/departures", SF_SEA, "departures"],
     ["/v1/regions/{region}/realtime", "/v1/regions/sfbay/realtime", "realtime / alerts"],
     ["/v1/regions/{region}/alerts", "/v1/regions/sfbay/alerts", "realtime / alerts"],
+    ["/v1/regions/{region}/parking", "/v1/regions/sfbay/parking", "parking"],
   ];
   for (const [template, path, cacheKind] of cases) {
     it(template, async () => {
@@ -610,6 +611,7 @@ describe("the API never fetches upstream", () => {
       "/v1/regions/sfbay/alerts",
       "/v1/regions/sfbay/vessels",
       "/v1/regions/sfbay/boats",
+      "/v1/regions/sfbay/parking",
       "/v1/regions/sfbay/days/2031-01-01",
     ])
       await get(p);
@@ -638,7 +640,11 @@ describe("the API never fetches upstream", () => {
     };
     for (const f of readdirSync(join(SERVICE_ROOT, "src", "api"))) visit(join(SERVICE_ROOT, "src", "api", f));
     const rel = [...seen].map((f) => f.slice(SERVICE_ROOT.length + 1));
-    expect(rel.filter((f) => /gtfs\/(fetch|zip|import)|realtime\/poll|live\/poll|pipeline\//.test(f))).toEqual([]);
+    expect(
+      rel.filter((f) =>
+        /gtfs\/(fetch|zip|import)|realtime\/poll|live\/poll|parking\/(provider|synthetic)|pipeline\//.test(f),
+      ),
+    ).toEqual([]);
     // Nothing in the API reads a secret.
     for (const secret of ["API_KEY_511", "SWIFTLY_API_KEY"])
       expect(rel.filter((f) => readFileSync(join(SERVICE_ROOT, f), "utf8").includes(secret))).toEqual([]);
@@ -1054,6 +1060,7 @@ describe("rate limit on uncached work", () => {
       ["/v1/regions/{region}/departures", SF_SEA],
       ["/v1/regions/{region}/vessels", "/v1/regions/sfbay/vessels"],
       ["/v1/regions/{region}/boats", "/v1/regions/sfbay/boats"],
+      ["/v1/regions/{region}/parking", "/v1/regions/sfbay/parking"],
       ["/health", "/health"],
     ] as const) {
       const r = await get(path, d);

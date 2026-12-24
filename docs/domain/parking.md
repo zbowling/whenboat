@@ -1,0 +1,124 @@
+# Terminal parking
+
+How WhenBoat describes parking at the City of Alameda's three ferry lots:
+Seaplane Lagoon, Harbor Bay and Main Street.
+
+**State:** the service has the rules, the records and `/parking`, switched on
+in development and staging only. No app or web board shows parking, and no
+source of live counts is connected. [What isn't built](#not-built) lists the
+rest.
+
+Parking never changes an answer, a row or a reminder.
+
+## Three separate questions
+
+Cars in the lot, bike racks on land and bikes on the boat are three
+capacities. A number for one is never used for another. `/parking` covers the
+lot. The boat's bike capacity is in [likely boat](../flows/likely-boat.md).
+Nothing covers the racks.
+
+## What each source can say
+
+| Source | What it may say | What it never says |
+|---|---|---|
+| The City's page | Spaces in the lot, price and paid hours | How full the lot is |
+| A sensor or a gate count | The spaces taken or open, as live, until `liveUntil` | Anything after that |
+| Counts by hand | How full the lot usually is, once enough days are counted | Spaces open now |
+| Paid sessions | At most that the lot is likely busy, once checked against real counts | Spaces open or taken; anything about a day or hour that isn't paid |
+| Nothing | That there is no current parking data | That there is room |
+
+A full lot doesn't show how many people were turned away.
+
+## Lots and prices
+
+The lots are in `service/src/regions/sfbay.ts`, each with its page and the
+date it was checked.
+
+| Lot | Car spaces | Price |
+|---|---|---|
+| Seaplane Lagoon | 400, 10 of them EV | Tue to Thu, 6 AM to 4 PM: $0.75 an hour, at most $3 a day |
+| Harbor Bay | 250, and 2 motorcycle spaces | the same |
+| Main Street | 324 | free |
+
+Paying by phone adds $0.35. Source: the
+[City's ferry parking page](https://www.alamedaca.gov/RESIDENTS/Auto-Parking-in-Alameda/Ferry-Terminal-Transit-Parking),
+checked 2026-12-23.
+
+- **A date with no rule has an unknown price, never a free one.** A rule
+  holds from `from` up to, not including, `until`. A price change ends one
+  rule and starts the next, so both dates stay right.
+- **Holidays are unknown.** The page doesn't mention them, so every holiday
+  on a paid day is in `unknownOn`: Veterans Day and Thanksgiving Day in 2027.
+  A test fails when one is missing through 2027.
+- **A space count is what the lot holds.** `null` means the page gives no
+  number, not that there are none.
+- The lot's own local time decides. The start of paid hours is included and
+  the end isn't.
+
+## Records
+
+A record is one count for one lot, one kind of space and one stretch of time
+(`service/src/lib/parking/types.ts`). It has three times: `interval`, when
+the count was true; `collectedAt`, when the source recorded it; and
+`ingestedAt`, when WhenBoat received it. A forecast would be about a fourth, so it
+is never stored as a record.
+
+- **The method limits the count.** A sensor counts spaces. A gate or a person
+  counts spaces, arrivals or departures. Payments count sessions. Any other
+  pair is refused.
+- **Refused:** an unknown lot, no number, a fraction, a time with no zone, an
+  interval that ends before it starts, or a count more than a minute in the
+  future. No count is never read as zero.
+- **Suspect:** more cars than `effectiveCapacity`, the spaces in use that
+  day. The record is kept and never served. Sessions can outnumber spaces,
+  since a car may leave before its session ends.
+- **Capacity stays with the record,** so closing part of a lot doesn't
+  rewrite older counts.
+- **Corrections:** a new record names the one it replaces in `supersedes`,
+  from the same source. The result is the same in any order of arrival. A
+  `withdrawn` record removes a count and gives no other.
+- Only the listed fields are kept. Anything else a source sends is dropped.
+
+## Live counts
+
+A count is live until two of its source's updates have passed since it was
+true, and for 20 minutes at most. From that second on it isn't served.
+Late arrival doesn't extend it. `liveUntil` goes out with each reading so a
+device with a saved copy can apply the same limit by its own clock.
+
+Only a sensor's or a gate's count of spaces qualifies, and only when it saw at
+least 95% of the lot (provisional). General, ADA and EV spaces are separate
+readings.
+
+A provider (`service/src/lib/parking/provider.ts`) turns one source into
+records. It runs beside the ingest, never in the API or an app. When a source
+fails, the last counts stay stored and expire by themselves. The only provider
+is synthetic: invented counts for 100-space lots, marked `synthetic: true` and
+refused in production.
+
+## Paid sessions
+
+A paid session is when parking was paid for, not when a car was there.
+`service/src/lib/parking/sessions.ts` rebuilds sessions from transactions:
+
+- an extension moves its session's end and never adds a session;
+- a refund or a void takes back the payment or extension it names;
+- a repeated row counts once;
+- a row that names a missing payment, reuses a reference for something else,
+  or ends before it starts is left out and listed for the import's report.
+
+No rule needs a plate, a card or a person's identifier.
+
+## Not built
+
+- What the apps and the web board say, and their shared fixtures. They need
+  the same rules in Swift, Kotlin and TypeScript first.
+- The import for files of past counts or payments, and the "usually full"
+  figures made from them.
+- Any provider for a real source.
+
+## Checked by
+
+`service/fixtures/parking/cases.json` (records, corrections, live counts and
+sessions, all invented) and `service/test/unit/parking.test.ts` (the lots, the
+provider and `/parking`).

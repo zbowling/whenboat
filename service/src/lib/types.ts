@@ -148,7 +148,7 @@ export interface Manifest {
   };
   realtime: { supported: boolean; status: RealtimeStatus; observedAt: ISODateTime | null; pollSeconds?: number };
   operators: Operator[];
-  links: { terminals: string; day: string; realtime: string; alerts: string };
+  links: { terminals: string; day: string; realtime: string; alerts: string; parking?: string };
 }
 
 export interface Health {
