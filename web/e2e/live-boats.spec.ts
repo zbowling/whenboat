@@ -643,7 +643,7 @@ test("a picked boat is unselected by its ✕, its row, Escape or open water, in 
 test("a boat coming in to the Ferry Building says its gate, and the line fits", async ({ page }) => {
   const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
   const observedAt = MON + "T17:21:00-08:00";
-  const [argo] = fleet(observedAt);
+  const argo = fleet(observedAt)[0]!;
   const trip = {
     routeId: "harbor-bay",
     routeName: "Harbor Bay – San Francisco",
@@ -656,7 +656,7 @@ test("a boat coming in to the Ferry Building says its gate, and the line fits", 
     nextStopGate: "F",
   };
   const places = [...terminals.filter((t) => t.id !== "sf-ferry-building"), FERRY_BUILDING];
-  const vessels = [{ ...argo, name: "Zalophus", state: "underway", speedKnots: 24, bearing: 300, trip }];
+  const vessels = [{ ...argo, name: "Zalophus", state: "underway" as const, speedKnots: 24, bearing: 300, trip }];
   await openBoard(page, {
     at: observedAt,
     mock: { world, vessels: { status: "live", terminals: places, vessels, observedAt, attribution: "Demo" } },
