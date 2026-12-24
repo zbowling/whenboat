@@ -82,6 +82,7 @@ class ParkingFixtureTest {
             val expect = t["expect"]!!.jsonObject
             assertRow(expect["row"]!!.jsonObject, got, label)
             expect["price"]?.let { assertEquals(it.lines(), got.facts.price, label) }
+            expect["full"]?.let { assertEquals(it.lines(), got.facts.full, label) }
         }
     }
 

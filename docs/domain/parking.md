@@ -76,7 +76,7 @@ in [flows/parking.md](../flows/parking.md).
 gets there. The details are `Price`, `Spaces`, `How full` and `Source`, with
 the date the source was checked. `Price` ends with `Accessible EV spaces are
 free` where they are. `How full` lists EV and accessible spaces
-apart, and says `No current parking data` when there is no live count.
+apart, each count with its own age unless the next one's is the same, and says `No current parking data` when there is no live count.
 
 The hour's limit on a live count, the 14 days and the 90 days are
 provisional.

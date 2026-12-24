@@ -2,7 +2,7 @@
   "description": "Terminal parking records in the service (docs/domain/parking.md). Everything here is invented. `records`: one record is refused with a reason, or accepted with a quality. `corrections`: the ids left once `supersedes` applies, the same in any order of arrival. `live`: the readings served as live at `now` from a source that updates every `refreshSeconds`, by id, each with its `liveUntil`; `status` as in /parking. `sessions`: paid sessions rebuilt from transactions, what was left out, and how many are active at an instant.",
   "synthetic": true,
   "text": {
-    "description": "What a rider reads: parkingText(doc, terminal, { at, now, fetchedAt, clock, lang }), in 12 h and 24 h. `at`: when the rider reaches the lot. `fetchedAt`: when the device got `doc`. `row`: the line on the main screen (`detail` null: none). `facts`, where listed: the details' lines by heading. `demo`: an invented reading is shown. `nextChange`: when a live reading's words next change.",
+    "description": "What a rider reads: parkingText(doc, terminal, { at, now, fetchedAt, clock, lang }), in 12 h and 24 h. `at`: when the rider reaches the lot. `fetchedAt`: when the device got `doc`. `row`: the line on the main screen (`detail` null: none). `facts`, where listed: the details' lines by heading. `demo`: an invented reading is shown. `nextChange`: when the words of a live count in the line or the details next change.",
     "cases": [
       {
         "id": "tuesday-morning",
@@ -4346,6 +4346,226 @@
         }
       },
       {
+        "id": "live-kinds-of-different-ages",
+        "note": "Each count shows its own age. The next change is the first for any count listed: the EV count's limit.",
+        "doc": {
+          "apiVersion": 1,
+          "region": "demo",
+          "timeZone": "America/Los_Angeles",
+          "lots": [
+            {
+              "id": "other-lot",
+              "terminal": "s-dock",
+              "spaces": {
+                "cars": 7,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              }
+            },
+            {
+              "id": "demo-lot",
+              "terminal": "n-dock",
+              "spaces": {
+                "cars": 100,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              }
+            }
+          ],
+          "live": {
+            "status": "live",
+            "synthetic": true,
+            "checkedAt": "2026-12-08T08:05:00-08:00",
+            "readings": [
+              {
+                "id": "g1",
+                "lot": "demo-lot",
+                "spaceType": "general",
+                "countType": "openSpaces",
+                "value": 32,
+                "effectiveCapacity": 100,
+                "interval": {
+                  "start": "2026-12-08T08:00:00-08:00",
+                  "end": "2026-12-08T08:05:00-08:00"
+                },
+                "collectedAt": "2026-12-08T08:05:00-08:00",
+                "ingestedAt": "2026-12-08T08:05:00-08:00",
+                "source": {
+                  "id": "demo",
+                  "version": "1"
+                },
+                "method": "sensor",
+                "coverage": 1,
+                "liveUntil": "2026-12-08T08:15:00-08:00"
+              },
+              {
+                "id": "e1",
+                "lot": "demo-lot",
+                "spaceType": "ev",
+                "countType": "openSpaces",
+                "value": 1,
+                "effectiveCapacity": 10,
+                "interval": {
+                  "start": "2026-12-08T07:49:00-08:00",
+                  "end": "2026-12-08T07:54:00-08:00"
+                },
+                "collectedAt": "2026-12-08T08:05:00-08:00",
+                "ingestedAt": "2026-12-08T08:05:00-08:00",
+                "source": {
+                  "id": "demo",
+                  "version": "1"
+                },
+                "method": "sensor",
+                "coverage": 1,
+                "liveUntil": "2026-12-08T08:09:10-08:00"
+              },
+              {
+                "id": "a1",
+                "lot": "demo-lot",
+                "spaceType": "ada",
+                "countType": "openSpaces",
+                "value": 3,
+                "effectiveCapacity": null,
+                "interval": {
+                  "start": "2026-12-08T08:00:00-08:00",
+                  "end": "2026-12-08T08:05:00-08:00"
+                },
+                "collectedAt": "2026-12-08T08:05:00-08:00",
+                "ingestedAt": "2026-12-08T08:05:00-08:00",
+                "source": {
+                  "id": "demo",
+                  "version": "1"
+                },
+                "method": "sensor",
+                "coverage": 1,
+                "liveUntil": "2026-12-08T08:15:00-08:00"
+              }
+            ]
+          }
+        },
+        "terminal": "n-dock",
+        "at": "2026-12-08T08:30:00-08:00",
+        "now": "2026-12-08T08:09:00-08:00",
+        "fetchedAt": "2026-12-08T08:09:00-08:00",
+        "expect": {
+          "kind": "live",
+          "demo": true,
+          "nextChange": "2026-12-08T08:09:10-08:00",
+          "row": {
+            "h12": {
+              "title": "Parking: 32 spaces open",
+              "detail": "Live · updated 4 min ago",
+              "spoken": "Parking: 32 spaces open, Live, updated 4 minutes ago"
+            },
+            "h24": {
+              "title": "Parking: 32 spaces open",
+              "detail": "Live · updated 4 min ago",
+              "spoken": "Parking: 32 spaces open, Live, updated 4 minutes ago"
+            }
+          },
+          "facts": {
+            "h12": {
+              "price": [
+                "$0.75 an hour, up to $3 a day · Tue to Thu, 6:00 AM to 4:00 PM",
+                "Paying by phone adds $0.35"
+              ],
+              "spaces": [
+                "100 spaces"
+              ],
+              "full": [
+                "32 of 100 open",
+                "Live · updated 4 min ago",
+                "EV spaces: 1 open",
+                "Live · updated 15 min ago",
+                "Accessible spaces: 3 open",
+                "Live · updated 4 min ago"
+              ],
+              "source": [
+                "Demo City, checked Tue Dec 1 2026"
+              ]
+            },
+            "h24": {
+              "price": [
+                "$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00",
+                "Paying by phone adds $0.35"
+              ],
+              "spaces": [
+                "100 spaces"
+              ],
+              "full": [
+                "32 of 100 open",
+                "Live · updated 4 min ago",
+                "EV spaces: 1 open",
+                "Live · updated 15 min ago",
+                "Accessible spaces: 3 open",
+                "Live · updated 4 min ago"
+              ],
+              "source": [
+                "Demo City, checked Tue Dec 1 2026"
+              ]
+            }
+          }
+        }
+      },
+      {
         "id": "live-one-space",
         "doc": {
           "apiVersion": 1,
@@ -4652,7 +4872,7 @@
     ]
   },
   "textLangs": {
-    "description": "The same `text` case (`case`) in another language. `price`, where listed: the lines under Price.",
+    "description": "The same `text` case (`case`) in another language. `price` and `full`, where listed: the lines under Price and How full.",
     "cases": [
       {
         "lang": "es",
@@ -4680,6 +4900,26 @@
             "detail": "En vivo · actualizado hace 4 min",
             "spoken": "Estacionamiento: 1 lugar libre, En vivo, actualizado hace 4 minutos"
           }
+        }
+      },
+      {
+        "lang": "es",
+        "case": "live-kinds-of-different-ages",
+        "clock": "h12",
+        "expect": {
+          "row": {
+            "title": "Estacionamiento: 32 lugares libres",
+            "detail": "En vivo · actualizado hace 4 min",
+            "spoken": "Estacionamiento: 32 lugares libres, En vivo, actualizado hace 4 minutos"
+          },
+          "full": [
+            "32 de 100 libres",
+            "En vivo · actualizado hace 4 min",
+            "Lugares para autos eléctricos: 1 libre",
+            "En vivo · actualizado hace 15 min",
+            "Lugares accesibles: 3 libres",
+            "En vivo · actualizado hace 4 min"
+          ]
         }
       },
       {

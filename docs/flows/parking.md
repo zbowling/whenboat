@@ -51,7 +51,8 @@ In this order:
    page last checked over 90 days ago.
 
 The details list the price, the spaces, how full the lot is and the source.
-Without a live count, how full says `No current parking data`.
+Each live count there keeps its own age; counts of the same age share one
+line for it. Without a live count, how full says `No current parking data`.
 
 <!-- code -->
 - Web: `parkingText` in [parking.ts](../../web/src/lib/engine/parking.ts)

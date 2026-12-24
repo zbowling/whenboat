@@ -31,7 +31,9 @@ interface Case extends Input {
 }
 const fx = loadJSON<{
   text: { cases: Case[] };
-  textLangs: { cases: { lang: Lang; case: string; clock: Clock; expect: { row: Row; price?: string[] } }[] };
+  textLangs: {
+    cases: { lang: Lang; case: string; clock: Clock; expect: { row: Row; price?: string[]; full?: string[] } }[];
+  };
   nothing: { cases: Input[] };
 }>("parking/cases.json");
 
@@ -68,6 +70,7 @@ describe("parking/cases.json", () => {
       )!;
       expect({ title: got.title, detail: got.detail, spoken: got.spoken }).toEqual(t.expect.row);
       if (t.expect.price) expect(got.facts.price).toEqual(t.expect.price);
+      if (t.expect.full) expect(got.facts.full).toEqual(t.expect.full);
     });
   for (const c of fx.nothing.cases) it(`nothing ${c.id}`, () => expect(run(c, "h12")).toBeNull());
 });

@@ -47,6 +47,7 @@ struct ParkingFixtureTests {
         let expected = t["expect"] as! [String: Any]
         Self.expectRow(got, expected["row"])
         if let price = expected["price"] as? [String] { #expect(got.facts.price == price) }
+        if let full = expected["full"] as? [String] { #expect(got.facts.full == full) }
     }
 
     @Test(arguments: Fixtures.ids(group("nothing")))
