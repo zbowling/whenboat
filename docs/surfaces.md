@@ -613,7 +613,8 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 
 - **Shows:** `Did you make the 7:30 ferry?`, with `Made it` and `Missed it`,
   5 minutes after the boat leaves, and `Remember to pay for parking` for a
-  rider who drove on a day it costs ([flows/trip-check.md](flows/trip-check.md)).
+  rider who drove, when the saved parking document says that day costs
+  ([flows/trip-check.md](flows/trip-check.md)).
 - **Engine:** `tripCheck` (`core/TripCheck.kt`), `parkingCosts`. Pinned by
   `fx/trip-check/cases.json`.
 - **Code:** `app/live/TripChecks.kt` (an inexact alarm that carries its own
