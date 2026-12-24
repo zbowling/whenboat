@@ -14,6 +14,7 @@ import dev.whenboat.core.engine.arrivalLabel
 import dev.whenboat.core.engine.boatLabel
 import dev.whenboat.core.engine.dateLine
 import dev.whenboat.core.engine.departedRow
+import dev.whenboat.core.engine.findBoat
 import dev.whenboat.core.engine.footnotePlan
 import dev.whenboat.core.engine.inLineWindow
 import dev.whenboat.core.engine.parseInstant
@@ -64,6 +65,7 @@ class LabelFixtureTest(
                 "tableDays",
                 "tableCells",
                 "boats",
+                "boatFinds",
             ).flatMap { f ->
                 cases(f).flatMap { c -> ClockFormat.entries.map { arrayOf<Any>(f, c["id"].str!!, it) } }
             }
@@ -120,7 +122,14 @@ class LabelFixtureTest(
                 val b = c["boat"]!!.jsonObject
                 val e = c["expect"]!!.jsonObject
                 val got = boatLabel(b["name"].str!!, b["people"].str?.toInt(), b["bikes"].str?.toInt())
-                assertEquals(BoatLabel(e["name"].str!!, e["people"].str, e["bikes"].str, e["spoken"].str!!), got)
+                val want =
+                    BoatLabel(e["name"].str!!, e["people"].str, e["bikes"].str, e["spoken"].str!!, e["line"].str!!, e["silent"].str!!)
+                assertEquals(want, got)
+            }
+
+            "boatFinds" -> {
+                val reports = c["reports"]!!.jsonArray.map { it.str!! }
+                assertEquals(c["index"].str?.toInt(), findBoat(reports, c["name"].str!!))
             }
 
             "rowDays" -> {

@@ -58,6 +58,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,9 +82,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -106,10 +109,12 @@ import dev.whenboat.app.ui.bay.BayChoice
 import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.ui.bay.BayTable
 import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.LiveOpening
 import dev.whenboat.core.engine.afterGate
 import dev.whenboat.core.engine.clockTime
+import dev.whenboat.core.engine.findBoat
 import dev.whenboat.core.engine.liveOpening
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.delay
@@ -302,6 +307,9 @@ fun LiveBoatsScreen(
     recent: () -> Pair<Double, Double>? = { null },
     /** Takes a fix for the maps (latitude, longitude); null while location is off. */
     locate: (suspend () -> Pair<Double, Double>?)? = null,
+    /** The boat the answer led here; [onSought] once it is found, or the rider picks a boat themselves. */
+    sought: BoatLabel? = null,
+    onSought: () -> Unit = {},
 ) {
     val routeHeads = only == null
     var doc by remember { mutableStateOf<VesselsDoc?>(null) }
@@ -403,6 +411,7 @@ fun LiveBoatsScreen(
         if (id == null) {
             unpick()
         } else {
+            onSought()
             dock(id)
             if (solid != null) solid.focus(id, !reduceMotion) else moves.picked()
         }
@@ -548,6 +557,34 @@ fun LiveBoatsScreen(
                 MapIcon(WhenBoatIcons.Pin, stringResource(R.string.live_locate), onLocate)
             }
         }
+        val pick: (Vessel) -> Unit = {
+            onSought()
+            if (sidebar) picked = it.id else dock(it.id)
+            if (solid != null && solid.shows(it.id)) {
+                solid.focus(it.id, !reduceMotion)
+            } else {
+                // A boat past the edge of the 3D map is shown on the 2D one.
+                solid?.flat = true
+                moves.toBoat()
+                focus = BoatFocus(it)
+            }
+        }
+        // The boat the answer led here, picked in the first live report. One that isn't there is said to be
+        // missing, and never moves the map later.
+        val found = if (d?.status == "live") sought?.let { s -> findBoat(d.vessels.map { it.name }, s.name) } else null
+        var missed by remember(sought) { mutableStateOf(false) }
+        LaunchedEffect(d, sought) {
+            if (d?.status != "live" || sought == null || missed) return@LaunchedEffect
+            val boat = found?.let { d.vessels[it] }
+            missed = boat == null
+            if (boat == null) return@LaunchedEffect
+            // The list has the report's rows from the next frame.
+            withFrameNanos {}
+            pick(boat)
+            // A sidebar's list goes to it too: the rider hasn't seen its row, as they have in a pick of their own.
+            scope.launch { listState.animateScrollToItem(order.indexOf(boat.id).coerceAtLeast(0)) }
+        }
+        val silent = sought?.silent?.takeIf { missed && found == null && d?.status == "live" }
         val shape = if (sidebar) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER)
         Column(
             modifier =
@@ -570,17 +607,6 @@ fun LiveBoatsScreen(
                     .clip(shape)
                     .background(colors.bg),
         ) {
-            val pick: (Vessel) -> Unit = {
-                if (sidebar) picked = it.id else dock(it.id)
-                if (solid != null && solid.shows(it.id)) {
-                    solid.focus(it.id, !reduceMotion)
-                } else {
-                    // A boat past the edge of the 3D map is shown on the 2D one.
-                    solid?.flat = true
-                    moves.toBoat()
-                    focus = BoatFocus(it)
-                }
-            }
             val title: @Composable () -> Unit = {
                 if (single != null) {
                     // The boat is the title. A tap centres it, every time.
@@ -611,6 +637,17 @@ fun LiveBoatsScreen(
                     one = one,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
+                if (silent != null) {
+                    Text(
+                        silent,
+                        style = type.next,
+                        color = colors.ink,
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
             }
             // At the largest text sizes the one boat's title is taller than the part-open sheet: it scrolls with the rest.
             val titleScrolls = one && LocalDensity.current.fontScale >= LARGE_TEXT

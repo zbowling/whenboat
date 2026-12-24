@@ -93,6 +93,10 @@ export interface BoatLabel {
   bikes: string | null;
   /** `likely the Argo, up to 400 people and 50 bikes` */
   spoken: string;
+  /** The answer panel's button: `Likely boat: Argo`. */
+  line: string;
+  /** Said in Live boats when that button's boat isn't in the live report. */
+  silent: string;
 }
 
 /**
@@ -106,15 +110,34 @@ export function boatLabel(
   lang: Lang = "en",
 ): BoatLabel {
   const { name, people, bikes } = boat;
+  const line = tr(lang, "boat.line", { name });
+  const silent = tr(lang, "boat.silent", { name });
   if (people === null || bikes === null)
-    return { name, people: null, bikes: null, spoken: tr(lang, "boat.spoken", { name }) };
+    return { name, people: null, bikes: null, spoken: tr(lang, "boat.spoken", { name }), line, silent };
   return {
     name,
+    line,
+    silent,
     people: String(people),
     bikes: String(bikes),
     spoken: tr(lang, "boat.spokenCapacity", { name, people, bikes }),
   };
 }
+
+const boatKey = (name: string) =>
+  name
+    .trim()
+    .toLowerCase()
+    .replace(/^mv\s+/, "");
+
+/**
+ * The boat called `name` in a live report, or null when it isn't reporting.
+ * Pinned by service/fixtures/labels/cases.json `boatFinds`.
+ *
+ * Flow: docs/flows/live-boats.md#find-the-boat-from-the-answer
+ */
+export const findBoat = <T extends { name: string }>(reports: readonly T[], name: string): T | null =>
+  reports.find((r) => boatKey(r.name) === boatKey(name)) ?? null;
 
 /** `row`: `arrives 5:45` (a row, the timetable). `line`: `Arrives 5:45` (a line of its own). */
 export type ArrivalStyle = "row" | "line";

@@ -9,6 +9,8 @@ The same reports name the timetable's likely boats
 flowchart LR
   T[Tab on screen] --> A[Ask the WhenBoat API]
   T --> O[Open on you and your dock]
+  R[Tap the answer's likely boat] --> T
+  L --> F[Pick that boat]
   A --> P[One poller asks the operator's feed]
   P --> J[Join each boat to its sailing]
   J --> G[Group by route]
@@ -103,4 +105,27 @@ one the timetable gives: `To San Francisco · due 5:33 · Gate F`.
 - Web: `vesselLine` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
 - Apple: `of` in [Vessels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Vessels.swift)
 - Android: `vesselLine` in [LiveBoatsScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LiveBoatsScreen.kt)
+<!-- /code -->
+
+### Find the boat from the answer
+
+A tap on the answer's `Likely boat: Argo`
+([likely-boat.md](likely-boat.md#name-it-on-the-answer)) opens this tab on
+that boat. The first live report that lands after the tap decides:
+
+- **The boat is in it.** It is picked, centred on the map and scrolled to in
+  the list, as if the rider had tapped it. Boats are matched by name, without
+  capitals or a leading `MV`.
+- **It isn't.** A likely boat can be known from its run while it reports no
+  position. Under the status the tab says `The Argo isn't reporting where it
+  is right now.` The map stays where it opened. The line goes once the boat
+  reports, but the map doesn't jump to it then.
+
+Picking a boat or leaving the tab ends the search.
+Woodstock never names a boat on the answer, so it never searches.
+
+<!-- code -->
+- Web: `seek` in [live-boats.ts](../../web/src/lib/client/live-boats.ts); `findBoat` in [labels.ts](../../web/src/lib/engine/labels.ts)
+- Apple: `FindsSoughtBoat` in [LiveBoatsStatus.swift](../../apple/WhenBoat/Views/LiveBoatsStatus.swift); `findBoat` in [Labels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Labels.swift)
+- Android: `findBoat` in [AppViewModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/AppViewModel.kt); `findBoat` in [Table.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Table.kt)
 <!-- /code -->

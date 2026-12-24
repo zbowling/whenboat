@@ -487,6 +487,7 @@ private fun Root(vm: AppViewModel) {
             LaunchedEffect(mainTab) { if (mainTab != TAB_SETTINGS) settingsPlace.removeState(TAB_SETTINGS) }
             val asking = settings.tripModel && setup != SetupUi.None
             val liveView by vm.liveView.collectAsStateWithLifecycle()
+            val soughtBoat by vm.soughtBoat.collectAsStateWithLifecycle()
             val profileKind =
                 vm.profile
                     .collectAsStateWithLifecycle()
@@ -519,6 +520,8 @@ private fun Root(vm: AppViewModel) {
                                 },
                                 view = liveView,
                                 onView = { vm.liveView.value = it },
+                                sought = soughtBoat,
+                                onSought = { vm.soughtBoat.value = null },
                                 // Woodstock: the shuttle and its two docks only.
                                 only = variantLiveBoats,
                                 // Demo mode asks for no positions, so it has no 3D map to show.
@@ -626,6 +629,7 @@ private fun Root(vm: AppViewModel) {
                                                 panelAsked = panelAsked,
                                                 onPanelInView = vm::panelInView,
                                                 onBackToNext = { vm.showBoat(null) },
+                                                onBoat = vm::findBoat,
                                                 onTimetable = vm::openTimetable,
                                                 onSetup = { vm.openEditor(null) },
                                                 onBackToCommute = { vm.setBrowse(null) },

@@ -59,7 +59,7 @@ import {
   type TripPick,
 } from "../engine/trip";
 import { distanceUnits, youLine } from "../engine/journey";
-import { alternativeLabel, dateLine, operatorLine, tableDay } from "../engine/labels";
+import { alternativeLabel, type BoatLabel, boatLabel, dateLine, operatorLine, tableDay } from "../engine/labels";
 import { alertLeaveBy, alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
 import { fullTime, localDate, parseInstant } from "../engine/time";
 import { tr, vehicle } from "../engine/i18n";
@@ -1168,6 +1168,7 @@ export function boot() {
    */
   function drawAnswer(answer: Answer, board: DepartureBoard, extraNotes: string[], boardingSpoken: string | null) {
     drawHeadline(answer.text.headline);
+    drawPanelBoat(answer);
     const detail = $("detail");
     if (detail.dataset.text !== answer.text.detail) {
       const parts = splitDot(answer.text.detail).map(keepLetter);
@@ -1277,6 +1278,24 @@ export function boot() {
       liveTrip = null;
     }
     lastPrimary = id;
+  }
+
+  /** The boat the panel's button leads to. */
+  let shownBoat: BoatLabel | null = null;
+  /**
+   * The boat likely to run the panel's ferry, as a button that opens Live
+   * boats on it. Hidden while no boat is known.
+   *
+   * Flow: docs/flows/likely-boat.md#name-it-on-the-answer
+   */
+  function drawPanelBoat(answer: Answer) {
+    const boat = answer.primary && boats.of(answer.primary.sailing);
+    shownBoat = boat ? boatLabel(boat, uiLang()) : null;
+    const button = $("panel-boat");
+    show(button, shownBoat !== null);
+    if (!shownBoat) return;
+    setText($("panel-boat-text"), shownBoat.line);
+    button.setAttribute("aria-description", tr(uiLang(), "boat.show"));
   }
 
   const isBrowsed = (r: { sailingId: string }) => browsed?.id === r.sailingId;
@@ -2903,6 +2922,9 @@ export function boot() {
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
   };
+  $("panel-boat").addEventListener("click", () => {
+    if (shownBoat) selectTab.find(shownBoat);
+  });
   $("back-to-next").addEventListener("click", () => {
     showSailing(null);
     // The link is gone: keep the keyboard in the panel, or at the terminal (no reminder there) on the first row.

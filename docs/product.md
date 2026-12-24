@@ -207,7 +207,8 @@ its recommended options):
   what that column is … maybe we just make it look like an actual tabular
   thing." Leave, Departs and Arrives have heads, and a fourth column names
   the likely boat and how many people and bikes it carries
-  ([likely-boat.md](flows/likely-boat.md)).
+  ([likely-boat.md](flows/likely-boat.md)). The answer names its boat too,
+  and a tap there finds it in Live boats.
 - **A boat still in port**: "No more boats isn't correct.
   It's just that I couldn't walk to the boat in time. I could get there if
   I biked or drove." While the last boat today is still at the dock, the

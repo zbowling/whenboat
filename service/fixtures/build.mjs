@@ -5471,11 +5471,23 @@ const labels = {
   },
   boats: {
     description:
-      "boatLabel(boat): the Likely boat cell (docs/flows/likely-boat.md). name as the feed gives it; people and bikes are the most the boat carries, as digits, null unless both are known. spoken always says `likely`: `likely the Argo, up to 400 people and 50 bikes`, `likely the Argo` without the numbers.",
+      "boatLabel(boat): the Likely boat cell (docs/flows/likely-boat.md). name as the feed gives it; people and bikes are the most the boat carries, as digits, null unless both are known. spoken always says `likely`: `likely the Argo, up to 400 people and 50 bikes`, `likely the Argo` without the numbers. line: the answer panel's button. silent: said in Live boats when the button leads to a boat that isn't in the live report.",
     cases: [
-      { id: "with-capacity", boat: { name: "Argo", people: 400, bikes: 50 }, expect: { name: "Argo", people: "400", bikes: "50", spoken: "likely the Argo, up to 400 people and 50 bikes" } },
-      { id: "not-in-the-fleet-list", boat: { name: "Encinal", people: null, bikes: null }, expect: { name: "Encinal", people: null, bikes: null, spoken: "likely the Encinal" } },
-      { id: "half-known-shows-neither", boat: { name: "Encinal", people: 388, bikes: null }, expect: { name: "Encinal", people: null, bikes: null, spoken: "likely the Encinal" } },
+      { id: "with-capacity", boat: { name: "Argo", people: 400, bikes: 50 }, expect: { name: "Argo", people: "400", bikes: "50", spoken: "likely the Argo, up to 400 people and 50 bikes", line: "Likely boat: Argo", silent: "The Argo isn't reporting where it is right now." } },
+      { id: "not-in-the-fleet-list", boat: { name: "Encinal", people: null, bikes: null }, expect: { name: "Encinal", people: null, bikes: null, spoken: "likely the Encinal", line: "Likely boat: Encinal", silent: "The Encinal isn't reporting where it is right now." } },
+      { id: "half-known-shows-neither", boat: { name: "Encinal", people: 388, bikes: null }, expect: { name: "Encinal", people: null, bikes: null, spoken: "likely the Encinal", line: "Likely boat: Encinal", silent: "The Encinal isn't reporting where it is right now." } },
+    ],
+  },
+  boatFinds: {
+    description:
+      "findBoat(reports, name): the boat of a live report the answer panel's button leads to (docs/flows/live-boats.md, Find the boat from the answer). By name, any case, with or without `MV ` and spaces around it: index is its place in reports, null when it isn't there. Never a boat with a longer or shorter name.",
+    cases: [
+      { id: "by-name", reports: ["Pisces", "Argo"], name: "Argo", index: 1 },
+      { id: "any-case-and-mv", reports: ["Pisces", "MV ARGO "], name: "Argo", index: 1 },
+      { id: "mv-on-the-likely-boat", reports: ["Mare Island"], name: "mv mare island", index: 0 },
+      { id: "not-reporting", reports: ["Pisces", "Carina"], name: "Argo", index: null },
+      { id: "no-boats", reports: [], name: "Argo", index: null },
+      { id: "whole-names-only", reports: ["Argo II"], name: "Argo", index: null },
     ],
   },
   departedRows: {

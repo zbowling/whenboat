@@ -61,7 +61,7 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   published routes ([data-pipeline.md](data-pipeline.md#511-requests)).
 - **Likely boats in the timetable.** `GET /v1/regions/sfbay/boats` names the
   boat likely to run each sailing, with the people and bikes it carries, and
-  the web board and the apps show it as a column
+  the web board and the apps show it as a column and on the answer
   ([flows/likely-boat.md](flows/likely-boat.md)). San Francisco Bay Ferry
   and the water shuttle only. Live since 2026-12-23: both Workers
   deployed from `8167c54c`. Source: `wrangler deploy` and requests to the

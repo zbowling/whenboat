@@ -4,13 +4,13 @@ import XCTest
 /// positions, so this needs an API (`WB_API_BASE` at build time) and runs only
 /// with `TEST_RUNNER_WB_LIVE=1`.
 @MainActor final class LiveBoatsTests: XCTestCase {
-    private func open(_ extra: [String] = []) throws -> XCUIApplication {
+    private func open(_ extra: [String] = [], live: Bool = true) throws -> XCUIApplication {
         guard ProcessInfo.processInfo.environment["WB_LIVE"] == "1" else { throw XCTSkip("needs a live feed") }
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-WBSetup", "done", "-WBOpen", "live"] + extra
+        app.launchArguments = ["-WBSetup", "done"] + (live ? ["-WBOpen", "live"] : []) + extra
         app.launch()
-        XCTAssertTrue(app.images["bay-3d"].waitForExistence(timeout: 20))
+        if live { XCTAssertTrue(app.images["bay-3d"].waitForExistence(timeout: 20)) }
         return app
     }
 
@@ -31,6 +31,23 @@ import XCTest
         let moving = rows.matching(NSPredicate(format: "label ENDSWITH ' kn'")).firstMatch
         let row = moving.exists ? moving : rows.firstMatch
         return String(row.label.prefix { $0 != "," })
+    }
+
+    /// The answer's likely boat opens the tab on that boat, or says it isn't reporting. Skipped while no boat is likely.
+    func testTheAnswersBoatIsFound() throws {
+        let app = try open(live: false)
+        let link = app.buttons["panel-boat"]
+        guard link.waitForExistence(timeout: 20) else { throw XCTSkip("no likely boat for the next ferry now") }
+        let name = String(link.label.dropFirst("Likely boat: ".count))
+        keep("answer-boat")
+        link.tap()
+        let entry = row(app, name + ",")
+        let missing = app.staticTexts["live-missing"]
+        let settled = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in missing.exists || (entry.exists && entry.isSelected) }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 30), .completed)
+        sleep(2)
+        keep("answer-boat-found")
     }
 
     func testPickZoomAndSwitchMaps() throws {

@@ -71,6 +71,17 @@ body[data-tab="live"] {
   margin-left: auto;
 }
 
+/* The answer's boat isn't in the live report. */
+.live-missing {
+  padding: 0 16px 8px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.live-missing:empty {
+  display: none;
+}
+
 .live-beacon {
   position: relative;
   width: 8px;

@@ -123,15 +123,84 @@ private struct LiveDot: View {
     }
 }
 
-/// The footnote under the boats: what a position is, and that the answer doesn't use it.
+extension LiveBoatsView {
+    /// The list's shape: a card beside the map, or a sheet rounded at the top.
+    static func edge(sidebar: Bool) -> UnevenRoundedRectangle {
+        let foot: CGFloat = sidebar ? 16 : 0
+        let top: CGFloat = sidebar ? 16 : 20
+        return UnevenRoundedRectangle(
+            topLeadingRadius: top, bottomLeadingRadius: foot, bottomTrailingRadius: foot, topTrailingRadius: top, style: .continuous)
+    }
+}
+
+/// The footnote under the boats: what a position is, that the answer doesn't use it, and whose data it is.
 struct LiveBoatsNote: View {
     /// One boat runs the route.
     let one: Bool
+    let attribution: String?
 
     var body: some View {
-        one
-            ? Text("Where the boat last reported. Your answer still comes from the timetable.")
-            : Text("Where each boat last reported. Your answer still comes from the timetable.")
+        VStack(alignment: .leading, spacing: 6) {
+            one
+                ? Text("Where the boat last reported. Your answer still comes from the timetable.")
+                : Text("Where each boat last reported. Your answer still comes from the timetable.")
+            if let attribution { Text(verbatim: attribution) }
+        }
+        .font(.wbFootnote).foregroundStyle(WB.ink2)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, WB.Metric.narrowGutter)
+        .padding(.vertical, 20)
+    }
+}
+
+/// Picks the boat the answer led here (`AppModel.soughtBoat`) in the first
+/// live report that lands after the tap. One that isn't there is said to be
+/// missing (`MissingBoat`), and never moves the map later. A boat the rider
+/// picks themselves ends it.
+///
+/// Flow: docs/flows/live-boats.md#find-the-boat-from-the-answer
+struct FindsSoughtBoat: ViewModifier {
+    @Environment(AppModel.self) private var model
+    /// The boats of the last report, nil while it isn't live, and when it landed.
+    let boats: [Vessel]?
+    let landed: Date?
+    let picked: String?
+    let find: (Vessel) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: landed) { seek() }
+            .onChange(of: model.soughtBoat?.since, initial: true) { seek() }
+            .onChange(of: picked) { if picked != nil { model.soughtBoat = nil } }
+    }
+
+    private func seek() {
+        guard let sought = model.soughtBoat, !sought.missed, let boats, let landed, landed >= sought.since else { return }
+        if let i = Labels.findBoat(boats.map(\.name), name: sought.boat.name) {
+            model.soughtBoat = nil
+            find(boats[i])
+        } else {
+            model.soughtBoat?.missed = true
+            AccessibilityNotification.Announcement(sought.boat.silent).post()
+        }
+    }
+}
+
+/// `The Argo isn't reporting where it is right now.`: the boat the answer led here isn't in the live report.
+struct MissingBoat: View {
+    @Environment(AppModel.self) private var model
+    /// As `FindsSoughtBoat`.
+    let boats: [Vessel]?
+
+    var body: some View {
+        if let sought = model.soughtBoat, sought.missed, let boats,
+            Labels.findBoat(boats.map(\.name), name: sought.boat.name) == nil
+        {
+            Text(verbatim: sought.boat.silent)
+                .font(.wbNext).foregroundStyle(WB.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("live-missing")
+        }
     }
 }
 
