@@ -6,12 +6,15 @@
 import { type Lang, listOf, said, tr } from "./i18n";
 import {
   absoluteDate,
+  clockTime,
   dayKind,
   dayLabel,
   daysBetween,
   fullTime,
   isoWeekday,
   localDate,
+  localParts,
+  pad2,
   parseInstant,
   zonedInstant,
 } from "./time";
@@ -54,11 +57,25 @@ export interface ParkingReading {
   interval: { start: string; end: string };
   liveUntil: string;
 }
+/** How full a lot usually is on the weekdays that were counted. */
+export interface ParkingUsual {
+  lot: string;
+  days: number[];
+  from: string;
+  to: string;
+  daysCounted: number;
+  notOn: string[];
+  start: string;
+  stepMinutes: number;
+  levels: number[];
+}
 /** `GET /parking` (service/contracts/openapi.yaml `Parking`), the fields the text reads. */
 export interface ParkingDoc {
   timeZone: string;
   lots: ParkingLot[];
   live: { status: string; synthetic: boolean; readings: ParkingReading[] };
+  /** Absent on servers that predate it. */
+  usual?: { synthetic: boolean; profiles: ParkingUsual[] };
 }
 
 export interface ParkingFacts {
@@ -70,16 +87,38 @@ export interface ParkingFacts {
   source: string[];
   sourceUrl: string;
 }
+export type ParkingBand = "room" | "half" | "almost" | "full";
+/** The bar: how much of the lot is taken when the rider gets there. */
+export interface ParkingFill {
+  percent: number;
+  band: ParkingBand;
+  /** A live count; else the usual level. */
+  live: boolean;
+}
+/** One hour of the chart: the fullest the lot usually is in it. */
+export interface ParkingHour {
+  /** `6:00`, every third hour. */
+  label: string | null;
+  percent: number;
+  band: ParkingBand;
+  /** The rider gets there in this hour. */
+  here: boolean;
+  spoken: string;
+}
 export interface ParkingText {
-  /** `live`: the line is a live count. `rules`: it is the lot's price and size. */
-  kind: "live" | "rules";
+  /** `live`: the line is a live count. `usual`: how full the lot usually is then. `rules`: its price and size. */
+  kind: "live" | "usual" | "rules";
   title: string;
   detail: string | null;
   spoken: string;
+  /** Null where how full the lot is isn't known: never an empty bar, which would look like room. */
+  fill: ParkingFill | null;
+  /** The usual day, hour by hour; empty where it isn't known. */
+  hours: ParkingHour[];
   facts: ParkingFacts;
-  /** An invented reading is shown: mark it Demo. */
+  /** An invented reading or level is shown: mark it Demo. */
   demo: boolean;
-  /** When a live reading's words next change; null without one. */
+  /** When the words next change by themselves; null when they don't. */
   nextChange: number | null;
 }
 
@@ -93,6 +132,12 @@ const LIVE_MAX_MS = 20 * MINUTE;
 /** A live count is the line only for a lot reached this soon. */
 const LIVE_AHEAD_MS = 60 * MINUTE;
 const CLOCK_SLACK_MS = MINUTE;
+/** Usual levels are dropped this many days after the last count. */
+const USUAL_MAX_DAYS = 180;
+/** The least percent taken for each band. */
+const HALF = 50;
+const ALMOST = 80;
+const FULL = 95;
 
 /** `$3`, `$0.75`. */
 const dollars = (cents: number) =>
@@ -161,6 +206,57 @@ function ruleOn(lot: ParkingLot, date: string, now: number, fetchedAt: number, t
   const rule = lot.rules.find((r) => r.from <= date && (r.until === null || date < r.until));
   return rule && !rule.unknownOn.includes(date) ? rule : null;
 }
+
+const minuteOf = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
+const hmOf = (minute: number) => `${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
+const bandOf = (percent: number): ParkingBand =>
+  percent >= FULL ? "full" : percent >= ALMOST ? "almost" : percent >= HALF ? "half" : "room";
+const BAND_KEY = { room: "Room", half: "Half", almost: "Almost", full: "Full" } as const;
+
+interface UsualDay {
+  profile: ParkingUsual;
+  /** Percent taken at a local minute of the day, or null outside the hours counted. */
+  level: (minute: number) => number | null;
+  /** The stretch the lot is first full for: from (rounded down to 10 minutes) and until; null when it doesn't fill. */
+  full: { from: number; until: number } | null;
+}
+
+/**
+ * How full a lot usually is on `date`, or null: a weekday that wasn't counted,
+ * a holiday, or counts too old. Between two levels it rises evenly and rounds
+ * up, toward full.
+ *
+ * Flow: docs/flows/parking.md#say-how-full-it-usually-is
+ */
+function usualOn(doc: ParkingDoc, lot: string, date: string, today: string): UsualDay | null {
+  const profile = doc.usual?.profiles.find((p) => p.lot === lot && p.days.includes(isoWeekday(date)));
+  if (!profile || profile.notOn.includes(date) || daysBetween(profile.to, today) > USUAL_MAX_DAYS) return null;
+  const { levels, stepMinutes: step } = profile;
+  const start = minuteOf(profile.start);
+  const end = start + (levels.length - 1) * step;
+  const counted = (minute: number): number | null => {
+    if (minute < start || minute > end) return null;
+    const i = Math.floor((minute - start) / step);
+    const past = (minute - start) % step;
+    return Math.ceil((levels[i]! * (step - past) + (levels[i + 1] ?? 0) * past) / step);
+  };
+  let crossing = start;
+  while (crossing <= end && counted(crossing)! < FULL) crossing++;
+  if (crossing > end) return { profile, level: counted, full: null };
+  let until = crossing;
+  while (until <= end && counted(until)! >= FULL) until++;
+  const from = Math.max(start, crossing - (crossing % 10));
+  const level = (minute: number) => {
+    const n = counted(minute);
+    return n !== null && minute >= from && minute < crossing ? FULL : n;
+  };
+  return { profile, level, full: { from, until } };
+}
+
+const minuteIn = (instant: number, zone: string) => {
+  const p = localParts(instant, zone);
+  return p.hour * 60 + p.minute;
+};
 
 const instantOn = (date: string, hm: string, timeZone: string) =>
   zonedInstant(date, Number(hm.slice(0, 2)), Number(hm.slice(3, 5)), timeZone);
@@ -250,8 +346,28 @@ export function parkingText(
     );
   };
 
+  /** What the rider pays then, short; null when the price isn't known. */
+  const cost = () => {
+    if (!rule) return null;
+    const windows = rule.paid.filter((p) => p.days.includes(isoWeekday(date)));
+    const next = windows.find((p) => opts.at < instantOn(date, p.end, zone));
+    if (next) return tr(lang, "parking.costDay", { price: dollars(next.dailyCents) });
+    const over = windows.at(-1);
+    return over ? tr(lang, "parking.costFreeAfter", { time: time(over.end) }) : tr(lang, "parking.costFree");
+  };
+
+  const day = usualOn(doc, lot.id, date, today);
+  const there = minuteIn(opts.at, zone);
+  const level = day?.level(there) ?? null;
+  const usual = day !== null && level !== null ? { ...day, percent: level, band: bandOf(level) } : null;
+  // Said until the lot starts to empty.
+  const fullFrom =
+    usual?.full && there < usual.full.until
+      ? tr(lang, "parking.fullFrom", { time: time(hmOf(usual.full.from)) })
+      : null;
+
   const live = general !== null && opts.at - now <= LIVE_AHEAD_MS;
-  let shown = price();
+  let shown = usual ? line(tr(lang, `parking.usual${BAND_KEY[usual.band]}`), [fullFrom ?? spaces, cost()]) : price();
   if (live) {
     const age = ageOf(general.observed);
     shown = line(general.open === 0 ? tr(lang, "parking.openNone") : tr(lang, "parking.open", { n: general.open }), [
@@ -282,9 +398,38 @@ export function parkingText(
     const next = counts[i + 1];
     return next && updatedAt(next.observed) === updated ? [c.words] : [c.words, updated];
   });
+  if (usual) {
+    const { profile } = usual;
+    full.push(
+      tr(lang, "parking.arrive", { time: fullTime(opts.at, zone, clock, lang) }),
+      ...(fullFrom === null ? [] : [fullFrom]),
+      tr(lang, "parking.counted", {
+        n: profile.daysCounted,
+        days: dayList(profile.days, lang),
+        first: absoluteDate(profile.from, lang),
+        last: absoluteDate(profile.to, lang),
+        year: profile.to.slice(0, 4),
+      }),
+    );
+  }
+  const taken =
+    live && general.total !== null && general.total > 0
+      ? Math.max(0, Math.floor(((general.total - general.open) * 100) / general.total))
+      : null;
+  const changes = [
+    ...counts.flatMap((c) => [c.until, c.observed + (ageOf(c.observed) + 1) * MINUTE]),
+    // A rider due there now is due there a minute later in a minute.
+    ...(usual && opts.at <= now ? [(Math.floor(now / MINUTE) + 1) * MINUTE] : []),
+  ];
   return {
-    kind: live ? "live" : "rules",
+    kind: live ? "live" : usual ? "usual" : "rules",
     ...shown,
+    fill: live
+      ? taken === null
+        ? null
+        : { percent: taken, band: bandOf(taken), live: true }
+      : usual && { percent: usual.percent, band: usual.band, live: false },
+    hours: usual ? hoursOf(usual, date, there, zone, clock, lang) : [],
     facts: {
       price: !rule
         ? [tr(lang, "parking.priceUnknown")]
@@ -309,7 +454,7 @@ export function parkingText(
         ...(evs === null ? [] : [evs]),
         ...(motorcycles === null ? [] : [tr(lang, "parking.motorcycles", { n: motorcycles })]),
       ],
-      full: general ? full : [tr(lang, "parking.noData")],
+      full: full.length ? full : [tr(lang, "parking.noData")],
       source: [
         tr(lang, "parking.checked", {
           name: lot.source.name,
@@ -319,11 +464,80 @@ export function parkingText(
       ],
       sourceUrl: lot.source.url,
     },
-    demo: general !== null && doc.live.synthetic,
-    nextChange: general
-      ? Math.min(...counts.flatMap((c) => [c.until, c.observed + (ageOf(c.observed) + 1) * MINUTE]))
-      : null,
+    demo: (general !== null && doc.live.synthetic) || (usual !== null && doc.usual?.synthetic === true),
+    nextChange: changes.length ? Math.min(...changes) : null,
   };
+}
+
+/** The usual day by the clock hour, each at the fullest it gets. */
+function hoursOf(usual: UsualDay, date: string, there: number, zone: string, clock: Clock, lang: Lang): ParkingHour[] {
+  const hours: ParkingHour[] = [];
+  for (let hour = 0; hour < 24; hour++) {
+    let percent: number | null = null;
+    for (let m = hour * 60; m < (hour + 1) * 60; m++) {
+      const n = usual.level(m);
+      if (n !== null && (percent === null || n > percent)) percent = n;
+    }
+    if (percent === null) continue;
+    const band = bandOf(percent);
+    const instant = instantOn(date, hmOf(hour * 60), zone);
+    hours.push({
+      label: hour % 3 === 0 ? clockTime(instant, zone, clock) : null,
+      percent,
+      band,
+      here: Math.floor(there / 60) === hour,
+      spoken: said(lang, `${fullTime(instant, zone, clock, lang)} · ${tr(lang, `parking.band${BAND_KEY[band]}`)}`),
+    });
+  }
+  return hours;
+}
+
+export interface ParkingRows {
+  /** For each boat, how full the lot usually is when the rider gets there; null where it isn't known. */
+  rows: ({ percent: number; band: ParkingBand; label: string } | null)[];
+  /** `Lot usually full from 8:10 AM`, above the row at `index`; null unless a boat before it finds room. */
+  divider: { index: number; label: string } | null;
+  demo: boolean;
+}
+
+/**
+ * The usual level for each boat of one day of the timetable. `ats`: when the
+ * rider reaches the lot for each, in order; null for a boat they can't take.
+ *
+ * Flow: docs/flows/parking.md#show-it-on-the-timetable
+ */
+export function parkingRows(
+  doc: ParkingDoc,
+  terminal: string,
+  ats: readonly (number | null)[],
+  opts: { now: number; clock: Clock; lang?: Lang },
+): ParkingRows {
+  const none: ParkingRows = { rows: ats.map(() => null), divider: null, demo: false };
+  const lot = doc.lots.find((l) => l.terminal === terminal);
+  if (!lot) return none;
+  const { now, clock, lang = "en" } = opts;
+  const zone = doc.timeZone;
+  const today = localDate(now, zone);
+  let divider: ParkingRows["divider"] = null;
+  let room = false;
+  const rows = ats.map((instant, index) => {
+    if (instant === null) return null;
+    const date = localDate(instant, zone);
+    const day = usualOn(doc, lot.id, date, today);
+    const percent = day?.level(minuteIn(instant, zone)) ?? null;
+    if (!day || percent === null) return null;
+    const band = bandOf(percent);
+    if (band !== "full") room = true;
+    else if (room && !divider && day.full && minuteIn(instant, zone) < day.full.until)
+      divider = {
+        index,
+        label: tr(lang, "parking.lotFullFrom", {
+          time: fullTime(instantOn(date, hmOf(day.full.from), zone), zone, clock, lang),
+        }),
+      };
+    return { percent, band, label: tr(lang, `parking.usual${BAND_KEY[band]}`) };
+  });
+  return { rows, divider, demo: rows.some((r) => r !== null) && doc.usual?.synthetic === true };
 }
 
 /** The headings of the details, in order. */

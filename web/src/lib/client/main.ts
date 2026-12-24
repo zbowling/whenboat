@@ -99,8 +99,8 @@ import {
 } from "./advisories";
 import { apiUrl, getJSON } from "./api";
 import { type BoatsBody, createBoats } from "./boats";
-import { createParking, drawParking, isParkingDoc, reachesLotAt } from "./parking";
-import { parkingText } from "../engine/parking";
+import { createParking, drawParking, fillBar, isParkingDoc, reachesLotAt } from "./parking";
+import { parkingRows, type ParkingRows, parkingText } from "../engine/parking";
 import {
   applyStatic,
   browserLanguages,
@@ -785,6 +785,25 @@ export function boot() {
     },
   });
 
+  /** The saved parking document, for a rider who drives to `from`, where the service serves it. */
+  const parkingFor = (from: string) =>
+    cache.manifest?.body.links.parking !== undefined && drivesFrom(from) ? cache.parking : null;
+
+  /** How full the lot usually is for each of one day's boats, or null. */
+  function parkingOn(
+    day: ReturnType<typeof rowsFor>,
+    marginMinutes: number,
+    from: string,
+    now: number,
+  ): ParkingRows | null {
+    const saved = parkingFor(from);
+    if (!saved) return null;
+    const ats = day.map((r) =>
+      r.kind === "catchable" ? reachesLotAt(r.scheduled, marginMinutes, usualParking(from) ?? 0, now) : null,
+    );
+    return parkingRows(saved.body, from, ats, { now, clock: clock(), lang: uiLang() });
+  }
+
   /**
    * The parking line for a rider who drives to `from`, for the boat on the
    * panel. Returns when its words next change.
@@ -792,10 +811,10 @@ export function boot() {
    * Flow: docs/flows/parking.md#show-it-only-to-a-rider-who-drives
    */
   function drawParkingLine(answer: Answer | null, plan: Pick<Plan, "marginMinutes"> | null, from: string, now: number) {
-    const saved = cache.manifest?.body.links.parking === undefined ? null : cache.parking;
+    const saved = parkingFor(from);
     const boat = answer?.primary?.sailing;
     const text =
-      saved && boat && plan && drivesFrom(from)
+      saved && boat && plan
         ? parkingText(saved.body, from, {
             at: reachesLotAt(parseInstant(boat.scheduledDeparture), plan.marginMinutes, usualParking(from) ?? 0, now),
             now,
@@ -1366,10 +1385,16 @@ export function boot() {
    */
   function sailingRows(
     r: RowVM,
-    opts: { boat: boolean; date?: string; connection?: ConnectionLine | null },
+    opts: {
+      boat: boolean;
+      date?: string;
+      connection?: ConnectionLine | null;
+      parking?: ParkingRows["rows"][number];
+    },
   ): HTMLTableSectionElement {
     const armed = alert?.state === "armed" && alert.sailingId === r.sailingId;
     const conn = opts.connection ?? null;
+    const lot = opts.parking ?? null;
     const cls = [
       r.isAnswer && "sel",
       r.kind !== "catchable" && "off",
@@ -1394,7 +1419,8 @@ export function boot() {
           ? ui("row.buttonArrives", { sailing, words: r.spoken.label, arrival: r.spoken.arrival })
           : ui("row.button", { sailing, words: r.spoken.label });
       const said = r.boat ? ui("row.withBoat", { said: timed, boat: r.boat.spoken }) : timed;
-      const full = conn ? ui("row.withConnection", { said, connection: conn.spoken }) : said;
+      const parked = lot ? ui("row.withConnection", { said, connection: lot.label }) : said;
+      const full = conn ? ui("row.withConnection", { said: parked, connection: conn.spoken }) : parked;
       const label = set ? ui("row.showReminderSet", { said: full, time: set }) : ui("row.show", { said: full });
       const btn = h(
         "button",
@@ -1443,9 +1469,20 @@ export function boot() {
         tdB,
       ),
       r.cells.words !== null ? under("words", r.cells.words, r.spoken.label) : null,
+      lot
+        ? under("lot", h("span", { class: "lot-line" }, fillBar(lot.percent), h("span", {}, lot.label)), lot.label)
+        : null,
       conn ? under("conn", h("span", { class: "conn-text" }, conn.label), conn.spoken) : null,
     );
   }
+
+  /** `Lot usually full from 8:10 AM`, above the first boat it is full for. */
+  const lotFull = (label: string, boat: boolean) =>
+    h(
+      "tbody",
+      { class: "lot-full" },
+      h("tr", {}, h("th", { colspan: String(columns(boat)), scope: "colgroup" }, label)),
+    );
 
   /**
    * The main screen's table: the day over the rows that depart on it
@@ -1589,11 +1626,12 @@ export function boot() {
    */
   function drawTimetable(
     board: DepartureBoard,
-    rows: RowVM[],
+    rows: ReturnType<typeof rowsFor>,
     now: number,
     lines: ReadonlyMap<string, ConnectionLine>,
     /** The next boat, which the list keeps centred: a tap on a row never moves the list. */
     nextBoat: string | null,
+    marginMinutes: number,
   ) {
     setText($("tt-sub"), `${board.from.shortName} → ${board.to.shortName}`);
     const days = $("tt-days");
@@ -1605,6 +1643,7 @@ export function boot() {
     const boat = rows.some((r) => listed.has(r.serviceDate) && r.boat !== null);
     const sections = options.map((o) => {
       const day = rows.filter((r) => r.serviceDate === o.date);
+      const lot = parkingOn(day, marginMinutes, board.from.id, now);
       // Per-pair status: a service date always has a row for this pair.
       const note = dateLine(o.date, o.status, today, uiLang());
       const id = `tt-${o.date}`;
@@ -1630,9 +1669,18 @@ export function boot() {
                   day.some((r) => r.boat !== null),
                 ),
               ),
-              ...day.map((r) => sailingRows(r, { boat, date: o.date, connection: lines.get(r.sailingId) ?? null })),
+              ...day.flatMap((r, i) => {
+                const row = sailingRows(r, {
+                  boat,
+                  date: o.date,
+                  connection: lines.get(r.sailingId) ?? null,
+                  parking: lot?.rows[i],
+                });
+                return lot?.divider?.index === i ? [lotFull(lot.divider.label, boat), row] : [row];
+              }),
             )
           : null,
+        lot?.demo ? h("p", { class: "tt-note" }, ui("about.demo")) : null,
         note ? h("p", { class: "tt-note" }, note) : null,
       );
     });
@@ -2108,7 +2156,7 @@ export function boot() {
       ck,
       uiLang(),
     );
-    drawTimetable(board, rows, now, lines, nextAnswer.primary?.sailingId ?? null);
+    drawTimetable(board, rows, now, lines, nextAnswer.primary?.sailingId ?? null, pc.plan.marginMinutes);
     boats.refresh();
     parking.refresh();
     targets.push(drawParkingLine(answer, pc.plan, route.from, now));

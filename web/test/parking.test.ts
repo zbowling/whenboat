@@ -1,6 +1,12 @@
 // parking/cases.json `text`: what a rider reads (docs/domain/parking.md).
 import { describe, expect, it } from "vitest";
-import { type ParkingDoc, parkingText } from "../src/lib/engine/parking";
+import {
+  type ParkingDoc,
+  type ParkingFill,
+  type ParkingHour,
+  parkingRows,
+  parkingText,
+} from "../src/lib/engine/parking";
 import type { Lang } from "../src/lib/engine/i18n";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Clock } from "../src/lib/engine/types";
@@ -25,7 +31,9 @@ interface Case extends Input {
     kind: string;
     demo: boolean;
     nextChange: string | null;
+    fill: ParkingFill | null;
     row: Record<Clock, Row>;
+    hours?: Record<Clock, ParkingHour[]>;
     facts?: Record<Clock, Facts>;
   };
 }
@@ -37,6 +45,16 @@ const fx = loadJSON<{
       case: string;
       clock: Clock;
       expect: { row: Row; price?: string[]; pay?: string[]; full?: string[] };
+    }[];
+  };
+  rows: {
+    cases: {
+      id: string;
+      doc: ParkingDoc;
+      terminal: string;
+      now: string;
+      ats: (string | null)[];
+      expect: { demo: boolean; rows: unknown[]; divider: { index: number; label: Record<Clock, string> } | null };
     }[];
   };
   nothing: { cases: Input[] };
@@ -56,13 +74,15 @@ describe("parking/cases.json", () => {
     for (const clock of ["h12", "h24"] as const)
       it(`text ${c.id} [${clock}]`, () => {
         const got = run(c, clock)!;
-        const { kind, demo, nextChange, title, detail, spoken, facts } = got;
-        expect({ kind, demo, nextChange, row: { title, detail, spoken } }).toEqual({
+        const { kind, demo, nextChange, fill, title, detail, spoken, facts } = got;
+        expect({ kind, demo, nextChange, fill, row: { title, detail, spoken } }).toEqual({
           kind: c.expect.kind,
           demo: c.expect.demo,
           nextChange: c.expect.nextChange === null ? null : parseInstant(c.expect.nextChange),
+          fill: c.expect.fill,
           row: c.expect.row[clock],
         });
+        if (c.expect.hours) expect(got.hours).toEqual(c.expect.hours[clock]);
         if (c.expect.facts)
           expect(facts).toEqual({ ...c.expect.facts[clock], sourceUrl: "https://example.com/parking" });
       });
@@ -78,5 +98,16 @@ describe("parking/cases.json", () => {
       if (t.expect.full) expect(got.facts.full).toEqual(t.expect.full);
       if (t.expect.pay) expect(got.facts.pay).toEqual(t.expect.pay);
     });
+  for (const c of fx.rows.cases)
+    for (const clock of ["h12", "h24"] as const)
+      it(`rows ${c.id} [${clock}]`, () => {
+        const ats = c.ats.map((t) => (t === null ? null : parseInstant(t)));
+        const { demo, rows, divider } = c.expect;
+        expect(parkingRows(c.doc, c.terminal, ats, { now: parseInstant(c.now), clock })).toEqual({
+          demo,
+          rows,
+          divider: divider && { index: divider.index, label: divider.label[clock] },
+        });
+      });
   for (const c of fx.nothing.cases) it(`nothing ${c.id}`, () => expect(run(c, "h12")).toBeNull());
 });

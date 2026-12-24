@@ -45,6 +45,26 @@ const LIVE = doc({
     },
   ],
 });
+/** Mondays only: fills from 15:00, 95% at 17:25, on the mock's Monday. */
+const USUAL: ParkingDoc = {
+  ...doc(),
+  usual: {
+    synthetic: true,
+    profiles: [
+      {
+        lot: "demo-lot",
+        days: [1],
+        from: "2026-10-05",
+        to: "2026-11-23",
+        daysCounted: 8,
+        notOn: [],
+        start: "14:00",
+        stepMinutes: 60,
+        levels: [10, 25, 50, 90, 100, 100, 70, 30],
+      },
+    ],
+  },
+};
 const parking = (page: Page) => page.locator("#parking");
 const title = (page: Page) => page.locator('[data-parking="title"]');
 const asked = (urls: string[]) => urls.filter((u) => u.endsWith("/v1/regions/sfbay/parking")).length;
@@ -163,3 +183,47 @@ test("after the last boat, the price is for the next one's day", async ({ page }
   // Tuesday has no boats in the mock.
   await expect(title(page)).toHaveText("Parking: $3 a day on Wed");
 });
+
+test("how full it usually is: a bar, the day by the hour, and a bar for each boat of that day", async ({ page }) => {
+  const { problems } = await openBoard(page, { path: PATH, prefs: DRIVES, mock: { parking: USUAL } });
+  await expect(title(page)).toHaveText(/^Parking: usually (over half|almost) full$/);
+  await expect(page.locator('[data-parking="demo"]')).toBeVisible();
+  const bar = page.locator('[data-parking="fill"]');
+  await expect(bar).toBeVisible();
+  const level = Number(await bar.evaluate((el) => getComputedStyle(el).getPropertyValue("--full")));
+  expect(level).toBeGreaterThan(50);
+  expect(level).toBeLessThan(95);
+  await parking(page).locator("summary").click();
+  const hours = parking(page).locator(".hours li");
+  await expect(hours).toHaveCount(8);
+  await expect(hours.first()).toContainText("2:00 PM, has room");
+  await expect(parking(page).locator(".hours .here")).toHaveCount(1);
+  await expect(parking(page)).toContainText("Counted on 8 days, Mon, Mon Oct 5 to Mon Nov 23 2026");
+  // The timetable: Monday's boats still to catch, and no other day's.
+  const monday = page.locator('.tt-day[data-date="2026-12-07"]');
+  expect(await monday.locator(".lot").count()).toBeGreaterThan(1);
+  await expect(monday.locator(".lot-full")).toHaveText("Lot usually full from 5:20 PM");
+  await expect(page.locator('.tt-day:not([data-date="2026-12-07"], [data-date="2026-12-14"]) .lot')).toHaveCount(0);
+  await expect(monday.locator(".row-btn").last()).toHaveAttribute("aria-label", /Parking: usually/);
+  expect(problems).toEqual([]);
+});
+
+test("without usual levels there is no bar and no chart, never an empty one", async ({ page }) => {
+  await openBoard(page, { path: PATH, prefs: DRIVES, mock: { parking: doc() } });
+  await parking(page).locator("summary").click();
+  await expect(page.locator('[data-parking="fill"]')).toBeHidden();
+  await expect(page.locator(".hours, .lot")).toHaveCount(0);
+});
+
+for (const colorScheme of ["light", "dark"] as const)
+  test(`the usual levels fit at 320 px, with no accessibility violation (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 320, height: 844 });
+    await openBoard(page, { path: PATH, prefs: DRIVES, mock: { parking: USUAL } });
+    await parking(page).locator("summary").press("Enter");
+    await expect(page.locator(".hours")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.clock.resume();
+    const { violations } = await new AxeBuilder({ page }).include("#parking").include("#tt-days").analyze();
+    expect(violations).toEqual([]);
+  });

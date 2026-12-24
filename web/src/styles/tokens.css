@@ -24,6 +24,10 @@
      3.2:1 on bg, 3.0:1 on panel; increased contrast #667385 4.8 / 4.4. */
   --control: color-mix(in srgb, var(--ink2) 75%, var(--bg));
 
+  /* How full a parking lot is, empty to full (docs/design/tokens.md): the
+     one place with colors beside blue. Always with words. */
+  --fill: linear-gradient(90deg, #6eaeff 0%, #3484e2 42%, #68baaa 58%, #f0b040 74%, #d64e26 100%);
+
   --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
 
   /* Geometry (8 pt grid). */
