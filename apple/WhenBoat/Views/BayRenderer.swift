@@ -32,7 +32,8 @@ import WhenBoatKit
 
     /// Every hull `Vessel.hull` names, and the picked boat's ring.
     private static let models = [
-        "breeze", "dorado", "ferry", "gemini", "hydrus", "intintoli", "peralta", "pyxis", "woodstock", "selection",
+        "breeze", "dorado", "ferry", "gemini", "hydrus", "intintoli", "karl", "peralta", "pyxis", "woodstock",
+        "selection",
     ]
     static let samples = 4
     static let color = MTLPixelFormat.bgra8Unorm

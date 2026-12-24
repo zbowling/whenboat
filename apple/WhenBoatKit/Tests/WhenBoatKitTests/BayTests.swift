@@ -218,7 +218,7 @@ import Testing
     @Test func aBoatPointsWhereItGoes() {
         var s = scene([boat("Argo", bearing: 90), boat("Karl", bearing: nil)])
         let i = s.instances()
-        #expect(i.map(\.model) == ["hydrus", "dorado"])
+        #expect(i.map(\.model) == ["hydrus", "karl"])
         #expect(close(i[0].turn, -Double.pi / 2))
         // With no course and no berth near, east; spinning the map never turns a boat.
         #expect(close(i[1].turn, -Double.pi / 2))
@@ -263,7 +263,7 @@ import Testing
         #expect(close(s.instances()[2].scale, full))
         s.pick("Argo")
         let i = s.instances()
-        #expect(i.map(\.model) == ["selection", "hydrus", "dorado", "pyxis"])
+        #expect(i.map(\.model) == ["selection", "hydrus", "karl", "pyxis"])
         #expect(close(i[1].scale, least * 1.14))
         #expect(close(i[0].scale, least * 1.14 * 1.32 / 0.056))
     }
@@ -436,7 +436,7 @@ import Testing
         let land = try #require(BayMesh.read(Data(contentsOf: models.appendingPathComponent("bay.glb"))))
         #expect(land.map(\.name) == ["bay", "blocks", "buildings", "trees"])
         #expect(land[0].vertices.count == 119_376 * BayMesh.floatsPerVertex && land[0].indices.count == 260_706)
-        for hull in ["breeze", "dorado", "ferry", "gemini", "hydrus", "intintoli", "peralta", "pyxis", "woodstock", "selection"] {
+        for hull in ["breeze", "dorado", "ferry", "gemini", "hydrus", "intintoli", "karl", "peralta", "pyxis", "woodstock", "selection"] {
             let mesh = try #require(BayMesh.read(Data(contentsOf: models.appendingPathComponent("\(hull).glb"))))
             #expect(mesh.map(\.name) == [hull])
         }

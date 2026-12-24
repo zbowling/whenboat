@@ -535,8 +535,11 @@ def pyxis():
     return b
 
 
-def dorado():
-    """Dorado, Delphinus, Karl, Zalophus. 42 by 10.5 m."""
+def dorado(enclosed=False):
+    """Dorado, Delphinus, Karl, Zalophus. 42 by 10.5 m.
+
+    The seats aft of the wheelhouse are open under its roof on Dorado and Delphinus. On Karl and
+    Zalophus they are `enclosed`, and a long bar stands on the deck behind them."""
     L = 42.0
     b = Catamaran(L, [(0, 5.15), (30, 5.15), (35, 4.9), (39, 4.45), (L, 3.9)], 1.75,
                   [(0, 0), (0, .85), (1.0, .95), (1.1, 1.75)], 2.6, (41.4, 3.5), 1.2, (4.85, 2.1),
@@ -573,7 +576,16 @@ def dorado():
     b.across([(20.0, 5.78), (30.0, 5.86), (33.2, 5.3), (35.6, 4.85), (37.8, 4.4)], [WHITE, WHITE, GREEN, AZURE])
     b.wall(37.4, 1.75, 4.48, (2.7, 4.1), .1, panes=7)
     b.fender(1.6, 38.6)
-    b.wheelhouse(20.4, 30.2, 3.95, 5.7, (5.95, 7.0), 7.45, round_=3.2, lean=.6, back=4.4, eave=.35)
+    if enclosed:
+        b.wheelhouse(16.7, 30.2, 3.95, 5.45, (5.95, 7.0), 7.45, round_=3.2, lean=.6, back=.7, eave=.35)
+        for x in (-1.5, 1.5):
+            b.box((x - .55, x + .55), (16.6, 16.72), (5.45, 7.05), WHITE)
+            b.box((x - .35, x + .35), (16.56, 16.6), (6.1, 6.85), GLASS)
+        b.box((-.55, .55), (6.6, 13.6), (4.95, 5.9), GLASS)
+        b.box((-.8, .8), (6.3, 13.9), (5.9, 6.02), WHITE)
+        b.box((-.7, .7), (6.3, 6.6), (4.95, 5.9), WHITE)
+    else:
+        b.wheelhouse(20.4, 30.2, 3.95, 5.7, (5.95, 7.0), 7.45, round_=3.2, lean=.6, back=4.4, eave=.35)
     b.mast(23.8, 7.35, 11.3, radars=2)
     for s in (-1, 1):
         b.tube((s * .7, 23.0, 7.4), (0, 23.8, 9.6), .06, WHITE)
@@ -742,7 +754,8 @@ def woodstock():
     return b
 
 
-FLEET = {"gemini": gemini, "hydrus": hydrus, "pyxis": pyxis, "dorado": dorado, "intintoli": intintoli, "peralta": peralta,
+FLEET = {"gemini": gemini, "hydrus": hydrus, "pyxis": pyxis, "dorado": dorado, "karl": lambda: dorado(True),
+         "intintoli": intintoli, "peralta": peralta,
          "breeze": breeze, "ferry": lambda: peralta(False), "woodstock": woodstock}
 
 if __name__ == "__main__":

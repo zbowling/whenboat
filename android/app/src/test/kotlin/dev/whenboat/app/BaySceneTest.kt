@@ -286,7 +286,7 @@ class BaySceneTest {
     fun aBoatPointsWhereItGoes() {
         val s = scene(boat("Argo", bearing = 90.0), boat("Karl", bearing = null))
         val i = s.instances()
-        assertEquals(listOf("hydrus", "dorado"), i.map { it.model })
+        assertEquals(listOf("hydrus", "karl"), i.map { it.model })
         assertEquals(-PI / 2, i[0].turn, 1e-9)
         // With no course and no berth near, east; spinning the map never turns a boat.
         assertEquals(-PI / 2, i[1].turn, 1e-9)
@@ -330,7 +330,7 @@ class BaySceneTest {
         assertEquals(full, s.instances()[2].scale, 1e-9)
         s.pick("Argo")
         val i = s.instances()
-        assertEquals(listOf("selection", "hydrus", "dorado", "pyxis"), i.map { it.model })
+        assertEquals(listOf("selection", "hydrus", "karl", "pyxis"), i.map { it.model })
         assertEquals(least * 1.14, i[1].scale, 1e-9)
         assertEquals(least * 1.14 * 1.32 / 0.056, i[0].scale, 1e-9)
     }

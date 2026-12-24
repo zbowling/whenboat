@@ -35,7 +35,9 @@ public struct Vessel: Codable, Sendable, Equatable, Identifiable {
         let name = self.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         switch name.hasPrefix("mv ") ? String(name.dropFirst(3)) : name {
         case "woodstock": return "woodstock"
-        case "dorado", "delphinus", "karl", "zalophus": return "dorado"
+        case "dorado", "delphinus": return "dorado"
+        // Dorado class too, with the upper deck enclosed.
+        case "karl", "zalophus": return "karl"
         case "argo", "carina", "cetus", "hydrus": return "hydrus"
         case "gemini", "pisces", "scorpio", "taurus": return "gemini"
         case "lyra", "pyxis", "vela": return "pyxis"

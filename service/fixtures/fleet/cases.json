@@ -2,7 +2,9 @@
   "hulls": {
     "dorado": [
       "Dorado",
-      "Delphinus",
+      "Delphinus"
+    ],
+    "karl": [
       "Karl",
       "Zalophus"
     ],
