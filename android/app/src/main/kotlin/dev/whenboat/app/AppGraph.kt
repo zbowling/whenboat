@@ -11,6 +11,7 @@ import android.text.format.DateFormat
 import android.util.Log
 import androidx.core.content.edit
 import androidx.work.Configuration
+import dev.whenboat.app.age.AgeCheck
 import dev.whenboat.app.data.AdvisoryRepository
 import dev.whenboat.app.data.AdvisorySource
 import dev.whenboat.app.data.BundledTimetable
@@ -240,6 +241,9 @@ class AppGraph(
     /** When to ask for a store rating (review/StoreReviews.kt). Live data only: callers check. */
     val reviews by lazy { StoreReviews(File(deviceDir, "review.json"), systemClock, BuildConfig.VERSION_NAME) }
 
+    /** The rider's age group (age/AgeCheck.kt). Live data only: the demo never asks. */
+    val age = AgeCheck()
+
     val liveTimetable by lazy {
         TimetableRepository(
             TimetableCache(timetableDir),
@@ -284,6 +288,7 @@ class AppGraph(
         return reporter != null &&
             p.kind == ProfileKind.Live &&
             snap.hasData &&
+            age.group.value.allowsSharing &&
             reporter.record(snap.region, from, to, source, snap.today(p.now()))
     }
 

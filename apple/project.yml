@@ -290,6 +290,7 @@ targets:
     platform: iOS
     sources:
       - path: Woodstock
+      - path: WhenBoat/App/AgeCheck.swift
       - path: WhenBoat/App/AppModel.swift
       - path: WhenBoat/App/AppModel+Background.swift
       - path: WhenBoat/App/AppModel+Boats.swift

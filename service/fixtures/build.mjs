@@ -24,6 +24,8 @@ import { siriFixtures } from "./siri.mjs";
 // Directions to the terminal (docs/design/directions.md).
 import { directionsFixtures } from "./directions.mjs";
 import { tooFarFlagFixtures } from "./too-far-flag.mjs";
+// The age group from the app store's answer (docs/flows/age.md).
+import { ageFixtures } from "./age.mjs";
 // When the apps ask for a store rating (docs/flows/store-review.md).
 import { reviewAskFixtures } from "./review-ask.mjs";
 // The gate a boat leaves from (docs/domain/leave-time.md "The gate").
@@ -10182,6 +10184,7 @@ emit("trip-check/cases.json", tripCheckFixtures());
 const picked = pickedFixtures({ at, MON, TUE, id });
 for (const c of picked.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`picked names unknown scenario ${c.scenario}`);
 emit("picked/cases.json", picked);
+emit("age/cases.json", ageFixtures());
 emit("review/cases.json", reviewAskFixtures({ at, MON }));
 const gates = gateFixtures({ at, MON, TUE, id });
 for (const c of gates.answers.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`gates names unknown scenario ${c.scenario}`);
@@ -10191,4 +10194,4 @@ const strings = buildStrings({ root: join(here, "..", ".."), check: CHECK });
 drift += strings.stale;
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/review/gates`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/review/age/gates`);

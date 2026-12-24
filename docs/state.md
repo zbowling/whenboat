@@ -297,6 +297,8 @@ platform pages:
 - The store rating prompt ([flows/store-review.md](flows/store-review.md))
   hasn't been seen on a device. TestFlight never shows Apple's, and Play
   shows its card only to an app installed from the Play Store.
+- The age range ([flows/age.md](flows/age.md)) hasn't been asked of a real
+  store account. Tests use made-up answers.
 - The playful splash sound hasn't been heard by anyone; don't ship it
   unheard.
 - Directions to the terminal: no tap has opened a real Google Maps or

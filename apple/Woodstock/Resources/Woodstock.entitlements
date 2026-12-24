@@ -10,5 +10,8 @@
 	<!-- Leave alerts are time-sensitive; Focus settings still decide delivery. -->
 	<key>com.apple.developer.usernotifications.time-sensitive</key>
 	<true/>
+	<!-- The App Store's age range (docs/flows/age.md). -->
+	<key>com.apple.developer.declared-age-range</key>
+	<true/>
 </dict>
 </plist>

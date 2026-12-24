@@ -1,0 +1,72 @@
+#if !DIRECT_DISTRIBUTION
+import DeclaredAgeRange
+#endif
+import SwiftUI
+import WhenBoatKit
+
+/// The rider's age group (docs/flows/age.md), from the App Store's answer.
+/// In memory only: never saved, logged or sent.
+@MainActor
+@Observable
+final class AgeCheck {
+    private(set) var group = AgeGroup.unanswered
+    @ObservationIgnored private var asking = false
+
+    /// `answer` returns nil where the store doesn't share an age by itself.
+    /// Asked once per launch, and again while the store can't be reached.
+    func ask(_ answer: @MainActor () async -> AgeAnswer?) async {
+        guard group == .unanswered, !asking else { return }
+        asking = true
+        defer { asking = false }
+        group = AgeGroup(await answer() ?? .notShared)
+    }
+}
+
+/// Asks the App Store for the age range when the app comes forward. A system
+/// that can't be asked, and the Mac's direct download, have no age to give.
+struct AgeCheckPrompt: ViewModifier {
+    let model: AppModel
+
+    func body(content: Content) -> some View {
+        #if !DIRECT_DISTRIBUTION
+        if #available(iOS 26.4, macOS 26.4, *), !model.config.demo {
+            content.modifier(StoreAgeCheck(age: model.age))
+        } else {
+            content.task { await model.age.ask { nil } }
+        }
+        #else
+        content.task { await model.age.ask { nil } }
+        #endif
+    }
+}
+
+#if !DIRECT_DISTRIBUTION
+@available(iOS 26.4, macOS 26.4, *)
+private struct StoreAgeCheck: ViewModifier {
+    let age: AgeCheck
+    @Environment(\.requestAgeRange) private var requestAgeRange
+    @Environment(\.scenePhase) private var phase
+
+    func body(content: Content) -> some View {
+        content.onChange(of: phase == .active, initial: true) { _, active in
+            // Not `.task`: a system sheet makes the scene inactive, which would cancel the request.
+            if active { Task { await age.ask(storeAnswer) } }
+        }
+    }
+
+    /// Only where the system must share the age range, so no one else sees a request.
+    /// Flow: docs/flows/age.md#ask-the-store
+    private func storeAnswer() async -> AgeAnswer? {
+        do {
+            guard try await AgeRangeService.shared.requiredRegulatoryFeatures.contains(.declaredAgeRangeRequired) else { return nil }
+            switch try await requestAgeRange(ageGates: AgeGroup.teenFrom, AgeGroup.adultFrom) {
+            case .sharing(let range): return .range(lower: range.lowerBound, upper: range.upperBound)
+            case .declinedSharing: return .notShared
+            @unknown default: return .notShared
+            }
+        } catch {
+            return .unavailable
+        }
+    }
+}
+#endif

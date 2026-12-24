@@ -307,7 +307,9 @@ dependencies {
 
     // Google Play's in-app review card (src/phone/.../review): Horizon OS has no Play Store.
     "whenboatImplementation"(libs.play.review)
+    "whenboatImplementation"(libs.play.age.signals)
     "woodstockImplementation"(libs.play.review)
+    "woodstockImplementation"(libs.play.age.signals)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

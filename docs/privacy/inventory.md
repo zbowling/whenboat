@@ -222,6 +222,21 @@ and suggestions can access (Apple lists it among the Siri features of iPhone
 15 Pro and later: support.apple.com/en-us/149076, checked 2026-12-07; not
 tried on a device).
 
+## The store's age range
+
+The WhenBoat and Woodstock apps ask the app store on the device for the
+rider's age range ([flows/age.md](../flows/age.md)), only where the store
+must share one. The request goes to the system, not to WhenBoat, and carries
+only the ages 13 and 18 (Apple) or nothing (Google Play). The answer is kept
+in memory until the app closes. It is never saved, logged or sent, and it is
+used only to hold back data sharing and route alerts.
+
+| Platform | What answers |
+|---|---|
+| iPhone, iPad, Mac App Store (26.4 and later) | Apple's Declared Age Range |
+| Android phones | Google Play's Age Signals library, through the Play Store app |
+| The Mac's direct download, Quest, web | Not asked |
+
 ## Third-party SDKs and services
 
 - **Quest debug only.** Meta Spatial SDK renders local GLBs and a Compose
@@ -237,7 +252,9 @@ tried on a device).
   apps also have Google Play's in-app review library
   (`com.google.android.play:review`), which asks the Play Store app on the
   device to show its rating card. WhenBoat passes it nothing about the rider
-  and learns nothing back. See
+  and learns nothing back. They also have its Age Signals library
+  (`com.google.android.play:age-signals`), covered under
+  [The store's age range](#the-stores-age-range). See
   `android/gradle/libs.versions.toml` for the exact locked list. The web
   board (whenboat.app) ships only WhenBoat's own JavaScript. The whenboat.com
   home page also ships React, React DOM and Scheduler, Radix UI Slot and

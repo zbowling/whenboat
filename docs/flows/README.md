@@ -27,6 +27,7 @@ then the fixtures, then the code. Stop when you know enough.
 | [Parking](parking.md) | The price or the live count at the terminal's lot |
 | [Voice](voice.md) | What Siri and Shortcuts say |
 | [The store review](store-review.md) | When the apps ask for a rating |
+| [The age range](age.md) | What the app store says about age, and what is held back |
 | [Timetable data](timetable-data.md) | Publishing, syncing and building a board |
 
 ## How the links work

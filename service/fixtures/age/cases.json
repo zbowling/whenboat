@@ -1,0 +1,172 @@
+{
+  "description": "The rider's age group from the app store's answer (docs/flows/age.md). config: the first age of a teen and of an adult. group(answer) → child | teen | adult | unknown | unanswered: the youngest group the range allows. A range's ages are inclusive; `lower` null: below the lowest age asked about, `upper` null: no top. notShared: the store has no age to give. unavailable: the store couldn't be asked. allows(group) → `sharing`: whether the app may offer to share data at all (nothing is on until the rider chooses it); `alerts`: whether it may offer route alerts.",
+  "config": {
+    "teenFrom": 13,
+    "adultFrom": 18
+  },
+  "group": [
+    {
+      "id": "twelve-or-under",
+      "note": "",
+      "answer": {
+        "kind": "range",
+        "lower": 0,
+        "upper": 12
+      },
+      "group": "child"
+    },
+    {
+      "id": "below-the-lowest-gate",
+      "note": "",
+      "answer": {
+        "kind": "range",
+        "lower": null,
+        "upper": 12
+      },
+      "group": "child"
+    },
+    {
+      "id": "thirteen-to-fifteen",
+      "note": "",
+      "answer": {
+        "kind": "range",
+        "lower": 13,
+        "upper": 15
+      },
+      "group": "teen"
+    },
+    {
+      "id": "sixteen-or-seventeen",
+      "note": "",
+      "answer": {
+        "kind": "range",
+        "lower": 16,
+        "upper": 17
+      },
+      "group": "teen"
+    },
+    {
+      "id": "eighteen-or-over",
+      "note": "",
+      "answer": {
+        "kind": "range",
+        "lower": 18,
+        "upper": null
+      },
+      "group": "adult"
+    },
+    {
+      "id": "a-closed-adult-range",
+      "note": "",
+      "answer": {
+        "kind": "range",
+        "lower": 18,
+        "upper": 20
+      },
+      "group": "adult"
+    },
+    {
+      "id": "anyone-under-eighteen",
+      "note": "It could be a child.",
+      "answer": {
+        "kind": "range",
+        "lower": null,
+        "upper": 17
+      },
+      "group": "child"
+    },
+    {
+      "id": "across-thirteen",
+      "note": "",
+      "answer": {
+        "kind": "range",
+        "lower": 12,
+        "upper": 14
+      },
+      "group": "child"
+    },
+    {
+      "id": "across-eighteen",
+      "note": "",
+      "answer": {
+        "kind": "range",
+        "lower": 16,
+        "upper": 20
+      },
+      "group": "teen"
+    },
+    {
+      "id": "open-from-sixteen",
+      "note": "",
+      "answer": {
+        "kind": "range",
+        "lower": 16,
+        "upper": null
+      },
+      "group": "teen"
+    },
+    {
+      "id": "open-from-ten",
+      "note": "",
+      "answer": {
+        "kind": "range",
+        "lower": 10,
+        "upper": null
+      },
+      "group": "child"
+    },
+    {
+      "id": "an-empty-range",
+      "note": "The same as no age.",
+      "answer": {
+        "kind": "range",
+        "lower": null,
+        "upper": null
+      },
+      "group": "unknown"
+    },
+    {
+      "id": "not-shared",
+      "note": "",
+      "answer": {
+        "kind": "notShared"
+      },
+      "group": "unknown"
+    },
+    {
+      "id": "unavailable",
+      "note": "",
+      "answer": {
+        "kind": "unavailable"
+      },
+      "group": "unanswered"
+    }
+  ],
+  "allows": [
+    {
+      "group": "child",
+      "sharing": false,
+      "alerts": false
+    },
+    {
+      "group": "teen",
+      "sharing": false,
+      "alerts": true
+    },
+    {
+      "group": "adult",
+      "sharing": true,
+      "alerts": true
+    },
+    {
+      "group": "unknown",
+      "sharing": true,
+      "alerts": true
+    },
+    {
+      "group": "unanswered",
+      "sharing": false,
+      "alerts": true
+    }
+  ]
+}
