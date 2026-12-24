@@ -192,6 +192,54 @@ struct SheetHandle: View {
     }
 }
 
+/// A route's name over its boats, with the color they have on the map.
+struct RouteHeading: View {
+    let title: Text
+    /// `#RRGGBB`, or nil.
+    var color: String?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let hex = color, hex.count == 7, let rgb = Int(hex.dropFirst(), radix: 16) {
+                RoundedRectangle(cornerRadius: 3).fill(routeColor(rgb)).frame(width: 12, height: 12)
+                    .accessibilityHidden(true)
+            }
+            title
+        }
+        .wbLabelStyle()
+        .accessibilityAddTraits(.isHeader)
+        .padding(.horizontal, WB.Metric.narrowGutter)
+        .padding(.top, 22)
+        .padding(.bottom, 4)
+    }
+}
+
+/// The picked boat's `✕`.
+struct UnselectBoat: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark").font(.system(size: 13, weight: .medium)).foregroundStyle(WB.ink2)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(.cancelAction)
+        .accessibilityLabel(Text("Unselect boat"))
+        .accessibilityIdentifier("live-unselect")
+    }
+}
+
+extension LiveOpening {
+    /// The 2D view.
+    var region: MKCoordinateRegion {
+        MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: lat, longitude: lon),
+            span: MKCoordinateSpan(latitudeDelta: span.lat, longitudeDelta: span.lon))
+    }
+}
+
 struct BoatRow: View {
     let selected: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -282,5 +330,62 @@ struct MapIconButton: View {
         .buttonStyle(.plain)
         .bayControl(in: Circle(), interactive: true)
         .accessibilityLabel(label)
+    }
+}
+
+/// The boats in the panel, under their routes when there is more than one route.
+struct BoatList: View {
+    let boats: [Vessel]
+    /// Under route headings.
+    let grouped: Bool
+    /// One boat runs the route: it is the panel's title, not a row.
+    let one: Bool
+    let picked: String?
+    let line: (Vessel) -> String
+    let unpick: () -> Void
+    let pick: (Vessel) -> Void
+
+    var body: some View {
+        if grouped {
+            let (routes, idle) = LiveBoatsList.byRoute(boats)
+            ForEach(routes) { r in
+                RouteHeading(title: Text(verbatim: "\(r.name) (\(r.boats.count))"), color: r.color)
+                ForEach(r.boats) { row($0) }
+            }
+            if !idle.isEmpty {
+                RouteHeading(title: Text("Not in service (\(idle.count))"))
+                ForEach(idle) { row($0) }
+            }
+        } else if !one {
+            ForEach(boats) { row($0) }
+        }
+        if boats.isEmpty {
+            (one ? Text("The boat isn’t reporting right now.") : Text("No boats are reporting right now."))
+                .font(.wbFootnote).foregroundStyle(WB.ink2)
+                .padding(.horizontal, WB.Metric.narrowGutter)
+                .padding(.top, 16)
+        }
+    }
+
+    private func row(_ v: Vessel) -> some View {
+        let marked = v.id == picked
+        return HStack(spacing: 0) {
+            Button {
+                if marked { unpick() } else { pick(v) }
+            } label: {
+                BoatRow(selected: marked, vessel: v, line: line(v))
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(marked ? Text("Unselect boat") : Text("Shows it on the map"))
+            .accessibilityAddTraits(marked ? .isSelected : [])
+            if marked {
+                UnselectBoat(action: unpick)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(WB.rule).frame(height: 1).padding(.horizontal, WB.Metric.narrowGutter)
+        }
+        .background(marked ? WB.panel : .clear)
+        .id(v.id)
     }
 }

@@ -48,7 +48,7 @@ tool arguments an assistant chooses to send, which can include minutes and
 an instant), no request ever contains commute times, access minutes, place labels,
 addresses, coordinates, or any account or device identifier, and no
 request is made or chosen because of your position, except the 2D Live boats
-map's tiles after a tap on `My location` (below). Shared web links carry
+map's tiles around your closest dock, or after a tap on `My location` (below). Shared web links carry
 only `from` and `to` terminal slugs. `Use my location` adds no
 call to the apps: they carry the travel table, and the position never
 leaves memory. On the web board the position never leaves page memory, and
@@ -266,7 +266,10 @@ tried on a device).
   its styles and glyphs), fetched only while that tab is open; no third
   party is contacted. The iPhone, iPad and Mac apps draw it with Apple Maps
   (MapKit), which loads Apple's map tiles from Apple's servers under
-  Apple's terms while the tab is open. Tapping `My location` centers either
+  Apple's terms while the tab is open. While location is on, either 2D map
+  opens centered on the rider's closest dock (both docks in Woodstock), 2 to
+  16 km each way in doubling steps (Woodstock from 1 km), so its tiles tell
+  which dock and roughly how far away the rider is. Tapping `My location` centers either
   2D map on the rider at a fixed width of about 25 km, and draws their dot on
   the device. The tiles asked for are then the ones for that part of the Bay;
   the position itself is never sent. Zooming in from there loads closer tiles.

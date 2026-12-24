@@ -124,27 +124,35 @@ internal data class BayCamera(
 
     fun tiltBy(angle: Double) = copy(tilt = (tilt + angle).coerceIn(0.0, MAX_TILT))
 
-    /** The opening view again, in the same viewport. */
-    fun home(home: BayHome = BayHome.Bay): BayCamera {
+    /** The opening view again, in the same viewport: [near] (the rider and their dock) when there are places in it. */
+    fun home(
+        home: BayHome = BayHome.Bay,
+        near: List<BayPoint> = emptyList(),
+    ): BayCamera {
         val bay = BayCamera(width = width, height = height, sidebar = sidebar, footer = footer, cover = cover)
-        return when (home) {
-            BayHome.Bay -> bay.framed()
-            BayHome.Estuary -> bay.copy(zoom = 24.0).lookAt(BayPoint.at(37.79306, -122.27809))
+        return when {
+            near.isNotEmpty() -> bay.framed(near, if (home == BayHome.Estuary) ESTUARY_ZOOM else CLOSEST_OPENING, BUTTONS)
+            home == BayHome.Estuary -> bay.copy(zoom = ESTUARY_ZOOM).lookAt(BayPoint.at(37.79306, -122.27809))
+            else -> bay.framed(CORNERS, CLOSEST_BAY, SIDE)
         }
     }
 
-    /** The whole bay as close as every terminal fits, rather than the whole table. */
-    private fun framed(): BayCamera {
-        val us = CORNERS.map { it.dot(right) }
-        val vs = CORNERS.map { it.dot(up) }
-        val wide = width - sidebar - 2 * SIDE
+    /** Every place, as close as they fit between the margins: for the whole bay the terminals, not the whole table. */
+    private fun framed(
+        places: List<BayPoint>,
+        closest: Double,
+        side: Double,
+    ): BayCamera {
+        val us = places.map { it.dot(right) }
+        val vs = places.map { it.dot(up) }
+        val wide = width - sidebar - SIDE - side
         val tall = height - footer - ABOVE - BELOW
         // No viewport yet.
         if (wide <= 0 || tall <= 0) return this
         val fit = min(wide / ((us.max() - us.min()) * scale), tall / ((vs.max() - vs.min()) * scale))
-        val near = copy(zoom = fit.coerceIn(1.0, CLOSEST_BAY))
+        val near = copy(zoom = fit.coerceIn(1.0, closest))
         // The middle of what is left between the margins.
-        val across = (us.min() + us.max()) / 2
+        val across = (us.min() + us.max()) / 2 + (side - SIDE) / 2 / near.scale
         val away = ((vs.min() + vs.max()) / 2 + (ABOVE - BELOW) / 2 / near.scale) / cos(tilt)
         return near.copy(target = BayPoint(across * cos(turn) - away * sin(turn), 0.0, -across * sin(turn) - away * cos(turn)))
     }
@@ -193,6 +201,13 @@ internal data class BayCamera(
 
         /** The closest the whole bay is ever framed: a pick from there still zooms in. */
         const val CLOSEST_BAY = 1.65
+
+        /** The closest the map opens on the rider and their dock: about 3 km across on a phone. */
+        const val CLOSEST_OPENING = 16.0
+        const val ESTUARY_ZOOM = 24.0
+
+        /** The room on the right for the zoom buttons, which would cover the rider or the dock. */
+        const val BUTTONS = 80.0
 
         /** The whole bay is seen from (0.6, 4, 3.2). */
         val HOME_TURN = atan2(0.6, 3.2)

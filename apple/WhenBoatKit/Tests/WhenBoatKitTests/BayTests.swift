@@ -465,3 +465,89 @@ import Testing
         }
     }
 }
+
+// Where the map opens with the rider on it.
+extension BayTests {
+    @Test func theMapOpensOnTheRiderAndTheirDock() {
+        var s = scene(terminals: terminals)
+        let whole = s.camera.home()
+        let me = BayPoint(lat: 37.8044, lon: -122.2712)
+        let oakland = LiveOpening(docks: ["oakland"], lat: 37.7949, lon: -122.2797, reachKm: 2)
+        s.open(oakland, me: me, at: nil)
+        #expect(s.camera.zoom > 1.65 && s.camera.zoom <= 16)
+        for place in [me, BayPoint(lat: 37.7949, lon: -122.2797)] {
+            let p = s.camera.project(place)
+            // Clear of the zoom buttons on the right.
+            #expect(p.x >= 27.9 && p.x <= 320.1 && p.y >= 71.9 && p.y <= 476.1)
+        }
+        // At the dock itself, no closer than the streets around it.
+        s.open(oakland, me: BayPoint(lat: 37.7949, lon: -122.2797), at: nil)
+        #expect(s.camera.zoom == 16)
+        // With the rider too far from every dock, or off the table, the whole bay.
+        s.open(nil, me: me, at: nil)
+        #expect(s.camera == whole)
+        s.open(oakland, me: BayPoint(lat: 37.3, lon: -121.9), at: nil)
+        #expect(s.camera == whole)
+        // It is framed again in a new viewport, and the tab's close drops it.
+        s.open(oakland, me: me, at: nil)
+        s.resize { $0.height = 700 }
+        #expect(s.camera.zoom > 1.65)
+        s.me = me
+        s.leave(closed: true)
+        #expect(s.me == nil && s.camera.zoom <= 1.65)
+    }
+
+    @Test func theOpeningNeverTakesTheMapFromTheRider() {
+        var s = scene([boat("Argo", lat: 37.8, lon: -122.3)], terminals: terminals)
+        let me = BayPoint(lat: 37.8044, lon: -122.2712)
+        let oakland = LiveOpening(docks: ["oakland"], lat: 37.7949, lon: -122.2797, reachKm: 2)
+        s.open(oakland, me: me, at: nil)
+        // A pick zooms in as from the whole bay.
+        s.pick("Argo")
+        s.focus(at: nil)
+        #expect(s.camera.zoom == 24)
+        s.grab()
+        let held = s.camera
+        s.open(oakland, me: me, at: nil)
+        #expect(s.camera == held)
+        // `Whole bay` stays until the tab opens again.
+        s.reset(at: nil)
+        s.open(oakland, me: me, at: nil)
+        #expect(s.camera == s.camera.home())
+        s.leave(closed: false)
+        s.open(oakland, me: me, at: nil)
+        #expect(s.camera == s.camera.home())
+        s.leave(closed: true)
+        s.open(oakland, me: me, at: nil)
+        #expect(s.camera != s.camera.home())
+    }
+
+    @Test func aMapTheRiderMovedOpensNearThemOnTheNextVisit() {
+        let me = BayPoint(lat: 37.8044, lon: -122.2712)
+        let oakland = LiveOpening(docks: ["oakland"], lat: 37.7949, lon: -122.2797, reachKm: 2)
+        let moves: [(inout BayScene) -> Void] = [
+            { $0.grab() }, { $0.focus(on: me, at: nil) },
+            {
+                $0.pick("Argo")
+                $0.focus(at: nil)
+            },
+        ]
+        for theirs in moves {
+            var s = scene([boat("Argo", lat: 37.8, lon: -122.3)], terminals: terminals)
+            s.open(oakland, me: me, at: nil)
+            let near = s.camera
+            theirs(&s)
+            let held = s.camera
+            // Location off and on again in one visit.
+            s.leave(closed: false)
+            s.open(oakland, me: me, at: nil)
+            #expect(s.camera == held)
+            // Too far from every dock on the next visit: their view stays.
+            s.leave(closed: true)
+            s.open(nil, me: me, at: nil)
+            #expect(s.camera == held)
+            s.open(oakland, me: me, at: nil)
+            #expect(s.camera == near)
+        }
+    }
+}

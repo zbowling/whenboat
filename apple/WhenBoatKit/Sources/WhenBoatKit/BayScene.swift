@@ -49,6 +49,10 @@ public struct BayScene: Sendable {
     public let home: BayHome
     /// The opening view is on screen, so it is framed again when the viewport changes.
     private var atHome = true
+    /// What the opening view frames: the rider and their dock, or the usual home when empty.
+    private var near: [BayPoint] = []
+    /// `Whole bay` keeps the whole bay until the tab opens again.
+    private var opens = true
     private var paused = true
     /// Where each gliding boat set out from: its last report, or where it was drawn when the next came early.
     private var origins: [String: (fix: Fix, start: Double)] = [:]
@@ -122,7 +126,9 @@ public struct BayScene: Sendable {
         let at = fix(boat)
         to.look(at: BayPoint(lat: at.lat, lon: at.lon))
         // Close enough to tell boats in neighboring berths apart.
-        if to.zoom < 1.7 { to.zoom = spacing(boat) < 2.5 * Self.trueLength ? BayCamera.maxZoom : 24 }
+        // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
+        if to.zoom < 1.7 || (atHome && !near.isEmpty) { to.zoom = spacing(boat) < 2.5 * Self.trueLength ? BayCamera.maxZoom : 24 }
+        opens = false
         go(to, at: time)
     }
 
@@ -131,25 +137,51 @@ public struct BayScene: Sendable {
         var to = move?.to ?? camera
         to.look(at: place)
         to.zoom = min(40, max(16, to.zoom))
+        opens = false
         go(to, at: time)
     }
 
     /// The opening view again: the whole bay, or the estuary.
     public mutating func reset(at time: Double?) {
+        near = []
+        opens = false
         go(camera.home(home), at: time)
         atHome = true
+    }
+
+    /// Opens on the rider and their dock, or as usual with nil, until a hand, a pick or `reset` has moved the map.
+    public mutating func open(_ opening: LiveOpening?, me rider: BayPoint, at time: Double?) {
+        guard opens else { return }
+        let docks = terminals.filter { opening?.docks.contains($0.id) == true }.map { BayPoint(lat: $0.lat, lon: $0.lon) }
+        let places = docks + [rider]
+        // A rider off the table's edge has no dot to frame.
+        near = !docks.isEmpty && places.allSatisfy(\.onTable) ? places : []
+        // Nothing to open on: a view kept from the last visit stays.
+        guard atHome || !near.isEmpty else { return }
+        go(camera.home(home, near: near), at: time)
+        atHome = true
+    }
+
+    /// Drops the rider's place: location went off, or the tab `closed`, and then the next `open` may move the map.
+    public mutating func leave(closed: Bool) {
+        me = nil
+        if closed { opens = true }
+        guard !near.isEmpty else { return }
+        near = []
+        if atHome { land(camera.home(home)) }
     }
 
     /// A hand on the map: the camera is the rider's from here.
     public mutating func grab() {
         move = nil
         atHome = false
+        opens = false
     }
 
     /// The viewport, or what covers it, changed.
     public mutating func resize(_ edit: (inout BayCamera) -> Void) {
         edit(&camera)
-        if atHome { land(camera.home(home)) }
+        if atHome { land(camera.home(home, near: near)) }
     }
 
     /// Moves everything on to `time`. Returns whether there is more to come.

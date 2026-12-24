@@ -70,6 +70,8 @@ import dev.whenboat.core.model.TravelTable
 import java.time.Duration
 import java.time.Instant
 
+private val WALK_MAX_AGE = Duration.ofSeconds(TravelTuning.WALK_MAX_AGE_SECONDS)
+
 /**
  * The route a location state is for: its terminals, the way the rider gets
  * there, today's typed minutes `T` (a hold's key), whether they are the
@@ -245,6 +247,10 @@ class HereState private constructor(
 
     /** When the fix in memory was taken (never stored, never shown). */
     val fixObservedAt: Instant? get() = latest?.fix?.observedAt
+
+    /** The fix in memory, while it still counts for a walk. */
+    fun recentFix(now: Instant): Fix? = fix?.takeIf { Duration.between(it.observedAt, now) in Duration.ZERO..WALK_MAX_AGE }
+
     private val demo: TravelDemo get() = latest?.demo ?: TravelDemo()
 
     override fun toString(): String = "HereState(redacted)"

@@ -12,6 +12,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
 import markSvg from "../../../public/mark.svg?raw";
 import { tilt, type LiveTerminal, type Vessel } from "./live-boats";
+import { type LiveOpening, openingBounds } from "./live-opening";
 import { isDark, THEME_EVENT } from "./theme";
 
 let protocolAdded = false;
@@ -40,6 +41,16 @@ export interface BayMap {
   reset(): void;
   /** Shows the rider's place, and centres it if asked; null takes it off. */
   showMe(place: Place | null, centred: boolean): void;
+  /**
+   * Opens on the rider and their dock, or as usual with null. False, and nothing moves, once the rider has
+   * moved the map or gone back to the whole bay.
+   */
+  open(opening: LiveOpening | null, me: Place): boolean;
+  /**
+   * Drops the rider's place: location went off, or the tab `closed`, and then the next `open` may move the map,
+   * unless `kept` is the rider's view.
+   */
+  leave(kept: MapView | null, closed: boolean): void;
 }
 
 /** Where the rider is: in memory only. */
@@ -275,6 +286,11 @@ export async function createBayMap(
   });
   // Centred on the rider: no view near them goes in the link or is saved until they pick a boat or the whole bay.
   let nearMe = false;
+  /** The view it opened on: the rider and their dock. Null is the whole bay. */
+  let opened: LiveOpening | null = null;
+  /** `Whole bay` keeps the whole bay, and a pick the view it was made in, until the tab opens again. */
+  let opens = true;
+  const home = () => (opened ? openingBounds(opened) : bounds(allTerminals));
   let me: maplibregl.Marker | null = null;
   let lastVessels: readonly Vessel[] = [];
   let allTerminals = terminals;
@@ -301,14 +317,35 @@ export async function createBayMap(
         return;
       }
       map.setPadding(pad(insets));
-      if (!own) map.fitBounds(bounds(allTerminals), { duration: 0 });
+      if (!own) map.fitBounds(home(), { duration: 0 });
     },
     reset() {
       goal = null;
       own = false;
       nearMe = false;
-      map.fitBounds(bounds(allTerminals), { duration: 400 });
+      opened = null;
+      opens = false;
+      map.fitBounds(home(), { duration: 400 });
       onView(null);
+    },
+    open(opening) {
+      if (own || goal || !opens) return false;
+      opened = opening;
+      nearMe = opening !== null;
+      map.fitBounds(home(), { duration: 600 });
+      return true;
+    },
+    leave(kept, closed) {
+      me?.remove();
+      me = null;
+      if (closed) opens = true;
+      if (!nearMe) return;
+      goal = null;
+      opened = null;
+      nearMe = false;
+      own = kept !== null;
+      if (kept) map.jumpTo({ center: [kept.lon, kept.lat], zoom: kept.zoom });
+      else map.fitBounds(home(), { duration: 0 });
     },
     showMe(place, centred) {
       if (!place) {
@@ -353,7 +390,10 @@ export async function createBayMap(
         }
         had?.marker.remove();
         const marker = new maplibregl.Marker({
-          element: boatElement(v, onPick),
+          element: boatElement(v, (id) => {
+            opens = false;
+            onPick(id);
+          }),
           rotation: tilt(v),
           rotationAlignment: "map",
         })

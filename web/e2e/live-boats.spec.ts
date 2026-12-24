@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { openBoard } from "./support/board";
 import {
   answerFix,
@@ -409,6 +409,145 @@ test("the 3D map follows the keyboard, language and expanded phone sheet", async
   expect(problems).toEqual([]);
 });
 
+/** The rider's dot on the 3D map, as a share of the map's width and height, or null. */
+const riderDot = (page: Page) =>
+  page.locator(".bay-labels").evaluate((el: HTMLCanvasElement) => {
+    const { data } = el.getContext("2d")!.getImageData(0, 0, el.width, el.height);
+    let [n, x, y] = [0, 0, 0];
+    for (let i = 0; i < data.length; i += 4)
+      if (data[i] === 10 && data[i + 1] === 110 && data[i + 2] === 240 && data[i + 3] === 255) {
+        n++;
+        x += (i / 4) % el.width;
+        y += Math.floor(i / 4 / el.width);
+      }
+    return n ? { x: x / n / el.width, y: y / n / el.height } : null;
+  });
+
+async function openNearRider(page: Page, state: PermissionState = "granted") {
+  await stubGeolocation(page, { state });
+  await serveTravelTable(page);
+  await seedStorage(page, tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const observedAt = MON + "T16:48:00-08:00";
+  const board = await openBoard(page, {
+    mock: { world, vessels: { status: "live", terminals, vessels: [], observedAt, attribution: "Demo" } },
+  });
+  await page.route("**/basemap/style-*.json", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { version: 8, sources: {}, layers: [] },
+    }),
+  );
+  return board;
+}
+
+test("both maps open on the rider and their closest dock, and Whole bay stays", async ({ page }) => {
+  const { api, problems } = await openNearRider(page);
+  await answerFix(page, NEAR_GATE);
+  const calls = () => page.evaluate(() => window.__geo.calls.length);
+  // No later fix is answered, so what it opens on is the board's own fresh one.
+  await page.locator('[data-tab="live"]').click();
+  await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
+  // NEAR_GATE is 1.5 km from the dock. Over the whole bay the dot would be within a few points of it.
+  await expect.poll(async () => (await riderDot(page)) !== null).toBe(true);
+  const near = (await riderDot(page))!;
+  expect(near.x).toBeGreaterThan(0.05);
+  expect(near.x).toBeLessThan(0.95);
+  // In what the sheet leaves, under the buttons.
+  expect(near.y).toBeGreaterThan(0.08);
+  expect(near.y).toBeLessThan(0.58);
+
+  // 2D is centred on the dock, not on the rider, and has both.
+  await page.locator("#view-flat").click();
+  const places = async () => {
+    await page.clock.runFor(700);
+    return page.evaluate(() => {
+      const map = document.querySelector("#live-map")!.getBoundingClientRect();
+      const dot = document.querySelector(".rider-dot")?.getBoundingClientRect();
+      return dot ? { off: dot.x + dot.width / 2 - (map.x + map.width / 2), half: map.width / 2 } : null;
+    });
+  };
+  // 0.56 km west of the dock, in a view that reaches 2 km each way.
+  await expect.poll(async () => (await places())?.off ?? 0).toBeLessThan(-20);
+  const { off, half } = (await places())!;
+  expect(-off).toBeLessThan(half);
+  await expect(page.locator("#live-reset")).toBeVisible();
+  // A view near the rider is never kept, moved or not.
+  await page.mouse.move(200, 250);
+  await page.mouse.wheel(0, -100);
+  await page.clock.runFor(1000);
+  expect(page.url()).not.toMatch(/#live-boats\/\d/);
+  expect(await page.evaluate(() => localStorage.getItem("wb:live-view"))).toBeNull();
+
+  // Whole bay stays while the tab is open, whatever fixes land.
+  await page.locator("#view-bay").click();
+  await page.locator("#live-reset").click();
+  const bay = (await riderDot(page))!;
+  const asked = await calls();
+  await queueFixes(page, NEAR_GATE, NEAR_GATE);
+  await page.clock.fastForward(16_000);
+  await expect.poll(calls).toBeGreaterThan(asked);
+  expect(await riderDot(page)).toEqual(bay);
+  expect(Math.hypot(bay.x - near.x, bay.y - near.y)).toBeGreaterThan(0.02);
+
+  // The next visit opens near them again, after Whole bay and after a move of their own.
+  const off3d = async () => {
+    const dot = await riderDot(page);
+    return dot ? Math.hypot(dot.x - near.x, dot.y - near.y) : 1;
+  };
+  const visitAgain = async () => {
+    await page.locator('[data-tab="next"]').click();
+    await queueFixes(page, NEAR_GATE, NEAR_GATE);
+    await page.locator('[data-tab="live"]').click();
+    await expect.poll(off3d).toBeLessThan(0.01);
+  };
+  await visitAgain();
+  await page.locator(".bay-zoom button").first().click();
+  expect(await off3d()).toBeGreaterThan(0.01);
+  await visitAgain();
+  expect(api.urls.some((url) => /37\.8|122\.39/.test(url))).toBe(false);
+  expect(problems).toEqual([]);
+});
+
+test("a 3D map that loads behind the 2D one opens near the rider too", async ({ page }) => {
+  const { problems } = await openNearRider(page);
+  await answerFix(page, NEAR_GATE);
+  const pending = Promise.withResolvers<undefined>();
+  const release = Promise.withResolvers<undefined>();
+  await page.route("**/*.glb", async (route) => {
+    pending.resolve(undefined);
+    await release.promise;
+    await route.continue();
+  });
+  await page.locator('[data-tab="live"]').click();
+  await pending.promise;
+  await page.locator("#view-flat").click();
+  release.resolve(undefined);
+  await expect(page.locator("#view-bay")).toBeEnabled();
+  await page.locator("#view-bay").click();
+  await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
+  const first = (await riderDot(page))!;
+  // Over the whole bay the closer view of the next visit would put the dot somewhere else.
+  await page.locator('[data-tab="next"]').click();
+  await queueFixes(page, NEAR_GATE, NEAR_GATE);
+  await page.locator('[data-tab="live"]').click();
+  await expect.poll(async () => (await riderDot(page)) !== null).toBe(true);
+  const next = (await riderDot(page))!;
+  expect(Math.hypot(first.x - next.x, first.y - next.y)).toBeLessThan(0.01);
+  expect(problems).toEqual([]);
+});
+
+test("without the browser's grant, Live boats opens on the whole bay and never asks", async ({ page }) => {
+  const { problems } = await openNearRider(page, "prompt");
+  const asked = await page.evaluate(() => window.__geo.calls.length);
+  await page.locator('[data-tab="live"]').click();
+  await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
+  await page.clock.fastForward(16_000);
+  expect(await page.evaluate(() => window.__geo.calls.length)).toBe(asked);
+  expect(await riderDot(page)).toBeNull();
+  expect(problems).toEqual([]);
+});
+
 test("the pin centers either map on the rider while location is on, and the 2D view is never kept", async ({
   page,
 }) => {
@@ -431,19 +570,17 @@ test("the pin centers either map on the rider while location is on, and the 2D v
   await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
   const pin = page.getByRole("button", { name: "My location" });
   await expect(pin).toBeVisible();
-  // The dot's blue, in the middle of what the sheet leaves.
-  const blue = () =>
-    page.locator(".bay-labels").evaluate((el: HTMLCanvasElement) => {
-      const { data } = el.getContext("2d")!.getImageData(0, 0, el.width, el.height);
-      for (let i = 0; i < data.length; i += 4)
-        if (data[i] === 10 && data[i + 1] === 110 && data[i + 2] === 240 && data[i + 3] === 255) return true;
-      return false;
-    });
-  expect(await blue()).toBe(false);
+  // The board's fresh fix already shows them. The pin puts the dot in the middle.
+  const across = async () => {
+    const dot = await riderDot(page);
+    return dot ? Math.abs(dot.x - 0.5) : 1;
+  };
+  await expect.poll(async () => (await riderDot(page)) !== null).toBe(true);
+  expect(await across()).toBeGreaterThan(0.02);
   // The board may still be waiting for a fix of its own: every one gets an answer.
   await queueFixes(page, NEAR_GATE, NEAR_GATE, NEAR_GATE);
   await pin.click();
-  await expect.poll(blue).toBe(true);
+  await expect.poll(across).toBeLessThan(0.01);
   expect(api.urls.some((url) => /37\.8|122\.39/.test(url))).toBe(false);
   // 2D: no closer than about 25 km across, and never in the link or saved.
   await page.locator("#view-flat").click();
@@ -475,7 +612,6 @@ test("the pin centers either map on the rider while location is on, and the 2D v
   await page.locator("#live-reset").click();
   await expect(page.locator("#live-reset")).toBeHidden();
   await page.locator('[data-tab="next"]').click();
-  await page.locator('[data-tab="live"]').click();
   await expect(page.locator(".rider-dot")).toHaveCount(0);
   expect(problems).toEqual([]);
 });

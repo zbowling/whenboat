@@ -53,7 +53,7 @@ class HereSession(
     /** Loads the table (lazily, once per source) and remembers it for Settings. */
     suspend fun loadTable(source: TravelTableSource): TravelTable? = source.table().also { tableState.value = it }
 
-    /** One fix for the Live boats map, when the rider asks to see themself on it: never kept here. */
+    /** One fix for the Live boats map, while it shows them: never kept here. */
     suspend fun onMap(
         source: LocationSource,
         now: () -> Instant,
@@ -62,6 +62,12 @@ class HereSession(
         if (refreshAccess() != LocationAccess.Precise) return null
         // Dropped if location went off, or Reset ran, while it was on its way.
         return source.currentFix(TravelMode.Walk, now, FIX_TIMEOUT)?.takeIf { gen == generation }
+    }
+
+    /** The answer's last fix, for the Live boats map to open on at once, while it still counts. */
+    fun recentOnMap(now: Instant): Fix? {
+        if (refreshAccess() != LocationAccess.Precise) return null
+        return state.value.recentFix(now)
     }
 
     /**

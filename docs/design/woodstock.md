@@ -638,7 +638,8 @@ Three tabs under the screen, as in WhenBoat: `Next boat` (everything above),
   [miniature Bay](studies/bay/README.md#on-iphone-ipad-mac-and-android), at the
   estuary. 2D is one tap away.
 - The map shows the two docks, under their [dock labels](#dock-labels),
-  and opens fitted to them. The button that zooms back out reads
+  and opens fitted to them, and to the rider too with location on
+  ([where the map opens](studies/bay/README.md#where-the-map-opens)). The button that zooms back out reads
   `Both docks`.
 - One boat runs the route, so there is no list. The panel's title is the
   boat: its picture, name and what it is doing, then the status line and

@@ -93,8 +93,8 @@
   - the previous band;
   - the current band;
   - the hold;
-  - the rider's place on the Live boats map, from its own fix when they
-    tap `My location` there, taken again with each poll while it shows
+  - the rider's place on the Live boats map, from the last fix when the tab
+    opens or one of its own, taken again with each poll while the tab shows
     (`HereController.onMap`, `HereSession.onMap`, the web's `place`);
   - the straight-line distance from the fix to FROM on the main screen's
     journey line (`You · 0.6 mi away`,
@@ -153,8 +153,9 @@
   the same bytes for everyone.
   - An estimate adds **no network call**, and no request is ever made or
     chosen because of where the rider is. The one request that is, outside
-    estimates: tapping `My location` on the 2D Live boats map loads the map's
-    tiles for that part of the Bay
+    estimates: the 2D Live boats map loads the tiles around the rider's
+    closest dock when it opens, and those for their part of the Bay when they
+    tap `My location`
     ([inventory.md](../privacy/inventory.md)). The position is not sent.
   - Fetching the table per tile or per nearby terminal would reveal the
     rider's area, so it is never allowed.
@@ -2533,8 +2534,8 @@ Store labels:
 - **App Store privacy label:** unchanged. Data processed only on the
   device "is not 'collected'" (Apple's privacy details page). This holds
   only while no coordinate, and no request chosen by position, leaves the
-  device. The 2D Live boats map's `My location` is the one exception: it
-  asks for tiles some 60 km wide.
+  device. The 2D Live boats map is the one exception: it asks for tiles
+  around the rider's closest dock, and for some 60 km wide on `My location`.
 - **Privacy manifests** (the six `PrivacyInfo.xcprivacy` files): unchanged.
   No `NSPrivacyCollectedDataTypePreciseLocation` is added, because
   processing is on-device only. The existing

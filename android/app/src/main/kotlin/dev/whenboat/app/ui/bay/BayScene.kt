@@ -5,6 +5,7 @@ package dev.whenboat.app.ui.bay
 import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.ui.hull
+import dev.whenboat.core.engine.LiveOpening
 import dev.whenboat.core.engine.parseInstant
 import kotlin.math.IEEErem
 import kotlin.math.PI
@@ -57,11 +58,17 @@ internal class BayScene(
     var picked: String? = null
         private set
 
-    /** Where the rider is, once they asked: on the map only, in memory only. */
+    /** Where the rider is: on the map only, in memory only. */
     var me: BayPoint? = null
 
     /** The opening view is on screen, so it is framed again when the viewport changes. */
     private var atHome = true
+
+    /** What the opening view frames: the rider and their dock, or the usual home when empty. */
+    private var near: List<BayPoint> = emptyList()
+
+    /** `Whole bay` keeps the whole bay until the tab opens again. */
+    private var opens = true
     private var paused = true
 
     /** Where each gliding boat set out from: its last report, or where it was drawn when the next came early. */
@@ -139,15 +146,46 @@ internal class BayScene(
         val boat = boats.firstOrNull { it.id == picked } ?: return
         val at = fix(boat)
         val to = (move?.to ?: camera).lookAt(BayPoint.at(at.lat, at.lon))
+        // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
+        val far = to.zoom < 1.7 || (atHome && near.isNotEmpty())
         // Close enough to tell boats in neighboring berths apart.
+        opens = false
         val close = if (spacing(boat) < 2.5 * TRUE_LENGTH) BayCamera.MAX_ZOOM else 24.0
-        go(if (to.zoom < 1.7) to.copy(zoom = close) else to, time)
+        go(if (far) to.copy(zoom = close) else to, time)
     }
 
     /** The opening view again: the whole bay, or the estuary. */
     fun reset(time: Double?) {
+        near = emptyList()
+        opens = false
         go(camera.home(home), time)
         atHome = true
+    }
+
+    /** Opens on the rider and their dock, or as usual with null, until a hand, a pick or [reset] has moved the map. */
+    fun open(
+        opening: LiveOpening?,
+        rider: BayPoint,
+        time: Double?,
+    ) {
+        if (!opens) return
+        val docks = terminals.filter { it.id in opening?.docks.orEmpty() }.map { BayPoint.at(it.lat, it.lon) }
+        val places = docks + rider
+        // A rider off the table's edge has no dot to frame.
+        near = places.takeIf { docks.isNotEmpty() && it.all(BayPoint::onTable) }.orEmpty()
+        // Nothing to open on: a view kept from the last visit stays.
+        if (near.isEmpty() && !atHome) return
+        go(camera.home(home, near), time)
+        atHome = true
+    }
+
+    /** Drops the rider's place: location went off, or the tab [closed], and then the next [open] may move the map. */
+    fun leave(closed: Boolean) {
+        me = null
+        if (closed) opens = true
+        if (near.isEmpty()) return
+        near = emptyList()
+        if (atHome) land(camera.home(home))
     }
 
     /** Centres a place, with the streets around it in view. */
@@ -155,6 +193,7 @@ internal class BayScene(
         place: BayPoint,
         time: Double?,
     ) {
+        opens = false
         val to = (move?.to ?: camera).lookAt(place)
         go(to.copy(zoom = to.zoom.coerceIn(16.0, 40.0)), time)
     }
@@ -162,13 +201,14 @@ internal class BayScene(
     /** The viewport, or what covers it, changed. */
     fun resize(edit: (BayCamera) -> BayCamera) {
         camera = edit(camera)
-        if (atHome) land(camera.home(home))
+        if (atHome) land(camera.home(home, near))
     }
 
     /** A hand on the map: the camera is the rider's from here. */
     fun grab() {
         move = null
         atHome = false
+        opens = false
     }
 
     /** Moves everything on to [time]. */

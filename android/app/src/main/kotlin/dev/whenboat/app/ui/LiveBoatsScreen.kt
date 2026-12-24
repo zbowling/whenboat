@@ -107,8 +107,10 @@ import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.ui.bay.BayTable
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.LiveOpening
 import dev.whenboat.core.engine.afterGate
 import dev.whenboat.core.engine.clockTime
+import dev.whenboat.core.engine.liveOpening
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -296,7 +298,9 @@ fun LiveBoatsScreen(
     reduceMotion: Boolean = false,
     /** Boats in 3D glide between reports (Wave motion, and not Battery Saver). */
     glide: Boolean = true,
-    /** Takes a fix for the 3D map's own button (latitude, longitude); null while location is off. */
+    /** The answer's last fix (latitude, longitude) while it still counts: the maps open on it at once. */
+    recent: () -> Pair<Double, Double>? = { null },
+    /** Takes a fix for the maps (latitude, longitude); null while location is off. */
     locate: (suspend () -> Pair<Double, Double>?)? = null,
 ) {
     val routeHeads = only == null
@@ -393,13 +397,14 @@ fun LiveBoatsScreen(
         picked = null
         bay?.unpick()
     }
+    val moves = remember { MapMoves() }
     // A tap on either map: on a boat, or on none.
     val onMapTap: (String?) -> Unit = { id ->
         if (id == null) {
             unpick()
         } else {
             dock(id)
-            solid?.focus(id, !reduceMotion)
+            if (solid != null) solid.focus(id, !reduceMotion) else moves.picked()
         }
     }
     // Browsing the list opens it.
@@ -416,18 +421,44 @@ fun LiveBoatsScreen(
                 }
             }
         }
-    // The rider on the map: there once asked for, moving with the boats, and gone with the screen.
+    // The rider on the map: there from the start while location is on, moving with the boats, and gone with the screen.
     val placeNow by rememberUpdatedState(locate)
+    val recentNow by rememberUpdatedState(recent)
     var me by remember { mutableStateOf<Pair<Double, Double>?>(null) }
-    val moves = remember { MapMoves() }
     LaunchedEffect(polledAt) { if (me != null) placeNow?.invoke()?.let { me = it } }
-    LaunchedEffect(me, bay) { me?.let { (lat, lon) -> bay?.showMe(lat, lon, centred = false, animated = false) } ?: bay?.hideMe() }
+    LaunchedEffect(lifecycle, locate == null) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (me == null && placeNow != null) {
+                val at = recentNow() ?: placeNow?.invoke()
+                if (me == null) me = at
+                if (at == null) delay(POLL_MS)
+            }
+        }
+    }
+    LaunchedEffect(me, bay) { me?.let { (lat, lon) -> bay?.showMe(lat, lon, centred = false, animated = false) } }
+    // The maps open on them and their dock, again only when that changes enough to matter, and never once the rider has moved the map.
+    val docks = d?.terminals.orEmpty()
+    val opening =
+        remember(me, docks, only) {
+            me?.let { (lat, lon) ->
+                liveOpening(lat, lon, docks.map { LiveOpening.Place(it.id, it.lat, it.lon, it.kind) }, bothDocks = only != null)
+            }
+        }
+    LaunchedEffect(opening, me == null, docks.isEmpty(), bay?.flat) {
+        val at = me ?: return@LaunchedEffect
+        if (docks.isEmpty()) return@LaunchedEffect
+        bay?.open(opening, at.first, at.second, animated = !reduceMotion)
+        // A view of their own that the app kept wins.
+        if (view == null) moves.open(opening)
+    }
     DisposableEffect(bay, locate == null) {
         onDispose {
             me = null
-            bay?.hideMe()
+            moves.leave()
+            bay?.leave(closed = false)
         }
     }
+    DisposableEffect(bay) { onDispose { bay?.leave(closed = true) } }
     val solidNow by rememberUpdatedState(solid)
     val onLocate: (() -> Unit)? =
         locate?.let {
@@ -546,7 +577,7 @@ fun LiveBoatsScreen(
                 } else {
                     // A boat past the edge of the 3D map is shown on the 2D one.
                     solid?.flat = true
-                    moves.nearMe = false
+                    moves.toBoat()
                     focus = BoatFocus(it)
                 }
             }

@@ -284,6 +284,8 @@ export function boot() {
     timeZone: tz,
     place: {
       on: () => locationInUse(settingsLocation),
+      granted: async () => (await mapLocation.access()) === "granted",
+      recent: () => here.place(Date.now()),
       now: async () => {
         const got = await mapLocation.currentFix();
         return got.kind === "fix" ? { lat: got.fix.latE6 / 1e6, lon: got.fix.lonE6 / 1e6 } : null;

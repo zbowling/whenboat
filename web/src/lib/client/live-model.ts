@@ -18,6 +18,12 @@ import { ui } from "./i18n";
 import type { BayModel } from "./live-map";
 import type { LiveTerminal, Vessel } from "./live-boats";
 
+/** A place on the table, in the models' metres. */
+const onTable = (lat: number, lon: number) => new Vector3((lon + 122.35) * 2.44, 0, (37.89 - lat) * 3.09);
+
+/** The closest the map opens on the rider and their dock: about 3 km across on a phone. */
+const CLOSEST_OPENING = 16;
+
 /** The outermost terminals: Vallejo, Mare Island, South San Francisco, Harbor Bay, Larkspur and Sausalito. */
 const CORNERS = [
   [38.10012, -122.26263],
@@ -26,7 +32,7 @@ const CORNERS = [
   [37.7366, -122.25692],
   [37.9448, -122.5087],
   [37.85637, -122.4783],
-].map(([lat = 0, lon = 0]) => new Vector3((lon + 122.35) * 2.44, 0, (37.89 - lat) * 3.09));
+].map(([lat = 0, lon = 0]) => onTable(lat, lon));
 
 const urls = import.meta.glob<string>("../../../brand/bay/*.glb", { eager: true, query: "?url", import: "default" });
 
@@ -120,8 +126,16 @@ export async function createModel(
   const zoom = h("div", { class: "bay-zoom" }, closer, farther);
   /** The opening view is on screen, so it is framed again when the viewport changes. */
   let atHome = true;
-  function zoomBy(factor: number) {
+  /** What the opening view frames: the rider and their dock, or the whole bay when empty. */
+  let near: Vector3[] = [];
+  /** False once the rider moved the map, picked a boat or tapped `Whole bay`, until the tab opens again. */
+  let opens = true;
+  const leaveHome = () => {
     atHome = false;
+    opens = false;
+  };
+  function zoomBy(factor: number) {
+    leaveHome();
     camera.zoom = Math.max(controls.minZoom, Math.min(controls.maxZoom, camera.zoom * factor));
     camera.updateProjectionMatrix();
     controls.update();
@@ -396,23 +410,26 @@ export async function createModel(
     if (atHome) frameBay();
     draw();
   }
-  /** The whole bay as close as every terminal fits, rather than the whole table (`BayCamera.home`). */
+  /** The opening view: the rider and their dock, or the whole bay as close as every terminal fits (`BayCamera.framed`). */
   function frameBay() {
     const back = new Vector3(0.6, 4, 3.2).normalize();
     const turned = Math.atan2(0.6, 3.2);
     const right = new Vector3(Math.cos(turned), 0, -Math.sin(turned));
     const up = back.clone().cross(right);
-    const us = CORNERS.map((c) => c.dot(right)),
-      vs = CORNERS.map((c) => c.dot(up));
+    const places = near.length ? near : CORNERS;
+    const us = places.map((c) => c.dot(right)),
+      vs = places.map((c) => c.dot(up));
     const [left, east, low, high] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
     const tall = canvas.clientHeight - footer;
+    // Clear of the zoom buttons, which would cover the rider or the dock.
+    const side = near.length ? 80 : 28;
     const scale = tall / (2 * camera.top);
     const fit = Math.min(
-      (canvas.clientWidth - sidebar - 2 * 28) / ((east - left) * scale),
+      (canvas.clientWidth - sidebar - 28 - side) / ((east - left) * scale),
       (tall - 72 - 24) / ((high - low) * scale),
     );
-    camera.zoom = Math.min(1.65, Math.max(1, fit));
-    const across = (left + east) / 2;
+    camera.zoom = Math.min(near.length ? CLOSEST_OPENING : 1.65, Math.max(1, fit));
+    const across = (left + east) / 2 + (side - 28) / 2 / (scale * camera.zoom);
     const away = ((low + high) / 2 + 24 / (scale * camera.zoom)) / back.y;
     controls.target.set(
       across * Math.cos(turned) - away * Math.sin(turned),
@@ -423,9 +440,6 @@ export async function createModel(
     camera.updateProjectionMatrix();
     controls.update();
   }
-  const leaveHome = () => {
-    atHome = false;
-  };
   controls.addEventListener("start", leaveHome);
   canvas.addEventListener("keydown", (e) => {
     if (e.key.startsWith("Arrow")) leaveHome();
@@ -476,12 +490,14 @@ export async function createModel(
   function focusBoat() {
     const marker = fleet.children.find((m) => m.name === "selection");
     if (!marker) return;
-    atHome = false;
+    // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
+    const opened = atHome && near.length > 0;
+    leaveHome();
     const delta = marker.position.clone().sub(controls.target);
     camera.position.add(delta);
     controls.target.copy(marker.position);
     // Close enough to tell boats in neighboring berths apart.
-    if (camera.zoom < 1.7)
+    if (camera.zoom < 1.7 || opened)
       camera.zoom = (marker.userData.spacing as number) < 2.5 * TRUE_LENGTH ? controls.maxZoom : 24;
     camera.updateProjectionMatrix();
     controls.update();
@@ -529,7 +545,37 @@ export async function createModel(
     reset() {
       controls.reset();
       atHome = true;
+      near = [];
+      opens = false;
       frameBay();
+      draw();
+    },
+    open(opening, rider) {
+      if (!opens) return false;
+      const places = [
+        ...(opening?.docks ?? []).flatMap((id) => {
+          const t = terminals.find((x) => x.id === id);
+          return t ? [onTable(t.lat, t.lon)] : [];
+        }),
+        onTable(rider.lat, rider.lon),
+      ];
+      // A rider off the table's edge has no dot to frame.
+      const fits =
+        opening !== null && places.length > 1 && places.every((p) => Math.abs(p.x) <= 0.56 && Math.abs(p.z) <= 0.8);
+      near = fits ? places : [];
+      // Nothing to open on: a view kept from the last visit stays.
+      if (!fits && !atHome) return false;
+      atHome = true;
+      if (canvas.clientHeight) frameBay();
+      draw();
+      return true;
+    },
+    leave(_, closed) {
+      me = null;
+      if (closed) opens = true;
+      const opened = near.length > 0;
+      near = [];
+      if (opened && atHome && canvas.clientHeight) frameBay();
       draw();
     },
     focus() {
@@ -537,10 +583,10 @@ export async function createModel(
       focusBoat();
     },
     showMe(place, centred) {
-      const at = place && new Vector3((place.lon + 122.35) * 2.44, 0, (37.89 - place.lat) * 3.09);
+      const at = place && onTable(place.lat, place.lon);
       me = at && Math.abs(at.x) <= 0.56 && Math.abs(at.z) <= 0.8 ? at : null;
       if (at && centred) {
-        atHome = false;
+        leaveHome();
         // No further out than the table's edge.
         const to = new Vector3(Math.max(-0.56, Math.min(0.56, at.x)), 0, Math.max(-0.8, Math.min(0.895, at.z)));
         camera.position.add(to.clone().sub(controls.target));

@@ -78,8 +78,14 @@ struct LiveBoatsView: View {
     /// The rider has their own view of the map (they moved it, or picked a boat); kept for the next visit.
     @State private var own = false
     @State private var picking = false
-    /// The 2D map was centered on the rider: no view near them is saved until they pick a boat or the whole bay.
+    /// The 2D map opened near the rider or was centered on them: no view near them is saved until they pick a boat or the whole bay.
     @State private var nearMe = false
+    /// What the maps opened on, once the rider's place is known: them and their dock.
+    @State private var opening: LiveOpening?
+    /// The 2D map may open near the rider: not after `Whole bay` or a pick, until the tab opens again.
+    @State private var opens = true
+    /// The rider moved the 2D map since then.
+    @State private var moved = false
     @AppStorage private var savedView: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Counts taps on the map's boats: each one scrolls to the entry, the marked boat again included.
@@ -159,11 +165,15 @@ struct LiveBoatsView: View {
         .onGeometryChange(for: Bool.self, of: { $0.size.width >= Self.sidebarFrom }, action: { wide = $0 })
         .onChange(of: dragging) { if !dragging, dragged != nil { withAnimation(settle) { dragged = nil } } }
         .onChange(of: doc) { showBoats() }
-        .onChange(of: flat) { showBoats() }
+        .onChange(of: flat) {
+            showBoats()
+            if !flat, bay.me != nil { bay.open(opening, animated: false) }
+        }
         .onChange(of: model.liveBoatsResets) {
             flat = false
             unpick()
             bay.reset(animated: false)
+            leave(closed: true)
         }
         // Turning motion off stops what is moving.
         .onChange(of: reduceMotion || !model.settings.waveMotion) { _, still in
@@ -171,49 +181,68 @@ struct LiveBoatsView: View {
         }
         .onChange(of: reduceMotion) { if reduceMotion { bay.change { $0.calm(camera: true) } } }
         .onChange(of: phase) { if phase != .active { bay.change { $0.pause() } } }
-        .onChange(of: model.choosesGettingThere) { if !model.choosesGettingThere { bay.show(me: nil) } }
+        .onChange(of: model.choosesGettingThere) { if !model.choosesGettingThere { leave(closed: false) } }
         .onAppear { bay.onTab = true }
         .onDisappear {
             bay.onTab = false
-            bay.show(me: nil)
+            leave(closed: true)
         }
         .onChange(of: savedView) { _, view in
             // The kept view was removed elsewhere (Settings, Reset): the whole bay again.
             guard view.isEmpty, own else { return }
-            own = false
-            picking = false
-            nearMe = false
+            (own, picking, nearMe) = (false, false, false)
             // With no terminals to fit now, the bay is fitted when they next arrive.
             if let d = doc, !terminals(d).isEmpty { position = .region(fit(d)) } else { fitted = false }
         }
         .onChange(of: doc?.terminals.count ?? 0) { _, n in
             // The bay is fitted once, when the terminals first arrive; the rider pans and zooms from there.
             guard n > 0, !fitted, let d = doc else { return }
-            // The rider's last view if they had one, else the whole bay.
-            let parts = savedView.split(separator: ",").compactMap { Double($0) }
-            if parts.count == 3 {
-                own = true
-                cameraDistance = parts[2]
-                position = .camera(
-                    MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: parts[0], longitude: parts[1]), distance: parts[2]))
-            } else {
-                position = .region(fit(d))
-            }
+            frameFlat(d)
             fitted = true
+            openNear()
         }
         #if os(macOS)
         // A minimized or closed window leaves the app active: the window itself says whether the tab is seen.
         .background(WindowVisibility { windowVisible = $0 })
         #endif
+        // The rider, when the tab opens: at once from the answer's last fix, else from a new one.
+        .task(id: onScreen && model.choosesGettingThere) {
+            guard onScreen, model.choosesGettingThere else { return }
+            while !Task.isCancelled, bay.me == nil {
+                var me = model.location.recentOnMap().map(RiderPlace.init)
+                if me == nil { me = await place() }
+                if let me, bay.me == nil {
+                    bay.show(me: me)
+                    openNear()
+                }
+                try? await Task.sleep(for: .seconds(Self.poll))
+            }
+        }
         .task(id: onScreen) {
             guard onScreen else { return }
             while !Task.isCancelled {
                 await load()
                 // Once shown, the rider moves with the boats.
-                if bay.me != nil, let me = await place() { bay.show(me: me) }
+                if bay.me != nil, let me = await place() {
+                    bay.show(me: me)
+                    openNear()
+                }
                 nextAt = model.config.clock.now().addingTimeInterval(Self.poll)
                 try? await Task.sleep(for: .seconds(Self.poll))
             }
+        }
+    }
+
+    /// The 2D map's view without the rider's place: their last one if they had one, else the whole bay.
+    private func frameFlat(_ d: VesselsDoc) {
+        let parts = savedView.split(separator: ",").compactMap { Double($0) }
+        own = parts.count == 3
+        if own {
+            cameraDistance = parts[2]
+            position = .camera(
+                MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: parts[0], longitude: parts[1]), distance: parts[2]))
+        } else {
+            position = .region(fit(d))
         }
     }
 
@@ -224,6 +253,7 @@ struct LiveBoatsView: View {
                 BayMap(terminals: terminals(d), vessels: d.isLive ? vessels(d) : [], position: $position, me: bay.me) { v in
                     guard let v else { return unpick() }
                     picked = v.id
+                    opens = false
                     rest(.part)
                     showEntry += 1
                 }
@@ -234,6 +264,7 @@ struct LiveBoatsView: View {
                     if position.positionedByUser || picking {
                         picking = false
                         own = true
+                        moved = true
                         guard !nearMe else { return }
                         let c = context.camera.centerCoordinate
                         savedView = "\(c.latitude),\(c.longitude),\(context.camera.distance)"
@@ -280,6 +311,7 @@ struct LiveBoatsView: View {
                 own = false
                 picking = false
                 nearMe = false
+                opens = false
                 savedView = ""
                 if let d = doc { move(.easeInOut(duration: 0.4)) { position = .region(fit(d)) } }
             }
@@ -301,27 +333,6 @@ struct LiveBoatsView: View {
             bay.focus(id, animated: !reduceMotion)
         }
         .ignoresSafeArea()
-    }
-
-    /// Centers the map on the rider.
-    private func locate() {
-        Task {
-            guard let me = await place(), bay.onTab else { return }
-            bay.show(me: me, centred: solid, animated: !reduceMotion)
-            guard !solid else { return }
-            own = true
-            nearMe = true
-            picking = false
-            move(.easeInOut(duration: 0.6)) {
-                position = .camera(
-                    MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: me.lat, longitude: me.lon), distance: BayMap.riderDistance)
-                )
-            }
-        }
-    }
-
-    private func place() async -> RiderPlace? {
-        await model.location.onMap().map { RiderPlace(lat: Double($0.latE6) / 1e6, lon: Double($0.lonE6) / 1e6) }
     }
 
     /// The report, with only the scope's docks and boats.
@@ -454,6 +465,7 @@ struct LiveBoatsView: View {
         let zoomedIn = scope != nil || (bayDistance.map { cameraDistance < $0 * 0.7 } ?? own)
         picking = true
         nearMe = false
+        opens = false
         let distance = zoomedIn ? cameraDistance : (bayDistance ?? 120_000) * 0.18
         move(.easeInOut(duration: 0.6)) {
             position = .camera(
@@ -485,6 +497,57 @@ struct LiveBoatsView: View {
             doc = nil
         }
         loaded = true
+    }
+}
+
+extension LiveBoatsView {
+    /// Centers the map on the rider.
+    private func locate() {
+        Task {
+            guard let me = await place(), bay.onTab else { return }
+            bay.show(me: me, centred: solid, animated: !reduceMotion)
+            openNear()
+            guard !solid else { return }
+            own = true
+            nearMe = true
+            moved = true
+            picking = false
+            move(.easeInOut(duration: 0.6)) {
+                position = .camera(
+                    MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: me.lat, longitude: me.lon), distance: BayMap.riderDistance)
+                )
+            }
+        }
+    }
+
+    private func place() async -> RiderPlace? { await model.location.onMap().map(RiderPlace.init) }
+
+    /// Opens the maps on the rider and their dock, again only when that changes, and never once the rider has moved them.
+    private func openNear() {
+        guard fitted, let me = bay.me, let d = doc, !terminals(d).isEmpty else { return }
+        let next = LiveOpening.of(lat: me.lat, lon: me.lon, terminals: terminals(d), bothDocks: scope != nil)
+        guard next != opening else { return }
+        opening = next
+        // The 3D map learns the docks from the same report.
+        showBoats()
+        bay.open(next, animated: !reduceMotion)
+        // A view of the rider's own stays as they left it.
+        guard opens, !own || (nearMe && !moved) else { return }
+        own = next != nil
+        nearMe = own
+        moved = false
+        move(.easeInOut(duration: 0.6)) { position = .region(next?.region ?? fit(d)) }
+    }
+
+    /// The tab closed, or location went off: the rider's place is dropped, and so is a view near it.
+    private func leave(closed: Bool) {
+        bay.leave(closed: closed)
+        opening = nil
+        if closed { opens = true }
+        guard nearMe else { return }
+        nearMe = false
+        picking = false
+        if let d = doc, !terminals(d).isEmpty { frameFlat(d) } else { fitted = false }
     }
 }
 
@@ -526,75 +589,11 @@ extension LiveBoatsView {
         return VesselLine.of(v, name: { $0.flatMap { names[$0] } }, time: { $0.flatMap(WBTime.parse).map(clock) }).words
     }
 
-    @ViewBuilder private var list: some View {
-        if scope != nil {
-            // One route: its boats, with no route headings. One boat alone is the panel's title.
-            if !one { ForEach(reported) { row($0) } }
-        } else {
-            let (routes, idle) = LiveBoatsList.byRoute(reported)
-            ForEach(routes) { r in
-                group(Text(verbatim: "\(r.name) (\(r.boats.count))"), color: r.color)
-                ForEach(r.boats) { row($0) }
-            }
-            if !idle.isEmpty {
-                group(Text("Not in service (\(idle.count))"))
-                ForEach(idle) { row($0) }
-            }
+    private var list: some View {
+        BoatList(boats: reported, grouped: scope == nil, one: one, picked: picked, line: line, unpick: unpick) { v in
+            picked = v.id
+            showEntry += 1
+            focus(v)
         }
-        if reported.isEmpty {
-            (one ? Text("The boat isn’t reporting right now.") : Text("No boats are reporting right now."))
-                .font(.wbFootnote).foregroundStyle(WB.ink2)
-                .padding(.horizontal, WB.Metric.narrowGutter)
-                .padding(.top, 16)
-        }
-    }
-
-    private func row(_ v: Vessel) -> some View {
-        let marked = v.id == picked
-        return HStack(spacing: 0) {
-            Button {
-                if marked { return unpick() }
-                picked = v.id
-                showEntry += 1
-                focus(v)
-            } label: {
-                BoatRow(selected: marked, vessel: v, line: line(v))
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(marked ? Text("Unselect boat") : Text("Shows it on the map"))
-            .accessibilityAddTraits(marked ? .isSelected : [])
-            if marked {
-                Button(action: unpick) {
-                    Image(systemName: "xmark").font(.system(size: 13, weight: .medium)).foregroundStyle(WB.ink2)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityLabel(Text("Unselect boat"))
-                .accessibilityIdentifier("live-unselect")
-            }
-        }
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(WB.rule).frame(height: 1).padding(.horizontal, WB.Metric.narrowGutter)
-        }
-        .background(marked ? WB.panel : .clear)
-        .id(v.id)
-    }
-
-    private func group(_ title: Text, color: String? = nil) -> some View {
-        HStack(spacing: 8) {
-            // The route's color, as its boats have on the map.
-            if let hex = color, hex.count == 7, let rgb = Int(hex.dropFirst(), radix: 16) {
-                RoundedRectangle(cornerRadius: 3).fill(routeColor(rgb)).frame(width: 12, height: 12)
-                    .accessibilityHidden(true)
-            }
-            title
-        }
-        .wbLabelStyle()
-        .accessibilityAddTraits(.isHeader)
-        .padding(.horizontal, WB.Metric.narrowGutter)
-        .padding(.top, 22)
-        .padding(.bottom, 4)
     }
 }

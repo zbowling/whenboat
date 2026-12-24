@@ -11,6 +11,7 @@ import { $, h, setText, show } from "./dom";
 import { ui, uiLang } from "./i18n";
 import { keepLetter } from "./model";
 import type { BayMap, BayModel, MapView, Place } from "./live-map";
+import { type LiveOpening, liveOpening } from "./live-opening";
 import { dragSheet, onBrowse, onMapMoved, SHARE, type SheetStop } from "./live-sheet";
 
 const hulls = new Map<string, string>();
@@ -41,6 +42,8 @@ export interface LiveTerminal {
   shortName: string;
   lat: number;
   lon: number;
+  /** `yard`: where boats tie up out of service, not a terminal riders use. */
+  kind?: string;
 }
 
 export interface Vessel {
@@ -93,8 +96,17 @@ export interface LiveBoatsDeps {
   clock: () => "h12" | "h24";
   timeZone: () => string;
   now?: () => number;
-  /** The rider's place for the 3D map: whether location is on, and one fix, which nothing keeps but the map. */
-  place?: { on: () => boolean; now: () => Promise<{ lat: number; lon: number } | null> };
+  /** The rider's place for the maps, which nothing keeps but them. */
+  place?: {
+    /** Location is on. */
+    on: () => boolean;
+    /** The browser gives a fix without asking the rider. */
+    granted: () => Promise<boolean>;
+    /** The board's own last fix, while it still counts. */
+    recent: () => Place | null;
+    /** One new fix. */
+    now: () => Promise<Place | null>;
+  };
   /** False until the board knows its timetable is real (not synthetic): positions are asked for only then. */
   positionsAllowed?: () => boolean;
   /** Called after the tab changes, so the board can pause what only counts while it is on screen. */
@@ -324,7 +336,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   const drawPin = () => {
     const on = deps.place?.on() === true;
     show(pin, on && (!model.hidden || bay !== null));
-    if (!on) hideMe();
+    if (!on) hideMe(false);
   };
   /** Where the rider is, once they asked: shown on whichever map is up. */
   let me: Place | null = null;
@@ -332,11 +344,51 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   let nearMe = false;
   /** Goes up whenever the rider is taken off the map: a fix asked for before that is dropped when it lands. */
   let visit = 0;
-  const hideMe = () => {
+  const hideMe = (closed: boolean) => {
     visit++;
     me = null;
-    table?.showMe(null, false);
-    bay?.showMe(null, false);
+    opening = null;
+    if (nearMe) {
+      nearMe = false;
+      show(resetBtn, !model.hidden || customView !== null);
+    }
+    table?.leave(customView, closed);
+    bay?.leave(customView, closed);
+  };
+  /** What the maps opened on, once the rider's place is known: them and their dock. */
+  let opening: LiveOpening | null = null;
+  const openTable = () => {
+    if (me) table?.open(opening, me);
+  };
+  const openFlat = () => {
+    if (!me || !bay?.open(opening, me)) return;
+    nearMe = opening !== null;
+    show(resetBtn, !model.hidden || customView !== null || nearMe);
+  };
+  /** Opens the maps on the rider and their dock. They move again only when the dock or the distance changes enough. */
+  const openNear = () => {
+    const terminals = doc?.terminals ?? [];
+    if (!me || terminals.length === 0) return;
+    const next = liveOpening(me, terminals);
+    if (JSON.stringify(next) === JSON.stringify(opening)) return;
+    opening = next;
+    openTable();
+    openFlat();
+  };
+  let finding = false;
+  /** Finds the rider when the tab opens, with no tap, so only while the browser already allows it. */
+  const findMe = async () => {
+    const from = deps.place;
+    // A report can land after the tab closed.
+    if (!open || document.hidden || !from?.on() || me || finding) return;
+    const asked = visit;
+    finding = true;
+    const at = from.recent() ?? ((await from.granted()) ? await from.now() : null);
+    finding = false;
+    if (!at || asked !== visit || !from.on()) return;
+    me = at;
+    activeMap()?.showMe(at, false);
+    openNear();
   };
   const placeMe = (centred: boolean) => {
     const asked = visit;
@@ -345,6 +397,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       if (!at || asked !== visit || !deps.place?.on()) return;
       me = at;
       activeMap()?.showMe(at, centred);
+      openNear();
       // The way back from the rider's place.
       if (centred) {
         nearMe = model.hidden;
@@ -472,6 +525,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
         bay = b;
         drawPin();
         if (me) b.showMe(me, false);
+        openFlat();
         bayState = "none";
         // The list may have changed size while the map loaded.
         b.refit();
@@ -522,6 +576,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   function loadModel() {
     if (table) {
       displayModel(true);
+      // It may have finished loading behind the 2D map.
+      openTable();
       return;
     }
     requested = true;
@@ -544,6 +600,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
           return;
         }
         displayModel(true);
+        openTable();
         if (picked) result.focus(picked);
       })
       .catch(fallback)
@@ -564,7 +621,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     open = tab === "live";
     if (!open) {
       table?.pause();
-      hideMe();
+      hideMe(true);
     }
     for (const t of tabs) {
       const on = t.dataset.tab === tab;
@@ -585,8 +642,10 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (open && !inLink) history.replaceState(history.state, "", viewHash(requested ? null : savedView()));
     else if (!open && inLink) history.replaceState(history.state, "", location.pathname + location.search);
     // An open tab's refresh schedules the next one itself; a closed one stops.
-    if (open) void refresh();
-    else schedule();
+    if (open) {
+      void findMe();
+      void refresh();
+    } else schedule();
     if (!quiet) deps.onTab?.(open ? "live" : "next");
   };
 
@@ -684,6 +743,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     render();
     // Once shown, the rider moves with the boats.
     if (me) placeMe(false);
+    else void findMe();
     schedule();
     if (doc?.status === "live" && doc.observedAt !== before) flash();
   }
@@ -753,6 +813,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     for (const r of routes) section(`${r.name} (${String(r.boats.length)})`, r.boats, r.color);
     section(ui("live.notInService", { n: idle.length }), idle);
     mark();
+    openNear();
     if (doc.vessels.length === 0) list.append(h("p", { class: "live-empty" }, ui("live.none")));
     showMap(doc.terminals, doc.vessels);
     setText(credit, doc.attribution ?? "");

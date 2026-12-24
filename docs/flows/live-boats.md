@@ -8,6 +8,7 @@ The same reports name the timetable's likely boats
 ```mermaid
 flowchart LR
   T[Tab on screen] --> A[Ask the WhenBoat API]
+  T --> O[Open on you and your dock]
   A --> P[One poller asks the operator's feed]
   P --> J[Join each boat to its sailing]
   J --> G[Group by route]
@@ -61,6 +62,22 @@ isn't. Old positions are taken away, never shown as live.
 - Web: `refresh` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
 - Apple: `fetch` in [Vessels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Vessels.swift)
 - Android: `fetchVessels` in [Vessels.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/Vessels.kt)
+<!-- /code -->
+
+### Open on the rider and their dock
+
+With location on, the map opens on the rider and their closest dock
+(Woodstock: both docks), in 3D and 2D. 2D loads its map from a server, so it
+is centered on the dock, never the rider, in one of five sizes. A rider too
+far from every dock, or with location off, gets the usual opening. Once the
+rider moves the map or taps `Whole bay`, it stays theirs until the tab opens
+again. [Rules](../design/studies/bay/README.md#where-the-map-opens).
+The Mac has no location, and the Quest panel has only 2D.
+
+<!-- code -->
+- Web: `liveOpening` in [live-opening.ts](../../web/src/lib/client/live-opening.ts)
+- Apple: `of` in [LiveOpening.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/LiveOpening.swift)
+- Android: `liveOpening` in [LiveOpening.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/LiveOpening.kt)
 <!-- /code -->
 
 ### Group boats by route

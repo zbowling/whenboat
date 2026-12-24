@@ -14,6 +14,7 @@ import dev.whenboat.app.ui.bay.BayRect
 import dev.whenboat.app.ui.bay.BayScene
 import dev.whenboat.app.ui.bay.ScreenPoint
 import dev.whenboat.app.ui.bay.labels
+import dev.whenboat.core.engine.LiveOpening
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -89,6 +90,91 @@ class BaySceneTest {
         val moved = c.zoomBy(1.5, 120.0, 200.0).turnBy(0.3, 120.0, 200.0)
         near(120.0, 200.0, moved.project(held))
         near(135.0, 175.0, moved.pan(15.0, -25.0).project(held))
+    }
+
+    private val docks =
+        listOf(
+            LiveTerminal("oakland", "Oakland", 37.7949, -122.2797),
+            LiveTerminal("vallejo", "Vallejo", 38.1, -122.2625),
+        )
+    private val rider = BayPoint.at(37.8044, -122.2712)
+    private val toOakland = LiveOpening(listOf("oakland"), 37.7949, -122.2797, 2.0)
+
+    @Test
+    fun theMapOpensOnTheRiderAndTheirDock() {
+        val s = scene(terminals = docks)
+        val whole = s.camera.home()
+        s.open(toOakland, rider, null)
+        assertTrue(s.camera.zoom > 1.65 && s.camera.zoom <= 16)
+        for (place in listOf(rider, BayPoint.at(37.7949, -122.2797))) {
+            val p = s.camera.project(place)
+            // Clear of the zoom buttons on the right.
+            assertTrue(p.x in 27.9..320.1 && p.y in 71.9..476.1)
+        }
+        // At the dock itself, no closer than the streets around it.
+        s.open(toOakland, BayPoint.at(37.7949, -122.2797), null)
+        assertEquals(16.0, s.camera.zoom, 0.0)
+        // With the rider too far from every dock, or off the table, the whole bay.
+        s.open(null, rider, null)
+        assertEquals(whole, s.camera)
+        s.open(toOakland, BayPoint.at(37.3, -121.9), null)
+        assertEquals(whole, s.camera)
+        // It is framed again in a new viewport, and the tab's close drops it.
+        s.open(toOakland, rider, null)
+        s.resize { it.copy(height = 700.0) }
+        assertTrue(s.camera.zoom > 1.65)
+        s.me = rider
+        s.leave(closed = true)
+        assertNull(s.me)
+        assertTrue(s.camera.zoom <= 1.65)
+    }
+
+    @Test
+    fun theOpeningNeverTakesTheMapFromTheRider() {
+        val s = scene(boat("Argo", 37.8, -122.3), terminals = docks)
+        s.open(toOakland, rider, null)
+        // A pick zooms in as from the whole bay.
+        s.pick("Argo")
+        s.focus(null)
+        assertEquals(24.0, s.camera.zoom, 0.0)
+        s.grab()
+        val held = s.camera
+        s.open(toOakland, rider, null)
+        assertEquals(held, s.camera)
+        // `Whole bay` stays until the tab opens again.
+        s.reset(null)
+        s.open(toOakland, rider, null)
+        assertEquals(s.camera.home(), s.camera)
+        s.leave(closed = false)
+        s.open(toOakland, rider, null)
+        assertEquals(s.camera.home(), s.camera)
+        s.leave(closed = true)
+        s.open(toOakland, rider, null)
+        assertTrue(s.camera != s.camera.home())
+    }
+
+    @Test
+    fun aMapTheRiderMovedOpensNearThemOnTheNextVisit() {
+        val s = scene(boat("Argo", 37.8, -122.3), terminals = docks)
+        s.open(toOakland, rider, null)
+        val near = s.camera
+        for (theirs in listOf<() -> Unit>({ s.grab() }, { s.focusOn(rider, null) }, {
+            s.pick("Argo")
+            s.focus(null)
+        })) {
+            theirs()
+            val held = s.camera
+            // Location off and on again in one visit.
+            s.leave(closed = false)
+            s.open(toOakland, rider, null)
+            assertEquals(held, s.camera)
+            // Too far from every dock on the next visit: their view stays.
+            s.leave(closed = true)
+            s.open(null, rider, null)
+            assertEquals(held, s.camera)
+            s.open(toOakland, rider, null)
+            assertEquals(near, s.camera)
+        }
     }
 
     @Test
