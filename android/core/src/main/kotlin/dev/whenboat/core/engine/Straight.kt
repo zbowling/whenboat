@@ -3,12 +3,13 @@ package dev.whenboat.core.engine
 import dev.whenboat.core.model.TRAVEL_TABLE_API_VERSION
 import dev.whenboat.core.model.TravelTable
 import java.time.Instant
+import kotlin.math.ceil
 
 // Too far from here (docs/domain/travel-time.md "Too far from here"): what a
-// fresh, accurate fix says when the travel table gives no estimate. In memory
-// only, like the fix.
+// fresh fix says when the travel table gives no estimate. In memory only, like
+// the fix.
 
-/** What a fresh, accurate fix says when the table gives no estimate (travel/cases.json `straight`). */
+/** What a fresh fix says when the table gives no estimate (travel/cases.json `straight`). */
 data class Straight(
     /** The straight line at the way's fastest plausible pace, rounded down. */
     val minutes: Int,
@@ -22,6 +23,9 @@ data class Straight(
 
 /** Each axis of the straight line is capped here before squaring, so the arithmetic stays exact. */
 private const val STRAIGHT_AXIS_CAP_MM = 60_000_000L
+
+/** A moving or rough fix that could be this far off says nothing. */
+private const val STRAIGHT_MAX_RADIUS_METERS = 60_000.0
 private const val MAX_LAT_E6 = 90_000_000L
 private const val MAX_LON_E6 = 180_000_000L
 
@@ -42,11 +46,24 @@ private fun straightMinutes(
         else -> floorDiv(crowM * STRAIGHT_NUM, DRIVE_STRAIGHT_DEN)
     }
 
+/** [radius], and for a moving fix as far as it goes while it counts; null over 60 km. */
+private fun looseRadius(
+    mode: TravelMode,
+    fix: Fix,
+): Long? {
+    val speed = fix.speedMps
+    val limit = movingAbove(mode)
+    val travelled = if (speed != null && limit != null && speed > limit) ceil(speed * TravelTuning.maxAge(mode).seconds) else 0.0
+    val r = ceil(2 * fix.accuracyMeters) + travelled
+    return if (r <= STRAIGHT_MAX_RADIUS_METERS) r.toLong() else null
+}
+
 /**
  * The straight line from [fix] to [terminal] in [mode]: null for a way with
- * no table, a terminal or layer the table lacks, a fix the lookup turns away
- * before the grid (noFix, future, stale, moving, rough), and coordinates
- * outside the earth. [Straight.tooFar] (walk, bike): the disk is beyond the
+ * no table, a terminal or layer the table lacks, a noFix, future or stale
+ * fix, and coordinates outside the earth. A moving or rough fix counts only
+ * when all it could cover is beyond the grid: it can't say where the rider
+ * is, but it can say they're far. [Straight.tooFar] (walk, bike): the disk is beyond the
  * grid, or every cell with a network in the disk grown by one cell is 254.
  * Drive is never too far: its 254 also marks a toll-bridge route.
  * Flow: docs/flows/time-to-terminal.md#know-when-its-too-far
@@ -63,9 +80,11 @@ fun straightFromHere(
     val t = table?.takeIf { it.apiVersion == TRAVEL_TABLE_API_VERSION }?.terminals?.get(terminal) ?: return null
     val layer = t.layer(mode) ?: return null
     val grid = TravelGrid.of(layer)?.takeIf { t.e6PerKm.size == 2 && t.e6PerKm.all { it > 0 } } ?: return null
-    if (fixOff(mode, fix, now) != null) return null
+    val off = fixOff(mode, fix, now)
+    val loose = off == OffReason.Moving || off == OffReason.Rough
+    if (off != null && !loose) return null
     if (Math.abs(fix.latE6) > MAX_LAT_E6 || Math.abs(fix.lonE6) > MAX_LON_E6) return null
-    val r = radius(fix)
+    val r = looseRadius(mode, fix) ?: return null
     val obs = minOf(fix.observedAt, now)
     val nearestMm =
         layer.pointsE6.minOfOrNull { (lat, lon) ->
@@ -75,8 +94,6 @@ fun straightFromHere(
         }
     val crowM = nearestMm?.let { maxOf(0L, floorDiv(it, MILLI) - r) } ?: 0L
     val minutes = straightMinutes(mode, crowM).toInt()
-    if (mode == TravelMode.Drive) return Straight(minutes, false, obs)
-
     val (originLat, originLon) = layer.originE6
     val (stepLat, stepLon) = layer.stepE6
     val dLat = ceilDiv(r * t.e6PerKm[0], MILLI)
@@ -87,6 +104,9 @@ fun straightFromHere(
     val col1 = floorDiv(fix.lonE6 + dLon - originLon, stepLon)
     val rowsInside = row0 >= 0 && row1 < grid.rows
     val colsInside = col0 >= 0 && col1 < grid.cols
+    val beyond = row1 < 0 || col1 < 0 || row0 >= grid.rows || col0 >= grid.cols
+    if (loose && !beyond) return null
+    if (mode == TravelMode.Drive) return Straight(minutes, false, obs)
     if (!rowsInside || !colsInside) return Straight(minutes, true, obs)
     // The disk grown by one cell, clipped: a lone 254 beside cells with values is never too far.
     var noEstimate = false

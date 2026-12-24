@@ -126,7 +126,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 )
             val plan = if (far != null) route.plan.copy(tooFar = far) else route.plan
             val answer = computeAnswer(board, now, plan, inputs.deviceZone, inputs.clock, lang = inputs.lang)
-            val g = glanceText(answer, inputs.clock, inputs.lang, tooFarWay = plan.tooFar?.mode)
+            val g = glanceText(answer, inputs.clock, inputs.lang)
             val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
             // `5:20 ferry` + ` to Alameda Seaplane` is a layout join (the `to …` line is the widget's);
             // outside leave states the engine's own detail.

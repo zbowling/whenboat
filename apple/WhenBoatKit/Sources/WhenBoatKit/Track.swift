@@ -197,7 +197,7 @@ extension Engine {
     ) -> Track {
         let window = trackWindowMinutes(plan.accessMinutes + plan.marginMinutes)
         let leaving = answer.state == .leave || answer.state == .leaveNow
-        if answer.state == .expired || answer.state == .unverified || answer.state == .tooFar || answer.state == .untimed
+        if answer.state == .expired || answer.state == .unverified || answer.state == .untimed
             || (leaving && board.schedule.coverage == nil)
         {
             return Track(

@@ -61,15 +61,10 @@ scheduled departure, then id. `next` is the second.
 | coverage end ≤ today | `expired` |
 | otherwise | `unverified` |
 
-Then, with location: the answer is `tooFar` when the plan carries
-`tooFar` (a fresh, accurate fix with FROM out of the way's reach), that
-fix still counts, and the typed answer's boat departs today within the
-90-minute horizon
-([travel-time.md "Too far from here"](travel-time.md#too-far-from-here)).
-It never replaces the at-the-terminal answer.
-
 With no time to the terminal, `leave` and `leaveNow` become `untimed`
-([No time to the terminal](#no-time-to-the-terminal)).
+([No time to the terminal](#no-time-to-the-terminal)). That is so with
+location off, and near departure with location on when the rider is too far
+away or nothing places them. It never replaces the at-the-terminal answer.
 
 ### A picked sailing
 
@@ -208,7 +203,7 @@ or `leaveNow`; every other state is unchanged.
 |---|---|
 | Headline | `Departs in 22 min` |
 | Detail | `5:20 ferry · arrives 5:45`; `5:20 ferry · est. 5:28` when a fresh estimate moved it |
-| Footnote | `Your time to the terminal isn't set` (Woodstock: `the dock`), then the boarding line's note when the boat is in a window |
+| Footnote | Why there is no time: `Your time to the terminal isn't set` (Woodstock: `the dock`), `Too far to walk from here` or `No estimate from here`; then the boarding line's note when the boat is in a window |
 | Glance | `Departs at 5:20`, and `Then 6:05 ferry` with no arrival |
 
 The day's last boat, held in port by a later estimate, stays the answer until
@@ -218,6 +213,18 @@ change.
 
 `Leave here in` returns as soon as the rider sets a time or location is on.
 Pinned by the `untimed-*` scenarios.
+
+**With location on** the same answer covers two more cases, only while the
+usual time's boat leaves today within 90 minutes (`planNow`):
+
+- the rider is too far away to walk or bike
+  ([travel-time.md](travel-time.md#too-far-from-here); `answer.tooFar` is
+  true, the `too-far-*` scenarios);
+- nothing places them and they have no time of their own
+  ([travel-time.md](travel-time.md#no-way-to-place-the-rider); the
+  `unplaced-*` scenarios).
+
+Nothing then asks for location, and walk, bike and drive aren't greyed.
 
 ## Text (English, identical on every platform)
 
@@ -253,7 +260,7 @@ they are `17:20`. Notifications and confirmations add the day period:
 | noServiceToday | `No boats today` | as noMoreToday | — |
 | expired | `Timetable expired` | `Verified timetable ended Sun Dec 6` | `Check the operator for current times` |
 | unverified | `Timetable unverified` | `Next: …` if known, else `Coverage unknown · check the operator` | — |
-| tooFar | `Too far to walk from here` / `Too far to bike from here` | `Pick another way to the terminal, or switch direction` (Woodstock: `to the dock`) | — |
+| untimed | `Departs in 22 min` | `5:20 ferry · arrives 5:45` ([above](#no-time-to-the-terminal)) | `Then 6:05 ferry · arrives 6:30` |
 
 **Another day.** In the `Next: …` detail the sailing is labelled by the
 terminal-local date it *departs* (`today`, `tomorrow`, `Mon`, `Mon Dec 14`),

@@ -549,6 +549,27 @@ export const untimed = (args: { canLocate: boolean; locationOn: boolean; source:
   args.canLocate && !args.locationOn && args.source === "default";
 
 /**
+ * Whether location is on but nothing says how long the rider takes
+ * (`plan.unplaced`, pace/cases.json `unplaced`), so near departure the answer
+ * gives no leave time rather than one from a guess. `estimates`: location is on
+ * and the table lists the from-terminal in that way (or is still loading). `placed`: a band,
+ * the drive floor or the gate. `straight`: `straightFromHere` gave a result. A
+ * drive with only a straight line has no time, learned or not: the table covers
+ * every drive it could have learned.
+ * Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+ */
+export function unplaced(args: {
+  estimates: boolean;
+  source: Usual["source"];
+  way: string;
+  placed: boolean;
+  straight: boolean;
+}): boolean {
+  if (!args.estimates || args.placed || args.way === "other" || args.source === "typed") return false;
+  return args.straight ? args.way === "drive" : args.source === "default";
+}
+
+/**
  * `departure − travel − buffer`, in instants. The buffer is never scaled by
  * the pace; a stored buffer that is null or negative counts as 0, so it can
  * never make a leave-by later, and one above the stepper's 30 is used as it

@@ -720,7 +720,9 @@ private fun Root(vm: AppViewModel) {
             val live =
                 remember(main, clockTick, st, settings, onLockScreen, onTrip, liveAsk, tripsInputs.locationOff) {
                     // On my way needs location: the main screen says so, and the sheet doesn't offer it.
-                    vm.sheets.liveOffer(st)?.let { if (tripsInputs.locationOff) it.copy(onMyWay = false) else it }
+                    // Nor from too far away, where the boat can't be reached.
+                    val far = main?.answer?.tooFar == true && main?.route?.from?.id == st.fromId
+                    vm.sheets.liveOffer(st)?.let { if (tripsInputs.locationOff || far) it.copy(onMyWay = false) else it }
                 }
             ReminderSheet(
                 view =

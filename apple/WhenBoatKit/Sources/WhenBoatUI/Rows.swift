@@ -201,8 +201,8 @@ extension SailingRowData {
     /// in Woodstock, whose `departed` row then reads `departed` alone, with
     /// its connection line.
     public func rowModel(day: String?, connection: ConnectionRow? = nil, arrivals: Bool) -> SailingRowModel {
-        // Too far: the status is the arrival, which a product without arrivals (Woodstock) leaves out.
-        let hidden = kind == .tooFar && !arrivals
+        // No leave time: the status is the arrival, which a product without arrivals (Woodstock) leaves out.
+        let hidden = kind == .noLeaveTime && !arrivals
         return SailingRowModel(
             id: id, departure: departure, day: day, leaveBy: leaveBy, status: hidden ? "" : status, statusText: hidden ? "" : statusText,
             spokenStatus: hidden ? "" : spokenStatus,

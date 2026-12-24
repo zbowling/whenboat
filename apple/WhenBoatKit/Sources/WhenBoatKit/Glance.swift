@@ -96,9 +96,7 @@ public extension Answer {
     /// (`No more boats today`, `Timetable expired`, …). Pinned by
     /// service/fixtures/glance `answers`.
     /// Flow: docs/flows/glance.md#say-it-as-a-clock-time
-    func absoluteTitle(style: ClockStyle, lang: String = "en", tooFarWay: TravelMode? = nil) -> String {
-        // Too far from here: the short form (`Too far to walk`), the hint is the line under it.
-        if state == .tooFar, let way = tooFarWay { return L10n.tr(lang, "answer.tooFarShort.\(way.rawValue)") }
+    func absoluteTitle(style: ClockStyle, lang: String = "en") -> String {
         // No time to the terminal: when the boat leaves (`Departs at 5:20`).
         if state == .untimed, let p = primary {
             return L10n.tr(lang, "gate.departsAt", ["time": WBTime.clock(p.departure, timeZone, style)])
@@ -110,9 +108,8 @@ public extension Answer {
         return lang == "en" ? "Leave \(time)" : L10n.tr(lang, "answer.leaveAt", ["time": time])
     }
 
-    /// The line under a glance title: the zone note, else the next line,
-    /// else, when too far, the hint. With no time to the terminal the next
-    /// line leaves out its arrival: `Then 6:05 ferry` (pinned by
+    /// The line under a glance title: the zone note, else the next line.
+    /// With no time to the terminal the next line leaves out its arrival: `Then 6:05 ferry` (pinned by
     /// service/fixtures/glance `third`).
     func glanceThird(style: ClockStyle, lang: String = "en") -> String? {
         if let zone = text.zoneNote { return zone }
@@ -120,7 +117,7 @@ public extension Answer {
             let time = WBTime.clock(next.departure, timeZone, style)
             return L10n.tr(lang, "gate.then", ["ferry": L10n.vehicle(lang, .ferry, .time, time: time)])
         }
-        return text.next ?? (state == .tooFar ? text.detail : nil)
+        return text.next
     }
 
     /// `5:20 ferry`: the primary's timetable departure (never the estimate),

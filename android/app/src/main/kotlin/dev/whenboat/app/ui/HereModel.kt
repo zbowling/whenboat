@@ -121,5 +121,5 @@ fun tripTravel(
     if (r == null || located == null) return r to null
     val applies = locationApplies(route.from.pairTerminal(), route.to.pairTerminal())
     val on = inputs.trips.locationOn && applies && located.access == LocationAccess.Precise
-    return r to located.state.travel(r, located.access, on, inputs.now)
+    return r to located.state.travel(r, located.access, on, inputs.now, listed = located.lists(r.from, r.mode))
 }

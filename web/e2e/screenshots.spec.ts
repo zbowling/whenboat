@@ -613,7 +613,7 @@ test("journey: walk, light and dark", async ({ page }) => {
 test("journey: far away, too far to walk, the distance and no leg", async ({ page }) => {
   await journey(page, { fix: FAR_NORTH });
   await expect(page.locator("#you-text")).toHaveText("You · 7.1 mi away");
-  await expect(page.locator("#headline")).toHaveText("Too far to walk from here");
+  await expect(page.locator("#assume")).toContainText("Too far to walk from here");
   await shot(page, "journey-far");
 });
 

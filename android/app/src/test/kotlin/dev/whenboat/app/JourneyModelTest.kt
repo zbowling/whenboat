@@ -13,6 +13,7 @@ import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DistanceUnits
 import dev.whenboat.core.engine.ENGLISH
+import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.YouLocation
@@ -90,10 +91,16 @@ class JourneyModelTest {
         // travel-time.md "Too far from here": beyond the walk table near departure, the boats without a leave time.
         val m = main(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.outOfTown))
         val answer = assertNotNull(m.answer)
-        assertEquals(AnswerState.TooFar, answer.state)
-        assertEquals("Too far to walk from here", answer.text.headline)
-        assertEquals("Pick another way to the terminal, or switch direction", answer.text.detail)
-        assertNull(answer.primary)
+        assertEquals(AnswerState.Untimed, answer.state)
+        assertTrue(answer.tooFar)
+        assertEquals("Departing now", answer.text.headline)
+        assertTrue("Too far to walk from here" in m.footnote, m.footnote)
+        assertNotNull(answer.primary)
+        // The boat leaving this minute is off the rows; every row left is one a tap shows.
+        assertTrue(answer.rows.isNotEmpty() && answer.rows.all { it.kind == RowKind.NoLeaveTime && it.sailingId in m.showable })
+        // Location is on, so nothing asks for it and no way of getting there is greyed.
+        assertFalse(m.locationOff)
+        assertNotNull(m.gettingThere)
         assertNull(m.directions)
         // A row's reminder sheet starts at the straight line, never the usual time's leave-by.
         val board = assertNotNull(m.board)

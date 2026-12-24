@@ -64,12 +64,12 @@ export interface RowVM {
  * Whether a tap on a row shows its boat in the panel: any the rider can still
  * catch, the one already there included, and one past its leave time that is
  * still in port, unless it can't be reached. A tap on any other row (gone,
- * cancelled, too far) does nothing: a row never opens a reminder.
+ * cancelled) does nothing: a row never opens a reminder.
  *
  * Flow: docs/flows/answer.md#tap-a-row
  */
-export const canShow = (r: Pick<RowVM, "kind" | "outOfReach">, tooFar: boolean): boolean =>
-  !tooFar && (r.kind === "catchable" || (r.kind === "missed" && !r.outOfReach));
+export const canShow = (r: Pick<RowVM, "kind" | "outOfReach">): boolean =>
+  r.kind === "catchable" || (r.kind === "missed" && !r.outOfReach);
 
 export interface DateOption {
   date: string;
@@ -122,9 +122,6 @@ export function rowsFor(
     else if (s.status === "skipped") kind = "skipped";
     else if (s.boarding === "none") kind = "noBoarding";
     else if (s.alighting === "none") kind = "noAlighting";
-    // Too far: today's boats carry no leave time, so none of them is drawn as missed.
-    else if (answer?.state === "tooFar" && localDate(e.effectiveDeparture, tz) === localDate(now, tz))
-      kind = "catchable";
     else kind = e.leaveBy >= now ? "catchable" : "missed";
     const said =
       kind === "departed" ? null : (words.get(s.id) ?? { ...rowStatus(e, now, board, clock, null, lang), reach: null });

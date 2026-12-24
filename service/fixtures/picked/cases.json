@@ -621,11 +621,43 @@
       }
     },
     {
-      "id": "too-far",
-      "note": "Too far from here says so for every boat.",
+      "id": "too-far-later-boat",
+      "note": "Too far from here: a picked boat counts down to its departure, as with no time to the terminal.",
       "scenario": "too-far-walk",
       "picked": "fx:2026-12-07:R2235:sf-ferry-building:alameda-seaplane",
-      "like": true
+      "expect": {
+        "picked": true,
+        "state": "untimed",
+        "primary": {
+          "sailingId": "fx:2026-12-07:R2235:sf-ferry-building:alameda-seaplane",
+          "leaveBy": "2026-12-07T22:35:00-08:00",
+          "secondsRemaining": 7980
+        },
+        "next": {
+          "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+          "leaveBy": "2026-12-08T07:10:00-08:00"
+        },
+        "text": {
+          "h12": {
+            "notes": [],
+            "zoneNote": null,
+            "headline": "Departs in 2 hr 13 min",
+            "detail": "10:35 ferry · arrives 11:00",
+            "next": "Last boat of the day"
+          },
+          "h24": {
+            "notes": [],
+            "zoneNote": null,
+            "headline": "Departs in 2 hr 13 min",
+            "detail": "22:35 ferry · arrives 23:00",
+            "next": "Last boat of the day"
+          }
+        },
+        "spoken": {
+          "h12": "Departs in 2 hours 13 minutes. For the 10:35 PM ferry, arriving at 11:00 PM. Last boat of the day.",
+          "h24": "Departs in 2 hours 13 minutes. For the 22:35 ferry, arriving at 23:00. Last boat of the day."
+        }
+      }
     }
   ]
 }

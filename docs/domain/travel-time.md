@@ -129,8 +129,8 @@
   - With the sailing and the alert time, those minutes say roughly how far
     from the terminal the rider was when they set the alert. A typed number
     says the same.
-- **One location-derived flag can be stored.** When the main screen says
-  `Too far to walk from here`, the app saves **a terminal, a way (walk or
+- **One location-derived flag can be stored.** When the main screen gives
+  no leave time because it's too far to walk or bike, the app saves **a terminal, a way (walk or
   bike) and a time**: `too far to walk to terminal sf-ferry-building as of
   8:22`. It holds no coordinates, no distance, no accuracy and no fix time.
   It exists so the surfaces that never see a location can say the same
@@ -1390,10 +1390,12 @@ remindTarget(board, plan, here, armed, now) = the first sailing s (in order) wit
   - is checked against `retainUntil`, with 5 min of slack on the last boat;
   - is suppressed at the route's other end;
   - otherwise falls back to "Might make it".
-- No fix, or a stale, rough or moving fix, gives `T` or the hold. It
-  never gives a later answer, and never "can't". A fresh, accurate fix
-  outside coverage gives no leave time at all for walk and bike, and a
-  straight-line floor for every way ([Too far from here](#too-far-from-here)).
+- No fix, or a stale, rough or moving fix, gives a typed or learned `T`, or
+  the hold. It never gives a later answer, and never "can't". With only the
+  default to go on, near departure there is no leave time
+  ([No way to place the rider](#no-way-to-place-the-rider)). A fix outside
+  coverage gives no leave time for walk and bike, and a straight-line floor
+  for every way ([Too far from here](#too-far-from-here)).
 - The reminder sheet's default is never later than today's. `reconcile`
   and `deliver` never see location and never move an alert later.
 - Every surface that can't hold the in-memory state is typed-only
@@ -1414,12 +1416,15 @@ observedAt } | null` reads what a fix says when the table gives no
 estimate.
 
 - **Null** for a way with no table (`transit`, `other`), a terminal or
-  layer the table lacks, and a fix the lookup turns away before the grid
-  (`noFix`, `future`, `stale`, `moving`, `rough`, with the lookup's own
-  constants). A stale, rough or missing fix keeps the usual time
-  (invariant 4: missing data removes nothing).
-- **minutes:** the straight line to the layer's nearest access point
-  (`crowM` as the lookup measures it, each axis capped at 60 km before
+  layer the table lacks, and a `noFix`, `future` or `stale` fix (the
+  lookup's own constants).
+- **A moving or rough fix** counts only when everywhere the rider could be
+  is off the grid. Its disk is `⌈2 × accuracy⌉` m, plus `⌈speed × maxAge⌉` m
+  while moving; a disk over 60 km, or one that touches the grid, gives null.
+  Such a fix can't say where the rider is, but it can say they are far: a
+  rider in a car an hour away is still too far to walk.
+- **minutes:** the straight line to the layer's nearest access point, less
+  the disk (`crowM` as the lookup measures it, each axis capped at 60 km before
   squaring), at the way's fastest plausible pace, rounded down: walk
   6 km/h (`⌊crowM / 100⌋`), bike 25 km/h (`⌊3 × crowM / 1250⌋`), drive
   100 km/h (`⌊3 × crowM / 5000⌋`).
@@ -1438,29 +1443,59 @@ Bike); `until` is the fix's `observedAt + maxAge + 1 ms`. The engine
 applies it when `now < until` and the usual time's answer is a boat
 departing today within the 90-minute horizon (`near`), never at the
 terminal. It is decided on the usual time, so a straight-line floor that
-leaves no boat catchable today still says too far, never `No more boats
-today`:
+leaves no boat catchable today never reads `No more boats today`.
+
+The answer is then the one a rider with location off gets
+([No time to the terminal](leave-time.md#no-time-to-the-terminal)), with no
+invitation to turn location on:
 
 | Field | Too far |
 |---|---|
-| state | `tooFar`; primary, next and missed are null |
-| headline | `Too far to walk from here`, `Too far to bike from here` |
-| detail | `Pick another way to the terminal, or switch direction` (Woodstock: `to the dock`) |
-| next, notes | none (the zone note as always) |
-| spoken | `Too far to walk from here. Pick another way to the terminal, or switch direction.` |
-| rows | today's boats give the departure and the arrival only (`9:05 · arrives 9:30`): status `arrives 9:30`, no leave time; other days keep the usual time |
-| footnote | the operator, `© OpenStreetMap contributors`, and the demo markers |
+| state | `untimed`, with `answer.tooFar` true; primary and next are boats as usual |
+| headline | `Departs in 22 min` |
+| detail, next | `5:20 ferry · arrives 5:45`, `Then 6:05 ferry · arrives 6:30` |
+| spoken | the same words, no leave time |
+| rows | every boat gives the departure and the arrival only (`9:05 · arrives 9:30`) |
+| footnote | `Too far to walk from here` (`Too far to bike from here`), the boarding line's note, the operator, `© OpenStreetMap contributors`, and the demo markers |
 | track | rests: no boat says `your boat` or `past your leave time` |
-| next change | `until`; before `near`, the instant the typed boat comes near if the fix still counts then |
+| next change | `until`, a minute boundary or the boat leaving; before `near`, the instant the usual time's boat comes near if the fix still counts then |
 
+What the main screen does while it lasts:
+
+- The mode row stays live. Nothing is greyed, and no tap opens the location
+  sheet: location is on.
+- A tap on a row shows that boat, still with no leave time.
+- `Remind me to leave` stays. Its sheet starts from the straight line.
+- `On my way` goes, in the panel and in the sheet: there is no trip to start
+  to a boat the rider can't reach. A trip already running keeps `Stop`.
 - The rider's choice stands: the trip is never turned round and the way
-  is never changed. The hint names both, and the mode row and the swap
-  button are one tap away.
+  is never changed. The mode row and the swap button are one tap away.
 - Beyond the horizon the usual time answers, as for any from-here basis:
   at 9:00 a rider at home may still plan the 5:20 from the office.
 - The journey line keeps `You · 7.1 mi away` with no leg, and the
   directions button goes ([directions.md](../design/directions.md#when-theres-no-button)).
 - Drive and `Custom time` never say too far.
+
+### No way to place the rider
+
+Location is on, and still nothing says how long the rider takes: the first
+fix is on its way, it failed, or it was moving, rough or stale. The default
+10 minutes would be a guess, so near departure the answer is the same one,
+`Departs in 22 min`, with the footnote `No estimate from here`.
+
+`unplaced({ estimates, source, way, placed, straight })` decides it
+(pace/cases.json `unplaced`; the `unplaced-*` scenarios), and the plan
+carries it as `plan.unplaced`:
+
+- `estimates`: location is on, and the table lists FROM in the rider's way
+  or is still loading. Where the table can't ever answer, the default stays.
+- A typed time always answers. So does a learned one, except for a drive
+  whose fix gave only a straight line: the table covers the drives it was
+  learned from, not this one.
+- With a band, a held estimate, the drive floor or the gate, the rider is
+  placed. A walk or bike with a straight line has its floor.
+
+`On my way` stays: the rider may be close by.
 
 ### The straight-line floor (every estimated way)
 
@@ -1477,29 +1512,29 @@ fix.
 
 ### Re-fixing and surfaces
 
-- While the screen stays up, the fix that said too far (or set the floor)
-  is refreshed before it stops counting (pace/cases.json `refixAt`,
-  `straightAt`), so the answer doesn't lapse into the usual time.
+- While the screen stays up, a new fix is asked for before the last one
+  stops counting (pace/cases.json `refixAt`, `straightAt`), whether it said
+  too far, set the floor or gave nothing. The answer finds the rider again
+  without a pull to refresh.
 - The Mac and its menu bar never place the rider, so they never say too
   far. Every other surface without the fix reads the
   [flag](#the-too-far-flag) instead.
-- The rows are plain text: the panel has no leave time to show for them.
-  Near departure the reminder sheet's default for today's boats starts at the straight
+- Near departure the reminder sheet's default for today's boats starts at the straight
   line (the commute floor, `at least 116 min to the terminal`), never at
   the usual time, so it never offers the leave-by the answer dropped. The
   rider can still change the minutes, as for any boat.
 
 ### The too-far flag
 
-**Rule: a surface that never sees a location says `Too far to walk` only
-while the app has said so in the last 10 minutes, and otherwise gives the
-usual answer.** It is pinned by `flag/cases.json`.
+**Rule: a surface that never sees a location drops the leave time for being
+too far only while the app has done so in the last 10 minutes, and otherwise
+gives the usual answer.** It is pinned by `flag/cases.json`.
 
 The value is `{ v: 1, terminal, way: walk | bike, takenAt }`.
 
 - **Written** by the app after each answer for the main screen (WhenBoat and
   Woodstock, iPhone and Android), only for the live data:
-  - the answer is `tooFar` for the shown FROM and the rider's way: write
+  - `answer.tooFar` is true for the shown FROM and the rider's way: write
     `takenAt = now` (whole seconds), but leave a flag for the same terminal
     and way that is under 60 s old alone;
   - the answer is not too far for the terminal the flag names: clear it
@@ -1515,8 +1550,8 @@ The value is `{ v: 1, terminal, way: walk | bike, takenAt }`.
   this way, `takenAt` is not more than 5 s ahead of now, and `now <
   until`: a flag exactly 10 minutes old is stale. Anything else gives the
   usual answer (invariant 4).
-- The engine then applies it as for a fix: the same `tooFar` state,
-  headline, hint and rows ([the answer](#too-far-the-answer-pinned-by-the-too-far--scenarios)),
+- The engine then applies it as for a fix: the same state, headline,
+  footnote and rows ([the answer](#too-far-the-answer-pinned-by-the-too-far--scenarios)),
   decided on the usual time's boat, so a boat beyond the 90-minute horizon
   keeps its leave time.
 
@@ -1524,9 +1559,9 @@ What each surface shows while the flag is fresh:
 
 | Surface | Shows |
 |---|---|
-| Home and Lock Screen widgets, complications (Apple), Android widget and Quick Settings tile | The short headline `Too far to walk` (`answer.tooFarShort.*`) where the leave time was; the hint under it (Apple: the third line; Android: the detail line); no ferry line, no leave time, no sailing to remind; the large widget's rows give departures and arrivals only. They reload when the flag stops counting. |
-| Watch app | The app's too-far answer (full headline, hint, rows). It gets the flag from the phone with the decision. |
-| Siri and App Shortcuts | The engine's spoken sentence (`Too far to walk from here. Pick another way to the terminal, or switch direction.`). |
+| Home and Lock Screen widgets, complications (Apple), Android widget and Quick Settings tile | What they show with location off: `Departs at 5:20` where the leave time was, and rows with departures and arrivals only. They reload when the flag stops counting. |
+| Watch app | The app's too-far answer (`Departs in 22 min`, the footnote, the rows). It gets the flag from the phone with the decision. |
+| Siri and App Shortcuts | The engine's spoken sentence: when the boat departs, and no leave time. |
 | Live Activity (iPhone) and the live countdown (Android) | The countdown for a boat from that terminal in that way **ends**: it never counts down to a leave time the flag says can't be made. The leave alert stays armed, and the countdown isn't started again for that boat. A trip the rider started with On my way is left alone. |
 
 A different terminal or way ignores the flag, and the Mac never has one.

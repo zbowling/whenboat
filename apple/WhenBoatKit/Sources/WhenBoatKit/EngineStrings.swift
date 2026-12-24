@@ -44,8 +44,8 @@ public struct RowStatus: Hashable, Sendable {
         case departed
         /// At the terminal: the arrival only (`arrives 5:45`), no leave-by.
         case atTerminal
-        /// Too far from here: the arrival only, no leave-by (`Plan.tooFar`).
-        case tooFar
+        /// No time to the terminal: the arrival only, no leave-by (`Engine.planNow`).
+        case noLeaveTime
     }
     public var sailingId: String
     public var kind: Kind
@@ -79,6 +79,7 @@ extension Engine {
     static func rowItems(
         board: DepartureBoard, now: Date, plan: Plan, here: Here?, style: ClockStyle, lang: String = "en"
     ) -> [(Evaluated, RowStatus)] {
+        let plan = planNow(board: board, now: now, plan: plan)
         let ctx = Context(board: board, now: now, plan: plan, here: plan.untimed ? nil : here, style: style, lang: lang)
         let tz = board.timeZone
         func words(_ key: String, _ params: [String: String] = [:]) -> String { L10n.tr(lang, "row.\(key)", params) }
@@ -99,13 +100,13 @@ extension Engine {
             }
             if e.sailing.boarding == .none { return row(.noBoarding, words("noBoarding")) }
             if e.sailing.alighting == .none { return row(.noDropOff, words("noDropOff", ["to": board.to.shortName])) }
-            if plan.untimed || (ctx.tooFar != nil && ctx.departsToday(e)) {
-                // Too far, or no time to the terminal: boats say when they arrive, never when to leave.
+            if plan.untimed {
+                // No time to the terminal: boats say when they arrive, never when to leave.
                 let arrival = Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style, lang: lang)
                 return (
                     e,
                     RowStatus(
-                        sailingId: e.sailing.id, kind: .tooFar, text: arrival?.text ?? "", spoken: arrival?.spoken ?? "",
+                        sailingId: e.sailing.id, kind: .noLeaveTime, text: arrival?.text ?? "", spoken: arrival?.spoken ?? "",
                         leaveBy: e.leaveBy, arrival: nil, arrivalSpoken: nil)
                 )
             }
@@ -205,20 +206,6 @@ extension Engine {
         FootnoteSegment(kind: .line, text: L10n.tr(lang, "footnote.lineNote"), spoken: L10n.tr(lang, "footnote.spoken.lineNote"))
     }
 
-    /// The footnote of an answer that gives no leave time: the rider's time
-    /// isn't known, or FROM is too far from here.
-    private static func footnoteWithoutLeaveTime(_ ctx: Context, lineNote: Bool) -> (segments: [FootnoteSegment], basis: FootnoteBasis?)? {
-        if ctx.plan.untimed {
-            return ([untimedSegment(ctx)] + (lineNote ? [lineNoteSegment(ctx.lang)] : []) + [.operatorPlaceholder], nil)
-        }
-        guard let far = ctx.tooFar else { return nil }
-        // No travel number either: the claim comes from the travel table.
-        var out: [FootnoteSegment] = [.operatorPlaceholder, attribution(ctx.lang)]
-        if far.demo.location { out.append(demoMarker(ctx.lang, "footnote.demoLocation")) }
-        if far.demo.table { out.append(demoMarker(ctx.lang, "footnote.demoTravelTimes")) }
-        return (out, ctx.plan.trip.map { FootnoteBasis.usual($0.usual) })
-    }
-
     /// The footnote (travel-time.md "The footnote"), whether the current
     /// band shows in the text (its expiry then changes the text), and the
     /// commute model's travel basis (nil for a plan of the older kind), which
@@ -237,7 +224,7 @@ extension Engine {
         var segments: [FootnoteSegment] = []
         var bandLabel = false, location = false, bandInText = false
         var travelBasis: FootnoteBasis?
-        if let untold = footnoteWithoutLeaveTime(ctx, lineNote: lineNote) { return (untold.segments, false, untold.basis) }
+        if ctx.plan.untimed { return (untimedFootnote(ctx, lineNote: lineNote), false, nil) }
         if let trip = ctx.plan.trip, let basis = ctx.tripBasis {
             // The commute model's travel segment: one number, the one the leave time used.
             var about = FootnoteBasis.usual(trip.usual)

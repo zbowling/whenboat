@@ -38,6 +38,7 @@ import dev.whenboat.core.engine.browsingCaption
 import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.engine.directionCaption
+import dev.whenboat.core.engine.estimates
 import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.operatorLine
 import dev.whenboat.core.engine.operatorWords
@@ -45,6 +46,7 @@ import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.Sailing
 import dev.whenboat.core.model.TelemetrySource
 import dev.whenboat.core.model.Terminal
+import dev.whenboat.core.model.TravelTable
 import java.time.Instant
 
 /** Everything a screen model is computed from. [reminders] are the ones still waiting to sound. */
@@ -111,11 +113,21 @@ data class UiInputs(
         boats[likelyBoatKey(sailing.serviceDate, sailing.tripId)]?.let { boatLabel(it.name, it.people, it.bikes, lang) }
 }
 
-/** The in-memory location state and the grant, for the main screen only (widgets, the tile and shortcuts never get it). */
+/**
+ * The in-memory location state and the grant, for the main screen only (widgets, the tile and shortcuts never get it).
+ * [table] is null until the first fix loads it, or when there is none (the state then says so).
+ */
 data class HereInputs(
     val state: HereState,
     val access: LocationAccess,
-)
+    val table: TravelTable? = null,
+) {
+    /** The travel table can say how long [mode] to [terminal] takes; one still loading counts as listing it. */
+    fun lists(
+        terminal: String,
+        mode: TravelMode,
+    ): Boolean = table?.let { t -> t.terminals[terminal]?.let { estimates(it, mode) } == true } ?: !state.noTable
+}
 
 /** A route the rider chose to look at instead of their commute's automatic one. */
 data class BrowseRoute(

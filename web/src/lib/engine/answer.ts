@@ -14,6 +14,7 @@ import type {
   PlanFootnote,
   RowStatus,
   Sailing,
+  TooFar,
 } from "./types";
 import { type Lang, said as saidIn, sentences, tr, vehicle } from "./i18n";
 import {
@@ -123,6 +124,32 @@ export const untimedPlan = (plan: Plan): Plan => ({
   untimed: true,
   ...(plan.line && { line: plan.line }),
 });
+
+/**
+ * The plan the answer uses at `now`. A too-far fix or no fix at all (`plan.tooFar`, `plan.unplaced`) counts near
+ * departure only: the usual time's boat leaves today within 90 minutes. A leave time would then be one the rider
+ * can't make, or a guess, so the answer is the untimed one. Decided on the usual time, so a straight-line floor that
+ * leaves no boat catchable today changes nothing. Any other plan is itself.
+ * Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
+ */
+export function planNow(board: DepartureBoard, now: number, plan: Plan): Plan {
+  const away = awayOf(plan, now);
+  if (!away || hereBasis(board, now, plan, null).atGate || !typedNear(board, now, plan)) return plan;
+  return { ...untimedPlan(plan), away };
+}
+
+const awayOf = (plan: Plan, now: number): TooFar | "unplaced" | null =>
+  plan.untimed ? null : plan.tooFar && now < plan.tooFar.until ? plan.tooFar : plan.unplaced ? "unplaced" : null;
+
+/** The usual time's boat leaves today within the 90-minute horizon. */
+function typedNear(board: DepartureBoard, now: number, plan: Plan): boolean {
+  const p = catchable(board, now, plan)[0];
+  return (
+    p !== undefined &&
+    departsOn(p, localDate(now, board.timeZone), board.timeZone) &&
+    p.effectiveDeparture <= now + HERE_HORIZON_MINUTES * 60_000
+  );
+}
 
 /** Whole seconds until leave-by, rounded down (conservative). */
 export const secondsUntil = (leaveBy: number, now: number) => Math.floor((leaveBy - now) / 1000);
@@ -458,7 +485,11 @@ function evaluateAll(board: DepartureBoard, now: number, plan: Plan, hb: HereBas
 
 /** Every sailing on the board, in board order, evaluated exactly as computeAnswer evaluates it (the location basis included). */
 export const evaluateBoard = (board: DepartureBoard, now: number, plan: Plan, here: Here | null = null): Evaluated[] =>
-  evaluateAll(board, now, plan, hereBasis(board, now, plan, here));
+  evaluateIn(board, now, planNow(board, now, plan), here);
+
+function evaluateIn(board: DepartureBoard, now: number, plan: Plan, here: Here | null): Evaluated[] {
+  return evaluateAll(board, now, plan, hereBasis(board, now, plan, plan.untimed ? null : here));
+}
 
 const sameBand = (a: Band, b: Band) =>
   a.observedAt === b.observedAt &&
@@ -520,9 +551,11 @@ export function computeAnswer(args: {
    */
   picked?: string | null;
 }): Answer {
-  const { board, now, plan, deviceTimeZone, clock } = args;
+  const { board, now, deviceTimeZone, clock } = args;
+  const plan = planNow(board, now, args.plan);
   const lang = args.lang ?? "en";
   const untimed = plan.untimed === true;
+  const tooFar = plan.away && plan.away !== "unplaced" ? plan.away : null;
   const here = untimed ? null : (args.here ?? null);
   const tz = board.timeZone;
   const today = localDate(now, tz);
@@ -556,19 +589,6 @@ export function computeAnswer(args: {
   } else {
     state = "unverified";
   }
-  // Too far from here (travel-time.md "Too far from here"): near departure, a leave time for one of today's
-  // boats would be one the rider can't make from where they are, so there is none. Decided on the usual time,
-  // so a straight-line floor that leaves no boat catchable today still says too far.
-  const far = plan.tooFar ?? null;
-  const typed = hb.typedPrimary;
-  const nearTyped =
-    typed !== null && departsToday(typed) && typed.effectiveDeparture <= now + HERE_HORIZON_MINUTES * 60_000;
-  const tooFar = far !== null && now < far.until && nearTyped && !hb.atGate ? far : null;
-  if (tooFar) {
-    state = "tooFar";
-    primary = null;
-    second = null;
-  }
   const commute = plan.commute ?? null;
   // The last boat of its day to leave: no usable boat on its service date leaves after it. A later boat that has
   // already gone doesn't count.
@@ -591,7 +611,7 @@ export function computeAnswer(args: {
   // Flow: docs/flows/answer.md#pick-a-later-boat
   // A picked boat whose leave time has passed is still the answer's until it leaves, unless it's out of reach.
   const late =
-    tooFar || hb.atGate || pickedAt >= 0
+    hb.atGate || pickedAt >= 0
       ? null
       : (all.find(
           (e) =>
@@ -607,7 +627,7 @@ export function computeAnswer(args: {
     second = options[0] ?? null;
   }
   /** The rider's pick, when the answer without it would be another one. */
-  const picked = late !== null || (!tooFar && (pickedAt > 0 || (pickedAt === 0 && !primaryIsToday)));
+  const picked = late !== null || pickedAt > 0 || (pickedAt === 0 && !primaryIsToday);
   // Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
   if (untimed) {
     // The day's last boat held in port by a later estimate is still the answer until it leaves (the last of several).
@@ -736,8 +756,6 @@ export function computeAnswer(args: {
 
   /** Detail and next lines, with times written by `t`. */
   const linesWith = (t: (ms: number) => string): { detail: string; next: string | null } => {
-    if (tooFar)
-      return { detail: tr(lang, `answer.tooFarHint.${plan.accessTo === "dock" ? "dock" : "terminal"}`), next: null };
     if (leaving) {
       const p = primary!;
       return {
@@ -811,26 +829,24 @@ export function computeAnswer(args: {
 
   const shown = (ms: number) => clockTime(ms, tz, clock);
   const heard = (ms: number) => fullTime(ms, tz, clock, lang);
-  const headline0 = tooFar
-    ? tr(lang, `answer.tooFar.${tooFar.mode}`)
-    : chance
-      ? missedReach === "tight"
-        ? tr(lang, "answer.leaveNow")
-        : missedReach === "cannot" && here
-          ? tr(lang, `answer.tooLate.${here.mode}`)
-          : tr(lang, "answer.pastLeave")
-      : leaving
-        ? headlineFor(secondsUntil(primary!.leaveBy, now), primary!.leaveBy, tz, clock, lang)
-        : tr(
-            lang,
-            state === "noMoreToday"
-              ? "answer.noMoreToday"
-              : state === "noServiceToday"
-                ? "answer.noServiceToday"
-                : state === "expired"
-                  ? "answer.expired"
-                  : "answer.unverified",
-          );
+  const headline0 = chance
+    ? missedReach === "tight"
+      ? tr(lang, "answer.leaveNow")
+      : missedReach === "cannot" && here
+        ? tr(lang, `answer.tooLate.${here.mode}`)
+        : tr(lang, "answer.pastLeave")
+    : leaving
+      ? headlineFor(secondsUntil(primary!.leaveBy, now), primary!.leaveBy, tz, clock, lang)
+      : tr(
+          lang,
+          state === "noMoreToday"
+            ? "answer.noMoreToday"
+            : state === "noServiceToday"
+              ? "answer.noServiceToday"
+              : state === "expired"
+                ? "answer.expired"
+                : "answer.unverified",
+        );
   const lines = linesWith(shown);
   const notes = notesWith(shown);
   // At the terminal, or with no time to it: the departure, in words (commute-model.md "At the terminal").
@@ -899,8 +915,8 @@ export function computeAnswer(args: {
   const rows: RowStatus[] = all
     .filter((e) => e.retainUntil > now)
     .map((e) => {
-      // Too far, or no time to the terminal: boats say when they leave and arrive, never when to leave.
-      if (e.usable && (untimed || (tooFar && departsToday(e)))) {
+      // No time to the terminal: boats say when they leave and arrive, never when to leave.
+      if (e.usable && untimed) {
         const a = arrivalLabel(e.sailing, now, tz, clock, "row", lang);
         return {
           sailingId: e.sailing.id,
@@ -940,13 +956,16 @@ export function computeAnswer(args: {
   let locationShown = false;
   let fromHereLabel = false;
   let travelBasis: PlanFootnote | null = null;
-  if (tooFar) {
-    // No leave time, so no travel number: the claim comes from the travel table.
-    travelBasis = commute?.usualFootnote ?? null;
-    bandShown = locationShown = true;
-  } else if (untimed) {
+  if (untimed) {
     const at = plan.accessTo === "dock" ? "dock" : "terminal";
-    footnote.push(segment("plan", tr(lang, `footnote.notSet.${at}`), tr(lang, `footnote.notSet.${at}`)));
+    const why = tooFar
+      ? tr(lang, `answer.tooFar.${tooFar.mode}`)
+      : tr(lang, plan.away ? "footnote.spoken.noEstimate" : `footnote.notSet.${at}`);
+    footnote.push(segment("plan", why, why));
+    // The journey line keeps the distance to FROM, with no leg.
+    if (plan.away) travelBasis = args.plan.commute?.usualFootnote ?? null;
+    // `Too far` comes from the travel table.
+    if (tooFar) bandShown = locationShown = true;
   } else if (commute) {
     // One number, the one the leave time used (commute-model.md "Footnote"); none at the terminal.
     // The boat the answer is about: today's primary, else the boat still in port.
@@ -1025,11 +1044,12 @@ export function computeAnswer(args: {
     refreshAt.push(overdue!.effectiveDeparture - (w.minutes + plan.marginMinutes) * 60_000 + 1);
     refreshAt.push(overdue!.retainUntil);
   }
-  // Too far: the fix stops counting; or, not near yet, the typed boat comes near while it still counts.
+  // Too far: the fix stops counting; or, not near yet, the typed boat comes near while the reason still holds.
+  const far = awayOf(plan, now);
   if (tooFar) refreshAt.push(tooFar.until);
-  else if (far && now < far.until && typed && departsToday(typed) && !nearTyped) {
-    const comesNear = typed.effectiveDeparture - HERE_HORIZON_MINUTES * 60_000;
-    if (comesNear < far.until) refreshAt.push(comesNear);
+  else if (far && hb.typedPrimary && departsToday(hb.typedPrimary) && !hb.atGate) {
+    const comesNear = hb.typedPrimary.effectiveDeparture - HERE_HORIZON_MINUTES * 60_000;
+    if (comesNear > now && (far === "unplaced" || comesNear < far.until)) refreshAt.push(comesNear);
   }
   // The boat you're on goes at its timetable arrival.
   const departed = departedRow(board, now, clock, lang);
@@ -1059,6 +1079,7 @@ export function computeAnswer(args: {
     departed,
     refreshAt,
     ...(travelBasis ? { travelBasis } : {}),
+    ...(tooFar ? { tooFar: true } : {}),
   };
 }
 

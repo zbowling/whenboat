@@ -1881,7 +1881,11 @@ Too far from here ([travel-time.md](../domain/travel-time.md#too-far-from-here))
 the rider's way; `TripHere.straightFloor` (near departure) joins the drive
 floor in `Engine.tripRows`, and `TripHere.tooFar` becomes `Plan.tooFar` in
 `tripLocated`. `ClockState.hidesDirections` drops the directions button
-(`AppModel.directionsControl`). Woodstock shares all of it.
+(`AppModel.directionsControl`), and `AppModel.panelTrip` and `canStartTrip`
+drop `On my way`. `TripHere.unplaced` becomes `Plan.unplaced` (location on,
+nothing to place the rider). After every fix, `HereController` books the
+next one while the screen is up, whatever the last one said. Woodstock
+shares all of it.
 
 Built (docs/domain/travel-time.md, build order step 7), in
 WhenBoat on iPhone and iPad and in Woodstock. Never on the Mac, the watch,

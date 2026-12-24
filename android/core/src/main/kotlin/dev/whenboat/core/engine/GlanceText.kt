@@ -38,8 +38,6 @@ fun glanceText(
     answer: Answer,
     clock: ClockFormat,
     lang: String = ENGLISH,
-    /** The way a too-far answer is for ([Plan.tooFar]'s mode): its title is the short form, `Too far to walk`. */
-    tooFarWay: TravelMode? = null,
 ): GlanceText {
     val p = answer.primary
     val tz = answer.timeZone
@@ -50,10 +48,6 @@ fun glanceText(
     ) = vehicle(lang, Noun.FERRY, form, clockTime(parseInstant(s.scheduledDeparture), tz, clock))
     val glance = GlanceText(answer.text.headline, ferry = null, answer.text.detail, answer.text.zoneNote ?: answer.text.next)
     return when {
-        answer.state == AnswerState.TooFar && tooFarWay != null -> {
-            glance.copy(title = tr(lang, "answer.tooFarShort.${tooFarWay.wire}"))
-        }
-
         p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow) -> {
             glance.copy(title = glanceLeave(lang, clockTime(p.leaveBy, tz, clock)), ferry = ferry(p.sailing, VehicleForm.TIME_START))
         }

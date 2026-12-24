@@ -270,10 +270,15 @@ Landing → Jack London Square`.
   (`Biking or driving could make the 7:30 ferry`). Without a travel
   estimate it says `Past your leave time`.
 - Far from the terminal, WhenBoat no longer gives a leave time you can't
-  make from where you are. Near departure it says `Too far to walk from
-here` (or bike), lists the boats with their arrivals, and drops the
-  directions button; no leave time is ever earlier than the distance
-  allows.
+  make from where you are. Near departure it says when the boat departs
+  (`Departs in 22 min`), with `Too far to walk from here` (or bike) in the
+  footnote, and drops the directions button and `On my way`. No leave time
+  is ever earlier than the distance allows.
+- In a moving car, or with no fix yet, WhenBoat no longer assumes you are 10
+  minutes from the terminal. It says when the boat departs until it can
+  place you, or answers from the time you set.
+- With no leave time on screen, a tap on a boat's row shows that boat on
+  iPhone, iPad and Android too, as on the web board.
 - A fresh launch no longer picks a trip heading toward where you already
   are.
 - The Live Activity is readable in dark mode.

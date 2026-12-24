@@ -451,6 +451,8 @@ public final class HereController {
         }
         scheduleRefix()
         onChange?()
+        // The recompute has read this fix: its own re-fix replaces the one the last fix gave.
+        if findsTerminal, !pending, !confirming { scheduleNextFix() }
     }
 
     /// While visible and the route on screen has a usable band, the next fix
@@ -476,6 +478,13 @@ public final class HereController {
             }
             return
         }
+        scheduleNextFix()
+    }
+
+    /// The re-fix alone, never a confirming one.
+    private func scheduleNextFix() {
+        refix?.cancel()
+        refix = nil
         guard visible, enabled, !failed, let fix else { return }
         let due: Date
         if findsTerminal, let r = tripRefix {

@@ -70,10 +70,28 @@ describe("too far from here", () => {
       demo: { table: true, location: false },
     });
     const a = computeAnswer({ board, now: NOW, plan, deviceTimeZone: board.timeZone, clock: "h12" });
-    expect(a.state).toBe("tooFar");
-    expect(a.text.headline).toBe("Too far to walk from here");
-    expect(a.primary).toBeNull();
-    expect(a.rows.map((x) => x.status)).toEqual(["arrives 9:30", "arrives 11:00", "leave 6:56"]);
+    expect(a.state).toBe("untimed");
+    expect(a.tooFar).toBe(true);
+    expect(a.text.headline).toBe("Departs in 43 min");
+    expect(a.footnote[0]?.text).toBe("Too far to walk from here");
+    expect(a.rows.slice(0, 2).map((x) => x.status)).toEqual(["arrives 9:30", "arrives 11:00"]);
+    expect(a.rows.every((x) => !x.status.startsWith("leave"))).toBe(true);
+  });
+
+  it("in a car far away, on foot: still no leave time, and another fix is due before this one stops counting", () => {
+    const r = route("sf-ferry-building", "alameda-seaplane", "walk");
+    // 87 km north-east at 30 m/s: the lookup calls it moving, and it can't be near any terminal.
+    const fix = { ...LITTLEJOHN, latE6: 38581572, lonE6: -121494400, speedMps: 30 };
+    const state = HereState.EMPTY.locatedAt(fix, table, r, NOW);
+    expect(state.view(r, "granted", NOW).straight?.tooFar).toBe(true);
+    expect(state.refixDue(r, NOW)).toBe(fix.observedAt + 75_000);
+  });
+
+  it("a fix too rough to use is taken again", () => {
+    const r = route("alameda-seaplane", "sf-ferry-building", "walk");
+    const state = HereState.EMPTY.locatedAt({ ...LITTLEJOHN, accuracyMeters: 1000 }, table, r, NOW);
+    expect(state.view(r, "granted", NOW).straight).toBeNull();
+    expect(state.refixDue(r, NOW)).toBe(LITTLEJOHN.observedAt + 75_000);
   });
 
   it("the straight line raises the basis: 116 minutes, never the usual 9", () => {
@@ -96,7 +114,7 @@ describe("too far from here", () => {
     // 116 + 5 minutes before the 9:05 and the 10:35 have both passed.
     expect(plan.commute?.basisMinutes).toBe(116);
     const a = computeAnswer({ board, now, plan, deviceTimeZone: board.timeZone, clock: "h12" });
-    expect(a.state).toBe("tooFar");
+    expect(a.state).toBe("untimed");
     expect(a.rows.slice(0, 2).map((x) => x.status)).toEqual(["arrives 9:30", "arrives 11:00"]);
   });
 

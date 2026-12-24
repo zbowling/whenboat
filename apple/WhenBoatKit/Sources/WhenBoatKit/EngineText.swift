@@ -220,7 +220,6 @@ extension Engine {
     }
 
     static func stateWithTime(_ ctx: Context, _ choice: Choice) -> AnswerState {
-        if ctx.tooFar != nil { return .tooFar }
         let todayStatus = ctx.board.dates.first { $0.date == ctx.today }?.status ?? .unknown
         if let p = choice.primary, ctx.ofToday(p) || choice.picked {
             if ctx.atFrom, ctx.departsToday(p) { return .atTerminal }
@@ -237,13 +236,13 @@ extension Engine {
     /// The next boat, or the sailing the rider picked from the rows
     /// (leave-time.md "A picked sailing") while it can still be caught, or is
     /// past its leave time, in port and not out of reach. A pick that has
-    /// left, isn't on the board or meets a too-far answer changes nothing.
+    /// left or isn't on the board changes nothing.
     /// Flow: docs/flows/answer.md#choose-the-boat
     /// Flow: docs/flows/answer.md#pick-a-later-boat
     static func choose(_ ctx: Context, picked: String?) -> Choice {
         let options = order(ctx.all, now: ctx.now)
         let found = picked.flatMap { id in options.firstIndex { $0.sailing.id == id } }
-        if found == nil, ctx.tooFar == nil, !ctx.atFrom,
+        if found == nil, !ctx.atFrom,
             let e = ctx.all.first(where: {
                 $0.sailing.id == picked && $0.usable && $0.leaveBy < ctx.now && $0.retainUntil > ctx.now && ctx.reach($0) != .cannot
             })
@@ -253,7 +252,7 @@ extension Engine {
         let at = found ?? 0
         var choice = Choice()
         if at < options.count {
-            let isPick = ctx.tooFar == nil && found != nil && (at > 0 || !ctx.ofToday(options[at]))
+            let isPick = found != nil && (at > 0 || !ctx.ofToday(options[at]))
             choice = Choice(primary: options[at], second: at + 1 < options.count ? options[at + 1] : nil, picked: isPick)
         }
         return untimedHeld(ctx, choice).map { Choice(primary: $0, held: true) } ?? choice

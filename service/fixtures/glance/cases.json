@@ -1,5 +1,5 @@
 {
-  "description": "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Too far to walk` (the short form, no `from here`) when the answer is too far, `Departs at {scheduled departure}` in untimed (never a countdown), else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present, Apple's widgets and complications, which show no detail line) is the line under them: the zone note, else the next line, else, when too far, the hint. In untimed the next line leaves out the arrival (`Then 6:05 ferry`), and `detail` (when present, Android's widgets and tile) is `{scheduled departure} ferry` in place of the engine's detail. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
+  "description": "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Departs at {scheduled departure}` in untimed (never a countdown), else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present, Apple's widgets and complications, which show no detail line) is the line under them: the zone note, else the next line. In untimed the next line leaves out the arrival (`Then 6:05 ferry`), and `detail` (when present, Android's widgets and tile) is `{scheduled departure} ferry` in place of the engine's detail. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
   "answers": [
     {
       "scenario": "evening-12-min",
@@ -161,14 +161,16 @@
       "scenario": "too-far-walk",
       "expect": {
         "h12": {
-          "title": "Too far to walk",
+          "title": "Departs at 9:05",
           "ferry": null,
-          "third": "Pick another way to the terminal, or switch direction"
+          "detail": "9:05 ferry",
+          "third": "Then 10:35 ferry"
         },
         "h24": {
-          "title": "Too far to walk",
+          "title": "Departs at 21:05",
           "ferry": null,
-          "third": "Pick another way to the terminal, or switch direction"
+          "detail": "21:05 ferry",
+          "third": "Then 22:35 ferry"
         }
       }
     },
@@ -176,14 +178,33 @@
       "scenario": "too-far-bike",
       "expect": {
         "h12": {
-          "title": "Too far to bike",
+          "title": "Departs at 9:05",
           "ferry": null,
-          "third": "Pick another way to the terminal, or switch direction"
+          "detail": "9:05 ferry",
+          "third": "Then 10:35 ferry"
         },
         "h24": {
-          "title": "Too far to bike",
+          "title": "Departs at 21:05",
           "ferry": null,
-          "third": "Pick another way to the terminal, or switch direction"
+          "detail": "21:05 ferry",
+          "third": "Then 22:35 ferry"
+        }
+      }
+    },
+    {
+      "scenario": "unplaced-walk",
+      "expect": {
+        "h12": {
+          "title": "Departs at 9:05",
+          "ferry": null,
+          "detail": "9:05 ferry",
+          "third": "Then 10:35 ferry"
+        },
+        "h24": {
+          "title": "Departs at 21:05",
+          "ferry": null,
+          "detail": "21:05 ferry",
+          "third": "Then 22:35 ferry"
         }
       }
     },
@@ -191,14 +212,16 @@
       "scenario": "too-far-dock",
       "expect": {
         "h12": {
-          "title": "Too far to walk",
+          "title": "Departs at 5:26",
           "ferry": null,
-          "third": "Pick another way to the dock, or switch direction"
+          "detail": "5:26 ferry",
+          "third": "Then 5:48 ferry"
         },
         "h24": {
-          "title": "Too far to walk",
+          "title": "Departs at 17:26",
           "ferry": null,
-          "third": "Pick another way to the dock, or switch direction"
+          "detail": "17:26 ferry",
+          "third": "Then 17:48 ferry"
         }
       }
     },

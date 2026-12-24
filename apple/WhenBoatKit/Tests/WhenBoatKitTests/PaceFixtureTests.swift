@@ -176,6 +176,15 @@ struct PaceFixtureTests {
         #expect(got == c["expect"] as! Bool)
     }
 
+    @Test(arguments: Fixtures.ids(group("unplaced")))
+    func unplaced(_ id: String) throws {
+        let c = Fixtures.find(Self.group("unplaced"), id)
+        let got = Pace.unplaced(
+            estimates: c["estimates"] as! Bool, source: try #require(UsualTime.Source(rawValue: c["source"] as! String)),
+            way: try #require(GettingThere(rawValue: c["way"] as! String)), placed: c["placed"] as! Bool, straight: c["straight"] as! Bool)
+        #expect(got == c["expect"] as! Bool)
+    }
+
     @Test(arguments: Fixtures.ids(group("usual")))
     func usual(_ id: String) {
         let c = Fixtures.find(Self.group("usual"), id)

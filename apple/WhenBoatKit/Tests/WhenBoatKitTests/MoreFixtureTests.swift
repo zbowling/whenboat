@@ -238,8 +238,7 @@ struct GlanceFixtureTests {
             board: Fixtures.decode(DepartureBoard.self, s["board"]!), now: try #require(Fixtures.date(s["now"])),
             plan: Fixtures.scenarioPlan(s), deviceTimeZone: s["deviceTimeZone"] as! String, style: sc.style)
         let e = (c["expect"] as! [String: Any])[sc.style.rawValue] as! [String: Any]
-        let way = Fixtures.scenarioPlan(s).tooFar?.mode
-        #expect(a.absoluteTitle(style: sc.style, tooFarWay: way) == e["title"] as! String)
+        #expect(a.absoluteTitle(style: sc.style) == e["title"] as! String)
         #expect(a.ferry(style: sc.style) == e["ferry"] as? String)
         if let third = e["third"] as? String { #expect(a.glanceThird(style: sc.style) == third) }
     }

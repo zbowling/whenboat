@@ -26,6 +26,7 @@ import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.noTripSetup
 import dev.whenboat.app.ui.tripHint
 import dev.whenboat.app.ui.widgetUiState
+import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Decision
 import dev.whenboat.core.engine.DecisionLeg
@@ -107,11 +108,10 @@ class TripReviewTest {
             val m = main(gateLater(later))
             val answer = assertNotNull(m.answer, "+$minutes min")
             assertFalse(answer.atTerminal, "+$minutes min")
-            assertFalse(answer.text.headline.startsWith("Depart"), "+$minutes min: ${answer.text.headline}")
-            // The usual time is back: the leave-by is never the departure itself.
-            val primary = assertNotNull(answer.primary)
-            assertTrue(primary.leaveBy <= parseInstant(primary.sailing.scheduledDeparture).minusSeconds(10 * 60), "+$minutes min")
-            assertTrue("10 min to the terminal" in m.footnote, m.footnote)
+            // Nothing says how long the rider takes from wherever they are now: the boat, and no leave time.
+            assertEquals(AnswerState.Untimed, answer.state, "+$minutes min")
+            assertFalse("at the terminal" in answer.text.detail, answer.text.detail)
+            assertTrue(m.footnote.startsWith("No estimate from here"), m.footnote)
         }
     }
 

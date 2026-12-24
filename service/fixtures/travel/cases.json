@@ -4527,7 +4527,7 @@
     ]
   },
   "straight": {
-    "description": "straightFromHere(table, terminal, mode, fix, now) → { minutes, tooFar, observedAt } | null (docs/domain/travel-time.md \"Too far from here\"): what a fresh, accurate fix says when the table gives no estimate. Null for a mode that isn't walk, bike or drive; for no table, an apiVersion this reader doesn't know, a terminal it doesn't list or a layer it lacks (noTable); and for a fix the lookup turns away before the grid (noFix, future, stale, moving, rough, with the lookup's own constants), and for coordinates outside the earth (|lat| > 90°, |lon| > 180°). Otherwise observedAt = min(fix.observedAt, now); r = ⌈2 × accuracy⌉; crowM = max(0, ⌊min over the layer's pointsE6 of crowMm / 1000⌋ − r), crowMm as the lookup measures it with each axis capped at 60,000,000 mm before squaring (so a fix on another continent is 60 km on that axis); minutes is the straight line at the way's fastest plausible pace, rounded down: walk ⌊crowM / 100⌋ (6 km/h), bike ⌊3 × crowM / 1250⌋ (25 km/h), drive ⌊3 × crowM / 5000⌋ (100 km/h). tooFar (walk and bike; drive is always false, because a drive's 254 also marks a toll-bridge route the table doesn't estimate): true when the fix's disk is beyond the grid (the lookup's outOfArea rule), or when the disk grown by one cell on every side, clipped to the grid, has a cell that isn't 255 and every such cell is 254 (the table says FROM can't be reached in this way from anywhere near the fix); else false. A single 254 cell beside cells with values is never too far.",
+    "description": "straightFromHere(table, terminal, mode, fix, now) → { minutes, tooFar, observedAt } | null (docs/domain/travel-time.md \"Too far from here\"): what a fresh fix says when the table gives no estimate. Null for a mode that isn't walk, bike or drive; for no table, an apiVersion this reader doesn't know, a terminal it doesn't list or a layer it lacks (noTable); for a noFix, future or stale fix (the lookup's own constants), for coordinates outside the earth (|lat| > 90°, |lon| > 180°), and for a loose fix whose disk isn't wholly beyond the grid. Otherwise observedAt = min(fix.observedAt, now); r = ⌈2 × accuracy⌉, plus ⌈speed × maxAge⌉ for a fix the lookup calls moving. A fix is loose when it is moving, or r is over the lookup's limit (rough): it still counts when even its whole disk of r is off the grid on one side (row1 < 0, row0 ≥ rows, col1 < 0 or col0 ≥ cols), and never when r is over 60,000 m; crowM = max(0, ⌊min over the layer's pointsE6 of crowMm / 1000⌋ − r), crowMm as the lookup measures it with each axis capped at 60,000,000 mm before squaring (so a fix on another continent is 60 km on that axis); minutes is the straight line at the way's fastest plausible pace, rounded down: walk ⌊crowM / 100⌋ (6 km/h), bike ⌊3 × crowM / 1250⌋ (25 km/h), drive ⌊3 × crowM / 5000⌋ (100 km/h). tooFar (walk and bike; drive is always false, because a drive's 254 also marks a toll-bridge route the table doesn't estimate): true when the fix's disk is beyond the grid (the lookup's outOfArea rule), or when the disk grown by one cell on every side, clipped to the grid, has a cell that isn't 255 and every such cell is 254 (the table says FROM can't be reached in this way from anywhere near the fix); else false. A single 254 cell beside cells with values is never too far.",
     "cases": [
       {
         "id": "littlejohn-to-the-ferry-building-walk",
@@ -4754,7 +4754,7 @@
       },
       {
         "id": "rough-walk",
-        "note": "Accuracy 151 m: r 302 > 300.",
+        "note": "Accuracy 151 m, r 302 > 300: loose, and its whole disk is east of the grid (3446 µ° against 84,771): too far. 11645 − 302 = 11343 m; 113.",
         "table": "reach",
         "terminal": "sf-ferry-building",
         "mode": "walk",
@@ -4767,11 +4767,15 @@
           "injected": false
         },
         "now": "2026-12-07T20:22:00-08:00",
-        "expect": null
+        "expect": {
+          "minutes": 113,
+          "tooFar": true,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
       },
       {
         "id": "moving-walk",
-        "note": "3.5 m/s: a walk from something faster means nothing.",
+        "note": "3.5 m/s: r 20 + 420 = 440 (5022 µ°), still wholly beyond the grid: too far. 11645 − 440 = 11205 m; 112.",
         "table": "reach",
         "terminal": "sf-ferry-building",
         "mode": "walk",
@@ -4780,6 +4784,162 @@
           "lonE6": -122261432,
           "accuracyMeters": 10,
           "speedMps": 3.5,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 112,
+          "tooFar": true,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
+      },
+      {
+        "id": "rough-in-the-grid",
+        "note": "The pocket with accuracy 151 m: loose and in the grid, so nothing.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37780863,
+          "lonE6": -122408991,
+          "accuracyMeters": 151,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "moving-across-the-edge",
+        "note": "The east-edge fix at 3.5 m/s: its disk reaches back into the grid, so nothing.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37780863,
+          "lonE6": -122346303,
+          "accuracyMeters": 10,
+          "speedMps": 3.5,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "in-a-car-far-away-walk",
+        "note": "87 km north at 30 m/s: r 20 + 3600 = 3620; 84852 − 3620 = 81232 m; 812.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 38581572,
+          "lonE6": -121494400,
+          "accuracyMeters": 10,
+          "speedMps": 30,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 812,
+          "tooFar": true,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
+      },
+      {
+        "id": "in-a-car-far-away-bike",
+        "note": "The same by bike (over 12 m/s): r 20 + 2700 = 2720; 82132 m; ⌊246396/1250⌋ = 197.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "bike",
+        "fix": {
+          "latE6": 38581572,
+          "lonE6": -121494400,
+          "accuracyMeters": 10,
+          "speedMps": 30,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 197,
+          "tooFar": true,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
+      },
+      {
+        "id": "rough-far-away-walk",
+        "note": "An approximate fix, accuracy 3 km: r 6000; 78852 m; 788.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 38581572,
+          "lonE6": -121494400,
+          "accuracyMeters": 3000,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 788,
+          "tooFar": true,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
+      },
+      {
+        "id": "rough-far-away-drive",
+        "note": "Accuracy 1 km, r 2000 > 1500, beyond the drive grid: 82852 m; ⌊248556/5000⌋ = 49. Never too far.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "drive",
+        "fix": {
+          "latE6": 38581572,
+          "lonE6": -121494400,
+          "accuracyMeters": 1000,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 49,
+          "tooFar": false,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
+      },
+      {
+        "id": "rough-in-the-drive-grid",
+        "note": "Littlejohn Park with accuracy 1 km, in the drive grid: nothing.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 1000,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "accuracy-over-the-limit",
+        "note": "Accuracy 30,001 m: r 60,002 > 60,000, so nothing.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 38581572,
+          "lonE6": -121494400,
+          "accuracyMeters": 30001,
+          "speedMps": null,
           "observedAt": "2026-12-07T20:21:30-08:00",
           "injected": false
         },

@@ -216,7 +216,7 @@ class HereController(
         tileSailing: String?,
     ): RemindChoice {
         g.here.refreshAccess()
-        val located = mainUiState(inputs.copy(here = HereInputs(g.here.state.value, g.here.access.value)), null)
+        val located = mainUiState(inputs.copy(here = HereInputs(g.here.state.value, g.here.access.value, g.here.table.value)), null)
         val route = located.route
         val board = located.board
         val here = located.here?.takeIf { h -> h.held?.let { it.key == located.hereRoute?.key } == true }

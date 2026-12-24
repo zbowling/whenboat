@@ -1,5 +1,6 @@
 package dev.whenboat.app
 
+import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
@@ -81,7 +82,8 @@ class TripModelTest {
         assertEquals(TripDemo.SEAPLANE, m.route?.from?.id)
         assertEquals("", m.caption)
         // travel-time.md "Too far from here": no leave time from a fix beyond the walk table.
-        assertEquals(AnswerState.TooFar, m.answer?.state)
+        assertEquals(AnswerState.Untimed, m.answer?.state)
+        assertEquals(true, m.answer?.tooFar)
         // Without the fix, the seed answers with the usual time.
         val typed = main(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.farAway, access = LocationAccess.Denied))
         assertTrue("10 min to the terminal" in typed.footnote, typed.footnote)
@@ -245,8 +247,23 @@ class TripModelTest {
 
     @Test
     fun anAnswerIsAlwaysAnEngineAnswer() {
-        val m = main(TripDemo.inputs(at0700, settings = seeded))
+        val typed = seeded.copy(terminals = mapOf(TripDemo.SEAPLANE to TerminalTime(typedMinutes = 10)))
+        val m = main(TripDemo.inputs(at0700, settings = typed))
         assertTrue(m.answer?.state == AnswerState.Leave || m.answer?.state == AnswerState.LeaveNow)
+    }
+
+    /** Location is on, no fix has come, and nothing is known of the rider's time: no leave time, and no ask. */
+    @Test
+    fun withNoFixAndNothingKnownThereIsNoLeaveTime() {
+        val m = main(TripDemo.inputs(at0700, settings = seeded))
+        assertEquals(AnswerState.Untimed, m.answer?.state)
+        assertEquals(false, m.answer?.tooFar)
+        assertTrue(m.footnote.startsWith("No estimate from here"), m.footnote)
+        assertFalse(m.locationOff)
+        // A terminal the travel table doesn't list never gets an estimate: the default minutes stay.
+        val unlisted = DemoTravel.table.copy(terminals = DemoTravel.table.terminals - TripDemo.SEAPLANE)
+        val kept = main(TripDemo.inputs(at0700, settings = seeded, table = unlisted))
+        assertTrue("10 min to the terminal" in kept.footnote, kept.footnote)
     }
 
     // ── The `Getting there` row (docs/design/mode-picker.md, "When it shows") ──

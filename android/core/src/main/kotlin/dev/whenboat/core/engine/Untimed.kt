@@ -1,9 +1,12 @@
 // No time to the terminal (docs/domain/leave-time.md "No time to the
 // terminal"): location is off and the rider hasn't set one, so the answer
 // counts down to the boat and never says when to leave. Pinned by the
-// `untimed-*` scenarios and pace `untimed`.
+// `untimed-*` scenarios and pace `untimed`. A rider too far away, or with
+// location on and nothing to place them, gets the same answer near departure
+// ([planNow]; the `too-far-*` and `unplaced-*` scenarios).
 package dev.whenboat.core.engine
 
+import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.Sailing
 import java.time.Instant
 
@@ -28,6 +31,51 @@ fun untimedPlan(
     accessTo: AccessTo = AccessTo.Terminal,
     line: PlanLine? = null,
 ): Plan = Plan(accessMinutes = 0, marginMinutes = 0, accessTo = accessTo, line = line, untimed = true)
+
+/**
+ * Whether location is on but nothing says how long the rider takes
+ * ([Plan.unplaced]; pace/cases.json `unplaced`). [estimates]: location is on
+ * and the table lists FROM in the rider's way (or is still loading). [placed]: a band, the drive
+ * floor or the gate. [straight]: [straightFromHere] gave a result. A drive
+ * with only a straight line has no time, learned or not: the table covers
+ * every drive it could have learned.
+ * Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+ */
+fun unplaced(
+    estimates: Boolean,
+    source: UsualSource,
+    way: GettingThere,
+    placed: Boolean,
+    straight: Boolean,
+): Boolean =
+    when {
+        !estimates || placed || way == GettingThere.Other || source == UsualSource.Typed -> false
+        straight -> way == GettingThere.Drive
+        else -> source == UsualSource.Default
+    }
+
+/** Why the rider has no leave time at [now], whether or not a boat is near; null when they have one. */
+internal fun Plan.awayAt(now: Instant): Away? {
+    val far = tooFar?.takeIf { now < it.until }
+    return if (!untimed && (far != null || unplaced)) Away(far) else null
+}
+
+/**
+ * The plan the answer uses at [now]. A too-far fix or no fix at all counts
+ * near departure only: the usual time's boat leaves today within 90 minutes.
+ * A leave time would then be one the rider can't make, or a guess, so the
+ * answer is the untimed one. Decided on the usual time, so a straight-line
+ * floor that leaves no boat catchable today changes nothing.
+ * Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
+ */
+fun planNow(
+    board: DepartureBoard,
+    now: Instant,
+    plan: Plan,
+): Plan {
+    val away = plan.awayAt(now)?.takeIf { plan.paced?.atFrom != true && HereContext(board, now, plan, null).typedNear }
+    return if (away == null) plan else untimedPlan(plan.accessTo, plan.line).copy(away = away)
+}
 
 /**
  * `5:20 ferry · arrives 5:45`, `5:20 ferry · est. 5:28` when a fresh estimate
@@ -66,8 +114,26 @@ internal fun AnswerContext.untimedLines(p: Evaluated): Lines {
     return Lines(text.headline, text.detail, text.next, cancellationNotes(p) + listOfNotNull(coverageNote))
 }
 
-/** `Your time to the terminal isn't set`, the boarding line's note, then the operator. */
+/**
+ * `Your time to the terminal isn't set` (or why there is none from here), the boarding line's note, the operator, and
+ * for a rider too far away the attribution (the claim comes from the travel table) and the demo markers.
+ */
 internal fun AnswerContext.untimedFootnote(): Footnote {
-    val words = tr(lang, "footnote.notSet.${if (plan.accessTo == AccessTo.Dock) "dock" else "terminal"}")
-    return Footnote(listOfNotNull(FootnoteSegment(FootnoteKind.Plan, words, words), lineNote(), operatorSegment()), bandShows = false)
+    val far = plan.away?.tooFar
+    val words =
+        when {
+            far != null -> tr(lang, "answer.tooFar.${far.mode.wire}")
+            plan.away != null -> tr(lang, "footnote.spoken.noEstimate")
+            else -> tr(lang, "footnote.notSet.${if (plan.accessTo == AccessTo.Dock) "dock" else "terminal"}")
+        }
+    val segments =
+        listOfNotNull(
+            FootnoteSegment(FootnoteKind.Plan, words, words),
+            lineNote(),
+            operatorSegment(),
+            attributionSegment(lang).takeIf { far != null },
+            demoLocationSegment(lang).takeIf { far?.demo?.location == true },
+            demoTableSegment(lang).takeIf { far?.demo?.table == true },
+        )
+    return Footnote(segments, bandShows = false)
 }

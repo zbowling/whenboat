@@ -2543,6 +2543,32 @@
       }
     },
     {
+      "scenario": "too-far-fix-expires-first",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
+      "scenario": "unplaced-walk",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
       "scenario": "untimed-22-min",
       "expect": {
         "mode": "rest",
@@ -2661,6 +2687,32 @@
     },
     {
       "scenario": "too-far-before-the-horizon",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 4,
+        "leaveMark": 0.9333,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:R1935:sf-ferry-building:alameda-seaplane",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 60,
+            "progress": 0,
+            "dockAt": "2026-12-07T19:25:00-08:00",
+            "boardingEnd": "2026-12-07T19:35:00-08:00",
+            "departsAt": "2026-12-07T19:35:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T18:25:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "unplaced-before-the-horizon",
       "expect": {
         "mode": "countdown",
         "windowMinutes": 60,

@@ -30,7 +30,7 @@ import { hereBasis } from "../engine/answer";
 import type { YouLocation } from "../engine/journey";
 import { commutePlan } from "../engine/commute";
 import { type Located, type NearOff, nearestTerminal } from "../engine/near";
-import { lookEstimate, type Usual, usualTakesLine } from "../engine/pace";
+import { knownGettingThere, lookEstimate, unplaced, type Usual, usualTakesLine } from "../engine/pace";
 import { type Here, planLine, type TravelMode, type TravelTable } from "../engine/travel";
 import type { TripFix } from "../engine/trip";
 import type { DepartureBoard, Plan, PlanLine } from "../engine/types";
@@ -397,6 +397,17 @@ export class HereSession {
           ? { mode: straight.mode, until: straight.until, demo: straight.demo }
           : null,
     };
+    const way = knownGettingThere(route.setting);
+    // Nothing says how long the rider takes: near departure the engine gives no leave time, never the default's.
+    // Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+    const listed = way === "other" ? undefined : this.#table?.terminals[route.from]?.[way];
+    plan.unplaced = unplaced({
+      estimates: this.#table === undefined ? !this.#tableFailed : listed !== undefined,
+      source: usual.source,
+      way,
+      placed: v.held !== null || v.hereBand !== null || v.beyondWalkDrive !== null || v.atTerminal === route.from,
+      straight: straight !== null,
+    });
     return {
       plan,
       here: v.here,

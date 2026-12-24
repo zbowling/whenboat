@@ -404,7 +404,7 @@ class AppGraph(
         val answer = main.answer
         if (p.kind != ProfileKind.Live || route == null || answer == null) return
         val s = p.settingsNow()
-        val far = route.plan.tooFar.takeIf { answer.state == AnswerState.TooFar }
+        val far = route.plan.tooFar.takeIf { answer.tooFar }
         val from = route.from.id
         val on = s.tripModel && s.useLocation && here.access.value == LocationAccess.Precise
         val about = FlagAnswer(on, from, far?.mode ?: s.shownGettingThere(from).tooFarWay(), far != null)

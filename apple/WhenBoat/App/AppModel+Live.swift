@@ -225,8 +225,9 @@ extension AppModel {
         let margin: Int
     }
 
+    /// None from too far away: the countdown would be to a boat the rider can't reach.
     func panelTrip(_ s: ClockState) -> PanelTrip? {
-        guard lockScreenTrips.isEmpty, s.answer.offersReminder(quiet: false), let p = s.answer.primary,
+        guard lockScreenTrips.isEmpty, !s.answer.tooFar, s.answer.offersReminder(quiet: false), let p = s.answer.primary,
             let key = lockScreenKey(p.sailing.id)
         else { return nil }
         let armed = armedReminders.first { $0.key == key }
@@ -248,7 +249,7 @@ extension AppModel {
 
     /// On my way can be offered for this sailing with these minutes.
     func canStartTrip(sailingId: String, access: Int, margin: Int) -> Bool {
-        guard let s = state, let key = lockScreenKey(sailingId) else { return false }
+        guard let s = state, !s.answer.tooFar, let key = lockScreenKey(sailingId) else { return false }
         return liveTrips.canStart(key: key, board: s.board, sailingId: sailingId, access: access, margin: margin)
     }
 
