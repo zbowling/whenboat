@@ -290,8 +290,8 @@ picked boat in Woodstock on the iPhone, screen readers and physical devices
 are not covered.
 
 Woodstock's one-boat panel is covered by `WoodstockLiveBoatTest` on Android:
-one boat, a boat in its place, none reporting, no positions, two boats, and a
-wide screen, over the plain chart. On 2026-12-23 it was checked on an
+one boat, a boat in its place, none reporting, no positions, two boats, a
+wide screen and the largest text size, over the plain chart. On 2026-12-23 it was checked on an
 iPhone 17 and an iPad Pro 13-inch simulator (iOS 27.2), in light and dark,
 against a local replay of the vessels response with Woodstock docked at Jack
 London Square, and once on each with the live feed passed through. The boat is
@@ -300,8 +300,7 @@ from the boat's row moves the sheet between its stops, and a tap centers the
 boat in 3D and 2D and leaves the sheet where it is. The iPad's card is as tall
 as its words, upright and on its side. Two boats bring the list back, and none
 shows the message. At the largest accessibility text size the title scrolls
-with the rest, and the last line can be reached. VoiceOver, Reduce Motion, the
-largest text size on Android, an iPad under 13 inches, a narrow iPad window,
+with the rest, and the last line can be reached. VoiceOver, Reduce Motion, an iPad under 13 inches, a narrow iPad window,
 an iPhone Duo and physical devices are not covered.
 
 The native Bay was checked on 2026-12-20 with the public vessels response,
