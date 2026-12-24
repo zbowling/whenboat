@@ -4,7 +4,7 @@ import WhenBoatUI
 
 /// The parking line under the answer (docs/flows/parking.md): one line for a
 /// rider who drives to the terminal, its details on a tap. The words are the
-/// engine's (`Parking.text`). It never changes the answer, a row or a reminder.
+/// engine's (`Parking.text`). It never changes the answer, a row or a leave alert.
 struct ParkingLine: View {
     let text: ParkingText
     let lang: String

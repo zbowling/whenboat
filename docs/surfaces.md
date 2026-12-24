@@ -325,14 +325,14 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
 ### After an On my way trip (iPhone and iPad, WhenBoat only)
 
 - **Shows:** `Did you make the 7:30 ferry?`, with `Made it` and `Missed it`,
-  5 minutes after the boat leaves ([flows/trip-check.md](flows/trip-check.md)).
-  The parking reminder waits for a parking document, which the Apple apps
-  don't fetch.
-- **Engine:** `TripCheck.make` (`Kit/TripCheck.swift`). Pinned by
+  5 minutes after the boat leaves, and `Remember to pay for parking` for a
+  rider who drove on a day it costs ([flows/trip-check.md](flows/trip-check.md)).
+- **Engine:** `TripCheck.make` (`Kit/TripCheck.swift`), its lot from
+  `Parking.tripLot` (`Kit/ParkingModel.swift`). Pinned by
   `fx/trip-check/cases.json`.
 - **Code:** `apple/WhenBoat/App/TripCheckAlert.swift`, followed from
   `AppModel.liveActivitiesChanged`; answers through `NotificationRouter`.
-- **Tests:** `TripCheckFixtureTests`. Not yet run in a simulator or on a
+- **Tests:** `TripCheckFixtureTests`, `ParkingModelTests`. Not yet run in a simulator or on a
   device.
 
 ### Siri, App Shortcuts, App Intents, Spotlight
