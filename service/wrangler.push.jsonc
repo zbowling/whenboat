@@ -41,8 +41,7 @@
         {
           "binding": "DB",
           "database_name": "whenboat-push-staging",
-          // Replaced by the id `wrangler d1 create whenboat-push-staging` prints.
-          "database_id": "00000000-0000-4000-8000-000000000001",
+          "database_id": "fe7ae6b9-7802-4101-bdb3-a25b923111f0",
           "migrations_dir": "migrations",
         },
       ],
