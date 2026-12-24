@@ -14,6 +14,8 @@ shipped alongside.
 - whenboat.com's questions and the web board's Settings say who makes
   WhenBoat, that it is free, ad-free and open source, and where to support
   the work. The repository has a Sponsor button.
+- A card in the apps' Settings says who makes WhenBoat, and that it is free,
+  ad-free and open source.
 - With location off, WhenBoat says when the boat departs (`Departs in 22
   min`) until you set a time to the terminal, instead of assuming 10 minutes.
   Walk, bike, drive and `On my way` stay in view, greyed: tap one to see why

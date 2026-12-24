@@ -225,7 +225,7 @@ footer `8 min to the dock + 2 min margin` at the foot of the screen. iPad:
 WhenBoat's two columns. Sheets: WhenBoat's timetable, reminder sheet and
 notices list, which take the dock labels from the `terminalLabels`
 environment value (empty in WhenBoat), and `WoodstockSettingsView` (your
-timing per dock, leave alerts, Display with `Wave motion` alone, privacy, About with `Timetable data from San
+timing per dock, leave alerts, Display with `Wave motion` alone, privacy, who makes the app (`AuthorSection`), About with `Timetable data from San
 Francisco Bay Ferry. Not affiliated with San Francisco Bay Ferry.`, Reset).
 Its `Notifications are off for Woodstock` row reads the permission again
 each time the scene becomes active (`.task(id: scenePhase)`), so it follows
@@ -1632,6 +1632,10 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
   widths ≤ 360 pt (the Mac popover) use the 16 pt gutter and an 84 pt
   number. Settings and setup are native grouped forms with Helvetica, a
   `blue` tint and 13 pt footers.
+- Settings names who makes WhenBoat in a section of its own just above
+  About (`AuthorSection`, both apps): a round 64 pt photo
+  (`Author.xcassets`), two lines and a link to zacbowling.com. At
+  accessibility text sizes the photo sits above the words.
 - The leave headline is cut for layout by `HeadlineParts` (WhenBoatKit):
   `Leave here in` / `12` `min`, `1` `hr` `15` `min`, `Leave at` / `6:50`. The
   split is read back from the catalog's templates in the answer's language
