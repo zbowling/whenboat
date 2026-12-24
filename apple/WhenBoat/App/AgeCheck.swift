@@ -1,8 +1,10 @@
-#if !DIRECT_DISTRIBUTION
-import DeclaredAgeRange
-#endif
 import SwiftUI
 import WhenBoatKit
+
+#if !DIRECT_DISTRIBUTION
+// Its types aren't marked Sendable.
+@preconcurrency import DeclaredAgeRange
+#endif
 
 /// The rider's age group (docs/flows/age.md), from the App Store's answer.
 /// In memory only: never saved, logged or sent.
