@@ -164,7 +164,7 @@ public struct SailingTableHead: View {
 }
 
 /// One sailing in the table's columns, then a line under them for the row's
-/// own words (`past leave time`) and its connection line. One accessibility
+/// own words (`past leave time`), its parking and its connection line. One accessibility
 /// element, heard as `SailingRow` is.
 public struct SailingTableRow: View {
     let row: SailingRowModel
@@ -211,6 +211,7 @@ public struct SailingTableRow: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
             if let words = cells.words { under(words, font: .wbZone) }
+            if let parking = row.parking { LotCell(row: parking) }
             if let connection = row.connection { under(connection, font: .wbFootnote) }
         }
         .padding(.vertical, 8)

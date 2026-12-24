@@ -331,9 +331,10 @@ enum Diagnostics {
             })
     }
 
-    /// `-WBDemoParking rules|live` (demo mode): an invented lot at San
+    /// `-WBDemoParking rules|live|usual` (demo mode): an invented lot at San
     /// Francisco, confirmed at `now`, for the parking line's screenshots and UI
-    /// tests. `live` adds a synthetic count, which the line marks Demo.
+    /// tests. `live` adds a synthetic count and `usual` synthetic usual
+    /// levels, which the line marks Demo.
     static func injectDemoParking(into store: SnapshotStore, now: Date) {
         store.saveParking(nil)
         guard let mode = UserDefaults.standard.string(forKey: "WBDemoParking"), var manifest = store.manifest else { return }
@@ -345,6 +346,11 @@ enum Diagnostics {
             """#
         }
         let live = mode == "live"
+        // Mondays only, so the other days of the timetable have no bar. Full from 5:40 PM.
+        let usual = #"""
+            {"lot":"demo-lot","days":[1],"from":"2026-10-05","to":"2026-11-30","daysCounted":8,"notOn":[],"start":"06:00",
+             "stepMinutes":60,"levels":[5,10,20,30,35,40,45,50,60,65,70,84,98,100,90,60,30]}
+            """#
         let body = #"""
             {"timeZone":"\#(DemoData.zone)","lots":[{"id":"demo-lot","terminal":"sf-ferry-building",
              "spaces":{"cars":100,"ev":10,"ada":null,"motorcycles":null},"rules":[{"from":"2026-12-01","until":null,
@@ -352,6 +358,7 @@ enum Diagnostics {
              "exempt":["adaEv"],"unknownOn":[]}],
              "pay":{"machine":true,"app":"ParkDemo","text":{"word":"PARK","to":"00000","zone":"DEMO"}},
              "source":{"name":"Demo City","url":"https://example.com/parking","checked":"2026-12-01"}}],
+             "usual":{"synthetic":true,"profiles":[\#(mode == "usual" ? usual : "")]},
              "live":{"status":"\#(live ? "live" : "off")","synthetic":\#(live),
              "readings":[\#(live ? [count("general", 32, 90), count("ev", 3, 10)].joined(separator: ",") : "")]}}
             """#

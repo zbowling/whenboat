@@ -49,6 +49,7 @@ public extension ParkingDoc {
 
     private var isReadable: Bool {
         TimeZone(identifier: timeZone) != nil && lots.allSatisfy(\.isReadable)
+            && (usual?.profiles.allSatisfy(\.isReadable) ?? true)
             && live.readings.allSatisfy { WBTime.parse($0.interval.end) != nil && WBTime.parse($0.liveUntil) != nil }
     }
 
@@ -60,6 +61,14 @@ public extension ParkingDoc {
 
     /// `06:00`.
     fileprivate static func isTime(_ s: String) -> Bool { s.wholeMatch(of: /([01]\d|2[0-3]):[0-5]\d/) != nil }
+}
+
+private extension ParkingDoc.UsualLevels {
+    var isReadable: Bool {
+        ParkingDoc.isDate(from) && ParkingDoc.isDate(to) && ParkingDoc.isTime(start) && stepMinutes > 0 && levels.count > 1
+            && levels.count <= 24 * 60 && stepMinutes < 24 * 60
+            && UsualDay.minute(start) + (levels.count - 1) * stepMinutes < 24 * 60
+    }
 }
 
 private extension ParkingDoc.Lot {
@@ -204,9 +213,8 @@ public extension Parking {
         let from = s.from.id
         guard drives(settings, to: from), let boat = s.answer.primary?.sailing, let departure = WBTime.parse(boat.scheduledDeparture)
         else { return nil }
-        let before = s.plan.marginMinutes + (settings.driverDefaults?.parking[from] ?? 0)
         return text(
-            saved.doc, terminal: from, at: max(now, departure.addingTimeInterval(-Double(before) * 60)), now: now,
+            saved.doc, terminal: from, at: reachesLot(s, settings, departure: departure, now: now), now: now,
             fetchedAt: saved.fetchedAt, style: s.style, lang: s.lang)
     }
 
@@ -221,6 +229,24 @@ public extension Parking {
         let before = marginMinutes + (settings.driverDefaults?.parking[terminal] ?? 0)
         return TripCheck.Lot(
             doc: saved.doc, terminal: terminal, at: scheduled.addingTimeInterval(-Double(before) * 60), fetchedAt: saved.fetchedAt)
+    }
+
+    /// How full the lot usually is for each of one day's boats, or nil for a
+    /// rider who doesn't drive to their terminal.
+    static func timetable(
+        _ rows: [SailingRowData], _ s: ClockState, settings: UserSettings, saved: SavedParking, now: Date
+    ) -> ParkingRows? {
+        guard drives(settings, to: s.from.id) else { return nil }
+        let ats = rows.map { row in
+            s.canShow(row) ? WBTime.parse(row.sailing.scheduledDeparture).map { reachesLot(s, settings, departure: $0, now: now) } : nil
+        }
+        return self.rows(saved.doc, terminal: s.from.id, ats: ats, now: now, style: s.style, lang: s.lang)
+    }
+
+    /// Before the boat by the margin and the park-and-walk minutes, and never in the past.
+    private static func reachesLot(_ s: ClockState, _ settings: UserSettings, departure: Date, now: Date) -> Date {
+        let before = s.plan.marginMinutes + (settings.driverDefaults?.parking[s.from.id] ?? 0)
+        return max(now, departure.addingTimeInterval(-Double(before) * 60))
     }
 
     /// Whether the rider drives to `terminal`, by what they chose or typed for it, never by a learned time.

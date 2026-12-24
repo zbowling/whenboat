@@ -71,9 +71,29 @@ public struct ParkingDoc: Codable, Hashable, Sendable {
         public var synthetic: Bool
         public var readings: [Reading]
     }
+    /// How full a lot usually is on the weekdays that were counted.
+    public struct UsualLevels: Codable, Hashable, Sendable {
+        public var lot: String
+        /// ISO weekdays, Monday = 1.
+        public var days: [Int]
+        public var from: String
+        public var to: String
+        public var daysCounted: Int
+        public var notOn: [String]
+        public var start: String
+        public var stepMinutes: Int
+        /// Percent taken at each step.
+        public var levels: [Int]
+    }
+    public struct Usual: Codable, Hashable, Sendable {
+        public var synthetic: Bool
+        public var profiles: [UsualLevels]
+    }
     public var timeZone: String
     public var lots: [Lot]
     public var live: Live
+    /// Nil from servers that predate it.
+    public var usual: Usual?
 }
 
 public struct ParkingText: Hashable, Sendable {
@@ -87,15 +107,19 @@ public struct ParkingText: Hashable, Sendable {
         public var source: [String]
         public var sourceURL: String
     }
-    /// The line is a live count; else it is the lot's price and size.
+    /// The line is a live count; else how full the lot usually is (`fill`), or its price and size.
     public var live: Bool
     public var title: String
     public var detail: String?
     public var spoken: String
+    /// Nil where how full the lot is isn't known: never an empty bar, which would look like room.
+    public var fill: ParkingFill?
+    /// The usual day, hour by hour; empty where it isn't known.
+    public var hours: [ParkingHour]
     public var facts: Facts
-    /// An invented reading is shown: mark it Demo.
+    /// An invented reading or level is shown: mark it Demo.
     public var demo: Bool
-    /// When a live reading's words next change; nil without one.
+    /// When the words next change by themselves; nil when they don't.
     public var nextChange: Date?
 }
 
@@ -126,8 +150,8 @@ public enum Parking {
     static let clockSlack: TimeInterval = 60
 
     /// The parking line for a terminal and its details, or nil where no lot is
-    /// listed. A live count comes first, then the price when the rider gets
-    /// there. `at`: when the rider reaches the lot. `fetchedAt`: when this
+    /// listed. A live count comes first, then how full the lot usually is when
+    /// the rider gets there, then the price. `at`: when the rider reaches the lot. `fetchedAt`: when this
     /// device got `doc`.
     ///
     /// Flow: docs/flows/parking.md#say-the-strongest-thing-that-is-known
@@ -140,32 +164,39 @@ public enum Parking {
         let words = Words(
             lot: lot, rule: rule(lot, on: date, now: now, fetchedAt: fetchedAt, today: today), at: at, date: date, today: today,
             zone: doc.timeZone, style: style, lang: lang)
-        guard let general = count(doc, lot: lot.id, spaceType: "general", now: now) else {
-            let line = words.price()
-            return ParkingText(
-                live: false, title: line.title, detail: line.detail, spoken: line.spoken,
-                facts: words.facts(full: [L10n.tr(lang, "parking.noData")]), demo: false, nextChange: nil)
-        }
-        let live = at.timeIntervalSince(now) <= liveAhead
-        let line = live ? words.live(open: general.open, updated: general.updated(now, lang: lang), age: general.age(now)) : words.price()
-        let open =
-            general.total.map { L10n.tr(lang, "parking.openOf", ["n": "\(general.open)", "total": "\($0)"]) }
-            ?? L10n.tr(lang, "parking.openPlain", ["n": "\(general.open)"])
-        // Without a general count, how full the lot is isn't known, so no other kind is listed.
-        let kinds = [("ev", "parking.openEv"), ("ada", "parking.openAda")].compactMap { kind, key in
-            count(doc, lot: lot.id, spaceType: kind, now: now).map { (count: $0, words: L10n.tr(lang, key, ["n": "\($0.open)"])) }
-        }
-        let counts = [(count: general, words: open)] + kinds
-        // Counts of the same age share one line for it.
-        let full = counts.enumerated().flatMap { i, c in
-            let updated = c.count.updated(now, lang: lang)
-            let shared = i + 1 < counts.count && counts[i + 1].count.updated(now, lang: lang) == updated
-            return shared ? [c.words] : [c.words, updated]
-        }
+        let general = count(doc, lot: lot.id, spaceType: "general", now: now)
+        let usual = usual(doc, lot: lot.id, at: at, today: today)
+        let live = at.timeIntervalSince(now) <= liveAhead ? general : nil
+        let line =
+            live.map { words.live(open: $0.open, updated: $0.updated(now, lang: lang), age: $0.age(now)) } ?? usual.map(words.usual)
+            ?? words.price()
+        let counts = general.map { [($0, $0.words(lang))] + otherCounts(doc, lot: lot.id, now: now, lang: lang) } ?? []
+        let full = countLines(counts, now: now, lang: lang) + (usual.map(words.usualFacts) ?? [])
+        // A rider due there now is due there a minute later in a minute.
+        let dueNow = usual != nil && at <= now ? Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 60).rounded(.down) * 60 + 60) : nil
         return ParkingText(
-            live: live, title: line.title, detail: line.detail, spoken: line.spoken,
-            facts: words.facts(full: full), demo: doc.live.synthetic,
-            nextChange: counts.map { $0.count.nextChange(now) }.min())
+            live: live != nil, title: line.title, detail: line.detail, spoken: line.spoken,
+            fill: live.map(\.fill) ?? usual.map { ParkingFill(percent: $0.percent, band: $0.band, live: false) },
+            hours: usual.map(words.hours) ?? [],
+            facts: words.facts(full: full.isEmpty ? [L10n.tr(lang, "parking.noData")] : full),
+            demo: (general != nil && doc.live.synthetic) || (usual != nil && doc.usual?.synthetic == true),
+            nextChange: (counts.map { $0.0.nextChange(now) } + [dueNow].compactMap { $0 }).min())
+    }
+
+    /// EV and accessible spaces. Asked for only with a general count: without one, how full the lot is isn't known.
+    private static func otherCounts(_ doc: ParkingDoc, lot: String, now: Date, lang: String) -> [(Count, String)] {
+        [("ev", "parking.openEv"), ("ada", "parking.openAda")].compactMap { kind, key in
+            count(doc, lot: lot, spaceType: kind, now: now).map { ($0, L10n.tr(lang, key, ["n": "\($0.open)"])) }
+        }
+    }
+
+    /// Each count's words, then its age; counts of the same age share one line for it.
+    private static func countLines(_ counts: [(Count, String)], now: Date, lang: String) -> [String] {
+        counts.enumerated().flatMap { i, c in
+            let updated = c.0.updated(now, lang: lang)
+            let shared = i + 1 < counts.count && counts[i + 1].0.updated(now, lang: lang) == updated
+            return shared ? [c.1] : [c.1, updated]
+        }
     }
 
     /// Open spaces of one kind, out of `total` where the number in use is known.
@@ -174,6 +205,18 @@ public enum Parking {
         var total: Int?
         var observed: Date
         var until: Date
+
+        /// `32 of 100 open`.
+        func words(_ lang: String) -> String {
+            total.map { L10n.tr(lang, "parking.openOf", ["n": "\(open)", "total": "\($0)"]) }
+                ?? L10n.tr(lang, "parking.openPlain", ["n": "\(open)"])
+        }
+
+        var fill: ParkingFill? {
+            guard let total, total > 0 else { return nil }
+            let percent = max(0, (total - open) * 100 / total)
+            return ParkingFill(percent: percent, band: ParkingBand(percent: percent), live: true)
+        }
 
         /// Whole minutes since the count was true.
         func age(_ now: Date) -> Int {
@@ -285,15 +328,15 @@ extension Parking {
         var style: ClockStyle
         var lang: String
 
-        private func tr(_ key: String, _ params: [String: String] = [:]) -> String { L10n.tr(lang, "parking.\(key)", params) }
-        private var spaces: String { tr("spaces", ["n": "\(lot.spaces.cars)"]) }
+        func tr(_ key: String, _ params: [String: String] = [:]) -> String { L10n.tr(lang, "parking.\(key)", params) }
+        var spaces: String { tr("spaces", ["n": "\(lot.spaces.cars)"]) }
         private var evs: String? { lot.spaces.ev.map { tr("ev", ["n": "\($0)"]) } }
 
-        private func time(_ hm: String) -> String {
+        func time(_ hm: String) -> String {
             WBTime.full(Parking.instant(hm, on: date, zone: zone), zone, style, lang: lang)
         }
 
-        private func line(_ title: String, _ details: String?...) -> Line {
+        func line(_ title: String, _ details: String?...) -> Line {
             let detail = details.compactMap { $0 }.joined(separator: " · ")
             guard !detail.isEmpty else { return Line(title: title, detail: nil, spoken: L10n.said(lang, title)) }
             return Line(title: title, detail: detail, spoken: L10n.said(lang, "\(title) · \(detail)"))
