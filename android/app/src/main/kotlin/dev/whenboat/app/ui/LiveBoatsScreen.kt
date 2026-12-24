@@ -107,6 +107,7 @@ import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.ui.bay.BayTable
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.afterGate
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.delay
@@ -163,6 +164,8 @@ data class LiveWords(
     val idleAt: String,
     val idle: String,
     val waiting: String,
+    /** The engine language of the gate at the end of a line. */
+    val lang: String = "en",
 )
 
 /**
@@ -180,11 +183,18 @@ fun vesselLine(
     val at = name(v.at)
     return when {
         t == null || to == null -> idleLine(v, at, name, time, w)
-        v.state == "docked" && at == to -> w.arrived.format(at)
+        v.state == "docked" && at == to -> atGate(w.arrived.format(at), t.nextStopGate.takeIf { t.nextStop == v.at }, w)
         v.state == "docked" && at != null -> dockedLine(at, to, time(t.scheduledDeparture).takeIf { at == name(t.from) }, w)
-        else -> underwayLine(to, name(t.nextStop), time(t.nextStopScheduled), w)
+        else -> underwayLine(to, name(t.nextStop), time(t.nextStopScheduled), t.nextStopGate, w)
     }
 }
+
+/** A line about reaching the next stop, ending with the gate the boat arrives at, where there is one. */
+private fun atGate(
+    line: String,
+    gate: String?,
+    w: LiveWords,
+): String = afterGate(line, gate, w.lang).keepLastLetter()
 
 /** A boat with no trip: docked with its terminal's next sailing, docked, or nowhere in particular. */
 private fun idleLine(
@@ -243,10 +253,11 @@ private fun underwayLine(
     to: String,
     next: String?,
     due: String?,
+    gate: String?,
     w: LiveWords,
 ) = when {
-    next != null && next != to && due != null -> w.toVia.format(to, next, due)
-    due != null -> w.toDue.format(to, due)
+    next != null && next != to && due != null -> atGate(w.toVia.format(to, next, due), gate, w)
+    due != null -> atGate(w.toDue.format(to, due), gate, w)
     else -> w.to.format(to)
 }
 
@@ -327,6 +338,7 @@ fun LiveBoatsScreen(
             idleAt = stringResource(R.string.live_idle_at),
             idle = stringResource(R.string.live_idle),
             waiting = stringResource(R.string.live_waiting),
+            lang = rememberEngineLanguage(),
         )
     // Every place keeps its name in the list, the scope's docks under the app's own; the map and the list show the scope's.
     val names = remember(doc, only) { doc?.terminals.orEmpty().associate { it.id to it.shortName } + only?.docks.orEmpty() }

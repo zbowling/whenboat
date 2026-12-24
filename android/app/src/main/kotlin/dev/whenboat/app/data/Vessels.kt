@@ -24,6 +24,8 @@ data class VesselTrip(
     val scheduledDeparture: String? = null,
     val nextStop: String? = null,
     val nextStopScheduled: String? = null,
+    /** The gate it arrives at there (`F`); null where the terminal has none. */
+    val nextStopGate: String? = null,
 )
 
 @Serializable

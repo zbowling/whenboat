@@ -56,6 +56,21 @@ import Testing
         #expect(line(boat("underway", at: nil, trip: trip())) == .to("Alameda Main St"))
     }
 
+    @Test func aLineAboutReachingATerminalEndsWithItsGate() {
+        var home = trip(from: "ala", to: "sf", next: "sf", due: "2026-12-19T17:40:00Z")
+        home.nextStopGate = "F"
+        let due = VesselLine.toDue(to: "SF Ferry Building", time: "5:20")
+        #expect(line(boat("underway", at: nil, trip: home)) == .atGate(due, gate: "F"))
+        #expect(line(boat("docked", at: "sf", trip: home)) == .atGate(.arrived(at: "SF Ferry Building"), gate: "F"))
+        #expect(
+            line(boat("docked", at: "ala", trip: home))
+                == .dockedLeaves(at: "Alameda Main St", time: "5:20", to: "SF Ferry Building"))
+        home.to = "oak"
+        #expect(
+            line(boat("underway", at: nil, trip: home))
+                == .atGate(.toVia(to: "Oakland", next: "SF Ferry Building", time: "5:20"), gate: "F"))
+    }
+
     @Test func notOnASailing() {
         #expect(line(boat("docked", at: "sf", trip: nil)) == .idleAt("SF Ferry Building"))
         #expect(line(boat("stopped", at: nil, trip: nil)) == .idle)

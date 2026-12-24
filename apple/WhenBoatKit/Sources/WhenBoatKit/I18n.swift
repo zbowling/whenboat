@@ -193,7 +193,7 @@ public enum L10n {
     /// by 5:00 · 5:20 ferry · Gate G`. The line as it is where the terminal
     /// has no gates.
     /// Flow: docs/flows/answer.md#name-the-gate
-    static func afterGate(_ lang: String, _ text: String, _ gate: String?) -> String {
+    public static func afterGate(_ lang: String, _ text: String, _ gate: String?) -> String {
         gate.map { tr(lang, "boardingGate.after", ["text": text, "gate": gateLabel($0, lang: lang)]) } ?? text
     }
 

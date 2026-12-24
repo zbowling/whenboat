@@ -116,6 +116,25 @@ class LiveBoatsTest {
     }
 
     @Test
+    fun aLineAboutReachingATerminalEndsWithItsGate() {
+        val names = mapOf("vallejo" to "Vallejo", "sf" to "San Francisco")
+
+        fun line(
+            trip: VesselTrip,
+            at: String? = null,
+        ) = vesselLine(boat("Zalophus", trip = trip, at = at).copy(state = if (at == null) "underway" else "docked"), { names[it] }, {
+            it?.let { "5:33" }
+        }, words)
+        val home =
+            VesselTrip(from = "vallejo", to = "sf", scheduledDeparture = "x", nextStop = "sf", nextStopScheduled = "x", nextStopGate = "F")
+        assertEquals("To San Francisco · due 5:33 · Gate\u00A0F", line(home))
+        assertEquals("To Vallejo · next San Francisco, due 5:33 · Gate\u00A0F", line(home.copy(to = "vallejo")))
+        assertEquals("Arrived at San Francisco · Gate\u00A0F", line(home, at = "sf"))
+        assertEquals("At Vallejo · leaves 5:33 for San Francisco", line(home, at = "vallejo"))
+        assertEquals("To San Francisco · due 5:33", line(home.copy(nextStopGate = null)))
+    }
+
+    @Test
     fun theStatusCountsUpFromTheReportAndDownToTheNextPoll() {
         assertEquals(11, reportAge(1_000, 12_900))
         assertEquals(0, reportAge(5_000, 1_000))

@@ -60,6 +60,8 @@ export interface VesselTrip {
   nextStop: string | null;
   /** That terminal's scheduled arrival (or departure when it is the first). */
   nextStopScheduled: string | null;
+  /** The gate the boat arrives at there (`F`). Left out where the terminal has none, and for the first stop. */
+  nextStopGate?: string;
 }
 
 export type VesselState = "docked" | "underway" | "stopped";
@@ -241,6 +243,7 @@ function tripView(
     scheduledDeparture: first?.departure ?? null,
     nextStop: next?.terminal ?? null,
     nextStopScheduled: next ? (idx === 0 ? next.departure : (next.arrival ?? next.departure)) : null,
+    ...(idx > 0 && next?.gate && { nextStopGate: next.gate }),
   };
 }
 
@@ -350,7 +353,12 @@ export function buildVessels(input: BuildInput): VesselsDoc {
       (!origin || meters(lat, lon, origin.lat, origin.lon) > DOCK_METERS);
     if (dayTrip && trip && leftOrigin && trip.nextStop === dayTrip.stops[0]?.terminal && dayTrip.stops[1]) {
       const second = dayTrip.stops[1];
-      trip = { ...trip, nextStop: second.terminal, nextStopScheduled: second.arrival ?? second.departure };
+      trip = {
+        ...trip,
+        nextStop: second.terminal,
+        nextStopScheduled: second.arrival ?? second.departure,
+        ...(second.gate && { nextStopGate: second.gate }),
+      };
     }
 
     const bearing = num(v.position?.bearing);

@@ -24,6 +24,8 @@ public struct VesselTrip: Codable, Sendable, Equatable {
     public var scheduledDeparture: String?
     public var nextStop: String?
     public var nextStopScheduled: String?
+    /// The gate it arrives at there (`F`); nil where the terminal has none.
+    public var nextStopGate: String?
 }
 
 public struct Vessel: Codable, Sendable, Equatable, Identifiable {
@@ -207,7 +209,7 @@ public enum VesselsClient {
 }
 
 /// One boat's line under its name, as parts the app words in its own language.
-public enum VesselLine: Equatable, Sendable {
+public indirect enum VesselLine: Equatable, Sendable {
     case dockedLeaves(at: String, time: String, to: String)
     case dockedTo(at: String, to: String)
     case arrived(at: String)
@@ -218,6 +220,8 @@ public enum VesselLine: Equatable, Sendable {
     /// Docked with no trip; its terminal's next sailing leaves at `time` for `to`.
     case waiting(at: String, time: String, to: String)
     case idle
+    /// A line about reaching the next stop, ending with the gate the boat arrives at.
+    case atGate(Self, gate: String)
 
     /// `name` turns a terminal id into its short name; `time` an ISO instant into a clock time.
     /// Flow: docs/flows/live-boats.md#say-what-a-boat-is-doing
@@ -231,15 +235,18 @@ public enum VesselLine: Equatable, Sendable {
             }
             return at.map { .idleAt($0) } ?? .idle
         }
-        if v.state == "docked", let at, at == to { return .arrived(at: at) }
+        let gated = { (line: Self) -> Self in t.nextStopGate.map { .atGate(line, gate: $0) } ?? line }
+        if v.state == "docked", let at, at == to {
+            return t.nextStop == v.at ? gated(.arrived(at: at)) : .arrived(at: at)
+        }
         if v.state == "docked", let at {
             if at == name(t.from), let leaves = time(t.scheduledDeparture) { return .dockedLeaves(at: at, time: leaves, to: to) }
             return .dockedTo(at: at, to: to)
         }
         let next = name(t.nextStop)
         let due = time(t.nextStopScheduled)
-        if let next, next != to, let due { return .toVia(to: to, next: next, time: due) }
-        if let due { return .toDue(to: to, time: due) }
+        if let next, next != to, let due { return gated(.toVia(to: to, next: next, time: due)) }
+        if let due { return gated(.toDue(to: to, time: due)) }
         return .to(to)
     }
 }

@@ -480,6 +480,8 @@ test("the pin centers either map on the rider while location is on, and the 2D v
   expect(problems).toEqual([]);
 });
 
+const FERRY_BUILDING = { id: "sf-ferry-building", shortName: "San Francisco", lat: 37.79476, lon: -122.3922 };
+
 const fleet = (observedAt: string) =>
   ["Argo", "Woodstock"].map((name, i) => ({
     id: name,
@@ -636,4 +638,32 @@ test("a picked boat is unselected by its ✕, its row, Escape or open water, in 
   await page.locator('.map-marker[title="Argo"]').click();
   await expect(picked).toHaveCount(1);
   expect(problems).toEqual([]);
+});
+
+test("a boat coming in to the Ferry Building says its gate, and the line fits", async ({ page }) => {
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const observedAt = MON + "T17:21:00-08:00";
+  const [argo] = fleet(observedAt);
+  const trip = {
+    routeId: "harbor-bay",
+    routeName: "Harbor Bay – San Francisco",
+    routeColor: "#1F6FEB",
+    from: "harbor-bay",
+    to: "sf-ferry-building",
+    scheduledDeparture: MON + "T17:05:00-08:00",
+    nextStop: "sf-ferry-building",
+    nextStopScheduled: MON + "T17:33:00-08:00",
+    nextStopGate: "F",
+  };
+  const places = [...terminals.filter((t) => t.id !== "sf-ferry-building"), FERRY_BUILDING];
+  const vessels = [{ ...argo, name: "Zalophus", state: "underway", speedKnots: 24, bearing: 300, trip }];
+  await openBoard(page, {
+    at: observedAt,
+    mock: { world, vessels: { status: "live", terminals: places, vessels, observedAt, attribution: "Demo" } },
+  });
+  await page.locator('[data-tab="live"]').click();
+  const line = page.locator(".live-boat .live-line");
+  await expect(line).toHaveText("To San Francisco · due 5:33 · Gate F");
+  await page.setViewportSize({ width: 320, height: 700 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

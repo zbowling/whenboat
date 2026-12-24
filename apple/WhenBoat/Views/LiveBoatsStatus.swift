@@ -148,6 +148,8 @@ extension VesselLine {
         case .idleAt(let at): String(localized: "Docked at \(at)")
         case .waiting(let at, let time, let to): String(localized: "At \(at) · next sailing from here \(time) to \(to)")
         case .idle: String(localized: "Not on a sailing")
+        case .atGate(let line, let gate):
+            DotSeparatedText.keepingTogether(L10n.afterGate(EngineLanguage.current, line.words, gate))
         }
     }
 }
