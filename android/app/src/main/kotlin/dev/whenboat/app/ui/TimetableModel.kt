@@ -7,6 +7,7 @@ import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.EstimateKind
 import dev.whenboat.core.engine.Evaluated
 import dev.whenboat.core.engine.Here
+import dev.whenboat.core.engine.ParkingRow
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.RowStatus
@@ -83,6 +84,10 @@ data class TimetableRowUi(
     val boat: BoatLabel? = null,
     /** The gate it leaves from, `Gate G`; part of [spoken]. */
     val gate: String? = null,
+    /** How full the lot usually is when a rider who drives gets there for it; its words are part of [spoken]. */
+    val parking: ParkingRow? = null,
+    /** `Lot usually full from 8:10 AM`, over the first boat it is full for. */
+    val lotFull: String? = null,
 )
 
 /** One service date: `TODAY · MON DEC 7`, then its rows or the engine's dateLine saying why there are none. */
@@ -95,6 +100,8 @@ data class TimetableSection(
     val hasUpcoming: Boolean,
     /** It had boats, and every one of them has left. */
     val allDeparted: Boolean = false,
+    /** A row's usual level is invented: mark the section Demo. */
+    val demoParking: Boolean = false,
 )
 
 data class TimetableUiState(
@@ -173,6 +180,8 @@ private data class Listed(
     val sailing: Evaluated,
     val words: RowStatus,
     val link: ConnectionRow?,
+    val parking: ParkingRow? = null,
+    val lotFull: String? = null,
 )
 
 /**
@@ -189,6 +198,7 @@ private fun row(
     inputs: UiInputs,
 ): TimetableRowUi {
     val (e, listedWords, link) = listed
+    val parking = listed.parking
     val words = listedWords.withoutArrivalWords(inputs.arrivals)
     val shown = { at: Instant -> clockTime(at, board.timeZone, inputs.clock) }
     val heard = { at: Instant -> fullTime(at, board.timeZone, inputs.clock, inputs.lang) }
@@ -214,6 +224,7 @@ private fun row(
             words.spoken + predicted?.let { ", ${inputs.words.estimated(heard(it))}" }.orEmpty(),
             words.arrivalSpoken.takeIf { inputs.arrivals },
             boat?.spoken,
+            parking?.label,
         ).joinToString(", ")
     val spoken = rowSpoken(said, link?.spoken, reminderAt?.let { spokenReminder(it, delivery, inputs.words) })
     return TimetableRowUi(
@@ -233,6 +244,8 @@ private fun row(
         estimate = estimated("")?.removePrefix(ROW_DOT),
         boat = boat,
         gate = gate,
+        parking = parking,
+        lotFull = listed.lotFull,
     )
 }
 
@@ -417,11 +430,24 @@ private fun section(
             ?.takeIf { (_, r) ->
                 board?.sailings?.any { it.id == r.sailingId } == true
             }?.let { departedRowUi(it, date, inputs, links[it.second.sailingId]) }
+    val inPort = evaluated.mapNotNull { e -> words[e.sailing.id]?.let { Listed(e, it, links[e.sailing.id]) } }
+    val lot =
+        lotRows(
+            inputs,
+            route.from,
+            plan,
+            inPort.map { l ->
+                l.sailing.scheduled.takeIf { rowState(l.words.kind) == RowState.Catchable }
+            },
+        )
     val rows =
         listOfNotNull(departed) +
             board
                 ?.let { b ->
-                    evaluated.mapNotNull { e -> words[e.sailing.id]?.let { row(Listed(e, it, links[e.sailing.id]), b, date, inputs) } }
+                    inPort.mapIndexed { i, l ->
+                        val full = lot?.divider?.takeIf { it.first == i }?.second
+                        row(l.copy(parking = lot?.rows?.get(i), lotFull = full), b, date, inputs)
+                    }
                 }.orEmpty()
     // The engine's one line for a date with nothing to list, from the pair's own status:
     // `No boats today`, `No boats on Sat`, `No verified timetable for tomorrow yet`.
@@ -435,6 +461,7 @@ private fun section(
         upcoming,
         allDeparted =
             evaluated.isNotEmpty() && rows.isEmpty(),
+        demoParking = lot?.demo == true,
     )
 }
 

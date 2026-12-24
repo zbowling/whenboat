@@ -2,14 +2,21 @@ package dev.whenboat.core
 
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ENGLISH
+import dev.whenboat.core.engine.ParkingBand
+import dev.whenboat.core.engine.ParkingFill
+import dev.whenboat.core.engine.ParkingHour
+import dev.whenboat.core.engine.ParkingRow
 import dev.whenboat.core.engine.ParkingText
+import dev.whenboat.core.engine.parkingRows
 import dev.whenboat.core.engine.parkingText
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.ParkingDoc
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -30,6 +37,14 @@ class ParkingFixtureTest {
     private fun JsonElement?.lines() = this!!.jsonArray.map { it.jsonPrimitive.content }
 
     private fun JsonObject.text(key: String) = this[key]!!.jsonPrimitive.contentOrNull
+
+    private fun JsonObject.percent() = this["percent"]!!.jsonPrimitive.int
+
+    private fun JsonObject.band() = ParkingBand.entries.first { it.name.lowercase() == text("band") }
+
+    private fun JsonObject.flag(key: String) = this[key]!!.jsonPrimitive.boolean
+
+    private fun JsonObject.hour() = ParkingHour(text("label"), percent(), band(), flag("here"), text("spoken")!!)
 
     private fun run(
         c: JsonObject,
@@ -64,6 +79,10 @@ class ParkingFixtureTest {
                 assertEquals(expect.text("kind") == "live", got.live, label)
                 assertEquals(expect["demo"]!!.jsonPrimitive.boolean, got.demo, label)
                 assertEquals(expect.text("nextChange")?.let(::parseInstant), got.nextChange, label)
+                val fill = expect["fill"].takeUnless { it is JsonNull }?.jsonObject
+                assertEquals(fill?.let { ParkingFill(it.percent(), it.band(), it.flag("live")) }, got.fill, label)
+                assertEquals(expect.text("kind") == "usual", got.fill?.live == false, label)
+                expect["hours"]?.jsonObject?.get(key)?.let { assertEquals(it.jsonArray.map { h -> h.jsonObject.hour() }, got.hours, label) }
                 val facts = expect["facts"]?.jsonObject?.get(key)?.jsonObject ?: continue
                 assertEquals(facts["price"].lines(), got.facts.price, label)
                 assertEquals(facts["pay"].lines(), got.facts.pay, label)
@@ -85,6 +104,35 @@ class ParkingFixtureTest {
             expect["price"]?.let { assertEquals(it.lines(), got.facts.price, label) }
             expect["full"]?.let { assertEquals(it.lines(), got.facts.full, label) }
             expect["pay"]?.let { assertEquals(it.lines(), got.facts.pay, label) }
+        }
+    }
+
+    @Test
+    fun rows() {
+        for (c in cases("rows")) {
+            for (clock in ClockFormat.entries) {
+                val label = "${c.text("id")} $clock"
+                val expect = c["expect"]!!.jsonObject
+                val got =
+                    parkingRows(
+                        doc = Fixtures.json.decodeFromJsonElement(ParkingDoc.serializer(), c["doc"]!!),
+                        terminal = c.text("terminal")!!,
+                        ats = c["ats"]!!.jsonArray.map { it.jsonPrimitive.contentOrNull?.let(::parseInstant) },
+                        now = parseInstant(c.text("now")!!),
+                        clock = clock,
+                    )
+                val rows =
+                    expect["rows"]!!.jsonArray.map { r ->
+                        (r as? JsonObject)?.let { ParkingRow(it.percent(), it.band(), it.text("label")!!) }
+                    }
+                val divider =
+                    (expect["divider"] as? JsonObject)?.let {
+                        it["index"]!!.jsonPrimitive.int to it["label"]!!.jsonObject.text(Fixtures.clockKey(clock))
+                    }
+                assertEquals(rows, got.rows, label)
+                assertEquals(divider, got.divider, label)
+                assertEquals(expect.flag("demo"), got.demo, label)
+            }
         }
     }
 

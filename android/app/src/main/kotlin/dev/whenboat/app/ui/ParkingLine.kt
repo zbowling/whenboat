@@ -35,15 +35,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.R
+import dev.whenboat.app.data.SavedParking
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.gettingThereFrom
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.Answer
+import dev.whenboat.core.engine.ParkingRows
 import dev.whenboat.core.engine.ParkingText
+import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.UsualSource
 import dev.whenboat.core.engine.parkingLabels
+import dev.whenboat.core.engine.parkingRows
 import dev.whenboat.core.engine.parkingText
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.usualTakesLine
@@ -62,6 +66,44 @@ internal fun AppSettings.drivesTo(id: String): Boolean {
     )
 }
 
+/** The saved document, for a rider who drives to [from], where the manifest lists it. */
+private fun UiInputs.parkingFrom(from: String): SavedParking? {
+    val listed =
+        snapshot.manifest
+            ?.links
+            ?.parking != null
+    return parking?.takeIf { listed && settings.drivesTo(from) }
+}
+
+/** When the rider reaches the lot for a boat: before it by the margin and the park-and-walk minutes, and never in the past. */
+private fun UiInputs.reachesLot(
+    from: String,
+    plan: Plan,
+    departure: Instant,
+): Instant = maxOf(now, departure - Duration.ofMinutes((plan.marginMinutes + (driver.parking(from) ?: 0)).toLong()))
+
+/** How full the lot usually is for each of one day's boats, by its scheduled departure (null: a boat they can't take). */
+internal fun lotRows(
+    inputs: UiInputs,
+    from: String,
+    plan: Plan,
+    departures: List<Instant?>,
+): ParkingRows? {
+    val doc = inputs.parkingFrom(from)?.doc ?: return null
+    return parkingRows(
+        doc,
+        from,
+        departures.map {
+            it?.let { d ->
+                inputs.reachesLot(from, plan, d)
+            }
+        },
+        inputs.now,
+        inputs.clock,
+        inputs.lang,
+    )
+}
+
 /**
  * The line for the boat on the panel, or null: the rider doesn't drive to its
  * terminal, no lot is listed there, or the service doesn't list parking.
@@ -74,19 +116,14 @@ internal fun parkingLine(
     answer: Answer,
 ): ParkingText? {
     val from = route.from.id
-    val listed =
-        inputs.snapshot.manifest
-            ?.links
-            ?.parking != null
-    val saved = inputs.parking?.takeIf { listed && inputs.settings.drivesTo(from) }
+    val saved = inputs.parkingFrom(from)
     val doc = saved?.doc
     val boat = answer.primary?.sailing
     if (doc == null || boat == null) return null
-    val before = route.plan.marginMinutes + (inputs.driver.parking(from) ?: 0)
     return parkingText(
         doc,
         from,
-        at = maxOf(inputs.now, parseInstant(boat.scheduledDeparture) - Duration.ofMinutes(before.toLong())),
+        at = inputs.reachesLot(from, route.plan, parseInstant(boat.scheduledDeparture)),
         now = inputs.now,
         fetchedAt = Instant.ofEpochMilli(saved.fetchedAt),
         clock = inputs.clock,
@@ -134,6 +171,7 @@ internal fun ParkingLine(
                     Text(text.title.keepNumbersWhole(), style = WB.type.note.copy(fontWeight = FontWeight.Bold), color = WB.colors.ink)
                     demo?.let { Text(it, style = WB.type.footnote.copy(fontWeight = FontWeight.Bold), color = WB.colors.ink2) }
                 }
+                text.fill?.let { FillBar(it.percent, Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 6.dp)) }
                 text.detail?.let { Text(it.keepNumbersWhole(), style = WB.type.footnote, color = WB.colors.ink2) }
             }
             Icon(
@@ -157,7 +195,7 @@ private fun Facts(text: ParkingText) {
         Fact(labels.price, text.facts.price)
         if (text.facts.pay.isNotEmpty()) Fact(labels.pay, text.facts.pay)
         Fact(labels.spaces, text.facts.spaces)
-        Fact(labels.full, text.facts.full)
+        Fact(labels.full, text.facts.full) { if (text.hours.isNotEmpty()) HourChart(text.hours) }
         Column {
             Text(labels.source, style = WB.type.footnote, color = WB.colors.ink2)
             // No browser, no harm.
@@ -170,9 +208,11 @@ private fun Facts(text: ParkingText) {
 private fun Fact(
     label: String,
     lines: List<String>,
+    above: @Composable () -> Unit = {},
 ) {
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Text(label, style = WB.type.footnote, color = WB.colors.ink2)
+        above()
         lines.forEach { Text(it.keepNumbersWhole(), style = WB.type.note, color = WB.colors.ink) }
     }
 }
