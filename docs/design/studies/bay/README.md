@@ -83,6 +83,31 @@ a server: tiles that wide (60 km) tell only which part of the Bay they are
 in. A view centered on the rider is never saved or put in the link. The
 place stays in memory and goes when the tab does.
 
+### Where the map opens
+
+While location is on and already allowed, both maps open on the rider and
+their closest dock by straight line (yards don't count), and in Woodstock on
+the rider and both docks. The cases are in
+[`service/fixtures/live-map`](../../../../service/fixtures/live-map/cases.json).
+
+- **3D** fits the rider and the dock between the buttons, no closer than
+  16× (24× in Woodstock). It loads the same models wherever it looks. A
+  rider or dock off the edge of the table leaves the usual opening.
+- **2D** is centered on the dock and reaches 2, 4, 8 or 16 km each way
+  (Woodstock from 1 km), the first with the rider in its inner nine tenths.
+  Its tiles tell which dock and roughly how far, never the rider's place.
+  Farther than that, it opens on the whole bay.
+
+The tab never asks for permission. It starts from the main screen's last fix
+when that is at most two minutes old, else takes one, and tries again every
+15 seconds. The dot then moves with each poll. The view moves again only
+when the dock or the 2D size changes, and never after the rider has moved
+the map, picked a boat or tapped `Whole bay`. Leaving the tab starts over;
+turning location off and on again doesn't.
+A 2D view the rider had left, or one from a link, wins over this opening.
+A pick from the opening view zooms in as from the whole bay in 3D and keeps
+its zoom in 2D.
+
 At 9× and closer, the web map labels the [Oracle Park landing](https://www.sfbayferry.com/terminal/oracle-park-ferry-terminal/)
 and [Pier 48](https://www.sfbayferry.com/chase-center-ferry-service/) for special
 events. These labels give riders their bearings. They add no trips or stops

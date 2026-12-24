@@ -11,6 +11,8 @@ data class LiveTerminal(
     val shortName: String,
     val lat: Double,
     val lon: Double,
+    /** `yard` for a stop riders can't board at, else null. */
+    val kind: String? = null,
 )
 
 @Serializable

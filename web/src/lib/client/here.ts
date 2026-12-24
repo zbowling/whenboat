@@ -219,6 +219,12 @@ export class HereState {
     return this.#latest !== null && now - this.#latest.fix.observedAt <= FIX_FRESH_MS;
   }
 
+  /** The current fix in degrees while it is fresh, or null. In memory only. */
+  place(now: number): { lat: number; lon: number } | null {
+    const fix = this.#latest?.fix;
+    return fix && now >= fix.observedAt && this.fresh(now) ? { lat: fix.latE6 / 1e6, lon: fix.lonE6 / 1e6 } : null;
+  }
+
   /**
    * A new fix arrived: its bands replace the last fix's, which become the
    * `previous` bands, then the closest terminal (`nearestTerminal` →

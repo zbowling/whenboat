@@ -258,6 +258,32 @@ struct HereLocationTests {
         #expect(s.answer.footnote.contains { $0.kind == .attribution && $0.url == "https://www.openstreetmap.org/copyright" })
     }
 
+    @Test func theLiveMapOpensOnAFixOnlyWhileItCounts() async {
+        let screen = DemoScreen()
+        for (age, permission, kept) in [
+            (30.0, LocationPermission.granted(precise: true), true), (121, .granted(precise: true), false),
+            (-60, .granted(precise: true), false),
+            (30, .granted(precise: false), false),
+        ] {
+            let fake = FakeLocationProvider(.granted(precise: true))
+            fake.fixes = [screen.fix(north: 1600, age: age)]
+            let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+            c.setEnabled(true)
+            #expect(c.recentOnMap() == nil)
+            _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+            c.show()
+            await c.settle()
+            if permission != .granted(precise: true) {
+                fake.change(permission)
+                await c.settle()
+            }
+            #expect((c.recentOnMap() != nil) == kept)
+            c.setEnabled(false)
+            #expect(c.recentOnMap() == nil)
+            #expect(fake.prompts == 0)
+        }
+    }
+
     @Test func deniedAndApproximateShowTheirRowAndNeverAFix() async throws {
         let screen = DemoScreen()
         for (permission, row, reason) in [

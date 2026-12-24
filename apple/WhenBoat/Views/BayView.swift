@@ -7,6 +7,11 @@ import WhenBoatUI
 struct RiderPlace: Equatable {
     var lat: Double
     var lon: Double
+
+    init(_ fix: HereFix) {
+        lat = Double(fix.latE6) / 1e6
+        lon = Double(fix.lonE6) / 1e6
+    }
 }
 
 /// The 3D Live boats map's state, kept while the tab is: the models once they
@@ -19,7 +24,7 @@ struct RiderPlace: Equatable {
 
     /// The map has shown a live report, so it stays when the feed drops. One that drops while the models load leaves the 2D map.
     private(set) var opened = false
-    /// Where the rider is, once they asked, on either map: in memory only.
+    /// Where the rider is, on either map: in memory only.
     private(set) var me: RiderPlace?
     /// The tab is the one on screen.
     var onTab = false
@@ -64,6 +69,18 @@ struct RiderPlace: Equatable {
         self.me = me
         scene.me = me.map { BayPoint(lat: $0.lat, lon: $0.lon) }
         if centred, let place = scene.me { scene.focus(on: place, at: animated ? elapsed() : nil) }
+    }
+
+    /// Opens on the rider and their dock, or as usual with nil, unless the rider has moved the map.
+    func open(_ opening: LiveOpening?, animated: Bool) {
+        guard let place = scene.me else { return }
+        scene.open(opening, me: place, at: animated ? elapsed() : nil)
+    }
+
+    /// The tab `closed`, or location went off: the rider's place is dropped.
+    func leave(closed: Bool) {
+        me = nil
+        scene.leave(closed: closed)
     }
 
     func reset(animated: Bool) { scene.reset(at: animated ? elapsed() : nil) }

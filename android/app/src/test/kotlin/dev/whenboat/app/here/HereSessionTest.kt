@@ -70,6 +70,24 @@ class HereSessionTest {
         }
 
     @Test
+    fun theLiveMapOpensOnAFixOnlyWhileItCounts() =
+        runTest {
+            var access = LocationAccess.Precise
+            val s = HereSession { access }
+            assertNull(s.recentOnMap(now))
+            s.locate(FakeSource(fix), table, { route }, { now })
+            assertEquals(fix, s.recentOnMap(now.plusSeconds(120)))
+            assertNull(s.recentOnMap(now.plusSeconds(121)))
+            // The clock went back: the fix says nothing about now.
+            assertNull(s.recentOnMap(now.minusSeconds(60)))
+            access = LocationAccess.Denied
+            assertNull(s.recentOnMap(now))
+            access = LocationAccess.Precise
+            s.clear()
+            assertNull(s.recentOnMap(now))
+        }
+
+    @Test
     fun noFixWithinTheTimeoutIsNoFix() =
         runTest {
             val s = session()

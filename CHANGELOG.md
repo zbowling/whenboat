@@ -31,6 +31,9 @@ shipped alongside.
   and the countdown, on iPhone, iPad, Mac, Android and the web board.
 - Live boats says which gate a boat is coming in to: `To San Francisco · due
   5:33 · Gate F`. On iPhone, iPad, Mac, Android and the web board.
+- With location on, Live boats opens on you and your closest dock, in 3D and
+  2D (Woodstock: you and both docks). `Whole bay` shows everything. On
+  iPhone, iPad, Android and the web board.
 - The timetable is a table with column heads: when to leave, when the boat
   departs and when it arrives, under `Today` or `Tomorrow`. On iPhone,
   iPad, Mac, Android and the web board.

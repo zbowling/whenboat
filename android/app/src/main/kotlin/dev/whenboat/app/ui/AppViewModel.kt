@@ -173,6 +173,9 @@ class AppViewModel(
         return g.here.onMap(g.locationSource(p), p::now)?.let { it.latE6 / MICRO to it.lonE6 / MICRO }
     }
 
+    /** The answer's last fix, for the Live boats map to open on at once; null when there is none that still counts. */
+    fun recentPlace(): Pair<Double, Double>? = g.here.recentOnMap(profile.value.now())?.let { it.latE6 / MICRO to it.lonE6 / MICRO }
+
     /**
      * Live boats hides the answer, so the trip isn't on screen there (no look is
      * recorded, no realtime poll); back on Next boat it is shown again. A show

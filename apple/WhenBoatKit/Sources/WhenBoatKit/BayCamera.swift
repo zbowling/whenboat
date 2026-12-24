@@ -111,8 +111,8 @@ public struct BayCamera: Sendable, Equatable {
         tilt = min(Self.maxTilt, max(0, tilt + angle))
     }
 
-    /// The opening view again, in the same viewport.
-    public func home(_ home: BayHome = .bay) -> Self {
+    /// The opening view again, in the same viewport: `near` (the rider and their dock) when there are places in it.
+    public func home(_ home: BayHome = .bay, near: [BayPoint] = []) -> Self {
         var c = Self()
         c.width = width
         c.height = height
@@ -121,11 +121,14 @@ public struct BayCamera: Sendable, Equatable {
         c.trailing = trailing
         c.footer = footer
         c.cover = cover
-        if home == .estuary {
+        if !near.isEmpty {
+            // Clear of the zoom buttons, which would cover the rider or the dock.
+            c.frame(near, closest: home == .estuary ? Self.estuaryZoom : Self.closestOpening, right: 80)
+        } else if home == .estuary {
             c.look(at: BayPoint(lat: 37.79306, lon: -122.27809))
-            c.zoom = 24
+            c.zoom = Self.estuaryZoom
         } else {
-            c.frameBay()
+            c.frame(Self.corners, closest: Self.closestBay, right: Self.margin.side)
         }
         return c
     }
@@ -139,19 +142,22 @@ public struct BayCamera: Sendable, Equatable {
     static let margin = (side: 28.0, top: 72.0, bottom: 24.0)
     /// The closest the whole bay is ever framed: a pick from there still zooms in.
     static let closestBay = 1.65
+    /// The closest the map opens on the rider and their dock: about 3 km across on a phone.
+    static let closestOpening = 16.0
+    static let estuaryZoom = 24.0
 
-    /// The whole bay as close as every terminal fits, rather than the whole table.
-    private mutating func frameBay() {
-        let us = Self.corners.map { $0.dot(right) }
-        let vs = Self.corners.map { $0.dot(up) }
+    /// Every place, as close as they fit between the margins: for the whole bay the terminals, not the whole table.
+    private mutating func frame(_ places: [BayPoint], closest: Double, right side: Double) {
+        let us = places.map { $0.dot(right) }
+        let vs = places.map { $0.dot(up) }
         guard let left = us.min(), let east = us.max(), let low = vs.min(), let high = vs.max() else { return }
-        let wide = width - sidebar - trailing - 2 * Self.margin.side
+        let wide = width - sidebar - trailing - Self.margin.side - side
         let tall = height - header - footer - Self.margin.top - Self.margin.bottom
         // No viewport yet.
         guard wide > 0, tall > 0 else { return }
-        zoom = min(Self.closestBay, max(1, min(wide / ((east - left) * scale), tall / ((high - low) * scale))))
+        zoom = min(closest, max(1, min(wide / ((east - left) * scale), tall / ((high - low) * scale))))
         // The middle of what is left between the margins.
-        let across = (left + east) / 2
+        let across = (left + east) / 2 + (side - Self.margin.side) / 2 / scale
         let away = ((low + high) / 2 + (Self.margin.top - Self.margin.bottom) / 2 / scale) / cos(tilt)
         target = BayPoint(across * cos(turn) - away * sin(turn), 0, -across * sin(turn) - away * cos(turn))
     }

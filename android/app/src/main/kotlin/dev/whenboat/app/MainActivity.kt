@@ -523,6 +523,7 @@ private fun Root(vm: AppViewModel) {
                                 bay = vm.liveBay.takeIf { profileKind == ProfileKind.Live },
                                 reduceMotion = reduceMotion,
                                 glide = settings.waveMotion && !powerSave,
+                                recent = vm::recentPlace,
                                 locate = vm::placeOnMap.takeIf { settings.useLocation && location.access == LocationAccess.Precise },
                             )
                         }

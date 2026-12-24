@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.core.engine.LiveOpening
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -106,19 +107,66 @@ class MapMoves {
     var home by mutableIntStateOf(0)
         private set
 
-    /** The map was centered on the rider: no view near them is kept until they pick a boat or the whole bay. */
+    /** Goes up when [open] frames the rider and their dock, or the whole bay again. */
+    var opened by mutableIntStateOf(0)
+        private set
+
+    /** The map opened near the rider or was centered on them: no view near them is kept until they pick a boat or the whole bay. */
     var nearMe by mutableStateOf(false)
+        private set
+
+    /** What the map opened on, until the rider moves it; null for the whole bay. */
+    internal var opening: LiveOpening? = null
+        private set
+
+    /** The rider has moved the map, or asked for the whole bay: it stays theirs until the tab opens again. */
+    private var theirs = false
 
     /** The last [toMe] the map has run. */
     internal var centred = 0
 
+    /** Opens on the rider and their dock, or on the whole bay with null, unless the rider has moved the map. */
+    fun open(next: LiveOpening?) {
+        if (theirs || next == opening) return
+        opening = next
+        nearMe = next != null
+        opened++
+    }
+
+    /** Location went off: a view near the rider goes back to the whole bay. Any other view of theirs stays. */
+    fun leave() {
+        val near = nearMe
+        if (near) theirs = false
+        opening = null
+        nearMe = false
+        if (near) home++
+    }
+
+    /** The rider moved the map by hand. */
+    fun moved() {
+        theirs = true
+        opening = null
+    }
+
+    /** They picked a boat on the map, which stays where it is. */
+    fun picked() {
+        theirs = true
+    }
+
+    /** The map goes to a boat they picked. */
+    fun toBoat() {
+        moved()
+        nearMe = false
+    }
+
     fun toRider() {
+        moved()
         nearMe = true
         toMe++
     }
 
     fun wholeBay() {
-        nearMe = false
+        toBoat()
         centred = toMe
         home++
     }
@@ -141,7 +189,7 @@ fun BayMap(
     /** The rider's own view of the map, kept by the caller; null is the whole bay. */
     view: BayView?,
     onView: (BayView?) -> Unit,
-    /** Where the rider is, once they asked (latitude, longitude). */
+    /** Where the rider is (latitude, longitude), while location is on. */
     me: Pair<Double, Double>?,
     /** The camera moves the caller asks for, by count: to the rider, and back to the whole bay. */
     moves: MapMoves,
@@ -261,7 +309,10 @@ private fun MapContent(
                 // camera rests; the map's own fits aren't.
                 var byRider = false
                 m.addOnCameraMoveStartedListener { reason ->
-                    if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) byRider = true
+                    if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                        byRider = true
+                        moves.moved()
+                    }
                 }
                 m.addOnCameraIdleListener {
                     if (byRider || picking.value) {
@@ -272,8 +323,6 @@ private fun MapContent(
                         c.target?.let { viewNow(BayView(it.latitude, it.longitude, c.zoom)) }
                     }
                 }
-                val b = LatLngBounds.Builder()
-                for (t in terminals) b.include(LatLng(t.lat, t.lon))
                 // Fitting needs the view's size, which it may not have yet: fit once it is laid out.
                 view.post {
                     runCatching {
@@ -283,7 +332,9 @@ private fun MapContent(
                             m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(saved.lat, saved.lon), saved.zoom))
                         } else {
                             m.setPadding(0, 0, 0, 0)
-                            m.moveCamera(CameraUpdateFactory.newLatLngBounds(b.build(), pad[0], pad[1], pad[2], pad[3]))
+                            m.moveCamera(
+                                CameraUpdateFactory.newLatLngBounds(moves.opening.edges(terminals), pad[0], pad[1], pad[2], pad[3]),
+                            )
                         }
                     }
                 }
@@ -301,8 +352,8 @@ private fun MapContent(
     }
     // Whole bay (the caller cleared the view after the rider had one), and a change in what the list
     // covers (the sheet opened, or became a sidebar): the bay is fitted again, or the rider's view
-    // keeps its centre and zoom in the new visible part.
-    LaunchedEffect(saved == null, moves.home, map, pad.contentHashCode()) {
+    // keeps its centre and zoom in the new visible part. The rider and their dock are fitted as the bay is.
+    LaunchedEffect(saved == null, moves.home, moves.opened, map, pad.contentHashCode()) {
         val m = map ?: return@LaunchedEffect
         // Whole bay ends a pick that is still moving.
         if (saved == null && hadView.value) {
@@ -319,16 +370,14 @@ private fun MapContent(
             goal.value = to
             return@LaunchedEffect
         }
-        if (saved != null || moves.nearMe) {
+        if (saved != null || (moves.nearMe && moves.opening == null)) {
             val c = m.cameraPosition
             m.setPadding(pad[0], pad[1], pad[2], pad[3])
             c.target?.let { m.moveCamera(CameraUpdateFactory.newLatLngZoom(it, c.zoom)) }
             return@LaunchedEffect
         }
-        val b = LatLngBounds.Builder()
-        for (t in terminals) b.include(LatLng(t.lat, t.lon))
         m.setPadding(0, 0, 0, 0)
-        runCatching { m.animateCamera(CameraUpdateFactory.newLatLngBounds(b.build(), pad[0], pad[1], pad[2], pad[3])) }
+        runCatching { m.animateCamera(CameraUpdateFactory.newLatLngBounds(moves.opening.edges(terminals), pad[0], pad[1], pad[2], pad[3])) }
     }
     // The rider, on their tap: no closer than RIDER_ZOOM, so the tiles asked for tell only which part of the Bay
     // they are in. Never reported as the rider's view, which is saved.
@@ -372,6 +421,14 @@ private fun MapContent(
     }
     AndroidView(factory = { view }, modifier = modifier)
 }
+
+/** The view's edges: around the rider and their dock, or every terminal. */
+private fun LiveOpening?.edges(terminals: List<LiveTerminal>): LatLngBounds =
+    if (this == null) {
+        LatLngBounds.Builder().includes(terminals.map { LatLng(it.lat, it.lon) }).build()
+    } else {
+        LatLngBounds.from(lat + latReach, lon + lonReach, lat - latReach, lon - lonReach)
+    }
 
 private fun mapView(context: Context): MapView {
     MapLibre.getInstance(context)

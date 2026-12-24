@@ -219,7 +219,7 @@ public final class HereController {
         onChange?()
     }
 
-    /// One fix for the Live boats map, when the rider asks to see themself on it. It is
+    /// One fix for the Live boats map, while it shows them. It is
     /// kept by the map in memory, and never becomes the answer's.
     public func onMap() async -> HereFix? {
         guard let provider, enabled, permission == .granted(precise: true) else { return nil }
@@ -227,6 +227,12 @@ public final class HereController {
         // Turned off or refused while the fix was on its way: dropped.
         guard enabled, permission == .granted(precise: true) else { return nil }
         return got
+    }
+
+    /// The answer's last fix, for the Live boats map to open on at once, while it still counts.
+    public func recentOnMap() -> HereFix? {
+        guard enabled, permission == .granted(precise: true), let fix else { return nil }
+        return (0...Double(NearConstants.maxAgeSeconds)).contains(clock.now().timeIntervalSince(fix.observedAt)) ? fix : nil
     }
 
     /// Pull to refresh: a new fix.

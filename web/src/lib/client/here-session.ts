@@ -285,6 +285,11 @@ export class HereSession {
     return this.#live() ? this.#state.tripFix(this.#table ?? null, this.#effectiveAccess()) : null;
   }
 
+  /** Where the rider is, for the Live boats map: the last fix while it still counts, or null. */
+  place(now: number): { lat: number; lon: number } | null {
+    return this.#live() ? this.#state.place(now) : null;
+  }
+
   /** Location is in use: the switch, the API and the browser's grant (setupState's `locationOn`). */
   granted(): boolean {
     return this.#live();

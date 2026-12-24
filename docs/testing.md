@@ -327,6 +327,13 @@ On an unfolded iPhone Duo simulator with the live feed, Live boats held
 upright shows the list as a sheet with the bay framed above it, in 3D and 2D
 and with a boat picked. Turned on its side it shows the sidebar, and turned
 back, the sheet. Recordings of the tab opening upright show no sidebar first.
+
+The opening on the rider and their dock was seen on the web board with the
+live feed, in a 390 × 844 window, from San Francisco, Berkeley, Alameda and
+the Ferry Building dock: 3D and 2D each showed the rider and the dock clear
+of the buttons and the list. The rules run in all three engines' tests. The
+apps' 2D maps have not been seen opening this way on a simulator, emulator
+or device.
 `XCUIDevice.orientation` does not turn an unfolded Duo simulator, so
 `testTheListFitsTheWidth` was run there twice, started upright and started on
 its side.

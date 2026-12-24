@@ -80,6 +80,7 @@ import dev.whenboat.app.data.VesselsDoc
 import dev.whenboat.app.ui.WhenBoatIcons
 import dev.whenboat.app.ui.theme.Arimo
 import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.core.engine.LiveOpening
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -184,7 +185,16 @@ class BayStage(
         if (centred) focusOn(at, clock(animated))
     }
 
-    fun hideMe() = change { me = null }
+    /** Opens on the rider and their dock, or as usual with null, unless the rider has moved the map. */
+    fun open(
+        opening: LiveOpening?,
+        lat: Double,
+        lon: Double,
+        animated: Boolean,
+    ) = change { open(opening, BayPoint.at(lat, lon), clock(animated)) }
+
+    /** The tab [closed], or location went off: the rider's place is dropped. */
+    fun leave(closed: Boolean) = change { leave(closed) }
 
     fun reset(animated: Boolean) = change { reset(clock(animated)) }
 
@@ -194,6 +204,7 @@ class BayStage(
     fun forget() {
         flat = false
         reset(animated = false)
+        leave(closed = true)
     }
 
     suspend fun load(context: Context) {
