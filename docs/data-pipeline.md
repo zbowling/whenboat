@@ -60,13 +60,14 @@ and a `boatFact.name.*` string in each catalog if its name has a source.
 | Year | The same page. For the Hydrus, Pyxis and Dorado classes, the operator's [timeline](https://sanfranciscobayferry.com/timeline/), because the fleet page gives two years for Carina. Zalophus: its [commissioning](https://sanfranciscobayferry.com/celebrating-mv-zalophus/) |
 | Woodstock's people, bikes, year and settlement | [City of Alameda](https://www.alamedaca.gov/watershuttle) |
 | Woodstock's Peanuts bird and first name | Alameda Post, [launch](https://alamedapost.com/news/estuary-water-shuttle-overcomes-hiccups-launches-to-fanfare/) and [history](https://alamedapost.com/news/woodstock-the-little-yellow-ferry/) |
+| Golden Gate Ferry's boats | Its [fleet page](https://www.goldengate.org/ferry/history-research/fleet/). `150+` bikes is stored as 150, and 20.5 knots as 20 |
 | Karl, Zalophus | Their commissionings: [Karl](https://sanfranciscobayferry.com/carb-chair-liane-randolph-joins-sf-bay-ferry-in-celebrating-mv-karls-commissioning/), [Zalophus](https://sanfranciscobayferry.com/celebrating-mv-zalophus/) |
 | Intintoli | [Ferry Riders](https://ferryriders.com/m-v-intintoli) |
 | Mare Island | [California landmark 751](https://ohp.parks.ca.gov/ListedResources/Detail/751) |
 | The constellations | [OpenStax Astronomy, appendix L](https://openstax.org/books/astronomy/pages/l-the-constellations). These say what the word means, not why the boat has it |
 
-Peralta has no source for its name, and Woodstock none for its speed or
-builder. The apps and the board don't show the builder.
+Peralta and Golden Gate Ferry's boats have no source for their names, and
+Woodstock none for its speed or builder. The apps and the board don't show the builder.
 
 ## Static import (`lib/gtfs`, `lib/pipeline/static-import.ts`)
 

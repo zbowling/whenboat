@@ -29,7 +29,23 @@ internal class BayFrame(
 ) {
     companion object {
         private val LAND = listOf("bay", "blocks", "buildings", "trees")
-        private val HULLS = listOf("breeze", "dorado", "ferry", "gemini", "hydrus", "intintoli", "karl", "peralta", "pyxis", "woodstock")
+        private val HULLS =
+            listOf(
+                "breeze",
+                "delnorte",
+                "dorado",
+                "ferry",
+                "gemini",
+                "hydrus",
+                "intintoli",
+                "karl",
+                "mendocino",
+                "napa",
+                "peralta",
+                "pyxis",
+                "spaulding",
+                "woodstock",
+            )
 
         /** Every model the scene draws is among [meshes]: a set without them can't be shown. */
         fun complete(meshes: List<BayMesh>) = meshes.map { it.name }.containsAll(LAND + BayScene.RING + HULLS)

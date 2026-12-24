@@ -28,6 +28,11 @@ for (const [model, names] of Object.entries({
   intintoli: ["intintoli", "mare island"],
   peralta: ["peralta"],
   breeze: ["bay breeze"],
+  // Golden Gate Ferry's.
+  spaulding: ["marin", "sonoma", "san francisco"],
+  delnorte: ["del norte"],
+  napa: ["napa", "golden gate"],
+  mendocino: ["mendocino"],
 })) {
   for (const name of names) hulls.set(name, model);
 }

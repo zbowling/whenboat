@@ -32,7 +32,8 @@ import WhenBoatKit
 
     /// Every hull `Vessel.hull` names, and the picked boat's ring.
     private static let models = [
-        "breeze", "dorado", "ferry", "gemini", "hydrus", "intintoli", "karl", "peralta", "pyxis", "woodstock",
+        "breeze", "delnorte", "dorado", "ferry", "gemini", "hydrus", "intintoli", "karl",
+        "mendocino", "napa", "peralta", "pyxis", "spaulding", "woodstock",
         "selection",
     ]
     static let samples = 4

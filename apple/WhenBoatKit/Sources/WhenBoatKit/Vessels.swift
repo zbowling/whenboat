@@ -44,6 +44,11 @@ public struct Vessel: Codable, Sendable, Equatable, Identifiable {
         case "intintoli", "mare island": return "intintoli"
         case "peralta": return "peralta"
         case "bay breeze": return "breeze"
+        // Golden Gate Ferry's.
+        case "marin", "sonoma", "san francisco": return "spaulding"
+        case "del norte": return "delnorte"
+        case "napa", "golden gate": return "napa"
+        case "mendocino": return "mendocino"
         default: return "ferry"
         }
     }
