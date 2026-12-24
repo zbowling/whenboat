@@ -135,7 +135,8 @@ body[data-tab="live"] {
   display: flex;
   flex-direction: column;
   max-height: 42%;
-  padding: 4px var(--gutter) 12px;
+  --live-inset: var(--gutter);
+  padding: 4px var(--live-inset) 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 18px 18px 0 0;
@@ -188,7 +189,8 @@ body[data-tab="live"] {
     inset: 16px auto 16px 16px;
     width: min(400px, 40vw);
     max-height: none;
-    padding: 16px 20px;
+    --live-inset: 20px;
+    padding: 16px var(--live-inset);
     border-radius: 16px;
     box-shadow: 0 2px 18px color-mix(in srgb, var(--ink) 18%, transparent);
   }
@@ -295,6 +297,9 @@ body[data-tab="live"] {
 
 /* The entry of a boat picked on the map. */
 .live-boat.picked {
+  /* To the panel's edges, with the words still on its margins. */
+  margin-inline: calc(-1 * var(--live-inset));
+  padding-inline: var(--live-inset);
   background: color-mix(in srgb, var(--blue) 12%, transparent);
 }
 
@@ -439,35 +444,104 @@ ul.live-boats {
   font-size: var(--t-foot);
 }
 
-/* The picked boat's facts, across the row's foot; they say the capacity, so its line goes. */
+/* The picked boat, large, on the water over its facts. */
 .live-facts {
   display: none;
   flex-basis: 100%;
-  margin: 0;
-  font-size: var(--t-foot);
+  min-width: 0;
+  container-type: inline-size;
+  font-size: var(--t-remind);
+  text-align: center;
 }
 
-/* The labels are as wide as the portrait, so the values line up with the name above. */
 .live-boat.picked .live-facts {
-  display: grid;
-  grid-template-columns: minmax(64px, max-content) minmax(0, 1fr);
-  gap: 4px 12px;
+  display: block;
 }
 
-.live-boat.picked .live-capacity {
+/* The large picture and the figures say what these do. */
+.live-boat.picked .live-capacity,
+.live-boat.picked:has(.live-facts) .live-portrait {
   display: none;
 }
 
-.live-facts > div {
-  display: contents;
+.live-sea {
+  position: relative;
+  height: 96px;
+  margin: -14px calc(-1 * var(--live-inset)) 0;
+  overflow: hidden;
 }
 
-.live-facts dt {
+.live-sea img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* In front of the hull, so the boat sits in the water. */
+.live-sea svg {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  fill: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.live-figures {
+  display: flex;
+  justify-content: center;
+  margin: 14px calc(-1 * var(--live-inset)) 8px;
+  padding: 0 8px;
+  color: var(--ink2);
+  list-style: none;
+}
+
+.live-figures li {
+  padding: 0 16px;
+}
+
+.live-figures li:first-child {
+  padding-left: 0;
+}
+
+.live-figures li:last-child {
+  padding-right: 0;
+}
+
+.live-figures li + li {
+  border-left: 1px solid color-mix(in srgb, var(--ink2) 35%, transparent);
+}
+
+.live-figures span {
+  display: inline-block;
+}
+
+.live-figures strong {
+  color: var(--ink);
+  font-size: var(--t-detail);
+  font-weight: 700;
+}
+
+.live-facts p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.live-facts .live-meaning {
   color: var(--ink2);
 }
 
-.live-facts dd {
-  margin: 0;
+/* Large text, or a long language: one figure to a line, with nothing between them. */
+@container (max-width: 15rem) {
+  .live-figures {
+    flex-direction: column;
+  }
+
+  .live-figures li,
+  .live-figures li + li {
+    padding: 0;
+    border-left: 0;
+  }
 }
 
 .live-speed {

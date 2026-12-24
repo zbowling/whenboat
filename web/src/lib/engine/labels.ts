@@ -128,43 +128,48 @@ export interface BoatFacts {
   name: string | null;
 }
 
-/** One fact with its label, in the order shown. */
-export interface BoatFactRow {
-  id: "class" | "since" | "carries" | "speed" | "builder" | "name";
-  label: string;
+/** A number a boat is known by: `400`, `people`. */
+export interface BoatFigure {
+  id: "people" | "bikes" | "knots";
   value: string;
+  unit: string;
 }
 
-/** Statute miles in a nautical mile. */
-const MILES_PER_NAUTICAL_MILE = 1.15078;
+/** A boat's facts in words. Null, or no figure, for what isn't known. */
+export interface BoatFactsLabel {
+  /** The capacity under every boat: `400 people · 50 bikes`. */
+  line: string | null;
+  figures: BoatFigure[];
+  /** `Hydrus class, in service since 2019`. */
+  about: string | null;
+  /** What its name means. */
+  name: string | null;
+}
 
 /**
- * A boat's facts in Live boats: its capacity in one line, and every known
- * fact with a label. A name this build has no words for is left out.
+ * A boat's facts in Live boats: its capacity in one line, and the picked
+ * boat's figures, class and year, and what its name means. A name this build
+ * has no words for is left out.
  * Pinned by service/fixtures/labels/cases.json `boatFacts`.
  *
  * Flow: docs/flows/live-boats.md#say-what-the-boat-is
  */
-export function boatFacts(f: BoatFacts, lang: Lang = "en"): { line: string | null; rows: BoatFactRow[] } {
-  const { people, bikes, since, knots } = f;
-  const capacity = people !== null && bikes !== null ? { people, bikes } : null;
+export function boatFacts(f: BoatFacts, lang: Lang = "en"): BoatFactsLabel {
+  const { people, bikes, since } = f;
+  const figures = (["people", "bikes", "knots"] as const).flatMap((id) => {
+    const n = f[id];
+    return n === null ? [] : [{ id, value: String(n), unit: tr(lang, `boatFact.unit.${id}`) }];
+  });
   const name = f.name === null ? null : `boatFact.name.${f.name}`;
-  const values: [BoatFactRow["id"], string | null][] = [
-    ["class", f.class],
-    ["since", since === null ? null : tr(lang, "boatFact.since", { year: since })],
-    ["carries", capacity && tr(lang, "boatFact.carries", capacity)],
-    [
-      "speed",
-      knots === null ? null : tr(lang, "boatFact.speed", { knots, mph: Math.round(knots * MILES_PER_NAUTICAL_MILE) }),
-    ],
-    ["builder", f.builder],
-    ["name", name !== null && hasString(lang, name) ? tr(lang, name) : null],
-  ];
+  let about: string | null = null;
+  if (f.class !== null && since !== null) about = tr(lang, "boatFact.classSince", { class: f.class, year: since });
+  else if (f.class !== null) about = tr(lang, "boatFact.class", { class: f.class });
+  else if (since !== null) about = tr(lang, "boatFact.since", { year: since });
   return {
-    line: capacity && tr(lang, "boatFact.line", capacity),
-    rows: values.flatMap(([id, value]) =>
-      value === null ? [] : [{ id, label: tr(lang, `boatFact.label.${id}`), value }],
-    ),
+    line: people !== null && bikes !== null ? tr(lang, "boatFact.line", { people, bikes }) : null,
+    figures,
+    about,
+    name: name !== null && hasString(lang, name) ? tr(lang, name) : null,
   };
 }
 

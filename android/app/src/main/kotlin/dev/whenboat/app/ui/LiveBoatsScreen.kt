@@ -672,7 +672,11 @@ fun LiveBoatsScreen(
                     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
                         Note(stringResource(if (one) R.string.live_note_one else R.string.live_note))
                         // Under the note, so the short part-open sheet still shows it.
-                        single?.facts?.let { BoatFactsTable(boatFacts(it, rememberEngineLanguage()).rows, Modifier.padding(16.dp, 8.dp)) }
+                        single?.let { boat ->
+                            boat.facts?.let { boatFacts(it, rememberEngineLanguage()) }?.takeUnless { it.isEmpty }?.let { facts ->
+                                BoatOnWater(boat.name, facts, Modifier.padding(vertical = 8.dp))
+                            }
+                        }
                         d?.attribution?.let { Note(it) }
                     }
                 }
@@ -749,8 +753,9 @@ private fun BoatRow(
     val colors = WB.colors
     val unselect = stringResource(R.string.live_unselect)
     val lang = rememberEngineLanguage()
-    // Alone, the boat's facts are in the panel under its title, always there.
-    val facts = remember(v.facts, lang) { v.facts?.takeIf { onUnpick != null }?.let { boatFacts(it, lang) } }
+    val facts = remember(v.facts, lang) { v.facts?.let { boatFacts(it, lang) }?.takeUnless { it.isEmpty } }
+    // Alone, the boat is on the water in the panel under its title, always there.
+    val afloat = facts != null && (picked || onUnpick == null)
     val onTrip = v.trip != null
     val route = routeColor(v.trip?.routeColor ?: v.nextSailing?.routeColor) ?: colors.blue
     Column(
@@ -759,15 +764,14 @@ private fun BoatRow(
             .background(if (picked) colors.blue.copy(alpha = 0.12f) else Color.Transparent)
             // The row again unselects its boat.
             .clickable(onClickLabel = if (picked) unselect else null) { if (picked) onUnpick?.invoke() else onPick(v) }
-            .semantics { if (onUnpick == null) heading() else selected = picked }
-            .padding(horizontal = 16.dp),
+            .semantics { if (onUnpick == null) heading() else selected = picked },
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(vertical = 10.dp),
+            modifier = Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = if (picked && afloat) 0.dp else 10.dp),
         ) {
-            if (LocalDensity.current.fontScale < LARGE_TEXT) {
+            if (LocalDensity.current.fontScale < LARGE_TEXT && !afloat) {
                 Image(painterResource(portrait(v.name)), contentDescription = null, modifier = Modifier.size(64.dp, 42.dp))
             }
             Column(Modifier.weight(1f)) {
@@ -786,7 +790,8 @@ private fun BoatRow(
                                     // Waiting at its terminal for the next sailing: a ring.
                                     v.nextSailing != null -> Modifier.border(2.dp, route, CircleShape)
 
-                                    else -> Modifier.background(colors.rule)
+                                    // The rule's gray would vanish on a marked row.
+                                    else -> Modifier.background(if (picked) colors.ink2.copy(alpha = 0.45f) else colors.rule)
                                 },
                             ),
                     )
@@ -798,8 +803,8 @@ private fun BoatRow(
                     )
                 }
                 Text(line, style = WB.type.next, color = colors.ink2)
-                // The marked boat's facts say it below.
-                if (!picked) facts?.line?.let { Text(it, style = WB.type.footnote, color = colors.ink2) }
+                // The marked boat's figures say it below.
+                if (!afloat) facts?.line?.let { Text(it, style = WB.type.footnote, color = colors.ink2) }
             }
             if (v.state == "underway" && v.speedKnots != null) {
                 Text(stringResource(R.string.live_knots, v.speedKnots.roundToInt()), style = WB.type.next, color = colors.ink2)
@@ -810,8 +815,8 @@ private fun BoatRow(
                 }
             }
         }
-        if (picked && facts != null) BoatFactsTable(facts.rows, Modifier.padding(bottom = 12.dp))
-        if (onUnpick != null) HorizontalDivider(color = colors.rule)
+        if (picked && facts != null) BoatOnWater(v.name, facts, Modifier.padding(bottom = 12.dp))
+        if (onUnpick != null) HorizontalDivider(color = colors.rule, modifier = Modifier.padding(horizontal = 16.dp))
     }
 }
 

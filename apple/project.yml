@@ -310,6 +310,7 @@ targets:
       # Live boats, in 3D and 2D, with the 3D map's models.
       - path: WhenBoat/Views/LiveBoatsView.swift
       - path: WhenBoat/Views/LiveBoatsMap.swift
+      - path: WhenBoat/Views/BoatOnWater.swift
       - path: WhenBoat/Views/LiveBoatsRows.swift
       - path: WhenBoat/Views/LiveBoatsStatus.swift
       - path: WhenBoat/Views/BayView.swift

@@ -883,14 +883,14 @@ test("a boat's capacity is in its row, and picking it opens its facts", async ({
   await karl.click();
   await expect(karl.locator(".live-capacity")).toBeHidden();
   await expect(karl.locator(".live-facts")).toBeVisible();
-  await expect(karl.locator(".live-facts > div")).toHaveText([
-    "ClassDorado",
-    "In serviceSince 2025",
-    "Carries320 people, 25 bikes",
-    "Speed36 knots (41 mph)",
-    "BuilderMavrik Marine",
-    "NameKarl the Fog, the Bay Area’s name for its fog",
+  await expect(karl.locator(".live-figures li")).toHaveText(["320 people", "25 bikes", "36 knots"]);
+  await expect(karl.locator(".live-facts p")).toHaveText([
+    "Dorado class, in service since 2025",
+    "Karl the Fog, the Bay Area’s name for its fog",
   ]);
+  // The large picture stands in for the row's own.
+  await expect(karl.locator(".live-sea img")).toBeVisible();
+  await expect(karl.locator(".live-portrait")).toBeHidden();
   await karl.click();
   await expect(karl.locator(".live-facts")).toBeHidden();
 });

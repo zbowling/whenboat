@@ -1,8 +1,7 @@
-// A boat's own facts in Live boats: capacity, class, year, speed, builder and name.
+// A boat's own facts in Live boats: capacity, speed, class, year and name.
 package dev.whenboat.core.engine
 
 import kotlinx.serialization.Serializable
-import kotlin.math.roundToInt
 
 /** `/vessels` `facts`. Null where no source gives one. */
 @Serializable
@@ -20,25 +19,31 @@ data class BoatFacts(
     val name: String? = null,
 )
 
-/** One fact with its label, in the order shown. [id]: `class`, `since`, `carries`, `speed`, `builder` or `name`. */
-data class BoatFactRow(
+/** A number a boat is known by: `400`, `people`. [id]: `people`, `bikes` or `knots`. */
+data class BoatFigure(
     val id: String,
-    val label: String,
     val value: String,
+    val unit: String,
 )
 
-/** [line]: the capacity in one line, null unless people and bikes are both known. */
+/** A boat's facts in words. Null, or no figure, for what isn't known. */
 data class BoatFactsLabel(
+    /** The capacity under every boat: `400 people · 50 bikes`. */
     val line: String?,
-    val rows: List<BoatFactRow>,
-)
-
-/** Statute miles in a nautical mile. */
-private const val MILES_PER_NAUTICAL_MILE = 1.15078
+    val figures: List<BoatFigure>,
+    /** `Hydrus class, in service since 2019`. */
+    val about: String?,
+    /** What its name means. */
+    val name: String?,
+) {
+    /** Nothing to say of the picked boat. */
+    val isEmpty get() = figures.isEmpty() && about == null && name == null
+}
 
 /**
- * A boat's facts in Live boats: its capacity in one line, and every known
- * fact with a label. A name this build has no words for is left out.
+ * A boat's facts in Live boats: its capacity in one line, and the picked
+ * boat's figures, class and year, and what its name means. A name this build
+ * has no words for is left out.
  * Pinned by service/fixtures/labels/cases.json `boatFacts`.
  *
  * Flow: docs/flows/live-boats.md#say-what-the-boat-is
@@ -49,25 +54,21 @@ fun boatFacts(
 ): BoatFactsLabel {
     val people = f.people
     val bikes = f.bikes
-    val capacity = if (people != null && bikes != null) mapOf("people" to people, "bikes" to bikes) else null
-    val values =
-        listOf(
-            "class" to f.`class`,
-            "since" to f.since?.let { tr(lang, "boatFact.since", "year" to it) },
-            "carries" to capacity?.let { trMap(lang, "boatFact.carries", it) },
-            "speed" to
-                f.knots?.let {
-                    tr(lang, "boatFact.speed", "knots" to it, "mph" to (it * MILES_PER_NAUTICAL_MILE).roundToInt())
-                },
-            "builder" to f.builder,
-            "name" to
-                f.name
-                    ?.let { "boatFact.name.$it" }
-                    ?.takeIf { hasString(lang, it) }
-                    ?.let { tr(lang, it) },
-        )
+    val hull = f.`class`
+    val name = f.name?.let { "boatFact.name.$it" }
     return BoatFactsLabel(
-        line = capacity?.let { trMap(lang, "boatFact.line", it) },
-        rows = values.mapNotNull { (id, value) -> value?.let { BoatFactRow(id, tr(lang, "boatFact.label.$id"), it) } },
+        line = if (people != null && bikes != null) tr(lang, "boatFact.line", "people" to people, "bikes" to bikes) else null,
+        figures =
+            listOf("people" to people, "bikes" to bikes, "knots" to f.knots).mapNotNull { (id, n) ->
+                n?.let { BoatFigure(id, it.toString(), tr(lang, "boatFact.unit.$id")) }
+            },
+        about =
+            when {
+                hull != null && f.since != null -> tr(lang, "boatFact.classSince", "class" to hull, "year" to f.since)
+                hull != null -> tr(lang, "boatFact.class", "class" to hull)
+                f.since != null -> tr(lang, "boatFact.since", "year" to f.since)
+                else -> null
+            },
+        name = name?.takeIf { hasString(lang, it) }?.let { tr(lang, it) },
     )
 }

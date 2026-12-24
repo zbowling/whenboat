@@ -648,8 +648,10 @@ Three tabs under the screen, as in WhenBoat: `Next boat` (everything above),
 - The boat is MV Woodstock wherever it reports from, or another boat that is
   sailing between the two docks or tied up at one of them with no sailing (a
   boat running in its place).
-- Under the footnote are the boat's facts: the year it began service, what it
-  carries and what its name means.
+- Under the footnote the boat shows large,
+  [on the water](components.md#boat-on-the-water), over what it carries, the
+  year it began service and what its name means. The title then has no small
+  picture. With the sheet part open, the boat is partly below its edge.
 - When two or more of those boats report at once, the panel is a list under
   `Live boats`, with one kind of row and no route headings.
 - With no boat reporting, the title is `Live boat` and the panel says

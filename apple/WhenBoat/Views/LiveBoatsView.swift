@@ -390,7 +390,7 @@ struct LiveBoatsView: View {
                         // At the largest sizes the boat's title is taller than the part-open sheet: it scrolls too.
                         if one && typeSize.isAccessibilitySize { header }
                         if doc?.isLive == true { list }
-                        LiveBoatsFoot(one: one, facts: one ? reported.first?.facts : nil, attribution: doc?.attribution)
+                        LiveBoatsFoot(one: one, boat: one ? reported.first : nil, attribution: doc?.attribution)
                     }
                     .onGeometryChange(for: CGFloat.self, of: \.size.height) { scrolled = $0 }
                 }
@@ -555,7 +555,8 @@ extension LiveBoatsView {
                     picked = v.id
                     focus(v)
                 } label: {
-                    BoatRow(selected: false, vessel: v, line: line(v)).padding(.horizontal, -WB.Metric.narrowGutter)
+                    BoatRow(selected: false, vessel: v, line: line(v), afloat: v.words(lang: model.lang) != nil)
+                        .padding(.horizontal, -WB.Metric.narrowGutter)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(Text("Shows it on the map"))

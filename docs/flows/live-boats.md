@@ -108,13 +108,14 @@ one the timetable gives: `To San Francisco · due 5:33 · Gate F`.
 
 ### Say what the boat is
 
-Each row has the most people and bikes the boat carries. The picked boat's
-row opens to the facts known of it: class, the year it began service, what it
-carries, service speed, builder and what its name means. Woodstock's one boat
-always shows them. The service sends the facts with the position, from the
-region's fleet list ([sources](../data-pipeline.md#boat-facts)). A fact with
-no source has no row, and a boat outside the list has none. The words are the
-engine's, pinned by `service/fixtures/labels/cases.json` `boatFacts`.
+Each row has the most people and bikes the boat carries. The picked boat
+shows large, [on the water](../design/components.md#boat-on-the-water), over
+what is known of it: people, bikes and service speed, then its class and the
+year it began service, then what its name means. Woodstock's one boat always
+shows them. The service sends the facts with the position, from the region's
+fleet list ([sources](../data-pipeline.md#boat-facts)). A fact with no source
+is left out, and a boat outside the list has none and stays small. The words
+are the engine's, pinned by `service/fixtures/labels/cases.json` `boatFacts`.
 
 <!-- code -->
 - Web: `boatFacts` in [labels.ts](../../web/src/lib/engine/labels.ts)

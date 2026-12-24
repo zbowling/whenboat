@@ -133,7 +133,7 @@ struct LabelTests {
     static var arrivals: Any? { (doc["arrivals"] as! [String: Any])["cases"] }
     static var tableDays: Any? { (doc["tableDays"] as! [String: Any])["cases"] }
     static var tableCells: Any? { (doc["tableCells"] as! [String: Any])["cases"] }
-    static var boatFactRows: Any? { (doc["boatFacts"] as! [String: Any])["cases"] }
+    static var boatFactCases: Any? { (doc["boatFacts"] as! [String: Any])["cases"] }
     static var boats: Any? { (doc["boats"] as! [String: Any])["cases"] }
     static var departedRows: Any? { (doc["departedRows"] as! [String: Any])["cases"] }
 
@@ -217,14 +217,16 @@ struct LabelTests {
         #expect(got.spoken == e["spoken"] as? String)
     }
 
-    @Test(arguments: Fixtures.ids(boatFactRows))
+    @Test(arguments: Fixtures.ids(boatFactCases))
     func boatFacts(_ id: String) throws {
-        let c = Fixtures.find(Self.boatFactRows, id)
+        let c = Fixtures.find(Self.boatFactCases, id)
         let e = c["expect"] as! [String: Any]
         let facts = try JSONDecoder().decode(BoatFacts.self, from: JSONSerialization.data(withJSONObject: c["facts"]!))
         let got = Labels.boatFacts(facts, lang: c["lang"] as? String ?? "en")
         #expect(got.line == e["line"] as? String)
-        #expect(got.rows.map { ["id": $0.id, "label": $0.label, "value": $0.value] } == e["rows"] as? [[String: String]])
+        #expect(got.figures.map { ["id": $0.id, "value": $0.value, "unit": $0.unit] } == e["figures"] as? [[String: String]])
+        #expect(got.about == e["about"] as? String)
+        #expect(got.name == e["name"] as? String)
     }
 
     @Test(arguments: Fixtures.ids(rowDays))

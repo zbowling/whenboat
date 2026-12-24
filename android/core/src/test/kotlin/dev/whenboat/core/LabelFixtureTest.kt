@@ -2,9 +2,9 @@ package dev.whenboat.core
 
 import dev.whenboat.core.engine.ArrivalCell
 import dev.whenboat.core.engine.ArrivalStyle
-import dev.whenboat.core.engine.BoatFactRow
 import dev.whenboat.core.engine.BoatFacts
 import dev.whenboat.core.engine.BoatFactsLabel
+import dev.whenboat.core.engine.BoatFigure
 import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.FootnoteKind
@@ -172,8 +172,8 @@ class LabelFixtureTest(
             return
         }
         val facts = Fixtures.json.decodeFromJsonElement(BoatFacts.serializer(), c["facts"]!!)
-        val rows = e["rows"]!!.jsonArray.map { it.jsonObject }.map { BoatFactRow(it["id"].str!!, it["label"].str!!, it["value"].str!!) }
-        assertEquals(BoatFactsLabel(e["line"].str, rows), boatFacts(facts, c["lang"].str ?: "en"))
+        val figures = e["figures"]!!.jsonArray.map { it.jsonObject }.map { BoatFigure(it["id"].str!!, it["value"].str!!, it["unit"].str!!) }
+        assertEquals(BoatFactsLabel(e["line"].str, figures, e["about"].str, e["name"].str), boatFacts(facts, c["lang"].str ?: "en"))
     }
 
     private fun matchesTableCells(c: JsonObject) {

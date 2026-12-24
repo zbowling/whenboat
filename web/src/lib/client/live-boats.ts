@@ -5,10 +5,10 @@
 
 import { API_BASE, REGION } from "../config";
 import { afterGate } from "../engine/i18n";
-import { boatFacts, type BoatFacts } from "../engine/labels";
+import { boatFacts, type BoatFacts, type BoatFactsLabel } from "../engine/labels";
 import { clockTime } from "../engine/time";
 import { apiUrl, getJSON } from "./api";
-import { $, h, setText, show } from "./dom";
+import { $, h, setText, show, waterSvg } from "./dom";
 import { ui, uiLang } from "./i18n";
 import { keepLetter } from "./model";
 import type { BayMap, BayModel, MapView, Place } from "./live-map";
@@ -37,6 +37,31 @@ export function hull(name: string): string {
 export function portrait(name: string): string {
   const model = hull(name);
   return `/fleet/fleet_${model}.png`;
+}
+
+/** The picked boat, large, afloat on a still wave, over what is known of it. */
+function factsView(facts: BoatFactsLabel, name: string): HTMLElement | null {
+  const { figures, about, name: meaning } = facts;
+  if (figures.length === 0 && about === null && meaning === null) return null;
+  return h(
+    "div",
+    { class: "live-facts" },
+    h(
+      "div",
+      { class: "live-sea", "aria-hidden": "true" },
+      h("img", { src: portrait(name), width: "150", height: "98", alt: "" }),
+      waterSvg(),
+    ),
+    figures.length > 0
+      ? h(
+          "ul",
+          { class: "live-figures" },
+          ...figures.map((f) => h("li", {}, h("strong", {}, f.value), " ", h("span", {}, f.unit))),
+        )
+      : null,
+    about === null ? null : h("p", {}, about),
+    meaning === null ? null : h("p", { class: "live-meaning" }, meaning),
+  );
 }
 
 export interface LiveTerminal {
@@ -831,13 +856,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
             ),
             h("span", { class: "live-speed" }, speed),
             h("button", { type: "button", class: "live-unselect", "aria-label": ui("live.unselect") }, "✕"),
-            facts && facts.rows.length > 0
-              ? h(
-                  "dl",
-                  { class: "live-facts" },
-                  ...facts.rows.map((r) => h("div", {}, h("dt", {}, r.label), h("dd", {}, r.value))),
-                )
-              : null,
+            facts && factsView(facts, v.name),
           ),
         );
       }
