@@ -16,7 +16,10 @@ package dev.whenboat.app.data
 
 import dev.whenboat.core.engine.DirectionsLayers
 import dev.whenboat.core.engine.DirectionsPoint
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PlanLine
+import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.estimates
 import dev.whenboat.core.engine.planLine
 import dev.whenboat.core.model.LineWindow
 import dev.whenboat.core.model.TravelLayer
@@ -36,6 +39,8 @@ data class TerminalDefaults(
     val line: List<LineWindow> = emptyList(),
     /** The terminal's access points, for directions (docs/design/directions.md, The destination); null: none. */
     val points: DirectionsLayers? = null,
+    /** The ways the table can time a trip to the terminal in. */
+    val ways: Set<TravelMode> = emptySet(),
 )
 
 data class DriverDefaults(
@@ -76,6 +81,12 @@ data class DriverDefaults(
     /** [terminal]'s own access points (never a `slug@source` entry's); null when the table doesn't list it. */
     fun directions(terminal: String): DirectionsLayers? = terminals[terminal]?.points
 
+    /** Whether the table can say how long [way] to [terminal] takes at all. */
+    fun times(
+        terminal: String,
+        way: GettingThere,
+    ): Boolean = terminals[terminal]?.ways.orEmpty().any { it.wire == way.wire }
+
     companion object {
         val None = DriverDefaults()
 
@@ -86,7 +97,12 @@ data class DriverDefaults(
                     ?.terminals
                     .orEmpty()
                     .mapValues { (id, t) ->
-                        TerminalDefaults(t.parkAndWalkMinutes, planLine(table, id, "UTC")?.windows.orEmpty(), t.directionsLayers())
+                        TerminalDefaults(
+                            t.parkAndWalkMinutes,
+                            planLine(table, id, "UTC")?.windows.orEmpty(),
+                            t.directionsLayers(),
+                            TravelMode.entries.filter { estimates(t, it) }.toSet(),
+                        )
                     },
                 table?.version,
             )

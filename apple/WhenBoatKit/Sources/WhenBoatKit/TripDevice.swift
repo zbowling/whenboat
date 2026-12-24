@@ -126,9 +126,18 @@ public struct TripDecision: Codable, Hashable, Sendable, LocationRedacted {
     /// rider never set is no time (`TripSurface.untimed`). Nil when it was on,
     /// and in a decision written before this existed.
     public var locationOff: Bool?
+    /// With location on, the terminals no look has ever timed the trip to and
+    /// the rider has no time for (`Pace.neverTimed`): ids only, sorted. Nil for
+    /// none, and in a decision written before this existed.
+    public var neverTimed: [String]?
 
-    public init(madeAt: Date, timeline: [TripLeg], locationOff: Bool? = nil) {
-        self.madeAt = madeAt; self.timeline = timeline; self.locationOff = locationOff
+    public init(madeAt: Date, timeline: [TripLeg], locationOff: Bool? = nil, neverTimed: [String]? = nil) {
+        self.madeAt = madeAt; self.timeline = timeline; self.locationOff = locationOff; self.neverTimed = neverTimed
+    }
+
+    /// Another timeline, with what this decision says about location.
+    func following(madeAt: Date, timeline: [TripLeg]) -> Self {
+        Self(madeAt: madeAt, timeline: timeline, locationOff: locationOff, neverTimed: neverTimed)
     }
 
     /// The last leg whose `at` ≤ now; the last leg stays until the app decides again.
@@ -277,13 +286,15 @@ extension TripChooser {
         public var usual: @Sendable (String, Date) -> UsualTime
         /// The device has location and it is off (`TripDecision.locationOff`).
         public var locationOff = false
+        /// `TripDecision.neverTimed`.
+        public var neverTimed: [String] = []
 
         public init(
             scene: TripScene, now: Date, pick: TripPick?, memory: [TripEntry], seed: TripPair?,
-            locationOff: Bool = false, usual: @escaping @Sendable (String, Date) -> UsualTime
+            locationOff: Bool = false, neverTimed: [String] = [], usual: @escaping @Sendable (String, Date) -> UsualTime
         ) {
             self.scene = scene; self.now = now; self.pick = pick; self.memory = memory; self.seed = seed; self.usual = usual
-            self.locationOff = locationOff
+            self.locationOff = locationOff; self.neverTimed = neverTimed
         }
     }
 
@@ -313,7 +324,9 @@ extension TripChooser {
             }
             at = choice.nextChange.flatMap { $0 > t ? $0 : nil }
         }
-        return TripDecision(madeAt: input.now, timeline: legs, locationOff: input.locationOff ? true : nil)
+        return TripDecision(
+            madeAt: input.now, timeline: legs, locationOff: input.locationOff ? true : nil,
+            neverTimed: input.neverTimed.isEmpty ? nil : input.neverTimed)
     }
 }
 

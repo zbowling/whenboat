@@ -54,6 +54,23 @@ fun unplaced(
         else -> source == UsualSource.Default
     }
 
+/**
+ * Whether a surface that never sees a location (the widget, the tile) has no
+ * time to [terminal] to answer with, though location is on (pace/cases.json
+ * `neverTimed`): no time of the rider's own, and no look that ever estimated
+ * the trip there in their [way]. Its plan is then [Plan.unplaced].
+ * Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+ */
+fun neverTimed(
+    estimates: Boolean,
+    terminal: String,
+    source: UsualSource,
+    way: GettingThere,
+    memory: List<TripEntry>,
+): Boolean =
+    unplaced(estimates, source, way, placed = false, straight = false) &&
+        memory.none { it.from == terminal && it.est?.mode?.wire == way.wire }
+
 /** Why the rider has no leave time at [now], whether or not a boat is near; null when they have one. */
 internal fun Plan.awayAt(now: Instant): Away? {
     val far = tooFar?.takeIf { now < it.until }

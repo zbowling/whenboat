@@ -428,8 +428,11 @@ extension AppModel {
         let decision = TripChooser.decision(
             .init(
                 scene: scene, now: now, pick: tripDevice.pick, memory: memory, seed: settings.seed, locationOff: locationOff,
+                neverTimed: on ? location.neverTimed(settings: settings, memory: memory, catalog: catalog) : [],
                 usual: { settings.usualTime(terminal: $0, memory: memory, locationOn: on, catalog: catalog, now: $1, timeZone: zone) }))
-        guard decision.timeline != lastDecision?.timeline || decision.locationOff != lastDecision?.locationOff || !decisionStore.exists
+        guard
+            decision.timeline != lastDecision?.timeline || decision.locationOff != lastDecision?.locationOff
+                || decision.neverTimed != lastDecision?.neverTimed || !decisionStore.exists
         else { return }
         lastDecision = decision
         decisionStore.save(decision)

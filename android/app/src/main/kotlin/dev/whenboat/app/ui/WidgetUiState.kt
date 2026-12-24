@@ -12,8 +12,6 @@ import dev.whenboat.core.engine.glanceLeaveLayout
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
 import dev.whenboat.core.engine.spokenGlance
-import dev.whenboat.core.engine.tooFarFromFlag
-import dev.whenboat.core.engine.tooFarWay
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
@@ -116,15 +114,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
         }
 
         else -> {
-            // The app's too-far flag, while it is fresh for this terminal and way (travel-time.md "The too-far flag").
-            val far =
-                tooFarFromFlag(
-                    inputs.trips.tooFarFlag,
-                    route.from.id,
-                    inputs.settings.shownGettingThere(route.from.id).tooFarWay(),
-                    now,
-                )
-            val plan = if (far != null) route.plan.copy(tooFar = far) else route.plan
+            val plan = glancePlan(inputs, route)
             val answer = computeAnswer(board, now, plan, inputs.deviceZone, inputs.clock, lang = inputs.lang)
             val g = glanceText(answer, inputs.clock, inputs.lang)
             val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow

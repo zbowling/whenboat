@@ -84,13 +84,14 @@ then they replace it.
 With location off, and no time typed or learned, there is nothing to work
 from. The plan says so, and the answer counts to the boat. The same goes
 near departure with location on when no fix places the rider and they have no
-time of their own. A device with no location at all keeps the 10 minutes.
+time of their own. Widgets, the watch, Siri and the tile never see a fix, so
+they do it for a trip no look has ever timed. A device with no location at all keeps the 10 minutes.
 [Rules](../domain/leave-time.md#no-time-to-the-terminal).
 
 <!-- code -->
-- Web: `#trip` in [here-session.ts](../../web/src/lib/client/here-session.ts); `drawBoard` in [main.ts](../../web/src/lib/client/main.ts); `locationOff` in [settings-ui.ts](../../web/src/lib/client/settings-ui.ts); `untimed`, `unplaced` in [pace.ts](../../web/src/lib/engine/pace.ts)
-- Apple: `untimed`, `unplaced` in [EngineUntimed.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineUntimed.swift); `untimed` in [TripSurface.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripSurface.swift)
-- Android: `shownPlan` in [TripsInputs.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripsInputs.kt); `untimed`, `unplaced` in [Untimed.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Untimed.kt)
+- Web: `#trip` in [here-session.ts](../../web/src/lib/client/here-session.ts); `drawBoard` in [main.ts](../../web/src/lib/client/main.ts); `locationOff` in [settings-ui.ts](../../web/src/lib/client/settings-ui.ts); `untimed`, `unplaced`, `neverTimed` in [pace.ts](../../web/src/lib/engine/pace.ts)
+- Apple: `untimed`, `unplaced`, `neverTimed` in [EngineUntimed.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineUntimed.swift); `untimed`, `neverTimed` in [TripSurface.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripSurface.swift)
+- Android: `shownPlan`, `glancePlan` in [TripsInputs.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripsInputs.kt); `untimed`, `unplaced`, `neverTimed` in [Untimed.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Untimed.kt)
 <!-- /code -->
 
 ### Invite the rider to turn location on

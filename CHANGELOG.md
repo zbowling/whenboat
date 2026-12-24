@@ -276,7 +276,8 @@ Landing → Jack London Square`.
   is ever earlier than the distance allows.
 - In a moving car, or with no fix yet, WhenBoat no longer assumes you are 10
   minutes from the terminal. It says when the boat departs until it can
-  place you, or answers from the time you set.
+  place you, or answers from the time you set. Widgets, the watch, Siri and
+  the Android tile do the same until the app has timed your trip once.
 - With no leave time on screen, a tap on a boat's row shows that boat on
   iPhone, iPad and Android too, as on the web board.
 - A fresh launch no longer picks a trip heading toward where you already

@@ -78,6 +78,8 @@ const MIXED = [est("2026-12-04", 21, 14), est("2026-12-03", 12, 9, "drive"), est
 const usual = (id, note, input, expect) => ({ id, note, terminal: F, settings: settings(), memory: [], pace: "usual", now: at("17:00"), timeZone: PT, ...input, expect });
 const U = (minutes, source, mode = null, pastDate = false) => ({ minutes, source, mode, pastDate });
 
+const timedLook = (from, mode) => ({ ...est("2026-12-03", 6, 3, mode ?? "walk"), from, ...(mode ? {} : { est: null }) });
+
 const key = (T, pace = "usual", over = {}) => ({ terminal: F, mode: "walk", T, pace, ...over });
 const held = (k, minutes, source, b) => ({ key: k, minutes, source, band: b });
 const fixCall = (k, b, near = true) => ({ event: "fix", key: k, near, band: b });
@@ -264,6 +266,22 @@ export function paceFixtures() {
         { id: "drive-no-fix-learned", estimates: true, source: "learned", way: "drive", placed: false, straight: false, expect: false },
         { id: "custom-time", note: "Custom time always answers.", estimates: true, source: "default", way: "other", placed: false, straight: false, expect: false },
         { id: "location-off-or-no-table", note: "Location off is `untimed`; a terminal the table lacks keeps the usual time.", estimates: false, source: "default", way: "walk", placed: false, straight: false, expect: false },
+      ],
+    },
+    neverTimed: {
+      description:
+        "neverTimed({ estimates, terminal, source, way, memory }) → boolean: whether a surface that never sees a location (a widget, the watch, Siri, the tile) has no time to `terminal` to answer with, though location is on: the rider has no time of their own, and no look has ever estimated the trip there in their way. The surface's plan then carries `plan.unplaced`, so near departure it counts to the boat instead of assuming the default. estimates and way as for `unplaced`, whose answer with no fix this starts from (unplaced({ estimates, source, way, placed: false, straight: false })). source: usualMinutes' source. memory: the trip memory; an entry counts when its `from` is the terminal and its `est.mode` is the way. One estimate is enough, also when the default stands because it is the longer: that rider has been near enough to time.",
+      cases: [
+        { id: "nothing-ever", note: "Location on, never timed from anywhere.", estimates: true, terminal: F, source: "default", way: "walk", memory: [], expect: true },
+        { id: "one-short-walk", note: "Six minutes, once: the default 10 stands, and so does the leave time.", estimates: true, terminal: F, source: "default", way: "walk", memory: [timedLook(F, "walk")], expect: false },
+        { id: "a-look-with-no-estimate", note: "Only ever opened too far away.", estimates: true, terminal: F, source: "default", way: "walk", memory: [timedLook(F, null)], expect: true },
+        { id: "another-terminal", estimates: true, terminal: F, source: "default", way: "walk", memory: [timedLook("somewhere-else", "walk")], expect: true },
+        { id: "another-way", note: "Driven there before; walking now.", estimates: true, terminal: F, source: "default", way: "walk", memory: [timedLook(F, "drive")], expect: true },
+        { id: "a-bike-look", estimates: true, terminal: F, source: "default", way: "bike", memory: [timedLook(F, "bike")], expect: false },
+        { id: "typed", estimates: true, terminal: F, source: "typed", way: "walk", memory: [], expect: false },
+        { id: "learned", estimates: true, terminal: F, source: "learned", way: "walk", memory: [timedLook(F, "walk")], expect: false },
+        { id: "custom-time", estimates: true, terminal: F, source: "default", way: "other", memory: [], expect: false },
+        { id: "location-off-or-no-table", note: "Location off is `untimed`; a terminal the table lacks keeps the usual time.", estimates: false, terminal: F, source: "default", way: "walk", memory: [], expect: false },
       ],
     },
     usual: {
