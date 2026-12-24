@@ -298,6 +298,17 @@ public actor SyncEngine {
         }
     }
 
+    /// One GET of `/parking` at the manifest's `link` (`ParkingModel` says when).
+    public func parking(_ link: String, etag: String?) async -> ParkingReply {
+        guard let (data, newTag, status) = try? await get(link, etag: etag) else { return .failed }
+        switch status {
+        case 200: return data.map { .document($0, etag: newTag) } ?? .failed
+        case 304: return .confirmed
+        case 404: return .gone
+        default: return .failed
+        }
+    }
+
     private func get(_ path: String, etag: String?) async throws -> (Data?, String?, Int) {
         let url =
             path.hasPrefix("http") ? URL(string: path)! : config.baseURL.appendingPathComponent(String(path.drop(while: { $0 == "/" })))

@@ -820,6 +820,36 @@ Rules: [../domain/advisories.md](../domain/advisories.md). Pinned in
   complications, the Mac menu bar label or its popover, or notifications.
   `board.alerts` is never rendered.
 
+## Parking (the line under the answer)
+
+Steps: [../flows/parking.md](../flows/parking.md). Rules:
+[../domain/parking.md](../domain/parking.md).
+
+- `ParkingModel` (WhenBoatKit, `@MainActor @Observable`) asks for the document,
+  keeps it (`parking.json` in the timetable's cache directory) and makes the
+  line. `AppModel+Parking.swift` gives it the boat on the panel and the
+  manifest's link. `parking.saved` is the document and when it was last
+  confirmed; `parking.listed` is whether the manifest lists parking.
+- It asks only while the main screen shows the answer or the full timetable:
+  not on Live boats or Settings, in the first run's setup, or under another
+  sheet. A saved copy whose time is in the future counts as stale.
+- After a failure it waits 5 minutes, also with a source of live counts, where
+  the web board and Android wait 2.
+- The manifest is read again when the app opens and the last sync is over 3
+  hours old. A line whose link is gone hides then.
+- The line's `nextChange` is one of the app's wake times, so a count's age
+  changes on time and an old count leaves by itself.
+- `ParkingLine` is under the answer panel, never in the Mac's menu-bar popover.
+  VoiceOver reads the engine's `spoken` text as a button that is `Expanded` or
+  `Collapsed`. An invented count shows `Demo` and says it.
+- **Mac:** `Getting there` is not offered there, since location never runs. The
+  line shows only for a rider whose stored settings already say Drive.
+- Woodstock compiles the model and never calls it.
+
+`-WBDemoParking rules|live` (Debug, demo mode) saves an invented lot at San
+Francisco; `live` adds a synthetic count. With `-WBGettingThere drive` the line
+shows. `docs/screenshots/ios/parking-*.png` are made this way at 16:48.
+
 ## Live Activity and Dynamic Island (iOS)
 
 Built from [live-activity.md](../domain/live-activity.md) (build
@@ -2313,6 +2343,7 @@ tap (`NO` ends it; `LeaveAlertTapTests` uses all three), and
 `-WBDemoAdvisory YES|noService` caches two synthetic advisories (every
 header says `Demo`; `noService` makes the first a no-service notice).
 `-WBDemoBoats YES` gives each of the demo day's sailings a likely boat.
+`-WBDemoParking rules|live` saves an invented lot ([Parking](#parking-the-line-under-the-answer)).
 `-WBOpenURL whenboat://…` opens a deep link at launch (another pair, or a
 sailing in the timetable), and `-WBOpen notices` opens the advisory list.
 The run script is `apple/scripts/run-ios.sh`. Woodstock (Debug, real or demo
@@ -2360,6 +2391,8 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
   they are in the device's own backups (UserDefaults can't be excluded key
   by key). WhenBoat sends neither anywhere, and `GET /alerts` names no
   route, terminal or rider.
+- The parking document (`parking.json`) is in the same excluded directory.
+  `GET /parking` names no route, terminal or rider either.
 - **No telemetry in v1.** The anonymous route count (`POST /v1/telemetry`) is behind
   one build-time flag, `Telemetry.available` in WhenBoatKit
   (`Telemetry.swift`), which is `false`. Every Apple app (WhenBoat on
@@ -2394,7 +2427,7 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
   `testSettingsSayNothingAboutRouteCounts`.
 - Reset removes the trip memory, the pick, the decision and the record of
   having asked (the first run comes back), reminders, preferences, the cache,
-  the cached advisories, the advisory dismissals and any once-a-day
+  the cached advisories and parking, the advisory dismissals and any once-a-day
   route-count markers. `SettingsStore.reset()` writes every setting at its
   default (route counts off) in the same step, never leaving the store
   empty, so whatever loads next (activation, the next launch, the Mac's

@@ -6,8 +6,7 @@ there be room?"
 One line about the lot at the terminal the rider leaves from, for the moment
 they get there. It never changes an answer, a row or a reminder.
 
-**State:** the web board and the Android app show it. iPhone, iPad and Mac have
-the words and no screen.
+**State:** the web board and the iPhone, iPad, Mac and Android apps show it.
 The service answers `/parking` in development and staging only, so riders
 don't see it.
 
@@ -36,10 +35,9 @@ drives, so the request says nothing about them. Only where the manifest lists
 when a source gives live counts. A failed request keeps the saved copy. A
 manifest that stops listing it hides the line at once.
 
-Not on: Apple. The iPhone, iPad and Mac apps have no parking screen.
-
 <!-- code -->
 - Web: `refresh` in [parking.ts](../../web/src/lib/client/parking.ts)
+- Apple: `ask` in [ParkingModel.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ParkingModel.swift)
 - Android: `askWhile` in [ParkingStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/ParkingStore.kt)
 <!-- /code -->
 
@@ -50,10 +48,9 @@ needs `Drive` as the way of getting there, and a listed lot. The rider reaches
 the lot before the scheduled departure by the margin and the terminal's
 park-and-walk minutes, and never earlier than now. A tap opens the details.
 
-Not on: Apple. The iPhone, iPad and Mac apps have no parking screen.
-
 <!-- code -->
 - Web: `drawParkingLine` in [main.ts](../../web/src/lib/client/main.ts)
+- Apple: `line` in [ParkingModel.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ParkingModel.swift)
 - Android: `parkingLine` in [ParkingLine.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/ParkingLine.kt)
 <!-- /code -->
 

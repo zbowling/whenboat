@@ -69,12 +69,13 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   On 2026-12-22, in nine samples of the live positions from 7:30 AM to
   7:30 PM, a run still had the same boat at the next sample 63 of 66 times, and 21
   of 23 runs had one boat in every sample. Other days are UNVERIFIED.
-- **Terminal parking: service, engines, web board and Android, off in production.**
+- **Terminal parking: service, engines, web board and apps, off in production.**
   `/parking` serves the three Alameda lots' spaces and prices in development
-  and staging. The web board and Android show it there; iPhone, iPad and
-  Mac have the words and no screen. No source of live counts is connected. A deployed `/parking` and the line on an Android device are UNVERIFIED, and
-  the Swift engine's parking tests have run on Linux only
-  ([domain/parking.md](domain/parking.md)).
+  and staging. The web board and the iPhone, iPad, Mac and Android apps show it
+  there. No source of live counts is connected. On an iPhone simulator the app
+  has asked a stub `/parking` and followed its 200, 304, 404 and 500. A deployed
+  `/parking`, and the line on a Mac's screen, an iPhone or an Android device,
+  are UNVERIFIED ([domain/parking.md](domain/parking.md)).
 - **Gates.** The answer, the rows and the countdown name the gate a boat
   leaves from at the San Francisco Ferry Building
   ([domain/leave-time.md](domain/leave-time.md#the-gate)). **Not deployed**:
