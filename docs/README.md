@@ -50,6 +50,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    - [Commute model](domain/commute-model.md): the one ask for location, the
      trip picked for you (closest terminal, likely destination, trip memory),
      your pace and an arrive-early buffer, arrival times.
+   - [Route alerts](domain/route-alerts.md): opt-in notifications about the
+     routes a rider picks.
    - [Live Activity](domain/live-activity.md): the leave countdown on the
      Lock Screen and an "On my way" trip.
    - [Connections](domain/connections.md): highlighting water-shuttle trips

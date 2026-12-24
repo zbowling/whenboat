@@ -256,6 +256,11 @@ watch app), WhenBoat for macOS, and Woodstock for iOS.
 
 ## In progress (not integrated)
 
+- Route alerts ([domain/route-alerts.md](domain/route-alerts.md)): built in
+  the service, Apple and Android. `whenboat-push` runs on staging only, with
+  sending off, and no build has the settings that show the switch. Pushes have
+  reached an Android emulator and an iPhone simulator, not yet a phone. Its
+  admin API ([operations.md](operations.md#admin-api)) is on staging too.
 - The store listing for 1.2 ([release/store-worksheet.md](release/store-worksheet.md)):
   its text still quotes `Leave in`, and "What's New" isn't written.
 - Golden screenshots and documentary captures re-recorded after the build

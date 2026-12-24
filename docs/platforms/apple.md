@@ -2707,18 +2707,17 @@ include the same group.
 
 | App ID | Platforms | Capabilities |
 |---|---|---|
-| `com.whenboat.app` | iOS, iPadOS, macOS (one universal App ID) | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); **Time Sensitive Notifications** (iOS); **Declared Age Range** (iOS **and** macOS); on the Mac the entitlements also carry App Sandbox + outgoing connections, and Hardened Runtime is on |
+| `com.whenboat.app` | iOS, iPadOS, macOS (one universal App ID) | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); **Time Sensitive Notifications** (iOS); **Declared Age Range** (iOS **and** macOS); **Push Notifications** (route alerts); on the Mac the entitlements also carry App Sandbox + outgoing connections, and Hardened Runtime is on |
 | `com.whenboat.app.widgets` | iOS, iPadOS, macOS | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); App Sandbox on the Mac |
 | `com.whenboat.app.watchkitapp` | watchOS | **App Groups** `group.com.whenboat.watch` |
 | `com.whenboat.app.watchkitapp.complications` | watchOS | **App Groups** `group.com.whenboat.watch` |
 | `com.whenboat.uitests` | iOS (development only) | none |
-| `com.whenboat.woodstock` | iOS, iPadOS | **App Groups** `group.com.whenboat.woodstock`; **Time Sensitive Notifications**; **Declared Age Range** |
+| `com.whenboat.woodstock` | iOS, iPadOS | **App Groups** `group.com.whenboat.woodstock`; **Time Sensitive Notifications**; **Declared Age Range**; **Push Notifications** (route alerts) |
 | `com.whenboat.woodstock.widgets` | iOS, iPadOS | **App Groups** `group.com.whenboat.woodstock` |
 | `com.whenboat.woodstock.uitests` | iOS (development only) | none |
 
 Nothing else needs a capability: Live Activities are an Info.plist key
-(`NSSupportsLiveActivities`, in WhenBoat and Woodstock), there is no Push
-Notifications capability (no push), App Intents and App Shortcuts don't
+(`NSSupportsLiveActivities`, in WhenBoat and Woodstock), App Intents and App Shortcuts don't
 need the SiriKit entitlement, controls need nothing, and background fetch
 and background location (WhenBoat only, for On my way; App Review
 guideline 2.5.4, review notes with a recording of a real trip recommended)

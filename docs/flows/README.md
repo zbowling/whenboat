@@ -22,6 +22,7 @@ then the fixtures, then the code. Stop when you know enough.
 | [Directions](directions.md) | The link to the right gate in a map app |
 | [Connections](connections.md) | The water shuttle that meets the ferry |
 | [Advisories](advisories.md) | Choosing and dismissing the banner |
+| [Route alerts](route-alerts.md) | Opt-in notifications about the routes a rider picked |
 | [Live boats](live-boats.md) | From the operator's feed to one line per boat |
 | [The likely boat](likely-boat.md) | Guessing which boat runs each sailing in the timetable |
 | [Parking](parking.md) | The price or the live count at the terminal's lot |

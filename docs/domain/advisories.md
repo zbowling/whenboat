@@ -206,8 +206,9 @@ The existing **Notice** component ([components](../design/components.md),
 - Shown in the main answer view and the timetable view on iPhone, iPad, the
   Mac window, Android and the web board. **Never** on widgets, the Lock
   Screen, Live Activities, complications, the watch app, the Mac menu bar
-  extra, Android tiles or shortcuts, or in notifications. Those can be added
-  later as a spec change.
+  extra, Android tiles or shortcuts. Those can be added later as a spec
+  change. A rider who turns on [route alerts](route-alerts.md) also gets the
+  header as a notification.
 - Operator alerts reach riders only through this banner. Clients stop
   rendering `board.alerts` as notes, so nothing is shown twice. Boards keep
   `alerts` and `alertIds` in their shape.
@@ -236,7 +237,8 @@ The existing **Notice** component ([components](../design/components.md),
   `manifest.realtime.supported`.
 - **When:** as the main or timetable view becomes visible (launch,
   foreground, page visible) if the last attempt was ≥ 60 s ago, then every
-  5 minutes while it stays visible, with `If-None-Match`. No background
+  5 minutes while it stays visible, with `If-None-Match`. In the apps, also
+  at once when the rider taps a [route alert](route-alerts.md). No background
   fetches, because no glance surface shows advisories.
 - **200** with a valid document: replace the cached list and ETag, and set
   `fetchedAt = now`. **304:** set `fetchedAt = now`. **Anything else**
@@ -302,8 +304,9 @@ on every read:
 
 ## Authoring (owner only)
 
-There's no admin endpoint and no new secret. The public API stays read-only.
-The owner writes one JSON object per region to the API's existing R2 bucket,
+The public API stays read-only. The CLI (below) and the
+[admin API](../operations.md#admin-api) both write one JSON object per region
+to the API's existing R2 bucket,
 at `regions/{region}/advisories.json`, next to `realtime.json`. Version GC
 only touches `versions/`.
 
@@ -328,7 +331,7 @@ only touches `versions/`.
 }
 ```
 
-Validation (the CLI on write, the API on read):
+Validation (the CLI and the admin API on write, the API on read):
 
 | Field | Rule |
 |---|---|
@@ -373,8 +376,8 @@ common: --env local|staging|production (default local), --yes (required for prod
   and production write to the remote bucket, and production refuses to run
   without `--yes`. Agents never run staging or production.
 - Every write prints the before and after document and validates it before
-  `put`. Writes are read-modify-write. The owner is the only writer, so the
-  last write wins. (Whether `wrangler r2 object put` supports conditional
+  `put`. Writes are read-modify-write and the last write wins, so don't run it
+  while the admin API is posting. (Whether `wrangler r2 object put` supports conditional
   writes is not checked.)
 - Route ids can change between feed versions. The CLI warns when a stored
   route id no longer appears in the current version.
