@@ -78,14 +78,20 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   are UNVERIFIED ([domain/parking.md](domain/parking.md)).
 - **Gates.** The answer, the rows and the countdown name the gate a boat
   leaves from at the San Francisco Ferry Building
-  ([domain/leave-time.md](domain/leave-time.md#the-gate)). **Not deployed**:
-  it needs the ingest and API Workers, then an import by importer 6. Until
-  then no gate shows.
+  ([domain/leave-time.md](domain/leave-time.md#the-gate)). Live on the web
+  board since 2026-12-24: both Workers deployed from `eefabc51`, then an
+  import by importer 6 (`sfbay-6df7249b`). The timetables bundled with the
+  site and the apps have no gates. Source: requests to the live API and
+  whenboat.app in a browser, 2026-12-24. The arrival gate in Live boats:
+  seen there on a boat due in from Vallejo, 2026-12-24.
 - **The question after an On my way trip: iPhone, iPad and Android.** `Did you
   make the 7:30 ferry?` 5 minutes after the boat leaves, with a reminder to
   pay for parking on Android while `/parking` is on
   ([flows/trip-check.md](flows/trip-check.md)). The notification on a device
   is UNVERIFIED.
+- **Known: the terminal list lags an import.** `/terminals` is cached for an
+  hour, so for up to an hour after an import the web board, on a first
+  visit, answers from its bundled timetable.
 - **Live boats tab: web board, Android, iPhone, iPad, Mac.** `GET
   /v1/regions/sfbay/vessels` serves San Francisco Bay Ferry's vehicle
   positions from Swiftly (agency key `sfbay-ferry`, 180 requests per 15
