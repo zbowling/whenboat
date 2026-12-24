@@ -50,17 +50,24 @@ private struct StoreAgeCheck: ViewModifier {
     @Environment(\.scenePhase) private var phase
 
     func body(content: Content) -> some View {
-        content.onChange(of: phase == .active, initial: true) { _, active in
-            // Not `.task`: a system sheet makes the scene inactive, which would cancel the request.
-            if active { Task { await age.ask(storeAnswer) } }
-        }
+        content
+            .onChange(of: phase == .active, initial: true) { _, active in
+                // Not `.task`: a system sheet makes the scene inactive, which would cancel the request.
+                if active { Task { await age.ask(storeAnswer) } }
+            }
+            #if os(macOS)
+            // The menu-bar window has no scene phase of its own.
+            .onAppear { Task { await age.ask(storeAnswer) } }
+            #endif
     }
 
     /// Only where the system must share the age range, so no one else sees a request.
     /// Flow: docs/flows/age.md#ask-the-store
     private func storeAnswer() async -> AgeAnswer? {
+        // This fails with `notAvailable` too, before anyone was asked.
+        guard let required = try? await AgeRangeService.shared.requiredRegulatoryFeatures else { return .unavailable }
+        guard required.contains(.declaredAgeRangeRequired) else { return nil }
         do {
-            guard try await AgeRangeService.shared.requiredRegulatoryFeatures.contains(.declaredAgeRangeRequired) else { return nil }
             switch try await requestAgeRange(ageGates: AgeGroup.teenFrom, AgeGroup.adultFrom) {
             case .sharing(let range): return .range(lower: range.lowerBound, upper: range.upperBound)
             case .declinedSharing: return .notShared
