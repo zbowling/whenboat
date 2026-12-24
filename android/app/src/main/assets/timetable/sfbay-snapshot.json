@@ -3,47 +3,47 @@
   "region": "sfbay",
   "file": "sfbay-snapshot.deflate",
   "format": "raw DEFLATE (RFC 1951, no zlib/gzip header) of UTF-8 JSON {apiVersion, region, generatedAt, manifest, terminals, days}",
-  "version": "sfbay-f9eabf07",
+  "version": "sfbay-0c9bb157",
   "feedVersion": null,
   "coverage": {
-    "start": "2026-12-07",
+    "start": "2026-12-23",
     "end": "2027-03-01"
   },
   "feedCoverage": {
-    "start": "2026-09-13",
+    "start": "2026-12-01",
     "end": "2027-03-01"
   },
-  "days": 84,
-  "sha256": "0180e3a62b979db8f4b82c71bf00d778876478748647e269c0c3cee1309ce4cc",
+  "days": 68,
+  "sha256": "e41162cfc6fc4e1dd6e755cdcc2bf71eff2fca4fcd895b21bdf4e9430da0e4ca",
   "bytes": {
-    "compressed": 373646,
-    "raw": 8818031
+    "compressed": 304830,
+    "raw": 7009009
   },
-  "generatedAt": "2026-12-08T15:31:55-08:00",
+  "generatedAt": "2026-12-24T15:14:39-08:00",
   "source": [
     {
       "url": "https://gtfs.sanfranciscobayferry.com/gtfs.zip",
       "feedVersion": "2026-12-07",
-      "sha256": "25e437d3f3c287b3b09b3ad72fe21776527fc5034e37ffa39f50777b8fffdf98",
-      "fetchedAt": "2026-12-08T15:31:55-08:00"
+      "sha256": "7fe3624a137ab7591e3b1af2aa76dc1b82ce71b1458cc7ee0aacedd466a12102",
+      "fetchedAt": "2026-12-24T15:14:39-08:00"
     },
     {
       "url": "https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip",
       "feedVersion": null,
-      "sha256": "3bf02b79666a3c317a3fb87bacc5508c3d36abb2ace62f40cc5ed8b1a0e3d596",
-      "fetchedAt": "2026-12-08T15:31:55-08:00"
+      "sha256": "de38e3acb8fd5d7695177ebf265ef3c8569abe9b5731c7a6ad3450c58672a14b",
+      "fetchedAt": "2026-12-24T15:14:39-08:00"
     },
     {
       "url": "https://angelislandferry.com/schedule",
       "feedVersion": "transcribed-2026-12-08",
-      "sha256": "ac5830a350fca3639d070878c19ed3b8fc9eb47d9494177380420e6aa848274b",
-      "fetchedAt": "2026-12-08T15:31:55-08:00"
+      "sha256": "d5f8d6c63fa8f418bbb0fb9b9380bc1392d3d52cccff5b0d97a67100cc072ee8",
+      "fetchedAt": "2026-12-24T15:14:39-08:00"
     },
     {
       "url": "https://www.tisf.com/ferry",
       "feedVersion": "transcribed-2026-12-08",
-      "sha256": "51ae3045e9c52f11d5d808245a30be88873c3cf13d08dedd04ea96f79aaa2020",
-      "fetchedAt": "2026-12-08T15:31:55-08:00"
+      "sha256": "8297ef63ea426b4177c0ce480ac2ad995677a31315b89299171e92085f22e56a",
+      "fetchedAt": "2026-12-24T15:14:39-08:00"
     }
   ],
   "attribution": [
