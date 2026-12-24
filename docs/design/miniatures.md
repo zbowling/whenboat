@@ -23,7 +23,7 @@ foredeck. The aft decks are open, with a floor and a rail. Each class has
 its own shape: Gemini's blue fins, Hydrus's hooded stacks, Dorado's low
 open upper deck, Peralta's flat foredeck. Woodstock is a yellow box on
 black pontoons: closed aft, open rails forward, a flat bow deck and the
-helm to starboard under a shallow curved roof.
+helm in the middle, under a shallow curved roof.
 
 1. Block in three values. Use a dark waterline, a light cabin and a
    continuous band of dark glass. Leave the glazing opaque. Use a few

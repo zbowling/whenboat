@@ -726,17 +726,17 @@ def woodstock():
         b.box((min(s * 1.35, s * half), max(s * 1.35, s * half)), (10.94, 11.02), (deck - .02, 2.05), GOLD)
     b.box((-half, half), (.4, .48), (deck - .05, 3.25), GOLD)
     b.box((-half + .15, half - .15), (4.7, 4.78), (deck - .02, 3.2), GOLD)
-    # The helm stands to starboard: a yellow console with glass above.
-    b.box((.1, 1.4), (10.7, 11.75), (deck - .02, 1.95), GOLD)
-    b.loft([(.14, 10.75, 1.95), (1.36, 10.75, 1.95), (1.36, 11.7, 1.95), (.14, 11.7, 1.95)],
-           [(.14, 10.75, 3.25), (1.36, 10.75, 3.25), (1.36, 11.95, 3.25), (.14, 11.95, 3.25)], GLASS)
-    for x in (.12, 1.38):
-        b.tube((x, 11.72, 1.9), (x, 11.97, 3.25), .05, GOLD)
-    # A shallow curved roof with a tongue over the helm.
+    # The helm: a yellow console with glass above.
+    b.box((-.6, .6), (10.7, 11.75), (deck - .02, 1.95), GOLD)
+    b.loft([(-.56, 10.75, 1.95), (.56, 10.75, 1.95), (.56, 11.7, 1.95), (-.56, 11.7, 1.95)],
+           [(-.56, 10.75, 3.3), (.56, 10.75, 3.3), (.56, 11.95, 3.3), (-.56, 11.95, 3.3)], GLASS)
+    for x in (-.58, .58):
+        b.tube((x, 11.72, 1.9), (x, 11.97, 3.35), .05, GOLD)
+    # A shallow curved roof with a tongue over the helm, out to the starboard side.
     arc = [(-half - .1, 3.22), (-1.3, 3.46), (-.45, 3.56), (.45, 3.56), (1.3, 3.46), (half + .1, 3.22)]
     under = [(x, z - .1) for x, z in arc[::-1]]
     b.loft([(x, .2, z) for x, z in arc + under][::-1], [(x, 11.2, z) for x, z in arc + under][::-1], ROOF)
-    tongue = [(-.2, 3.52), (.45, 3.52), (1.3, 3.42), (1.6, 3.33), (1.6, 3.2), (-.2, 3.2)]
+    tongue = [(-.8, 3.5), (.45, 3.54), (1.3, 3.44), (half + .1, 3.2), (half + .1, 3.1), (1.3, 3.34), (.45, 3.42), (-.8, 3.38)]
     b.loft([(x, 11.1, z) for x, z in tongue][::-1], [(x, 12.3, z) for x, z in tongue][::-1], ROOF)
     b.tube((.5, 11.9, 3.5), (.5, 11.9, 4.0), .04, WHITE)
     return b
