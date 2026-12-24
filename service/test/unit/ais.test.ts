@@ -152,6 +152,7 @@ describe("parseReports", () => {
           point({ mmsi: 2, seen }),
           point({ mmsi: 3 }),
           point({ mmsi: 4, seen }, null),
+          point({ mmsi: 5, seen }, [181, 91]),
           null,
         ],
       }),

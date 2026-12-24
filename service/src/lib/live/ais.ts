@@ -56,6 +56,8 @@ export function parseReports(body: unknown): AisReport[] | null {
     const mmsi = finite(p.mmsi);
     const seen = typeof p.seen === "string" ? Date.parse(p.seen) : NaN;
     if (lat === null || lon === null || mmsi === null || Number.isNaN(seen)) continue;
+    // AIS sends latitude 91 and longitude 181 for a position it doesn't have.
+    if (Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
     out.push({ mmsi, lat, lon, sog: finite(p.sog), cog: finite(p.cog), at: Math.floor(seen / 1000) });
   }
   return out;

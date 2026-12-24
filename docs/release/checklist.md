@@ -141,6 +141,9 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
   `OPENWATERS_TOKEN` on the ingest Worker, per environment
   (`wrangler secret put OPENWATERS_TOKEN -c wrangler.ingest.jsonc --env <env>`).
   One token serves staging and production: each asks at most once a minute.
+  Set it once a receiver other than AISHub's hears the boats there, since
+  AISHub leaves Open Waters on January 1, 2027
+  ([data-pipeline.md](../data-pipeline.md#boats-known-by-ais)).
 - [ ] **Travel-time table: take it out of beta.** It shipped with
   `npm run travel -- ship --field-checks-open`: every automated check
   passed except one bike-route sample (`service/travel/graph-exceptions.json`
