@@ -84,6 +84,7 @@ struct WoodstockSettingsView: View {
                         ).font(.wbZone).wbFormNote()
                     }
                 }
+                AuthorSection()
                 Section {
                     WBValueRow("\(Woodstock.name) \(Woodstock.byline)", value: model.config.appVersion)
                     // The timetable's attribution (the data's wording), then directly the disclaimer.

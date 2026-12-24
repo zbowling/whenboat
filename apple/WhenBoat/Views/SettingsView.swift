@@ -92,6 +92,7 @@ struct SettingsView: View {
                         ).font(.wbZone).wbFormNote()
                     }
                 }
+                AuthorSection()
                 Section {
                     Link("Terms", destination: model.config.site("terms"))
                     Link("Licenses & data sources", destination: model.config.site("licenses"))

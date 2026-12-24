@@ -1138,6 +1138,46 @@
         }
       }
     },
+    "Built with love in Alameda, CA by Zac Bowling" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hecho con amor en Alameda, CA por Zac Bowling"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ginawa nang may pagmamahal sa Alameda, CA ni Zac Bowling"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ginawa nang may pagmamahal sa Alameda, CA ni Zac Bowling"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zac Bowling làm ra bằng cả tình yêu ở Alameda, CA"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 Zac Bowling 在 Alameda, CA 用爱打造"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 Zac Bowling 在 Alameda, CA 用愛打造"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "es" : {
@@ -1974,6 +2014,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "忘記我的行程"
+          }
+        }
+      }
+    },
+    "Free, no ads, open source." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratis, sin anuncios y de código abierto."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libre, walang ads, at open source."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libre, walang ads, at open source."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miễn phí, không có quảng cáo và là mã nguồn mở."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费、没有广告，而且开源。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免費、沒有廣告，而且開源。"
           }
         }
       }
