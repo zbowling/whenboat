@@ -19,7 +19,9 @@ import { dragSheet, onBrowse, onMapMoved, SHARE, type SheetStop } from "./live-s
 const hulls = new Map<string, string>();
 for (const [model, names] of Object.entries({
   woodstock: ["woodstock"],
-  dorado: ["dorado", "delphinus", "karl", "zalophus"],
+  dorado: ["dorado", "delphinus"],
+  // Dorado class too, with the upper deck enclosed.
+  karl: ["karl", "zalophus"],
   hydrus: ["argo", "carina", "cetus", "hydrus"],
   gemini: ["gemini", "pisces", "scorpio", "taurus"],
   pyxis: ["lyra", "pyxis", "vela"],

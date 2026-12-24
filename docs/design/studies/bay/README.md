@@ -191,13 +191,16 @@ the class names, lengths, beams and paint references (checked 2026-12-24).
 windows and paint are estimated from photographs, to about a quarter of a metre.
 Bay Breeze's length is an estimate too, as are the beams of Intintoli, Mare
 Island, Bay Breeze and Woodstock. The GLBs are simplified illustrations of
-1,100 to 2,100 triangles each. Sister ships share geometry. Swift, Kotlin and TypeScript
-check the same [fleet names and hulls](../../../../service/fixtures/fleet/cases.json).
+1,100 to 2,100 triangles each. Sister ships share geometry. A boat that
+differs from its class is an option on the class's function, such as
+`dorado(enclosed=True)`, and gets a name of its own. Swift, Kotlin and
+TypeScript check the same [fleet names and hulls](../../../../service/fixtures/fleet/cases.json).
 The table includes vessels that may be out of service.
 
 | Model | Names |
 |---|---|
-| Dorado | Dorado, Delphinus, Karl, Zalophus |
+| Dorado | Dorado, Delphinus |
+| Karl | Karl, Zalophus: Dorado class with the upper deck enclosed |
 | Pyxis | Pyxis, Vela, Lyra |
 | Hydrus | Hydrus, Cetus, Argo, Carina |
 | Gemini | Gemini, Pisces, Scorpio, Taurus |
