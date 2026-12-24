@@ -200,7 +200,9 @@ public struct SailingTableRow: View {
                 time(
                     row.departure, notes: [row.day, row.gate], font: .wbRowTime, color: row.status == nil ? WB.ink : WB.ink2,
                     struck: row.struck)
-                if table.arrivals { time(cells.arrives?.time, notes: [cells.arrives?.day], font: .wbRowLeave(selected: false), color: WB.ink2) }
+                if table.arrivals {
+                    time(cells.arrives?.time, notes: [cells.arrives?.day], font: .wbRowLeave(selected: false), color: WB.ink2)
+                }
                 if table.boats { BoatCell(boat: row.boat) }
                 // Always one cell, with or without its bell: the layout counts them.
                 ZStack {
