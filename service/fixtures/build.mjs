@@ -36,6 +36,7 @@ import { parkingFixtures } from "./parking.mjs";
 // The notification after an On my way trip (docs/flows/trip-check.md).
 import { tripCheckFixtures } from "./trip-check.mjs";
 import { UNTIMED_RULE, untimedFixtures } from "./untimed.mjs";
+import { pushFixtures } from "./push.mjs";
 // The engine's string catalog (docs/localization.md) and its three generated copies.
 import { buildStrings } from "./strings.mjs";
 import { l10nFixtures } from "./l10n.mjs";
@@ -10189,9 +10190,10 @@ emit("review/cases.json", reviewAskFixtures({ at, MON }));
 const gates = gateFixtures({ at, MON, TUE, id });
 for (const c of gates.answers.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`gates names unknown scenario ${c.scenario}`);
 emit("gates/cases.json", gates);
+emit("push/cases.json", pushFixtures());
 
 const strings = buildStrings({ root: join(here, "..", ".."), check: CHECK });
 drift += strings.stale;
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/review/age/gates`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/review/age/gates/push`);

@@ -330,6 +330,18 @@ export function advisoryEnded(a: Pick<StoredAdvisory, "activePeriods">, now: num
   );
 }
 
+export type AdvisoryStatus = "active" | "upcoming" | "ended";
+
+export function advisoryStatus(a: StoredAdvisory, now: number): AdvisoryStatus {
+  if (advisoryEnded(a, now)) return "ended";
+  const active = a.activePeriods.some((p) => {
+    const s = parseAdvisoryInstant(p.start);
+    const e = parseAdvisoryInstant(p.end);
+    return s !== null && s <= now && (p.end === null || (e !== null && now < e));
+  });
+  return active ? "active" : "upcoming";
+}
+
 const instantIn = (value: string, timeZone: string): string => {
   const ms = parseAdvisoryInstant(value);
   if (ms === null) throw new Error(`bad advisory instant: ${value}`);

@@ -17,7 +17,7 @@
     "basemap": "node tools/basemap.ts",
     "travel": "node --max-old-space-size=24576 tools/travel-table.ts",
     "measure": "node --expose-gc tools/measure-import.ts",
-    "test": "vitest run --project unit --project workers",
+    "test": "vitest run --project unit --project workers --project push",
     "test:feed": "vitest run --project feed --project feed-workerd",
     "typecheck": "tsc -p tsconfig.json && tsc -p tools && tsc -p test/unit && tsc -p test/feed",
     "fixtures:check": "node fixtures/build.mjs --check",
