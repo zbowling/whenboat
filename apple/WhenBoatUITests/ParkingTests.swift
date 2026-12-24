@@ -85,9 +85,10 @@ final class ParkingTests: XCTestCase {
         XCTAssertTrue(line.label.hasSuffix(", Demo"), line.label)
         attach(app, "parking-usual-closed")
         line.tap()
-        for words in ["You get there about", "Counted on 8 days", "5:00 PM, almost full"] {
+        for words in ["You get there about", "Counted on 8 days", "4:00 PM, almost full. 5:00 PM, full"] {
             XCTAssertTrue(text(app, words).waitForExistence(timeout: 5), words)
         }
+        attach(app, "parking-usual-open-top")
         scroll(app, to: app.descendants(matching: .any)["parking-source"].firstMatch)
         attach(app, "parking-usual-open")
     }

@@ -36,6 +36,20 @@ final class AccessibilityAuditTests: XCTestCase {
         return el
     }
 
+    /// Opens the parking line's details. A tap on a line still under the tab bar opens nothing: scroll on and tap again.
+    @discardableResult
+    private func openParking(_ app: XCUIApplication) -> XCUIElement {
+        let line = app.buttons["parking-line"]
+        wait(line, "the parking line")
+        for _ in 0..<12 {
+            if line.isHittable { line.tap() }
+            if line.value as? String == "Expanded" { return line }
+            app.swipeUp(velocity: .slow)
+        }
+        XCTFail("the parking details never opened")
+        return line
+    }
+
     // MARK: Main screen
 
     /// 4:48 PM, location off: the panel is one element that reads the
@@ -61,12 +75,10 @@ final class AccessibilityAuditTests: XCTestCase {
     func testMainParking() throws {
         for v in variants {
             let app = launch(v, ["-WBGettingThere", "drive", "-WBDemoParking", "live"])
-            let line = app.buttons["parking-line"]
-            wait(line, "the parking line")
-            for _ in 0..<12 where !line.isHittable { app.swipeUp(velocity: .slow) }
+            let line = openParking(app)
             XCTAssertTrue(line.label.hasPrefix("Parking: 32 spaces open"), line.label)
-            line.tap()
             audit(app, "main-parking@\(v.rawValue)", pages: v.largest ? 5 : 1)
+            XCTAssertEqual(app.buttons["parking-line"].value as? String, "Expanded", "the audit changes the text size: the details stay open")
             app.terminate()
         }
     }
@@ -80,6 +92,28 @@ final class AccessibilityAuditTests: XCTestCase {
             XCTAssertTrue(boat.label.hasPrefix("Likely boat: "), boat.label)
             audit(app, "main-likely-boat@\(v.rawValue)", pages: v.largest ? 5 : 1)
             app.terminate()
+        }
+    }
+
+    /// The usual levels: the bar and the hour chart in the details, and the lot's words on the timetable.
+    func testParkingUsualLevels() throws {
+        for v in variants {
+            let usual = ["-WBGettingThere", "drive", "-WBDemoParking", "usual"]
+            let main = launch(v, usual)
+            openParking(main)
+            audit(main, "main-parking-usual@\(v.rawValue)", pages: v.largest ? 5 : 1)
+            XCTAssertEqual(main.buttons["parking-line"].value as? String, "Expanded", "the audit changes the text size: the details stay open")
+            // The pages above stop short of the chart at the largest size.
+            let chart = main.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "5:00 PM, full")).firstMatch
+            wait(chart, "the hour chart")
+            let top = main.windows.firstMatch.frame.height / 4
+            for _ in 0..<12 where chart.frame.minY > top { main.swipeUp(velocity: .slow) }
+            audit(main, "main-parking-chart@\(v.rawValue)")
+            main.terminate()
+            let timetable = launch(v, usual + ["-WBOpen", "timetable"])
+            wait(timetable.descendants(matching: .any)["timetable-lot-full"].firstMatch, "the lot's heading")
+            audit(timetable, "timetable-parking@\(v.rawValue)")
+            timetable.terminate()
         }
     }
 

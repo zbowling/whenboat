@@ -113,8 +113,12 @@ struct LotCell: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { bar; words.lineLimit(1) }
-            VStack(alignment: .leading, spacing: 4) { bar; words.fixedSize(horizontal: false, vertical: true) }
+            HStack(spacing: 10) {
+                bar; words.lineLimit(1)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                bar; words.fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.top, 2)
         .padding(.trailing, WB.Metric.rowTrailingColumn)
@@ -137,9 +141,9 @@ public struct LotFullDivider: View {
                 .font(.wbZone.bold()).foregroundStyle(WB.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 9)
+                .accessibilityLabel(label)
+                .accessibilityAddTraits(.isHeader)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 }

@@ -173,7 +173,8 @@ public enum Parking {
         let counts = general.map { [($0, $0.words(lang))] + otherCounts(doc, lot: lot.id, now: now, lang: lang) } ?? []
         let full = countLines(counts, now: now, lang: lang) + (usual.map(words.usualFacts) ?? [])
         // A rider due there now is due there a minute later in a minute.
-        let dueNow = usual != nil && at <= now ? Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 60).rounded(.down) * 60 + 60) : nil
+        let dueNow =
+            usual != nil && at <= now ? Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 60).rounded(.down) * 60 + 60) : nil
         return ParkingText(
             live: live != nil, title: line.title, detail: line.detail, spoken: line.spoken,
             fill: live.map(\.fill) ?? usual.map { ParkingFill(percent: $0.percent, band: $0.band, live: false) },
