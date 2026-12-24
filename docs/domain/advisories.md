@@ -237,7 +237,8 @@ The existing **Notice** component ([components](../design/components.md),
   `manifest.realtime.supported`.
 - **When:** as the main or timetable view becomes visible (launch,
   foreground, page visible) if the last attempt was ≥ 60 s ago, then every
-  5 minutes while it stays visible, with `If-None-Match`. No background
+  5 minutes while it stays visible, with `If-None-Match`. In the apps, also
+  at once when the rider taps a [route alert](route-alerts.md). No background
   fetches, because no glance surface shows advisories.
 - **200** with a valid document: replace the cached list and ETag, and set
   `fetchedAt = now`. **304:** set `fetchedAt = now`. **Anything else**

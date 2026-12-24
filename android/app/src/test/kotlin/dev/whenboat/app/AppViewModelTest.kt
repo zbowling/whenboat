@@ -25,7 +25,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.io.IOException
+import java.net.Proxy
+import java.net.ProxySelector
+import java.net.SocketAddress
+import java.net.URI
 import java.time.Instant
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 import kotlin.test.assertEquals
@@ -157,6 +163,41 @@ class AppViewModelTest {
         open(other.from, other.to)
         runMainUntil { shown().let { it == other || it == back } }
         if (next(other) != next(back)) assertEquals(expected, shown())
+    }
+
+    /** The app may have been open for minutes: the tapped notice's banner needs the newest list. */
+    @Test
+    fun aRouteAlertFetchesTheAdvisories() {
+        val vm = viewModel()
+        val pair = assertNotNull(defaultPair(app.graph.current.timetable.snapshot.value))
+        val asked = CopyOnWriteArrayList<String>()
+        val before = ProxySelector.getDefault()
+        ProxySelector.setDefault(
+            object : ProxySelector() {
+                override fun select(uri: URI): List<Proxy> {
+                    asked += uri.path
+                    return listOf(Proxy.NO_PROXY)
+                }
+
+                override fun connectFailed(
+                    uri: URI,
+                    address: SocketAddress,
+                    e: IOException,
+                ) = Unit
+            },
+        )
+        try {
+            // The screen asked a moment ago, before the notice.
+            runBlocking {
+                app.graph.current.advisories
+                    .refresh(force = true)
+            }
+            asked.clear()
+            assertNotNull(vm.handleLink(Uri.parse(DeepLink.boardLink(pair.from, pair.to, eitherWay = true))))
+            runMainUntil { asked.any { it.endsWith("/alerts") } }
+        } finally {
+            ProxySelector.setDefault(before)
+        }
     }
 
     /** A tap that opens the app: the default pair stands in until the trip is read, and isn't the rider's route. */

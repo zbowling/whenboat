@@ -633,6 +633,7 @@ class AppViewModel(
         val ways = listOf(first, BrowseRoute(first.to, first.from))
         val served = ways.firstOrNull(::shows) ?: return
         toAnswer()
+        advisories.fetchNow()
         if (withTimeoutOrNull(PREPARE_TIMEOUT_MS) { ridersRoute(s) } !in ways) setBrowse(served, s)
     }
 

@@ -30,7 +30,8 @@ Not on: Web, Apple, Android. Clients only read the list.
 
 ### Fetch while someone is looking
 
-A view that shows banners asks when it appears, then every five minutes. The
+A view that shows banners asks when it appears, then every five minutes. A
+tapped route alert asks at once, for the notice it is about. The
 request names no route or terminal. A failure keeps the last list, for 48
 hours. [Rules](../domain/advisories.md#fetching-and-offline-cache).
 

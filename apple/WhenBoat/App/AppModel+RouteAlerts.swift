@@ -67,6 +67,7 @@ extension AppModel {
         // The menu-bar app may have no window open.
         MenuBarContextMenu.shared.showMain()
         #endif
+        Task { await advisoryModel.fetchNow() }
         Task {
             guard let pair = await routeAlerts?.pair(for: routes) else { return }
             if let shown = state, RoutePair(shown.from.id, shown.to.id) == pair { return }
