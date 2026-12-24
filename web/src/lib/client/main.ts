@@ -99,6 +99,8 @@ import {
 } from "./advisories";
 import { apiUrl, getJSON } from "./api";
 import { type BoatsBody, createBoats } from "./boats";
+import { createParking, drawParking, isParkingDoc, reachesLotAt } from "./parking";
+import { parkingText } from "../engine/parking";
 import {
   applyStatic,
   browserLanguages,
@@ -114,7 +116,7 @@ import {
 import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE, scheduleInUse } from "./cache";
 import type { Manifest, TerminalCatalog } from "./contract";
 import { $, bellIcon, capacityIcon, closeIcon, h, infoIcon, noServiceIcon, pieces, setText, show } from "./dom";
-import { lineFor } from "./driver-defaults";
+import { lineFor, usualParking } from "./driver-defaults";
 import { HereSession, type TripHere } from "./here-session";
 import { browserLocation } from "./location";
 import {
@@ -292,6 +294,7 @@ export function boot() {
         // The answer is off screen: its realtime poll stops (alerts keep their own timers).
         clearTimeout(pollTimer);
         boats.stop();
+        parking.stop();
         return;
       }
       if (document.visibilityState === "visible") showAgain();
@@ -720,6 +723,7 @@ export function boot() {
     if (timetable.fullDue()) void sync();
     else schedulePoll();
     boats.refresh();
+    parking.refresh();
   }
 
   function schedulePoll() {
@@ -755,6 +759,53 @@ export function boot() {
       if (!syncing) render();
     },
   });
+
+  // ---------- parking: GET /parking, where the service serves it ----------
+  const parking = createParking({
+    fetch: async () => {
+      const link = cache.manifest?.body.links.parking;
+      if (!link) return null;
+      const r = await getJSON<unknown>(apiUrl(API_BASE, link), cache.parking?.etag ?? null);
+      if (r.kind === "notModified") return "confirmed";
+      if (r.kind === "missing") return "gone";
+      if (r.kind !== "ok" || !isParkingDoc(r.body)) return null;
+      cache.setParking(r.body, r.etag, Date.now());
+      return r.body;
+    },
+    allowed: () =>
+      document.visibilityState === "visible" &&
+      document.body.dataset.tab !== "live" &&
+      cache.manifest?.body.links.parking !== undefined,
+    saved: () => cache.parking,
+    changed: (answer) => {
+      if (answer === "confirmed") cache.touchParking(Date.now());
+      if (answer === "gone") cache.dropParking();
+      if (!syncing) render();
+    },
+  });
+
+  /**
+   * The parking line for a rider who drives to `from`, for the boat on the
+   * panel. Returns when its words next change.
+   *
+   * Flow: docs/flows/parking.md#show-it-only-to-a-rider-who-drives
+   */
+  function drawParkingLine(answer: Answer | null, plan: Pick<Plan, "marginMinutes"> | null, from: string, now: number) {
+    const saved = cache.manifest?.body.links.parking === undefined ? null : cache.parking;
+    const boat = answer?.primary?.sailing;
+    const text =
+      saved && boat && plan && drivesFrom(from)
+        ? parkingText(saved.body, from, {
+            at: reachesLotAt(parseInstant(boat.scheduledDeparture), plan.marginMinutes, usualParking(from) ?? 0, now),
+            now,
+            fetchedAt: saved.savedAt,
+            clock: clock(),
+            lang: uiLang(),
+          })
+        : null;
+    drawParking($("parking", HTMLDetailsElement), text, uiLang(), ui("about.demo"));
+    return text?.nextChange ?? null;
+  }
 
   // ---------- advisories: GET /alerts, whether or not realtime is on ----------
   let advTried = 0;
@@ -1904,6 +1955,7 @@ export function boot() {
 
     if (!route) {
       drawNoRoute();
+      drawParkingLine(null, null, "", now);
       shownHere = null;
       shownTrip = null;
       here.forRoute(null);
@@ -2037,6 +2089,8 @@ export function boot() {
     );
     drawTimetable(board, rows, now, lines, nextAnswer.primary?.sailingId ?? null);
     boats.refresh();
+    parking.refresh();
+    targets.push(drawParkingLine(answer, pc.plan, route.from, now));
     drawFoot(board, answer, now);
     drawLocation();
     drawYou({ trip, answer, from, settingFor: settingFor(route.from) }, route.from);
@@ -2974,6 +3028,7 @@ export function boot() {
       clearTimeout(pollTimer);
       clearTimeout(advTimer);
       boats.stop();
+      parking.stop();
       here.hidden(); // a pending fix's answer is dropped; no re-fix timer while hidden
     }
     // After the render: the wave resumes beside a fresh answer, and settles while hidden.

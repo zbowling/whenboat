@@ -19,6 +19,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Boat } from "../../src/lib/client/boats";
 import type { VesselsDoc } from "../../src/lib/client/live-boats";
+import type { ParkingDoc } from "../../src/lib/engine/parking";
 import type { DayFile, DayTrip, RealtimeDoc } from "../../src/lib/engine/board";
 import type { AlertsDoc, Coverage, Manifest, TerminalCatalog } from "../../src/lib/client/contract";
 
@@ -110,6 +111,8 @@ export interface MockOptions {
   vessels?: VesselsDoc;
   /** The likely boats `/boats` answers with (asked only with a real timetable). */
   boats?: Boat[];
+  /** What `/parking` answers with, linked from the manifest. Absent: not served, as in production. */
+  parking?: ParkingDoc;
   /**
    * Serve this whole timetable instead of the synthetic one: its manifest,
    * catalog and day files (support/two-operators.ts). The other options
@@ -194,6 +197,7 @@ export function manifest(o: MockOptions = {}): Manifest {
       day: `/v1/regions/${REGION}/versions/${s.version}/days/{date}`,
       realtime: `/v1/regions/${REGION}/realtime`,
       ...(o.noAlertsLink ? {} : { alerts: `/v1/regions/${REGION}/alerts` }),
+      ...(o.parking ? { parking: `/v1/regions/${REGION}/parking` } : {}),
     },
   };
 }

@@ -438,6 +438,32 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
         <div class="sea" id="sea"></div>
       </section>
 
+      <!-- Parking at the FROM terminal's lot (docs/flows/parking.md): one line
+           for a rider who drives there, its details on a tap. The words are
+           the engine's (client/parking.ts); hidden where no lot is listed or
+           the service doesn't serve parking. -->
+      <details class="parking" id="parking" hidden data-needs-js>
+        <summary>
+          <span class="vh" data-parking="spoken"></span>
+          <span class="parking-line" aria-hidden="true">
+            <span class="parking-title" data-parking="title"></span>
+            <span class="parking-demo" data-parking="demo" hidden></span>
+            <span class="parking-detail" data-parking="detail"></span>
+          </span>
+          <svg
+            class="parking-chev"
+            viewBox="0 0 12 12"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+          </svg>
+        </summary>
+        <dl class="parking-facts" data-parking="facts"></dl>
+      </details>
+
       <noscript>
         <div class="noscript">
           <p>

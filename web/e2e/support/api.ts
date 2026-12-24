@@ -78,6 +78,7 @@ export async function mockApi(page: Page, initial: MockOptions = {}): Promise<Mo
     const p = url.pathname;
     if (p === "/v1/regions/sfbay/vessels" && opts.vessels) return json(opts.vessels);
     if (p === "/v1/regions/sfbay/boats") return json({ status: "live", sailings: opts.boats ?? [] });
+    if (p === "/v1/regions/sfbay/parking" && opts.parking) return json(opts.parking);
     if (
       (opts.unavailable && /^\/v1\/regions\/sfbay\/(manifest$|versions\/)/.test(p)) ||
       (opts.terminalsUnavailable && p === "/v1/regions/sfbay/terminals")
@@ -90,7 +91,10 @@ export async function mockApi(page: Page, initial: MockOptions = {}): Promise<Mo
     if (p === "/v1/regions/sfbay/manifest") {
       api.manifestHeaders.push(req.headers());
       const m = manifest(opts);
-      return json(m, `"m-${m.schedule.version}-${m.schedule.coverage?.end ?? "none"}-${m.realtime.supported}"`);
+      return json(
+        m,
+        `"m-${m.schedule.version}-${m.schedule.coverage?.end ?? "none"}-${m.realtime.supported}-${opts.parking !== undefined}"`,
+      );
     }
     if (p === "/v1/regions/sfbay/terminals") return json(catalog(opts), `"t-${opts.version ?? "fx"}"`);
     const day = p.match(/^\/v1\/regions\/sfbay\/versions\/([^/]+)\/days\/(\d{4}-\d{2}-\d{2})$/);
