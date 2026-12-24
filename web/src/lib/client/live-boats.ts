@@ -181,6 +181,18 @@ export function vesselLine(
   return ui("live.idle");
 }
 
+/** From this age a boat's line says how old its report is, in ms. */
+const OLD_REPORT_MS = 120_000;
+
+/**
+ * A boat's line, ending with how long ago the boat was seen once that is 2 minutes or more.
+ * Flow: docs/flows/live-boats.md#say-how-old-a-boats-report-is
+ */
+export function withAge(line: string, observedAt: string, now: number): string {
+  const age = now - Date.parse(observedAt);
+  return age >= OLD_REPORT_MS ? `${line} · ${ui("live.seen", { n: Math.floor(age / 60_000) })}` : line;
+}
+
 /**
  * How far a moving boat is turned to its heading, in degrees clockwise. The mark
  * faces east (90°), or west (270°) when mirrored, so the tilt is the heading less
@@ -893,7 +905,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
               "span",
               { class: "live-text" },
               h("span", { class: "live-name" }, h("span", { class: "live-dot", "aria-hidden": "true" }), v.name),
-              h("span", { class: "live-line" }, vesselLine(v, name, time)),
+              h("span", { class: "live-line" }, withAge(vesselLine(v, name, time), v.observedAt, now())),
               facts?.line ? h("span", { class: "live-capacity" }, facts.line) : null,
             ),
             h("span", { class: "live-speed" }, speed),

@@ -183,6 +183,14 @@ public enum LivePoll {
     /// How old a report is; never negative.
     public static func age(of report: Date, at now: Date) -> Int { max(0, Int(now.timeIntervalSince(report))) }
 
+    /// How many minutes ago a boat was seen; nil while that is under 2 minutes, when its line doesn't say.
+    /// Flow: docs/flows/live-boats.md#say-how-old-a-boats-report-is
+    public static func minutesSinceSeen(_ v: Vessel, at now: Date) -> Int? {
+        guard let seen = WBTime.parse(v.observedAt) else { return nil }
+        let age = age(of: seen, at: now)
+        return age >= 120 ? age / 60 : nil
+    }
+
     /// How long until the next poll, rounded up; nil once it is due.
     public static func wait(until next: Date?, at now: Date) -> Int? {
         guard let next, next > now else { return nil }

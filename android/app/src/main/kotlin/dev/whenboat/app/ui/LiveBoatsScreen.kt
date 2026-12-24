@@ -131,6 +131,10 @@ private const val KEEP_MS = 120_000L
 /** The API's limit for a live feed: a newest report older than this isn't shown as live. */
 private const val FEED_STALE_MS = 300_000L
 
+/** From this age a boat's line says how old its report is. */
+private const val OLD_REPORT_MS = 120_000L
+private const val MINUTE_MS = 60_000L
+
 private fun stale(
     d: VesselsDoc?,
     now: Long,
@@ -171,6 +175,7 @@ data class LiveWords(
     val idleAt: String,
     val idle: String,
     val waiting: String,
+    val seen: String,
     /** The engine language of the gate at the end of a line. */
     val lang: String = "en",
 )
@@ -219,6 +224,20 @@ private fun idleLine(
         at != null -> w.idleAt.format(at)
         else -> w.idle
     }
+}
+
+/**
+ * A boat's line, ending with how long ago the boat was seen once that is 2 minutes or more.
+ * Flow: docs/flows/live-boats.md#say-how-old-a-boats-report-is
+ */
+fun withAge(
+    line: String,
+    observedAt: String,
+    now: Long,
+    w: LiveWords,
+): String {
+    val age = now - parseInstant(observedAt).toEpochMilli()
+    return if (age >= OLD_REPORT_MS) "$line · ${w.seen.format(age / MINUTE_MS)}" else line
 }
 
 /** A route's boats, under its name. */
@@ -350,6 +369,7 @@ fun LiveBoatsScreen(
             idleAt = stringResource(R.string.live_idle_at),
             idle = stringResource(R.string.live_idle),
             waiting = stringResource(R.string.live_waiting),
+            seen = stringResource(R.string.live_seen),
             lang = rememberEngineLanguage(),
         )
     // Every place keeps its name in the list, the scope's docks under the app's own; the map and the list show the scope's.
@@ -357,6 +377,7 @@ fun LiveBoatsScreen(
     val d = remember(doc, only) { doc?.let { only?.of(it) ?: it } }
     val name: (String?) -> String? = { id -> id?.let { names[it] } }
     val time: (String?) -> String? = { iso -> iso?.let { clockTime(parseInstant(it), timeZone, clock) } }
+    val line: (Vessel) -> String = { withAge(vesselLine(it, name, time, words), it.observedAt, polledAt, words) }
     val colors = WB.colors
     val type = WB.type
     var stop by rememberSaveable { mutableStateOf(SheetStop.Part) }
@@ -614,7 +635,7 @@ fun LiveBoatsScreen(
                     val gap = if (sidebar) 6.dp else 0.dp
                     BoatRow(
                         single,
-                        vesselLine(single, name, time, words),
+                        line(single),
                         picked = false,
                         pick,
                         onUnpick = null,
@@ -694,13 +715,13 @@ fun LiveBoatsScreen(
                     for (r in if (one) emptyList() else routes) {
                         if (routeHeads) item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})", routeColor(r.color)) }
                         items(r.boats, key = { "a:" + it.id }) {
-                            BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick, unpick)
+                            BoatRow(it, line(it), it.id == picked, pick, unpick)
                         }
                     }
                     if (idle.isNotEmpty() && !one) {
                         if (routeHeads) item { GroupTitle(stringResource(R.string.live_not_in_service, idle.size)) }
                         items(idle, key = { "i:" + it.id }) {
-                            BoatRow(it, vesselLine(it, name, time, words), it.id == picked, pick, unpick)
+                            BoatRow(it, line(it), it.id == picked, pick, unpick)
                         }
                     }
                     if (d.vessels.isEmpty()) item { Note(stringResource(if (one) R.string.live_none_one else R.string.live_none)) }

@@ -568,11 +568,13 @@ extension LiveBoatsView {
 
     private func clock(_ date: Date) -> String { WBTime.clock(date, zone, model.settings.clockStyle) }
 
-    /// What a boat is doing, with the terminals under the app's own names.
+    /// What a boat is doing, with the terminals under the app's own names, and how old an old report is.
     private func line(_ v: Vessel) -> String {
         let names = Dictionary(
             (doc?.terminals ?? []).map { ($0.id, labels[$0.id] ?? $0.shortName) }, uniquingKeysWith: { a, _ in a })
-        return VesselLine.of(v, name: { $0.flatMap { names[$0] } }, time: { $0.flatMap(WBTime.parse).map(clock) }).words
+        let words = VesselLine.of(v, name: { $0.flatMap { names[$0] } }, time: { $0.flatMap(WBTime.parse).map(clock) }).words
+        guard let minutes = LivePoll.minutesSinceSeen(v, at: model.config.clock.now()) else { return words }
+        return String(localized: "\(words) · seen \(minutes) min ago")
     }
 
     private var list: some View {

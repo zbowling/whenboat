@@ -323,6 +323,47 @@
         }
       }
     },
+    "%@ · seen %lld min ago" : {
+      "comment" : "Live boats tab: a boat's line, then the age of its report",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · visto hace %2$lld min"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · nakita %2$lld min ang nakaraan"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · nakita %2$lld min ang nakaraan"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · thấy %2$lld phút trước"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld 分钟前报告"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld 分鐘前回報"
+          }
+        }
+      }
+    },
     "%@'s guess" : {
       "comment" : "Remembered trips: the app's name, then guess",
       "localizations" : {

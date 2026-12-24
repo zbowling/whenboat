@@ -14,6 +14,8 @@ import dev.whenboat.app.ui.reportAge
 import dev.whenboat.app.ui.tilt
 import dev.whenboat.app.ui.untilNextPoll
 import dev.whenboat.app.ui.vesselLine
+import dev.whenboat.app.ui.withAge
+import dev.whenboat.core.engine.parseInstant
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -60,7 +62,19 @@ class LiveBoatsTest {
             idleAt = "Docked at %1\$s",
             idle = "Not on a sailing",
             waiting = "At %1\$s · next sailing from here %2\$s to %3\$s",
+            seen = "seen %1\$d min ago",
         )
+
+    @Test
+    fun anOldReportSaysItsAge() {
+        val seen = parseInstant("2026-12-19T21:50:00-08:00").toEpochMilli()
+
+        fun after(seconds: Int) = withAge("To SF", "2026-12-19T21:50:00-08:00", seen + seconds * 1000L, words)
+        assertEquals("To SF", after(119))
+        assertEquals("To SF · seen 2 min ago", after(120))
+        assertEquals("To SF · seen 4 min ago", after(299))
+        assertEquals("To SF", after(-5))
+    }
 
     @Test
     fun aScopeKeepsItsDocksItsBoatAndBoatsOnItsRoute() {

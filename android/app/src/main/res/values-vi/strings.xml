@@ -367,6 +367,7 @@
     <string name="live_idle_at">Neo ở %1$s</string>
     <string name="live_idle">Không chạy chuyến</string>
     <string name="live_knots">%1$d hải lý/giờ</string>
+    <string name="live_seen">thấy %1$d phút trước</string>
     <string name="live_map_label">Bản đồ vịnh với vị trí từng chiếc phà</string>
     <string name="live_note">Nơi mỗi chiếc phà báo vị trí lần cuối. Câu trả lời vẫn dựa trên lịch phà.</string>
     <string name="live_title_one">Phà trực tiếp</string>

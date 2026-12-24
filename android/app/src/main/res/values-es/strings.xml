@@ -375,6 +375,7 @@
     <string name="live_idle_at">Atracado en %1$s</string>
     <string name="live_idle">Sin viaje</string>
     <string name="live_knots">%1$d nudos</string>
+    <string name="live_seen">visto hace %1$d min</string>
     <string name="live_map_label">Mapa de la bahía con la posición de cada barco</string>
     <string name="live_note">Dónde informó cada barco por última vez. Tu respuesta sigue saliendo del horario.</string>
     <string name="live_title_one">Barco en vivo</string>

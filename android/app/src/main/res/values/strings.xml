@@ -453,6 +453,7 @@
     <string name="live_idle_at">Docked at %1$s</string>
     <string name="live_idle">Not on a sailing</string>
     <string name="live_knots">%1$d kn</string>
+    <string name="live_seen">seen %1$d min ago</string>
     <string name="live_map_label">Map of the bay with each boat’s position</string>
     <string name="live_note">Where each boat last reported. Your answer still comes from the timetable.</string>
     <!-- Live boats when one boat runs the route (Woodstock). -->
