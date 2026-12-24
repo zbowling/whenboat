@@ -68,6 +68,27 @@ describe("byRoute", () => {
   });
 });
 
+describe("the arrival gate", () => {
+  const names: Record<string, string> = { sf: "San Francisco", richmond: "Richmond", vallejo: "Vallejo" };
+  const line = (over: Partial<Vessel>, leg: Partial<NonNullable<Vessel["trip"]>> = {}) =>
+    vesselLine(
+      boat("Zalophus", { state: "underway", ...over, trip: { ...trip("r1", "x"), nextStopGate: "F", ...leg } }),
+      (id) => (id ? (names[id] ?? null) : null),
+      () => "5:33",
+    );
+
+  it("ends the line about the boat's next stop, its letter kept on the word's line", () => {
+    expect(line({})).toBe("To San Francisco · due 5:33 · Gate\u00a0F");
+    expect(line({}, { to: "vallejo" })).toBe("To Vallejo · next San Francisco, due 5:33 · Gate\u00a0F");
+    expect(line({ state: "docked", at: "sf" })).toBe("Arrived at San Francisco · Gate\u00a0F");
+  });
+
+  it("is left out before the boat leaves, and where there is none", () => {
+    expect(line({ state: "docked", at: "richmond" })).toBe("At Richmond · leaves 5:33 for San Francisco");
+    expect(line({}, { nextStopGate: undefined })).toBe("To San Francisco · due 5:33");
+  });
+});
+
 describe("tilt", () => {
   it("turns a moving boat to its heading, upright either way, and leaves a boat at rest", () => {
     expect(tilt({ state: "underway", bearing: 90 })).toBe(0);

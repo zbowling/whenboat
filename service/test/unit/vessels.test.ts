@@ -41,13 +41,13 @@ const day = {
   ],
 } as unknown as DayFile;
 
-const build = (feed: VehicleFeed) =>
+const build = (feed: VehicleFeed, file = day) =>
   buildVessels({
     region: "sfbay",
     operator: "sfbayferry",
     attribution: "Boat positions from San Francisco Bay Ferry via Swiftly.",
     feed,
-    days: new Map([["2026-12-19", day]]),
+    days: new Map([["2026-12-19", file]]),
     terminals,
     now: NOW,
     fetchedAt: NOW,
@@ -108,6 +108,40 @@ describe("buildVessels", () => {
       speedKnots: 29.2,
       trip: { nextStop: "vallejo", nextStopScheduled: "2026-12-19T19:30:00-08:00" },
     });
+  });
+
+  it("names the gate the boat arrives at, and none at the stop it leaves from", () => {
+    const home = structuredClone(day);
+    const [out, back] = [home.trips[0]!, structuredClone(home.trips[0]!)];
+    out.stops[0]!.gate = "E";
+    back.tripId = "t2";
+    back.stops = [
+      stop("vallejo", 1, null, "2026-12-19T17:30:00-08:00"),
+      { ...stop("sf-ferry-building", 2, "2026-12-19T18:30:00-08:00", null), gate: "E" },
+    ] as unknown as typeof back.stops;
+    home.trips.push(back);
+    const gate = (tripId: string, seq: number, lat: number) =>
+      build(
+        {
+          entity: [
+            {
+              vehicle: {
+                trip: { tripId, startDate: "20261219" },
+                position: { latitude: lat, longitude: -122.35, speed: 15 },
+                currentStopSequence: seq,
+                timestamp: ts(5),
+                vehicle: { id: "Intintoli" },
+              },
+            },
+          ],
+        },
+        home,
+      ).vessels[0]?.trip;
+    expect(gate("t2", 2, 37.9)).toMatchObject({ nextStop: "sf-ferry-building", nextStopGate: "E" });
+    // The feed still says the first stop after it left.
+    expect(gate("t2", 1, 37.9)).toMatchObject({ nextStop: "sf-ferry-building", nextStopGate: "E" });
+    expect(gate("t1", 2, 37.9)).not.toHaveProperty("nextStopGate");
+    expect(gate("t1", 1, 37.79476)).not.toHaveProperty("nextStopGate");
   });
 
   it("keeps a boat off any published sailing, without a trip", () => {

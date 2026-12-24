@@ -79,7 +79,8 @@ one boat, so it shows that boat with no list
 ### Say what a boat is doing
 
 One line per boat: docked and when it leaves, under way and when it is due,
-arrived, or waiting.
+arrived, or waiting. A line about reaching a terminal with gates ends with the
+one the timetable gives: `To San Francisco · due 5:33 · Gate F`.
 
 <!-- code -->
 - Web: `vesselLine` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)

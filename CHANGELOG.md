@@ -27,6 +27,8 @@ shipped alongside.
 - WhenBoat names the gate your boat leaves from at the San Francisco Ferry
   Building: `5:20 ferry · Gate G`. In the answer, the timetable, On my way
   and the countdown, on iPhone, iPad, Mac, Android and the web board.
+- Live boats says which gate a boat is coming in to: `To San Francisco · due
+  5:33 · Gate F`. On iPhone, iPad, Mac, Android and the web board.
 - The timetable is a table with column heads: when to leave, when the boat
   departs and when it arrives, under `Today` or `Tomorrow`. On iPhone,
   iPad, Mac, Android and the web board.

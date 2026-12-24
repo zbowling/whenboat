@@ -983,6 +983,7 @@ components:
                   scheduledDeparture: { type: [string, "null"], format: date-time }
                   nextStop: { type: [string, "null"] }
                   nextStopScheduled: { type: [string, "null"], format: date-time }
+                  nextStopGate: { type: string, description: "The gate the boat arrives at there (`F`), from the timetable. Left out where the terminal has none, and for the first stop." }
     Boats:
       type: object
       required: [apiVersion, region, status, observedAt, attribution, sailings]

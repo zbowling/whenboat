@@ -4,10 +4,12 @@
 // the answer, rows or reminders: positions are shown, not used.
 
 import { API_BASE, REGION } from "../config";
+import { afterGate } from "../engine/i18n";
 import { clockTime } from "../engine/time";
 import { apiUrl, getJSON } from "./api";
 import { $, h, setText, show } from "./dom";
-import { ui } from "./i18n";
+import { ui, uiLang } from "./i18n";
+import { keepLetter } from "./model";
 import type { BayMap, BayModel, MapView, Place } from "./live-map";
 import { dragSheet, onBrowse, onMapMoved, SHARE, type SheetStop } from "./live-sheet";
 
@@ -68,6 +70,8 @@ export interface Vessel {
     scheduledDeparture: string | null;
     nextStop: string | null;
     nextStopScheduled: string | null;
+    /** The gate it arrives at there (`F`); absent where the terminal has none. */
+    nextStopGate?: string;
   } | null;
 }
 
@@ -116,11 +120,16 @@ export function vesselLine(
         ? ui("live.dockedLeaves", { at, to, time: leaves })
         : ui("live.dockedTo", { at, to });
     }
-    if (v.state === "docked" && at === to) return ui("live.arrived", { at });
+    // The next stop's arrival gate ends a line about getting there.
+    const gated = (line: string) => keepLetter(afterGate(line, t.nextStopGate, uiLang()));
+    if (v.state === "docked" && at === to) {
+      const line = ui("live.arrived", { at });
+      return t.nextStop === v.at ? gated(line) : line;
+    }
     const next = name(t.nextStop);
     const due = time(t.nextStopScheduled);
-    if (next && next !== to && due) return ui("live.toVia", { to, next, time: due });
-    if (due) return ui("live.toDue", { to, time: due });
+    if (next && next !== to && due) return gated(ui("live.toVia", { to, next, time: due }));
+    if (due) return gated(ui("live.toDue", { to, time: due }));
     return ui("live.to", { to });
   }
   const n = v.nextSailing;
