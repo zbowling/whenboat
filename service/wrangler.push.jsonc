@@ -30,7 +30,8 @@
   "vars": { "ENVIRONMENT": "development", "REGIONS": "sfbay", "PUSH_ENABLED": "false" },
   // Secrets, per environment (`wrangler secret put NAME -c wrangler.push.jsonc --env <env>`):
   //   APNS_TEAM_ID, APNS_KEY_SANDBOX + APNS_KEY_ID_SANDBOX,
-  //   APNS_KEY_PRODUCTION + APNS_KEY_ID_PRODUCTION, FCM_SERVICE_ACCOUNT.
+  //   APNS_KEY_PRODUCTION + APNS_KEY_ID_PRODUCTION, FCM_SERVICE_ACCOUNT,
+  //   ADMIN_TOKEN_SHA256 (the admin API; off without it).
   "env": {
     "staging": {
       "name": "whenboat-push-staging",

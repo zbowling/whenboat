@@ -27,6 +27,7 @@ const fx = loadJSON("push/cases.json") as Fixture;
 
 const NOW = at("2027-01-11T08:00:00-08:00");
 const job: PushJob = {
+  at: NOW,
   region: "sfbay",
   source: "operator",
   id: "SB_1",

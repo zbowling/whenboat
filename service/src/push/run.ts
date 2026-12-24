@@ -20,7 +20,7 @@ import { getJSON, type ObjectStore } from "../lib/store/types.ts";
 import { addDays, localDate } from "../lib/time.ts";
 import type { DayFile, Pointer, RealtimeDoc } from "../lib/types.ts";
 import { enabledRegions, type RegionConfig } from "../regions/index.ts";
-import type { PushStore } from "./store.ts";
+import type { PushCounts, PushStore } from "./store.ts";
 
 export interface PushEnv {
   ENVIRONMENT?: string;
@@ -34,6 +34,8 @@ export interface PushEnv {
   APNS_KEY_ID_PRODUCTION?: string;
   /** The Firebase service account's JSON. */
   FCM_SERVICE_ACCOUNT?: string;
+  /** SHA-256 of the admin API's token, in hex. Without it there is no admin API (admin.ts). */
+  ADMIN_TOKEN_SHA256?: string;
 }
 
 export type QueueMessage =
@@ -172,7 +174,7 @@ async function checkRegion(deps: PushDeps, region: RegionConfig): Promise<void> 
   const name = operatorName(region);
   const jobs = await Promise.all(
     plan.pushes.map(async (p): Promise<PushJob> => {
-      return { ...p, region: region.id, operator: name, tag: await tagFor(region.id, p.source, p.id) };
+      return { ...p, at: now, region: region.id, operator: name, tag: await tagFor(region.id, p.source, p.id) };
     }),
   );
   if (plan.remember.length > 0 || !started)
@@ -192,6 +194,7 @@ async function queueOwed(deps: PushDeps): Promise<void> {
     if (!(await deps.store.claim(p))) continue;
     const job = JSON.parse(p.raw) as PushJob;
     try {
+      await deps.store.recordPush(job);
       await deps.enqueue([
         { body: { kind: "fanout", job, after: "" } },
         ...job.routes.map((route): Outgoing => ({ body: { kind: "android", job, route, attempt: 0 } })),
@@ -276,12 +279,15 @@ async function sendApple(deps: PushDeps, m: Extract<QueueMessage, { kind: "apple
   const key = apnsKey(deps.env, m.environment);
   if (!key) {
     deps.log(`push apple ${m.environment}: no key; ${m.tokens.length} not sent`);
+    await tally(deps, m.job, { appleFailed: m.tokens.length });
     return;
   }
   const cacheKey = `apns:${m.environment}:${key.keyId}`;
   const make = () => apnsToken(key, deps.now());
   const bearer = await sharedToken(deps, cacheKey, APNS_TOKEN_MS, make);
 
+  let accepted = 0;
+  let failed = 0;
   const again: string[] = [];
   const gone: string[] = [];
   const reasons = new Map<string, number>();
@@ -294,10 +300,14 @@ async function sendApple(deps: PushDeps, m: Extract<QueueMessage, { kind: "apple
         continue;
       }
       const r = await sendApns(deps.fetch, m.environment, m.app, token, bearer.token, m.job);
-      if (r.outcome === "ok") continue;
+      if (r.outcome === "ok") {
+        accepted++;
+        continue;
+      }
       reasons.set(r.reason, (reasons.get(r.reason) ?? 0) + 1);
       if (r.outcome === "gone") gone.push(token);
-      else if (r.outcome !== "refused") again.push(token);
+      else if (r.outcome === "refused") failed++;
+      else again.push(token);
       if (r.outcome === "auth") {
         refused.any = true;
         refused.expired ||= r.reason === "ExpiredProviderToken";
@@ -310,7 +320,8 @@ async function sendApple(deps: PushDeps, m: Extract<QueueMessage, { kind: "apple
   if (refused.expired) await sharedToken(deps, cacheKey, APNS_TOKEN_MIN_MS, make);
   if (reasons.size > 0)
     deps.log(`push apple ${m.environment}: ${[...reasons].map(([r, n]) => `${r} ×${n}`).join(", ")}`);
-  if (again.length > 0) await retry(deps, { ...m, tokens: again, attempt: m.attempt + 1 });
+  if (again.length > 0 && !(await retry(deps, { ...m, tokens: again, attempt: m.attempt + 1 }))) failed += again.length;
+  await tally(deps, m.job, { appleAccepted: accepted, appleGone: gone.length, appleFailed: failed });
 }
 
 /**
@@ -321,6 +332,7 @@ async function sendAndroid(deps: PushDeps, m: Extract<QueueMessage, { kind: "and
   const account = fcmAccount(deps.env);
   if (!account) {
     deps.log("push android: no service account; not sent");
+    await tally(deps, m.job, { androidFailed: 1 });
     return;
   }
   let result: SendResult;
@@ -338,24 +350,46 @@ async function sendAndroid(deps: PushDeps, m: Extract<QueueMessage, { kind: "and
   } catch (e) {
     result = { outcome: "auth", reason: errorText(e) };
   }
-  if (result.outcome === "ok") return;
+  if (result.outcome === "ok") {
+    await tally(deps, m.job, { androidAccepted: 1 });
+    return;
+  }
   deps.log(`push android ${m.route}: ${result.reason}`);
-  if (result.outcome !== "refused") await retry(deps, { ...m, attempt: m.attempt + 1 });
+  if (result.outcome === "refused" || !(await retry(deps, { ...m, attempt: m.attempt + 1 })))
+    await tally(deps, m.job, { androidFailed: 1 });
 }
 
-/** Only what failed goes back on the queue, later each time, and never past the alert's expiry. */
-async function retry(deps: PushDeps, m: Extract<QueueMessage, { kind: "apple" | "android" }>): Promise<void> {
+/** Adds to a push's counts. Never throws: the queue would deliver the message, and so the push, again. */
+async function tally(deps: PushDeps, job: PushJob, counts: PushCounts): Promise<void> {
+  try {
+    await deps.store.tally(job, counts);
+  } catch (e) {
+    deps.log(`push counts: ${errorText(e)}`);
+  }
+}
+
+/**
+ * Only what failed goes back on the queue, later each time, and never past
+ * the alert's expiry. False when it was given up.
+ */
+async function retry(deps: PushDeps, m: Extract<QueueMessage, { kind: "apple" | "android" }>): Promise<boolean> {
   const delaySeconds = backoff(m.attempt);
   if (m.attempt >= MAX_SEND_ATTEMPTS || deps.now() + delaySeconds * 1000 >= m.job.expiresAt) {
     deps.log(`push ${m.kind}: gave up after ${m.attempt} attempts`);
-    return;
+    return false;
   }
   await deps.enqueue([{ body: m, delaySeconds }]);
+  return true;
 }
 
 /** One queued message. Throwing makes the queue deliver it again. */
 export async function consume(deps: PushDeps, m: QueueMessage): Promise<void> {
-  if (!sendingOn(deps.env) || deps.now() >= m.job.expiresAt) return;
+  if (!sendingOn(deps.env)) return;
+  if (deps.now() >= m.job.expiresAt) {
+    if (m.kind === "apple") await tally(deps, m.job, { appleFailed: m.tokens.length });
+    if (m.kind === "android") await tally(deps, m.job, { androidFailed: 1 });
+    return;
+  }
   if (m.kind === "fanout") await fanOut(deps, m);
   else if (m.kind === "apple") await sendApple(deps, m);
   else await sendAndroid(deps, m);

@@ -1,10 +1,10 @@
 // Workers entrypoint for whenboat-push: route alert pushes, and the devices
-// that asked for them. Bindings: DATA (R2, read only here), DB (D1), QUEUE,
-// PUSH_LIMIT. Secrets: the APNs keys and the FCM service account (run.ts
-// PushEnv). Setup: docs/operations.md "Route alert pushes".
+// that asked for them, and the admin API. Bindings: DATA (R2, where only the
+// admin API writes), DB (D1), QUEUE, PUSH_LIMIT. Secrets: run.ts PushEnv. Setup: docs/operations.md "Route alert pushes".
 
 import { admission } from "../api/limit.ts";
 import { R2Store } from "../lib/store/r2.ts";
+import { handleAdmin } from "./admin.ts";
 import { handleSubscriptions } from "./app.ts";
 import { consume, runCheck, type Outgoing, type PushDeps, type PushEnv, type QueueMessage } from "./run.ts";
 import { PushStore } from "./store.ts";
@@ -44,6 +44,7 @@ export default {
       request.headers.get("CF-Worker"),
       deps.log,
     );
+    if (new URL(request.url).pathname.startsWith("/admin/")) return handleAdmin(request, deps, admit);
     return handleSubscriptions(request, deps, admit);
   },
   async scheduled(_controller, env): Promise<void> {

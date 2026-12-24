@@ -89,7 +89,7 @@ The result is `published` with `publish.previous: null` and one write (`terminal
 
 An advisory is a banner you write for an outage the timetable can't show. The usual case is the water shuttle's only boat (MV Woodstock, route `77075`, terminals `alameda-bohol-circle` and `jack-london-water-shuttle`) being out. Apps show it above the answer when a rider views an affected route. The text is shown word for word and labelled "WhenBoat advisory". It never changes the answer, the rows or reminders. Rules: [domain/advisories.md](domain/advisories.md).
 
-There's no admin endpoint and no new secret. `npm run advisory` (or `make advisory ARGS='…'` from the repo root) edits one JSON document per region, `regions/sfbay/advisories.json` in the API's bucket. For staging and production it goes through `wrangler r2 object get/put --remote`, using **your** Cloudflare login (`npx wrangler login` once). The default target is local.
+There are two ways to post one: this command, and the [admin API](#admin-api). `npm run advisory` (or `make advisory ARGS='…'` from the repo root) edits one JSON document per region, `regions/sfbay/advisories.json` in the API's bucket. For staging and production it goes through `wrangler r2 object get/put --remote`, using **your** Cloudflare login (`npx wrangler login` once). The default target is local.
 
 ```sh
 cd service
@@ -137,7 +137,7 @@ The `whenboat-push` Worker ([domain/route-alerts.md](domain/route-alerts.md)) is
 npx wrangler d1 create whenboat-push-staging      # put the id it prints in wrangler.push.jsonc
 npx wrangler queues create whenboat-push-staging
 npx wrangler d1 migrations apply DB --remote -c wrangler.push.jsonc --env staging
-for s in APNS_TEAM_ID APNS_KEY_ID_SANDBOX APNS_KEY_SANDBOX FCM_SERVICE_ACCOUNT; do
+for s in APNS_TEAM_ID APNS_KEY_ID_SANDBOX APNS_KEY_SANDBOX FCM_SERVICE_ACCOUNT; do   # ADMIN_TOKEN_SHA256: see Admin API
   npx wrangler secret put $s -c wrangler.push.jsonc --env staging
 done
 npx wrangler deploy -c wrangler.push.jsonc --env staging
@@ -156,7 +156,55 @@ Before a store build turns them on, update the privacy manifests (`PrivacyInfo.x
 - **`held N pushes from one check`** in the log: more than 10 alerts appeared at once, which is usually a feed fault. They go out by themselves once a check finds 10 or fewer.
 - **`InvalidProviderToken`:** the key, its id or the team id is wrong, or the key is for the other APNs environment.
 
+## Admin API
+
+`whenboat-push` also takes requests from an operator with a private token: post, preview and remove advisories, and see recent pushes. The contract is [`service/contracts/admin.yaml`](../service/contracts/admin.yaml). There is no website for it.
+
+| Request, under `/admin/v1/regions/sfbay` | What it does |
+|---|---|
+| `PUT /advisories/{id}?preview=true` | Checks the advisory and says which routes, how many Apple devices, and whether it makes a sound. Posts nothing |
+| `PUT /advisories/{id}` | Posts it, or replaces the one with that id. The same request twice pushes once |
+| `DELETE /advisories/{id}` | Takes it down. A notification already sent stays sent |
+| `GET /advisories` | Everything stored, ended ones included |
+| `GET /pushes` | The last 50 pushes, with how many Apple and Google accepted or refused |
+
+```sh
+base=https://push.whenboat.com/admin/v1/regions/sfbay
+token=$(security find-generic-password -s whenboat-admin-production -w)   # macOS Keychain
+ask() { printf 'header = "Authorization: Bearer %s"' "$token" | curl -sS -K - "$@"; }
+
+ask -X PUT "$base/advisories/wb-woodstock-out?preview=true" -d '{
+  "header": "Woodstock is out of service today. SF Bay Ferry expects it back Thursday.",
+  "effect": "NO_SERVICE", "routes": ["77075"], "end": "2026-12-10" }'
+```
+
+Run it again without `?preview=true` to post. `end` is required, and `null` means until it is removed. `start` defaults to now. Both take the forms `npm run advisory` does. An advisory for every route needs `"regionWide": true`. `effect` decides the sound ([rules](domain/route-alerts.md#the-notification)). Android phones can't be counted, because Google holds those subscriptions.
+
+A post reaches phones within about a minute, or in the morning when it starts overnight. Deleting it inside that minute usually stops the push.
+
+### The token
+
+- **What it opens.** Anyone holding it can send a notification to every rider with Route alerts on. It can't read device tokens, change the timetable or reach the rest of the account.
+- **Stored.** The Worker holds only the token's SHA-256, as the secret `ADMIN_TOKEN_SHA256`, so nothing on Cloudflare can be used as the token. The token itself stays in the operator's keychain or password manager.
+- **Checked.** On every request, from the `Authorization: Bearer` header only, never from the URL. A missing and a wrong token get the same 401. Each address gets 20 requests a minute, wrong ones included. The token is never logged.
+- **Set or replace.** The old token stops working as soon as the new secret is live. Use a different token for each environment. From `service/`:
+
+```sh
+env=staging
+token=$(openssl rand -hex 32)
+security add-generic-password -U -a whenboat -s "whenboat-admin-$env" -w "$token"
+printf %s "$token" | shasum -a 256 | cut -d' ' -f1 |
+  npx wrangler secret put ADMIN_TOKEN_SHA256 -c wrangler.push.jsonc --env "$env"
+unset token
+```
+
+- **Turn it off.** `npx wrangler secret delete ADMIN_TOKEN_SHA256 -c wrangler.push.jsonc --env <env>`. Every admin path then answers 404. Do this first if a token may have leaked, then check `GET /pushes` with a new one.
+
+Agents never call it on staging or production.
+
 ## Rotate credentials
+
+- **Admin API token:** [The token](#the-token).
 
 - **511 token:** get a new token at 511.org → `npx wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env production` (staging: `API_KEY_511_NONPROD … --env staging`, with a different token) → applies on the next cron tick → stop using the old one. After 511 refused the old key (`keyRejected` in the budget file, below), the new one is tried on the next tick: the poller keeps only a fingerprint of the refused key and any other key clears the stop. The budget file `state/realtime-511.json` lives in each environment's bucket and is per provider, not per token; delete it if the new token has a fresh quota and you want the window reset. It also holds the newest header seen per feed, for the regression and duplicate checks. Deleting it is still safe: `realtime.json` records, per feed, the newest header it reflects (`feedHeaders`), and an older feed is never published.
 - **R2 S3 credentials:** create a new bucket-scoped token → update the four GitHub secrets → run the ingest workflow manually and check it succeeds → delete the old token in the dashboard. The workflow hands these secrets only to its "Check configuration" and "Import and publish" steps and installs dependencies with `npm ci --omit=dev --ignore-scripts`, so no package install script sees them.

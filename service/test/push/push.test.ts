@@ -3,15 +3,19 @@
 // the queue is a list drained by hand, so the order is the test's.
 import { env as bindings } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import schema from "../../migrations/0001_push.sql?raw";
+import devicesSchema from "../../migrations/0001_push.sql?raw";
+import pushesSchema from "../../migrations/0002_pushes.sql?raw";
 import type { Env } from "../../src/push/index.ts";
+import { handleAdmin } from "../../src/push/admin.ts";
 import { handleSubscriptions } from "../../src/push/app.ts";
 import { consume, runCheck, type Outgoing, type PushDeps, type PushEnv } from "../../src/push/run.ts";
 import { PushStore } from "../../src/push/store.ts";
+import type { AdvisoryDocument } from "../../src/lib/advisories.ts";
+import { sha256Hex } from "../../src/lib/hash.ts";
 import { base64url } from "../../src/lib/push/jwt.ts";
 import { keys } from "../../src/lib/publish/layout.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
-import { putJSON } from "../../src/lib/store/types.ts";
+import { getJSON, putJSON } from "../../src/lib/store/types.ts";
 import { addDays, parseInstant } from "../../src/lib/time.ts";
 import type { RealtimeAlert } from "../../src/lib/types.ts";
 
@@ -157,8 +161,9 @@ const follow = (n: number, routes: string[], over: Record<string, unknown> = {})
 const count = async (table: string) => env.DB.prepare(`SELECT count(*) AS n FROM ${table}`).first<number>("n");
 
 beforeEach(async () => {
-  for (const t of ["device_routes", "devices", "sent", "meta"]) await env.DB.exec(`DROP TABLE IF EXISTS ${t}`);
-  const sql = schema.replace(/--.*$/gm, "");
+  for (const t of ["device_routes", "devices", "sent", "meta", "pushes"])
+    await env.DB.exec(`DROP TABLE IF EXISTS ${t}`);
+  const sql = `${devicesSchema}\n${pushesSchema}`.replace(/--.*$/gm, "");
   for (const s of sql.split(";")) if (s.trim()) await env.DB.prepare(s).run();
 });
 
@@ -416,4 +421,205 @@ describe("the device requests", () => {
     const r = await handleSubscriptions(follow(1, ["R1"]), w.deps, () => Promise.resolve(false));
     expect([r.status, r.headers.get("Retry-After")]).toEqual([429, "60"]);
   });
+});
+
+describe("the admin API", () => {
+  const ADMIN = "an-admin-token";
+  const PATH = "/admin/v1/regions/sfbay";
+  const ONE = `${PATH}/advisories/wb-out`;
+  const post = { header: "Test: the boat is out.", effect: "NO_SERVICE", routes: ["R1"], end: "+2h" };
+
+  const admin = async (over: PushEnv = {}) => running({ ADMIN_TOKEN_SHA256: await sha256Hex(ADMIN), ...over });
+  const call = (w: World, method: string, path: string, body?: unknown, authorization = `Bearer ${ADMIN}`) =>
+    handleAdmin(
+      new Request(`https://push.example${path}`, {
+        method,
+        headers: authorization ? { Authorization: authorization } : {},
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      }),
+      w.deps,
+    );
+  const stored = async (w: World) =>
+    (await getJSON<AdvisoryDocument>(w.objects, keys.advisories("sfbay")))?.value.advisories ?? [];
+
+  it("without a token's digest there is no admin API", async () => {
+    for (const digest of [undefined, "", ADMIN]) {
+      const w = await running(digest === undefined ? {} : { ADMIN_TOKEN_SHA256: digest });
+      expect((await call(w, "GET", `${PATH}/advisories`)).status).toBe(404);
+    }
+  });
+
+  it("refuses a missing or wrong token the same way, before anything else is looked at", async () => {
+    const w = await admin();
+    const digest = await sha256Hex(ADMIN);
+    const answers = await Promise.all([
+      call(w, "PUT", ONE, post, ""),
+      call(w, "PUT", ONE, post, "Bearer wrong"),
+      call(w, "PUT", ONE, post, `Bearer ${digest}`),
+      call(w, "PUT", ONE, post, `Basic ${ADMIN}`),
+      call(w, "PUT", `${ONE}?token=${ADMIN}`, post, ""),
+      call(w, "GET", "/admin/v1/nowhere", undefined, ""),
+    ]);
+    expect(answers.map((r) => r.status)).toEqual([401, 401, 401, 401, 401, 401]);
+    expect(new Set(await Promise.all(answers.map((r) => r.text()))).size).toBe(1);
+    expect(answers[0].headers.has("Access-Control-Allow-Origin")).toBe(false);
+    expect(await stored(w)).toEqual([]);
+  });
+
+  it("counts a wrong token against the caller's allowance", async () => {
+    const w = await admin();
+    const r = await handleAdmin(new Request(`https://push.example${ONE}`), w.deps, () => Promise.resolve(false));
+    expect(r.status).toBe(429);
+  });
+
+  it("a preview says who would hear about it, and changes nothing", async () => {
+    const w = await admin();
+    await handleSubscriptions(follow(1, ["R1", "R2"]), w.deps);
+    await handleSubscriptions(follow(2, ["R2"]), w.deps);
+    const r = await call(w, "PUT", `${ONE}?preview=true`, post);
+    expect([r.status, await r.json()]).toEqual([
+      200,
+      {
+        preview: true,
+        changed: true,
+        status: "active",
+        sendingOn: true,
+        advisory: {
+          id: "wb-out",
+          routes: ["R1"],
+          terminals: [],
+          effect: "NO_SERVICE",
+          header: "Test: the boat is out.",
+          description: null,
+          url: null,
+          activePeriods: [{ start: `${MONDAY}T08:00:00-08:00`, end: `${MONDAY}T10:00:00-08:00` }],
+          createdAt: `${MONDAY}T08:00:00-08:00`,
+          updatedAt: `${MONDAY}T08:00:00-08:00`,
+        },
+        push: { routes: ["R1"], sound: true, appleDevices: 1, waitsForService: false },
+      },
+    ]);
+    expect(await stored(w)).toEqual([]);
+    await w.check("08:01");
+    expect(w.queue).toEqual([]);
+  });
+
+  it("a post is pushed once and counted, and asking again pushes nothing more", async () => {
+    const w = await admin();
+    for (const n of [1, 2, 3]) await handleSubscriptions(follow(n, ["R1"]), w.deps);
+    w.answer.apns = (t) =>
+      t === token(2) ? [410, "Unregistered"] : t === token(3) ? [400, "PayloadEmpty"] : undefined;
+    expect(await (await call(w, "PUT", ONE, post)).json()).toMatchObject({ preview: false, changed: true });
+    await w.check("08:01");
+    await w.drain();
+    expect(w.topics).toEqual(["staging-route-sfbay-R1"]);
+    const again = await call(w, "PUT", ONE, { ...post, end: `${MONDAY}T10:00` });
+    expect(await again.json()).toMatchObject({ changed: false, push: null });
+    await w.check("08:02");
+    expect(w.queue).toEqual([]);
+    expect(await (await call(w, "GET", `${PATH}/pushes`)).json()).toEqual({
+      region: "sfbay",
+      sendingOn: true,
+      pushes: [
+        {
+          source: "whenboat",
+          id: "wb-out",
+          at: `${MONDAY}T08:01:00-08:00`,
+          header: post.header,
+          routes: ["R1"],
+          sound: true,
+          apple: { accepted: 1, gone: 1, failed: 1 },
+          androidTopics: { accepted: 1, failed: 0 },
+        },
+      ],
+    });
+  });
+
+  it("counts what was given up", async () => {
+    const w = await admin();
+    await handleSubscriptions(follow(1, ["R1"]), w.deps);
+    w.answer.apns = () => [503, "ServiceUnavailable"];
+    await call(w, "PUT", ONE, post);
+    await w.check("08:01");
+    await w.drain();
+    expect(await w.deps.store.pushes("sfbay", 1)).toMatchObject([{ appleAccepted: 0, appleFailed: 1 }]);
+  });
+
+  it("a fault in the counts never repeats a push", async () => {
+    const w = await admin();
+    await handleSubscriptions(follow(1, ["R1"]), w.deps);
+    await call(w, "PUT", ONE, post);
+    await w.check("08:01");
+    await env.DB.exec("DROP TABLE pushes");
+    await w.drain();
+    expect(w.apple).toHaveLength(1);
+    expect(w.logs.join()).toContain("push counts");
+  });
+
+  it("an edit keeps the start, says it will be pushed again, and a deleted one is gone", async () => {
+    const w = await admin();
+    await call(w, "PUT", ONE, post);
+    await w.check("08:01");
+    w.queue.length = 0;
+    w.clock.now = at("09:00");
+    const edited = await call(w, "PUT", ONE, { ...post, header: "Test: back at noon.", end: null });
+    expect(await edited.json()).toMatchObject({
+      changed: true,
+      push: { routes: ["R1"], sound: false },
+      advisory: { activePeriods: [{ start: `${MONDAY}T08:00:00-08:00`, end: null }] },
+    });
+    expect(await (await call(w, "GET", `${PATH}/advisories`)).json()).toMatchObject({
+      advisories: [{ id: "wb-out", status: "active" }],
+      invalid: 0,
+    });
+    expect((await call(w, "DELETE", ONE)).status).toBe(204);
+    expect((await call(w, "DELETE", ONE)).status).toBe(404);
+    await w.check("09:01");
+    expect(w.queue).toEqual([]);
+  });
+
+  it("one that starts overnight waits for the morning", async () => {
+    const w = await admin();
+    const r = await call(w, "PUT", ONE, { ...post, start: "2027-01-12T02:00", end: "2027-01-12T20:00" });
+    expect(await r.json()).toMatchObject({ status: "upcoming", push: { waitsForService: true } });
+  });
+
+  it("two writers at once keep both advisories", async () => {
+    const w = await admin();
+    const both = await Promise.all(["wb-a", "wb-b"].map((id) => call(w, "PUT", `${PATH}/advisories/${id}`, post)));
+    expect(both.map((r) => r.status)).toEqual([200, 200]);
+    expect((await stored(w)).map((a) => a.id).sort()).toEqual(["wb-a", "wb-b"]);
+  });
+
+  it("an unusable stored document is refused, never replaced", async () => {
+    const w = await admin();
+    await putJSON(w.objects, keys.advisories("sfbay"), { schema: 9 });
+    expect((await call(w, "PUT", ONE, post)).status).toBe(503);
+    expect((await getJSON(w.objects, keys.advisories("sfbay")))?.value).toEqual({ schema: 9 });
+  });
+
+  const refused: [string, string, string, unknown, number][] = [
+    ["no scope", "PUT", ONE, { ...post, routes: [] }, 400],
+    ["a scope and every route at once", "PUT", ONE, { ...post, regionWide: true }, 400],
+    ["a route that isn't published", "PUT", ONE, { ...post, routes: ["gone"] }, 400],
+    ["a terminal that isn't published", "PUT", ONE, { ...post, terminals: ["gone"] }, 400],
+    ["no end", "PUT", ONE, { ...post, end: undefined }, 400],
+    ["an end in the past", "PUT", ONE, { ...post, end: `${MONDAY}T07:00` }, 400],
+    ["a time it can't read", "PUT", ONE, { ...post, start: "soon" }, 400],
+    ["an unknown field", "PUT", ONE, { ...post, silent: true }, 400],
+    ["an unknown effect", "PUT", ONE, { ...post, effect: "BROKEN" }, 400],
+    ["an empty header", "PUT", ONE, { ...post, header: "" }, 400],
+    ["an id without wb-", "PUT", `${PATH}/advisories/out`, post, 400],
+    ["a mistyped preview", "PUT", `${ONE}?preview=1`, post, 400],
+    ["another option", "PUT", `${ONE}?dryRun=true`, post, 400],
+    ["another method", "POST", `${PATH}/advisories`, post, 405],
+    ["another region", "GET", "/admin/v1/regions/nope/pushes", undefined, 404],
+    ["another path", "GET", "/admin/v1/devices", undefined, 404],
+  ];
+  for (const [name, method, path, body, status] of refused)
+    it(`refuses ${name}`, async () => {
+      const w = await admin();
+      expect((await call(w, method, path, body)).status).toBe(status);
+      expect(await stored(w)).toEqual([]);
+    });
 });

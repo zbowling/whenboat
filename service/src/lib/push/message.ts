@@ -8,6 +8,8 @@ import type { Push } from "./plan.ts";
 
 /** One push, as queued. */
 export interface PushJob extends Push {
+  /** When it was planned, epoch ms: with the alert, it names this push in the `pushes` table. */
+  at: number;
   region: string;
   /** The operator's name, for the title of an operator alert. */
   operator: string;

@@ -12,9 +12,9 @@ export const MAX_BODY_BYTES = 8192;
 export const MAX_ROUTES = 40;
 
 type Deps = Pick<PushDeps, "objects" | "store" | "env" | "now" | "log">;
-type Body = Record<string, unknown>;
+export type Body = Record<string, unknown>;
 
-async function readBody(request: Request): Promise<Body> {
+export async function readBody(request: Request): Promise<Body> {
   let value: unknown;
   try {
     const bytes = await readBounded(request.body, MAX_BODY_BYTES, request.headers.get("Content-Length"));
@@ -29,7 +29,7 @@ async function readBody(request: Request): Promise<Body> {
   return value as Body;
 }
 
-function onlyFields(body: Body, allowed: readonly string[]): void {
+export function onlyFields(body: Body, allowed: readonly string[]): void {
   if (Object.keys(body).some((k) => !allowed.includes(k))) throw badRequest(`fields: ${allowed.join(", ")}`);
 }
 

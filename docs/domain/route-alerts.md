@@ -97,7 +97,8 @@ that has expired, and one about no picked route.
 ## Sending
 
 `whenboat-push` is its own Worker (`service/src/push/`). The API and the
-ingest Worker don't know it exists.
+ingest Worker don't know it exists. It also answers the
+[admin API](../operations.md#admin-api).
 
 - **Apple:** one request per device, straight to APNs. Devices are read from
   D1 in pages and queued in groups of 100.
@@ -118,6 +119,10 @@ date of the last registration. No address, name, location or trip times. An
 app registers again when the token, the routes or the timetable's route ids
 change, and at least once a month. A registration not renewed for 60 days is
 deleted.
+
+For 90 days it also keeps each push it sent: the alert, its header and routes,
+and how many devices and topics Apple and Google accepted, refused or no longer
+knew. These are counts only, with no device token.
 
 The requests are in
 [`service/contracts/push.yaml`](../../service/contracts/push.yaml).

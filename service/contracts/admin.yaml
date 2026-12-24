@@ -1,0 +1,232 @@
+openapi: 3.1.0
+info:
+  title: WhenBoat admin API
+  version: 1.0.0
+  description: >
+    Post, preview and remove WhenBoat advisories (docs/domain/advisories.md),
+    and see what was pushed (docs/domain/route-alerts.md). Served by the
+    whenboat-push Worker, and only where a token is set. How to use it and how
+    to set the token: docs/operations.md "Admin API".
+servers:
+  - url: https://push.whenboat.com
+security:
+  - token: []
+paths:
+  /admin/v1/regions/{region}/advisories:
+    parameters: [{ $ref: "#/components/parameters/Region" }]
+    get:
+      summary: Every stored advisory, ended ones included
+      responses:
+        "200":
+          description: The stored advisories. `invalid` counts items riders are not shown.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [region, advisories, invalid]
+                properties:
+                  region: { type: string }
+                  advisories:
+                    type: array
+                    items:
+                      allOf:
+                        - { $ref: "#/components/schemas/Advisory" }
+                        - type: object
+                          required: [status]
+                          properties:
+                            status: { $ref: "#/components/schemas/Status" }
+                  invalid: { type: integer, minimum: 0 }
+        default: { $ref: "#/components/responses/Error" }
+  /admin/v1/regions/{region}/advisories/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/Region" }
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, pattern: "^wb-[a-z0-9][a-z0-9-]{0,47}$" }
+    put:
+      summary: Post an advisory, or replace the one with this id
+      description: >
+        Riders who chose an affected route get a notification within about a
+        minute. Sending the same request again pushes nothing more. A field
+        left out is cleared, except `start`.
+      parameters:
+        - name: preview
+          in: query
+          description: Check it and say who would hear about it, without posting. Any other value is refused.
+          schema: { type: string, enum: ["true"] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Request" }
+      responses:
+        "200":
+          description: Posted, or previewed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Take an advisory down
+      description: The banner goes at each app's next fetch. A notification already sent stays sent.
+      responses:
+        "204": { description: Removed. }
+        default: { $ref: "#/components/responses/Error" }
+  /admin/v1/regions/{region}/pushes:
+    parameters: [{ $ref: "#/components/parameters/Region" }]
+    get:
+      summary: The last 50 pushes, newest first, with what Apple and Google answered
+      responses:
+        "200":
+          description: Operator alerts and advisories, for 90 days.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [region, sendingOn, pushes]
+                properties:
+                  region: { type: string }
+                  sendingOn: { type: boolean }
+                  pushes: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Push" } }
+        default: { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    token: { type: http, scheme: bearer }
+  parameters:
+    Region:
+      name: region
+      in: path
+      required: true
+      schema: { type: string }
+  schemas:
+    Status: { type: string, enum: [active, upcoming, ended] }
+    Effect:
+      type: string
+      enum:
+        [
+          NO_SERVICE,
+          REDUCED_SERVICE,
+          SIGNIFICANT_DELAYS,
+          DETOUR,
+          ADDITIONAL_SERVICE,
+          MODIFIED_SERVICE,
+          OTHER_EFFECT,
+          STOP_MOVED,
+          ACCESSIBILITY_ISSUE,
+        ]
+    Time:
+      type: string
+      description: >
+        `now`, `+30m`, `+2h`, `+3d`, `2026-12-10`, `2026-12-10T06:00` (both in
+        the region's time zone) or RFC 3339.
+    Request:
+      type: object
+      additionalProperties: false
+      required: [header, end]
+      description: Names `routes` or `terminals`, or sets `regionWide`.
+      properties:
+        header: { type: string, minLength: 1, maxLength: 140 }
+        description: { type: [string, "null"], maxLength: 600 }
+        url: { type: [string, "null"], maxLength: 512 }
+        effect:
+          { $ref: "#/components/schemas/Effect", description: "OTHER_EFFECT when left out, which makes no sound." }
+        routes: { type: array, maxItems: 10, items: { type: string } }
+        terminals: { type: array, maxItems: 10, items: { type: string } }
+        regionWide: { type: boolean }
+        start: { $ref: "#/components/schemas/Time", description: "Now when left out. An edit keeps the start it had." }
+        end:
+          description: Null shows it until it is removed.
+          oneOf: [{ $ref: "#/components/schemas/Time" }, { type: "null" }]
+    Advisory:
+      type: object
+      description: As stored (docs/domain/advisories.md "Authoring").
+      required: [id, routes, terminals, effect, header, description, url, activePeriods, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        routes: { type: array, items: { type: string } }
+        terminals: { type: array, items: { type: string } }
+        effect: { $ref: "#/components/schemas/Effect" }
+        header: { type: string }
+        description: { type: [string, "null"] }
+        url: { type: [string, "null"] }
+        activePeriods:
+          type: array
+          items:
+            type: object
+            required: [start, end]
+            properties:
+              start: { type: string, format: date-time }
+              end: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    Result:
+      type: object
+      additionalProperties: false
+      required: [preview, changed, advisory, status, sendingOn, push]
+      properties:
+        preview: { type: boolean }
+        changed: { type: boolean, description: False when the stored advisory already says this. }
+        advisory: { $ref: "#/components/schemas/Advisory" }
+        status: { $ref: "#/components/schemas/Status" }
+        sendingOn: { type: boolean, description: False when nothing is pushed for now. }
+        push:
+          description: The notification it leads to. Null when riders have this text already.
+          oneOf:
+            - type: "null"
+            - type: object
+              additionalProperties: false
+              required: [routes, sound, appleDevices, waitsForService]
+              properties:
+                routes: { type: array, items: { type: string } }
+                sound: { type: boolean }
+                appleDevices: { type: integer, description: Android phones can't be counted. }
+                waitsForService: { type: boolean, description: "It starts overnight, so it goes out in the morning." }
+    Push:
+      type: object
+      additionalProperties: false
+      required: [source, id, at, header, routes, sound, apple, androidTopics]
+      properties:
+        source: { type: string, enum: [operator, whenboat] }
+        id: { type: string }
+        at: { type: string, format: date-time }
+        header: { type: string }
+        routes: { type: array, items: { type: string } }
+        sound: { type: boolean }
+        apple:
+          type: object
+          description: Devices. Accepted by Apple, which doesn't say whether a device showed it.
+          required: [accepted, gone, failed]
+          properties:
+            accepted: { type: integer }
+            gone: { type: integer, description: The app was deleted or its token changed. }
+            failed: { type: integer }
+        androidTopics:
+          type: object
+          description: Routes, not phones. Google doesn't say how many phones follow one.
+          required: [accepted, failed]
+          properties:
+            accepted: { type: integer }
+            failed: { type: integer }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+  responses:
+    Error:
+      description: >
+        Refused, with a reason. 401 without the token, 404 where no token is
+        set, 429 after 20 requests in a minute from one address.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }

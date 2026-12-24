@@ -1,4 +1,4 @@
-// Pure helpers behind tools/advisory.ts: reading typed times,
+// Pure helpers behind tools/advisory.ts:
 // building and editing stored advisories, and checking their scope against
 // what the target environment actually publishes. No I/O except the
 // catalog loader, which reads through an ObjectStore.
@@ -14,39 +14,11 @@ import {
 } from "../../src/lib/advisories.ts";
 import { keys } from "../../src/lib/publish/layout.ts";
 import { getJSON, type ObjectStore } from "../../src/lib/store/types.ts";
-import { addDays, formatInstant, isDate, localDate, localParts, zonedInstant } from "../../src/lib/time.ts";
+import { addDays, formatInstant, localDate } from "../../src/lib/time.ts";
 import type { DayFile, Pointer, TerminalCatalog, VersionMeta } from "../../src/lib/types.ts";
 import type { RegionConfig } from "../../src/regions/types.ts";
 import { bundleFileName, decodeBundle } from "./bundle.ts";
 import { SERVICE_ROOT } from "./paths.ts";
-
-const MINUTE = 60_000;
-const TIME_HELP = "use now, +30m, +2h, +3d, 2026-12-10, 2026-12-10T06:00 or an RFC 3339 instant with an offset";
-
-/**
- * A typed instant: `now`; `+N` minutes/hours (`m`, `h`) or calendar
- * days (`d`, same local time); a local date (midnight) or date-time in the
- * region's zone; or an RFC 3339 instant with `Z` or an offset.
- */
-export function parseWhen(value: string, now: number, timeZone: string): number {
-  const v = value.trim();
-  if (v === "now") return now;
-  const rel = /^\+(\d{1,4})([mhd])$/.exec(v);
-  if (rel) {
-    const n = Number(rel[1]);
-    if (rel[2] === "m") return now + n * MINUTE;
-    if (rel[2] === "h") return now + n * 60 * MINUTE;
-    const p = localParts(now, timeZone);
-    return zonedInstant(addDays(localDate(now, timeZone), n), p.hour, p.minute, timeZone, p.second);
-  }
-  const abs = parseAdvisoryInstant(v);
-  if (abs !== null) return abs;
-  if (isDate(v)) return zonedInstant(v, 0, 0, timeZone);
-  const local = /^(\d{4}-\d{2}-\d{2})[T ]([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.exec(v);
-  if (local?.[1] && isDate(local[1]))
-    return zonedInstant(local[1], Number(local[2]), Number(local[3]), timeZone, Number(local[4] ?? 0));
-  throw new Error(`can't read the time "${value}": ${TIME_HELP}`);
-}
 
 /** `no-service`, `no service` and `NO_SERVICE` all mean NO_SERVICE. */
 export function parseEffect(value: string): AdvisoryEffect {
@@ -95,18 +67,6 @@ export function scopeFrom(routes: string[], terminals: string[], regionWide: boo
   if (!routes.length && !terminals.length) return null;
   const uniq = (xs: string[]) => [...new Set(xs.map((x) => x.trim()))].sort();
   return { routes: uniq(routes), terminals: uniq(terminals.map((t) => t.toLowerCase())) };
-}
-
-export type AdvisoryStatus = "active" | "upcoming" | "ended";
-
-export function advisoryStatus(a: StoredAdvisory, now: number): AdvisoryStatus {
-  if (advisoryEnded(a, now)) return "ended";
-  const active = a.activePeriods.some((p) => {
-    const s = parseAdvisoryInstant(p.start);
-    const e = parseAdvisoryInstant(p.end);
-    return s !== null && s <= now && (p.end === null || (e !== null && now < e));
-  });
-  return active ? "active" : "upcoming";
 }
 
 /**

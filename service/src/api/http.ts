@@ -8,7 +8,8 @@ export type ErrorCode =
   | "range_too_large"
   | "unavailable"
   | "payload_too_large"
-  | "rate_limited";
+  | "rate_limited"
+  | "unauthorized";
 
 export class HttpError extends Error {
   readonly status: number;

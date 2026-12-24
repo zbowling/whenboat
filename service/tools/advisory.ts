@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // WhenBoat advisory CLI. Posts, edits, ends and removes the
 // WhenBoat advisories that GET /v1/regions/{r}/alerts serves as
-// `source: whenboat` banners (docs/domain/advisories.md). There is no admin
-// endpoint: this writes `regions/{region}/advisories.json` in the API's bucket.
+// `source: whenboat` banners (docs/domain/advisories.md). It writes `regions/{region}/advisories.json` in the API's bucket.
 //
 //   npm run advisory -- add    (--route <id> … | --terminal <slug> … | --region-wide) --header "…"
 //                              [--effect NO_SERVICE] [--description "…"] [--url https://…]
@@ -30,6 +29,7 @@ import {
   documentProblems,
   documentShape,
   isStoredAdvisory,
+  advisoryStatus,
   parseAdvisoryInstant,
   type AdvisoryDocument,
   type StoredAdvisory,
@@ -38,16 +38,15 @@ import { keys } from "../src/lib/publish/layout.ts";
 import { stableStringify } from "../src/lib/json.ts";
 import type { ObjectStore } from "../src/lib/store/types.ts";
 import { formatInstant } from "../src/lib/time.ts";
+import { parseWhen } from "../src/lib/when.ts";
 import { regionById } from "../src/regions/index.ts";
 import {
-  advisoryStatus,
   checkScope,
   endAdvisory,
   generateId,
   loadScopeCatalog,
   optionalText,
   parseEffect,
-  parseWhen,
   scopeFrom,
   staleScopeWarnings,
   type ScopeCatalog,

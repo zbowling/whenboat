@@ -304,8 +304,9 @@ on every read:
 
 ## Authoring (owner only)
 
-There's no admin endpoint and no new secret. The public API stays read-only.
-The owner writes one JSON object per region to the API's existing R2 bucket,
+The public API stays read-only. The CLI (below) and the
+[admin API](../operations.md#admin-api) both write one JSON object per region
+to the API's existing R2 bucket,
 at `regions/{region}/advisories.json`, next to `realtime.json`. Version GC
 only touches `versions/`.
 
@@ -330,7 +331,7 @@ only touches `versions/`.
 }
 ```
 
-Validation (the CLI on write, the API on read):
+Validation (the CLI and the admin API on write, the API on read):
 
 | Field | Rule |
 |---|---|
@@ -375,8 +376,8 @@ common: --env local|staging|production (default local), --yes (required for prod
   and production write to the remote bucket, and production refuses to run
   without `--yes`. Agents never run staging or production.
 - Every write prints the before and after document and validates it before
-  `put`. Writes are read-modify-write. The owner is the only writer, so the
-  last write wins. (Whether `wrangler r2 object put` supports conditional
+  `put`. Writes are read-modify-write and the last write wins, so don't run it
+  while the admin API is posting. (Whether `wrangler r2 object put` supports conditional
   writes is not checked.)
 - Route ids can change between feed versions. The CLI warns when a stored
   route id no longer appears in the current version.

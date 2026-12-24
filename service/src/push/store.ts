@@ -1,4 +1,4 @@
-// The push Worker's D1 reads and writes (migrations/0001_push.sql).
+// The push Worker's D1 reads and writes (migrations/).
 
 import type { AlertSource } from "../lib/types.ts";
 import type { AppName, PushJob } from "../lib/push/message.ts";
@@ -19,6 +19,26 @@ export interface PendingJob {
   /** The stored JSON, used as the row's version. */
   raw: string;
   attempts: number;
+}
+
+/** What the providers said. A provider accepting a push doesn't mean a phone showed it. */
+export interface PushCounts {
+  /** Devices. */
+  appleAccepted?: number;
+  appleGone?: number;
+  appleFailed?: number;
+  /** Route topics, not phones: Google holds the subscriptions. */
+  androidAccepted?: number;
+  androidFailed?: number;
+}
+
+export interface PushRecord extends Required<PushCounts> {
+  source: AlertSource;
+  id: string;
+  at: number;
+  header: string;
+  routes: string[];
+  sound: boolean;
 }
 
 export const MAX_QUEUE_ATTEMPTS = 3;
@@ -79,6 +99,20 @@ export class PushStore {
     return results;
   }
 
+  /** How many Apple devices a push would go to. */
+  async audience(region: string, routes: readonly string[], except: readonly string[]): Promise<number> {
+    const n = await this.db
+      .prepare(
+        `SELECT count(DISTINCT token) AS n FROM device_routes
+         WHERE region = ?1 AND route IN (SELECT value FROM json_each(?2))
+           AND token NOT IN (SELECT token FROM device_routes WHERE region = ?1
+                             AND route IN (SELECT value FROM json_each(?3)))`,
+      )
+      .bind(region, JSON.stringify(routes), JSON.stringify(except))
+      .first<number>("n");
+    return n ?? 0;
+  }
+
   /** Drops devices last registered before `devicesBefore` and alerts last in the feed before `alertsBefore`. */
   async prune(devicesBefore: string, alertsBefore: string): Promise<void> {
     await this.db.batch([
@@ -87,6 +121,7 @@ export class PushStore {
         .bind(devicesBefore),
       this.db.prepare("DELETE FROM devices WHERE refreshed_on < ?1").bind(devicesBefore),
       this.db.prepare("DELETE FROM sent WHERE last_seen < ?1").bind(alertsBefore),
+      this.db.prepare("DELETE FROM pushes WHERE at < ?1").bind(Date.parse(alertsBefore)),
     ]);
   }
 
@@ -187,6 +222,54 @@ export class PushStore {
       .prepare("UPDATE sent SET job = NULL WHERE region = ?1 AND source = ?2 AND id = ?3 AND job = ?4")
       .bind(p.region, p.source, p.id, p.raw)
       .run();
+  }
+
+  // ---- Pushes and their counts ----
+
+  /** Queueing may be tried again, so a push already there stays as it is. */
+  async recordPush(job: PushJob): Promise<void> {
+    await this.db
+      .prepare(
+        `INSERT INTO pushes (region, source, id, at, header, routes, sound) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         ON CONFLICT DO NOTHING`,
+      )
+      .bind(job.region, job.source, job.id, job.at, job.header, JSON.stringify(job.routes), job.sound ? 1 : 0)
+      .run();
+  }
+
+  async tally(job: Pick<PushJob, "region" | "source" | "id" | "at">, c: PushCounts): Promise<void> {
+    await this.db
+      .prepare(
+        `UPDATE pushes SET apple_accepted = apple_accepted + ?5, apple_gone = apple_gone + ?6,
+           apple_failed = apple_failed + ?7, android_accepted = android_accepted + ?8,
+           android_failed = android_failed + ?9
+         WHERE region = ?1 AND source = ?2 AND id = ?3 AND at = ?4`,
+      )
+      .bind(
+        job.region,
+        job.source,
+        job.id,
+        job.at,
+        c.appleAccepted ?? 0,
+        c.appleGone ?? 0,
+        c.appleFailed ?? 0,
+        c.androidAccepted ?? 0,
+        c.androidFailed ?? 0,
+      )
+      .run();
+  }
+
+  /** Newest first. */
+  async pushes(region: string, limit: number): Promise<PushRecord[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT source, id, at, header, routes, sound, apple_accepted AS appleAccepted, apple_gone AS appleGone,
+           apple_failed AS appleFailed, android_accepted AS androidAccepted, android_failed AS androidFailed
+         FROM pushes WHERE region = ?1 ORDER BY at DESC, source, id LIMIT ?2`,
+      )
+      .bind(region, limit)
+      .all<Omit<PushRecord, "routes" | "sound"> & { routes: string; sound: number }>();
+    return results.map((r) => ({ ...r, routes: JSON.parse(r.routes) as string[], sound: r.sound === 1 }));
   }
 
   // ---- Small cached values ----
