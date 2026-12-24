@@ -165,7 +165,7 @@ public enum Parking {
             lot: lot, rule: rule(lot, on: date, now: now, fetchedAt: fetchedAt, today: today), at: at, date: date, today: today,
             zone: doc.timeZone, style: style, lang: lang)
         let general = count(doc, lot: lot.id, spaceType: "general", now: now)
-        let usual = usual(doc, lot: lot.id, at: at, today: today)
+        let usual = usual(doc, lot: lot.id, at: at)
         let live = at.timeIntervalSince(now) <= liveAhead ? general : nil
         let line =
             live.map { words.live(open: $0.open, updated: $0.updated(now, lang: lang), age: $0.age(now)) } ?? usual.map(words.usual)

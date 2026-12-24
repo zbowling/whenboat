@@ -78,7 +78,7 @@ row. [Rules](../domain/leave-time.md#a-picked-sailing).
 <!-- code -->
 - Web: `canShow` in [model.ts](../../web/src/lib/client/model.ts)
 - Apple: `canShow` in [HereController+Trip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HereController+Trip.swift)
-- Android: `showable` in [MainModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainModel.kt)
+- Android: `canShow` in [MainModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainModel.kt)
 <!-- /code -->
 
 ### The boat of a leave alert

@@ -65,8 +65,8 @@ public extension ParkingDoc {
 
 private extension ParkingDoc.UsualLevels {
     var isReadable: Bool {
-        ParkingDoc.isDate(from) && ParkingDoc.isDate(to) && ParkingDoc.isTime(start) && stepMinutes > 0 && levels.count > 1
-            && levels.count <= 24 * 60 && stepMinutes < 24 * 60
+        ParkingDoc.isDate(from) && ParkingDoc.isDate(to) && ParkingDoc.isTime(start) && (5...60).contains(stepMinutes)
+            && (2...24 * 60).contains(levels.count) && levels.allSatisfy((0...100).contains)
             && UsualDay.minute(start) + (levels.count - 1) * stepMinutes < 24 * 60
     }
 }
@@ -240,7 +240,7 @@ public extension Parking {
         let ats = rows.map { row in
             s.canShow(row) ? WBTime.parse(row.sailing.scheduledDeparture).map { reachesLot(s, settings, departure: $0, now: now) } : nil
         }
-        return self.rows(saved.doc, terminal: s.from.id, ats: ats, now: now, style: s.style, lang: s.lang)
+        return self.rows(saved.doc, terminal: s.from.id, ats: ats, style: s.style, lang: s.lang)
     }
 
     /// Before the boat by the margin and the park-and-walk minutes, and never in the past.

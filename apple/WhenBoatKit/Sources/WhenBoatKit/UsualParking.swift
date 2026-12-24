@@ -130,14 +130,15 @@ extension Parking {
     static let usualMaxDays = 180
 
     /// How full `lot` usually is at an instant, or nil: a weekday or an hour
-    /// that wasn't counted, a holiday, or counts too old.
+    /// that wasn't counted, a holiday, or a date too long after the counts
+    /// (`notOn` has no holidays past it).
     ///
     /// Flow: docs/flows/parking.md#say-how-full-it-usually-is
-    static func usual(_ doc: ParkingDoc, lot: String, at: Date, today: String) -> UsualAt? {
+    static func usual(_ doc: ParkingDoc, lot: String, at: Date) -> UsualAt? {
         let date = WBTime.localDate(at, doc.timeZone)
         let weekday = WBTime.isoWeekday(date)
         guard let levels = doc.usual?.profiles.first(where: { $0.lot == lot && $0.days.contains(weekday) }),
-            !levels.notOn.contains(date), WBTime.daysBetween(levels.to, today) <= usualMaxDays
+            !levels.notOn.contains(date), WBTime.daysBetween(levels.to, date) <= usualMaxDays
         else { return nil }
         let day = UsualDay(levels)
         let local = WBTime.parts(at, doc.timeZone)
@@ -150,13 +151,12 @@ extension Parking {
     ///
     /// Flow: docs/flows/parking.md#show-it-on-the-timetable
     public static func rows(
-        _ doc: ParkingDoc, terminal: String, ats: [Date?], now: Date, style: ClockStyle, lang: String = "en"
+        _ doc: ParkingDoc, terminal: String, ats: [Date?], style: ClockStyle, lang: String = "en"
     ) -> ParkingRows {
-        let today = WBTime.localDate(now, doc.timeZone)
         let lot = doc.lots.first { $0.terminal == terminal }
         let usual = ats.map { at -> UsualAt? in
             guard let lot, let at else { return nil }
-            return self.usual(doc, lot: lot.id, at: at, today: today)
+            return self.usual(doc, lot: lot.id, at: at)
         }
         var divider: ParkingRows.Divider?
         if let roomy = usual.firstIndex(where: { $0.map { $0.band != .full } ?? false }),

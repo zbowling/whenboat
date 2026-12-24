@@ -104,7 +104,7 @@ final class ParkingTests: XCTestCase {
         let full = app.descendants(matching: .any)["timetable-lot-full"].firstMatch
         XCTAssertTrue(full.waitForExistence(timeout: 5))
         XCTAssertEqual(full.label, "Lot usually full from 5:40 PM")
-        XCTAssertTrue(text(app, "Demo").exists)
+        XCTAssertTrue(app.descendants(matching: .any)["timetable-parking-demo"].firstMatch.exists)
         attach(app, "parking-usual-timetable")
     }
 

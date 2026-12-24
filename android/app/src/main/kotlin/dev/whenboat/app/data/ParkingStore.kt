@@ -46,6 +46,9 @@ data class SavedParking(
 private const val DAYS_IN_WEEK = 7
 private const val SECONDS = 60
 private const val MINUTES_IN_DAY = 24 * 60
+private const val LEAST_STEP = 5
+private const val MOST_STEP = 60
+private const val WHOLE = 100
 
 private fun PaidHours.readable(): Boolean {
     LocalTime.parse(start)
@@ -66,7 +69,7 @@ private fun UsualLevels.readable(): Boolean {
     LocalDate.parse(from)
     LocalDate.parse(to)
     val last = LocalTime.parse(start).toSecondOfDay() / SECONDS + (levels.size - 1) * stepMinutes
-    return stepMinutes > 0 && levels.size > 1 && last < MINUTES_IN_DAY
+    return stepMinutes in LEAST_STEP..MOST_STEP && levels.size > 1 && levels.all { it in 0..WHOLE } && last < MINUTES_IN_DAY
 }
 
 /** The document in [body], or null when the engine couldn't read every date and time in it. */

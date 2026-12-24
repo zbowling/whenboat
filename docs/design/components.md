@@ -284,7 +284,8 @@ The line under the answer, its details and the timetable's lot line
 - **Hour chart.** Under `How full` in the details: a column an hour, 120 high
   for a full lot, in the fill color at its level. The rider's hour has a 2 px
   `ink` outline, a dashed `ink2` line marks full, and every third hour is
-  named (every sixth at accessibility text sizes). Screen readers hear each hour in words.
+  named: every sixth at accessibility text sizes, and on the web wherever the
+  text is too large for the columns. Screen readers hear each hour in words.
 - **Timetable.** A 96 by 8 bar and its words (`footnote`, `ink2`) on a line of
   their own under a boat's times; the words wrap under the bar when they don't
   fit. `Lot usually full from 8:10 AM` is a heading over the first boat the

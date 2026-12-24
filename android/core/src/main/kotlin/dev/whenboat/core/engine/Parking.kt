@@ -430,7 +430,7 @@ fun parkingText(
     val words = ParkingWords(lot, rule, at, today, zone, clock, lang)
 
     val general = liveCount(doc, lot.id, "general", now)
-    val usual = usualAt(doc, lot.id, at, today)
+    val usual = usualAt(doc, lot.id, at)
     val live = general != null && Duration.between(now, at) <= Duration.ofMinutes(LIVE_AHEAD_MINUTES)
     val line =
         when {

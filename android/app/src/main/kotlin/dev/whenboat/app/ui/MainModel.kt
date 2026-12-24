@@ -332,17 +332,19 @@ private fun departedRow(
 }
 
 /**
- * The sailings a tap shows in the panel: any the rider can still catch, the
+ * Whether a tap shows a boat in the panel: any the rider can still catch, the
  * one already there included, and one past its leave time that is still in
  * port, unless it can't be reached.
  * Flow: docs/flows/answer.md#tap-a-row
  */
+internal val RowKind.canShow: Boolean
+    get() = this == RowKind.Leave || this == RowKind.NoLeaveTime || this == RowKind.MightMakeIt || this == RowKind.PastLeaveTime
+
+/** The sailings a tap shows in the panel. */
 private fun showable(answer: Answer): Set<String> =
     answer.rows
-        .filter {
-            it.kind == RowKind.Leave || it.kind == RowKind.NoLeaveTime || it.kind == RowKind.MightMakeIt ||
-                it.kind == RowKind.PastLeaveTime
-        }.map { it.sailingId }
+        .filter { it.kind.canShow }
+        .map { it.sailingId }
         .toSet()
 
 /**

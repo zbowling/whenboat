@@ -7985,6 +7985,168 @@
         }
       },
       {
+        "id": "usual-arrival-181-days-after",
+        "note": "180 days old today, but the holidays are listed only to today: the arrival's date counts.",
+        "doc": {
+          "apiVersion": 1,
+          "region": "demo",
+          "timeZone": "America/Los_Angeles",
+          "lots": [
+            {
+              "id": "other-lot",
+              "terminal": "s-dock",
+              "spaces": {
+                "cars": 7,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              }
+            },
+            {
+              "id": "demo-lot",
+              "terminal": "n-dock",
+              "spaces": {
+                "cars": 100,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              }
+            }
+          ],
+          "live": {
+            "status": "off",
+            "synthetic": false,
+            "checkedAt": null,
+            "readings": []
+          },
+          "usual": {
+            "synthetic": true,
+            "profiles": [
+              {
+                "lot": "demo-lot",
+                "days": [
+                  2,
+                  3,
+                  4
+                ],
+                "from": "2026-05-05",
+                "to": "2026-06-11",
+                "daysCounted": 12,
+                "notOn": [
+                  "2026-12-24"
+                ],
+                "start": "05:30",
+                "stepMinutes": 30,
+                "levels": [
+                  10,
+                  20,
+                  35,
+                  55,
+                  80,
+                  90,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  95,
+                  80,
+                  60,
+                  40,
+                  25
+                ]
+              }
+            ]
+          }
+        },
+        "terminal": "n-dock",
+        "at": "2026-12-09T07:40:00-08:00",
+        "now": "2026-12-08T07:00:00-08:00",
+        "fetchedAt": "2026-12-08T07:00:00-08:00",
+        "expect": {
+          "kind": "rules",
+          "demo": false,
+          "nextChange": null,
+          "fill": null,
+          "row": {
+            "h12": {
+              "title": "Parking: $3 a day tomorrow",
+              "detail": "100 spaces · paid Tue to Thu until 4:00 PM",
+              "spoken": "Parking: $3 a day tomorrow, 100 spaces, paid Tue to Thu until 4:00 PM"
+            },
+            "h24": {
+              "title": "Parking: $3 a day tomorrow",
+              "detail": "100 spaces · paid Tue to Thu until 16:00",
+              "spoken": "Parking: $3 a day tomorrow, 100 spaces, paid Tue to Thu until 16:00"
+            }
+          }
+        }
+      },
+      {
         "id": "usual-tomorrow",
         "doc": {
           "apiVersion": 1,
@@ -9096,7 +9258,7 @@
     ]
   },
   "rows": {
-    "description": "How full the lot usually is for each boat of one day of the timetable: parkingRows(doc, terminal, ats, { now, clock, lang }). `ats`: when the rider reaches the lot for each boat, null for one they can't take. `divider`: the line above the row at `index`.",
+    "description": "How full the lot usually is for each boat of one day of the timetable: parkingRows(doc, terminal, ats, { clock, lang }). `ats`: when the rider reaches the lot for each boat, null for one they can't take. `divider`: the line above the row at `index`.",
     "cases": [
       {
         "id": "a-morning",
@@ -9237,7 +9399,6 @@
           }
         },
         "terminal": "n-dock",
-        "now": "2026-12-08T07:00:00-08:00",
         "ats": [
           "2026-12-08T06:20:00-08:00",
           "2026-12-08T06:50:00-08:00",
@@ -9422,7 +9583,6 @@
           }
         },
         "terminal": "n-dock",
-        "now": "2026-12-08T07:00:00-08:00",
         "ats": [
           null,
           "2026-12-08T07:40:00-08:00",
@@ -9594,7 +9754,6 @@
           }
         },
         "terminal": "n-dock",
-        "now": "2026-12-08T07:00:00-08:00",
         "ats": [
           "2026-12-08T08:40:00-08:00",
           "2026-12-08T09:40:00-08:00"
@@ -9756,7 +9915,6 @@
           }
         },
         "terminal": "n-dock",
-        "now": "2026-12-08T07:00:00-08:00",
         "ats": [
           "2026-12-08T14:40:00-08:00",
           "2026-12-08T16:30:00-08:00",
@@ -9775,6 +9933,156 @@
               "band": "room",
               "label": "Parking: usually has room"
             },
+            null
+          ],
+          "divider": null
+        }
+      },
+      {
+        "id": "181-days-after-the-last-count",
+        "doc": {
+          "apiVersion": 1,
+          "region": "demo",
+          "timeZone": "America/Los_Angeles",
+          "lots": [
+            {
+              "id": "other-lot",
+              "terminal": "s-dock",
+              "spaces": {
+                "cars": 7,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              }
+            },
+            {
+              "id": "demo-lot",
+              "terminal": "n-dock",
+              "spaces": {
+                "cars": 100,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              }
+            }
+          ],
+          "live": {
+            "status": "off",
+            "synthetic": false,
+            "checkedAt": null,
+            "readings": []
+          },
+          "usual": {
+            "synthetic": true,
+            "profiles": [
+              {
+                "lot": "demo-lot",
+                "days": [
+                  2,
+                  3,
+                  4
+                ],
+                "from": "2026-05-05",
+                "to": "2026-06-11",
+                "daysCounted": 12,
+                "notOn": [
+                  "2026-12-24"
+                ],
+                "start": "05:30",
+                "stepMinutes": 30,
+                "levels": [
+                  10,
+                  20,
+                  35,
+                  55,
+                  80,
+                  90,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  95,
+                  80,
+                  60,
+                  40,
+                  25
+                ]
+              }
+            ]
+          }
+        },
+        "terminal": "n-dock",
+        "ats": [
+          "2026-12-09T07:40:00-08:00"
+        ],
+        "expect": {
+          "demo": false,
+          "rows": [
             null
           ],
           "divider": null
@@ -9919,7 +10227,6 @@
           }
         },
         "terminal": "n-dock",
-        "now": "2026-12-08T07:00:00-08:00",
         "ats": [
           "2026-12-11T07:40:00-08:00"
         ],
@@ -10070,7 +10377,6 @@
           }
         },
         "terminal": "far-dock",
-        "now": "2026-12-08T07:00:00-08:00",
         "ats": [
           "2026-12-08T07:40:00-08:00"
         ],
@@ -10174,7 +10480,6 @@
           }
         },
         "terminal": "n-dock",
-        "now": "2026-12-08T07:00:00-08:00",
         "ats": [
           "2026-12-08T07:40:00-08:00"
         ],

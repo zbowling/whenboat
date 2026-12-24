@@ -101,9 +101,9 @@ usual levels, how full says `No current parking data`.
 A bar beside the words shows the share of the lot that is taken when the
 rider gets there: a live count's, else the usual level. The usual level rises
 evenly between two counted times and rounds up, toward full. A weekday or a
-minute that wasn't counted, a holiday, and counts over 180 days old have no
-level: then there is no bar and no chart, because an empty bar would look like
-room.
+minute that wasn't counted, a holiday, and a date over 180 days after the last
+count have no level. With no live count either, there is no bar and no chart,
+because an empty bar would look like room.
 
 `Usually full from 8:10 AM` is the first minute the lot is full, rounded down
 to 10 minutes. It is said until the lot starts to empty. The details add the
@@ -118,8 +118,10 @@ day hour by hour, each hour at its fullest, and how many days were counted.
 ### Show it on the timetable
 
 Each boat of the full timetable has a small bar and its words on a line under
-its times, for when the rider would get to the lot for it. A boat that can't
-be caught, or a time with no usual level, has none. `Lot usually full from
+its times, for when the rider would get to the lot for it. The boats a
+tap can show have one: any that can be caught or still might be, one past its
+leave time but still in port among them. A boat that can't be reached, a
+cancelled one, or a time with no usual level has none. `Lot usually full from
 8:10 AM` goes over the first boat the lot is full for, only when a boat
 before it finds room. A live count is never used here: it says nothing about
 later boats.

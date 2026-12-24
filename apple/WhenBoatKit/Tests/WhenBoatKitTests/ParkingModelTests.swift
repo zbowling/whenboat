@@ -375,6 +375,8 @@ struct ParkingLineTests {
     @Test func levelsThatCantBeReadRefuseTheDocument() {
         for (was, bad) in [
             ("\"stepMinutes\":60", "\"stepMinutes\":0"), ("[70,84,98,60]", "[70]"),
+            ("\"stepMinutes\":60", "\"stepMinutes\":4"), ("\"stepMinutes\":60", "\"stepMinutes\":61"),
+            ("[70,84,98,60]", "[70,101]"), ("[70,84,98,60]", "[-1,84]"), ("[70,84,98,60]", "[70,84.5]"),
             ("\"16:00\",\"stepMinutes\"", "\"22:00\",\"stepMinutes\""),
             ("2026-11-30", "2026-11-31"),
         ] {

@@ -98,7 +98,6 @@ internal fun lotRows(
                 inputs.reachesLot(from, plan, d)
             }
         },
-        inputs.now,
         inputs.clock,
         inputs.lang,
     )

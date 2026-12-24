@@ -103,7 +103,7 @@ describe("parking/cases.json", () => {
       it(`rows ${c.id} [${clock}]`, () => {
         const ats = c.ats.map((t) => (t === null ? null : parseInstant(t)));
         const { demo, rows, divider } = c.expect;
-        expect(parkingRows(c.doc, c.terminal, ats, { now: parseInstant(c.now), clock })).toEqual({
+        expect(parkingRows(c.doc, c.terminal, ats, { clock })).toEqual({
           demo,
           rows,
           divider: divider && { index: divider.index, label: divider.label[clock] },

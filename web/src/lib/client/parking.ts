@@ -2,7 +2,7 @@
 // is asked for, and the line with its details. Parking never changes an
 // answer, a row or a reminder, so a failed request just leaves the saved copy.
 
-import { type ParkingDoc, type ParkingHour, parkingLabels, type ParkingText } from "../engine/parking";
+import { minuteOf, type ParkingDoc, type ParkingHour, parkingLabels, type ParkingText } from "../engine/parking";
 import type { Lang } from "../engine/i18n";
 import { h, one, setText, show } from "./dom";
 import { isRecord } from "./storage";
@@ -22,6 +22,9 @@ const time = (x: unknown) => typeof x === "string" && !Number.isNaN(Date.parse(x
 const date = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
 const hm = (x: unknown) => typeof x === "string" && /^\d{2}:\d{2}$/.test(x);
 
+const whole = (x: unknown, least: number, most: number) =>
+  Number.isInteger(x) && Number(x) >= least && Number(x) <= most;
+
 const isDays = (x: unknown) =>
   Array.isArray(x) && x.length > 0 && x.every((d) => Number.isInteger(d) && Number(d) >= 1 && Number(d) <= 7);
 
@@ -39,10 +42,11 @@ const isUsual = (u: Record<string, unknown>) =>
   num(u.daysCounted) &&
   Array.isArray(u.notOn) &&
   hm(u.start) &&
-  Number(u.stepMinutes) > 0 &&
+  whole(u.stepMinutes, 5, 60) &&
   Array.isArray(u.levels) &&
   u.levels.length > 1 &&
-  u.levels.every(num);
+  u.levels.every((l) => whole(l, 0, 100)) &&
+  minuteOf(String(u.start)) + (u.levels.length - 1) * Number(u.stepMinutes) < 24 * 60;
 
 /** Every field the engine reads, so a malformed copy can't stop the board drawing. */
 export const isParkingDoc = (x: unknown): x is ParkingDoc =>
@@ -169,10 +173,12 @@ export function fillBar(percent: number): HTMLElement {
 
 /** The usual day, one column an hour, the rider's hour outlined; heard as a list. */
 function hourChart(hours: readonly ParkingHour[]): HTMLElement {
+  // Every other label steps aside where large text leaves no room (board.css).
+  const labels = hours.flatMap((x, i) => (x.label === null ? [] : [i]));
   return h(
     "ul",
     { class: "hours", role: "list" },
-    ...hours.map((x) => {
+    ...hours.map((x, i) => {
       const column = h("span", { class: "hour-bar", "aria-hidden": "true" });
       column.style.setProperty("--full", String(x.percent));
       return h(
@@ -180,7 +186,13 @@ function hourChart(hours: readonly ParkingHour[]): HTMLElement {
         { class: x.here ? "here" : null },
         h("span", { class: "vh" }, x.spoken),
         column,
-        x.label === null ? null : h("span", { class: "hour-label", "aria-hidden": "true" }, x.label),
+        x.label === null
+          ? null
+          : h(
+              "span",
+              { class: labels.indexOf(i) % 2 === 1 ? "hour-label minor" : "hour-label", "aria-hidden": "true" },
+              x.label,
+            ),
       );
     }),
   );

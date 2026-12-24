@@ -1771,6 +1771,7 @@ button.adv-header:hover {
 
 .hours li {
   position: relative;
+  container: hour / inline-size;
   display: flex;
   flex: 1;
   align-items: flex-end;
@@ -1799,6 +1800,13 @@ button.adv-header:hover {
   line-height: 1.2;
   color: var(--ink2);
   white-space: nowrap;
+}
+
+/* A label every third column: narrower than this in the text's own size, two would touch. */
+@container hour (max-width: 0.75rem) {
+  .hour-label.minor {
+    display: none;
+  }
 }
 
 @media (forced-colors: active) {
