@@ -118,7 +118,6 @@ class ParkingFixtureTest {
                         doc = Fixtures.json.decodeFromJsonElement(ParkingDoc.serializer(), c["doc"]!!),
                         terminal = c.text("terminal")!!,
                         ats = c["ats"]!!.jsonArray.map { it.jsonPrimitive.contentOrNull?.let(::parseInstant) },
-                        now = parseInstant(c.text("now")!!),
                         clock = clock,
                     )
                 val rows =

@@ -789,7 +789,7 @@ export function boot() {
   const parkingFor = (from: string) =>
     cache.manifest?.body.links.parking !== undefined && drivesFrom(from) ? cache.parking : null;
 
-  /** How full the lot usually is for each of one day's boats, or null. */
+  /** How full the lot usually is for each of one day's boats a tap can show, or null. */
   function parkingOn(
     day: ReturnType<typeof rowsFor>,
     marginMinutes: number,
@@ -799,9 +799,9 @@ export function boot() {
     const saved = parkingFor(from);
     if (!saved) return null;
     const ats = day.map((r) =>
-      r.kind === "catchable" ? reachesLotAt(r.scheduled, marginMinutes, usualParking(from) ?? 0, now) : null,
+      canShow(r) ? reachesLotAt(r.scheduled, marginMinutes, usualParking(from) ?? 0, now) : null,
     );
-    return parkingRows(saved.body, from, ats, { now, clock: clock(), lang: uiLang() });
+    return parkingRows(saved.body, from, ats, { clock: clock(), lang: uiLang() });
   }
 
   /**

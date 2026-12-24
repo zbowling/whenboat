@@ -13,6 +13,11 @@ const docs = cases.text.cases.map((c) => c.doc as unknown as ParkingDoc);
 const rules = docs.find((d) => d.live.status === "off")!;
 const live = docs.find((d) => d.live.status === "live")!;
 
+const usualDoc = (over: object) => {
+  const d = docs.find((x) => x.usual?.profiles.length)!;
+  return { ...d, usual: { ...d.usual!, profiles: [{ ...d.usual!.profiles[0]!, ...over }] } };
+};
+
 describe("asking for /parking", () => {
   beforeEach(() => vi.useFakeTimers({ now: 1_000_000_000 }));
   afterEach(() => vi.useRealTimers());
@@ -116,6 +121,16 @@ describe("a /parking body", () => {
       "a reading with no time",
       { ...live, live: { ...live.live, readings: [{ ...live.live.readings[0], liveUntil: "soon" }] } },
     ],
+    ...(
+      [
+        ["a step under 5 minutes", { stepMinutes: 4 }],
+        ["a step that isn't whole", { stepMinutes: 7.5 }],
+        ["a step over an hour", { stepMinutes: 61 }],
+        ["a level over 100", { levels: [70, 101] }],
+        ["a level that isn't whole", { levels: [70, 80.5] }],
+        ["levels past midnight", { start: "23:30", stepMinutes: 30, levels: [70, 80] }],
+      ] as const
+    ).map(([name, over]) => [name, usualDoc(over)] as [string, unknown]),
     ["an error", { error: { code: "unavailable" } }],
   ])("refuses %s", (_, body) => {
     expect(isParkingDoc(body)).toBe(false);

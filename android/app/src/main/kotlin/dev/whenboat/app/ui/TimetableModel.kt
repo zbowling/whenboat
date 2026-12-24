@@ -437,7 +437,7 @@ private fun section(
             route.from,
             plan,
             inPort.map { l ->
-                l.sailing.scheduled.takeIf { rowState(l.words.kind) == RowState.Catchable }
+                l.sailing.scheduled.takeIf { l.words.kind.canShow }
             },
         )
     val rows =

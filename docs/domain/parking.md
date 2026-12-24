@@ -150,7 +150,7 @@ days, and the percent taken at even steps from `start`.
 - **Only the weekdays counted.** Counts from Tuesday to Thursday say nothing
   about Monday, Friday or a weekend. At least 3 days are needed.
 - **Never on a holiday.** `notOn` lists those on a counted weekday.
-- **Dropped 180 days after the last count.**
+- **Dropped for dates over 180 days after the last count.**
 - **Never from payments.** A paid session doesn't show that a car was there.
 - **Between two steps** the level rises or falls evenly and rounds up. Outside
   the first and last step there is no level.

@@ -308,6 +308,7 @@ struct TimetableView: View {
                 .accessibilityAddTraits(.isHeader)
             if demo {
                 Text("Demo").font(.wbFootnote).foregroundStyle(WB.ink2).padding(.bottom, 4)
+                    .accessibilityIdentifier("timetable-parking-demo")
             }
             if let table { SailingTableHead(table, named: named, above: 2) }
         }

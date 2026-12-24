@@ -208,6 +208,33 @@ test("how full it usually is: a bar, the day by the hour, and a bar for each boa
   expect(problems).toEqual([]);
 });
 
+test("a boat past its leave time but still in port has its bar, as a tap still shows it", async ({ page }) => {
+  await openBoard(page, { path: PATH, prefs: DRIVES, mock: { parking: USUAL }, at: "2026-12-07T17:19:00-08:00" });
+  const row = page.locator('.tt-day[data-date="2026-12-07"] tbody', { hasText: "past leave time" }).first();
+  await expect(row.locator(".row-btn")).toHaveAttribute("aria-label", /past leave time.*Parking: usually almost full/);
+  await expect(row.locator(".lot")).toHaveCount(1);
+});
+
+test("text at 200 % on a 320 px phone: the chart's hours never touch", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+  const levels = Array.from({ length: 18 }, (_, i) => Math.min(100, 10 + i * 5));
+  const day = { ...USUAL.usual!.profiles[0]!, start: "06:00", levels };
+  await openBoard(page, {
+    path: PATH,
+    prefs: DRIVES,
+    mock: { parking: { ...USUAL, usual: { synthetic: true, profiles: [day] } } },
+  });
+  await parking(page).locator("summary").click();
+  await expect(page.locator(".hours li")).toHaveCount(18);
+  const boxes = await page
+    .locator(".hour-label:visible")
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => [r.left, r.right]));
+  expect(boxes.length).toBeGreaterThan(1);
+  for (const [i, box] of boxes.slice(1).entries()) expect(box[0]).toBeGreaterThan(boxes[i]![1]!);
+});
+
 test("without usual levels there is no bar and no chart, never an empty one", async ({ page }) => {
   await openBoard(page, { path: PATH, prefs: DRIVES, mock: { parking: doc() } });
   await parking(page).locator("summary").click();

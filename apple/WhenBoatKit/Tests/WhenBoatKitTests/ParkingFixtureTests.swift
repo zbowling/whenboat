@@ -35,7 +35,7 @@ struct ParkingFixtureTests {
         let expected = c["expect"] as! [String: Any]
         let got = Parking.rows(
             Fixtures.decode(ParkingDoc.self, c["doc"]!), terminal: c["terminal"] as! String,
-            ats: (c["ats"] as! [Any]).map { Fixtures.date($0) }, now: Fixtures.date(c["now"])!, style: sc.style)
+            ats: (c["ats"] as! [Any]).map { Fixtures.date($0) }, style: sc.style)
         let rows = (expected["rows"] as! [Any]).map { r -> ParkingRows.Row? in
             guard let r = r as? [String: Any] else { return nil }
             return .init(percent: r["percent"] as! Int, band: ParkingBand(rawValue: r["band"] as! String)!, label: r["label"] as! String)

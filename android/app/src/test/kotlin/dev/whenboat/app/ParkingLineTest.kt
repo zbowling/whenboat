@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.Fetch
 import dev.whenboat.app.data.ParkingStore
 import dev.whenboat.app.data.SavedParking
@@ -23,6 +24,7 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
+import dev.whenboat.app.ui.RowState
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
@@ -216,6 +218,11 @@ class ParkingStoreTest {
             good.replace("[2,3,4]", "[8]"),
             good.replace("2026-12-07T16:54:00-08:00", "later"),
             usually().replace("\"stepMinutes\":60", "\"stepMinutes\":0"),
+            usually().replace("\"stepMinutes\":60", "\"stepMinutes\":4"),
+            usually().replace("\"stepMinutes\":60", "\"stepMinutes\":61"),
+            usually().replace("\"levels\":[", "\"levels\":[101,"),
+            usually().replace("\"levels\":[", "\"levels\":[-1,"),
+            usually().replace("\"levels\":[", "\"levels\":[1.5,"),
             usually().replace("\"start\":\"06:00\",\"step", "\"start\":\"23:00\",\"step"),
         ).forEach { assertNull(parkingDocument(it), it) }
     }
@@ -241,7 +248,8 @@ class ParkingLineTest {
         settings: AppSettings = drives,
         json: String? = body(),
         now: Instant = Demo.now,
-    ): UiInputs = TripDemo.inputs(now, settings = settings, spot = TripDemo.atSf, snapshot = listed).copy(parking = json?.let(::saved))
+        spot: DemoLocation = TripDemo.atSf,
+    ): UiInputs = TripDemo.inputs(now, settings = settings, spot = spot, snapshot = listed).copy(parking = json?.let(::saved))
 
     private fun title(inputs: UiInputs) = mainUiState(inputs, null).parking?.title
 
@@ -342,6 +350,17 @@ class ParkingLineTest {
         assertTrue("Parking: usually full" in monday.rows[full].spoken)
         assertTrue(sections.filter { isoWeekday(it.date) != 1 }.all { s -> !s.demoParking && s.rows.all { it.parking == null } })
         assertTrue(timetable(body()).sections.all { s -> s.rows.all { it.parking == null } })
+    }
+
+    /** The boats a tap shows, one the rider still might make among them, and no other. */
+    @Test
+    fun aBoatThatStillMightBeCaughtHasItsLevel() {
+        val late = inputs(json = usually(), now = parseInstant("2026-12-07T17:16:00-08:00"), spot = TripDemo.downtown)
+        val table = timetableUiState(late, TripDemo.SF, "alameda-seaplane", null, mainUiState(late, null))
+        val monday = table.sections.first { it.date == "2026-12-07" }
+        val past = monday.rows.first { it.state == RowState.PastLeaveTime }
+        assertNotNull(past.parking)
+        assertTrue(monday.rows.all { it.shows || it.parking == null })
     }
 
     @Test

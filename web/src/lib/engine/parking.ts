@@ -207,7 +207,7 @@ function ruleOn(lot: ParkingLot, date: string, now: number, fetchedAt: number, t
   return rule && !rule.unknownOn.includes(date) ? rule : null;
 }
 
-const minuteOf = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
+export const minuteOf = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
 const hmOf = (minute: number) => `${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
 const bandOf = (percent: number): ParkingBand =>
   percent >= FULL ? "full" : percent >= ALMOST ? "almost" : percent >= HALF ? "half" : "room";
@@ -223,14 +223,15 @@ interface UsualDay {
 
 /**
  * How full a lot usually is on `date`, or null: a weekday that wasn't counted,
- * a holiday, or counts too old. Between two levels it rises evenly and rounds
+ * a holiday, or a date too long after the counts (`notOn` has no holidays past
+ * it). Between two levels it rises evenly and rounds
  * up, toward full.
  *
  * Flow: docs/flows/parking.md#say-how-full-it-usually-is
  */
-function usualOn(doc: ParkingDoc, lot: string, date: string, today: string): UsualDay | null {
+function usualOn(doc: ParkingDoc, lot: string, date: string): UsualDay | null {
   const profile = doc.usual?.profiles.find((p) => p.lot === lot && p.days.includes(isoWeekday(date)));
-  if (!profile || profile.notOn.includes(date) || daysBetween(profile.to, today) > USUAL_MAX_DAYS) return null;
+  if (!profile || profile.notOn.includes(date) || daysBetween(profile.to, date) > USUAL_MAX_DAYS) return null;
   const { levels, stepMinutes: step } = profile;
   const start = minuteOf(profile.start);
   const end = start + (levels.length - 1) * step;
@@ -356,7 +357,7 @@ export function parkingText(
     return over ? tr(lang, "parking.costFreeAfter", { time: time(over.end) }) : tr(lang, "parking.costFree");
   };
 
-  const day = usualOn(doc, lot.id, date, today);
+  const day = usualOn(doc, lot.id, date);
   const there = minuteIn(opts.at, zone);
   const level = day?.level(there) ?? null;
   const usual = day !== null && level !== null ? { ...day, percent: level, band: bandOf(level) } : null;
@@ -510,20 +511,19 @@ export function parkingRows(
   doc: ParkingDoc,
   terminal: string,
   ats: readonly (number | null)[],
-  opts: { now: number; clock: Clock; lang?: Lang },
+  opts: { clock: Clock; lang?: Lang },
 ): ParkingRows {
   const none: ParkingRows = { rows: ats.map(() => null), divider: null, demo: false };
   const lot = doc.lots.find((l) => l.terminal === terminal);
   if (!lot) return none;
-  const { now, clock, lang = "en" } = opts;
+  const { clock, lang = "en" } = opts;
   const zone = doc.timeZone;
-  const today = localDate(now, zone);
   let divider: ParkingRows["divider"] = null;
   let room = false;
   const rows = ats.map((instant, index) => {
     if (instant === null) return null;
     const date = localDate(instant, zone);
-    const day = usualOn(doc, lot.id, date, today);
+    const day = usualOn(doc, lot.id, date);
     const percent = day?.level(minuteIn(instant, zone)) ?? null;
     if (!day || percent === null) return null;
     const band = bandOf(percent);

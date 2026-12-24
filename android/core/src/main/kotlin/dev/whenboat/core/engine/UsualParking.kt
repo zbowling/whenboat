@@ -111,7 +111,8 @@ internal data class UsualAt(
 
 /**
  * How full [lot] usually is [at] an instant, or null: a weekday or an hour
- * that wasn't counted, a holiday, or counts too old.
+ * that wasn't counted, a holiday, or a date too long after the counts (`notOn`
+ * has no holidays past it).
  *
  * Flow: docs/flows/parking.md#say-how-full-it-usually-is
  */
@@ -119,14 +120,13 @@ internal fun usualAt(
     doc: ParkingDoc,
     lot: String,
     at: Instant,
-    today: String,
 ): UsualAt? {
     val local = at.atZone(ZoneId.of(doc.timeZone))
     val date = local.toLocalDate().toString()
     val levels =
         doc.usual.profiles
             .firstOrNull { it.lot == lot && isoWeekday(date) in it.days }
-            ?.takeUnless { date in it.notOn || daysBetween(it.to, today) > USUAL_MAX_DAYS }
+            ?.takeUnless { date in it.notOn || daysBetween(it.to, date) > USUAL_MAX_DAYS }
             ?: return null
     val day = UsualDay(levels)
     val minute = local.hour * HOUR + local.minute
@@ -158,13 +158,11 @@ fun parkingRows(
     doc: ParkingDoc,
     terminal: String,
     ats: List<Instant?>,
-    now: Instant,
     clock: ClockFormat,
     lang: String = ENGLISH,
 ): ParkingRows {
     val lot = doc.lots.firstOrNull { it.terminal == terminal }
-    val today = localDate(now, doc.timeZone)
-    val usual = ats.map { at -> if (lot == null || at == null) null else usualAt(doc, lot.id, at, today) }
+    val usual = ats.map { at -> if (lot == null || at == null) null else usualAt(doc, lot.id, at) }
     val roomy = usual.indexOfFirst { it != null && it.band != ParkingBand.Full }
     val first =
         usual.withIndex().firstOrNull { (i, u) ->

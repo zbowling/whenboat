@@ -589,6 +589,26 @@ const TEXT = [
   text("usual-181-days-old", T("07:40"), PAID_TODAY, {
     doc: withUsual(doc(), { from: "2026-05-05", to: "2026-06-10" }),
   }),
+  text(
+    "usual-arrival-181-days-after",
+    day("2026-12-09", "07:40"),
+    both(
+      row(
+        "Parking: $3 a day tomorrow",
+        "100 spaces · paid Tue to Thu until 4:00 PM",
+        "Parking: $3 a day tomorrow, 100 spaces, paid Tue to Thu until 4:00 PM",
+      ),
+      row(
+        "Parking: $3 a day tomorrow",
+        "100 spaces · paid Tue to Thu until 16:00",
+        "Parking: $3 a day tomorrow, 100 spaces, paid Tue to Thu until 16:00",
+      ),
+    ),
+    {
+      note: "180 days old today, but the holidays are listed only to today: the arrival's date counts.",
+      doc: withUsual(doc(), { from: "2026-05-05", to: "2026-06-11" }),
+    },
+  ),
   usually(
     "usual-tomorrow",
     day("2026-12-09", "07:40"),
@@ -798,7 +818,6 @@ const rowsCase = (id, ats, rows, divider, over = {}) => ({
   id,
   doc: withUsual(),
   terminal: "n-dock",
-  now: NOW,
   ats,
   ...over,
   expect: { demo: rows.some((x) => x !== null), rows, divider },
@@ -843,6 +862,9 @@ const ROWS = [
       null,
     ),
   },
+  rowsCase("181-days-after-the-last-count", [day("2026-12-09", "07:40")], [NO_ROW], null, {
+    doc: withUsual(doc(), { from: "2026-05-05", to: "2026-06-11" }),
+  }),
   rowsCase("a-day-nobody-counted", [day("2026-12-11", "07:40")], [NO_ROW], null),
   rowsCase("no-lot", [T("07:40")], [NO_ROW], null, { terminal: "far-dock" }),
   rowsCase("no-levels", [T("07:40")], [NO_ROW], null, { doc: doc() }),
@@ -886,7 +908,7 @@ export function parkingFixtures() {
     },
     rows: {
       description:
-        "How full the lot usually is for each boat of one day of the timetable: parkingRows(doc, terminal, ats, { now, clock, lang }). `ats`: when the rider reaches the lot for each boat, null for one they can't take. `divider`: the line above the row at `index`.",
+        "How full the lot usually is for each boat of one day of the timetable: parkingRows(doc, terminal, ats, { clock, lang }). `ats`: when the rider reaches the lot for each boat, null for one they can't take. `divider`: the line above the row at `index`.",
       cases: ROWS,
     },
     usuals: {
