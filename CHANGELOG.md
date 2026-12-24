@@ -255,6 +255,9 @@ Landing → Jack London Square`.
 - The web board's Live boats, in a tab left open while whenboat.app was
   updated, loads its map again instead of staying on a plain chart with no
   land or water.
+- The full timetable on iPhone and iPad fades out at the bottom edge of the
+  screen. The fade sat higher up and dimmed a whole row above a clear one. In
+  Woodstock too.
 - Live boats on an unfolded iPhone or Android phone held upright, and in a
   narrow iPad window: the list is the sheet you can drag, so it no longer
   covers most of the map.

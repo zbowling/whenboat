@@ -363,7 +363,13 @@ private struct TimetableScrolling: ViewModifier {
             }
             .onScrollGeometryChange(for: ScrollEdges.self, of: ScrollEdges.init) { _, new in onEdges(new) }
             .modifier(WheelScrolls(scroll: scroll, onRiderScroll: onRiderScroll))
-            .overlay(alignment: .bottom) { BottomFade().opacity(edges.below ? 1 : 0) }
+            .overlay {
+                // At the screen's edge, where the rows are cut off: at the safe area it dims a whole row above a clear one.
+                BottomFade()
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .ignoresSafeArea(edges: .bottom)
+                    .opacity(edges.below ? 1 : 0)
+            }
             .task(id: center) { await onCenter() }
     }
 }
