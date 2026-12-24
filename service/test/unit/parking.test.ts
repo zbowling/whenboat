@@ -251,6 +251,9 @@ describe("the region's lots", () => {
     expect(by["harbor-bay"]!.rules[0]!.paid).toEqual(paid);
     expect(by["main-street-alameda"]!.rules[0]!.paid).toEqual([]);
     expect(lots.map((l) => l.rules[0]!.exempt)).toEqual([["adaEv"], undefined, undefined]);
+    // Harbor Bay's zone isn't known, and Main Street is free.
+    expect(lots.map((l) => l.pay?.text?.zone)).toEqual(["SPLFT", undefined, undefined]);
+    expect(lots.map((l) => l.pay?.app)).toEqual(["ParkSmarter", "ParkSmarter", undefined]);
   });
 
   it("claim no price on a holiday that falls on a paid day", () => {

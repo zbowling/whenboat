@@ -83,9 +83,10 @@ In this order:
    doesn't mention, no rule for the date, a saved copy over 14 days old, or a
    page last checked over 90 days ago.
 
-The details list the price, the spaces, how full the lot is and the source.
-Each live count there keeps its own age; counts of the same age share one
-line for it. Without a live count, how full says `No current parking data`.
+The details list the price, how to pay when there is a price, the spaces, how
+full the lot is and the source. Each live count there keeps its own age;
+counts of the same age share one line for it. Without a live count, how full
+says `No current parking data`.
 
 <!-- code -->
 - Web: `parkingText` in [parking.ts](../../web/src/lib/engine/parking.ts)

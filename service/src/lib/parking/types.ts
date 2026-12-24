@@ -79,6 +79,14 @@ export interface ParkingRule {
   unknownOn: ISODate[];
 }
 
+/** The ways to pay the source or the lot's own signs give. */
+export interface ParkingPay {
+  machine: boolean;
+  app: string | null;
+  /** Text `word` to `to`, then give `zone`. */
+  text: { word: string; to: string; zone: string } | null;
+}
+
 export interface ParkingLot {
   id: string;
   /** Terminal slug. */
@@ -86,6 +94,8 @@ export interface ParkingLot {
   /** Car spaces, `ev` among them. Null: the source gives no number. */
   spaces: { cars: number; ev: number | null; ada: number | null; motorcycles: number | null };
   rules: ParkingRule[];
+  /** Absent: not known, or always free. */
+  pay?: ParkingPay;
   source: { name: string; url: string; checked: ISODate };
 }
 

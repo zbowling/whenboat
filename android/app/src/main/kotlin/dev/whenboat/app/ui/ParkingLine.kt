@@ -148,13 +148,14 @@ internal fun ParkingLine(
     }
 }
 
-/** The details: price, spaces, how full, and the source, a link to its page. */
+/** The details: price, how to pay, spaces, how full, and the source, a link to its page. */
 @Composable
 private fun Facts(text: ParkingText) {
     val labels = parkingLabels(rememberEngineLanguage())
     val uri = LocalUriHandler.current
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Fact(labels.price, text.facts.price)
+        if (text.facts.pay.isNotEmpty()) Fact(labels.pay, text.facts.pay)
         Fact(labels.spaces, text.facts.spaces)
         Fact(labels.full, text.facts.full)
         Column {

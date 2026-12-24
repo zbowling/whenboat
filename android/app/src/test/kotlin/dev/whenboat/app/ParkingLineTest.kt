@@ -61,7 +61,8 @@ private fun body(live: String = """{"status":"off","synthetic":false,"readings":
     """{"apiVersion":1,"region":"sfbay","timeZone":"America/Los_Angeles","lots":[{"id":"demo-lot","terminal":"sf-ferry-building",
        "spaces":{"cars":100,"ev":10,"ada":null,"motorcycles":null},"rules":[{"from":"2026-12-01","until":null,
        "paid":[{"days":[2,3,4],"start":"06:00","end":"16:00","hourlyCents":75,"dailyCents":300,"mobileFeeCents":35}],
-       "unknownOn":[]}],"source":{"name":"Demo City","url":"https://example.com/parking","checked":"2026-12-01"}}],
+       "unknownOn":[]}],"pay":{"machine":true,"app":"ParkDemo","text":{"word":"PARK","to":"00000","zone":"DEMO"}},
+       "source":{"name":"Demo City","url":"https://example.com/parking","checked":"2026-12-01"}}],
        "live":$live}"""
 
 private const val LIVE =
@@ -295,7 +296,9 @@ class ParkingLineTest {
         assertTrue(line.getUnclippedBoundsInRoot().bottom <= compose.onNodeWithText("Full timetable").getUnclippedBoundsInRoot().top)
         compose.onNodeWithText("Price").assertDoesNotExist()
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand)).performClick()
-        listOf("Price", "Spaces", "How full", "Source").forEach { compose.onNodeWithText(it, substring = true).assertIsDisplayed() }
+        listOf("Price", "How to pay", "Text PARK to 00000, zone ID DEMO", "Spaces", "How full", "Source").forEach {
+            compose.onNodeWithText(it, substring = true).assertIsDisplayed()
+        }
         compose.onNodeWithText("No current parking data", substring = true).assertIsDisplayed()
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse)).performClick()
         compose.onNodeWithText("Price").assertDoesNotExist()

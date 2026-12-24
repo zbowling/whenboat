@@ -66,6 +66,7 @@ class ParkingFixtureTest {
                 assertEquals(expect.text("nextChange")?.let(::parseInstant), got.nextChange, label)
                 val facts = expect["facts"]?.jsonObject?.get(key)?.jsonObject ?: continue
                 assertEquals(facts["price"].lines(), got.facts.price, label)
+                assertEquals(facts["pay"].lines(), got.facts.pay, label)
                 assertEquals(facts["spaces"].lines(), got.facts.spaces, label)
                 assertEquals(facts["full"].lines(), got.facts.full, label)
                 assertEquals(facts["source"].lines(), got.facts.source, label)
@@ -83,6 +84,7 @@ class ParkingFixtureTest {
             assertRow(expect["row"]!!.jsonObject, got, label)
             expect["price"]?.let { assertEquals(it.lines(), got.facts.price, label) }
             expect["full"]?.let { assertEquals(it.lines(), got.facts.full, label) }
+            expect["pay"]?.let { assertEquals(it.lines(), got.facts.pay, label) }
         }
     }
 

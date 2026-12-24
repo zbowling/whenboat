@@ -6,6 +6,7 @@ package dev.whenboat.core.engine
 import dev.whenboat.core.model.PaidHours
 import dev.whenboat.core.model.ParkingDoc
 import dev.whenboat.core.model.ParkingLot
+import dev.whenboat.core.model.ParkingPay
 import dev.whenboat.core.model.ParkingReading
 import dev.whenboat.core.model.ParkingRule
 import java.time.Duration
@@ -14,6 +15,8 @@ import java.time.Instant
 /** The details' lines, by heading. */
 data class ParkingFacts(
     val price: List<String>,
+    /** Empty where the ways to pay aren't known or there is nothing to pay. */
+    val pay: List<String>,
     val spaces: List<String>,
     val full: List<String>,
     val source: List<String>,
@@ -36,6 +39,7 @@ data class ParkingText(
 /** The headings of the details, in order. */
 data class ParkingLabels(
     val price: String,
+    val pay: String,
     val spaces: String,
     val full: String,
     val source: String,
@@ -44,6 +48,7 @@ data class ParkingLabels(
 fun parkingLabels(lang: String = ENGLISH) =
     ParkingLabels(
         price = tr(lang, "parking.labelPrice"),
+        pay = tr(lang, "parking.labelPay"),
         spaces = tr(lang, "parking.labelSpaces"),
         full = tr(lang, "parking.labelFull"),
         source = tr(lang, "parking.labelSource"),
@@ -261,6 +266,13 @@ private class ParkingWords(
             p.mobileFeeCents.takeIf { it > 0 }?.let { tr(lang, "parking.mobileFee", "fee" to dollars(it)) },
         )
 
+    private fun waysToPay(pay: ParkingPay): List<String> =
+        listOfNotNull(
+            tr(lang, "parking.payMachine").takeIf { pay.machine },
+            pay.app?.let { tr(lang, "parking.payApp", "app" to it) },
+            pay.text?.let { tr(lang, "parking.payText", "word" to it.word, "to" to it.to, "zone" to it.zone) },
+        )
+
     fun facts(full: List<String>) =
         ParkingFacts(
             price =
@@ -278,6 +290,11 @@ private class ParkingWords(
                             listOfNotNull(tr(lang, "parking.exemptAdaEv").takeIf { "adaEv" in rule.exempt })
                     }
                 },
+            pay =
+                lot.pay
+                    ?.takeUnless { rule?.paid.isNullOrEmpty() }
+                    ?.let(::waysToPay)
+                    .orEmpty(),
             spaces = listOfNotNull(spaces, evs, lot.spaces.motorcycles?.let { tr(lang, "parking.motorcycles", "n" to it) }),
             full = full,
             source =
