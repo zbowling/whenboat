@@ -131,6 +131,8 @@
     <string name="license_bsd2_title">BSD 2-Clause License</string>
     <string name="license_bsd2_covers">MapLibre Native for Android 及其手勢程式庫，用於繪製即時船位地圖。</string>
     <string name="support">支援</string>
+    <string name="maker">由 Zac Bowling 在 Alameda, CA 用愛打造</string>
+    <string name="maker_facts">免費、沒有廣告，而且開源。</string>
     <string name="here_section">從你所在位置</string>
     <string name="here_toggle">依我的位置估算</string>
     <string name="here_mode">瀏覽時的前往方式</string>

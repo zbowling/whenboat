@@ -237,6 +237,8 @@ fun SettingsScreen(
                 RouteCountsToggle(settings, actions.update)
             }
 
+            MakerCard()
+
             // 6. About: the timetable, attribution and links
             Section(stringResource(R.string.about))
             Text(

@@ -49,6 +49,7 @@ import dev.whenboat.app.ui.LeaveAlertsSection
 import dev.whenboat.app.ui.LicensesDialog
 import dev.whenboat.app.ui.LocationSection
 import dev.whenboat.app.ui.LocationUi
+import dev.whenboat.app.ui.MakerCard
 import dev.whenboat.app.ui.ResetDialog
 import dev.whenboat.app.ui.ReturnFocus
 import dev.whenboat.app.ui.RouteCountsToggle
@@ -159,6 +160,8 @@ fun WoodstockSettingsScreen(
                 { uri.openUri(BuildConfig.PRIVACY_URL) },
                 trailing = WhenBoatIcons.External,
             )
+
+            MakerCard()
 
             // 6. About: the name and version, the one attribution wording with "not affiliated" right after it.
             Section(stringResource(R.string.about))

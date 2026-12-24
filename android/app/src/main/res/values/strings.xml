@@ -151,6 +151,8 @@
     <string name="license_bsd2_title">BSD 2-Clause License</string>
     <string name="license_bsd2_covers">MapLibre Native for Android and its gestures library, which draw the Live boats map.</string>
     <string name="support">Support</string>
+    <string name="maker">Built with love in Alameda, CA by Zac Bowling</string>
+    <string name="maker_facts">Free, no ads, open source.</string>
 
     <!-- From where you are (docs/domain/travel-time.md, "Opt-in and permissions"):
          the spec's words. The switch is the only thing that asks for location. -->

@@ -131,6 +131,8 @@
     <string name="license_bsd2_title">BSD 2-Clause License</string>
     <string name="license_bsd2_covers">MapLibre Native cho Android và thư viện cử chỉ của nó, dùng để vẽ bản đồ Phà trực tiếp.</string>
     <string name="support">Hỗ trợ</string>
+    <string name="maker">Zac Bowling làm ra bằng cả tình yêu ở Alameda, CA</string>
+    <string name="maker_facts">Miễn phí, không có quảng cáo và là mã nguồn mở.</string>
     <string name="here_section">Từ vị trí của bạn</string>
     <string name="here_toggle">Ước tính từ vị trí của tôi</string>
     <string name="here_mode">Cách đến khi xem tuyến</string>

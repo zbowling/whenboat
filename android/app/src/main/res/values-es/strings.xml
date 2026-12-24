@@ -131,6 +131,8 @@
     <string name="license_bsd2_title">BSD 2-Clause License</string>
     <string name="license_bsd2_covers">MapLibre Native para Android y su biblioteca de gestos, que dibujan el mapa de Barcos en vivo.</string>
     <string name="support">Soporte</string>
+    <string name="maker">Hecho con amor en Alameda, CA por Zac Bowling</string>
+    <string name="maker_facts">Gratis, sin anuncios y de código abierto.</string>
     <string name="here_section">Desde donde estás</string>
     <string name="here_toggle">Calcular desde mi ubicación</string>
     <string name="here_mode">Cómo llegas al consultar rutas</string>
