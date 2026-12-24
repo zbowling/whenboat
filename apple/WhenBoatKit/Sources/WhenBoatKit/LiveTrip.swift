@@ -119,7 +119,7 @@ extension LiveEngine {
         } else if ownReach {
             let second: LiveLine
             switch rolledFrom() {
-            case let r? where r.reason == .cannot: second = oldBoat(r.from, plain: beThere(r.from))
+            case let r? where r.reason == .cannot: second = oldBoat(r.from, plain: beThereNoGate(r.from))
             case let r? where r.reason == .cancelled: second = note(r.from)
             default: second = missLine(b)
             }
@@ -161,7 +161,7 @@ extension LiveEngine {
             : .lead(LiveLine(tr("live.departsIn")), target: liveDate(b.departure))
         let fbSecond: LiveLine
         if let r = rolledFrom(), r.reason == .cannot {
-            fbSecond = oldBoat(r.from, plain: beThere(r.from))
+            fbSecond = oldBoat(r.from, plain: beThereNoGate(r.from))
         } else if let nx = next(b) {
             fbSecond = then(nx)
         } else {

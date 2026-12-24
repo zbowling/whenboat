@@ -1307,7 +1307,7 @@ export function boot() {
   }
 
   /** A shown time and how it is heard (`5:00`, `leave by 5:00 PM`); a dash when the row has none. */
-  function timeCell(cls: string, shown: string | null, heard: string | null, ...sub: (string | null)[]) {
+  function timeCell(cls: string, shown: string | null, heard: string | null, ...sub: (string | HTMLElement | null)[]) {
     return h(
       "td",
       { class: cls },
@@ -1396,6 +1396,7 @@ export function boot() {
     }
     // A row with a button is heard once, as the button.
     const own = (heard: string | null) => (button ? null : heard);
+    const gate = r.gate !== null && button ? h("span", { "aria-hidden": "true" }, r.gate) : r.gate;
     const under = (rowClass: string, text: HTMLElement | string, heard: string | null) =>
       h(
         "tr",
@@ -1415,7 +1416,7 @@ export function boot() {
         "tr",
         { class: cls || null, "data-sailing-row": r.sailingId },
         timeCell("l", r.cells.leave, own(r.spoken.label)),
-        timeCell("t", r.dep, own(r.spoken.dep), day, r.estimate, r.gate),
+        timeCell("t", r.dep, own(r.spoken.dep), day, r.estimate, gate),
         timeCell("a", r.cells.arrives?.time ?? null, own(r.spoken.arrival), r.cells.arrives?.day ?? null),
         opts.boat ? boatCell(r.boat, own(r.boat?.spoken ?? null)) : null,
         tdB,

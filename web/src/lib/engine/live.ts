@@ -382,15 +382,14 @@ class Live {
   }
   /** The trip's caption: `Be there by 5:15 · 5:20 ferry`, or with no buffer `For the 5:20 ferry`. */
   beThere(b: Boat): LiveLine {
+    const l = this.beThereNoGate(b);
+    return this.gated(b, l.text, l.spoken);
+  }
+  /** The same caption for a boat the rider can't make, which never says its gate. */
+  beThereNoGate(b: Boat): LiveLine {
     const [G, D] = [b.beThereBy, b.scheduled];
-    if (G === b.departure)
-      return this.gated(
-        b,
-        this.t("live.for", { ferry: this.v("theTime", this.d(D)) }),
-        this.t("live.for", { ferry: this.v("theTime", this.s(D)) }),
-      );
-    return this.gated(
-      b,
+    if (G === b.departure) return this.about("live.for", b);
+    return this.line(
       this.t("live.beThereByFerry", { time: this.d(G), ferry: this.v("time", this.d(D)) }),
       this.t("live.spoken.beThereByFerry", { time: this.s(G), ferry: this.v("theTime", this.s(D)) }),
     );
@@ -1052,7 +1051,7 @@ class Live {
       const rolled = this.rolledFrom();
       const second =
         rolled?.reason === "cannot"
-          ? this.oldBoat(rolled.from, this.beThere(rolled.from))
+          ? this.oldBoat(rolled.from, this.beThereNoGate(rolled.from))
           : rolled?.reason === "cancelled"
             ? this.note(rolled.from)
             : this.missLine(b);
@@ -1099,7 +1098,7 @@ class Live {
     const n = this.next(b);
     const fbSecond =
       rolled?.reason === "cannot"
-        ? this.oldBoat(rolled.from, this.beThere(rolled.from))
+        ? this.oldBoat(rolled.from, this.beThereNoGate(rolled.from))
         : n
           ? this.then(n)
           : this.lastBoat();

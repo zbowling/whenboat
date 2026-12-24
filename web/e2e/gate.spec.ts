@@ -22,6 +22,8 @@ test("the answer and the rows name the gate the boat leaves from", async ({ page
   await expect(page.locator("#detail")).toHaveText(/ferry\s·\sGate\sC$/);
   await expect(page.locator("#rows tr[data-sailing-row] .t .sub").first()).toHaveText("Gate C");
   await expect(page.locator("#rows .row-btn").first()).toHaveAccessibleName(/^\d+:\d\d PM ferry, Gate C, leave /);
+  // The button says it, so the shown one isn't heard again.
+  await expect(page.locator("#rows tr[data-sailing-row] .t .sub [aria-hidden=true]").first()).toHaveText("Gate C");
   await expect(page.locator("#tt-days tr[data-sailing-row] .t .sub").last()).toHaveText("Gate C");
   await expect(page.getByText("Gate Z")).toHaveCount(0);
   expect(problems).toEqual([]);
