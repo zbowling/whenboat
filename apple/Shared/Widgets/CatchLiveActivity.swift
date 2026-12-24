@@ -228,9 +228,19 @@ struct LiveBody: View {
                                     // Taller than the words beside it: it takes no height from the rows.
                                     .padding(.vertical, -4)
                             }
-                            LiveLineText(
+                            let words = LiveLineText(
                                 state: state, line: first, size: 15, style: .subheadline, weight: claimShown ? .bold : .medium,
                                 color: palette.ink)
+                            if island, first.timer == nil {
+                                // The island's height is fixed: a smaller line, rather than a wrap that cuts off the tags.
+                                ViewThatFits(in: .horizontal) {
+                                    words
+                                    words.dynamicTypeSize(...DynamicTypeSize.large)
+                                    words
+                                }
+                            } else {
+                                words
+                            }
                         }
                         .liveWords([face.spoken, way.map(LiveSpoken.way)].compactMap(\.self).joined(separator: " "), carries: true)
                     }
