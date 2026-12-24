@@ -22,8 +22,17 @@ final class ReminderAcceptanceTests: XCTestCase {
         app.launchArguments = base + ["-WBDemoFresh", "YES"]
     }
 
-    func testArmThe520WithHornAtExactly455() throws {
+    /// The test's first launch. A countdown an earlier test left on the Lock Screen
+    /// has iOS start the app in the background at the same moment, without these
+    /// arguments, and `launch()` can end up on that copy. It shows the first-run
+    /// setup, which demo mode never does: launch again.
+    private func launchFirst() {
         app.launch()
+        if app.buttons["setup-use-location"].waitForExistence(timeout: 2) { app.launch() }
+    }
+
+    func testArmThe520WithHornAtExactly455() throws {
+        launchFirst()
         // The earlier boat is the current answer at 15:30 …
         expect(element(containing: "for the 4:35 PM ferry"), "for the 4:35 PM ferry")
         attach("main-1530")
@@ -117,7 +126,7 @@ final class ReminderAcceptanceTests: XCTestCase {
             "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00",
             "-WBDumpNotifications", "YES", "-WBClock", "h12",
         ]
-        app.launch()
+        launchFirst()
         expect(element(containing: "for the 5:20 PM ferry"), "the 5:20 is the answer at 4:48")
         expect(app.buttons["Remind me to leave"], "the panel's action").tap()
         expect(element(containing: "Ferry, 5:20 PM · Mon Dec 7"), "the answer's sailing in the sheet")
@@ -160,7 +169,7 @@ final class ReminderAcceptanceTests: XCTestCase {
     /// nothing shows and the reminder ends. Runs after the grant flow, on a
     /// simulator that already allows notifications.
     func testRenamedTripThenLateDelivery() throws {
-        app.launch()
+        launchFirst()
         armThe520(confirmation: "Boat horn set for 4:55 PM")
         expect(element(containing: "Reminder set for 4:55 PM"), "bell row")
 
@@ -199,11 +208,13 @@ final class ReminderAcceptanceTests: XCTestCase {
     /// (its timer start, read from the dump, is unchanged). Runs after the
     /// grant flow, on a simulator that already allows notifications.
     func testRenamedTripKeepsTheLockScreenChoice() throws {
-        app.launch()
+        // The sheet's own: the panel behind it has a button of the same name for a running countdown.
+        let removeFromLockScreen = app.buttons["reminder-remove-lock-screen"]
+        launchFirst()
         arm("5:20 PM ferry", confirmation: "Boat horn set for 4:55 PM")
         arm("6:05 PM ferry", confirmation: "Boat horn set for 5:40 PM")
         openFromTimetable("5:20 PM ferry")
-        expect(app.buttons["Remove from Lock Screen"], "the 5:20 on the Lock Screen once armed").tap()
+        expect(removeFromLockScreen, "the 5:20 on the Lock Screen once armed").tap()
         expect(app.buttons["Show on Lock Screen"], "the 5:20 off the Lock Screen")
         closeSheets()
 
@@ -213,12 +224,12 @@ final class ReminderAcceptanceTests: XCTestCase {
         expect(element(containing: "Reminder set for 4:55 PM"), "the bell on the renamed 5:20")
         openFromTimetable("5:20 PM ferry")
         expect(app.buttons["Show on Lock Screen"], "the renamed 5:20 still off the Lock Screen")
-        XCTAssertFalse(app.buttons["Remove from Lock Screen"].exists, "a removed activity is never brought back by itself")
+        XCTAssertFalse(removeFromLockScreen.exists, "a removed activity is never brought back by itself")
         app.swipeUp()  // the Lock Screen link sits below the alert summary
         attach("renamed-stays-off-the-lock-screen")
         closeSheets()
         openFromTimetable("6:05 PM ferry")
-        expect(app.buttons["Remove from Lock Screen"], "the renamed 6:05 still on the Lock Screen")
+        expect(removeFromLockScreen, "the renamed 6:05 still on the Lock Screen")
         app.swipeUp()
         attach("renamed-stays-on-the-lock-screen")
         closeSheets()
@@ -287,7 +298,7 @@ final class ReminderAcceptanceTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["WB_DENY_TEST"] == "1" else {
             throw XCTSkip("Run alone after a fresh install with WB_DENY_TEST=1")
         }
-        app.launch()
+        launchFirst()
         app.buttons["Full timetable"].tap()
         let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "5:20 PM ferry")).firstMatch
         openReminder(from: expect(row, "5:20 row"))
