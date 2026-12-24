@@ -56,8 +56,8 @@ private struct StoreAgeCheck: ViewModifier {
                 if active { Task { await age.ask(storeAnswer) } }
             }
             #if os(macOS)
-            // The menu-bar window has no scene phase of its own.
-            .onAppear { Task { await age.ask(storeAnswer) } }
+        // The menu-bar window has no scene phase of its own.
+        .onAppear { Task { await age.ask(storeAnswer) } }
             #endif
     }
 
