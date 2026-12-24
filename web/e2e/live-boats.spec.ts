@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, type Route, test } from "@playwright/test";
 import { openBoard } from "./support/board";
 import {
   answerFix,
@@ -803,3 +803,50 @@ test("a boat coming in to the Ferry Building says its gate, and the line fits", 
   await page.setViewportSize({ width: 320, height: 700 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+for (const offline of [false, true]) {
+  test(`a tab open across a deploy gets its map back${offline ? " once the site answers" : ""}`, async ({ page }) => {
+    const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+    const { problems } = await openBoard(page, {
+      mock: { world, vessels: { status: "live", terminals, vessels: [], observedAt: null, attribution: "Demo" } },
+    });
+    let loads = 0;
+    let asked = 0;
+    let reachable = !offline;
+    page.on("load", () => loads++);
+    // The deploy: this page's map files are gone, and the site serves a page with another entry script.
+    const gone = (route: Route) => (loads === 0 ? route.fulfill({ status: 404, body: "" }) : route.continue());
+    await page.route("**/_astro/live-*.js", gone);
+    await page.route(
+      (url) => url.pathname === "/",
+      async (route) => {
+        if (route.request().resourceType() !== "fetch") return route.continue();
+        asked++;
+        if (!reachable) return route.abort();
+        const res = await route.fetch();
+        return route.fulfill({
+          response: res,
+          body: (await res.text()).replace(/\/_astro\/index[^"]+\.js/, "/_astro/index.next.js"),
+        });
+      },
+    );
+    await page.locator('[data-tab="live"]').click();
+    if (offline) {
+      // Each map asks as it fails.
+      await expect.poll(() => asked).toBeGreaterThan(0);
+      await expect(page.locator("#live-map > svg")).toBeVisible();
+      const before = asked;
+      await page.clock.fastForward(16000);
+      await expect.poll(() => asked).toBeGreaterThan(before);
+      expect(loads).toBe(0);
+      reachable = true;
+      await page.clock.fastForward(16000);
+    }
+    await expect.poll(() => loads).toBe(1);
+    await page.clock.fastForward(16000);
+    await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
+    expect(page.url()).toContain("#live-boats");
+    expect(loads).toBe(1);
+    expect(problems).toEqual([]);
+  });
+}
