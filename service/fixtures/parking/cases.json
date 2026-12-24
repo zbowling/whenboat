@@ -121,6 +121,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 6:00 AM to 4:00 PM",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -136,6 +137,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -385,6 +387,7 @@
                 "Paying by phone adds $0.35",
                 "Accessible EV spaces are free"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -401,6 +404,482 @@
                 "Paying by phone adds $0.35",
                 "Accessible EV spaces are free"
               ],
+              "pay": [],
+              "spaces": [
+                "100 spaces"
+              ],
+              "full": [
+                "No current parking data"
+              ],
+              "source": [
+                "Demo City, checked Tue Dec 1 2026"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "ways-to-pay",
+        "doc": {
+          "apiVersion": 1,
+          "region": "demo",
+          "timeZone": "America/Los_Angeles",
+          "lots": [
+            {
+              "id": "other-lot",
+              "terminal": "s-dock",
+              "spaces": {
+                "cars": 7,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              }
+            },
+            {
+              "id": "demo-lot",
+              "terminal": "n-dock",
+              "spaces": {
+                "cars": 100,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              },
+              "pay": {
+                "machine": true,
+                "app": "ParkDemo",
+                "text": {
+                  "word": "PARK",
+                  "to": "00000",
+                  "zone": "DEMO"
+                }
+              }
+            }
+          ],
+          "live": {
+            "status": "off",
+            "synthetic": false,
+            "checkedAt": null,
+            "readings": []
+          }
+        },
+        "terminal": "n-dock",
+        "at": "2026-12-08T07:40:00-08:00",
+        "now": "2026-12-08T07:00:00-08:00",
+        "fetchedAt": "2026-12-08T07:00:00-08:00",
+        "expect": {
+          "kind": "rules",
+          "demo": false,
+          "nextChange": null,
+          "row": {
+            "h12": {
+              "title": "Parking: $3 a day today",
+              "detail": "100 spaces · paid Tue to Thu until 4:00 PM",
+              "spoken": "Parking: $3 a day today, 100 spaces, paid Tue to Thu until 4:00 PM"
+            },
+            "h24": {
+              "title": "Parking: $3 a day today",
+              "detail": "100 spaces · paid Tue to Thu until 16:00",
+              "spoken": "Parking: $3 a day today, 100 spaces, paid Tue to Thu until 16:00"
+            }
+          },
+          "facts": {
+            "h12": {
+              "price": [
+                "$0.75 an hour, up to $3 a day · Tue to Thu, 6:00 AM to 4:00 PM",
+                "Paying by phone adds $0.35"
+              ],
+              "pay": [
+                "At a machine in the lot",
+                "In the ParkDemo app",
+                "Text PARK to 00000, zone ID DEMO"
+              ],
+              "spaces": [
+                "100 spaces"
+              ],
+              "full": [
+                "No current parking data"
+              ],
+              "source": [
+                "Demo City, checked Tue Dec 1 2026"
+              ]
+            },
+            "h24": {
+              "price": [
+                "$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00",
+                "Paying by phone adds $0.35"
+              ],
+              "pay": [
+                "At a machine in the lot",
+                "In the ParkDemo app",
+                "Text PARK to 00000, zone ID DEMO"
+              ],
+              "spaces": [
+                "100 spaces"
+              ],
+              "full": [
+                "No current parking data"
+              ],
+              "source": [
+                "Demo City, checked Tue Dec 1 2026"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "one-way-to-pay",
+        "note": "Only the ways that are known.",
+        "doc": {
+          "apiVersion": 1,
+          "region": "demo",
+          "timeZone": "America/Los_Angeles",
+          "lots": [
+            {
+              "id": "other-lot",
+              "terminal": "s-dock",
+              "spaces": {
+                "cars": 7,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              }
+            },
+            {
+              "id": "demo-lot",
+              "terminal": "n-dock",
+              "spaces": {
+                "cars": 100,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              },
+              "pay": {
+                "machine": true,
+                "app": null,
+                "text": null
+              }
+            }
+          ],
+          "live": {
+            "status": "off",
+            "synthetic": false,
+            "checkedAt": null,
+            "readings": []
+          }
+        },
+        "terminal": "n-dock",
+        "at": "2026-12-08T07:40:00-08:00",
+        "now": "2026-12-08T07:00:00-08:00",
+        "fetchedAt": "2026-12-08T07:00:00-08:00",
+        "expect": {
+          "kind": "rules",
+          "demo": false,
+          "nextChange": null,
+          "row": {
+            "h12": {
+              "title": "Parking: $3 a day today",
+              "detail": "100 spaces · paid Tue to Thu until 4:00 PM",
+              "spoken": "Parking: $3 a day today, 100 spaces, paid Tue to Thu until 4:00 PM"
+            },
+            "h24": {
+              "title": "Parking: $3 a day today",
+              "detail": "100 spaces · paid Tue to Thu until 16:00",
+              "spoken": "Parking: $3 a day today, 100 spaces, paid Tue to Thu until 16:00"
+            }
+          },
+          "facts": {
+            "h12": {
+              "price": [
+                "$0.75 an hour, up to $3 a day · Tue to Thu, 6:00 AM to 4:00 PM",
+                "Paying by phone adds $0.35"
+              ],
+              "pay": [
+                "At a machine in the lot"
+              ],
+              "spaces": [
+                "100 spaces"
+              ],
+              "full": [
+                "No current parking data"
+              ],
+              "source": [
+                "Demo City, checked Tue Dec 1 2026"
+              ]
+            },
+            "h24": {
+              "price": [
+                "$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00",
+                "Paying by phone adds $0.35"
+              ],
+              "pay": [
+                "At a machine in the lot"
+              ],
+              "spaces": [
+                "100 spaces"
+              ],
+              "full": [
+                "No current parking data"
+              ],
+              "source": [
+                "Demo City, checked Tue Dec 1 2026"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "no-price-no-ways-to-pay",
+        "doc": {
+          "apiVersion": 1,
+          "region": "demo",
+          "timeZone": "America/Los_Angeles",
+          "lots": [
+            {
+              "id": "other-lot",
+              "terminal": "s-dock",
+              "spaces": {
+                "cars": 7,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              }
+            },
+            {
+              "id": "demo-lot",
+              "terminal": "n-dock",
+              "spaces": {
+                "cars": 100,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              },
+              "pay": {
+                "machine": true,
+                "app": "ParkDemo",
+                "text": {
+                  "word": "PARK",
+                  "to": "00000",
+                  "zone": "DEMO"
+                }
+              }
+            }
+          ],
+          "live": {
+            "status": "off",
+            "synthetic": false,
+            "checkedAt": null,
+            "readings": []
+          }
+        },
+        "terminal": "n-dock",
+        "at": "2026-12-24T07:40:00-08:00",
+        "now": "2026-12-24T07:00:00-08:00",
+        "fetchedAt": "2026-12-24T07:00:00-08:00",
+        "expect": {
+          "kind": "rules",
+          "demo": false,
+          "nextChange": null,
+          "row": {
+            "h12": {
+              "title": "Parking: 100 spaces",
+              "detail": null,
+              "spoken": "Parking: 100 spaces"
+            },
+            "h24": {
+              "title": "Parking: 100 spaces",
+              "detail": null,
+              "spoken": "Parking: 100 spaces"
+            }
+          },
+          "facts": {
+            "h12": {
+              "price": [
+                "No current price. Check the signs at the lot."
+              ],
+              "pay": [],
+              "spaces": [
+                "100 spaces"
+              ],
+              "full": [
+                "No current parking data"
+              ],
+              "source": [
+                "Demo City, checked Tue Dec 1 2026"
+              ]
+            },
+            "h24": {
+              "price": [
+                "No current price. Check the signs at the lot."
+              ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -1436,6 +1915,7 @@
               "price": [
                 "No current price. Check the signs at the lot."
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -1450,6 +1930,7 @@
               "price": [
                 "No current price. Check the signs at the lot."
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -1828,6 +2309,7 @@
               "price": [
                 "$1 an hour, up to $3.50 a day · Mon to Wed and Fri, 6:00 AM to 5:00 PM"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -1842,6 +2324,7 @@
               "price": [
                 "$1 an hour, up to $3.50 a day · Mon to Wed and Fri, 06:00 to 17:00"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -1959,6 +2442,7 @@
               "price": [
                 "Free"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces",
                 "10 of them for EVs",
@@ -1975,6 +2459,7 @@
               "price": [
                 "Free"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces",
                 "10 of them for EVs",
@@ -2219,6 +2704,7 @@
               "price": [
                 "No current price. Check the signs at the lot."
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -2233,6 +2719,7 @@
               "price": [
                 "No current price. Check the signs at the lot."
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -2611,6 +3098,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 6:00 AM to 4:00 PM",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -2627,6 +3115,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -3186,6 +3675,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 6:00 AM to 4:00 PM",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -3201,6 +3691,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -3761,6 +4252,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 6:00 AM to 4:00 PM",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -3777,6 +4269,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -3931,6 +4424,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 6:00 AM to 4:00 PM",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -3947,6 +4441,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -4101,6 +4596,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 6:00 AM to 4:00 PM",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -4116,6 +4612,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -4311,6 +4808,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 6:00 AM to 4:00 PM",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -4329,6 +4827,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -4527,6 +5026,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 6:00 AM to 4:00 PM",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -4547,6 +5047,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -4704,6 +5205,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 6:00 AM to 4:00 PM",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -4720,6 +5222,7 @@
                 "$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00",
                 "Paying by phone adds $0.35"
               ],
+              "pay": [],
               "spaces": [
                 "100 spaces"
               ],
@@ -4872,7 +5375,7 @@
     ]
   },
   "textLangs": {
-    "description": "The same `text` case (`case`) in another language. `price` and `full`, where listed: the lines under Price and How full.",
+    "description": "The same `text` case (`case`) in another language. `price`, `pay` and `full`, where listed: the lines under Price, How to pay and How full.",
     "cases": [
       {
         "lang": "es",
@@ -4972,6 +5475,57 @@
             "detail": "100 chỗ · thu phí T3 đến T5, đến 16:00",
             "spoken": "Đỗ xe: hôm nay $3 một ngày, 100 chỗ, thu phí T3 đến T5, đến 16:00"
           }
+        }
+      },
+      {
+        "lang": "es",
+        "case": "ways-to-pay",
+        "clock": "h12",
+        "expect": {
+          "row": {
+            "title": "Estacionamiento: $3 al día hoy",
+            "detail": "100 lugares · de pago de mar a jue hasta las 4:00 p. m.",
+            "spoken": "Estacionamiento: $3 al día hoy, 100 lugares, de pago de mar a jue hasta las 4:00 p. m."
+          },
+          "pay": [
+            "En una máquina del estacionamiento",
+            "En la app ParkDemo",
+            "Envía PARK por mensaje de texto al 00000, zona DEMO"
+          ]
+        }
+      },
+      {
+        "lang": "zh-Hant",
+        "case": "ways-to-pay",
+        "clock": "h12",
+        "expect": {
+          "row": {
+            "title": "停車：今天每日 $3",
+            "detail": "100 個車位 · 週二至週四收費至 下午4:00",
+            "spoken": "停車：今天每日 $3，100 個車位，週二至週四收費至 下午4:00"
+          },
+          "pay": [
+            "停車場內的繳費機",
+            "ParkDemo App",
+            "傳簡訊 PARK 到 00000，區域代碼 DEMO"
+          ]
+        }
+      },
+      {
+        "lang": "vi",
+        "case": "ways-to-pay",
+        "clock": "h24",
+        "expect": {
+          "row": {
+            "title": "Đỗ xe: hôm nay $3 một ngày",
+            "detail": "100 chỗ · thu phí T3 đến T5, đến 16:00",
+            "spoken": "Đỗ xe: hôm nay $3 một ngày, 100 chỗ, thu phí T3 đến T5, đến 16:00"
+          },
+          "pay": [
+            "Tại máy trong bãi đỗ",
+            "Trong ứng dụng ParkDemo",
+            "Nhắn tin PARK đến 00000, mã khu vực DEMO"
+          ]
         }
       }
     ]

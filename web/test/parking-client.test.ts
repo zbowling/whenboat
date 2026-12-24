@@ -102,6 +102,10 @@ describe("a /parking body", () => {
   });
   it.each([
     ["no lots", { ...rules, lots: undefined }],
+    [
+      "half a text to pay",
+      { ...rules, lots: [{ ...rules.lots[0], pay: { machine: true, app: null, text: { word: "PAY" } } }] },
+    ],
     ["no spaces", { ...rules, lots: [{ ...rules.lots[0], spaces: null }] }],
     ["a rule with no hours", { ...rules, lots: [{ ...rules.lots[0], rules: [{ from: "2026-12-01", until: null }] }] }],
     [

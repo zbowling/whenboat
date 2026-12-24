@@ -34,6 +34,7 @@ struct ParkingFixtureTests {
         #expect(Fixtures.millis(got.nextChange) == Fixtures.millis(Fixtures.date(expected["nextChange"])))
         guard let facts = (expected["facts"] as? [String: Any])?[sc.style.rawValue] as? [String: [String]] else { return }
         #expect(got.facts.price == facts["price"])
+        #expect(got.facts.pay == facts["pay"])
         #expect(got.facts.spaces == facts["spaces"])
         #expect(got.facts.full == facts["full"])
         #expect(got.facts.source == facts["source"])
@@ -48,6 +49,7 @@ struct ParkingFixtureTests {
         Self.expectRow(got, expected["row"])
         if let price = expected["price"] as? [String] { #expect(got.facts.price == price) }
         if let full = expected["full"] as? [String] { #expect(got.facts.full == full) }
+        if let pay = expected["pay"] as? [String] { #expect(got.facts.pay == pay) }
     }
 
     @Test(arguments: Fixtures.ids(group("nothing")))

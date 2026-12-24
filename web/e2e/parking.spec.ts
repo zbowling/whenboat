@@ -24,6 +24,7 @@ const doc = (live: ParkingDoc["live"] = { status: "off", synthetic: false, readi
           unknownOn: [],
         },
       ],
+      pay: { machine: true, app: "ParkDemo", text: { word: "PARK", to: "00000", zone: "DEMO" } },
       source: { name: "Demo City", url: "https://example.com/parking", checked: "2026-12-01" },
     },
   ],
@@ -59,7 +60,8 @@ test("a rider who drives sees the price, and its details on a tap", async ({ pag
   expect(await top("#parking")).toBeGreaterThan(await top("#answer"));
   expect(await top("#parking")).toBeLessThan(await top("#rows"));
   await parking(page).locator("summary").click();
-  await expect(parking(page).locator("dt")).toHaveText(["Price", "Spaces", "How full", "Source"]);
+  await expect(parking(page).locator("dt")).toHaveText(["Price", "How to pay", "Spaces", "How full", "Source"]);
+  await expect(parking(page)).toContainText("Text PARK to 00000, zone ID DEMO");
   await expect(parking(page)).toContainText("No current parking data");
   await expect(parking(page).getByRole("link")).toHaveAttribute("href", "https://example.com/parking");
   // Asked for once, with nothing about the rider in the address.

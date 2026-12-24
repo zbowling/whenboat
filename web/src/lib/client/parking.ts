@@ -22,6 +22,12 @@ const time = (x: unknown) => typeof x === "string" && !Number.isNaN(Date.parse(x
 const date = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
 const hm = (x: unknown) => typeof x === "string" && /^\d{2}:\d{2}$/.test(x);
 
+const isPay = (x: unknown) =>
+  isRecord(x) &&
+  typeof x.machine === "boolean" &&
+  (x.app === null || str(x.app)) &&
+  (x.text === null || (isRecord(x.text) && [x.text.word, x.text.to, x.text.zone].every(str)));
+
 /** Every field the engine reads, so a malformed copy can't stop the board drawing. */
 export const isParkingDoc = (x: unknown): x is ParkingDoc =>
   isRecord(x) &&
@@ -33,6 +39,7 @@ export const isParkingDoc = (x: unknown): x is ParkingDoc =>
       str(l.terminal) &&
       isRecord(l.spaces) &&
       num(l.spaces.cars) &&
+      (l.pay === undefined || isPay(l.pay)) &&
       [l.spaces.ev, l.spaces.ada, l.spaces.motorcycles].every(numOrNull) &&
       isRecord(l.source) &&
       str(l.source.name) &&
@@ -160,11 +167,12 @@ export function drawParking(el: HTMLDetailsElement, text: ParkingText | null, la
   if (box.dataset.facts === facts) return;
   box.dataset.facts = facts;
   const labels = parkingLabels(lang);
-  const { price, spaces, full, source, sourceUrl } = text.facts;
+  const { price, pay, spaces, full, source, sourceUrl } = text.facts;
   const row = (label: string, lines: (Node | string)[]) =>
     h("div", {}, h("dt", {}, label), ...lines.map((l) => h("dd", {}, l)));
   box.replaceChildren(
     row(labels.price, price),
+    ...(pay.length ? [row(labels.pay, pay)] : []),
     row(labels.spaces, spaces),
     row(labels.full, full),
     row(

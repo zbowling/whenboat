@@ -41,11 +41,26 @@ data class ParkingSource(
 )
 
 @Serializable
+data class ParkingTextToPay(
+    val word: String,
+    val to: String,
+    val zone: String,
+)
+
+@Serializable
+data class ParkingPay(
+    val machine: Boolean,
+    val app: String? = null,
+    val text: ParkingTextToPay? = null,
+)
+
+@Serializable
 data class ParkingLot(
     val id: String,
     val terminal: String,
     val spaces: ParkingSpaces,
     val rules: List<ParkingRule>,
+    val pay: ParkingPay? = null,
     val source: ParkingSource,
 )
 

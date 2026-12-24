@@ -76,7 +76,15 @@ const RATE_24 = ["$0.75 an hour, up to $3 a day · Tue to Thu, 06:00 to 16:00", 
 const NO_PRICE = ["No current price. Check the signs at the lot."];
 const NO_DATA = ["No current parking data"];
 const CHECKED = ["Demo City, checked Tue Dec 1 2026"];
-const facts = (price, spaces = ["100 spaces"], full = NO_DATA, source = CHECKED) => ({ price, spaces, full, source });
+const facts = (price, spaces = ["100 spaces"], full = NO_DATA, source = CHECKED) => ({
+  price,
+  pay: [],
+  spaces,
+  full,
+  source,
+});
+const PAY = { machine: true, app: "ParkDemo", text: { word: "PARK", to: "00000", zone: "DEMO" } };
+const WAYS = ["At a machine in the lot", "In the ParkDemo app", "Text PARK to 00000, zone ID DEMO"];
 
 const MIXED_AGES = [
   "32 of 100 open",
@@ -139,6 +147,20 @@ const TEXT = [
       facts([...RATE_12, "Accessible EV spaces are free"]),
       facts([...RATE_24, "Accessible EV spaces are free"]),
     ),
+  }),
+  text("ways-to-pay", T("07:40"), PAID_TODAY, {
+    doc: doc({ pay: PAY }),
+    facts: both({ ...facts(RATE_12), pay: WAYS }, { ...facts(RATE_24), pay: WAYS }),
+  }),
+  text("one-way-to-pay", T("07:40"), PAID_TODAY, {
+    note: "Only the ways that are known.",
+    doc: doc({ pay: { machine: true, app: null, text: null } }),
+    facts: both({ ...facts(RATE_12), pay: WAYS.slice(0, 1) }, { ...facts(RATE_24), pay: WAYS.slice(0, 1) }),
+  }),
+  text("no-price-no-ways-to-pay", day("2026-12-24", "07:40"), NO_CLAIM, {
+    now: day("2026-12-24", "07:00"),
+    doc: doc({ pay: PAY }),
+    facts: both(facts(NO_PRICE)),
   }),
   text("last-paid-minute", T("15:59"), PAID_TODAY),
   text(
@@ -400,11 +422,11 @@ const TEXT = [
   }),
 ];
 
-const langCase = (lang, id, clock, expectRow, price, full) => ({
+const langCase = (lang, id, clock, expectRow, price, pay, full) => ({
   lang,
   case: id,
   clock,
-  expect: { row: expectRow, price, full },
+  expect: { row: expectRow, price, pay, full },
 });
 const TEXT_LANGS = [
   langCase(
@@ -437,6 +459,7 @@ const TEXT_LANGS = [
       "En vivo · actualizado hace 4 min",
       "Estacionamiento: 32 lugares libres, En vivo, actualizado hace 4 minutos",
     ),
+    undefined,
     undefined,
     [
       "32 de 100 libres",
@@ -484,6 +507,42 @@ const TEXT_LANGS = [
       "Đỗ xe: hôm nay $3 một ngày, 100 chỗ, thu phí T3 đến T5, đến 16:00",
     ),
   ),
+  langCase(
+    "es",
+    "ways-to-pay",
+    "h12",
+    row(
+      "Estacionamiento: $3 al día hoy",
+      "100 lugares · de pago de mar a jue hasta las 4:00 p. m.",
+      "Estacionamiento: $3 al día hoy, 100 lugares, de pago de mar a jue hasta las 4:00 p. m.",
+    ),
+    undefined,
+    ["En una máquina del estacionamiento", "En la app ParkDemo", "Envía PARK por mensaje de texto al 00000, zona DEMO"],
+  ),
+  langCase(
+    "zh-Hant",
+    "ways-to-pay",
+    "h12",
+    row(
+      "停車：今天每日 $3",
+      "100 個車位 · 週二至週四收費至 下午4:00",
+      "停車：今天每日 $3，100 個車位，週二至週四收費至 下午4:00",
+    ),
+    undefined,
+    ["停車場內的繳費機", "ParkDemo App", "傳簡訊 PARK 到 00000，區域代碼 DEMO"],
+  ),
+  langCase(
+    "vi",
+    "ways-to-pay",
+    "h24",
+    row(
+      "Đỗ xe: hôm nay $3 một ngày",
+      "100 chỗ · thu phí T3 đến T5, đến 16:00",
+      "Đỗ xe: hôm nay $3 một ngày, 100 chỗ, thu phí T3 đến T5, đến 16:00",
+    ),
+    undefined,
+    ["Tại máy trong bãi đỗ", "Trong ứng dụng ParkDemo", "Nhắn tin PARK đến 00000, mã khu vực DEMO"],
+  ),
 ];
 
 export function parkingFixtures() {
@@ -498,7 +557,7 @@ export function parkingFixtures() {
     },
     textLangs: {
       description:
-        "The same `text` case (`case`) in another language. `price` and `full`, where listed: the lines under Price and How full.",
+        "The same `text` case (`case`) in another language. `price`, `pay` and `full`, where listed: the lines under Price, How to pay and How full.",
       cases: TEXT_LANGS,
     },
     nothing: {

@@ -32,11 +32,17 @@ export interface ParkingRule {
   exempt?: string[];
   unknownOn: string[];
 }
+export interface ParkingPay {
+  machine: boolean;
+  app: string | null;
+  text: { word: string; to: string; zone: string } | null;
+}
 export interface ParkingLot {
   id: string;
   terminal: string;
   spaces: { cars: number; ev: number | null; ada: number | null; motorcycles: number | null };
   rules: ParkingRule[];
+  pay?: ParkingPay;
   source: { name: string; url: string; checked: string };
 }
 export interface ParkingReading {
@@ -57,6 +63,8 @@ export interface ParkingDoc {
 
 export interface ParkingFacts {
   price: string[];
+  /** Empty where the ways to pay aren't known or there is nothing to pay. */
+  pay: string[];
   spaces: string[];
   full: string[];
   source: string[];
@@ -104,6 +112,15 @@ function dayList(days: readonly number[], lang: Lang): string {
     } else parts.push(name(sorted[i++]!));
   }
   return listOf(lang, parts);
+}
+
+function waysToPay(pay: ParkingPay | undefined, lang: Lang): string[] {
+  if (!pay) return [];
+  return [
+    ...(pay.machine ? [tr(lang, "parking.payMachine")] : []),
+    ...(pay.app ? [tr(lang, "parking.payApp", { app: pay.app })] : []),
+    ...(pay.text ? [tr(lang, "parking.payText", { ...pay.text })] : []),
+  ];
 }
 
 interface LiveCount {
@@ -264,6 +281,7 @@ export function parkingText(
               ]),
               ...(rule.exempt?.includes("adaEv") ? [tr(lang, "parking.exemptAdaEv")] : []),
             ],
+      pay: rule?.paid.length ? waysToPay(lot.pay, lang) : [],
       spaces: [
         spaces,
         ...(evs === null ? [] : [evs]),
@@ -289,6 +307,7 @@ export function parkingText(
 /** The headings of the details, in order. */
 export const parkingLabels = (lang: Lang = "en") => ({
   price: tr(lang, "parking.labelPrice"),
+  pay: tr(lang, "parking.labelPay"),
   spaces: tr(lang, "parking.labelSpaces"),
   full: tr(lang, "parking.labelFull"),
   source: tr(lang, "parking.labelSource"),

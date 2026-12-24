@@ -35,11 +35,22 @@ public struct ParkingDoc: Codable, Hashable, Sendable {
         public var url: String
         public var checked: String
     }
+    public struct TextToPay: Codable, Hashable, Sendable {
+        public var word: String
+        public var to: String
+        public var zone: String
+    }
+    public struct Pay: Codable, Hashable, Sendable {
+        public var machine: Bool
+        public var app: String?
+        public var text: TextToPay?
+    }
     public struct Lot: Codable, Hashable, Sendable {
         public var id: String
         public var terminal: String
         public var spaces: Spaces
         public var rules: [Rule]
+        public var pay: Pay?
         public var source: Source
     }
     public struct Interval: Codable, Hashable, Sendable {
@@ -69,6 +80,8 @@ public struct ParkingText: Hashable, Sendable {
     /// The details' lines, by heading.
     public struct Facts: Hashable, Sendable {
         public var price: [String]
+        /// Empty where the ways to pay aren't known or there is nothing to pay.
+        public var pay: [String]
         public var spaces: [String]
         public var full: [String]
         public var source: [String]
@@ -90,6 +103,7 @@ public enum Parking {
     /// The headings of the details, in order.
     public struct Headings: Hashable, Sendable {
         public var price: String
+        public var pay: String
         public var spaces: String
         public var full: String
         public var source: String
@@ -97,7 +111,8 @@ public enum Parking {
 
     public static func headings(lang: String = "en") -> Headings {
         Headings(
-            price: L10n.tr(lang, "parking.labelPrice"), spaces: L10n.tr(lang, "parking.labelSpaces"),
+            price: L10n.tr(lang, "parking.labelPrice"), pay: L10n.tr(lang, "parking.labelPay"),
+            spaces: L10n.tr(lang, "parking.labelSpaces"),
             full: L10n.tr(lang, "parking.labelFull"), source: L10n.tr(lang, "parking.labelSource"))
     }
 
@@ -302,6 +317,15 @@ extension Parking {
             return p.mobileFeeCents > 0 ? [rate, tr("mobileFee", ["fee": Parking.dollars(p.mobileFeeCents)])] : [rate]
         }
 
+        private func waysToPay() -> [String] {
+            guard let pay = lot.pay else { return [] }
+            return [
+                pay.machine ? tr("payMachine") : nil,
+                pay.app.map { tr("payApp", ["app": $0]) },
+                pay.text.map { tr("payText", ["word": $0.word, "to": $0.to, "zone": $0.zone]) },
+            ].compactMap { $0 }
+        }
+
         func facts(full: [String]) -> ParkingText.Facts {
             let price: [String]
             if let rule {
@@ -314,6 +338,7 @@ extension Parking {
             let checked = lot.source.checked
             return ParkingText.Facts(
                 price: price,
+                pay: rule?.paid.isEmpty == false ? waysToPay() : [],
                 spaces: [spaces, evs, lot.spaces.motorcycles.map { tr("motorcycles", ["n": "\($0)"]) }].compactMap { $0 },
                 full: full,
                 source: [

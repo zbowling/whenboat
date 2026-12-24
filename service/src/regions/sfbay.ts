@@ -3,7 +3,7 @@ import { ANGEL_ISLAND_FERRY_PAGE, ANGEL_ISLAND_TIBURON_FERRY } from "./transcrib
 import { TREASURE_ISLAND_FERRY, TREASURE_ISLAND_FERRY_PAGE } from "./transcribed/treasure-island-ferry.ts";
 import type { RegionConfig } from "./types.ts";
 
-/** The City of Alameda's page for the three ferry lots. Every number below is on it. */
+/** The City of Alameda's page for the three ferry lots. Every price and space count below is on it. */
 const ALAMEDA_PARKING: LotConfig["source"] = {
   name: "City of Alameda",
   url: "https://www.alamedaca.gov/RESIDENTS/Auto-Parking-in-Alameda/Ferry-Terminal-Transit-Parking",
@@ -85,13 +85,18 @@ export const sfbay: RegionConfig = {
         terminal: "alameda-seaplane",
         spaces: { cars: 400, ev: 10, ada: null, motorcycles: null },
         rules: [{ ...ALAMEDA_PAID, exempt: ["adaEv"] }],
+        pay: { machine: true, app: "ParkSmarter", text: { word: "PAY", to: "77447", zone: "SPLFT" } },
         source: ALAMEDA_PARKING,
+        evidence:
+          "The app's name, the text number and the zone are from a photo of the sign at the lot, received 2026-12-23: Text PAY to 77447, Zone ID SPLFT, $0.35 transaction fee.",
       },
       {
         id: "harbor-bay",
         terminal: "harbor-bay",
         spaces: { cars: 250, ev: null, ada: null, motorcycles: 2 },
         rules: [ALAMEDA_PAID],
+        // The page says app, text or pay station, and links to ParkSmarter. Its zone ID isn't known, so no text line.
+        pay: { machine: true, app: "ParkSmarter", text: null },
         source: ALAMEDA_PARKING,
       },
       {

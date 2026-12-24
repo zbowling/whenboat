@@ -1063,6 +1063,21 @@ components:
                     mobileFeeCents: { type: integer, description: Added to each payment made by phone. }
               exempt: { type: array, items: { type: string, enum: [general, ada, ev, adaEv, motorcycle, reserved] }, description: Kinds of space that are free during paid hours too. Absent means none is known. }
               unknownOn: { type: array, items: { type: string, format: date }, description: "Dates the source says nothing about, such as holidays: claim no price." }
+        pay:
+          type: object
+          description: The ways to pay. Absent where they aren't known or the lot is always free.
+          required: [machine, app, text]
+          properties:
+            machine: { type: boolean }
+            app: { type: [string, "null"], description: The app's name. }
+            text:
+              type: [object, "null"]
+              description: "Text `word` to `to`, then give `zone`."
+              required: [word, to, zone]
+              properties:
+                word: { type: string }
+                to: { type: string }
+                zone: { type: string }
         source:
           type: object
           required: [name, url, checked]

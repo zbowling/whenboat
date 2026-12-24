@@ -46,6 +46,17 @@ free (`exempt`). Source: the
 [City's ferry parking page](https://www.alamedaca.gov/RESIDENTS/Auto-Parking-in-Alameda/Ferry-Terminal-Transit-Parking),
 checked 2026-12-23.
 
+Ways to pay (`pay`), listed under the price on a lot that charges:
+
+| Lot | Machine | App | Text |
+|---|---|---|---|
+| Seaplane Lagoon | yes | ParkSmarter | `PAY` to 77447, zone ID SPLFT |
+| Harbor Bay | yes | ParkSmarter | not listed: its zone ID is not known |
+
+The City's page says app, text or pay station and links to ParkSmarter. The
+text number and the zone ID are from a photo of the sign at Seaplane Lagoon,
+received 2026-12-23, which gives the same $0.35 fee.
+
 - **A date with no rule has an unknown price, never a free one.** A rule
   holds from `from` up to, not including, `until`. A price change ends one
   rule and starts the next, so both dates stay right.
@@ -74,7 +85,7 @@ in [flows/parking.md](../flows/parking.md).
 | A live count of none | `Parking: no spaces open` | `Live · updated 4 min ago` |
 
 `today` becomes `tomorrow`, `on Fri` or `on Mon Dec 14` by the date the rider
-gets there. The details are `Price`, `Spaces`, `How full` and `Source`, with
+gets there. The details are `Price`, `How to pay`, `Spaces`, `How full` and `Source`, with
 the date the source was checked. `Price` ends with `Accessible EV spaces are
 free` where they are. `How full` lists EV and accessible spaces
 apart, each count with its own age unless the next one's is the same, and says `No current parking data` when there is no live count.
