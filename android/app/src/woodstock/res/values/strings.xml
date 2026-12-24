@@ -67,4 +67,5 @@
     <string name="live_reset">Both docks</string>
     <!-- The tab where the one boat is. -->
     <string name="tab_live">Live boat</string>
+    <string name="sharing_features_detail">Which features get used. No ID.</string>
 </resources>

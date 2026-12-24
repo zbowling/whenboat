@@ -58,6 +58,7 @@ import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.Section
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsRow
+import dev.whenboat.app.ui.SharingSection
 import dev.whenboat.app.ui.Stepper
 import dev.whenboat.app.ui.TimingSection
 import dev.whenboat.app.ui.Toggle
@@ -163,6 +164,8 @@ fun WoodstockSettingsScreen(
                 { uri.openUri(BuildConfig.PRIVACY_URL) },
                 trailing = WhenBoatIcons.External,
             )
+
+            actions.onSharing?.let { SharingSection(settings.sharing, it) }
 
             MakerCard()
 

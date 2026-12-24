@@ -11,6 +11,7 @@ import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.LiveLine
 import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.SharingAction
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
@@ -77,6 +78,8 @@ data class SettingsActions(
     val onRefreshLocation: () -> Unit = {},
     /** The commute model's `Trips WhenBoat remembers`: opens its page. */
     val onTrips: () -> Unit = {},
+    /** `Help improve WhenBoat`: null where the section isn't shown (no such build, or the age range says no). */
+    val onSharing: ((SharingAction) -> Unit)? = null,
     val armed: ArmedList = ArmedList(),
     /** Route alerts; null where the build, the phone or the demo has none, and the section isn't shown. */
     val routeAlerts: RouteAlertsUi? = null,

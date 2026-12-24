@@ -44,4 +44,5 @@
     <string name="live_reset">Ambos muelles</string>
     <!-- The tab where the one boat is. -->
     <string name="tab_live">Barco en vivo</string>
+    <string name="sharing_features_detail">Qué funciones se usan. Sin ID.</string>
 </resources>

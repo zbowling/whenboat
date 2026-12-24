@@ -44,4 +44,5 @@
     <string name="live_reset">两个码头</string>
     <!-- The tab where the one boat is. -->
     <string name="tab_live">实时船位</string>
+    <string name="sharing_features_detail">哪些功能有人使用。不含标识符。</string>
 </resources>

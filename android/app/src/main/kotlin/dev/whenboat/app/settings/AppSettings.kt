@@ -11,6 +11,7 @@ import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.SharingChoice
 import dev.whenboat.core.engine.accessTotal
 import dev.whenboat.core.engine.validateCommute
 import kotlinx.serialization.SerialName
@@ -248,6 +249,8 @@ data class AppSettings(
      * is applied once by the app (`AppGraph.settleTrips`). Until then those terminals read the walk.
      */
     val pendingGettingThereMigration: Boolean = false,
+    /** `Help improve WhenBoat` (docs/flows/sharing.md): nothing until the rider chooses. Reset asks again. */
+    val sharing: SharingChoice = SharingChoice(),
 ) {
     val defaultCommute: CommuteSettings?
         get() = commutes.firstOrNull { it.id == defaultCommuteId } ?: commutes.firstOrNull()

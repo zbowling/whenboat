@@ -44,4 +44,5 @@
     <string name="live_reset">Parehong daungan</string>
     <!-- The tab where the one boat is. -->
     <string name="tab_live">Live na barko</string>
+    <string name="sharing_features_detail">Kung aling mga feature ang ginagamit. Walang ID.</string>
 </resources>
