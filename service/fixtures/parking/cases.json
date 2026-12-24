@@ -1,0 +1,1961 @@
+{
+  "description": "Terminal parking records in the service (docs/domain/parking.md). Everything here is invented. `records`: one record is refused with a reason, or accepted with a quality. `corrections`: the ids left once `supersedes` applies, the same in any order of arrival. `live`: the readings served as live at `now` from a source that updates every `refreshSeconds`, by id, each with its `liveUntil`; `status` as in /parking. `sessions`: paid sessions rebuilt from transactions, what was left out, and how many are active at an instant.",
+  "synthetic": true,
+  "lots": [
+    "demo-lot",
+    "demo-lot-2"
+  ],
+  "records": [
+    {
+      "id": "sensor-count",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "quality": "ok"
+      }
+    },
+    {
+      "id": "manual-count",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "manualCount",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "quality": "ok"
+      }
+    },
+    {
+      "id": "paid-sessions",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "activePaidSessions",
+        "value": 70,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "payments",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "quality": "ok"
+      }
+    },
+    {
+      "id": "more-sessions-than-spaces",
+      "note": "Paid sessions can outnumber spaces: a car that leaves early keeps its session, and another takes the space.",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "activePaidSessions",
+        "value": 130,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "payments",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "quality": "ok"
+      }
+    },
+    {
+      "id": "payments-never-count-spaces",
+      "note": "A payment feed can't know how many spaces are open.",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "openSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "payments",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "method"
+      }
+    },
+    {
+      "id": "a-sensor-never-counts-sessions",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "activePaidSessions",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "method"
+      }
+    },
+    {
+      "id": "over-capacity",
+      "note": "Kept for the report, never served.",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 104,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "quality": "suspect"
+      }
+    },
+    {
+      "id": "exactly-full",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 100,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "quality": "ok"
+      }
+    },
+    {
+      "id": "part-of-the-lot-closed",
+      "note": "40 spaces closed that day: 61 cars can't fit in the 60 left.",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 60,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "quality": "suspect"
+      }
+    },
+    {
+      "id": "capacity-unknown",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": null,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "quality": "ok"
+      }
+    },
+    {
+      "id": "zero-is-a-count",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 0,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "quality": "ok"
+      }
+    },
+    {
+      "id": "no-count-is-not-zero",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": null,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "value"
+      }
+    },
+    {
+      "id": "half-a-car",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61.5,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "value"
+      }
+    },
+    {
+      "id": "negative",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": -1,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "value"
+      }
+    },
+    {
+      "id": "unknown-lot",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "elsewhere",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "lot"
+      }
+    },
+    {
+      "id": "unknown-space-type",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "compact",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "shape"
+      }
+    },
+    {
+      "id": "unmarked",
+      "note": "Every record says whether it is invented.",
+      "record": {
+        "id": "r1",
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "shape"
+      }
+    },
+    {
+      "id": "ends-before-it-starts",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:05:00-08:00",
+          "end": "2026-12-08T08:00:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "interval"
+      }
+    },
+    {
+      "id": "time-without-a-zone",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00",
+          "end": "2026-12-08T08:05:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "interval"
+      }
+    },
+    {
+      "id": "from-the-future",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:07:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "clock"
+      }
+    },
+    {
+      "id": "a-minute-of-clock-difference",
+      "note": "The source's clock is exactly a minute ahead of ours.",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:07:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "quality": "ok"
+      }
+    },
+    {
+      "id": "coverage-over-one",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1.2,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "coverage"
+      }
+    },
+    {
+      "id": "withdrawal",
+      "record": {
+        "id": "r2",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": null,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "withdrawn",
+        "coverage": 1,
+        "supersedes": "r1"
+      },
+      "expect": {
+        "quality": "withdrawn"
+      }
+    },
+    {
+      "id": "withdrawal-of-nothing",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": null,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "withdrawn",
+        "coverage": 1,
+        "supersedes": null
+      },
+      "expect": {
+        "refused": "shape"
+      }
+    },
+    {
+      "id": "corrects-itself",
+      "record": {
+        "id": "r1",
+        "synthetic": true,
+        "lot": "demo-lot",
+        "spaceType": "general",
+        "countType": "occupiedSpaces",
+        "value": 61,
+        "effectiveCapacity": 100,
+        "interval": {
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T08:05:00-08:00"
+        },
+        "collectedAt": "2026-12-08T08:05:00-08:00",
+        "ingestedAt": "2026-12-08T08:06:00-08:00",
+        "source": {
+          "id": "demo",
+          "version": "1"
+        },
+        "method": "sensor",
+        "quality": "ok",
+        "coverage": 1,
+        "supersedes": "r1"
+      },
+      "expect": {
+        "refused": "shape"
+      }
+    }
+  ],
+  "corrections": [
+    {
+      "id": "nothing-corrected",
+      "records": [
+        {
+          "id": "a",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        },
+        {
+          "id": "b",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        }
+      ],
+      "expect": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "the-correction-wins",
+      "records": [
+        {
+          "id": "a",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        },
+        {
+          "id": "b",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 59,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": "a"
+        }
+      ],
+      "expect": [
+        "b"
+      ]
+    },
+    {
+      "id": "a-correction-of-a-correction",
+      "records": [
+        {
+          "id": "a",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        },
+        {
+          "id": "b",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": "a"
+        },
+        {
+          "id": "c",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": "b"
+        }
+      ],
+      "expect": [
+        "c"
+      ]
+    },
+    {
+      "id": "another-source-cannot-correct",
+      "records": [
+        {
+          "id": "a",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        },
+        {
+          "id": "b",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "other",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": "a"
+        }
+      ],
+      "expect": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "one-id-twice",
+      "note": "A source must send a new id to change a count: the one received first stays.",
+      "records": [
+        {
+          "id": "a",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 10,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        },
+        {
+          "id": "a",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 90,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:09:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        }
+      ],
+      "expect": [
+        "a"
+      ],
+      "value": 10
+    }
+  ],
+  "live": [
+    {
+      "id": "fresh",
+      "now": "2026-12-08T08:07:00-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        }
+      ],
+      "expect": {
+        "status": "live",
+        "readings": [
+          {
+            "id": "r1",
+            "liveUntil": "2026-12-08T08:15:00-08:00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "a-second-before-the-limit",
+      "note": "Two 5-minute updates after 8:05 is 8:15.",
+      "now": "2026-12-08T08:14:59-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        }
+      ],
+      "expect": {
+        "status": "live",
+        "readings": [
+          {
+            "id": "r1",
+            "liveUntil": "2026-12-08T08:15:00-08:00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "at-the-limit",
+      "now": "2026-12-08T08:15:00-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        }
+      ],
+      "expect": {
+        "status": "unavailable",
+        "readings": []
+      }
+    },
+    {
+      "id": "a-slow-source-stops-at-20-minutes",
+      "note": "Twice its 15 minutes would be 30.",
+      "now": "2026-12-08T08:24:00-08:00",
+      "refreshSeconds": 900,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        }
+      ],
+      "expect": {
+        "status": "live",
+        "readings": [
+          {
+            "id": "r1",
+            "liveUntil": "2026-12-08T08:25:00-08:00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "received-late",
+      "note": "The limit runs from when the count was true, not from when it arrived.",
+      "now": "2026-12-08T08:20:00-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:19:00-08:00",
+          "ingestedAt": "2026-12-08T08:19:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        }
+      ],
+      "expect": {
+        "status": "unavailable",
+        "readings": []
+      }
+    },
+    {
+      "id": "the-newest-reading",
+      "now": "2026-12-08T08:12:00-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "new",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:05:00-08:00",
+            "end": "2026-12-08T08:10:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:10:00-08:00",
+          "ingestedAt": "2026-12-08T08:11:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        },
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        }
+      ],
+      "expect": {
+        "status": "live",
+        "readings": [
+          {
+            "id": "new",
+            "liveUntil": "2026-12-08T08:20:00-08:00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "a-withdrawn-reading-goes",
+      "now": "2026-12-08T08:07:00-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        },
+        {
+          "id": "r2",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": null,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "withdrawn",
+          "coverage": 1,
+          "supersedes": "r1"
+        }
+      ],
+      "expect": {
+        "status": "unavailable",
+        "readings": []
+      }
+    },
+    {
+      "id": "kinds-of-space-stay-apart",
+      "note": "Full for EVs says nothing about the other spaces.",
+      "now": "2026-12-08T08:07:00-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        },
+        {
+          "id": "ev",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "ev",
+          "countType": "occupiedSpaces",
+          "value": 5,
+          "effectiveCapacity": 5,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        },
+        {
+          "id": "ada",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "ada",
+          "countType": "occupiedSpaces",
+          "value": 0,
+          "effectiveCapacity": 4,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        }
+      ],
+      "expect": {
+        "status": "live",
+        "readings": [
+          {
+            "id": "ada",
+            "liveUntil": "2026-12-08T08:15:00-08:00"
+          },
+          {
+            "id": "ev",
+            "liveUntil": "2026-12-08T08:15:00-08:00"
+          },
+          {
+            "id": "r1",
+            "liveUntil": "2026-12-08T08:15:00-08:00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "payments-are-never-live",
+      "now": "2026-12-08T08:07:00-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "activePaidSessions",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "payments",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        }
+      ],
+      "expect": {
+        "status": "unavailable",
+        "readings": []
+      }
+    },
+    {
+      "id": "a-count-by-hand-is-never-live",
+      "now": "2026-12-08T08:07:00-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "manualCount",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        }
+      ],
+      "expect": {
+        "status": "unavailable",
+        "readings": []
+      }
+    },
+    {
+      "id": "arrivals-are-not-spaces",
+      "now": "2026-12-08T08:07:00-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "arrivals",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "gateCount",
+          "quality": "ok",
+          "coverage": 1,
+          "supersedes": null
+        }
+      ],
+      "expect": {
+        "status": "unavailable",
+        "readings": []
+      }
+    },
+    {
+      "id": "suspect-is-never-served",
+      "now": "2026-12-08T08:07:00-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 104,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "suspect",
+          "coverage": 1,
+          "supersedes": null
+        }
+      ],
+      "expect": {
+        "status": "unavailable",
+        "readings": []
+      }
+    },
+    {
+      "id": "half-the-lot-seen",
+      "now": "2026-12-08T08:07:00-08:00",
+      "refreshSeconds": 300,
+      "records": [
+        {
+          "id": "r1",
+          "synthetic": true,
+          "lot": "demo-lot",
+          "spaceType": "general",
+          "countType": "occupiedSpaces",
+          "value": 61,
+          "effectiveCapacity": 100,
+          "interval": {
+            "start": "2026-12-08T08:00:00-08:00",
+            "end": "2026-12-08T08:05:00-08:00"
+          },
+          "collectedAt": "2026-12-08T08:05:00-08:00",
+          "ingestedAt": "2026-12-08T08:06:00-08:00",
+          "source": {
+            "id": "demo",
+            "version": "1"
+          },
+          "method": "sensor",
+          "quality": "ok",
+          "coverage": 0.5,
+          "supersedes": null
+        }
+      ],
+      "expect": {
+        "status": "unavailable",
+        "readings": []
+      }
+    }
+  ],
+  "sessions": [
+    {
+      "id": "payment-then-extension",
+      "transactions": [
+        {
+          "ref": "p1",
+          "kind": "payment",
+          "lot": "demo-lot",
+          "start": "2026-12-08T07:10:00-08:00",
+          "end": "2026-12-08T10:10:00-08:00"
+        },
+        {
+          "ref": "x1",
+          "kind": "extension",
+          "of": "p1",
+          "end": "2026-12-08T12:10:00-08:00"
+        }
+      ],
+      "expect": {
+        "sessions": [
+          {
+            "ref": "p1",
+            "lot": "demo-lot",
+            "start": "2026-12-08T07:10:00-08:00",
+            "end": "2026-12-08T12:10:00-08:00"
+          }
+        ],
+        "unmatched": [],
+        "conflicting": [],
+        "invalid": []
+      },
+      "active": [
+        {
+          "at": "2026-12-08T07:09:00-08:00",
+          "count": 0
+        },
+        {
+          "at": "2026-12-08T07:10:00-08:00",
+          "count": 1
+        },
+        {
+          "at": "2026-12-08T11:00:00-08:00",
+          "count": 1
+        },
+        {
+          "at": "2026-12-08T12:10:00-08:00",
+          "count": 0
+        }
+      ]
+    },
+    {
+      "id": "extension-of-an-extension",
+      "transactions": [
+        {
+          "ref": "x2",
+          "kind": "extension",
+          "of": "x1",
+          "end": "2026-12-08T13:00:00-08:00"
+        },
+        {
+          "ref": "x1",
+          "kind": "extension",
+          "of": "p1",
+          "end": "2026-12-08T12:00:00-08:00"
+        },
+        {
+          "ref": "p1",
+          "kind": "payment",
+          "lot": "demo-lot",
+          "start": "2026-12-08T07:00:00-08:00",
+          "end": "2026-12-08T10:00:00-08:00"
+        }
+      ],
+      "expect": {
+        "sessions": [
+          {
+            "ref": "p1",
+            "lot": "demo-lot",
+            "start": "2026-12-08T07:00:00-08:00",
+            "end": "2026-12-08T13:00:00-08:00"
+          }
+        ],
+        "unmatched": [],
+        "conflicting": [],
+        "invalid": []
+      },
+      "active": [
+        {
+          "at": "2026-12-08T12:30:00-08:00",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "extension-refunded",
+      "note": "The session goes back to the end first paid for.",
+      "transactions": [
+        {
+          "ref": "p1",
+          "kind": "payment",
+          "lot": "demo-lot",
+          "start": "2026-12-08T07:00:00-08:00",
+          "end": "2026-12-08T10:00:00-08:00"
+        },
+        {
+          "ref": "x1",
+          "kind": "extension",
+          "of": "p1",
+          "end": "2026-12-08T12:00:00-08:00"
+        },
+        {
+          "ref": "f1",
+          "kind": "refund",
+          "of": "x1"
+        }
+      ],
+      "expect": {
+        "sessions": [
+          {
+            "ref": "p1",
+            "lot": "demo-lot",
+            "start": "2026-12-08T07:00:00-08:00",
+            "end": "2026-12-08T10:00:00-08:00"
+          }
+        ],
+        "unmatched": [],
+        "conflicting": [],
+        "invalid": []
+      },
+      "active": [
+        {
+          "at": "2026-12-08T11:00:00-08:00",
+          "count": 0
+        }
+      ]
+    },
+    {
+      "id": "payment-refunded",
+      "note": "Its extension goes with it.",
+      "transactions": [
+        {
+          "ref": "p1",
+          "kind": "payment",
+          "lot": "demo-lot",
+          "start": "2026-12-08T07:00:00-08:00",
+          "end": "2026-12-08T10:00:00-08:00"
+        },
+        {
+          "ref": "x1",
+          "kind": "extension",
+          "of": "p1",
+          "end": "2026-12-08T12:00:00-08:00"
+        },
+        {
+          "ref": "f1",
+          "kind": "refund",
+          "of": "p1"
+        }
+      ],
+      "expect": {
+        "sessions": [],
+        "unmatched": [],
+        "conflicting": [],
+        "invalid": []
+      },
+      "active": [
+        {
+          "at": "2026-12-08T08:00:00-08:00",
+          "count": 0
+        }
+      ]
+    },
+    {
+      "id": "payment-voided",
+      "transactions": [
+        {
+          "ref": "p1",
+          "kind": "payment",
+          "lot": "demo-lot",
+          "start": "2026-12-08T07:00:00-08:00",
+          "end": "2026-12-08T10:00:00-08:00"
+        },
+        {
+          "ref": "v1",
+          "kind": "void",
+          "of": "p1"
+        },
+        {
+          "ref": "p2",
+          "kind": "payment",
+          "lot": "demo-lot",
+          "start": "2026-12-08T07:01:00-08:00",
+          "end": "2026-12-08T10:01:00-08:00"
+        }
+      ],
+      "expect": {
+        "sessions": [
+          {
+            "ref": "p2",
+            "lot": "demo-lot",
+            "start": "2026-12-08T07:01:00-08:00",
+            "end": "2026-12-08T10:01:00-08:00"
+          }
+        ],
+        "unmatched": [],
+        "conflicting": [],
+        "invalid": []
+      },
+      "active": [
+        {
+          "at": "2026-12-08T08:00:00-08:00",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "the-same-row-twice",
+      "transactions": [
+        {
+          "ref": "p1",
+          "kind": "payment",
+          "lot": "demo-lot",
+          "start": "2026-12-08T07:00:00-08:00",
+          "end": "2026-12-08T10:00:00-08:00"
+        },
+        {
+          "ref": "p1",
+          "kind": "payment",
+          "lot": "demo-lot",
+          "start": "2026-12-08T07:00:00-08:00",
+          "end": "2026-12-08T10:00:00-08:00"
+        }
+      ],
+      "expect": {
+        "sessions": [
+          {
+            "ref": "p1",
+            "lot": "demo-lot",
+            "start": "2026-12-08T07:00:00-08:00",
+            "end": "2026-12-08T10:00:00-08:00"
+          }
+        ],
+        "unmatched": [],
+        "conflicting": [],
+        "invalid": []
+      },
+      "active": [
+        {
+          "at": "2026-12-08T08:00:00-08:00",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "left-out-and-reported",
+      "note": "An extension with no payment, one ref for two payments, and a payment that ends before it starts.",
+      "transactions": [
+        {
+          "ref": "x9",
+          "kind": "extension",
+          "of": "gone",
+          "end": "2026-12-08T12:00:00-08:00"
+        },
+        {
+          "ref": "p1",
+          "kind": "payment",
+          "lot": "demo-lot",
+          "start": "2026-12-08T07:00:00-08:00",
+          "end": "2026-12-08T10:00:00-08:00"
+        },
+        {
+          "ref": "p1",
+          "kind": "payment",
+          "lot": "demo-lot",
+          "start": "2026-12-08T08:00:00-08:00",
+          "end": "2026-12-08T11:00:00-08:00"
+        },
+        {
+          "ref": "p2",
+          "kind": "payment",
+          "lot": "demo-lot",
+          "start": "2026-12-08T09:00:00-08:00",
+          "end": "2026-12-08T08:00:00-08:00"
+        }
+      ],
+      "expect": {
+        "sessions": [],
+        "unmatched": [
+          "x9"
+        ],
+        "conflicting": [
+          "p1"
+        ],
+        "invalid": [
+          "p2"
+        ]
+      },
+      "active": [
+        {
+          "at": "2026-12-08T09:00:00-08:00",
+          "count": 0
+        }
+      ]
+    },
+    {
+      "id": "lots-are-counted-apart",
+      "transactions": [
+        {
+          "ref": "p1",
+          "kind": "payment",
+          "lot": "demo-lot",
+          "start": "2026-12-08T07:00:00-08:00",
+          "end": "2026-12-08T10:00:00-08:00"
+        },
+        {
+          "ref": "p2",
+          "kind": "payment",
+          "lot": "demo-lot-2",
+          "start": "2026-12-08T07:00:00-08:00",
+          "end": "2026-12-08T10:00:00-08:00"
+        }
+      ],
+      "expect": {
+        "sessions": [
+          {
+            "ref": "p1",
+            "lot": "demo-lot",
+            "start": "2026-12-08T07:00:00-08:00",
+            "end": "2026-12-08T10:00:00-08:00"
+          },
+          {
+            "ref": "p2",
+            "lot": "demo-lot-2",
+            "start": "2026-12-08T07:00:00-08:00",
+            "end": "2026-12-08T10:00:00-08:00"
+          }
+        ],
+        "unmatched": [],
+        "conflicting": [],
+        "invalid": []
+      },
+      "active": [
+        {
+          "at": "2026-12-08T08:00:00-08:00",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

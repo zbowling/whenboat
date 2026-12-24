@@ -26,6 +26,7 @@ import { directionsFixtures } from "./directions.mjs";
 import { tooFarFlagFixtures } from "./too-far-flag.mjs";
 // A sailing picked from the rows (docs/domain/leave-time.md "A picked sailing").
 import { pickedFixtures } from "./picked.mjs";
+import { parkingFixtures } from "./parking.mjs";
 import { UNTIMED_RULE, untimedFixtures } from "./untimed.mjs";
 // The engine's string catalog (docs/localization.md) and its three generated copies.
 import { buildStrings } from "./strings.mjs";
@@ -9987,6 +9988,7 @@ emit("siri/cases.json", siri);
 emit("l10n/cases.json", l10nFixtures());
 emit("directions/cases.json", directionsFixtures());
 emit("flag/cases.json", tooFarFlagFixtures({ at, MON, TUE }));
+emit("parking/cases.json", parkingFixtures());
 const picked = pickedFixtures({ at, MON, TUE, id });
 for (const c of picked.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`picked names unknown scenario ${c.scenario}`);
 emit("picked/cases.json", picked);

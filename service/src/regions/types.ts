@@ -2,6 +2,7 @@
 // is a new SourceConfig entry: terminals map upstream stop ids onto WhenBoat's
 // stable slugs, so a shared terminal keeps one slug across operators.
 
+import type { ParkingConfig } from "../lib/parking/types.ts";
 import type { Transcription } from "../lib/transcription.ts";
 
 export interface TerminalMapping {
@@ -206,6 +207,8 @@ export interface RegionConfig {
     /** The most people and bikes each boat carries, by the operator's fleet page. */
     fleet: Record<string, { people: number; bikes: number }>;
   };
+  /** Parking at the terminals (docs/domain/parking.md). Absent where a deployment doesn't serve it. */
+  parking?: ParkingConfig;
   /** Retired terminal slug → slug that replaces it (surfaced as `retired[].replacedBy`). */
   replacements: Record<string, string>;
   /**

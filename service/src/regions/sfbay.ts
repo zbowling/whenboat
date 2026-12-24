@@ -1,6 +1,25 @@
+import type { LotConfig, ParkingRule } from "../lib/parking/types.ts";
 import { ANGEL_ISLAND_FERRY_PAGE, ANGEL_ISLAND_TIBURON_FERRY } from "./transcribed/angel-island-tiburon-ferry.ts";
 import { TREASURE_ISLAND_FERRY, TREASURE_ISLAND_FERRY_PAGE } from "./transcribed/treasure-island-ferry.ts";
 import type { RegionConfig } from "./types.ts";
+
+/** The City of Alameda's page for the three ferry lots. Every number below is on it. */
+const ALAMEDA_PARKING: LotConfig["source"] = {
+  name: "City of Alameda",
+  url: "https://www.alamedaca.gov/RESIDENTS/Auto-Parking-in-Alameda/Ferry-Terminal-Transit-Parking",
+  checked: "2026-12-23",
+};
+/**
+ * Seaplane Lagoon and Harbor Bay share one price. The page doesn't mention
+ * holidays, so the price is unknown on each one that falls on a paid day.
+ */
+const ALAMEDA_PAID: ParkingRule = {
+  from: "2026-12-23",
+  until: null,
+  paid: [{ days: [2, 3, 4], start: "06:00", end: "16:00", hourlyCents: 75, dailyCents: 300, mobileFeeCents: 35 }],
+  // Veterans Day and Thanksgiving Day.
+  unknownOn: ["2027-11-11", "2027-11-25"],
+};
 
 // SF Bay Ferry (WETA). Facts checked against the operator feed on 2026-12-05.
 // Terminal names are WhenBoat's curated display names.
@@ -56,6 +75,33 @@ export const sfbay: RegionConfig = {
       "Mare Island": { people: 330, bikes: 10 },
       Woodstock: { people: 31, bikes: 14 },
     },
+  },
+  parking: {
+    enabledIn: ["development", "staging"],
+    lots: [
+      {
+        id: "alameda-seaplane",
+        terminal: "alameda-seaplane",
+        spaces: { cars: 400, ev: 10, ada: null, motorcycles: null },
+        rules: [ALAMEDA_PAID],
+        source: ALAMEDA_PARKING,
+      },
+      {
+        id: "harbor-bay",
+        terminal: "harbor-bay",
+        spaces: { cars: 250, ev: null, ada: null, motorcycles: 2 },
+        rules: [ALAMEDA_PAID],
+        source: ALAMEDA_PARKING,
+      },
+      {
+        id: "main-street-alameda",
+        terminal: "main-street-alameda",
+        spaces: { cars: 324, ev: null, ada: null, motorcycles: null },
+        rules: [{ from: "2026-12-23", until: null, paid: [], unknownOn: [] }],
+        source: ALAMEDA_PARKING,
+        evidence: "The City's August 2024 pricing strategy counts 305 spaces in two lots; the City's page says 324.",
+      },
+    ],
   },
   sources: [
     {

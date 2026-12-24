@@ -363,6 +363,30 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
+  /v1/regions/{region}/parking:
+    get:
+      tags: [realtime]
+      summary: Parking at the terminals
+      description: |
+        Each lot's spaces and price, and live counts where a source measures
+        them. The list covers the whole region and clients match it to a
+        terminal on the device. It never changes a leave time. Answers 404
+        where a deployment doesn't serve parking; `manifest.links.parking` is
+        there only where it does. A price absent for a date is unknown, never
+        free. Paid sessions and past counts are never listed as readings.
+      parameters: [{ $ref: "#/components/parameters/Region" }]
+      responses:
+        "200":
+          description: OK
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Parking" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
   /v1/regions/{region}/alerts:
     get:
       tags: [realtime]
@@ -511,6 +535,7 @@ components:
         versioned day: `public, max-age=31536000, immutable`;
         day alias: `public, max-age=300`;
         departures: `public, max-age=60`;
+        parking: `public, max-age=60`;
         realtime / alerts: `public, max-age=30`.
       schema: { type: string }
 
@@ -722,6 +747,10 @@ components:
                 `realtime.supported` is true. Servers that predate it omit it;
                 clients then use `/v1/regions/{region}/alerts`.
               examples: [/v1/regions/sfbay/alerts]
+            parking:
+              type: string
+              description: Parking at the terminals. Omitted where it isn't served; clients then never ask.
+              examples: [/v1/regions/sfbay/parking]
 
     Terminal:
       type: object
@@ -969,6 +998,99 @@ components:
                 description: "`reported`: the boat reported this sailing. `run`: it was the last to report an earlier sailing of the same run. `dock`: it waits alone at the terminal this sailing leaves from next."
               people: { type: [integer, "null"], description: "The most people the boat carries, not free places." }
               bikes: { type: [integer, "null"], description: "The most bikes the boat carries, not free spots." }
+    Parking:
+      type: object
+      required: [apiVersion, region, timeZone, lots, live]
+      properties:
+        apiVersion: { const: 1 }
+        region: { type: string }
+        timeZone: { type: string }
+        lots: { type: array, items: { $ref: "#/components/schemas/ParkingLot" } }
+        live:
+          type: object
+          required: [status, synthetic, checkedAt, readings]
+          properties:
+            status: { enum: ["off", live, unavailable], description: "`off`: no source of live counts. `unavailable`: a source with no reading fresh enough. `readings` is empty unless it is `live`." }
+            synthetic: { type: boolean, description: "True for invented counts, which clients mark as Demo. Never true in production." }
+            checkedAt: { type: [string, "null"], format: date-time, description: When the source was last read. }
+            readings: { type: array, items: { $ref: "#/components/schemas/ParkingReading" } }
+
+    ParkingLot:
+      type: object
+      required: [id, terminal, spaces, rules, source]
+      properties:
+        id: { type: string }
+        terminal: { $ref: "#/components/schemas/Slug" }
+        spaces:
+          type: object
+          description: What the lot holds, never what is free. Null where the source gives no number.
+          required: [cars, ev, ada, motorcycles]
+          properties:
+            cars: { type: integer, description: "Every car space, `ev` and `ada` among them." }
+            ev: { type: [integer, "null"] }
+            ada: { type: [integer, "null"] }
+            motorcycles: { type: [integer, "null"], description: Beside `cars`. }
+        rules:
+          type: array
+          description: The price, by the lot's local date. A date no rule covers has an unknown price, never a free one.
+          items:
+            type: object
+            required: [from, until, paid, unknownOn]
+            properties:
+              from: { type: string, format: date, description: The first date the rule is known to hold. }
+              until: { type: [string, "null"], format: date, description: The first date it no longer holds. }
+              paid:
+                type: array
+                description: When parking is paid. Empty means always free.
+                items:
+                  type: object
+                  required: [days, start, end, hourlyCents, dailyCents, mobileFeeCents]
+                  properties:
+                    days: { type: array, items: { type: integer, minimum: 1, maximum: 7 }, description: "ISO weekdays, Monday = 1." }
+                    start: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: "Local time, included." }
+                    end: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: "Local time, not included." }
+                    hourlyCents: { type: integer, description: US cents. }
+                    dailyCents: { type: integer, description: The most a day costs. }
+                    mobileFeeCents: { type: integer, description: Added to each payment made by phone. }
+              unknownOn: { type: array, items: { type: string, format: date }, description: "Dates the source says nothing about, such as holidays: claim no price." }
+        source:
+          type: object
+          required: [name, url, checked]
+          properties:
+            name: { type: string }
+            url: { type: string, format: uri }
+            checked: { type: string, format: date }
+
+    ParkingReading:
+      type: object
+      description: A sensor's or a gate's count of spaces, the newest for its lot, `spaceType` and `countType`.
+      required: [id, lot, spaceType, countType, value, effectiveCapacity, interval, collectedAt, ingestedAt, source, method, coverage, liveUntil]
+      properties:
+        id: { type: string }
+        lot: { type: string, description: "`ParkingLot.id`" }
+        spaceType: { enum: [general, ada, ev, adaEv, motorcycle, reserved] }
+        countType: { enum: [occupiedSpaces, openSpaces] }
+        value: { type: integer, minimum: 0 }
+        effectiveCapacity: { type: [integer, "null"], description: Spaces of this type in use at the time. }
+        interval:
+          type: object
+          description: When the count was true.
+          required: [start, end]
+          properties:
+            start: { type: string, format: date-time }
+            end: { type: string, format: date-time }
+        collectedAt: { type: string, format: date-time, description: When the source recorded it. }
+        ingestedAt: { type: string, format: date-time, description: When WhenBoat received it. }
+        source:
+          type: object
+          required: [id, version]
+          properties:
+            id: { type: string }
+            version: { type: string }
+        method: { enum: [sensor, gateCount] }
+        coverage: { type: number, minimum: 0, maximum: 1, description: The part of the lot and interval the count saw. }
+        liveUntil: { type: string, format: date-time, description: "Call the reading live only before this instant, by the device's clock." }
+
     Realtime:
       type: object
       required: [apiVersion, region, status, observedAt, fetchedAt, trips, alerts]

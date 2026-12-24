@@ -20,14 +20,19 @@ const ALL: Record<string, RegionConfig> = { [sfbay.id]: sfbay };
 
 /**
  * A region as one deployment sees it: without the sources that aren't enabled
- * there (`SourceConfig.enabledIn`). This is the only place the switch is
+ * there (`SourceConfig.enabledIn`), and without parking unless it is
+ * (`ParkingConfig.enabledIn`). This is the only place the switch is
  * applied, so nothing downstream (importer, poller, API, tools) ever sees a
  * source that is off. `environment` is the deployment's `ENVIRONMENT`; when it
  * is absent, only sources enabled everywhere are kept (fail closed).
  */
 export function regionFor(region: RegionConfig, environment: string | undefined): RegionConfig {
   const sources = region.sources.filter((s) => sourceEnabled(s, environment));
-  return sources.length === region.sources.length ? region : { ...region, sources };
+  const seen = sources.length === region.sources.length ? region : { ...region, sources };
+  if (!seen.parking || (environment !== undefined && seen.parking.enabledIn.includes(environment))) return seen;
+  const rest = { ...seen };
+  delete rest.parking;
+  return rest;
 }
 
 /** Whether one deployment sees a source: it is listed in `enabledIn`, or that is absent. */

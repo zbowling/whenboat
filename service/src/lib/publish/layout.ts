@@ -15,6 +15,8 @@ export const keys = {
   vehicles: (region: string) => `regions/${region}/live/vehicles.json`,
   /** Which boat reported which sailing, today and the service date before (lib/live/boats.ts); read by `/boats`. */
   sightings: (region: string) => `regions/${region}/live/sightings.json`,
+  /** The last parking counts a provider gave (lib/parking/provider.ts); read by `/parking`. */
+  parkingLive: (region: string) => `regions/${region}/parking/live.json`,
   /** WhenBoat advisories (docs/domain/advisories.md); written only by tools/advisory.ts. */
   advisories: (region: string) => `regions/${region}/advisories.json`,
   ingestStatus: (region: string) => `regions/${region}/status/ingest.json`,

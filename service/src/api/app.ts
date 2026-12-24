@@ -16,6 +16,8 @@ import {
   type VesselsDoc,
 } from "../lib/live/vessels.ts";
 import { likelyBoats, type BoatsDoc, type Sightings } from "../lib/live/boats.ts";
+import { liveParking } from "../lib/parking/records.ts";
+import type { ParkingDoc, StoredParking } from "../lib/parking/types.ts";
 import { statusAt } from "../lib/realtime/normalize.ts";
 import type { ObjectStore } from "../lib/store/types.ts";
 import { addDays, daysBetween, formatInstant, localDate, parseInstant } from "../lib/time.ts";
@@ -249,6 +251,7 @@ async function manifest(d: Data, r: RegionConfig): Promise<Payload> {
       day: `/v1/regions/${r.id}/versions/${p.current.version}/days/{date}`,
       realtime: `/v1/regions/${r.id}/realtime`,
       alerts: `/v1/regions/${r.id}/alerts`,
+      ...(r.parking ? { parking: `/v1/regions/${r.id}/parking` } : {}),
     },
   };
   return json(body, CACHE.manifest);
@@ -296,6 +299,23 @@ async function alerts(d: Data, r: RegionConfig): Promise<Payload> {
     alerts: alertsFeed(rt?.alerts ?? [], published, r.timeZone, d.deps.now()),
   };
   return json(body, CACHE.realtime);
+}
+
+/** The lots' rules and any live counts; needs no snapshot. */
+async function parking(d: Data, r: RegionConfig): Promise<Payload> {
+  if (!r.parking) throw notFound(`no parking for "${r.id}"`);
+  const body: ParkingDoc = {
+    apiVersion: 1,
+    region: r.id,
+    timeZone: r.timeZone,
+    lots: r.parking.lots.map(({ id, terminal, spaces, rules, source }) => ({ id, terminal, spaces, rules, source })),
+    live: liveParking(await d.json<StoredParking>(keys.parkingLive(r.id)), {
+      now: d.deps.now(),
+      timeZone: r.timeZone,
+      production: d.deps.env.ENVIRONMENT === "production",
+    }),
+  };
+  return json(body, CACHE.parking);
 }
 
 async function terminals(d: Data, r: RegionConfig): Promise<Payload> {
@@ -597,6 +617,10 @@ function route(url: URL, d: Data): Route | null {
   if (rest.length === 1 && a === "boats") {
     P.strictQuery(url, []);
     return { key: `${base}/boats`, cacheable: true, run: () => boats(d, r) };
+  }
+  if (rest.length === 1 && a === "parking") {
+    P.strictQuery(url, []);
+    return { key: `${base}/parking`, cacheable: true, run: () => parking(d, r) };
   }
   if (rest.length === 1 && a === "alerts") {
     P.strictQuery(url, []);
