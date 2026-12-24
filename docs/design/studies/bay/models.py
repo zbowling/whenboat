@@ -1,4 +1,4 @@
-"""Blender batch export. Blender +Y is north, +Z up. Boat length is one unit."""
+"""Blender batch export of the Bay and its markers. +Y is north, +Z up. The boats are in boats.py."""
 import json
 import math
 import random
@@ -93,91 +93,6 @@ def export(name):
         obj.select_set(False)
     verts.clear()
     layers.clear()
-
-def shuttle():
-    for s in (-1,1):
-        x=s*.124
-        post((x,-.47,.015),(x,.47,.015),.045,rubber,12)
-        box(x,-.478,.051,.04,.044,.087,navy)
-        box(x,-.478,.088,.042,.045,.019,metal)
-        box(s*.166,0,.108,.011,.94,.088,gold)
-        box(s*.173,0,.077,.008,.96,.014,rubber)
-        for i in range(7):
-            box(s*.162,-.45+i*.15,.195,.01,.01,.156,gold)
-        for z in [.165,.188]:
-            box(s*.164,0,z,.009,.91,.007,gold)
-        for i in range(4):
-            box(s*.176,-.41+i*.27,.096,.012,.022,.104,rubber)
-        box(s*.115,-.09,.119,.054,.55,.022,navy)
-        box(s*.137,-.09,.14,.012,.55,.059,blue)
-        box(s*.082,.367,.197,.009,.165,.112,gold)
-        box(s*.087,.368,.216,.005,.134,.057,glass)
-    box(0,0,.066,.34,.95,.02,metal)
-    box(0,.374,.147,.17,.145,.15,gold)
-    box(0,.45,.213,.169,.01,.065,glass)
-    box(0,.453,.182,.01,.014,.14,white)
-    box(0,0,.273,.357,.97,.021,gold)
-    box(0,-.035,.285,.293,.739,.005,"ffcf49")
-    box(0,-.13,.304,.112,.128,.035,white)
-    post((0,.35,.28),(0,.35,.368),.004,metal)
-    box(0,.35,.375,.028,.023,.014,white)
-    export("woodstock")
-
-def catamaran(name, width, cabin, upper, accent):
-    w=width/2
-    for s in (-1,1):
-        def hull(z,b):
-            return [(s*w*.73+i*w*.265*b,y,z) for i,y in
-                    [(-1,-.49),(1,-.49),(1,.29),(.42,.46),(0,.5),(-.65,.403),(-1,.27)]]
-        loft(hull(-.018,.76),hull(.05,1),navy)
-        loft(hull(.05,1),hull(.058,1),accent)
-        loft(hull(.058,1),hull(.075,1),white)
-        box(s*w*.96,-.075,.069,.012,.82,.011,rubber)
-        for y in [-.44,-.305,.28]:
-            box(s*w*.985,y,.063,.009,.025,.045,navy)
-        for j in range(5):
-            box(s*w*.88,-.455+j*.04,.171,.004,.004,.037,metal)
-        box(s*w*.88,-.374,.19,.005,.171,.005,white)
-    box(0,-.061,.063,width*.94,.848,.033,white)
-    for level,(front,back,half) in enumerate([(cabin,-.39,w*.91),(upper,-.229,w*.84),(.226,.04,w*.55)]):
-        z=.079+.075*level
-        def rim(alt,t):
-            return [(i*half*t,y,alt) for i,y in [(-1,back),(1,back),(1,front-.045),(.65,front),(-.65,front),(-1,front-.045)]]
-        loft(rim(z,1),rim(z+.026,1),white)
-        loft(rim(z+.026,1),rim(z+.061,.97),glass)
-        loft(rim(z+.061,.97),rim(z+.073,1.045),white)
-        loft(rim(z+.073,1.045),rim(z+.076,1.045),accent)
-        for s in (-1,1):
-            for i in range(1,max(2,int((front-back)/.054))):
-                box(s*half*.987,back+.05*i,z+.044,.005,.006,.036,white)
-            box(s*half*.28,front,z+.043,.006,.004,.036,white)
-            if level==1:
-                box(s*w*.67,-.194,.247,.044,.062,.046,navy)
-                box(s*w*.67,-.194,.269,.045,.063,.009,accent)
-    post((0,.101,.301),(0,.101,.401),.005,metal)
-    box(0,.101,.362,.102,.012,.008,white)
-    box(0,.101,.404,.052,.014,.01,white)
-    for x in (-.04,.04):
-        post((x,.101,.368),(x,.101,.389),.009,white)
-    # The stripe rises towards the bow. The two sides have opposite winding.
-    for s in (-1,1):
-        def stripe(points, color, offset):
-            side=[(s*(w+offset), y, z) for y,z in points]
-            poly(side if s==1 else side[::-1],color)
-        stripe([(-.47,.013),(.29,.014),(.29,.079),(-.47,.076)],white,.0005)
-        stripe([(-.46,.014),(.29,.014),(.29,.086),(.18,.111),(-.07,.045)],"133dba",.001)
-        stripe([(-.33,.018),(.03,.028),(.23,.096),(.14,.109)],"00bad6",.0015)
-        stripe([(-.43,.018),(-.23,.023),(.19,.114),(.122,.127),(-.125,.047)],"82cb38",.002)
-        if name in ("gemini","breeze"):
-            box(s*w*.66,-.174,.275,.041,.076,.074,blue)
-        if name in ("hydrus","pyxis","intintoli"):
-            a=[(s*w*.78,.22,.241),(s*w*.78,.345,.136),(s*w*.78,.283,.127)]
-            poly(a if s<0 else a[::-1],white)
-    if name in ("hydrus","pyxis","intintoli"):
-        poly([(-w*.78,.345,.136),(w*.78,.345,.136),(w*.78,.22,.241),(-w*.78,.22,.241)],white)
-    profile={"dorado":.68,"hydrus":.91,"pyxis":.86,"gemini":.87,"intintoli":.97,"peralta":.9,"breeze":1.0}
-    verts[:] = [(x,y,z*profile.get(name,.83)) for x,y,z in verts]
-    export(name)
 
 # Local landmark dimensions are in millimetres on the tabletop. The anchor
 # positions follow the map. Taller silhouettes keep their shape at arm's length.
@@ -1449,18 +1364,9 @@ def table():
     export("bay")
 
 table()
-shuttle()
-catamaran("dorado",10.5/42,.343,.258,white)
-catamaran("hydrus",11.5/41,.305,.241,white)
-catamaran("gemini",8.8/35.9,.297,.192,white)
-catamaran("pyxis",12/41,.367,.314,white)
-catamaran("intintoli",12/41.3,.368,.288,white)
-catamaran("peralta",10/37,.313,.185,white)
-catamaran("breeze",8.9/29.6,.32,.173,blue)
 post((0,0,0),(0,0,.008),.009,white,16)
 post((0,0,.008),(0,0,.009),.006,blue,16)
 export("dot")
-catamaran("ferry",.28,.32,.25,blue)
 
 # Leave the center open so the shore and neighboring reports remain visible.
 def rim(radius,z):

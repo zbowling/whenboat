@@ -4,31 +4,32 @@ Make the ferry recognizable from across the room. Give it just enough
 detail that leaning in rewards a second look. On the clock, the first
 thing a rider sees should still be the time.
 
-![A low-relief Bay beside a white catamaran with a swept blue hull and the yellow, open-sided Woodstock shuttle](studies/bay/preview.png)
+![The fleet's eight models: seven white catamarans with green and blue sweeping up to blue bows, and the yellow Woodstock shuttle](studies/bay/fleet.png)
 
-*Blender study.* The two boats on the right show the same models enlarged.
-The discs are display stands for this illustration. The map uses a snapshot
-of [WhenBoat positions](https://api.whenboat.com/v1/regions/sfbay/vessels)
-from San Francisco Bay Ferry via Swiftly. Shoreline © [OpenStreetMap
-contributors](https://www.openstreetmap.org/copyright).
+*Blender renders.* Left to right: Gemini, Hydrus, Pyxis and Dorado, then
+Intintoli, Peralta, Bay Breeze and Woodstock. Each is drawn at the same
+length.
 
 [Machine-readable colors, camera, lighting and sizes](studies/bay/art-direction.json)
-· [Blender geometry](studies/bay/models.py) · [Quest study](studies/bay/README.md)
+· [the boats](studies/bay/boats.py)
+· [the Bay](studies/bay/models.py) · [Quest study](studies/bay/README.md)
 
 ## Draw the boat first
 
-Start with the silhouette in one color. A Bay ferry has twin fine bows,
-a long low cabin, a shorter upper deck and a small raised wheelhouse.
-Step the roofs back so the decks read even without windows. Woodstock
-is a yellow rectangle with daylight through it. Keep the broad shallow
-canopy, thin posts, dark pontoons and black vertical fenders. Preserve
-that open gap before adding any rails.
+Start with the silhouette in one color. A Bay ferry has two hulls under
+one square bow, two passenger decks and a small raised wheelhouse. On most
+of the fleet the roof slopes in one piece from the wheelhouse down to the
+foredeck. The aft decks are open, with a floor and a rail. Each class has
+its own shape: Gemini's blue fins, Hydrus's hooded stacks, Dorado's low
+open upper deck, Peralta's flat foredeck. Woodstock is a yellow box on
+black pontoons: closed aft, open rails forward, a flat bow deck and the
+helm to starboard under a shallow curved roof.
 
 1. Block in three values. Use a dark waterline, a light cabin and a
    continuous band of dark glass. Leave the glazing opaque. Use a few
    evenly spaced mullions to suggest a whole row of windows.
-2. Pick one identifying detail. On the fast ferry, sweep a wedge of blue
-   up to the bow. On the shuttle, let the yellow roof overhang the posts.
+2. Pick one identifying detail. On a ferry, sweep green, light blue
+   and dark blue up to the bow. On the shuttle, let the yellow roof overhang the posts.
    Keep names, logos and fine print off the model.
 3. Let the top, near side and bow catch different amounts of light. Keep
    the faces broad and matte. Use a soft contact shadow where the hull
@@ -61,10 +62,10 @@ On the track, mirror the geometry for direction and keep the light fixed.
 
 | Part | Base color before lighting | Use |
 |---|---|---|
-| Hull, glass, fenders | `#102C48`, `#19455E`, `#152638` | Anchor the hull and cut through the bright cabin |
+| Waterline, glass, fenders | `#152638`, `#19394E`, `#2A3A48` | Anchor the hull and cut through the bright cabin |
 | Deck and metal | `#F5FBFC`, `#A1BBCB` | Separate roof planes from railings |
-| Woodstock | `#FFBC14`, `#FFCF49` | Yellow side and brighter roof |
-| Fleet livery | `#133DBA`, `#00BAD6`, `#82CB38` | Thin rising bands on large models only |
+| Woodstock | `#FBAE17`, `#FFCB4D` | Yellow side and brighter roof |
+| Fleet livery | `#133DBA`, `#0F8FDC`, `#5FBE35` | Bands that rise to a blue bow |
 | Water, land, shore | `#2E9FCE`, `#ACD8BB`, `#EFF3D9` | Quiet, flat areas with a narrow raised edge |
 | Golden Gate Bridge | `#D8492D` | A small landmark on the Bay model |
 

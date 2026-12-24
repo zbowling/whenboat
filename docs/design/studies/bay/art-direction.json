@@ -2,8 +2,8 @@
   "name": "WhenBoat miniatures",
   "version": 2,
   "scope": "Study for illustration. Keep platform UI tokens and engine output.",
-  "reference": "preview.png",
-  "source": "models.py",
+  "reference": "fleet.png",
+  "source": ["boats.py", "models.py"],
   "model": {
     "length": 1,
     "bowBlender": "+Y",
@@ -11,10 +11,10 @@
     "waterline": 0,
     "materials": "Matte, flat faces, vertex colors, opaque windows",
     "colorsSRGB": {
-      "hull": "#102C48", "deck": "#F5FBFC", "window": "#19455E",
-      "rubber": "#152638", "rail": "#A1BBCB", "shuttle": "#FFBC14",
-      "roofHighlight": "#FFCF49", "ferryBlue": "#133DBA",
-      "ferryTurquoise": "#00BAD6", "ferryLime": "#82CB38",
+      "hull": "#152638", "deck": "#F5FBFC", "window": "#19394E",
+      "rubber": "#2A3A48", "rail": "#A1BBCB", "shuttle": "#FBAE17",
+      "roofHighlight": "#FFCB4D", "ferryBlue": "#133DBA",
+      "ferryAzure": "#0F8FDC", "ferryGreen": "#5FBE35",
       "water": "#2E9FCE", "land": "#ACD8BB", "shore": "#EFF3D9",
       "road": "#A6B3BB", "urban": "#EBE9E4", "park": "#A3D68B",
       "bridge": "#D8492D"
