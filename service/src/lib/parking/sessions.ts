@@ -77,7 +77,7 @@ export function paidSessions(transactions: readonly Transaction[]): Sessions {
   for (const [ref, end] of ends) {
     const p = byRef.get(ref);
     if (p?.kind !== "payment") continue;
-    if (parseInstant(end) > parseInstant(p.start)) sessions.push({ ref, lot: p.lot, start: p.start, end });
+    if (parseInstant(p.end) > parseInstant(p.start)) sessions.push({ ref, lot: p.lot, start: p.start, end });
     else invalid.push(ref);
   }
   sessions.sort((a, b) => parseInstant(a.start) - parseInstant(b.start) || (a.ref < b.ref ? -1 : 1));

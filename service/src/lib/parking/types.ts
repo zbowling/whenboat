@@ -73,6 +73,8 @@ export interface ParkingRule {
   until: ISODate | null;
   /** Empty: free at all times. */
   paid: PaidHours[];
+  /** Kinds of space that are free during paid hours too. */
+  exempt?: SpaceType[];
   /** Dates on which the price is unknown: holidays the source says nothing about. */
   unknownOn: ISODate[];
 }

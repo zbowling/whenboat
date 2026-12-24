@@ -49,20 +49,22 @@ describe("fixtures/parking", () => {
       if (value !== undefined) expect(got[0]?.value).toBe(value);
     }
   });
-  it.each(fx.live)("live: $id", ({ now, refreshSeconds, records, expect: want }) => {
-    const stored: StoredParking = {
-      schema: 1,
-      synthetic: true,
-      source: "demo",
-      refreshSeconds,
-      checkedAt: now,
-      records,
-    };
-    const got = liveParking(stored, { now: parseInstant(now), timeZone: TZ, production: false });
-    const readings = got.readings.map(({ id, liveUntil }) => ({ id, liveUntil }));
-    readings.sort((a, b) => (a.id < b.id ? -1 : 1));
-    expect({ status: got.status, readings }).toEqual(want);
-    expect(got.synthetic).toBe(true);
+  it.each(fx.live)("live: $id, in either order", ({ now, refreshSeconds, records, expect: want }) => {
+    for (const list of [records, [...records].reverse()]) {
+      const stored: StoredParking = {
+        schema: 1,
+        synthetic: true,
+        source: "demo",
+        refreshSeconds,
+        checkedAt: now,
+        records: list,
+      };
+      const got = liveParking(stored, { now: parseInstant(now), timeZone: TZ, production: false });
+      const readings = got.readings.map(({ id, liveUntil }) => ({ id, liveUntil }));
+      readings.sort((a, b) => (a.id < b.id ? -1 : 1));
+      expect({ status: got.status, readings }).toEqual(want);
+      expect(got.synthetic).toBe(true);
+    }
   });
   it.each(fx.sessions)("sessions: $id", ({ transactions, expect: want, active }) => {
     for (const list of [transactions, [...transactions].reverse()]) {
@@ -156,8 +158,25 @@ describe("a provider's counts", () => {
       NOW - 60_000,
     );
     const doc = (await stored(store))!;
-    expect(doc.records.map((r) => r.id)).toEqual(["b"]);
+    expect(currentRecords(doc.records).map((r) => r.id)).toEqual(["b"]);
     expect(parseInstant(doc.checkedAt)).toBe(NOW);
+  });
+
+  it("a corrected count that arrives after its correction was withdrawn stays out", async () => {
+    const store = new MemoryStore();
+    const b = record({ id: "b", value: 9, supersedes: "a" });
+    const c = record({ id: "c", value: null, quality: "withdrawn", supersedes: "b" });
+    for (const [i, r] of [b, c, record()].entries())
+      await refresh(
+        store,
+        provider(() => [r]),
+        "staging",
+        NOW + i * 60_000,
+      );
+    const doc = (await stored(store))!;
+    expect(currentRecords(doc.records).map((r) => r.id)).toEqual(["c"]);
+    const live = liveParking(doc, { now: NOW + 120_000, timeZone: TZ, production: false });
+    expect(live).toMatchObject({ status: "unavailable", readings: [] });
   });
 
   it("two polls that write at once both land", async () => {
@@ -231,13 +250,17 @@ describe("the region's lots", () => {
     expect(by["alameda-seaplane"]!.rules[0]!.paid).toEqual(paid);
     expect(by["harbor-bay"]!.rules[0]!.paid).toEqual(paid);
     expect(by["main-street-alameda"]!.rules[0]!.paid).toEqual([]);
+    expect(lots.map((l) => l.rules[0]!.exempt)).toEqual([["adaEv"], undefined, undefined]);
   });
 
-  it("claim no price on a holiday that falls on a paid day, through 2027", () => {
+  it("claim no price on a holiday that falls on a paid day", () => {
     for (const rule of lots.flatMap((l) => l.rules)) {
       const days = new Set(rule.paid.flatMap((p) => p.days));
-      const due = usHolidaysBetween(rule.from, "2027-12-31").filter((h) => days.has(isoWeekday(h.date)));
-      expect(rule.unknownOn).toEqual(due.map((h) => h.date));
+      if (days.size === 0) continue;
+      const { from, until, unknownOn } = rule;
+      if (until === null) throw new Error("a paid rule ends where its checked holidays do");
+      const due = usHolidaysBetween(from, until).filter((h) => h.date < until && days.has(isoWeekday(h.date)));
+      expect(unknownOn).toEqual(due.map((h) => h.date));
     }
   });
 });
