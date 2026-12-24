@@ -29,14 +29,14 @@ boat reported. `/boats` joins it to the day files' `block` ([flows/likely-boat.m
 
 Golden Gate Ferry's realtime feed carries its buses only
 (`realtime.goldengate.org/gtfsrealtime/VehiclePositions`, checked
-2026-12-24). Its boats come from
-[Open Waters](https://openwaters.io/ais/), `GET /v1/vessels?mmsi=…`, by the
-list in `vessels.ais.boats` ([`sfbay.ts`](../service/src/regions/sfbay.ts)).
-A report there changes about every 5 minutes. Those reports reach Open Waters from AISHub, which
+2026-12-24). Its boats come from [Open Waters](https://openwaters.io/ais/),
+`GET /v1/vessels?mmsi=…`, by the list in `vessels.ais.boats`
+([`sfbay.ts`](../service/src/regions/sfbay.ts)). A report there changes
+about every 5 minutes. Those reports reach Open Waters from AISHub, which
 leaves it on January 1, 2027
 ([announcement](https://openwaters.io/updates/ais-coverage-is-changing/));
-from then on it has a boat only while a volunteer receiver hears it. A new or renamed boat needs an
-entry with its MMSI and the routes its class runs
+from then on it has a boat only while a volunteer receiver hears it. A new
+or renamed boat needs an entry with its MMSI and the routes its class runs
 ([fleet status](https://www.goldengate.org/ferry/fleet-status/)).
 
 AIS doesn't say which sailing a boat is on, so
