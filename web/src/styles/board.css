@@ -1477,6 +1477,35 @@ button.adv-header:hover {
   vertical-align: top;
 }
 
+.tt tr.lot td {
+  height: auto;
+  padding: 0 0 11px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.lot-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  color: var(--ink2);
+}
+
+.lot-line .fill {
+  flex: 0 0 96px;
+  height: 8px;
+  margin: 0;
+}
+
+.tt .lot-full th {
+  padding: 9px 0;
+  border-top: 2px solid #d64e26;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
 .tt tr.words:has(+ .conn) td {
   padding-bottom: 0;
 }
@@ -1524,7 +1553,7 @@ button.adv-header:hover {
     padding-top: 0;
   }
 
-  :is(.rows, .tt):has(> .with-boat) :is(.words, .conn) > .b {
+  :is(.rows, .tt):has(> .with-boat) :is(.words, .lot, .conn) > .b {
     display: none;
   }
 }
@@ -1707,6 +1736,77 @@ button.adv-header:hover {
   align-items: center;
   min-height: 44px;
   margin-block: -10px;
+}
+
+/* The bar. --full: percent taken. The whole gradient is laid down and cut at
+   the level, so a color always means the same level. */
+.fill {
+  display: block;
+  position: relative;
+  height: 12px;
+  margin-block: 7px 6px;
+  border-radius: 6px;
+  background: var(--rule);
+}
+
+.fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--fill);
+  clip-path: inset(0 calc(100% - var(--full) * 1%) 0 0 round 6px);
+}
+
+.hours {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 120px;
+  margin: 8px 0 28px;
+  padding: 0;
+  border-top: 1px dashed var(--ink2);
+  list-style: none;
+}
+
+.hours li {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  height: 100%;
+}
+
+/* One color a column: the gradient, stretched until the column shows its level's. */
+.hour-bar {
+  width: 100%;
+  height: calc(var(--full) * 1%);
+  min-height: 2px;
+  border-radius: 4px 4px 1px 1px;
+  background: var(--fill) calc(var(--full) * 1%) 0 / 10000% 100%;
+}
+
+.hours .here .hour-bar {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.hour-label {
+  position: absolute;
+  inset-block-start: calc(100% + 5px);
+  inset-inline-start: 0;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .fill,
+  .fill::before,
+  .hour-bar {
+    forced-color-adjust: none;
+  }
 }
 
 /* ---------- footnote ---------- */

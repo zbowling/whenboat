@@ -2,7 +2,7 @@
 // is asked for, and the line with its details. Parking never changes an
 // answer, a row or a reminder, so a failed request just leaves the saved copy.
 
-import { type ParkingDoc, parkingLabels, type ParkingText } from "../engine/parking";
+import { type ParkingDoc, type ParkingHour, parkingLabels, type ParkingText } from "../engine/parking";
 import type { Lang } from "../engine/i18n";
 import { h, one, setText, show } from "./dom";
 import { isRecord } from "./storage";
@@ -22,11 +22,27 @@ const time = (x: unknown) => typeof x === "string" && !Number.isNaN(Date.parse(x
 const date = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
 const hm = (x: unknown) => typeof x === "string" && /^\d{2}:\d{2}$/.test(x);
 
+const isDays = (x: unknown) =>
+  Array.isArray(x) && x.length > 0 && x.every((d) => Number.isInteger(d) && Number(d) >= 1 && Number(d) <= 7);
+
 const isPay = (x: unknown) =>
   isRecord(x) &&
   typeof x.machine === "boolean" &&
   (x.app === null || str(x.app)) &&
   (x.text === null || (isRecord(x.text) && [x.text.word, x.text.to, x.text.zone].every(str)));
+
+const isUsual = (u: Record<string, unknown>) =>
+  str(u.lot) &&
+  isDays(u.days) &&
+  date(u.from) &&
+  date(u.to) &&
+  num(u.daysCounted) &&
+  Array.isArray(u.notOn) &&
+  hm(u.start) &&
+  Number(u.stepMinutes) > 0 &&
+  Array.isArray(u.levels) &&
+  u.levels.length > 1 &&
+  u.levels.every(num);
 
 /** Every field the engine reads, so a malformed copy can't stop the board drawing. */
 export const isParkingDoc = (x: unknown): x is ParkingDoc =>
@@ -55,12 +71,7 @@ export const isParkingDoc = (x: unknown): x is ParkingDoc =>
           list(
             r.paid,
             (p) =>
-              Array.isArray(p.days) &&
-              p.days.length > 0 &&
-              p.days.every((d) => Number.isInteger(d) && Number(d) >= 1 && Number(d) <= 7) &&
-              hm(p.start) &&
-              hm(p.end) &&
-              [p.hourlyCents, p.dailyCents, p.mobileFeeCents].every(num),
+              isDays(p.days) && hm(p.start) && hm(p.end) && [p.hourlyCents, p.dailyCents, p.mobileFeeCents].every(num),
           ),
       ),
   ) &&
@@ -78,7 +89,9 @@ export const isParkingDoc = (x: unknown): x is ParkingDoc =>
       isRecord(r.interval) &&
       time(r.interval.end) &&
       time(r.liveUntil),
-  );
+  ) &&
+  (x.usual === undefined ||
+    (isRecord(x.usual) && typeof x.usual.synthetic === "boolean" && list(x.usual.profiles, isUsual)));
 
 export interface ParkingDeps {
   /** One GET of `/parking`: `confirmed` for a 304, `gone` where it isn't served, null when it failed. */
@@ -147,6 +160,32 @@ export function createParking(deps: ParkingDeps) {
 export const reachesLotAt = (departure: number, marginMinutes: number, parkAndWalkMinutes: number, now: number) =>
   Math.max(now, departure - (marginMinutes + parkAndWalkMinutes) * 60_000);
 
+/** The bar. The words beside it say the same, so it is hidden from a screen reader. */
+export function fillBar(percent: number): HTMLElement {
+  const bar = h("span", { class: "fill", "aria-hidden": "true" });
+  bar.style.setProperty("--full", String(percent));
+  return bar;
+}
+
+/** The usual day, one column an hour, the rider's hour outlined; heard as a list. */
+function hourChart(hours: readonly ParkingHour[]): HTMLElement {
+  return h(
+    "ul",
+    { class: "hours", role: "list" },
+    ...hours.map((x) => {
+      const column = h("span", { class: "hour-bar", "aria-hidden": "true" });
+      column.style.setProperty("--full", String(x.percent));
+      return h(
+        "li",
+        { class: x.here ? "here" : null },
+        h("span", { class: "vh" }, x.spoken),
+        column,
+        x.label === null ? null : h("span", { class: "hour-label", "aria-hidden": "true" }, x.label),
+      );
+    }),
+  );
+}
+
 /** Draws the line and its details into `<details id="parking">`, or hides it. Whether it is open is the rider's. */
 export function drawParking(el: HTMLDetailsElement, text: ParkingText | null, lang: Lang, demo: string) {
   show(el, text !== null);
@@ -161,7 +200,10 @@ export function drawParking(el: HTMLDetailsElement, text: ParkingText | null, la
   setText(part("spoken"), text.demo ? `${text.spoken}, ${demo}` : text.spoken);
   setText(part("demo"), demo);
   show(part("demo"), text.demo);
-  const facts = JSON.stringify([lang, text.facts]);
+  const fill = part("fill");
+  show(fill, text.fill !== null);
+  if (text.fill) fill.style.setProperty("--full", String(text.fill.percent));
+  const facts = JSON.stringify([lang, text.facts, text.hours]);
   const box = part("facts");
   // Redrawn only when it changed, so a link in it keeps the focus.
   if (box.dataset.facts === facts) return;
@@ -174,7 +216,7 @@ export function drawParking(el: HTMLDetailsElement, text: ParkingText | null, la
     row(labels.price, price),
     ...(pay.length ? [row(labels.pay, pay)] : []),
     row(labels.spaces, spaces),
-    row(labels.full, full),
+    row(labels.full, [...(text.hours.length ? [hourChart(text.hours)] : []), ...full]),
     row(
       labels.source,
       source.map((s) => h("a", { href: sourceUrl, target: "_blank", rel: "noopener noreferrer" }, s)),
