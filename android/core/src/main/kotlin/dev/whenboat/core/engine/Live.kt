@@ -532,18 +532,16 @@ private class Live(
     }
 
     /** The trip's caption: `Be there by 5:15 · 5:20 ferry`, or with no buffer `For the 5:20 ferry`. */
-    fun beThere(b: Boat): LiveLine {
+    fun beThere(b: Boat) = gated(b, beThereNoGate(b))
+
+    /** The same caption for a boat the rider can't make, which never says its gate. */
+    fun beThereNoGate(b: Boat): LiveLine {
         val g = b.beThereBy
         val dep = b.scheduled
-        if (g == b.departure) {
-            return aboutHere("live.for", b)
-        }
-        return gated(
-            b,
-            LiveLine(
-                w("live.beThereByFerry", "time" to d(g), "ferry" to v(VehicleForm.TIME, d(dep))),
-                w("live.spoken.beThereByFerry", "time" to s(g), "ferry" to v(VehicleForm.THE_TIME, s(dep))),
-            ),
+        if (g == b.departure) return about("live.for", b)
+        return LiveLine(
+            w("live.beThereByFerry", "time" to d(g), "ferry" to v(VehicleForm.TIME, d(dep))),
+            w("live.spoken.beThereByFerry", "time" to s(g), "ferry" to v(VehicleForm.THE_TIME, s(dep))),
         )
     }
 
@@ -1258,7 +1256,7 @@ private class Live(
                 val rolled = rolledFrom()
                 val second =
                     when (rolled?.second) {
-                        RollReason.Cannot -> oldBoat(rolled.first, beThere(rolled.first))
+                        RollReason.Cannot -> oldBoat(rolled.first, beThereNoGate(rolled.first))
                         RollReason.Cancelled -> note(rolled.first)
                         else -> missLine(b)
                     }
@@ -1314,7 +1312,7 @@ private class Live(
         val nx = next(b)
         val fbSecond =
             when {
-                rolled?.second == RollReason.Cannot -> oldBoat(rolled.first, beThere(rolled.first))
+                rolled?.second == RollReason.Cannot -> oldBoat(rolled.first, beThereNoGate(rolled.first))
                 nx != null -> then(nx)
                 else -> lastBoat()
             }

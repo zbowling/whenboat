@@ -310,6 +310,23 @@ export function gateFixtures({ at, MON, TUE, id }) {
           },
         },
         {
+          id: "cannot-make-it-then-stale",
+          note: "The 5:20 is named again by its timer, heard as `Be there by 5:15 PM for the 5:20 PM ferry`: the rider can't make it, so no gate.",
+          group: "trip",
+          case: "trip-cannot-band-expired",
+          gates: G,
+          expect: {
+            lines: [
+              both("Be there by 6:00 · 6:05 ferry · Gate G", "Be there by 18:00 · 18:05 ferry · Gate G"),
+              both("5:20 ferry departs in", "17:20 ferry departs in"),
+            ],
+            spoken: both(
+              "Be there by 6:00 PM for the 6:05 PM ferry, Gate G. Arrives at 6:30 PM. Be there by 5:15 PM for the 5:20 PM ferry. Demo timetable.",
+              "Be there by 18:00 for the 18:05 ferry, Gate G. Arrives at 18:30. Be there by 17:15 for the 17:20 ferry. Demo timetable.",
+            ),
+          },
+        },
+        {
           id: "leave-now-heard",
           group: "woodstock",
           case: "woodstock-leave-now",

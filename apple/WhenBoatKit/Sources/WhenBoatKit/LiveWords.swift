@@ -49,14 +49,14 @@ extension LiveEngine {
                 tr("answer.spoken.leaveBy", ["leave": s(l), "ferry": v(.theTime, s(dep))])))
     }
     /// The trip's caption: `Be there by 5:15 · 5:20 ferry`, or with no buffer `For the 5:20 ferry`.
-    func beThere(_ b: LiveSailing) -> LiveLine {
+    func beThere(_ b: LiveSailing) -> LiveLine { gated(b, beThereNoGate(b)) }
+    /// The same caption for a boat the rider can't make, which never says its gate.
+    func beThereNoGate(_ b: LiveSailing) -> LiveLine {
         let g = b.beThereBy, dep = b.scheduled
-        if g == b.departure { return gated(b, about("live.for", b)) }
-        return gated(
-            b,
-            LiveLine(
-                tr("live.beThereByFerry", ["time": d(g), "ferry": v(.time, d(dep))]),
-                tr("live.spoken.beThereByFerry", ["time": s(g), "ferry": v(.theTime, s(dep))])))
+        if g == b.departure { return about("live.for", b) }
+        return LiveLine(
+            tr("live.beThereByFerry", ["time": d(g), "ferry": v(.time, d(dep))]),
+            tr("live.spoken.beThereByFerry", ["time": s(g), "ferry": v(.theTime, s(dep))]))
     }
     func beThereShort(_ b: LiveSailing) -> LiveLine? {
         b.beThereBy == b.departure

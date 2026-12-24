@@ -696,6 +696,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
         return slug;
       };
 
+      const configuredGates = new Map(Object.entries(cfg.gates ?? {}));
       const tplByTrip = new Map<string, TripTemplate>();
       // Regular services: those with a calendar.txt row (all of them in a feed without one).
       const regular = new Set((feed.calendar ?? []).map((r) => r.serviceId));
@@ -721,7 +722,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
             terminal: terminalFor(st.stopId),
             stopId: ns + st.stopId,
             seq: st.seq,
-            gate: cfg.gates?.[st.stopId] ?? feed.stops.get(st.stopId)?.platformCode ?? null,
+            gate: configuredGates.get(st.stopId) ?? feed.stops.get(st.stopId)?.platformCode ?? null,
             arr: st.arr,
             dep: st.dep,
             pickup: st.pickup,
