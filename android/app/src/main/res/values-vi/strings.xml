@@ -75,6 +75,10 @@
     <string name="on_my_way">Tôi đang đến</string>
     <string name="show_on_lock_screen">Hiện trên màn hình khóa</string>
     <string name="remove_from_lock_screen">Gỡ khỏi màn hình khóa</string>
+    <string name="channel_route_alerts">Cảnh báo tuyến</string>
+    <string name="channel_route_alerts_desc">Sự cố trên tuyến bạn theo dõi, chẳng hạn như chuyến phà bị hủy.</string>
+    <string name="channel_route_alerts_quiet">Cảnh báo tuyến (im lặng)</string>
+    <string name="channel_route_alerts_quiet_desc">Các thông báo khác về tuyến của bạn, không có âm thanh.</string>
     <string name="channel_heads_up">Báo trước</string>
     <string name="channel_heads_up_desc">Báo trước im lặng, tùy chọn, trong các khung giờ đi làm.</string>
     <string name="commutes">Lộ trình đi làm</string>
@@ -127,7 +131,7 @@
     <string name="licenses_more">Nguồn dữ liệu và thông báo khác</string>
     <string name="licenses_more_explain">Lịch phà, bảng thời gian di chuyển, còi tàu và biểu tượng, tại whenboat.com.</string>
     <string name="license_apache_title">Apache License 2.0</string>
-    <string name="license_apache_covers">Các thư viện AndroidX (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core và các thư viện AndroidX mà chúng dùng), thư viện chuẩn Kotlin, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf và JSpecify.</string>
+    <string name="license_apache_covers">Các thư viện AndroidX (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core và các thư viện AndroidX mà chúng dùng), thư viện chuẩn Kotlin, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf, Firebase Cloud Messaging và JSpecify.</string>
     <string name="license_ofl_title">SIL Open Font License 1.1</string>
     <string name="license_ofl_covers">Phông chữ Arimo, dùng cho toàn bộ chữ trong ứng dụng. Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo).</string>
     <string name="license_bsd2_title">BSD 2-Clause License</string>

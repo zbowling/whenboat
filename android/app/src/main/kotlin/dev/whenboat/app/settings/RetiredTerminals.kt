@@ -9,6 +9,7 @@
 package dev.whenboat.app.settings
 
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.model.RetiredTerminal
 
@@ -74,6 +75,10 @@ fun TimetableSnapshot.currentPair(
     val b = currentId(to)
     return if (a == b) from to to else a to b
 }
+
+/** The picked [pairs] as this timetable's catalog names their terminals now. Read-time only. */
+fun TimetableSnapshot.currentPairs(pairs: List<RoutePair>): List<RoutePair> =
+    pairs.map { pair -> currentPair(pair.a, pair.b).let { (a, b) -> RoutePair.of(a, b) } }
 
 /**
  * These settings with every saved terminal id as [snapshot]'s catalog now

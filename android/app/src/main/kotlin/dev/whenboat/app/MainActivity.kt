@@ -124,6 +124,7 @@ import dev.whenboat.app.ui.rememberAnimationsDisabled
 import dev.whenboat.app.ui.rememberChromeWords
 import dev.whenboat.app.ui.rememberEngineLanguage
 import dev.whenboat.app.ui.rememberPowerSaveMode
+import dev.whenboat.app.ui.rememberRouteAlerts
 import dev.whenboat.app.ui.reminderDelivery
 import dev.whenboat.app.ui.sheetZoneNote
 import dev.whenboat.app.ui.theme.WB
@@ -454,6 +455,7 @@ private fun Root(vm: AppViewModel) {
                     onRefreshLocation = { vm.here.refreshAccess() },
                     onTrips = { vm.nav.push(Screen.TripMemory) },
                     armed = ArmedList(reminders.armed, clock, vm.sheets::remove),
+                    routeAlerts = rememberRouteAlerts(profile, snapshot),
                 ),
             returnedFrom = returnedFrom,
             onFocusReturned = vm.nav::focusReturned,

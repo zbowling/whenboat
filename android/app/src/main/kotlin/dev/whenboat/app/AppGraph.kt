@@ -46,6 +46,12 @@ import dev.whenboat.app.live.TripChecks
 import dev.whenboat.app.locale.AppLanguage
 import dev.whenboat.app.locale.AppLocales
 import dev.whenboat.app.locale.currentEngineLanguage
+import dev.whenboat.app.push.PushTopics
+import dev.whenboat.app.push.RouteAlertStore
+import dev.whenboat.app.push.RouteAlertWorker
+import dev.whenboat.app.push.RouteAlerts
+import dev.whenboat.app.push.postRouteAlert
+import dev.whenboat.app.push.pushTopics
 import dev.whenboat.app.reminders.AndroidAlarmScheduler
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.AndroidReminderPoster
@@ -78,11 +84,13 @@ import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.SplashGate
 import dev.whenboat.app.ui.TripsInputs
 import dev.whenboat.app.ui.tripSeed
+import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.FlagAction
 import dev.whenboat.core.engine.FlagAnswer
+import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.TerminalWay
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripPair
@@ -166,6 +174,9 @@ class Profile(
 
 private const val TAG = "WhenBoat"
 
+/** The production service: only builds that read it take its route alerts (BuildConfig.API_BASE). */
+private const val PRODUCTION_API = "https://api.whenboat.com"
+
 /**
  * A full or failing disk surfaces as an IOException from DataStore or the
  * timetable cache. The app keeps running on what it already has; anything
@@ -202,6 +213,8 @@ class AppGraph(
     private val liveTravelTable: TravelTableSource? = null,
     /** A trip's continuous fixes for the live profile (tests pass a fake); the platform LocationManager by default. */
     private val liveLocationUpdates: LocationUpdates? = null,
+    /** Google's side of route alerts (tests pass a fake); Firebase on phones by default. */
+    private val pushTopicsOverride: PushTopics? = null,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + StorageErrors)
 
@@ -314,6 +327,24 @@ class AppGraph(
 
     /** datastore/parking.json: excluded from backup too. */
     val parking by lazy { ParkingStore(ParkingStore.store(File(storeDir, "parking.json"), scope), api, systemClock, ::elapsedMillis) }
+
+    /** Route alerts follow the live timetable only; the demo has none. */
+    val routeAlerts: RouteAlerts by lazy {
+        RouteAlerts(
+            RouteAlertStore(File(deviceDir, "route-alerts.json")),
+            pushTopicsOverride ?: pushTopics(app),
+            BuildConfig.REGION,
+            production = BuildConfig.API_BASE == PRODUCTION_API,
+            clock = systemClock,
+            timetable = {
+                liveTimetable.load()
+                liveTimetable.snapshot.value
+            },
+            syncSoon = { RouteAlertWorker.soon(app) },
+            post = { message, pair -> postRouteAlert(app, message, pair) },
+            fixed = variantRoutes?.firstOrNull()?.let { RoutePair.of(it.from, it.to) },
+        )
+    }
 
     val live: Profile by lazy {
         profile(ProfileKind.Live, liveTimetable, liveSettings, liveReminderStore, systemClock, liveAdvisories)
@@ -709,6 +740,8 @@ class AppGraph(
         installBundledTimetable()
         rearmAll()
         afterDataChange()
+        routeAlerts.start()
+        scope.launch { age.group.collect(routeAlerts::ageKnown) }
     }
 
     /**
@@ -724,7 +757,10 @@ class AppGraph(
 
     suspend fun liveSync(): SyncOutcome {
         val outcome = liveTimetable.sync()
-        if (outcome !is SyncOutcome.Failed) afterDataChange(live)
+        if (outcome !is SyncOutcome.Failed) {
+            afterDataChange(live)
+            routeAlerts.timetableChanged()
+        }
         return outcome
     }
 
@@ -824,6 +860,7 @@ class AppGraph(
         live.reminders.clearAll()
         liveSettings.reset()
         liveTrips.clear()
+        routeAlerts.reset()
         liveTimetable.clear()
         liveAdvisories.clear()
         if (Variant.current.parking) parking.clear()

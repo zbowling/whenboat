@@ -75,6 +75,10 @@
     <string name="on_my_way">我在路上</string>
     <string name="show_on_lock_screen">在锁屏上显示</string>
     <string name="remove_from_lock_screen">从锁屏上移除</string>
+    <string name="channel_route_alerts">航线通告</string>
+    <string name="channel_route_alerts_desc">你关注的航线出现问题，例如班次取消。</string>
+    <string name="channel_route_alerts_quiet">航线通告（静音）</string>
+    <string name="channel_route_alerts_quiet_desc">与你的航线有关的其他公告，不发声。</string>
     <string name="channel_heads_up">预先提醒</string>
     <string name="channel_heads_up_desc">在通勤时段内的可选静音预先提醒。</string>
     <string name="commutes">通勤</string>
@@ -127,7 +131,7 @@
     <string name="licenses_more">数据来源和其他声明</string>
     <string name="licenses_more_explain">时刻表、交通时间表、船笛和标志，详见 whenboat.com。</string>
     <string name="license_apache_title">Apache License 2.0</string>
-    <string name="license_apache_covers">AndroidX 库（Jetpack Compose、Activity、Lifecycle、WorkManager、DataStore、Core 及其使用的 AndroidX 库）、Kotlin 标准库、kotlinx.coroutines、kotlinx.serialization、Okio、Guava ListenableFuture、JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf 和 JSpecify。</string>
+    <string name="license_apache_covers">AndroidX 库（Jetpack Compose、Activity、Lifecycle、WorkManager、DataStore、Core 及其使用的 AndroidX 库）、Kotlin 标准库、kotlinx.coroutines、kotlinx.serialization、Okio、Guava ListenableFuture、JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf, Firebase Cloud Messaging 和 JSpecify。</string>
     <string name="license_ofl_title">SIL Open Font License 1.1</string>
     <string name="license_ofl_covers">Arimo 字体，用于应用的所有文字。Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo)。</string>
     <string name="license_bsd2_title">BSD 2-Clause License</string>
