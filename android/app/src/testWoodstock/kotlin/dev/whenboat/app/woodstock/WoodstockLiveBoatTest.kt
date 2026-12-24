@@ -9,12 +9,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,6 +31,7 @@ import dev.whenboat.app.ui.MainTabBar
 import dev.whenboat.app.ui.SheetStop
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.variant.variantLiveBoats
+import dev.whenboat.core.engine.BoatFacts
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Rule
@@ -72,6 +75,7 @@ class WoodstockLiveBoatTest {
                     to = Docks.ALAMEDA,
                     scheduledDeparture = "2026-12-23T15:23:00-08:00",
                 ),
+            facts = BoatFacts(people = 31, bikes = 14, since = 2024, name = "woodstock"),
             observedAt = at,
         )
     private var doc by mutableStateOf<VesselsDoc?>(null)
@@ -155,11 +159,13 @@ class WoodstockLiveBoatTest {
         compose.onNodeWithText("Live boats").assertIsDisplayed()
         compose.onNodeWithText("Woodstock").performClick()
         compose.onNodeWithContentDescription("Unselect boat").assertIsDisplayed()
-        compose.onNodeWithText("Pisces").assertExists()
         val top = compose.onNodeWithContentDescription("Boats").getUnclippedBoundsInRoot().top
         val tabs = compose.onNodeWithText("Live boat").getUnclippedBoundsInRoot().top
         assertTrue(top > tabs * (1 - SheetStop.Part.share), "shorter part open than WhenBoat's list")
         capture("live_boat_two")
+        // The marked boat's facts open under it, so the next boat may be further down.
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Pisces"))
+        compose.onNodeWithText("Pisces").assertIsDisplayed()
     }
 
     /** On a wide screen the boat is a card, not a column of blank panel. */

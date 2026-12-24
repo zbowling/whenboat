@@ -3,6 +3,7 @@
 // boats tab only; never an input to an answer, row or reminder.
 package dev.whenboat.app.data
 
+import dev.whenboat.core.engine.BoatFacts
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -53,6 +54,8 @@ data class Vessel(
     val trip: VesselTrip? = null,
     /** For a docked boat with no trip: its terminal's next sailing (not a claim that this boat runs it). */
     val nextSailing: NextSailing? = null,
+    /** Null when the service has no facts for the boat. */
+    val facts: BoatFacts? = null,
     val observedAt: String,
 )
 

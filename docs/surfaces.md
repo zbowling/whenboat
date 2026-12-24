@@ -696,6 +696,9 @@ The 2D Live boats rows on iPhone, iPad, Mac, Android (including Woodstock
 and the Quest panel) and the web board show [miniatures](design/miniatures.md).
 Woodstock shows its own route's boat. The watch, widgets and alerts have
 no Live boats list.
+Each row says how many people and bikes the boat carries, and the picked
+boat's row opens to its facts ([flow](flows/live-boats.md#say-what-the-boat-is)).
+The Quest panel's rows do too.
 The illustration adds no spoken text and never determines trip status.
 
 ## Web

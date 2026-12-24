@@ -13,6 +13,7 @@ flowchart LR
   P --> J[Join each boat to its sailing]
   J --> G[Group by route]
   G --> L[One line per boat]
+  G --> F[Facts of the picked boat]
 ```
 
 Response and limits: [api.md, `vessels`](../api.md#endpoints).
@@ -103,4 +104,21 @@ one the timetable gives: `To San Francisco · due 5:33 · Gate F`.
 - Web: `vesselLine` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
 - Apple: `of` in [Vessels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Vessels.swift)
 - Android: `vesselLine` in [LiveBoatsScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LiveBoatsScreen.kt)
+<!-- /code -->
+
+### Say what the boat is
+
+Each row has the most people and bikes the boat carries. The picked boat's
+row opens to the facts known of it: class, the year it began service, what it
+carries, service speed, builder and what its name means. Woodstock's one boat
+always shows them. The service sends the facts with the position, from the
+region's fleet list ([sources](../data-pipeline.md#boat-facts)). A fact with
+no source has no row, and a boat outside the list has none. The words are the
+engine's, pinned by `service/fixtures/labels/cases.json` `boatFacts`.
+
+<!-- code -->
+- Web: `boatFacts` in [labels.ts](../../web/src/lib/engine/labels.ts)
+- Apple: `boatFacts` in [BoatFacts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BoatFacts.swift)
+- Android: `boatFacts` in [BoatFacts.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/BoatFacts.kt)
+- Service: `buildVessels` in [vessels.ts](../../service/src/lib/live/vessels.ts)
 <!-- /code -->

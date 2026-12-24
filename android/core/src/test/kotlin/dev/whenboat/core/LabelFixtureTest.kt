@@ -2,6 +2,9 @@ package dev.whenboat.core
 
 import dev.whenboat.core.engine.ArrivalCell
 import dev.whenboat.core.engine.ArrivalStyle
+import dev.whenboat.core.engine.BoatFactRow
+import dev.whenboat.core.engine.BoatFacts
+import dev.whenboat.core.engine.BoatFactsLabel
 import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.FootnoteKind
@@ -11,6 +14,7 @@ import dev.whenboat.core.engine.TableCells
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.arrivalCell
 import dev.whenboat.core.engine.arrivalLabel
+import dev.whenboat.core.engine.boatFacts
 import dev.whenboat.core.engine.boatLabel
 import dev.whenboat.core.engine.dateLine
 import dev.whenboat.core.engine.departedRow
@@ -64,6 +68,7 @@ class LabelFixtureTest(
                 "tableDays",
                 "tableCells",
                 "boats",
+                "boatFacts",
             ).flatMap { f ->
                 cases(f).flatMap { c -> ClockFormat.entries.map { arrayOf<Any>(f, c["id"].str!!, it) } }
             }
@@ -115,12 +120,8 @@ class LabelFixtureTest(
                 matchesTableCells(c)
             }
 
-            "boats" -> {
-                // Identical in 12 h and 24 h: no time is shown.
-                val b = c["boat"]!!.jsonObject
-                val e = c["expect"]!!.jsonObject
-                val got = boatLabel(b["name"].str!!, b["people"].str?.toInt(), b["bikes"].str?.toInt())
-                assertEquals(BoatLabel(e["name"].str!!, e["people"].str, e["bikes"].str, e["spoken"].str!!), got)
+            "boats", "boatFacts" -> {
+                matchesBoat(c)
             }
 
             "rowDays" -> {
@@ -159,6 +160,20 @@ class LabelFixtureTest(
             cell?.let { ArrivalCell(it["time"].str!!, it["day"].str) },
             arrivalCell(sailing, now, c["timeZone"].str!!, clock),
         )
+    }
+
+    /** Identical in 12 h and 24 h: no time is shown. */
+    private fun matchesBoat(c: JsonObject) {
+        val e = c["expect"]!!.jsonObject
+        if (family == "boats") {
+            val b = c["boat"]!!.jsonObject
+            val got = boatLabel(b["name"].str!!, b["people"].str?.toInt(), b["bikes"].str?.toInt())
+            assertEquals(BoatLabel(e["name"].str!!, e["people"].str, e["bikes"].str, e["spoken"].str!!), got)
+            return
+        }
+        val facts = Fixtures.json.decodeFromJsonElement(BoatFacts.serializer(), c["facts"]!!)
+        val rows = e["rows"]!!.jsonArray.map { it.jsonObject }.map { BoatFactRow(it["id"].str!!, it["label"].str!!, it["value"].str!!) }
+        assertEquals(BoatFactsLabel(e["line"].str, rows), boatFacts(facts, c["lang"].str ?: "en"))
     }
 
     private fun matchesTableCells(c: JsonObject) {
