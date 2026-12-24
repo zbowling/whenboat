@@ -61,12 +61,11 @@ class GlanceFixtureTest(
         val sc = Fixtures.load("scenarios/$id.json")
         val board = Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), sc["board"]!!)
         val answer = computeAnswer(board, parseInstant(sc["now"].str!!), Fixtures.scenarioPlan(sc), sc["deviceTimeZone"].str!!, clock)
-        val g = glanceText(answer, clock, tooFarWay = Fixtures.scenarioPlan(sc).tooFar?.mode)
+        val g = glanceText(answer, clock)
         val e = c["expect"]!!.jsonObject[h]!!.jsonObject
         assertEquals(e["title"].str, g.title, "title")
         assertEquals(e["ferry"].str, g.ferry, "ferry")
         e["detail"].str?.let { assertEquals(it, g.detail, "detail") }
-        // Android shows the too-far hint as the detail, under the title.
         e["third"].str?.let { assertEquals(it, g.next ?: g.detail, "third") }
     }
 

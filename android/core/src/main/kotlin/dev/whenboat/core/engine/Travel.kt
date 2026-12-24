@@ -322,6 +322,12 @@ internal fun TravelTerminal.layer(mode: TravelMode): TravelLayer? =
         else -> walk
     }
 
+/** Whether the table can say how long [mode] to [terminal] takes at all. */
+fun estimates(
+    terminal: TravelTerminal,
+    mode: TravelMode,
+): Boolean = terminal.layer(mode) != null
+
 /** Metres in a straight line to the nearest access point, less the accuracy radius [r], never below 0. */
 private fun crowMeters(
     points: List<List<Long>>,
@@ -358,7 +364,7 @@ private fun maxRadius(mode: TravelMode): Long =
     }
 
 /** The speed above which a fix is from something faster than the mode (`moving`); none for a drive. */
-private fun movingAbove(mode: TravelMode): Double? =
+internal fun movingAbove(mode: TravelMode): Double? =
     when (mode) {
         TravelMode.Drive -> null
         TravelMode.Bike -> TravelTuning.BIKE_MOVING_ABOVE_MPS

@@ -168,7 +168,7 @@ export interface TooFar {
 export interface Plan {
   /** With `commute`: the usual time to the from-terminal. */
   commute?: PlanCommute | null;
-  /** Near departure, today's boats get no leave time: `Too far to walk from here`. */
+  /** Near departure the answer is the untimed one, and the footnote says `Too far to walk from here`. */
   tooFar?: TooFar | null;
   /**
    * Nobody knows how long the rider takes to get to the terminal: location is
@@ -177,6 +177,17 @@ export interface Plan {
    * minutes are 0, and nothing else in the plan applies.
    */
   untimed?: boolean;
+  /**
+   * Location is on and nothing says how long the rider takes (pace.ts
+   * `unplaced`): near departure the answer is the untimed one, and the
+   * footnote says `No estimate from here`.
+   */
+  unplaced?: boolean;
+  /**
+   * Set by `planNow` on the untimed plan it answers a too-far or unplaced
+   * plan with: which of them, for the footnote and the next change.
+   */
+  away?: TooFar | "unplaced";
   accessMinutes: number;
   marginMinutes: number;
   placeLabel: string | null;
@@ -205,9 +216,7 @@ export type AnswerState =
   | "noServiceToday"
   | "expired"
   | "unverified"
-  /** The from-terminal is out of the way's reach from where the rider is: no leave time (`plan.tooFar`). */
-  | "tooFar"
-  /** The rider's time to the terminal isn't known: a countdown to the boat, no leave time (`plan.untimed`). */
+  /** The rider's time to the terminal isn't known: a countdown to the boat, no leave time (`planNow`). */
   | "untimed";
 
 export interface AnswerText {
@@ -286,4 +295,6 @@ export interface Answer {
    * another number): present with a commute plan only.
    */
   travelBasis?: PlanFootnote;
+  /** The answer has no leave time because the rider is too far away (`plan.tooFar` applied): what the too-far flag saves. */
+  tooFar?: true;
 }

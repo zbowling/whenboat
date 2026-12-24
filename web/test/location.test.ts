@@ -400,10 +400,10 @@ describe("the location session: when a fix is taken", () => {
     await flush();
     h.draw();
     expect(h.provider.calls).toBe(1);
-    // Still pending: no estimate, so the usual time and no `here`.
+    // Still pending: no estimate, no `here`, and no leave time from the default 10 minutes.
     expect(h.here).toBeNull();
     expect(h.session.status().attempting).toBe(true);
-    expect(h.answer().text.detail).toBe("Leave by 5:05 · 5:20 ferry");
+    expect(h.answer().text.detail).toBe("5:20 ferry · arrives 5:45");
     h.provider.answer(fixAt(WALK_FIX));
     await flush();
     expect(h.here?.status).toBe("band");
@@ -549,7 +549,7 @@ describe("the location session: when a fix is taken", () => {
     expect(h.here?.held ?? null).toBeNull();
   });
 
-  it("the browser's no: the typed answer, no hold, the switch stays on", async () => {
+  it("the browser's no: no leave time from the default, no hold, the switch stays on", async () => {
     const h = harness({ access: "prompt" });
     h.session.start();
     h.draw();
@@ -558,8 +558,8 @@ describe("the location session: when a fix is taken", () => {
     await flush();
     expect(h.here).toBeNull();
     expect(h.session.status()).toMatchObject({ refused: true, located: false, failed: "denied" });
-    expect(h.answer().text.detail).toBe("Leave by 5:05 · 5:20 ferry");
-    expect(h.answer().footnote.map((f) => f.text)).toEqual(["10 min to the terminal + 5 min early", null]);
+    expect(h.answer().text.detail).toBe("5:20 ferry · arrives 5:45");
+    expect(h.answer().footnote.map((f) => f.text)).toEqual(["No estimate from here", null]);
   });
 
   it("a prompt dismissed without an answer is not a no: the next tap may ask again", async () => {
@@ -574,7 +574,7 @@ describe("the location session: when a fix is taken", () => {
     expect(h.provider.pending).toBe(1);
   });
 
-  it("a timeout is no fix: the usual time, and Settings' status says why", async () => {
+  it("a timeout is no fix: no leave time from the default, and Settings' status says why", async () => {
     const h = harness();
     h.session.start();
     await flush();
@@ -583,7 +583,7 @@ describe("the location session: when a fix is taken", () => {
     await flush();
     expect(h.session.status()).toMatchObject({ failed: "noFix", located: false });
     expect(h.here).toBeNull();
-    expect(h.answer().footnote.map((f) => f.text)).toEqual(["10 min to the terminal + 5 min early", null]);
+    expect(h.answer().footnote.map((f) => f.text)).toEqual(["No estimate from here", null]);
   });
 
   it("a coarse fix (desktop, Precise Location off) is `rough`: no estimate, never a later answer", async () => {
@@ -594,7 +594,7 @@ describe("the location session: when a fix is taken", () => {
     h.provider.answer(fixAt({ ...WALK_FIX, accuracy: 3000 }));
     await flush();
     expect(h.here).toBeNull();
-    expect(h.answer().text.detail).toBe("Leave by 5:05 · 5:20 ferry");
+    expect(h.answer().text.detail).toBe("5:20 ferry · arrives 5:45");
   });
 
   it("no table: an automatic attempt asks the browser nothing (`noTable`)", async () => {
@@ -908,7 +908,7 @@ describe("the location session: when a fix is taken", () => {
     h.draw();
     expect(h.here?.held ?? null).toBeNull();
     expect(h.trip?.plan.commute).toMatchObject({ basisMinutes: 10, fromBand: false });
-    expect(h.answer().footnote[0]?.text).toBe("10 min to the terminal + 5 min early");
+    expect(h.answer().footnote[0]?.text).toBe("No estimate from here");
   });
 
   it("a page reload is process death: a new session knows nothing", () => {

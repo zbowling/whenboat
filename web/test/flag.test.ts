@@ -30,6 +30,8 @@ describe("a surface without location, given the flag", () => {
         const plan = { ...scenarioPlan(sc), tooFar: tooFarFromFlag(flagIn(c.flag), sc.board.from.id, c.mode, now) };
         const a = computeAnswer({ board: sc.board, now, plan, deviceTimeZone: sc.deviceTimeZone, clock, here: null });
         expect(a.state).toBe(like.state);
+        // The answer says so itself: what the app writes the flag from.
+        expect(a.tooFar === true).toBe(like.state === "untimed");
         expect(a.text).toEqual(like.text[clock]);
         expect(a.spoken).toBe(like.spoken[clock]);
         expect(a.primary?.sailingId ?? null).toBe(like.primary?.sailingId ?? null);

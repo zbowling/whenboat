@@ -18,10 +18,11 @@ enum Fixtures {
         try! JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: any))
     }
     static var scenarioIds: [String] { json("scenarios/index.json")["scenarios"] as! [String] }
-    /// A scenario's plan with its `tooFar` input and `untimed` (the engine's in-memory fields, never decoded from the plan itself).
+    /// A scenario's plan with its `tooFar` input, `untimed` and `unplaced` (the engine's in-memory fields, never decoded from the plan itself).
     static func scenarioPlan(_ sc: [String: Any]) -> Plan {
         var plan = decode(Plan.self, sc["plan"]!)
         plan.untimed = (sc["plan"] as! [String: Any])["untimed"] as? Bool ?? false
+        plan.unplaced = (sc["plan"] as! [String: Any])["unplaced"] as? Bool ?? false
         if let t = sc["tooFar"] as? [String: Any] {
             let demo = t["demo"] as! [String: Any]
             plan.tooFar = TooFar(

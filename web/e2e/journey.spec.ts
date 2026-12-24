@@ -54,8 +54,8 @@ async function expectNoLine(page: Page) {
 
 test("a fresh walk estimate: You, the distance and the walk above FROM, heard on FROM", async ({ page }) => {
   await openOn(page);
-  // Before the fix: today's route.
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  // Before the fix: no leave time.
+  await expect(detail(page)).toHaveText("5:20 ferry · arrives 5:45");
   await expectNoLine(page);
   await answerFix(page, NEAR_GATE); // walk 12–30 min; gate A 1,072,534 mm: ⌊(10,725,340 + 804,672) / 1,609,344⌋ = 7 tenths
   await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
@@ -98,12 +98,21 @@ test("a driver: the drive figure, as the footnote has it", async ({ page }) => {
   await expect(youText(page)).toContainText(/^You · [\d.]+ mi away · 23 min drive$/);
 });
 
-test("far from every grid: too far to walk, the distance with no leg, and no directions", async ({ page }) => {
+test("far from every grid: counts to the boat, the distance with no leg, no directions and no ask", async ({
+  page,
+}) => {
   await openOn(page);
   await answerFix(page, FAR_NORTH); // ⌊(113,964,860 + 804,672) / 1,609,344⌋ = 71 tenths
   // travel-time.md "Too far from here": the 5:20 is near, so no leave time, and no `Leave by 5:10`.
-  await expect(headline(page)).toHaveText("Too far to walk from here");
-  await expect(detail(page)).toHaveText("Pick another way to the terminal, or switch direction");
+  // It counts to the boat as with location off, and never asks to turn it on.
+  await expect(headline(page)).toHaveText("Departs in 32 min");
+  await expect(detail(page)).toHaveText("5:20 ferry · arrives 5:45");
+  await expect(page.locator("#assume")).toContainText("Too far to walk from here");
+  await expect(page.locator("#use-location")).toBeHidden();
+  for (const name of ["Walk", "Bike", "Drive"])
+    await expect(
+      page.getByRole("toolbar", { name: "Getting there" }).getByRole("button", { name, exact: true }),
+    ).not.toHaveAttribute("aria-disabled", "true");
   await expect(page.locator("#directions")).toBeHidden();
   await expect(youText(page)).toHaveText("You · 7.1 mi away");
   await expect(you(page).locator(".you-dot")).toBeVisible();
@@ -138,11 +147,11 @@ test("across the water from FROM, at no terminal on the route: the line, as far 
   await expect(youText(page)).toHaveText(/^You · [\d.]+ mi away · 59 min walk$/);
 });
 
-test("a coarse fix (3 km: too rough for either lookup): today's route", async ({ page }) => {
+test("a coarse fix (3 km: too rough for either lookup): no leave time and no line", async ({ page }) => {
   await openOn(page);
   await answerFix(page, COARSE);
   await expect.poll(() => page.evaluate(() => window.__geo.waiting.length)).toBe(0);
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("5:20 ferry · arrives 5:45");
   await expectNoLine(page);
 });
 

@@ -3804,9 +3804,11 @@ scenarios.push(
 // accurate fix with FROM out of the way's reach (travel/cases.json `straight`)
 // reaches the answer as `tooFar` { mode, until, demo }: until is the fix's
 // observedAt + maxAge (walk 120 s, bike 90 s) + 1 ms. Near departure (the
-// usual time's answer is one of today's boats within 90 minutes), it says
-// `Too far to walk from here` instead: no leave time, today's rows give
-// the departure and the arrival only, and the detail is the hint. Board R: a
+// usual time's answer is one of today's boats within 90 minutes), the answer
+// is the one with no time to the terminal (untimed.mjs): it counts down to the
+// boat, no row has a leave time, and the footnote says `Too far to walk from
+// here`. `plan.unplaced` (location on, nothing places the rider, no time of
+// their own) does the same with `No estimate from here`. Board R: a
 // weekday evening, San Francisco → Alameda Seaplane, every boat arriving 25
 // minutes after it leaves; the usual time 9 + a 5-minute margin, so the usual
 // answer at 8:22 PM is `Leave here in 29 min · Leave by 8:51 · 9:05 ferry`, the
@@ -3839,70 +3841,41 @@ const arrivalOnlyRow = (sailingId) => {
 };
 const TUE_0710_ON_14 = leaveRow(id(TUE, "T0710"), "6:56", "06:56", "6:56 AM");
 const tooFarInput = (mode, until, demo = NO_DEMO) => ({ mode, until, demo });
-const tooFarAnswer = (headline, hint) => ({
-  state: "tooFar",
-  primary: null,
-  next: null,
+const awaySeg = (words) => seg("plan", words, words);
+const TOO_FAR_WALK = awaySeg("Too far to walk from here");
+const TOO_FAR_BIKE = awaySeg("Too far to bike from here");
+const NO_ESTIMATE = awaySeg("No estimate from here");
+const offOutOfArea = (mode = "walk") => hereState({ mode, status: "off", offReason: "outOfArea" });
+// Woodstock's 5:26 at 5:10, with no leave time.
+const SHUTTLE_UNTIMED_WORDS = {
+  text: textBoth(
+    { headline: "Departs in 16 min", detail: "5:26 ferry · arrives 5:51", next: "Then 5:48 ferry · arrives 6:13" },
+    { headline: "Departs in 16 min", detail: "17:26 ferry · arrives 17:51", next: "Then 17:48 ferry · arrives 18:13" },
+  ),
+  spoken: sp(
+    "Departs in 16 minutes. For the 5:26 PM ferry, arriving at 5:51 PM. Then the 5:48 PM ferry arrives at 6:13 PM.",
+    "Departs in 16 minutes. For the 17:26 ferry, arriving at 17:51. Then the 17:48 ferry arrives at 18:13.",
+  ),
+};
+// Board R at 8:22 with no leave time: the 9:05 in 43 min, then the 10:35.
+const AWAY_43 = {
+  state: "untimed",
+  primary: { sailingId: R2105, leaveBy: at(MON, "21:05"), secondsRemaining: 2580 },
+  next: { sailingId: R2235, leaveBy: at(MON, "22:35") },
   missed: null,
   estimate: "none",
-  text: textBoth({ headline, detail: hint }, { headline, detail: hint }),
-  spoken: sp(`${headline}. ${hint}.`),
-});
-const HINT_TERMINAL = "Pick another way to the terminal, or switch direction";
-const HINT_DOCK = "Pick another way to the dock, or switch direction";
-const offOutOfArea = (mode = "walk") => hereState({ mode, status: "off", offReason: "outOfArea" });
-scenarios.push(
-  {
-    id: "too-far-walk",
-    title: "Littlejohn Park in Alameda, 8:22 PM, the trip San Francisco → Alameda Seaplane on foot: the Ferry Building is beyond the walk table, so no leave time, only the boats",
-    now: at(MON, "20:22"),
-    board: boardR(),
-    plan: BROWSE_9,
-    here: offOutOfArea(),
-    tooFar: tooFarInput("walk", at(MON, "20:23:30.001")),
-    expect: {
-      ...tooFarAnswer("Too far to walk from here", HINT_TERMINAL),
-      ...footnote(OPERATOR_SEG, OSM_SEG),
-      rows: rowList(arrivalOnlyRow(R2105), arrivalOnlyRow(R2235), TUE_0710_ON_14),
-    },
-  },
-  {
-    id: "too-far-bike",
-    title: "The same by bike: beyond the bike table",
-    now: at(MON, "20:22"),
-    board: boardR(),
-    plan: BROWSE_9,
-    here: offOutOfArea("bike"),
-    tooFar: tooFarInput("bike", at(MON, "20:23:00.001")),
-    expect: {
-      ...tooFarAnswer("Too far to bike from here", HINT_TERMINAL),
-      ...footnote(OPERATOR_SEG, OSM_SEG),
-      rows: rowList(arrivalOnlyRow(R2105), arrivalOnlyRow(R2235), TUE_0710_ON_14),
-    },
-  },
-  {
-    id: "too-far-dock",
-    title: "Woodstock, Bohol Circle → Jack London, 5:10 PM, from an injected fix on a synthetic table: the dock's wording and both demo markers",
-    now: at(TUE, "17:10"),
-    board: shuttleBoard(BOHOL, JLWS, [["O1726", "17:26"], ["O1748", "17:48"], ["O1810", "18:10"]]),
-    plan: WOODSTOCK_DOCK,
-    here: null,
-    tooFar: tooFarInput("walk", at(TUE, "17:11:00.001"), { table: true, location: true }),
-    expect: {
-      ...tooFarAnswer("Too far to walk from here", HINT_DOCK),
-      ...footnote(OPERATOR_SEG, OSM_SEG, DEMO_LOCATION, DEMO_TRAVEL),
-      rows: rowList(...["O1726", "O1748", "O1810"].map((t) => arrivalOnlyRow(shuttleId(BOHOL, JLWS, t)))),
-    },
-  },
-  {
-    id: "too-far-before-the-horizon",
-    title: "6:04:30 PM: the usual answer's 7:35 is more than 90 minutes away, so the usual time answers until 6:05, when it comes near while the fix still counts",
-    now: at(MON, "18:04:30"),
-    board: boardR(),
-    plan: BROWSE_9,
-    here: null,
-    tooFar: tooFarInput("walk", at(MON, "18:06:00.001")),
-    expect: {
+  text: textBoth(
+    { headline: "Departs in 43 min", detail: "9:05 ferry · arrives 9:30", next: "Then 10:35 ferry · arrives 11:00" },
+    { headline: "Departs in 43 min", detail: "21:05 ferry · arrives 21:30", next: "Then 22:35 ferry · arrives 23:00" },
+  ),
+  spoken: sp(
+    "Departs in 43 minutes. For the 9:05 PM ferry, arriving at 9:30 PM. Then the 10:35 PM ferry arrives at 11:00 PM.",
+    "Departs in 43 minutes. For the 21:05 ferry, arriving at 21:30. Then the 22:35 ferry arrives at 23:00.",
+  ),
+  rows: rowList(arrivalOnlyRow(R2105), arrivalOnlyRow(R2235), arrivalOnlyRow(id(TUE, "T0710"))),
+};
+// Board R at 6:04:30, before the horizon: the usual time answers.
+const USUAL_BEFORE_THE_HORIZON = {
       state: "leave",
       primary: { sailingId: R1935, leaveBy: at(MON, "19:21"), secondsRemaining: 4590 },
       next: { sailingId: R2105, leaveBy: at(MON, "20:51") },
@@ -3923,7 +3896,96 @@ scenarios.push(
         leaveRow(R2235, "10:21", "22:21", "10:21 PM"),
         TUE_0710_ON_14,
       ),
+};
+scenarios.push(
+  {
+    id: "too-far-walk",
+    title: "Littlejohn Park in Alameda, 8:22 PM, the trip San Francisco → Alameda Seaplane on foot: the Ferry Building is beyond the walk table, so the countdown is to the boat, with no leave time",
+    now: at(MON, "20:22"),
+    board: boardR(),
+    plan: BROWSE_9,
+    here: offOutOfArea(),
+    tooFar: tooFarInput("walk", at(MON, "20:23:30.001")),
+    expect: { ...AWAY_43, ...footnote(TOO_FAR_WALK, OPERATOR_SEG, OSM_SEG) },
+  },
+  {
+    id: "too-far-bike",
+    title: "The same by bike: beyond the bike table",
+    now: at(MON, "20:22"),
+    board: boardR(),
+    plan: BROWSE_9,
+    here: offOutOfArea("bike"),
+    tooFar: tooFarInput("bike", at(MON, "20:23:00.001")),
+    expect: { ...AWAY_43, ...footnote(TOO_FAR_BIKE, OPERATOR_SEG, OSM_SEG) },
+  },
+  {
+    id: "too-far-dock",
+    title: "Woodstock, Bohol Circle → Jack London, 5:10 PM, from an injected fix on a synthetic table: the same countdown, and both demo markers",
+    now: at(TUE, "17:10"),
+    board: shuttleBoard(BOHOL, JLWS, [["O1726", "17:26"], ["O1748", "17:48"], ["O1810", "18:10"]]),
+    plan: WOODSTOCK_DOCK,
+    here: null,
+    tooFar: tooFarInput("walk", at(TUE, "17:11:00.001"), { table: true, location: true }),
+    expect: {
+      state: "untimed",
+      primary: { sailingId: shuttleId(BOHOL, JLWS, "O1726"), leaveBy: at(TUE, "17:26"), secondsRemaining: 960 },
+      next: { sailingId: shuttleId(BOHOL, JLWS, "O1748"), leaveBy: at(TUE, "17:48") },
+      missed: null,
+      estimate: "none",
+      ...SHUTTLE_UNTIMED_WORDS,
+      ...footnote(TOO_FAR_WALK, OPERATOR_SEG, OSM_SEG, DEMO_LOCATION, DEMO_TRAVEL),
+      rows: rowList(...["O1726", "O1748", "O1810"].map((t) => arrivalOnlyRow(shuttleId(BOHOL, JLWS, t)))),
     },
+  },
+  {
+    id: "too-far-fix-expires-first",
+    title: "8:22:10 PM: the fix stops counting at 8:22:40, before the countdown's next minute (8:23)",
+    now: at(MON, "20:22:10"),
+    board: boardR(),
+    plan: BROWSE_9,
+    here: null,
+    tooFar: tooFarInput("walk", at(MON, "20:22:40.001")),
+    expect: {
+      ...AWAY_43,
+      primary: { ...AWAY_43.primary, secondsRemaining: 2570 },
+      text: textBoth(
+        { headline: "Departs in 42 min", detail: "9:05 ferry · arrives 9:30", next: "Then 10:35 ferry · arrives 11:00" },
+        { headline: "Departs in 42 min", detail: "21:05 ferry · arrives 21:30", next: "Then 22:35 ferry · arrives 23:00" },
+      ),
+      spoken: sp(
+        "Departs in 42 minutes. For the 9:05 PM ferry, arriving at 9:30 PM. Then the 10:35 PM ferry arrives at 11:00 PM.",
+        "Departs in 42 minutes. For the 21:05 ferry, arriving at 21:30. Then the 22:35 ferry arrives at 23:00.",
+      ),
+      ...footnote(TOO_FAR_WALK, OPERATOR_SEG, OSM_SEG),
+    },
+  },
+  {
+    id: "unplaced-walk",
+    title: "Location on, on foot, with no usable fix and no time of the rider's own: the same countdown, and no number that was only a guess",
+    now: at(MON, "20:22"),
+    board: boardR(),
+    plan: { ...BROWSE_9, unplaced: true },
+    here: null,
+    expect: { ...AWAY_43, ...footnote(NO_ESTIMATE, OPERATOR_SEG) },
+  },
+  {
+    id: "unplaced-before-the-horizon",
+    title: "The same at 6:04:30 PM: the usual time answers until the 7:35 comes near at 6:05",
+    now: at(MON, "18:04:30"),
+    board: boardR(),
+    plan: { ...BROWSE_9, unplaced: true },
+    here: null,
+    expect: USUAL_BEFORE_THE_HORIZON,
+  },
+  {
+    id: "too-far-before-the-horizon",
+    title: "6:04:30 PM: the usual answer's 7:35 is more than 90 minutes away, so the usual time answers until 6:05, when it comes near while the fix still counts",
+    now: at(MON, "18:04:30"),
+    board: boardR(),
+    plan: BROWSE_9,
+    here: null,
+    tooFar: tooFarInput("walk", at(MON, "18:06:00.001")),
+    expect: USUAL_BEFORE_THE_HORIZON,
   },
   {
     id: "too-far-fix-expired",
@@ -3956,14 +4018,22 @@ Object.assign(DEPARTED, {
   "too-far-walk": NO_DEPARTED,
   "too-far-bike": NO_DEPARTED,
   "too-far-dock": NO_DEPARTED,
+  "too-far-fix-expires-first": NO_DEPARTED,
+  "unplaced-walk": NO_DEPARTED,
+  "unplaced-before-the-horizon": NO_DEPARTED,
   "too-far-before-the-horizon": NO_DEPARTED,
   "too-far-fix-expired": NO_DEPARTED,
 });
 Object.assign(NEXT_CHANGE, {
+  // The countdown to the boat, as with a leave-by.
+  "too-far-walk": at(MON, "20:22:00.001"),
+  "too-far-bike": at(MON, "20:22:00.001"),
+  "too-far-dock": at(TUE, "17:10:00.001"),
+  "unplaced-walk": at(MON, "20:22:00.001"),
   // The fix stops counting: the usual answer comes back unless a new fix says too far again.
-  "too-far-walk": at(MON, "20:23:30.001"),
-  "too-far-bike": at(MON, "20:23:00.001"),
-  "too-far-dock": at(TUE, "17:11:00.001"),
+  "too-far-fix-expires-first": at(MON, "20:22:40.001"),
+  // The 7:35 comes near at 6:05.
+  "unplaced-before-the-horizon": at(MON, "18:05"),
   // The 7:35 comes near at 6:05 (7:35 − 90 min), before the fix stops counting and the countdown's next minute (6:05:00.001).
   "too-far-before-the-horizon": at(MON, "18:05"),
   "too-far-fix-expired": at(MON, "20:22:00.001"),
@@ -3975,16 +4045,7 @@ for (const { departed, nextChange, ...scenario } of untimedFixtures({
   shuttle: {
     id: (trip) => shuttleId(BOHOL, JLWS, trip),
     board: shuttleBoard(BOHOL, JLWS, [["O1726", "17:26"], ["O1748", "17:48"], ["O1810", "18:10"]]),
-    words: {
-      text: textBoth(
-        { headline: "Departs in 16 min", detail: "5:26 ferry · arrives 5:51", next: "Then 5:48 ferry · arrives 6:13" },
-        { headline: "Departs in 16 min", detail: "17:26 ferry · arrives 17:51", next: "Then 17:48 ferry · arrives 18:13" },
-      ),
-      spoken: sp(
-        "Departs in 16 minutes. For the 5:26 PM ferry, arriving at 5:51 PM. Then the 5:48 PM ferry arrives at 6:13 PM.",
-        "Departs in 16 minutes. For the 17:26 ferry, arriving at 17:51. Then the 17:48 ferry arrives at 18:13.",
-      ),
-    },
+    words: SHUTTLE_UNTIMED_WORDS,
   },
 })) {
   scenarios.push(scenario);
@@ -5501,7 +5562,7 @@ const labels = {
 const glanceLeave = (h12, h24) => ({ h12, h24 });
 const glance = {
   description:
-    "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Too far to walk` (the short form, no `from here`) when the answer is too far, `Departs at {scheduled departure}` in untimed (never a countdown), else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present, Apple's widgets and complications, which show no detail line) is the line under them: the zone note, else the next line, else, when too far, the hint. In untimed the next line leaves out the arrival (`Then 6:05 ferry`), and `detail` (when present, Android's widgets and tile) is `{scheduled departure} ferry` in place of the engine's detail. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
+    "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Departs at {scheduled departure}` in untimed (never a countdown), else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present, Apple's widgets and complications, which show no detail line) is the line under them: the zone note, else the next line. In untimed the next line leaves out the arrival (`Then 6:05 ferry`), and `detail` (when present, Android's widgets and tile) is `{scheduled departure} ferry` in place of the engine's detail. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
   answers: [
     { scenario: "evening-12-min", expect: glanceLeave({ title: "Leave 5:00", ferry: "5:20 ferry" }, { title: "Leave 17:00", ferry: "17:20 ferry" }) },
     { scenario: "leave-now-25-seconds", expect: glanceLeave({ title: "Leave 5:00", ferry: "5:20 ferry" }, { title: "Leave 17:00", ferry: "17:20 ferry" }) },
@@ -5515,10 +5576,9 @@ const glance = {
     { scenario: "shuttle-monday-no-boats-today", expect: glanceLeave({ title: "No boats today", ferry: null }, { title: "No boats today", ferry: null }) },
     { scenario: "expired-coverage", expect: glanceLeave({ title: "Timetable expired", ferry: null }, { title: "Timetable expired", ferry: null }) },
     { scenario: "unknown-coverage", expect: glanceLeave({ title: "Timetable unverified", ferry: null }, { title: "Timetable unverified", ferry: null }) },
-    // Too far from here: the short form of the headline (no `from here`), and the hint as the third line.
-    { scenario: "too-far-walk", expect: glanceLeave({ title: "Too far to walk", ferry: null, third: HINT_TERMINAL }, { title: "Too far to walk", ferry: null, third: HINT_TERMINAL }) },
-    { scenario: "too-far-bike", expect: glanceLeave({ title: "Too far to bike", ferry: null, third: HINT_TERMINAL }, { title: "Too far to bike", ferry: null, third: HINT_TERMINAL }) },
-    { scenario: "too-far-dock", expect: glanceLeave({ title: "Too far to walk", ferry: null, third: HINT_DOCK }, { title: "Too far to walk", ferry: null, third: HINT_DOCK }) },
+    // Too far from here: as with no time to the terminal, and the line under it is the boat after.
+    ...["too-far-walk", "too-far-bike", "unplaced-walk"].map((scenario) => ({ scenario, expect: glanceLeave({ title: "Departs at 9:05", ferry: null, detail: "9:05 ferry", third: "Then 10:35 ferry" }, { title: "Departs at 21:05", ferry: null, detail: "21:05 ferry", third: "Then 22:35 ferry" }) })),
+    { scenario: "too-far-dock", expect: glanceLeave({ title: "Departs at 5:26", ferry: null, detail: "5:26 ferry", third: "Then 5:48 ferry" }, { title: "Departs at 17:26", ferry: null, detail: "17:26 ferry", third: "Then 17:48 ferry" }) },
     // No time to the terminal: when the boat leaves, as a clock time, and the boat after it as the third line.
     { scenario: "untimed-22-min", expect: glanceLeave({ title: "Departs at 5:20", ferry: null, detail: "5:20 ferry", third: "Then 6:05 ferry" }, { title: "Departs at 17:20", ferry: null, detail: "17:20 ferry", third: "Then 18:05 ferry" }) },
     { scenario: "untimed-departing-now", expect: glanceLeave({ title: "Departs at 5:20", ferry: null, detail: "5:20 ferry", third: "Then 6:05 ferry" }, { title: "Departs at 17:20", ferry: null, detail: "17:20 ferry", third: "Then 18:05 ferry" }) },
@@ -8389,6 +8449,8 @@ TRACK_SCENARIOS["one-operator-lapsed-feed-date-stays-verified"] = TK_REST;
 TRACK_SCENARIOS["too-far-walk"] = TK_REST;
 TRACK_SCENARIOS["too-far-bike"] = TK_REST;
 TRACK_SCENARIOS["too-far-dock"] = TK_REST;
+TRACK_SCENARIOS["too-far-fix-expires-first"] = TK_REST;
+TRACK_SCENARIOS["unplaced-walk"] = TK_REST;
 // No time to the terminal: the track is the time left to get there, so it rests.
 for (const s of ["22-min", "departing-now", "delayed", "cancelled-selects-next", "last-boat-still-in-port", "two-boats-still-in-port", "boarding-line", "dock"])
   TRACK_SCENARIOS[`untimed-${s}`] = TK_REST;
@@ -8400,6 +8462,7 @@ TRACK_SCENARIOS["too-far-before-the-horizon"] = tkTrack({
   boats: [tkBoat(R1935, "primary", "approaching", 60, tkTimes(MON, "19:25", "19:35"))],
   nextChange: at(MON, "18:25:00.001"),
 });
+TRACK_SCENARIOS["unplaced-before-the-horizon"] = TRACK_SCENARIOS["too-far-before-the-horizon"];
 // 8:22, leave by 8:51: the 9:05 (dockAt 8:55) is 33 from the pier; the 10:35 waits beyond the window.
 TRACK_SCENARIOS["too-far-fix-expired"] = tkTrack({
   mark: 4,
@@ -8975,7 +9038,7 @@ const straight = (minutes, tooFar) => ({ minutes, tooFar, observedAt: R_SEEN });
 const straightCase = (id, note, terminal, mode, fix, expect, over = {}) => ({ id, note, table: "reach", terminal, mode, fix, now: R_NOW, ...over, expect });
 travel.straight = {
   description:
-    "straightFromHere(table, terminal, mode, fix, now) → { minutes, tooFar, observedAt } | null (docs/domain/travel-time.md \"Too far from here\"): what a fresh, accurate fix says when the table gives no estimate. Null for a mode that isn't walk, bike or drive; for no table, an apiVersion this reader doesn't know, a terminal it doesn't list or a layer it lacks (noTable); and for a fix the lookup turns away before the grid (noFix, future, stale, moving, rough, with the lookup's own constants), and for coordinates outside the earth (|lat| > 90°, |lon| > 180°). Otherwise observedAt = min(fix.observedAt, now); r = ⌈2 × accuracy⌉; crowM = max(0, ⌊min over the layer's pointsE6 of crowMm / 1000⌋ − r), crowMm as the lookup measures it with each axis capped at 60,000,000 mm before squaring (so a fix on another continent is 60 km on that axis); minutes is the straight line at the way's fastest plausible pace, rounded down: walk ⌊crowM / 100⌋ (6 km/h), bike ⌊3 × crowM / 1250⌋ (25 km/h), drive ⌊3 × crowM / 5000⌋ (100 km/h). tooFar (walk and bike; drive is always false, because a drive's 254 also marks a toll-bridge route the table doesn't estimate): true when the fix's disk is beyond the grid (the lookup's outOfArea rule), or when the disk grown by one cell on every side, clipped to the grid, has a cell that isn't 255 and every such cell is 254 (the table says FROM can't be reached in this way from anywhere near the fix); else false. A single 254 cell beside cells with values is never too far.",
+    "straightFromHere(table, terminal, mode, fix, now) → { minutes, tooFar, observedAt } | null (docs/domain/travel-time.md \"Too far from here\"): what a fresh fix says when the table gives no estimate. Null for a mode that isn't walk, bike or drive; for no table, an apiVersion this reader doesn't know, a terminal it doesn't list or a layer it lacks (noTable); for a noFix, future or stale fix (the lookup's own constants), for coordinates outside the earth (|lat| > 90°, |lon| > 180°), and for a loose fix whose disk isn't wholly beyond the grid. Otherwise observedAt = min(fix.observedAt, now); r = ⌈2 × accuracy⌉, plus ⌈speed × maxAge⌉ for a fix the lookup calls moving. A fix is loose when it is moving, or r is over the lookup's limit (rough): it still counts when even its whole disk of r is off the grid on one side (row1 < 0, row0 ≥ rows, col1 < 0 or col0 ≥ cols), and never when r is over 60,000 m; crowM = max(0, ⌊min over the layer's pointsE6 of crowMm / 1000⌋ − r), crowMm as the lookup measures it with each axis capped at 60,000,000 mm before squaring (so a fix on another continent is 60 km on that axis); minutes is the straight line at the way's fastest plausible pace, rounded down: walk ⌊crowM / 100⌋ (6 km/h), bike ⌊3 × crowM / 1250⌋ (25 km/h), drive ⌊3 × crowM / 5000⌋ (100 km/h). tooFar (walk and bike; drive is always false, because a drive's 254 also marks a toll-bridge route the table doesn't estimate): true when the fix's disk is beyond the grid (the lookup's outOfArea rule), or when the disk grown by one cell on every side, clipped to the grid, has a cell that isn't 255 and every such cell is 254 (the table says FROM can't be reached in this way from anywhere near the fix); else false. A single 254 cell beside cells with values is never too far.",
   cases: [
     straightCase("littlejohn-to-the-ferry-building-walk", "Beyond the walk grid: too far. Gate 11,645,079 mm → 11645 − 20 = 11625 m; ⌊11625/100⌋ = 116.", "sf-ferry-building", "walk", LITTLEJOHN, straight(116, true)),
     straightCase("littlejohn-to-the-ferry-building-bike", "Beyond the bike grid: too far. ⌊3 × 11625 / 1250⌋ = ⌊27.9⌋ = 27.", "sf-ferry-building", "bike", LITTLEJOHN, straight(27, true)),
@@ -8988,8 +9051,16 @@ travel.straight = {
     straightCase("stale-walk", "120.001 s old: the walk lookup turns it away, so nothing.", "sf-ferry-building", "walk", rFix(37776069, -122261432, 10, { observedAt: at(MON, "20:19:59.999") }), null),
     straightCase("bike-age-90-s", "90 s old is within bike's maxAge.", "sf-ferry-building", "bike", rFix(37776069, -122261432, 10, { observedAt: at(MON, "20:20:30") }), { minutes: 27, tooFar: true, observedAt: at(MON, "20:20:30") }),
     straightCase("future", "5.001 s after now.", "sf-ferry-building", "walk", rFix(37776069, -122261432, 10, { observedAt: at(MON, "20:22:05.001") }), null),
-    straightCase("rough-walk", "Accuracy 151 m: r 302 > 300.", "sf-ferry-building", "walk", rFix(37776069, -122261432, 151), null),
-    straightCase("moving-walk", "3.5 m/s: a walk from something faster means nothing.", "sf-ferry-building", "walk", rFix(37776069, -122261432, 10, { speedMps: 3.5 }), null),
+    straightCase("rough-walk", "Accuracy 151 m, r 302 > 300: loose, and its whole disk is east of the grid (3446 µ° against 84,771): too far. 11645 − 302 = 11343 m; 113.", "sf-ferry-building", "walk", rFix(37776069, -122261432, 151), straight(113, true)),
+    straightCase("moving-walk", "3.5 m/s: r 20 + 420 = 440 (5022 µ°), still wholly beyond the grid: too far. 11645 − 440 = 11205 m; 112.", "sf-ferry-building", "walk", rFix(37776069, -122261432, 10, { speedMps: 3.5 }), straight(112, true)),
+    straightCase("rough-in-the-grid", "The pocket with accuracy 151 m: loose and in the grid, so nothing.", "sf-ferry-building", "walk", rFix(37780863, -122408991, 151), null),
+    straightCase("moving-across-the-edge", "The east-edge fix at 3.5 m/s: its disk reaches back into the grid, so nothing.", "sf-ferry-building", "walk", rFix(37780863, -122346303, 10, { speedMps: 3.5 }), null),
+    straightCase("in-a-car-far-away-walk", "87 km north at 30 m/s: r 20 + 3600 = 3620; 84852 − 3620 = 81232 m; 812.", "sf-ferry-building", "walk", rFix(38581572, -121494400, 10, { speedMps: 30 }), straight(812, true)),
+    straightCase("in-a-car-far-away-bike", "The same by bike (over 12 m/s): r 20 + 2700 = 2720; 82132 m; ⌊246396/1250⌋ = 197.", "sf-ferry-building", "bike", rFix(38581572, -121494400, 10, { speedMps: 30 }), straight(197, true)),
+    straightCase("rough-far-away-walk", "An approximate fix, accuracy 3 km: r 6000; 78852 m; 788.", "sf-ferry-building", "walk", rFix(38581572, -121494400, 3000), straight(788, true)),
+    straightCase("rough-far-away-drive", "Accuracy 1 km, r 2000 > 1500, beyond the drive grid: 82852 m; ⌊248556/5000⌋ = 49. Never too far.", "sf-ferry-building", "drive", rFix(38581572, -121494400, 1000), straight(49, false)),
+    straightCase("rough-in-the-drive-grid", "Littlejohn Park with accuracy 1 km, in the drive grid: nothing.", "sf-ferry-building", "drive", rFix(37776069, -122261432, 1000), null),
+    straightCase("accuracy-over-the-limit", "Accuracy 30,001 m: r 60,002 > 60,000, so nothing.", "sf-ferry-building", "walk", rFix(38581572, -121494400, 30001), null),
     straightCase("no-fix", "Accuracy 0.", "sf-ferry-building", "walk", rFix(37776069, -122261432, 0), null),
     straightCase("outside-the-earth", "Latitude 95°: no fix.", "sf-ferry-building", "walk", rFix(95000000, -122261432), null),
     straightCase("transit", "No table for transit.", "sf-ferry-building", "transit", LITTLEJOHN, null),
@@ -9743,11 +9814,13 @@ for (const s of scenarios) {
 }
 emit("scenarios/index.json", {
   description:
-    "Leave-time golden scenarios. Every client must pass every case. Inputs: now, deviceTimeZone, plan, here, tooFar and board. plan = { accessMinutes, marginMinutes, placeLabel, mode, parkingMinutes, ownMinutes, accessTo }: mode is the commute window's way of getting there (walk, bike, drive, transit, other), null while browsing and in Woodstock; parkingMinutes is the part of a drive's accessMinutes that is parking and the walk to the gate, or null; ownMinutes is true for a commute window and a Woodstock dock time; accessTo is `terminal`, or `dock` in Woodstock. here is null (no location: the answer is exactly today's) or the in-memory location state of docs/domain/travel-time.md: { mode (walk | drive | bike), status (pending | off | band), offReason, band, other, held, demo }, each band { loMinutes, hiMinutes, reachMinutes, observedAt, confident }, held { key: { terminal, mode, T }, basisMinutes, band } as holdBasis left it; a hold counts as none when its key isn't the current from-terminal, mode and T, or while here is off for denied, approximate or notEstimated (the switch-off case: basis T). expect pins state, primary, next, missed (the sailing rule 2's note is about, when that note shows), estimate, text (h12, h24), nextChange, spoken (spokenAnswer, h12 and h24), footnoteSegments and footnoteSpoken (the engine's footnote, in order: plan, at most one `here` segment, the `line` note (rules.line), the `operator` placeholder for the platform's own segments, which stay as each platform has them and are not pinned, the attribution with its url, the demo markers; footnoteSpoken is null at the operator), and, where listed, rows: the status words of the main screen's rows, one for every sailing still in port (retainUntil > now) in board order (how many a surface shows is layout), each with its arrival, and departed: the boat you're on, or null.",
+    "Leave-time golden scenarios. Every client must pass every case. Inputs: now, deviceTimeZone, plan (with `untimed` and `unplaced` where true), here, tooFar and board. plan = { accessMinutes, marginMinutes, placeLabel, mode, parkingMinutes, ownMinutes, accessTo }: mode is the commute window's way of getting there (walk, bike, drive, transit, other), null while browsing and in Woodstock; parkingMinutes is the part of a drive's accessMinutes that is parking and the walk to the gate, or null; ownMinutes is true for a commute window and a Woodstock dock time; accessTo is `terminal`, or `dock` in Woodstock. here is null (no location: the answer is exactly today's) or the in-memory location state of docs/domain/travel-time.md: { mode (walk | drive | bike), status (pending | off | band), offReason, band, other, held, demo }, each band { loMinutes, hiMinutes, reachMinutes, observedAt, confident }, held { key: { terminal, mode, T }, basisMinutes, band } as holdBasis left it; a hold counts as none when its key isn't the current from-terminal, mode and T, or while here is off for denied, approximate or notEstimated (the switch-off case: basis T). expect pins state, primary, next, missed (the sailing rule 2's note is about, when that note shows), estimate, text (h12, h24), nextChange, spoken (spokenAnswer, h12 and h24), footnoteSegments and footnoteSpoken (the engine's footnote, in order: plan, at most one `here` segment, the `line` note (rules.line), the `operator` placeholder for the platform's own segments, which stay as each platform has them and are not pinned, the attribution with its url, the demo markers; footnoteSpoken is null at the operator), and, where listed, rows: the status words of the main screen's rows, one for every sailing still in port (retainUntil > now) in board order (how many a surface shows is layout), each with its arrival, and departed: the boat you're on, or null.",
   rules: {
     untimed: UNTIMED_RULE,
     tooFar:
-      "tooFar is null, or { mode (walk | bike), until, demo { table, location } }: a fresh, accurate fix says the route's from-terminal is out of that way's reach (travel/cases.json `straight` tooFar), and until is that fix's observedAt + maxAge + 1 ms (docs/domain/travel-time.md \"Too far from here\"). It applies when now < until and the typed answer's boat (the usual time's) departs today within the 90-minute horizon (near), never at the terminal: so a straight-line floor that leaves no boat catchable today still says too far. Then: state `tooFar`; primary, next and missed null; estimate none; headline `Too far to walk from here` or `Too far to bike from here`; detail the hint `Pick another way to the terminal, or switch direction` (`to the dock` with accessTo dock); next null; no notes; the zone note as always. Spoken: the headline, the hint, the zone note. Rows: each of today's usable sailings in port has no leave time: status its arrival words (`arrives 9:30`, heard `arrives at 9:30 PM`) and arrival null (an empty status when it has none); the others as always. Footnote: no plan, here or line segment; the operator placeholder, the attribution, and the demo markers from tooFar.demo (location first). nextChange adds until. Not near yet while the fix still counts: the answer is unchanged, and the instant the typed answer's boat comes near (its effective departure − 90 min) is added when it is before until.",
+      "tooFar is null, or { mode (walk | bike), until, demo { table, location } }: a fresh fix says the route's from-terminal is out of that way's reach (travel/cases.json `straight` tooFar), and until is that fix's observedAt + maxAge + 1 ms (docs/domain/travel-time.md \"Too far from here\"). It applies when now < until and the typed answer's boat (the usual time's) departs today within the 90-minute horizon (near), never at the terminal. The answer is then exactly the one for the same plan with `untimed` (rules.untimed): the countdown to the boat, no leave time on any row, a pick counts, the track rests. Only the footnote's first segment differs: `Too far to walk from here` or `Too far to bike from here`, then the `line` note, the operator, the attribution (the claim comes from the travel table), and the demo markers from tooFar.demo (location first). nextChange adds until. Not near yet while the fix still counts: the answer is unchanged, and the instant the typed answer's boat comes near (its effective departure − 90 min) is added when it is before until. No surface offers to turn location on for it.",
+    unplaced:
+      "plan.unplaced (absent: false) is true when location is on and nothing says how long the rider takes (pace/cases.json `unplaced`). It applies as tooFar does (near, never at the terminal), with no `until`: the untimed answer with the footnote `No estimate from here` in place of `Your time to the terminal isn't set`, and no attribution. Not near yet: the usual time answers, and nextChange adds the instant its boat comes near. When both apply, tooFar's words show.",
     spoken:
       "Kotlin's core/engine/Speech.kt. Leave states: the headline in words (`Leave here in 12 minutes`, `Leave here in 1 minute`, `Leave here in 1 hour 15 minutes`, `Leave here in 2 hours`, `Leave now`, `Leave at 6:50 AM`); `{Leave here by | Leave {place} by | Leave by} {leave-by} for the {departure} ferry`; `Next option: leave at {t}` or `Last boat of the day`; the notes; the zone note. Other states: the headline, the detail, the next line, the notes, the zone note. Every time carries its day period in 12 h (`5:20 PM`; 24 h `17:20`), and ` · ` becomes `, `. Parts are joined with `. ` and end with `.`.",
     footnote:

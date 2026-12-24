@@ -63,6 +63,7 @@ import dev.whenboat.core.engine.places
 import dev.whenboat.core.engine.refixAt
 import dev.whenboat.core.engine.straightFromHere
 import dev.whenboat.core.engine.travelBand
+import dev.whenboat.core.engine.unplaced
 import dev.whenboat.core.engine.usualTakesLine
 import dev.whenboat.core.engine.youLocation
 import dev.whenboat.core.model.TravelTable
@@ -126,6 +127,8 @@ class HereTravel(
     val effect: PaceEstimate?,
     /** A walk or bike out of reach from a fresh fix (travel-time.md "Too far from here"): the plan's `tooFar`. */
     val tooFar: TooFar? = null,
+    /** Location is on and nothing says how long the rider takes (:core `unplaced`): the plan's `unplaced`. */
+    val unplaced: Boolean = false,
 ) {
     override fun toString(): String = "HereTravel(redacted)"
 }
@@ -410,6 +413,9 @@ class HereState private constructor(
     /** An attempt ended with no fix, and none since. */
     val noFix: Boolean get() = failure != null && latest == null
 
+    /** The last attempt found no travel table to look anything up in. */
+    val noTable: Boolean get() = failure == OffReason.NoTable
+
     /** The last fix was plainly far from every terminal, or outside the table: the only case the `long way` line is true. */
     val far: Boolean get() = failure == null && (trip.off == NearOff.Far || trip.off == NearOff.OutOfArea)
 
@@ -532,12 +538,18 @@ class HereState private constructor(
         )
     }
 
+    /** The drive figure as a floor beyond the walk table, or null when the usual time is already longer. */
+    private fun driveFloor(
+        side: TripSide,
+        drive: PaceBand,
+    ) = beyondWalkBasis(side.usual.minutes, drive.estimate, side.pace).takeIf { it.source == BeyondWalkSource.DriveFloor }
+
     /**
      * The commute model's travel for [route] (commute-model.md section 3):
      * the usual time unless location is on with precise access; then the
      * paced basis near departure, the gate, and beyond the walk table the
      * drive figure as a floor. Every branch can only keep `T` or follow the
-     * engine's own rule.
+     * engine's own rule. [listed]: the travel table lists FROM in the rider's way, or is still loading.
      * Flow: docs/flows/time-to-terminal.md#put-the-plan-together
      */
     @Suppress("CyclomaticComplexMethod", "ReturnCount") // The spec's table, row by row: off, the gate, a band, beyond the walk table.
@@ -546,6 +558,7 @@ class HereState private constructor(
         access: LocationAccess,
         on: Boolean,
         now: Instant,
+        listed: Boolean = true,
     ): HereTravel {
         val side =
             route.trip
@@ -556,17 +569,20 @@ class HereState private constructor(
                     null,
                 )
         val plain = usualPlan(side)
-        if (!on || access != LocationAccess.Precise || fix == null) return HereTravel(plain, null, null, null)
+        if (!on || access != LocationAccess.Precise) return HereTravel(plain, null, null, null)
+
+        fun unplaced(
+            placed: Boolean,
+            straight: Boolean,
+        ) = unplaced(listed, side.usual.source, side.setting, placed, straight)
+        if (fix == null) return HereTravel(plain, null, null, null, unplaced = unplaced(placed = false, straight = false))
         val c = chosen(route, side, now)
         val held = trip.paced?.takeIf { it.key == c.key }
         val pb = paceBasis(route.near, held, side.usual.minutes, c.band)
         val standing = gateAt(now)
         val gate = atFrom(c.mode, c.band, standing, route.from)
-        val beyond =
-            c.drive
-                ?.takeIf { side.setting == GettingThere.Walk && c.walk == null }
-                ?.let { beyondWalkBasis(side.usual.minutes, it.estimate, side.pace) }
-                ?.takeIf { it.source == BeyondWalkSource.DriveFloor }
+        val beyondWalk = c.drive?.takeIf { side.setting == GettingThere.Walk && c.walk == null }
+        val beyond = beyondWalk?.let { driveFloor(side, it) }
         // No band in the rider's way: what the fix says in a straight line (travel-time.md "Too far from here").
         val straight = straight(route, side, c, now)
         val line = straight?.second?.minutes?.takeIf { route.near && it > (beyond?.minutes ?: pb.basis) }
@@ -607,6 +623,7 @@ class HereState private constructor(
             lookEstimate(gate.atFrom, c.mode, c.band?.estimate),
             c.band?.estimate,
             straight?.let { (way, s) -> tooFar(way, s) },
+            unplaced(placed = held != null || c.band != null || beyondWalk != null || standing == route.from, straight = straight != null),
         )
     }
 
@@ -685,7 +702,9 @@ class HereState private constructor(
                 c.drive?.let { RefixBand(it.observedAt, it.hiMinutes) },
                 gate,
                 bikeBand = c.bike?.let { RefixBand(it.observedAt, it.hiMinutes) },
-                straightAt = straight(route, side, c, now)?.second?.observedAt,
+                // No band in the rider's way: the fix is taken again, whether its straight line says too far or
+                // sets the floor, or it was too rough, fast or old to say anything.
+                straightAt = fix?.observedAt?.takeIf { c.mode == null && side.setting != GettingThere.Other },
             )
         }
 

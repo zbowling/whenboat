@@ -137,34 +137,46 @@
     "alerts": []
   },
   "expect": {
-    "state": "tooFar",
-    "primary": null,
-    "next": null,
+    "state": "untimed",
+    "primary": {
+      "sailingId": "fx:2026-12-07:R2105:sf-ferry-building:alameda-seaplane",
+      "leaveBy": "2026-12-07T21:05:00-08:00",
+      "secondsRemaining": 2580
+    },
+    "next": {
+      "sailingId": "fx:2026-12-07:R2235:sf-ferry-building:alameda-seaplane",
+      "leaveBy": "2026-12-07T22:35:00-08:00"
+    },
     "missed": null,
     "estimate": "none",
     "text": {
       "h12": {
         "notes": [],
         "zoneNote": null,
-        "next": null,
-        "headline": "Too far to bike from here",
-        "detail": "Pick another way to the terminal, or switch direction"
+        "next": "Then 10:35 ferry · arrives 11:00",
+        "headline": "Departs in 43 min",
+        "detail": "9:05 ferry · arrives 9:30"
       },
       "h24": {
         "notes": [],
         "zoneNote": null,
-        "next": null,
-        "headline": "Too far to bike from here",
-        "detail": "Pick another way to the terminal, or switch direction"
+        "next": "Then 22:35 ferry · arrives 23:00",
+        "headline": "Departs in 43 min",
+        "detail": "21:05 ferry · arrives 21:30"
       }
     },
-    "nextChange": "2026-12-07T20:23:00.001-08:00",
+    "nextChange": "2026-12-07T20:22:00.001-08:00",
     "spoken": {
-      "h12": "Too far to bike from here. Pick another way to the terminal, or switch direction.",
-      "h24": "Too far to bike from here. Pick another way to the terminal, or switch direction."
+      "h12": "Departs in 43 minutes. For the 9:05 PM ferry, arriving at 9:30 PM. Then the 10:35 PM ferry arrives at 11:00 PM.",
+      "h24": "Departs in 43 minutes. For the 21:05 ferry, arriving at 21:30. Then the 22:35 ferry arrives at 23:00."
     },
     "footnoteSegments": {
       "h12": [
+        {
+          "kind": "plan",
+          "text": "Too far to bike from here",
+          "url": null
+        },
         {
           "kind": "operator",
           "text": null,
@@ -177,6 +189,11 @@
         }
       ],
       "h24": [
+        {
+          "kind": "plan",
+          "text": "Too far to bike from here",
+          "url": null
+        },
         {
           "kind": "operator",
           "text": null,
@@ -191,10 +208,12 @@
     },
     "footnoteSpoken": {
       "h12": [
+        "Too far to bike from here",
         null,
         "Copyright OpenStreetMap contributors"
       ],
       "h24": [
+        "Too far to bike from here",
         null,
         "Copyright OpenStreetMap contributors"
       ]
@@ -217,10 +236,10 @@
         },
         {
           "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
-          "status": "leave 6:56",
-          "spoken": "leave by 6:56 AM",
-          "arrival": "arrives 7:35",
-          "arrivalSpoken": "arrives at 7:35 AM"
+          "status": "arrives 7:35",
+          "spoken": "arrives at 7:35 AM",
+          "arrival": null,
+          "arrivalSpoken": null
         }
       ],
       "h24": [
@@ -240,10 +259,10 @@
         },
         {
           "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
-          "status": "leave 06:56",
-          "spoken": "leave by 06:56",
-          "arrival": "arrives 07:35",
-          "arrivalSpoken": "arrives at 07:35"
+          "status": "arrives 07:35",
+          "spoken": "arrives at 07:35",
+          "arrival": null,
+          "arrivalSpoken": null
         }
       ]
     },

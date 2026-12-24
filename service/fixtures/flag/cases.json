@@ -310,7 +310,7 @@
     },
     {
       "id": "woodstock-dock-wording",
-      "note": "Woodstock's water shuttle: the hint says the dock. Its flag is its own (a Woodstock app group), here with the shuttle's terminal.",
+      "note": "Woodstock's water shuttle. Its flag is its own (a Woodstock app group), here with the shuttle's terminal.",
       "scenario": "too-far-dock",
       "flag": {
         "v": 1,

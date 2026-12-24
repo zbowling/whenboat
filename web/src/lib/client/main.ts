@@ -376,8 +376,6 @@ export function boot() {
   /** The sounded alert whose boat the rider left for the next one (its key): the panel no longer holds it. */
   let released: string | null = null;
   let hiddenAt: number | null = null;
-  /** The panel says it's too far from here: no boat has a leave time to show. */
-  let panelTooFar = false;
   /** The boat the panel says when to leave for, if any. */
   let panelBoat: string | null = null;
   /** The trip as last drawn: its plan (the reminder sheet's default for that pair) and what location gave it. */
@@ -1308,7 +1306,7 @@ export function boot() {
       .join(" ");
     // A departure on another calendar day than its section (after midnight) says so.
     const day = opts.date !== undefined && r.depDate !== opts.date ? r.day : null;
-    const button = canShow(r, panelTooFar);
+    const button = canShow(r);
     const tdB = h("td", { class: "b" });
     if (button) {
       // The whole row is the button; the bell shows only once a reminder is set, which the panel's link edits.
@@ -1976,7 +1974,6 @@ export function boot() {
     // Without a pick, the boat of a leave alert that has sounded.
     const boat = browsed?.id ?? heldBoat(alert, route, released);
     const answer = boat ? answering(boat) : nextAnswer;
-    panelTooFar = answer.state === "tooFar";
     panelBoat = ["leave", "leaveNow", "untimed"].includes(answer.state) ? (answer.primary?.sailingId ?? null) : null;
     const rows = rowsFor(board, now, pc.plan, ck, answer, located, uiLang(), boats.of);
 

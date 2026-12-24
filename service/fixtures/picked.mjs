@@ -421,7 +421,26 @@ export function pickedFixtures({ at, MON, TUE, id }) {
           },
         },
       },
-      ignored("too-far", "Too far from here says so for every boat.", "too-far-walk", "R2235"),
+      {
+        id: "too-far-later-boat",
+        note: "Too far from here: a picked boat counts down to its departure, as with no time to the terminal.",
+        scenario: "too-far-walk",
+        picked: id(MON, "R2235"),
+        expect: {
+          picked: true,
+          state: "untimed",
+          primary: { ...sail("R2235", at(MON, "22:35")), secondsRemaining: 7980 },
+          next: sail("T0710", at(TUE, "07:10"), TUE),
+          text: both(
+            { headline: "Departs in 2 hr 13 min", detail: "10:35 ferry · arrives 11:00", next: "Last boat of the day" },
+            { headline: "Departs in 2 hr 13 min", detail: "22:35 ferry · arrives 23:00", next: "Last boat of the day" },
+          ),
+          spoken: {
+            h12: "Departs in 2 hours 13 minutes. For the 10:35 PM ferry, arriving at 11:00 PM. Last boat of the day.",
+            h24: "Departs in 2 hours 13 minutes. For the 22:35 ferry, arriving at 23:00. Last boat of the day.",
+          },
+        },
+      },
     ],
   };
 }

@@ -364,15 +364,16 @@ export class HereState {
     const driveBand = this.#band(route.from, "drive", now);
     const bikeBand = this.#band(route.from, "bike", now);
     const gate = this.fresh(now) && this.#at === route.from && this.#latest ? this.#latest.fix.observedAt : null;
-    // No band in the rider's way: the fix whose straight line says too far, or sets the floor, is refreshed too.
-    const straight = this.#choose(route, now).mode === "none" ? this.#straight(route, now) : null;
+    // No band in the rider's way: the fix is taken again, whether its straight line says too far or sets the floor,
+    // or it was too rough, fast or old to say anything.
+    const unbanded = this.#choose(route, now).mode === "none" ? (this.#latest?.fix.observedAt ?? null) : null;
     return refixAt({
       setting: route.setting,
       walkBand,
       driveBand,
       bikeBand,
       gateFixAt: gate,
-      straightAt: straight?.observedAt ?? null,
+      straightAt: unbanded,
     });
   }
 

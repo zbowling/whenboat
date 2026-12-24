@@ -125,8 +125,8 @@ test("from farther away the board leaves here earlier, never later", async ({ pa
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
   await openOn(page);
-  // Before the fix: the usual 10 minutes.
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  // Before the fix: nothing says how far the rider is, so no leave time.
+  await expect(detail(page)).toHaveText("5:20 ferry · arrives 5:45");
   await answerFix(page, FAR_SHORE); // across the water: 29–59 min to San Francisco, on Oakland's dock
   // 59 min: the 5:20 (leave 4:21) is gone, the 6:05 leaves at 5:06.
   await expect(headline(page)).toHaveText("Leave here in 18 min");
@@ -214,8 +214,8 @@ test("by bike: the bike estimate from here, the bike's own words, and never a wa
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
   await openOn(page, { prefs: BIKE });
-  // Before the fix: the usual 10 minutes.
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  // Before the fix: nothing says how far the rider is, so no leave time.
+  await expect(detail(page)).toHaveText("5:20 ferry · arrives 5:45");
   await answerFix(page, NEAR_GATE); // bike 3–16 min (a walk from here would be 30)
   // 16 min by bike: 5:20 − 16 = 5:04.
   await expect(headline(page)).toHaveText("Leave here in 16 min");
@@ -307,15 +307,15 @@ test("driving to a weekday-morning boat from Alameda Seaplane: the boarding-line
   await expect(page.locator("#r-fire")).toHaveText("Alert at 6:32 AM");
 });
 
-test("a coarse fix (desktop or approximate location) gives no estimate: the usual time, and no comment", async ({
+test("a coarse fix (desktop or approximate location) gives no estimate: no leave time, and no comment", async ({
   page,
 }) => {
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
   await openOn(page);
   await answerFix(page, COARSE); // 3 km: rough
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
-  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+  await expect(detail(page)).toHaveText("5:20 ferry · arrives 5:45");
+  await expect(foot(page)).toHaveText(`No estimate from here · ${OP}`);
   await expect(page.locator("#here-foot")).toBeHidden();
   // Showing the board again asks for a new fix, which can be precise.
   expect(await geoCalls(page)).toHaveLength(1);
@@ -326,13 +326,13 @@ test("a coarse fix (desktop or approximate location) gives no estimate: the usua
   await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
 });
 
-test("a fix that times out gives no estimate", async ({ page }) => {
+test("a fix that times out gives no estimate and no leave time", async ({ page }) => {
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
   await openOn(page);
   await answerFix(page, { kind: "error", code: 3 });
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
-  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+  await expect(detail(page)).toHaveText("5:20 ferry · arrives 5:45");
+  await expect(foot(page)).toHaveText(`No estimate from here · ${OP}`);
 });
 
 test("without the table (offline): no estimate, and the browser is never asked", async ({ page }) => {
@@ -397,7 +397,7 @@ test("a hidden page drops a pending fix and never starts one; showing it again a
   await setVisible(page, false);
   await answerFix(page, NEAR_GATE); // arrives after the hide: dropped
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("5:20 ferry · arrives 5:45");
   expect(await geoCalls(page)).toHaveLength(1);
   await setVisible(page, true);
   await expect.poll(async () => (await geoCalls(page)).length).toBe(2);
@@ -426,7 +426,7 @@ test("a second fix follows the first after 20.5 s; the hold outlives its band, t
   await setVisible(page, false);
   await page.clock.runFor(14 * 60_000);
   await setVisible(page, true);
-  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+  await expect(foot(page)).toHaveText(`No estimate from here · ${OP}`);
   await expect.poll(async () => (await geoCalls(page)).length).toBe(before + 1);
 });
 

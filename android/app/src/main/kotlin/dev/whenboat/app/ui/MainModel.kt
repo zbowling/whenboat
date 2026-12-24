@@ -256,8 +256,8 @@ data class MainUiState(
  */
 private fun RowKind.state(): RowState =
     when (this) {
-        // Too far: a boat the rider can still choose, shown with its arrival instead of a leave time.
-        RowKind.Leave, RowKind.TooFar -> RowState.Catchable
+        // No time to the terminal: a boat the rider can still choose, shown with its arrival instead of a leave time.
+        RowKind.Leave, RowKind.NoLeaveTime -> RowState.Catchable
 
         RowKind.PastLeaveTime, RowKind.MightMakeIt, RowKind.CantMakeIt -> RowState.PastLeaveTime
 
@@ -324,18 +324,16 @@ private fun departedRow(
 /**
  * The sailings a tap shows in the panel: any the rider can still catch, the
  * one already there included, and one past its leave time that is still in
- * port, unless it can't be reached. Too far, the panel can show none of them.
+ * port, unless it can't be reached.
  * Flow: docs/flows/answer.md#tap-a-row
  */
 private fun showable(answer: Answer): Set<String> =
-    if (answer.state == AnswerState.TooFar) {
-        emptySet()
-    } else {
-        answer.rows
-            .filter { it.kind == RowKind.Leave || it.kind == RowKind.MightMakeIt || it.kind == RowKind.PastLeaveTime }
-            .map { it.sailingId }
-            .toSet()
-    }
+    answer.rows
+        .filter {
+            it.kind == RowKind.Leave || it.kind == RowKind.NoLeaveTime || it.kind == RowKind.MightMakeIt ||
+                it.kind == RowKind.PastLeaveTime
+        }.map { it.sailingId }
+        .toSet()
 
 /**
  * Up to three sailings still in port, in timetable order (as on Apple): the one
@@ -386,9 +384,9 @@ private fun rows(
         }
 }
 
-/** Too far: the status is the arrival, which a product without arrivals (Woodstock) leaves out. */
+/** No leave time: the status is the arrival, which a product without arrivals (Woodstock) leaves out. */
 internal fun RowStatus.withoutArrivalWords(arrivals: Boolean): RowStatus =
-    if (kind == RowKind.TooFar && !arrivals) copy(text = "", spoken = "") else this
+    if (kind == RowKind.NoLeaveTime && !arrivals) copy(text = "", spoken = "") else this
 
 /**
  * A row's sailing for TalkBack: `5:20 PM ferry`, then its day when that isn't
@@ -687,7 +685,10 @@ private fun routed(
     // The commute model: the in-memory state's paced plan replaces the usual time's (this screen only).
     val travel = if (resolved.trip != null) tripTravel(inputs, resolved, board) else null
     val paced = travel?.second?.takeUnless { resolved.plan.untimed }
-    val route = paced?.let { resolved.copy(plan = resolved.plan.copy(paced = it.paced, tooFar = it.tooFar)) } ?: resolved
+    val route =
+        paced
+            ?.let { resolved.copy(plan = resolved.plan.copy(paced = it.paced, tooFar = it.tooFar, unplaced = it.unplaced)) }
+            ?: resolved
     return Routed(route, board, travel)
 }
 

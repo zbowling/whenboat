@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 
 /**
  * The too-far flag on the widget and the tile (docs/domain/travel-time.md "The too-far flag"): they read it through
- * `widgetUiState` with no location, and show the app's too-far state while it is fresh for the terminal and way.
+ * `widgetUiState` with no location, and give no leave time while it is fresh for the terminal and way.
  */
 class TooFarFlagSurfacesTest {
     private val now = parseInstant("2026-12-07T16:36:00-08:00")
@@ -33,25 +33,22 @@ class TooFarFlagSurfacesTest {
     private fun with(flag: TooFarFlag?) = typed.copy(trips = TripsInputs(tooFarFlag = flag))
 
     @Test
-    fun aFreshFlagShowsTheShortFormAndTheHint() {
+    fun aFreshFlagSaysWhenTheBoatDepartsAndNeverWhenToLeave() {
         assertEquals("Leave 5:00", widgetUiState(typed).headline)
         val w = widgetUiState(with(flag()))
-        assertEquals("Too far to walk", w.headline)
-        assertEquals("Pick another way to the terminal, or switch direction", w.detail)
+        assertEquals("Departs at 5:20", w.headline)
         assertNull(w.leave)
-        assertNull(w.ferry)
-        assertNull(w.sailingId)
-        assertTrue(w.spoken.startsWith("Too far to walk from here"), w.spoken)
+        assertEquals(widgetUiState(typed).sailingId, w.sailingId)
+        assertTrue("eave" !in w.spoken, w.spoken)
         // The widget turns back to the usual answer when the flag stops counting.
         assertEquals(now.plus(Duration.ofSeconds(540)), w.nextUpdate)
     }
 
     @Test
-    fun theTileSaysTheSameAndOffersNoSailing() {
+    fun theTileSaysTheSameForTheSameSailing() {
         val t = tileUiState(with(flag()))
-        assertEquals("Too far to walk", t.label)
-        assertNull(t.sailingId)
-        assertEquals(false, t.armed)
+        assertEquals("Departs at 5:20", t.label)
+        assertEquals(tileUiState(typed).sailingId, t.sailingId)
     }
 
     @Test

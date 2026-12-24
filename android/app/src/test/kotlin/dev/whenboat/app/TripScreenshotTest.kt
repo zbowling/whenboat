@@ -83,6 +83,7 @@ class TripScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
     private val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f))
+    private val at0638 = parseInstant("2026-12-07T06:38:00-08:00")
     private val at0700 = parseInstant("2026-12-07T07:00:00-08:00")
     private val at1648 = Demo.now
     private val seeded = TripDemo.located.copy(seed = TripSeed(TripDemo.SEAPLANE, TripDemo.SF))
@@ -209,8 +210,8 @@ class TripScreenshotTest {
         compose.onAllNodes(hasContentDescription(line.distance, substring = true)).assertCountEquals(0)
     }
 
-    /** Granted but far from every terminal: the trip the rider is known for, on the usual time. */
-    @Test fun farAway() = main("trip_main_far_away", TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.outOfTown))
+    /** Granted but too far to walk: the boat's countdown with no leave time, and no `On my way`. */
+    @Test fun farAway() = main("trip_main_far_away", TripDemo.inputs(at0638, settings = seeded, spot = TripDemo.outOfTown))
 
     /** Refused: the same trip and the usual time, and nothing on screen about location. */
     @Test

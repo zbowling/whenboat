@@ -43,9 +43,9 @@ data class Plan(
      */
     val paced: PacedPlan? = null,
     /**
-     * A fresh, accurate fix says FROM is out of the way's reach
-     * (travel-time.md "Too far from here"): near departure, today's boats get
-     * no leave time. In memory only, never stored.
+     * A fresh fix says FROM is out of the way's reach (travel-time.md "Too
+     * far from here"): near departure the answer is the untimed one, and the
+     * footnote says why ([planNow]). In memory only, never stored.
      */
     val tooFar: TooFar? = null,
     /**
@@ -55,10 +55,22 @@ data class Plan(
      * the plan applies.
      */
     val untimed: Boolean = false,
+    /**
+     * Location is on and nothing says how long the rider takes ([unplaced]):
+     * near departure the answer is the untimed one ([planNow]).
+     */
+    val unplaced: Boolean = false,
+    /** Set by [planNow] on the untimed plan it answers a too-far or unplaced plan with. */
+    val away: Away? = null,
+)
+
+/** Why [planNow] gives no leave time: [tooFar], or with null no estimate from here. */
+data class Away(
+    val tooFar: TooFar?,
 )
 
 /**
- * What a fresh, accurate fix says when FROM is out of the way's reach
+ * What a fresh fix says when FROM is out of the way's reach
  * ([straightFromHere]): the way (walk or bike), when the fix stops counting
  * (its observedAt + maxAge + 1 ms), and how the demo marks it.
  */
@@ -109,10 +121,7 @@ enum class AnswerState {
     Expired,
     Unverified,
 
-    /** FROM is out of the way's reach from where the rider is ([Plan.tooFar]): no leave time. */
-    TooFar,
-
-    /** The rider's time to the terminal isn't known: a countdown to the boat, no leave time ([Plan.untimed]). */
+    /** The rider's time to the terminal isn't known: a countdown to the boat, no leave time ([planNow]). */
     Untimed,
 }
 
@@ -156,7 +165,7 @@ data class Missed(
 )
 
 /** A main-screen row's state, for its styling; the words are [RowStatus.text]. */
-enum class RowKind { Leave, PastLeaveTime, Cancelled, SkipsStop, NoBoarding, NoDropOff, MightMakeIt, CantMakeIt, Departed, TooFar }
+enum class RowKind { Leave, PastLeaveTime, Cancelled, SkipsStop, NoBoarding, NoDropOff, MightMakeIt, CantMakeIt, Departed, NoLeaveTime }
 
 /**
  * A main-screen row's status for a sailing still in port: `leave 5:00` (heard
@@ -213,6 +222,8 @@ data class Answer(
     val travel: TravelBasis? = null,
     /** The answer is about the sailing the rider picked, not the next boat (leave-time.md "A picked sailing"). */
     val picked: Boolean = false,
+    /** No leave time because the rider is too far away ([Plan.tooFar] applied): what the too-far flag saves. */
+    val tooFar: Boolean = false,
 )
 
 /** Whole seconds, rounded toward negative infinity ([Duration.getSeconds] floors). */
@@ -385,13 +396,6 @@ internal class HereContext(
     val near = here != null && typedNear
 
     /**
-     * [Plan.tooFar] when it applies: the fix still counts and [typedNear],
-     * never at the terminal. Decided on the usual time, so a straight-line
-     * floor that leaves no boat catchable today still says too far.
-     */
-    val tooFar = plan.tooFar?.takeIf { now < it.until && typedNear && plan.paced?.atFrom != true }
-
-    /**
      * The hold whose key is this route's from-terminal, mode and `T`; any other
      * counts as none, and so does any hold while location isn't in use ([Here.notInUse]).
      */
@@ -534,13 +538,13 @@ internal class AnswerContext(
     /** A picked boat whose leave time has passed is still the answer's until it leaves, unless it's out of reach. */
     val late =
         all.firstOrNull {
-            it.sailing.id == picked && loc.tooFar == null && it.usable && it.leaveBy < now && it.retainUntil > now &&
+            it.sailing.id == picked && it.usable && it.leaveBy < now && it.retainUntil > now &&
                 loc.reach(it) != Reach.Cannot
         }
     private val choice = late ?: options.getOrNull(maxOf(pickedAt, 0))
 
     /** The rider's pick, when the answer without it would be another one. */
-    val isPicked = late != null || (loc.tooFar == null && (pickedAt > 0 || (pickedAt == 0 && !loc.ofToday(choice!!))))
+    val isPicked = late != null || pickedAt > 0 || (pickedAt == 0 && !loc.ofToday(choice!!))
     val coverage = board.schedule.coverage
 
     /**
@@ -572,7 +576,6 @@ internal class AnswerContext(
 
     /** Flow: docs/flows/answer.md#decide-the-state */
     private fun stateFor(p: Evaluated?): AnswerState {
-        if (loc.tooFar != null) return AnswerState.TooFar
         val todayStatus = board.dates.firstOrNull { it.date == today }?.status ?: DateStatus.Unknown
         return when {
             p != null && (loc.ofToday(p) || isPicked) -> {
@@ -854,16 +857,8 @@ internal class AnswerContext(
             AnswerState.NoMoreToday, AnswerState.NoServiceToday -> noBoats(state)
             AnswerState.Expired -> expired(board.schedule.coverage!!.end)
             AnswerState.Unverified -> unverified()
-            AnswerState.TooFar -> tooFar()
             AnswerState.Untimed -> untimedLines(primary!!)
         }
-
-    /** `Too far to walk from here`, and the hint: pick another way, or switch direction. */
-    fun tooFar(): Lines {
-        val mode = loc.tooFar!!.mode.wire
-        val to = if (plan.accessTo == AccessTo.Dock) "dock" else "terminal"
-        return Lines(tr(lang, "answer.tooFar.$mode"), tr(lang, "answer.tooFarHint.$to"), null)
-    }
 }
 
 /**
@@ -887,13 +882,12 @@ fun computeAnswer(
     picked: String? = null,
 ): Answer {
     if (plan.paced?.atFrom == true) gateAnswer(board, now, plan, deviceTimeZone, clock, zoneNamer, here, lang, picked)?.let { return it }
-    val ctx = AnswerContext(board, now, plan, clock, here, lang = lang, picked = picked)
+    val ctx = AnswerContext(board, now, planNow(board, now, plan), clock, here, lang = lang, picked = picked)
     val state = ctx.state()
     val lines = ctx.lines(state)
     val zoneNote = zoneNote(deviceTimeZone, board.timeZone, now, lang, zoneNamer)
-    // Too far: no leave time, so no primary or next boat either.
-    val primary = ctx.primary.takeIf { state != AnswerState.TooFar }
-    val second = ctx.second.takeIf { state != AnswerState.TooFar }
+    val primary = ctx.primary
+    val second = ctx.second
     val footnote = ctx.footnote()
     val departed = departedRow(board, now, clock, lang)
     val answer =
@@ -917,8 +911,10 @@ fun computeAnswer(
                         ?.let(::parseInstant)
                 },
             footnote = footnote.segments,
-            travel = footnote.basis,
+            // No leave time from here: the journey line keeps the distance to FROM, with no leg.
+            travel = if (ctx.plan.away == null) footnote.basis else plan.paced?.let { TravelBasis.Usual(it.usual) },
             picked = ctx.isPicked,
+            tooFar = ctx.plan.away?.tooFar != null,
         )
     return answer.copy(spoken = spokenAnswer(answer, board, plan, clock, now, here, lang))
 }

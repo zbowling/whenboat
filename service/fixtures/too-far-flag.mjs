@@ -164,7 +164,7 @@ export function tooFarFlagFixtures({ at, MON, TUE }) {
       ),
       surface(
         "woodstock-dock-wording",
-        "Woodstock's water shuttle: the hint says the dock. Its flag is its own (a Woodstock app group), here with the shuttle's terminal.",
+        "Woodstock's water shuttle. Its flag is its own (a Woodstock app group), here with the shuttle's terminal.",
         "too-far-dock",
         flag(at(TUE, "17:09"), { terminal: "alameda-bohol-circle" }),
         "walk",

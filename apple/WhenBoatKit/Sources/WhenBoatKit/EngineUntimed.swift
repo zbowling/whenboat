@@ -3,7 +3,9 @@ import Foundation
 // No time to the terminal (docs/domain/leave-time.md "No time to the
 // terminal"): location is off and the rider hasn't set one, so the answer
 // counts down to the boat and never says when to leave. Pinned by the
-// `untimed-*` scenarios and pace `untimed`.
+// `untimed-*` scenarios and pace `untimed`. A rider too far away, or with
+// location on and nothing to place them, gets the same answer near departure
+// (`Engine.planNow`; the `too-far-*` and `unplaced-*` scenarios).
 
 extension Pace {
     /// Whether the rider's time to the terminal is unknown: this device can
@@ -14,9 +16,34 @@ extension Pace {
     public static func untimed(canLocate: Bool, locationOn: Bool, source: UsualTime.Source) -> Bool {
         canLocate && !locationOn && source == .standard
     }
+
+    /// Whether location is on but nothing says how long the rider takes
+    /// (`Plan.unplaced`; pace/cases.json `unplaced`). `estimates`: location is
+    /// on and the table lists FROM in the rider's way (or is still loading).
+    /// `placed`: a band, the drive floor or the gate. `straight`:
+    /// `Travel.straightFromHere` gave a result. A drive with only a straight
+    /// line has no time, learned or not: the table covers every drive it could
+    /// have learned.
+    /// Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
+    public static func unplaced(estimates: Bool, source: UsualTime.Source, way: GettingThere, placed: Bool, straight: Bool) -> Bool {
+        if !estimates || placed || way == .other || source == .typed { return false }
+        return straight ? way == .drive : source == .standard
+    }
+}
+
+/// Why `Engine.planNow` gives no leave time: `tooFar`, or with nil no estimate from here.
+struct Away: Hashable, Sendable {
+    var tooFar: TooFar?
 }
 
 extension Plan {
+    /// Why the rider has no leave time at `now`, whether or not a boat is near; nil when they have one.
+    func away(at now: Date) -> Away? {
+        guard !untimed else { return nil }
+        let far = tooFar.flatMap { now < $0.until ? $0 : nil }
+        return far != nil || unplaced ? Away(tooFar: far) : nil
+    }
+
     /// The plan for a rider whose time to the terminal isn't known: every leave-by is the departure.
     /// `line` is the terminal's own boarding line, so it stays.
     static func untimed(to accessTo: AccessTarget, line: PlanLine?) -> Plan {
@@ -27,6 +54,29 @@ extension Plan {
 }
 
 extension Engine {
+    /// The plan the answer uses at `now`. A too-far fix or no fix at all
+    /// counts near departure only: the usual time's boat leaves today within
+    /// 90 minutes. A leave time would then be one the rider can't make, or a
+    /// guess, so the answer is the untimed one. Decided on the usual time, so
+    /// a straight-line floor that leaves no boat catchable today changes nothing.
+    /// Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
+    static func planNow(board: DepartureBoard, now: Date, plan: Plan) -> Plan {
+        guard let away = plan.away(at: now), !(plan.trip?.atFrom ?? false),
+            Context(board: board, now: now, plan: plan, here: nil, style: .h24).typedNear
+        else { return plan }
+        var out = Plan.untimed(to: plan.accessTo, line: plan.line)
+        out.away = away
+        return out
+    }
+
+    /// Too far: the fix stops counting; or, not near yet, the typed boat comes near while the reason still holds.
+    static func awayChanges(_ ctx: Context) -> [Date] {
+        if let away = ctx.plan.away { return [away.tooFar?.until].compactMap { $0 } }
+        guard let away = ctx.plan.away(at: ctx.now), !ctx.typedNear, let p = ctx.typedPrimary, ctx.departsToday(p) else { return [] }
+        let comesNear = p.effectiveDeparture.addingTimeInterval(-Double(TravelConstants.hereHorizonMinutes * 60))
+        return away.tooFar.map { comesNear < $0.until } ?? true ? [comesNear] : []
+    }
+
     /// The day's last boat, held in port by a later estimate: still the answer until it leaves (the last of several).
     /// Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
     static func untimedHeld(_ ctx: Context, _ choice: Choice) -> Evaluated? {
@@ -67,9 +117,27 @@ extension Engine {
         cancellationNotes(ctx, t, choice, before: p) + (ctx.coverage == nil ? [L10n.tr(ctx.lang, "note.coverageUnknown")] : [])
     }
 
-    /// `Your time to the terminal isn't set`.
-    static func untimedSegment(_ ctx: Context) -> FootnoteSegment {
-        let words = L10n.tr(ctx.lang, "footnote.notSet.\(ctx.plan.accessTo == .dock ? "dock" : "terminal")")
-        return FootnoteSegment(kind: .plan, text: words, spoken: words)
+    /// `Your time to the terminal isn't set` (or why there is none from here),
+    /// the boarding line's note, the operator, and for a rider too far away the
+    /// attribution (the claim comes from the travel table) and the demo markers.
+    static func untimedFootnote(_ ctx: Context, lineNote: Bool) -> [FootnoteSegment] {
+        let lang = ctx.lang
+        let far = ctx.plan.away?.tooFar
+        let words =
+            if let far {
+                L10n.tr(lang, "answer.tooFar.\(far.mode.rawValue)")
+            } else if ctx.plan.away != nil {
+                L10n.tr(lang, "footnote.spoken.noEstimate")
+            } else {
+                L10n.tr(lang, "footnote.notSet.\(ctx.plan.accessTo == .dock ? "dock" : "terminal")")
+            }
+        var out = [FootnoteSegment(kind: .plan, text: words, spoken: words)]
+        if lineNote { out.append(lineNoteSegment(lang)) }
+        out.append(.operatorPlaceholder)
+        guard let far else { return out }
+        out.append(attribution(lang))
+        if far.demo.location { out.append(demoMarker(lang, "footnote.demoLocation")) }
+        if far.demo.table { out.append(demoMarker(lang, "footnote.demoTravelTimes")) }
+        return out
     }
 }

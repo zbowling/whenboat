@@ -425,6 +425,8 @@ export function travelBandDetail(args: {
 
 /** Each axis of the straight line is capped here before squaring, so the arithmetic stays exact. */
 const STRAIGHT_AXIS_CAP_MM = 60_000_000;
+/** A moving or rough fix that could be this far off says nothing. */
+const STRAIGHT_MAX_RADIUS_METERS = 60_000;
 /** The fastest plausible pace in a straight line, as minutes = ⌊crowM × num / den⌋: 6, 25 and 100 km/h. */
 const STRAIGHT_PACE: Readonly<Record<TravelMode, { num: number; den: number }>> = {
   walk: { num: 1, den: 100 },
@@ -444,8 +446,9 @@ export interface Straight {
 /**
  * The straight line from a fix to `terminal` in `mode` (travel/cases.json
  * `straight`; docs/domain/travel-time.md "Too far from here"). Null for a
- * way with no table, a terminal or layer the table lacks, and a fix the
- * lookup turns away before the grid (noFix, future, stale, moving, rough).
+ * way with no table, a terminal or layer the table lacks, and a noFix, future
+ * or stale fix. A moving or rough fix counts only when all it could cover is
+ * beyond the grid: it can't say where the rider is, but it can say they're far.
  * `minutes` is the straight line at the way's fastest plausible pace,
  * rounded down, so a leave time is never earlier than it allows. `tooFar`
  * (walk, bike): the fix's disk is beyond the grid, or every cell with a
@@ -470,9 +473,10 @@ export function straightFromHere(args: {
   if (fix.observedAt > now + k.futureToleranceSeconds * 1000) return null;
   const obs = Math.min(fix.observedAt, now);
   if (now - obs > k.maxAgeSeconds * 1000) return null;
-  if (k.movingAboveMps !== null && fix.speedMps !== null && fix.speedMps > k.movingAboveMps) return null;
-  const r = Math.ceil(2 * fix.accuracyMeters);
-  if (r > k.maxRadiusMeters) return null;
+  const moving = k.movingAboveMps !== null && fix.speedMps !== null && fix.speedMps > k.movingAboveMps;
+  const r = Math.ceil(2 * fix.accuracyMeters) + (moving ? Math.ceil(fix.speedMps! * k.maxAgeSeconds) : 0);
+  if (!(r <= STRAIGHT_MAX_RADIUS_METERS)) return null;
+  const loose = moving || r > k.maxRadiusMeters;
   // Coordinates outside the earth are no fix.
   if (Math.abs(fix.latE6) > 90_000_000 || Math.abs(fix.lonE6) > 180_000_000) return null;
 
@@ -486,7 +490,6 @@ export function straightFromHere(args: {
   const crowM = Number.isFinite(crowMm) ? Math.max(0, floorDiv(crowMm, 1000) - r) : 0;
   const pace = STRAIGHT_PACE[mode];
   const minutes = floorDiv(crowM * pace.num, pace.den);
-  if (mode === "drive") return { minutes, tooFar: false, observedAt: obs };
 
   const [originLat, originLon] = layer.originE6;
   const [stepLat, stepLon] = layer.stepE6;
@@ -496,6 +499,8 @@ export function straightFromHere(args: {
   const row1 = floorDiv(fix.latE6 + dLat - originLat, stepLat);
   const col0 = floorDiv(fix.lonE6 - dLon - originLon, stepLon);
   const col1 = floorDiv(fix.lonE6 + dLon - originLon, stepLon);
+  if (loose && row1 >= 0 && col1 >= 0 && row0 < layer.rows && col0 < layer.cols) return null;
+  if (mode === "drive") return { minutes, tooFar: false, observedAt: obs };
   if (row0 < 0 || col0 < 0 || row1 >= layer.rows || col1 >= layer.cols)
     return { minutes, tooFar: true, observedAt: obs };
   // The disk grown by one cell, clipped: a lone 254 beside cells with values is never too far.

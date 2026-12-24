@@ -91,6 +91,7 @@ extension ClockState {
         trip.gateUntil = found.atFrom || found.suppressReach ? found.gateUntil : nil
         s.plan.trip = trip
         s.plan.tooFar = found.tooFar
+        s.plan.unplaced = found.unplaced(trip.usual)
         s.here = found.here
         s.answer = Engine.answer(
             board: board, now: now, plan: s.plan, here: found.here, deviceTimeZone: deviceTimeZone, style: style, lang: lang)

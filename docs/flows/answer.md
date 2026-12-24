@@ -71,7 +71,7 @@ countdown stay on the next boat.
 ### Tap a row
 
 Every boat the rider can catch or still might make is a tap target, the one
-already in the panel included, and the tap always does the same thing: the
+already in the panel and boats with no leave time included, and the tap always does the same thing: the
 panel shows it. Other rows are plain text. Reminders are set from the panel, never from a
 row. [Rules](../domain/leave-time.md#a-picked-sailing).
 
@@ -96,8 +96,8 @@ when the rider goes back to the next ferry or taps another boat.
 
 ### Decide the state
 
-Checked in order: too far from here, at the terminal, leave or leave now, no
-service today, no more today, expired, unverified. Expired or missing data
+Checked in order: at the terminal, leave or leave now (or, with no time to
+the terminal, the boat's own countdown), no service today, no more today, expired, unverified. Expired or missing data
 never reads as "no boats".
 [Rules](../domain/leave-time.md#choosing-the-answer).
 
@@ -123,13 +123,15 @@ walk`) and never says `No more boats today`.
 ### Count to the boat when there is no time
 
 With no time to the terminal, the answer says when the boat departs and never
-when to leave: `Departs in 22 min`.
+when to leave: `Departs in 22 min`. That is so with location off, and near
+departure when the rider is too far away or can't be placed. The footnote
+says which.
 [Rules](../domain/leave-time.md#no-time-to-the-terminal).
 
 <!-- code -->
-- Web: `computeAnswer`, `untimedDetail` in [answer.ts](../../web/src/lib/engine/answer.ts)
-- Apple: `untimedHeld` in [EngineUntimed.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineUntimed.swift)
-- Android: `state` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt); `untimedLines` in [Untimed.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Untimed.kt)
+- Web: `planNow`, `computeAnswer`, `untimedDetail` in [answer.ts](../../web/src/lib/engine/answer.ts)
+- Apple: `planNow`, `untimedHeld` in [EngineUntimed.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineUntimed.swift)
+- Android: `state` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt); `planNow`, `untimedLines` in [Untimed.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Untimed.kt)
 <!-- /code -->
 
 ### Word the answer

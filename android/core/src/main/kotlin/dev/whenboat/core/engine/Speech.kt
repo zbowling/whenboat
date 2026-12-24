@@ -30,7 +30,7 @@ internal fun heardAnswer(
     lang: String = ENGLISH,
     picked: String? = null,
 ): HeardAnswer {
-    val ctx = AnswerContext(board, now, plan, clock, here, heard = true, lang = lang, picked = picked)
+    val ctx = AnswerContext(board, now, planNow(board, now, plan), clock, here, heard = true, lang = lang, picked = picked)
     val state = ctx.state()
     val lines = ctx.lines(state)
     val p = ctx.primary?.takeIf { state == AnswerState.Leave || state == AnswerState.LeaveNow }

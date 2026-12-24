@@ -356,9 +356,12 @@ class ReminderSheetController(
     private fun start(st: SheetState): LiveStart =
         LiveStart(st.fromId, st.toId, st.sailingId, st.accessMinutes, st.marginMinutes, liveMode(st, settings.value))
 
-    /** Resolve the displayed answer as if its sheet had opened, without presenting or editing a sheet. */
+    /**
+     * Resolve the displayed answer as if its sheet had opened, without presenting or editing a sheet.
+     * Too far from here there is no trip to start: the countdown would be to a boat the rider can't reach.
+     */
     fun answerStart(main: MainUiState?): LiveStart? {
-        val primary = main?.answer?.takeUnless { it.atTerminal }?.primary
+        val primary = main?.answer?.takeUnless { it.atTerminal || it.tooFar }?.primary
         val route = main?.route
         if (!Variant.onMyWay || primary == null || route == null) return null
         val from = route.from.id

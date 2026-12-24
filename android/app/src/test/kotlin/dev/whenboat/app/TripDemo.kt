@@ -84,12 +84,12 @@ object TripDemo {
                 now,
                 "America/Los_Angeles",
                 ClockFormat.H12,
-                here = HereInputs(state, access),
+                here = HereInputs(state, access, table),
                 driver = DriverDefaults.of(table),
                 trips = TripsInputs(device.memory, null, on, choice, hint),
             )
         val route = mainUiState(base, null).hereRoute
         if (route != null && fix != null) state = state.lookedUp(table, route, now)
-        return base.copy(here = HereInputs(state, access))
+        return base.copy(here = HereInputs(state, access, table))
     }
 }

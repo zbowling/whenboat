@@ -248,7 +248,7 @@ extension Engine {
             ).window
         let groupLabel = L10n.tr(lang, "track.group")
         let widest = captionWidest(lang: lang, noun: noun)
-        if answer.state == .expired || answer.state == .unverified || answer.state == .tooFar || answer.state == .untimed
+        if answer.state == .expired || answer.state == .unverified || answer.state == .untimed
             || (leaving && board.schedule.coverage == nil)
         {
             return Rail(

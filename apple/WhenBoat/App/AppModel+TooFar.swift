@@ -2,7 +2,7 @@ import Foundation
 import WhenBoatKit
 
 // The too-far flag (docs/domain/travel-time.md "The too-far flag"): when the
-// main screen's answer is `Too far to walk from here`, the app saves one
+// main screen gives no leave time because it's too far, the app saves one
 // short value (terminal, way, time) where the widgets, the watch, the Live
 // Activity and the intents read it, so they say the same for ten minutes.
 // It never holds a position or a distance, and the app never reads it back
@@ -12,7 +12,7 @@ extension AppModel {
     /// Saves, refreshes or clears the flag after the main screen's answer for `state`.
     func syncTooFarFlag(_ state: ClockState, locationOn: Bool, now: Date) {
         guard !config.demo else { return }
-        let far = state.answer.state == .tooFar ? state.plan.tooFar : nil
+        let far = state.answer.tooFar ? state.plan.tooFar : nil
         let from = state.from.id
         let action = TooFarFlag.next(
             tooFarFlagNow, locationOn: locationOn, terminal: from, mode: far?.mode ?? TooFarFlag.way(settings: settings, from: from),

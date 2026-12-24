@@ -17,7 +17,8 @@ flowchart TD
   U -->|location off, none set| N[No time: count to the boat]
   N --> A
   H --> R[Minutes for each sailing]
-  B -->|no way there| F[Too far]
+  B -->|no way there| F[Too far: count to the boat]
+  B -->|no usable fix, none set| N
   F --> G[Tell surfaces without location]
   R --> A[The plan for the answer]
   F --> A
@@ -81,14 +82,15 @@ then they replace it.
 ### Know when there is no time
 
 With location off, and no time typed or learned, there is nothing to work
-from. The plan says so, and the answer counts to the boat. A device with no
-location at all keeps the 10 minutes.
+from. The plan says so, and the answer counts to the boat. The same goes
+near departure with location on when no fix places the rider and they have no
+time of their own. A device with no location at all keeps the 10 minutes.
 [Rules](../domain/leave-time.md#no-time-to-the-terminal).
 
 <!-- code -->
-- Web: `drawBoard` in [main.ts](../../web/src/lib/client/main.ts); `locationOff` in [settings-ui.ts](../../web/src/lib/client/settings-ui.ts); `untimed` in [pace.ts](../../web/src/lib/engine/pace.ts)
-- Apple: `untimed` in [EngineUntimed.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineUntimed.swift); `untimed` in [TripSurface.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripSurface.swift)
-- Android: `shownPlan` in [TripsInputs.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripsInputs.kt); `untimed` in [Untimed.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Untimed.kt)
+- Web: `#trip` in [here-session.ts](../../web/src/lib/client/here-session.ts); `drawBoard` in [main.ts](../../web/src/lib/client/main.ts); `locationOff` in [settings-ui.ts](../../web/src/lib/client/settings-ui.ts); `untimed`, `unplaced` in [pace.ts](../../web/src/lib/engine/pace.ts)
+- Apple: `untimed`, `unplaced` in [EngineUntimed.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineUntimed.swift); `untimed` in [TripSurface.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripSurface.swift)
+- Android: `shownPlan` in [TripsInputs.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripsInputs.kt); `untimed`, `unplaced` in [Untimed.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Untimed.kt)
 <!-- /code -->
 
 ### Invite the rider to turn location on
@@ -144,8 +146,10 @@ still misses the boat, with five more minutes on the day's last one.
 
 ### Know when it's too far
 
-A walk or bike with no route from here gives no leave time: `Too far to walk
-from here`. The straight line at top speed is also a floor under every
+A walk or bike with no route from here gives no leave time. The answer counts
+to the boat, the footnote says `Too far to walk from here`, and `On my way`
+goes. Nothing asks for location, which is on. A moving or rough fix counts
+when everywhere it could be is that far. The straight line at top speed is also a floor under every
 estimate, so missing data can't make a trip look short.
 [Rules](../domain/travel-time.md#too-far-from-here).
 

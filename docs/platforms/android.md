@@ -1943,8 +1943,9 @@ Too far from here ([travel-time.md](../domain/travel-time.md#too-far-from-here))
 `travel()` raises the basis to it near departure with no band in the
 rider's way and returns `tooFar` for a walk or bike out of reach, which
 `routed` puts on the plan. `JourneyUi.hidesDirections` drops the
-directions button, and too-far rows (`RowKind.TooFar`) are drawn as
-catchable.
+directions button, and the answer panel and reminder sheet drop `On my
+way`. `unplaced` goes on the plan the same way (location on, nothing to
+place the rider).
 
 - **Settings, `From where you are`** (`ui/LocationSettings.kt`, after the
   timing sections and before Leave alerts; Woodstock: after `Your timing`).

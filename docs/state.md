@@ -265,7 +265,7 @@ platform pages:
 - Production: R2 conditional writes and rollback against real R2, 511
   realtime, the advisory CLI against production, release builds against
   the deployed API.
-- Too far from here, and the `Too far to walk` flag on glance surfaces
+- Too far from here, no way to place the rider, and the too-far flag on glance surfaces
   ([domain/travel-time.md](domain/travel-time.md#too-far-from-here)): no
   device run is recorded.
 - The store rating prompt ([flows/store-review.md](flows/store-review.md))

@@ -160,9 +160,9 @@ class ArrivalsModelTest {
     }
 
     @Test
-    fun aTooFarRowWithoutArrivalsSaysNothingAfterItsTime() {
-        // Too far: the engine's status is the arrival, which Woodstock leaves out, shown and heard.
-        val row = RowStatus("s", RowKind.TooFar, "arrives 5:51", "arrives at 5:51 PM", Instant.EPOCH)
+    fun aRowWithNoLeaveTimeWithoutArrivalsSaysNothingAfterItsTime() {
+        // No leave time: the engine's status is the arrival, which Woodstock leaves out, shown and heard.
+        val row = RowStatus("s", RowKind.NoLeaveTime, "arrives 5:51", "arrives at 5:51 PM", Instant.EPOCH)
         assertEquals("", row.withoutArrivalWords(arrivals = false).text)
         assertEquals("", row.withoutArrivalWords(arrivals = false).spoken)
         assertEquals("arrives 5:51", row.withoutArrivalWords(arrivals = true).text)

@@ -259,7 +259,7 @@ class AppViewModel(
         }
 
     /** The in-memory location state and the grant: the main screen and the reminder sheet only. */
-    private val hereInputs = combine(g.here.state, g.here.access) { st, access -> HereInputs(st, access) }
+    private val hereInputs = combine(g.here.state, g.here.access, g.here.table, ::HereInputs)
 
     val main: StateFlow<MainUiState?> =
         combine(

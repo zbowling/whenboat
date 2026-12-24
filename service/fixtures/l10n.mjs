@@ -229,19 +229,18 @@ const answers = [
     scenario: "too-far-walk",
     lang: "es",
     clock: "h12",
-    note: "No leave time: the row's status is its arrival, and the spoken answer is the headline and the hint.",
+    note: "No leave time: the boat's countdown, and the footnote says why.",
     expect: {
       text: {
-        headline: "Demasiado lejos para ir a pie desde aquí",
-        detail: "Elige otra forma de llegar a la terminal o cambia el sentido",
-        next: null,
+        headline: "Sale en 43 min",
+        detail: "inicio de viaje a las 9:05 · llegada 9:30",
+        next: "Luego: inicio de viaje a las 10:35 · llegada 11:00",
         notes: [],
         zoneNote: null,
       },
-      spoken: "Demasiado lejos para ir a pie desde aquí. Elige otra forma de llegar a la terminal o cambia el sentido.",
       footnote: {
-        text: [null, "© colaboradores de OpenStreetMap"],
-        spoken: [null, "Copyright, colaboradores de OpenStreetMap"],
+        text: ["Demasiado lejos para ir a pie desde aquí", null, "© colaboradores de OpenStreetMap"],
+        spoken: ["Demasiado lejos para ir a pie desde aquí", null, "Copyright, colaboradores de OpenStreetMap"],
       },
       row: {
         status: "llegada 9:30",
@@ -292,9 +291,9 @@ const answers = [
     clock: "h24",
     expect: {
       text: {
-        headline: "從這裡步行太遠",
-        detail: "請選擇其他方式前往碼頭，或切換方向",
-        next: null,
+        headline: "16 分鐘後開船",
+        detail: "17:26 的渡輪 · 17:51 抵達",
+        next: "接著是17:48 的渡輪 · 18:13 抵達",
         notes: [],
         zoneNote: null,
       },

@@ -938,8 +938,8 @@ built on the web.
   (`straightFromHere`); with no band in the rider's way, `HereSession`
   gives the plan the straight-line floor near departure and `tooFar` for a
   walk or bike out of reach, and the board hides the directions link
-  (`directionsHidden`). Today's rows are drawn alike while the answer is
-  too far ([travel-time.md](../domain/travel-time.md#too-far-from-here)).
+  (`directionsHidden`). `unplaced` (location on, nothing to place the rider)
+  goes on the plan the same way ([travel-time.md](../domain/travel-time.md#too-far-from-here)).
 - **The ask.** A first visit with no route in the address shows one card
   under the route (`#ask`, a region named `Use your location`): `Where are
 you leaving from?`, the spec's line, `Your location stays in this

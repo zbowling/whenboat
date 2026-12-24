@@ -237,7 +237,7 @@ public struct ClockState: Sendable {
 
     /// Stable absolute text for surfaces that cannot update every minute
     /// (`Leave 5:00`, or the engine's headline): `Answer.absoluteTitle`.
-    public var absoluteTitle: String { answer.absoluteTitle(style: style, lang: lang, tooFarWay: plan.tooFar?.mode) }
+    public var absoluteTitle: String { answer.absoluteTitle(style: style, lang: lang) }
 
     /// `5:20 ferry` in leave states, otherwise nil: `Answer.ferry`.
     public var ferry: String? { answer.ferry(style: style, lang: lang) }

@@ -567,7 +567,8 @@ internal fun AnswerPanel(
             }
             val remindable = state.remindable()
             val picked = state.answer?.picked == true
-            val trip = actions.onStopTrip ?: actions.onMyWay.takeIf { state.leavable() }
+            // Too far away there is no trip to start (travel-time.md "Too far from here").
+            val trip = actions.onStopTrip ?: actions.onMyWay.takeIf { state.leavable() && state.answer?.tooFar != true }
             val hasActions = remindable || picked || trip != null
             if (hasActions) AnswerActions(state.reminderAt, state.reminderDelivery, actions, trip, remindable, picked)
             // The boat rises BOAT_RISE above the wave's box, so a quiet panel's 30 dp is measured to the wave itself.

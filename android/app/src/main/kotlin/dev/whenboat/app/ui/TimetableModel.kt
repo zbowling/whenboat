@@ -152,8 +152,8 @@ private fun armedFor(
  */
 private fun rowState(kind: RowKind): RowState =
     when (kind) {
-        // Too far: a boat the rider can still choose, shown with its arrival instead of a leave time.
-        RowKind.Leave, RowKind.TooFar -> RowState.Catchable
+        // No time to the terminal: a boat the rider can still choose, shown with its arrival instead of a leave time.
+        RowKind.Leave, RowKind.NoLeaveTime -> RowState.Catchable
 
         RowKind.Cancelled -> RowState.Cancelled
 
@@ -194,7 +194,7 @@ private fun row(
     // A fresh estimate that differs from the timetable is named after a catchable row's leave time.
     val predicted =
         e.predicted?.takeIf {
-            st == RowState.Catchable && words.kind != RowKind.TooFar && e.estimate == EstimateKind.Fresh && it != e.scheduled
+            st == RowState.Catchable && words.kind != RowKind.NoLeaveTime && e.estimate == EstimateKind.Fresh && it != e.scheduled
         }
 
     fun estimated(note: String): String? = predicted?.let { tr(inputs.lang, "note.estimated", "note" to note, "time" to shown(it)) }

@@ -109,18 +109,19 @@ struct TooFarFlagSurfaceTests {
         TooFarFlag(terminal: from, way: way, takenAt: now.addingTimeInterval(-age))
     }
 
-    @Test func aFreshFlagMakesTheStateAndTheSpokenAnswerTooFar() throws {
+    @Test func aFreshFlagGivesNoLeaveTime() throws {
         var i = IntentAnswersTests.inputs()
         let usual = try #require(i.shown)
         #expect(usual.answer.state == .leave)
         i.tooFarFlag = Self.flag(usual.from.id)
         let s = try #require(i.shown)
-        #expect(s.answer.state == .tooFar)
-        #expect(s.answer.text.headline == "Too far to walk from here")
-        #expect(s.absoluteTitle == "Too far to walk")
-        #expect(s.glanceThird == "Pick another way to the terminal, or switch direction")
+        #expect(s.answer.state == .untimed && s.answer.tooFar)
+        #expect(s.answer.text.headline.hasPrefix("Departs in "))
+        #expect(s.absoluteTitle.hasPrefix("Departs at "))
         #expect(s.ferry == nil)
-        #expect(IntentAnswers.whenToLeave(i).dialog.full.contains("Too far to walk from here."))
+        #expect(s.answer.footnote.first?.text == "Too far to walk from here")
+        let said = IntentAnswers.whenToLeave(i).dialog.full
+        #expect(said.contains("Departs in ") && !said.lowercased().contains("leave"), "\(said)")
         #expect(s.plan.tooFar?.until == Self.now.addingTimeInterval(540))
     }
 

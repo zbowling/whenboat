@@ -39,6 +39,21 @@ public struct TripHere: Hashable, Sendable, LocationRedacted {
     /// (`TripPlan.straightFloor`), and whether FROM is out of reach (`Plan.tooFar`).
     public var straightFloor: Int?
     public var tooFar: TooFar?
+    /// What `Pace.unplaced` reads besides the usual time: whether anything here says how long the rider takes.
+    var placing: Placing?
+
+    struct Placing: Hashable, Sendable {
+        var estimates: Bool
+        var way: GettingThere
+        var placed = false
+        var straight = false
+    }
+
+    /// Location is on and nothing says how long the rider takes (`Plan.unplaced`), with `usual` as their usual time.
+    func unplaced(_ usual: UsualTime) -> Bool {
+        guard let p = placing else { return false }
+        return Pace.unplaced(estimates: p.estimates, source: usual.source, way: p.way, placed: p.placed, straight: p.straight)
+    }
 
     public init(
         here: Here?, mode: TravelMode?, held: PaceHold?, hereBand: PaceBand?, driveFloor: PaceMinutes?, atFrom: Bool,
@@ -304,9 +319,13 @@ extension HereController {
             follow(nil)
             return none(.noTable)
         }
+        let way = GettingThere(setting: setting)
+        var placing = TripHere.Placing(estimates: TravelMode(way).map { terminal.layer($0) != nil } ?? false, way: way)
         guard let fix else {
             follow(Route(terminal: from, mode: .walk, parking: nil))
-            return none(.noFix)
+            var out = none(.noFix)
+            out.placing = placing
+            return out
         }
         func find(_ mode: TravelMode) -> (band: TravelBand, pace: PaceBand)? {
             guard setting != GettingThere.other.rawValue,
@@ -344,13 +363,14 @@ extension HereController {
         // No band in the rider's way: what the fix says in a straight line (travel-time.md "Too far from here").
         let straight = choice.mode == nil ? Self.straight(table: table, from: from, setting: setting, fix: fix, now: now) : nil
         let tooFar = straight.flatMap { Self.tooFar($0.mode, $0.line, demo: demo) }
-        // What the next fix is due by (pace/cases.json `refixAt`): the band the answer uses, a gate fix, and the
-        // fix whose straight line says too far or sets the floor.
+        // What the next fix is due by (pace/cases.json `refixAt`): the band the answer uses, a gate fix, and with no
+        // band in the rider's way the fix itself, whether its straight line says too far or sets the floor, or it was
+        // too rough, fast or old to say anything.
         tripRefix = TripRefix(
             setting: setting, walk: walk.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
             drive: drive.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
             bike: bike.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
-            gateFixAt: gate == from ? fix.observedAt : nil, straightAt: straight?.line.observedAt)
+            gateFixAt: gate == from ? fix.observedAt : nil, straightAt: choice.mode == nil ? min(fix.observedAt, now) : nil)
         let beyond = GettingThere(setting: setting) == .walk && walk == nil ? drive?.pace.minutes : nil
         var here: Here
         if let mode = choice.mode, let used {
@@ -372,12 +392,16 @@ extension HereController {
         let you = Journey.youLocation(
             grant: .precise, fix: fix, mode: floorWins ? .drive : (choice.mode ?? .walk), now: now)
         let crow = you.location == .fresh ? Journey.crowMm(table: table, terminal: from, fix: fix) : nil
-        return TripHere(
+        placing.placed = used != nil || (choice.mode != nil && paceHold != nil) || beyond != nil || gate == from
+        placing.straight = straight != nil
+        var out = TripHere(
             here: here, mode: choice.mode, held: choice.mode == nil ? nil : paceHold, hereBand: used?.pace, driveFloor: beyond,
             atFrom: at.atFrom, suppressReach: at.suppressReach,
             est: Pace.lookEstimate(atFrom: at.atFrom, mode: choice.mode, band: used?.pace.minutes), gateUntil: gateUntil,
             you: you.location, youUntil: you.until, crowMm: crow, atTo: gate == to, ownWay: setting == GettingThere.other.rawValue,
             straightFloor: near ? straight?.line.minutes : nil, tooFar: tooFar)
+        out.placing = placing
+        return out
     }
 }
 
@@ -386,14 +410,7 @@ extension HereController {
     nonisolated static func straight(
         table: TravelTable, from: String, setting: String, fix: HereFix, now: Date
     ) -> (mode: TravelMode, line: Travel.Straight)? {
-        let way: TravelMode? =
-            switch GettingThere(setting: setting) {
-            case .walk: .walk
-            case .bike: .bike
-            case .drive: .drive
-            case .other: nil
-            }
-        guard let way, let line = Travel.straightFromHere(table: table, terminal: from, mode: way.accessMode, fix: fix, now: now)
+        guard let way = TravelMode(GettingThere(setting: setting)), let line = Travel.straightFromHere(table: table, terminal: from, mode: way.accessMode, fix: fix, now: now)
         else { return nil }
         return (way, line)
     }
@@ -413,6 +430,16 @@ extension HereController: CustomStringConvertible, CustomDebugStringConvertible,
 }
 
 extension TravelMode {
+    /// The way's mode in the travel table; nil for `Custom time`.
+    init?(_ way: GettingThere) {
+        switch way {
+        case .walk: self = .walk
+        case .bike: self = .bike
+        case .drive: self = .drive
+        case .other: return nil
+        }
+    }
+
     /// The commute window's way of getting there with this name.
     public var accessMode: AccessMode {
         switch self {
@@ -465,11 +492,11 @@ extension ClockState {
     /// Whether a tap on `row` shows its boat in the panel: any the rider can
     /// still catch, the one already there included, and one past its leave
     /// time that is still in port, unless it can't be reached. A tap on any
-    /// other row (cancelled, too far) does nothing: a row never opens a reminder.
+    /// other row (cancelled) does nothing: a row never opens a reminder.
     /// Flow: docs/flows/answer.md#tap-a-row
     public func canShow(_ row: SailingRowData) -> Bool {
-        // At the terminal today's rows say only when they arrive (`atTerminal`): those boats can be caught too.
-        [.leave, .mightMakeIt, .pastLeaveTime, .atTerminal].contains(row.kind) && answer.state != .tooFar
+        // At the terminal, and with no time to it, rows say only when they arrive: those boats can be caught too.
+        [.leave, .mightMakeIt, .pastLeaveTime, .atTerminal, .noLeaveTime].contains(row.kind)
     }
 
     /// The panel is about this boat now.
