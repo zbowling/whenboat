@@ -66,10 +66,15 @@ private struct StoreAgeCheck: ViewModifier {
             case .declinedSharing: return .notShared
             @unknown default: return .notShared
             }
-        } catch AgeRangeService.Error.declinedOnboarding, AgeRangeService.Error.notAvailable, AgeRangeService.Error.invalidAccount {
-            // A no, or no age to give: asking again would bring the sheet back.
+        } catch AgeRangeService.Error.notAvailable {
             return .notShared
         } catch {
+            // A no, or no age to give: asking again would bring the system's sheet back.
+            if #available(iOS 27, macOS 27, *), let error = error as? AgeRangeService.Error,
+                error == .declinedOnboarding || error == .invalidAccount
+            {
+                return .notShared
+            }
             return .unavailable
         }
     }
