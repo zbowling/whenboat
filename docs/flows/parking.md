@@ -6,7 +6,8 @@ there be room?"
 One line about the lot at the terminal the rider leaves from, for the moment
 they get there. It never changes an answer, a row or a reminder.
 
-**State:** the web board shows it. The apps have the words and no screen yet.
+**State:** the web board and the Android app show it. iPhone, iPad and Mac have
+the words and no screen.
 The service answers `/parking` in development and staging only, so riders
 don't see it.
 
@@ -31,14 +32,15 @@ Rules: [domain/parking.md](../domain/parking.md). Fixtures:
 
 One document covers every lot, and it is asked for whether or not the rider
 drives, so the request says nothing about them. Only where the manifest lists
-`parking`, only while the board is on screen: every 6 hours, or every 2 minutes
+`parking`, only while the answer or the full timetable is on screen: every 6 hours, or every 2 minutes
 when a source gives live counts. A failed request keeps the saved copy. A
 manifest that stops listing it hides the line at once.
 
-Not on: Apple, Android. The apps have no parking screen.
+Not on: Apple. The iPhone, iPad and Mac apps have no parking screen.
 
 <!-- code -->
 - Web: `refresh` in [parking.ts](../../web/src/lib/client/parking.ts)
+- Android: `askWhile` in [ParkingStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/ParkingStore.kt)
 <!-- /code -->
 
 ### Show it only to a rider who drives
@@ -48,10 +50,11 @@ needs `Drive` as the way of getting there, and a listed lot. The rider reaches
 the lot before the scheduled departure by the margin and the terminal's
 park-and-walk minutes, and never earlier than now. A tap opens the details.
 
-Not on: Apple, Android. The apps have no parking screen.
+Not on: Apple. The iPhone, iPad and Mac apps have no parking screen.
 
 <!-- code -->
 - Web: `drawParkingLine` in [main.ts](../../web/src/lib/client/main.ts)
+- Android: `parkingLine` in [ParkingLine.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/ParkingLine.kt)
 <!-- /code -->
 
 ### Drop a count that is too old

@@ -20,6 +20,7 @@ import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.Noun
 import dev.whenboat.core.engine.PaceEstimate
+import dev.whenboat.core.engine.ParkingText
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.RailCaption
 import dev.whenboat.core.engine.ReminderSound
@@ -247,6 +248,8 @@ data class MainUiState(
      * travel table has no point for FROM: no button.
      */
     val directions: DirectionsUi? = null,
+    /** The parking line under the answer, for a rider who drives to FROM (docs/flows/parking.md). */
+    val parking: ParkingText? = null,
 )
 
 /**
@@ -718,6 +721,7 @@ fun mainUiState(
     val (trackUi, boats) = trackUi(answer, board, route, inputs, located.second, offered(inputs, browse, route))
     val journey = travel?.let { journeyUi(inputs, route, answer, it.first, it.second) }
     val armedForAnswer = answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }
+    val parking = parkingLine(inputs, route, answer)
     val advisory =
         advisoryPick(snapshot, inputs.advisories, BrowseRoute(route.from.id, route.to.id), now, inputs.clock, inputs.words, inputs.lang)
     return MainUiState(
@@ -769,7 +773,11 @@ fun mainUiState(
                 advisory,
                 now,
                 departedChanges(board, answer, route.plan, inputs) +
-                    listOfNotNull(journey?.takeIf { it.line != null }?.until, nextTextChange(nextAnswer, now).takeIf { answer.picked }),
+                    listOfNotNull(
+                        journey?.takeIf { it.line != null }?.until,
+                        nextTextChange(nextAnswer, now).takeIf { answer.picked },
+                        parking?.nextChange,
+                    ),
             ),
         hereRoute = located.first,
         here = located.second,
@@ -788,6 +796,7 @@ fun mainUiState(
         est = travel?.second?.est,
         paceEffect = travel?.second?.effect,
         journey = journey,
+        parking = parking,
         // The way of getting to FROM as the mode row shows it (its own, else the default; `other` where the rider
         // reaches it their own way), as every platform reads it for directions.
         directions =

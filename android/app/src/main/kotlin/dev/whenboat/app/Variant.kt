@@ -69,6 +69,9 @@ enum class Variant(
     /** The timetable's Likely boat column (docs/flows/likely-boat.md). Woodstock has one boat, and it is in the app's name. */
     val likelyBoats: Boolean get() = this == WhenBoat
 
+    /** The parking line under the answer (docs/flows/parking.md). Woodstock never asks for it. */
+    val parking: Boolean get() = this == WhenBoat
+
     companion object {
         // The quest flavor (Meta Horizon OS) is the WhenBoat product.
         val current: Variant = entries.firstOrNull { it.flavor == BuildConfig.FLAVOR } ?: WhenBoat

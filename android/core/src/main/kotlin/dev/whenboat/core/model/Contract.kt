@@ -327,6 +327,8 @@ data class ManifestLinks(
     val realtime: String,
     /** Operator alerts and WhenBoat advisories; absent on older servers (clients then use `/v1/regions/{region}/alerts`). */
     val alerts: String? = null,
+    /** Only where the service has parking (docs/domain/parking.md). */
+    val parking: String? = null,
 )
 
 @Serializable

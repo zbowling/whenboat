@@ -69,11 +69,10 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   On 2026-12-22, in nine samples of the live positions from 7:30 AM to
   7:30 PM, a run still had the same boat at the next sample 63 of 66 times, and 21
   of 23 runs had one boat in every sample. Other days are UNVERIFIED.
-- **Terminal parking: service, engines and web board, off in production.**
+- **Terminal parking: service, engines, web board and Android, off in production.**
   `/parking` serves the three Alameda lots' spaces and prices in development
-  and staging. The web board shows it there; the apps have the words
-  and no screen. No
-  source of live counts is connected. A deployed `/parking` is UNVERIFIED, and
+  and staging. The web board and Android show it there; iPhone, iPad and
+  Mac have the words and no screen. No source of live counts is connected. A deployed `/parking` and the line on an Android device are UNVERIFIED, and
   the Swift engine's parking tests have run on Linux only
   ([domain/parking.md](domain/parking.md)).
 - **Live boats tab: web board, Android, iPhone, iPad, Mac.** `GET

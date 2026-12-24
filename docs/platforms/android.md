@@ -1641,7 +1641,9 @@ and a line window on weekday departures 6:00 to 9:30.
   `datastore/telemetry.json`, only in a build with the route counter; v1
   deletes one an earlier build left, at every start and on Reset. Advisories (the cached `/alerts` list, its ETag
   and when it was last confirmed, plus dismissal keys):
-  `datastore/advisories.json`. The demo has its own `demo-*.json` files and
+  `datastore/advisories.json`. Parking (the cached `/parking` document, its ETag
+  and when it was last confirmed): `datastore/parking.json`, WhenBoat only,
+  excluded from backup, cleared by Reset. The demo has its own `demo-*.json` files and
   no advisories.
 - **Backup** (`data_extraction_rules.xml` for 12+, `backup_rules.xml` for
   10–11) includes **only `settings.json`**: commutes, clock format, the

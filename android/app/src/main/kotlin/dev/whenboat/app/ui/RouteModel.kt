@@ -7,6 +7,7 @@ import dev.whenboat.app.Variant
 import dev.whenboat.app.data.AdvisoryState
 import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.LikelyBoat
+import dev.whenboat.app.data.SavedParking
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.likelyBoatKey
 import dev.whenboat.app.here.HereState
@@ -101,6 +102,8 @@ data class UiInputs(
     val picked: PickedBoat? = null,
     /** The boats of leave alerts that have sounded, latest alert first ([heldBoats]). */
     val held: List<PickedBoat> = emptyList(),
+    /** The saved parking document (docs/flows/parking.md): the main screen's line only, never the answer. */
+    val parking: SavedParking? = null,
 ) {
     /** A plan's `line` for a board from [fromId]: that terminal's windows on the timetable's clock, or null. */
     fun lineFrom(fromId: String): PlanLine? = driver.line(fromId, snapshot.timeZone)

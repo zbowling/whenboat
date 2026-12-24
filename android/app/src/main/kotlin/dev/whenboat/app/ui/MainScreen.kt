@@ -214,6 +214,7 @@ private fun MainContent(
                 Spacer(Modifier.height(16.dp))
             }
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption)
+            state.parking?.let { ParkingLine(it, gutter) }
             Spacer(Modifier.height(16.dp))
             Route(state, gutter, actions)
         } else {
@@ -227,6 +228,7 @@ private fun MainContent(
                 Spacer(Modifier.height(Space.routeToPanel))
             }
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption)
+            state.parking?.let { ParkingLine(it, gutter) }
         }
         state.notices.forEach { n -> Notice(n, gutter, actions) }
         // Beside the timetable (TwoColumns.kt) the rows and the link to it are its job, as on iPad.
