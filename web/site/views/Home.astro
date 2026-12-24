@@ -25,7 +25,7 @@ import Chevron from "../components/Chevron.astro";
 import BetaLinks from "../components/BetaLinks.astro";
 import StoreBadges from "../components/StoreBadges.astro";
 import { getImage } from "astro:assets";
-import { AUTHOR } from "../lib/seo";
+import { AUTHOR, COFFEE_URL } from "../../src/lib/author";
 import { STRINGS, rich } from "../i18n";
 import type { Lang } from "../i18n/locales";
 import widgetLight from "../../../docs/screenshots/ios/widget-small-render.png";
@@ -70,6 +70,9 @@ const legal = lang === "en" ? undefined : "en";
 // row: the Worker only uses it to pick the thanks or try-again page.
 const betaAction = lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`;
 const s = STRINGS[lang].stores;
+/** `rich`, plus the repository, the author and the coffee page. */
+const linked = (html: string) =>
+  rich(html).replaceAll("{source}", SOURCE_URL).replaceAll("{author}", AUTHOR.url).replaceAll("{coffee}", COFFEE_URL);
 // Woodstock's app icon on its card in the hero: above the fold, so loaded at once.
 const woodIcon = await getImage({ src: woodstockIcon, width: 112, format: "webp", quality: 80 });
 ---
@@ -371,7 +374,7 @@ const woodIcon = await getImage({ src: woodstockIcon, width: 112, format: "webp"
     </h2>
     <div class="max-w-[34rem] space-y-4 text-[19px] leading-[1.5] text-ink2 lg:col-span-6 lg:col-start-7 lg:pt-2">
       {t.whyHtml.map((html) => (
-        <p set:html={rich(html).replaceAll("{source}", SOURCE_URL)} />
+        <p set:html={linked(html)} />
       ))}
       <p class="text-[17px]">
         <a class="link" href={AUTHOR.url} rel="author">
@@ -507,7 +510,7 @@ const woodIcon = await getImage({ src: woodstockIcon, width: 112, format: "webp"
           </summary>
           <div class="a">
             {/* The apps answer is the one that links Google Play. */}
-            <p data-testid={item.html.includes("{googlePlay}") ? "faq-apps" : undefined} set:html={rich(item.html)} />
+            <p data-testid={item.html.includes("{googlePlay}") ? "faq-apps" : undefined} set:html={linked(item.html)} />
           </div>
         </details>
       ))}

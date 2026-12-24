@@ -1,9 +1,8 @@
 // What search engines and link previews read about whenboat.com: the author,
 // the social card and the home page's structured data (schema.org JSON-LD).
 import domains from "../../src/data/domains.json";
+import { AUTHOR } from "../../src/lib/author";
 import { APP_STORE, GOOGLE_PLAY } from "./stores";
-
-export const AUTHOR = { name: "Zac Bowling", url: "https://zacbowling.com" } as const;
 
 const person = { "@type": "Person", "@id": `${AUTHOR.url}/#person`, name: AUTHOR.name, url: AUTHOR.url };
 

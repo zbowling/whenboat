@@ -185,6 +185,10 @@ const en = {
       },
       { q: "What does it cost?", html: "Nothing. No price, no subscription, no ads." },
       {
+        q: "Who makes WhenBoat?",
+        html: `Built with love in Alameda, CA by <a href="{author}" class="link">Zac Bowling</a>. Support my work by <a href="{coffee}" class="link">buying me a coffee</a>. It's free, has no ads, and is <a href="{source}" class="link">open source</a>.`,
+      },
+      {
         q: "What does WhenBoat know about me?",
         html: 'Almost nothing. There\'s no account. Location is optional: WhenBoat uses it on your device while it\'s open and during a trip you start with On my way. Your location stays on your device, and WhenBoat keeps no coordinates. The trips it remembers and your alerts stay on your device too. Like any app or website, our host (Cloudflare) sees your IP address when the timetable downloads. WhenBoat sends no usage data, not even an anonymous count of the routes you use. <a href="/privacy" class="link">Privacy policy</a>.',
       },

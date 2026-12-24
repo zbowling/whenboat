@@ -457,6 +457,8 @@ copyright notice and license text travel with it.
   and the flip), Separator (hairlines, rendered at build time only, so no
   Separator code reaches the browser) and Switch (the pin). The FAQ is
   native `<details>` styled like shadcn's Accordion, so it needs no JS.
+  Its answers may use `{source}` (`SOURCE_URL`), and `{author}` and
+  `{coffee}` from `web/src/lib/author.ts`.
 - `cn()` is `clsx` without `tailwind-merge`. Each Button size owns its own
   radius and weight, so no two classes on one element set the same property,
   and the merge step (about 8 KB gzipped) isn't shipped.

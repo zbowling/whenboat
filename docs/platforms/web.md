@@ -775,7 +775,8 @@ verified through Sun Feb 28` (`timetableAbout()`; `Demo (synthetic)` for
 synthetic data), filled when the dialog opens. It names the timetable that
 answers today (`scheduleInUse` in `cache.ts`, the version `boardFromCache`
 reads), so a new version whose day files haven't arrived isn't named until
-it answers. `/support` asks riders for that version when they report a
+it answers. About ends with who makes WhenBoat, a link to Buy Me a Coffee,
+and a link to the source code (`web/src/lib/author.ts`). `/support` asks riders for that version when they report a
 wrong sailing. The board itself never shows a version id.
 
 **The leave-by.** Every plan is the engine's `commutePlan` (`commute.ts`):

@@ -12,8 +12,8 @@ in `.private/`, the owner's separate private repo, which never goes into
 this repo's git.
 
 **Public by design:** the publisher name and PO box on the legal pages,
-`hello@whenboat.com`, the App Store app ids and the TestFlight public
-links.
+`hello@whenboat.com`, the App Store app ids, the TestFlight public links,
+and the author's name, website, social profiles and support pages.
 
 ## License structure
 

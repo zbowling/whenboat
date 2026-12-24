@@ -2,7 +2,8 @@
 // data, the sitemaps and the shared icons.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { AUTHOR, homeStructuredData, jsonLd } from "../lib/seo";
+import { AUTHOR } from "../../src/lib/author";
+import { homeStructuredData, jsonLd } from "../lib/seo";
 import { APP_STORE, GOOGLE_PLAY } from "../lib/stores";
 import { sitemap } from "../../src/lib/build/sitemap";
 

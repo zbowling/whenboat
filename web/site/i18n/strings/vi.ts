@@ -173,6 +173,10 @@ const vi: Strings = {
       },
       { q: "Có tốn tiền không?", html: "Không. Không tốn tiền, không thuê bao, không quảng cáo." },
       {
+        q: "Ai làm ra WhenBoat?",
+        html: '<a href="{author}" class="link">Zac Bowling</a> làm ra bằng cả tình yêu ở Alameda, CA. Ủng hộ công việc của tôi bằng cách <a href="{coffee}" class="link">mời tôi một ly cà phê</a>. Miễn phí, không có quảng cáo, và là <a href="{source}" class="link">mã nguồn mở</a>.',
+      },
+      {
         q: "WhenBoat biết gì về tôi?",
         html: 'Hầu như không gì cả. Không có tài khoản. Vị trí là tùy chọn: WhenBoat dùng vị trí trên thiết bị trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Tôi đang đến. Vị trí ở lại trên thiết bị, và WhenBoat không lưu tọa độ. Các chuyến ứng dụng nhớ và lời nhắc cũng ở lại trên thiết bị. Như mọi ứng dụng hay trang web, nhà cung cấp máy chủ của chúng tôi (Cloudflare) thấy địa chỉ IP khi lịch phà được tải về. WhenBoat không gửi dữ liệu sử dụng, kể cả số lượt ẩn danh của các tuyến bạn dùng. <a href="/privacy" class="link" hreflang="en">Chính sách quyền riêng tư (tiếng Anh)</a>.',
       },
