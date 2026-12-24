@@ -2,16 +2,17 @@
 layout: ../layouts/Legal.astro
 title: Privacy
 description: What WhenBoat and Woodstock by WhenBoat keep on your device, what they send, and how to turn things off.
-lastUpdated: "December 23, 2026"
+lastUpdated: "December 24, 2026"
 ---
 
-WhenBoat tells you when to leave for the ferry. It does that on your device, from a timetable it downloads. There is no account and no server-side profile of you. The one exception is the optional beta sign-up on whenboat.com: a list of email addresses, kept apart from the apps ([Beta sign-up](#beta-sign-up-whenboatcom)). This page covers the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps for iPhone, iPad, Mac, Apple Watch and Android, and Woodstock by WhenBoat, the Oakland Alameda Water Shuttle app for iPhone, iPad and Android. Where it says "WhenBoat" or "the apps", it means Woodstock too, except where [Woodstock by WhenBoat](#woodstock-by-whenboat) below says otherwise.
+WhenBoat tells you when to leave for the ferry. It does that on your device, from a timetable it downloads. There is no account and no server-side profile of you. Two optional things are kept on a server: the beta sign-up on whenboat.com, a list of email addresses kept apart from the apps ([Beta sign-up](#beta-sign-up-whenboatcom)), and [route alerts](#route-alerts-optional), if you turn them on. This page covers the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps for iPhone, iPad, Mac, Apple Watch and Android, and Woodstock by WhenBoat, the Oakland Alameda Water Shuttle app for iPhone, iPad and Android. Where it says "WhenBoat" or "the apps", it means Woodstock too, except where [Woodstock by WhenBoat](#woodstock-by-whenboat) below says otherwise.
 
 This policy is published by Zac Bowling, PO Box 994, 1415 Webster St, Alameda, CA 94501. Contact: [hello@whenboat.com](mailto:hello@whenboat.com).
 
 ## The short version
 
 - Your times to the terminal, the trips WhenBoat remembers, your reminders and your preferences stay on your device.
+- Route alerts are off unless you turn them on. While they are on, a notification token or ID and the routes you picked leave your device ([Route alerts](#route-alerts-optional)).
 - WhenBoat downloads timetables and, when available, live updates from the WhenBoat API, which runs on Cloudflare. Like any web request, these reveal your IP address to Cloudflare.
 - This version of WhenBoat sends no usage counts or analytics of any kind. A future version may offer anonymous route counts that stay off unless you turn them on; this policy will say so before that version is released.
 - If you sign up for the beta on whenboat.com, WhenBoat keeps your email address to send you the beta links, and updates only if you ask ([Beta sign-up](#beta-sign-up-whenboatcom)). It is never linked to how you use the apps.
@@ -40,9 +41,9 @@ Share links contain only the two terminals (`/?from=…&to=…`). They never inc
 - **The trips WhenBoat remembers are never backed up**, on any device: the remembered trips, a trip you picked yourself and the record that WhenBoat asked about location stay on the one device. The same goes for the trip the apps hand to your widgets and your own Apple Watch.
 - **Website**: browser storage is not backed up by WhenBoat. Your browser's own sync features, if any, apply.
 
-### Notifications are local
+### Notifications
 
-App reminders are scheduled by your device's operating system. There is no WhenBoat push-notification server, so nothing about your reminders leaves the device. (The apps' routine heads-up before your commutes was retired with saved commutes; the website never had one.) While a reminder is set, or after you tap **Show on Lock Screen**, the WhenBoat apps (not Woodstock) can also show its leave-by time, ferry, arrival time and route on your Lock Screen: a Live Activity on iPhone, and a live countdown notification on Android, which Android shows even if your Lock Screen hides notification contents. After you tap **On my way**, they show how long you have to get to the terminal and, if you use your location, whether you're on track for the boat (see [Your location](#your-location-optional)). Your device draws these from what is already on it; nothing is sent. You can turn them off in your device's settings. On the website, "Remind me to leave" works only while the page is open; it uses a timer in the page, and it shows a system notification only if you had already allowed notifications for this site. The website never asks for notification permission.
+App reminders are scheduled by your device's operating system. Nothing about your reminders leaves the device. (The apps' routine heads-up before your commutes was retired with saved commutes; the website never had one.) While a reminder is set, or after you tap **Show on Lock Screen**, the WhenBoat apps (not Woodstock) can also show its leave-by time, ferry, arrival time and route on your Lock Screen: a Live Activity on iPhone, and a live countdown notification on Android, which Android shows even if your Lock Screen hides notification contents. After you tap **On my way**, they show how long you have to get to the terminal and, if you use your location, whether you're on track for the boat (see [Your location](#your-location-optional)). Your device draws these from what is already on it; nothing is sent. You can turn them off in your device's settings. On the website, "Remind me to leave" works only while the page is open; it uses a timer in the page, and it shows a system notification only if you had already allowed notifications for this site. The website never asks for notification permission.
 
 ## Your location (optional)
 
@@ -86,19 +87,28 @@ These requests are the same for everyone. They contain no account, no identifier
 
 The website and the web board are also served by Cloudflare, with the same kind of request metadata. If nothing saved in your browser covers today and the WhenBoat API can't be reached (or hasn't answered within two seconds), the board downloads the timetable built into it (`/data/sfbay-snapshot.deflate`) from whenboat.app itself. It is the same file for everyone, and it is read in your browser without being saved. The WhenBoat home page (whenboat.com) downloads the same timetable file from whenboat.com itself (`/data/sfbay-snapshot.deflate`) each time you open it, for the small working clock at the top of the page. It is read in your browser and not saved by WhenBoat, though your browser may keep it in its ordinary cache for up to a day.
 
+### Route alerts (optional)
+
+Route alerts tell you when a ferry operator or WhenBoat posts a notice about routes you pick. They are off until you turn them on in Settings.
+
+- **iPhone, iPad and Mac:** while they are on, WhenBoat's server keeps a notification token for your device, which app it is for, the routes you picked and the date of the last update. Apple delivers the alerts. WhenBoat deletes this when you turn route alerts off, or 60 days after your device last renewed it.
+- **Android:** Google delivers the alerts through Firebase Cloud Messaging. Google keeps a random ID for the app on your phone and the routes you picked. WhenBoat keeps no record of your phone.
+- Neither includes your name, location, trip times or reminders.
+- If your app store tells WhenBoat you are under 13, route alerts are off.
+
 ### Directions
 
 **Directions.** If you tap the directions button, WhenBoat opens the map app you chose (Apple Maps, Google Maps or Waze; on Android, your maps app; on the web, Apple's or Google's site or app) with the terminal's location and how you're getting there. WhenBoat sends nothing itself and never passes on where you are; the map app works out the route from your position under its own privacy policy. Your choice of map app is stored only on your device.
 
 ### No usage counts
 
-The apps and the websites send nothing else, apart from the beta sign-up form on whenboat.com if you send it ([Beta sign-up](#beta-sign-up-whenboatcom)). In particular, this version of WhenBoat sends no anonymous route counts (which routes people view) and no other usage data. If an earlier version stored a route-count setting on your device, this version ignores it, and it deletes any record that earlier version kept of counts it sent.
+The apps and the websites send nothing else, apart from [route alerts](#route-alerts-optional) if you turn them on and the beta sign-up form on whenboat.com if you send it ([Beta sign-up](#beta-sign-up-whenboatcom)). In particular, this version of WhenBoat sends no anonymous route counts (which routes people view) and no other usage data. If an earlier version stored a route-count setting on your device, this version ignores it, and it deletes any record that earlier version kept of counts it sent.
 
 A future version may offer anonymous route counts as an option. It would be off unless you turn it on, it would never include an identifier, the count would never use your device's location, and on the web it would respect [Global Privacy Control](https://globalprivacycontrol.org/). Before any version that can send them is released, this policy will describe exactly what is sent, and the app or site will let you choose.
 
 ## Beta sign-up (whenboat.com)
 
-whenboat.com has a form to join the apps' beta, which gets new versions before the app stores do. If you use it, WhenBoat keeps a short list so it can email you the beta links. This is the one place WhenBoat stores personal data on a server. It is about the beta sign-up, never about how you use WhenBoat: the apps and the web board still have no account, and the list is never joined with anything from them.
+whenboat.com has a form to join the apps' beta, which gets new versions before the app stores do. If you use it, WhenBoat keeps a short list so it can email you the beta links. This is the one place WhenBoat stores your email address. It is about the beta sign-up, never about how you use WhenBoat: the apps and the web board still have no account, and the list is never joined with anything from them.
 
 - **What is kept:** your email address, when you signed up, the platforms you ticked (iPhone & iPad, Mac, Android), whether you ticked **Email me occasional updates**, a random code for your unsubscribe link, when the welcome email was sent, and when you unsubscribed, if you do. Nothing else: not your IP address, your browser, the page you came from or where you are.
 - **Why:** to email you the TestFlight links when you sign up (and again only if you sign up again at least a day later), and, only if you ticked **Email me occasional updates** (it starts unticked), an occasional note about the beta, such as when the Android app is ready. Never advertising, and the list is never sold or shared.
@@ -119,22 +129,23 @@ whenboat.com has a form to join the apps' beta, which gets new versions before t
 Woodstock by WhenBoat is a separate, smaller app for the Oakland Alameda Water Shuttle, for iPhone, iPad and Android. It is built from the same code as the WhenBoat apps and follows everything on this page. The differences:
 
 - **It keeps less.** Woodstock never had a stopwatch or a routine heads-up. On your device it keeps your timing, your minutes to each dock, the trips it remembers between its two docks ([Trips WhenBoat remembers](#trips-whenboat-remembers)), your reminders and your preferences, with the same backup rules as the WhenBoat app on that device ([Backups](#backups)).
-- **It sends the same requests and nothing more.** Woodstock downloads the same timetable, live updates and service notices from the WhenBoat API ([What is sent over the network](#what-is-sent-over-the-network)), in the same way. It sends no usage counts.
+- **It sends the same requests and nothing more.** Its [route alerts](#route-alerts-optional) are the same optional switch, for its one route. Woodstock downloads the same timetable, live updates and service notices from the WhenBoat API ([What is sent over the network](#what-is-sent-over-the-network)), in the same way. It sends no usage counts.
 - **Location is the same optional switch.** **Use my location** is off until you turn it on, and [Your location (optional)](#your-location-optional) applies as written, to the dock instead of the terminal. Woodstock's widgets never take a reading of your location; like WhenBoat's, they show the side and minutes the app last picked for you, which may have used it.
 - **Outside the app** it shows your reminders and its Home Screen widgets (on iPhone, Lock Screen widgets too), drawn by your device from what is already on it. It has no Live Activity and no live countdown notification.
 - **Its data is its own.** WhenBoat and Woodstock keep their data separately on your device. Settings → Reset in Woodstock removes Woodstock's data, as described under [Your choices and rights](#your-choices-and-rights), and doesn't change WhenBoat's; deleting either app removes that app's data.
 
 ## Children
 
-WhenBoat is a general-audience transit tool and is not directed at children under 13. It has no accounts and collects no personal information from anyone beyond what is described above.
+WhenBoat is for everyone and isn't directed at children. If your app store tells WhenBoat you are under 13, route alerts are off. Your age range stays on your device and isn't saved. WhenBoat never asks for your birthday. It has no accounts and collects no personal information from anyone beyond what is described above.
 
 ## Your choices and rights
 
-- **Apps**: Settings → Reset removes your timing, the trips WhenBoat remembers, preferences, reminders, cached timetables and service notices. Deleting the app removes them too.
+- **Route alerts**: turn them off in Settings, and what WhenBoat's server or Google keeps for them is deleted.
+- **Apps**: Settings → Reset turns route alerts off, and removes your timing, the trips WhenBoat remembers, preferences, reminders, cached timetables and service notices. Deleting the app removes them too.
 - **Website**: Settings → "Reset WhenBoat on this device", or clear this site's data in your browser.
 - **Only the remembered trips**: Settings → Trips WhenBoat remembers → **Forget my trips**, in the apps and on the web board.
 
-WhenBoat has no accounts and keeps no profile of you on a server; the only personal data it keeps on a server is the beta sign-up list, if you joined it ([Beta sign-up](#beta-sign-up-whenboatcom)). Your settings, the trips WhenBoat remembers and your reminders are kept on your device, and your settings and reminders in your own device backups if you use them ([Backups](#backups)). The steps above delete them from the device, and so does deleting the app. If you turn on **Use my location**, your position is used only on your device, and WhenBoat keeps no coordinates. For any question or request about your privacy, email [hello@whenboat.com](mailto:hello@whenboat.com).
+WhenBoat has no accounts and keeps no profile of you on a server; the only data about you it keeps on a server is the beta sign-up list, if you joined it ([Beta sign-up](#beta-sign-up-whenboatcom)), and an Apple device's notification token and routes, if you turned on [route alerts](#route-alerts-optional). Your settings, the trips WhenBoat remembers and your reminders are kept on your device, and your settings and reminders in your own device backups if you use them ([Backups](#backups)). The steps above delete them from the device, and so does deleting the app. If you turn on **Use my location**, your position is used only on your device, and WhenBoat keeps no coordinates. For any question or request about your privacy, email [hello@whenboat.com](mailto:hello@whenboat.com).
 
 ## Changes to this policy
 
