@@ -104,14 +104,15 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   `SWIFTLY_API_KEY` secret on the ingest Worker; without it the tab says
   positions aren't available. Golden Gate Ferry's seven boats are added from
   Open Waters AIS, every 60 s on the same terms, once the ingest Worker has an
-  `OPENWATERS_TOKEN`. Staging and production both have it since 2026-12-24.
+  `OPENWATERS_TOKEN`. Staging and production both have it. Source:
+  the boats in each API's `/vessels`, 2026-12-24.
   The map fills the tab and the list floats over it: a sidebar on the
   Mac and from 720 points of width elsewhere (600 on an Android phone held
   sideways), else a sheet along the bottom (phones, and an unfolded phone held
   upright); picking a boat centres it. A boat's row says how many people and
   bikes it carries. The picked boat shows large over its people, bikes and speed,
   its class and first year, and the meaning of its name; these need an API Worker that sends `facts`, which
-  production does since 2026-12-24. Apple draws them on Apple Maps (MapKit, muted, no points of interest).
+  production does. Source: `facts` in its `/vessels`, 2026-12-24. Apple draws them on Apple Maps (MapKit, muted, no points of interest).
   The web board, WhenBoat and Woodstock on iPhone, iPad and Android open a miniature
   3D Bay with live reports. Coordinate links, and devices and browsers that
   cannot show the model, open the 2D map.
