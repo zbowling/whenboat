@@ -108,6 +108,31 @@ export interface ParkingConfig {
   lots: LotConfig[];
 }
 
+/** How full one lot usually is on some weekdays, from past counts. */
+export interface UsualLevels {
+  lot: string;
+  /** ISO weekdays that were counted, Monday = 1. No other day has a level. */
+  days: number[];
+  /** The first and last date counted. */
+  from: ISODate;
+  to: ISODate;
+  daysCounted: number;
+  /** Holidays: a counted weekday says nothing about them. */
+  notOn: ISODate[];
+  /** Lot-local HH:MM of the first level. */
+  start: string;
+  stepMinutes: number;
+  /** Percent of the spaces taken, one for each step. */
+  levels: number[];
+}
+
+/** `keys.parkingUsual`: read by the API. */
+export interface StoredUsual {
+  schema: 1;
+  synthetic: boolean;
+  profiles: UsualLevels[];
+}
+
 /** `keys.parkingLive`: written by `refreshParking`, read by the API. */
 export interface StoredParking {
   schema: 1;
@@ -137,4 +162,6 @@ export interface ParkingDoc {
     checkedAt: ISODateTime | null;
     readings: ParkingReading[];
   };
+  /** Empty where no lot has been counted. */
+  usual: { synthetic: boolean; profiles: UsualLevels[] };
 }

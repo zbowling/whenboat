@@ -17,6 +17,8 @@ export const keys = {
   sightings: (region: string) => `regions/${region}/live/sightings.json`,
   /** The last parking counts a provider gave (lib/parking/provider.ts); read by `/parking`. */
   parkingLive: (region: string) => `regions/${region}/parking/live.json`,
+  /** How full the lots usually are, from past counts (lib/parking/usual.ts); read by `/parking`. */
+  parkingUsual: (region: string) => `regions/${region}/parking/usual.json`,
   /** WhenBoat advisories (docs/domain/advisories.md); written only by tools/advisory.ts. */
   advisories: (region: string) => `regions/${region}/advisories.json`,
   ingestStatus: (region: string) => `regions/${region}/status/ingest.json`,

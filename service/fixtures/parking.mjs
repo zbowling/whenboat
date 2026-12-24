@@ -117,7 +117,7 @@ const live = (n, heard) => both(row("Parking: 32 spaces open", n, `Parking: 32 s
 const NOW = T("07:00");
 /** `at`: when the rider reaches the lot. `now` and `fetchedAt` are 7:00 that Tuesday unless given. */
 const text = (id, at, expect, over = {}) => {
-  const { note, kind = "rules", demo = false, nextChange = null, facts: f, ...rest } = over;
+  const { note, kind = "rules", demo = false, nextChange = null, fill = null, hours, facts: f, ...rest } = over;
   return {
     id,
     ...(note ? { note } : {}),
@@ -127,12 +127,70 @@ const text = (id, at, expect, over = {}) => {
     now: NOW,
     fetchedAt: rest.now ?? NOW,
     ...rest,
-    expect: { kind, demo, nextChange, row: expect, ...(f ? { facts: f } : {}) },
+    expect: { kind, demo, nextChange, fill, row: expect, ...(f ? { facts: f } : {}), ...(hours ? { hours } : {}) },
   };
 };
 const day = (date, hm) => `${date}T${hm}:00-08:00`;
 const livePlus = (id, now, expect, over = {}) =>
-  text(id, T("08:30"), expect, { doc: liveDoc([reading()]), now, kind: "live", demo: true, ...over });
+  text(id, T("08:30"), expect, {
+    doc: liveDoc([reading()]),
+    now,
+    kind: "live",
+    demo: true,
+    // 68 of 100 taken.
+    fill: over.kind === "rules" ? null : { percent: 68, band: "half", live: true },
+    ...over,
+  });
+
+/** Tue to Thu: fills from 5:30, 95% at 8:13, empties from 15:00. The last level is at 17:00. */
+const USUAL = {
+  lot: "demo-lot",
+  days: [2, 3, 4],
+  from: "2026-10-06",
+  to: "2026-11-19",
+  daysCounted: 12,
+  notOn: ["2026-12-24"],
+  start: "05:30",
+  stepMinutes: 30,
+  levels: [10, 20, 35, 55, 80, 90, 100, ...Array(12).fill(100), 95, 80, 60, 40, 25],
+};
+const withUsual = (d = doc(), over = {}) => ({ ...d, usual: { synthetic: true, profiles: [{ ...USUAL, ...over }] } });
+const COUNTED = "Counted on 12 days, Tue to Thu, Tue Oct 6 to Thu Nov 19 2026";
+const heard = (title, detail) => row(title, detail, `${title}, ${detail.replaceAll(" · ", ", ")}`);
+const usually = (id, at, title, d12, d24, fill, over = {}) =>
+  text(id, at, both(heard(title, d12), heard(title, d24)), {
+    doc: withUsual(),
+    kind: "usual",
+    demo: true,
+    fill: { live: false, ...fill },
+    ...over,
+  });
+const FROM_12 = "Usually full from 8:10 AM";
+const FROM_24 = "Usually full from 08:10";
+const hour = (h12, h24, percent, band, words, labelled = false, here = false) => ({
+  h12: { label: labelled ? h12.replace(/ .*/, "") : null, percent, band, here, spoken: `${h12}, ${words}` },
+  h24: { label: labelled ? h24 : null, percent, band, here, spoken: `${h24}, ${words}` },
+});
+/** By the fullest minute of each hour: 5:59 is 20, 6:59 is 55, 7:59 is 90. */
+const DAY_HOURS = [
+  hour("5:00 AM", "05:00", 20, "room", "has room"),
+  hour("6:00 AM", "06:00", 55, "half", "over half full", true),
+  hour("7:00 AM", "07:00", 90, "almost", "almost full", false, true),
+  hour("8:00 AM", "08:00", 100, "full", "full"),
+  hour("9:00 AM", "09:00", 100, "full", "full", true),
+  hour("10:00 AM", "10:00", 100, "full", "full"),
+  hour("11:00 AM", "11:00", 100, "full", "full"),
+  hour("12:00 PM", "12:00", 100, "full", "full", true),
+  hour("1:00 PM", "13:00", 100, "full", "full"),
+  hour("2:00 PM", "14:00", 100, "full", "full"),
+  hour("3:00 PM", "15:00", 95, "full", "full", true),
+  hour("4:00 PM", "16:00", 60, "half", "over half full"),
+  hour("5:00 PM", "17:00", 25, "room", "has room"),
+];
+const HOURS = { h12: DAY_HOURS.map((h) => h.h12), h24: DAY_HOURS.map((h) => h.h24) };
+const LIVE_LINES = ["32 of 100 open", "Live · updated 4 min ago"];
+const NO_ROW = null;
+const cell = (percent, band, words) => ({ percent, band, label: `Parking: usually ${words}` });
 
 const TEXT = [
   text("tuesday-morning", T("07:40"), PAID_TODAY, { facts: both(facts(RATE_12), facts(RATE_24)) }),
@@ -331,6 +389,7 @@ const TEXT = [
   livePlus("live-from-occupied", T("08:09"), live("Live · updated 4 min ago", "Live, updated 4 minutes ago"), {
     doc: liveDoc([reading({ countType: "occupiedSpaces", value: 28, effectiveCapacity: 60 })]),
     note: "40 spaces are closed today: 28 of the 60 in use are taken.",
+    fill: { percent: 46, band: "room", live: true },
     nextChange: T("08:10"),
     facts: both(
       facts(RATE_12, undefined, ["32 of 60 open", "Live · updated 4 min ago"]),
@@ -361,6 +420,7 @@ const TEXT = [
         reading({ id: "e1", spaceType: "ev", value: 1, effectiveCapacity: 10 }),
         reading({ id: "a1", spaceType: "ada", value: 3, effectiveCapacity: null }),
       ]),
+      fill: { percent: 100, band: "full", live: true },
       nextChange: T("08:10"),
       facts: both(
         facts(RATE_12, undefined, [
@@ -408,6 +468,7 @@ const TEXT = [
     ),
     {
       doc: liveDoc([reading({ value: 1, effectiveCapacity: null })]),
+      fill: null,
       nextChange: T("08:10"),
       facts: both(
         facts(RATE_12, undefined, ["1 space open", "Live · updated 4 min ago"]),
@@ -420,6 +481,165 @@ const TEXT = [
     kind: "rules",
     demo: false,
   }),
+
+  usually(
+    "usual-almost-full",
+    T("07:40"),
+    "Parking: usually almost full",
+    `${FROM_12} · $3 a day`,
+    `${FROM_24} · $3 a day`,
+    { percent: 84, band: "almost" },
+    {
+      note: "Ten minutes past 7:30 (80) toward 8:00 (90): 83.3, rounded up toward full.",
+      hours: HOURS,
+      facts: both(
+        facts(RATE_12, undefined, ["You get there about 7:40 AM", FROM_12, COUNTED]),
+        facts(RATE_24, undefined, ["You get there about 07:40", FROM_24, COUNTED]),
+      ),
+    },
+  ),
+  usually(
+    "usual-has-room",
+    T("06:00"),
+    "Parking: usually has room",
+    `${FROM_12} · $3 a day`,
+    `${FROM_24} · $3 a day`,
+    { percent: 20, band: "room" },
+    { now: T("05:30") },
+  ),
+  usually(
+    "usual-minute-before-full",
+    T("08:09"),
+    "Parking: usually almost full",
+    `${FROM_12} · $3 a day`,
+    `${FROM_24} · $3 a day`,
+    { percent: 93, band: "almost" },
+  ),
+  usually(
+    "usual-full",
+    T("08:10"),
+    "Parking: usually full",
+    `${FROM_12} · $3 a day`,
+    `${FROM_24} · $3 a day`,
+    { percent: 95, band: "full" },
+    { note: "It passes 95 at 8:13, which rounds down to 8:10, and from then on it is full." },
+  ),
+  usually(
+    "usual-last-full-minute",
+    T("15:01"),
+    "Parking: usually full",
+    `${FROM_12} · $3 a day`,
+    `${FROM_24} · $3 a day`,
+    { percent: 95, band: "full" },
+  ),
+  usually(
+    "usual-emptying",
+    T("16:30"),
+    "Parking: usually has room",
+    "100 spaces · free after 4:00 PM",
+    "100 spaces · free after 16:00",
+    { percent: 40, band: "room" },
+    { note: "Once it empties, when it filled no longer helps." },
+  ),
+  usually(
+    "usual-never-full",
+    T("08:30"),
+    "Parking: usually over half full",
+    "100 spaces · $3 a day",
+    "100 spaces · $3 a day",
+    { percent: 60, band: "half" },
+    { doc: withUsual(doc(), { start: "08:00", stepMinutes: 60, levels: [50, 70, 60] }) },
+  ),
+  usually(
+    "usual-first-level",
+    T("05:30"),
+    "Parking: usually has room",
+    `${FROM_12} · $3 a day`,
+    `${FROM_24} · $3 a day`,
+    { percent: 10, band: "room" },
+    { now: T("05:00") },
+  ),
+  text("usual-before-the-first-level", T("05:29"), PAID_TODAY, {
+    note: "No level for this minute, so no bar and no chart.",
+    doc: withUsual(),
+    now: T("05:00"),
+    hours: both([]),
+    facts: both(facts(RATE_12), facts(RATE_24)),
+  }),
+  text("usual-not-for-a-day-nobody-counted", day("2026-12-11", "07:40"), free("today"), {
+    note: "A Friday: Tuesday to Thursday say nothing about it.",
+    doc: withUsual(),
+    now: day("2026-12-11", "07:00"),
+    hours: both([]),
+  }),
+  text("usual-not-for-a-holiday", day("2026-12-24", "07:40"), NO_CLAIM, {
+    doc: withUsual(),
+    now: day("2026-12-24", "07:00"),
+  }),
+  text("usual-of-another-lot", T("07:40"), PAID_TODAY, { doc: withUsual(doc(), { lot: "other-lot" }) }),
+  usually(
+    "usual-180-days-old",
+    T("07:40"),
+    "Parking: usually almost full",
+    `${FROM_12} · $3 a day`,
+    `${FROM_24} · $3 a day`,
+    { percent: 84, band: "almost" },
+    { doc: withUsual(doc(), { from: "2026-05-05", to: "2026-06-11" }) },
+  ),
+  text("usual-181-days-old", T("07:40"), PAID_TODAY, {
+    doc: withUsual(doc(), { from: "2026-05-05", to: "2026-06-10" }),
+  }),
+  usually(
+    "usual-tomorrow",
+    day("2026-12-09", "07:40"),
+    "Parking: usually almost full",
+    `${FROM_12} · $3 a day`,
+    `${FROM_24} · $3 a day`,
+    { percent: 84, band: "almost" },
+  ),
+  usually(
+    "usual-without-a-price",
+    T("07:40"),
+    "Parking: usually almost full",
+    FROM_12,
+    FROM_24,
+    { percent: 84, band: "almost" },
+    { doc: withUsual(doc({ rules: [rule({ from: "2026-12-09" })] })) },
+  ),
+  usually(
+    "usual-due-now",
+    T("07:40"),
+    "Parking: usually almost full",
+    `${FROM_12} · $3 a day`,
+    `${FROM_24} · $3 a day`,
+    { percent: 84, band: "almost" },
+    {
+      note: "Late already, so the minute they get there moves with the clock.",
+      now: T("07:40"),
+      nextChange: T("07:41"),
+    },
+  ),
+  text("usual-gives-way-to-live", T("08:30"), live("Live · updated 4 min ago", "Live, updated 4 minutes ago"), {
+    doc: withUsual(liveDoc([reading()])),
+    now: T("08:09"),
+    kind: "live",
+    demo: true,
+    fill: { percent: 68, band: "half", live: true },
+    nextChange: T("08:10"),
+    facts: both(
+      facts(RATE_12, undefined, [...LIVE_LINES, "You get there about 8:30 AM", FROM_12, COUNTED]),
+      facts(RATE_24, undefined, [...LIVE_LINES, "You get there about 08:30", FROM_24, COUNTED]),
+    ),
+  }),
+  usually(
+    "usual-for-a-boat-over-an-hour-away",
+    T("09:10"),
+    "Parking: usually full",
+    `${FROM_12} · $3 a day`,
+    `${FROM_24} · $3 a day`,
+    { percent: 100, band: "full" },
+    { doc: withUsual(liveDoc([reading()])), now: T("08:09"), nextChange: T("08:10") },
+  ),
 ];
 
 const langCase = (lang, id, clock, expectRow, price, pay, full) => ({
@@ -543,6 +763,110 @@ const TEXT_LANGS = [
     undefined,
     ["Tại máy trong bãi đỗ", "Trong ứng dụng ParkDemo", "Nhắn tin PARK đến 00000, mã khu vực DEMO"],
   ),
+  langCase(
+    "es",
+    "usual-almost-full",
+    "h12",
+    row(
+      "Estacionamiento: suele estar casi lleno",
+      "Suele llenarse a partir de las 8:10 a. m. · $3 al día",
+      "Estacionamiento: suele estar casi lleno, Suele llenarse a partir de las 8:10 a. m., $3 al día",
+    ),
+    undefined,
+    undefined,
+    [
+      "Llegas alrededor de las 7:40 a. m.",
+      "Suele llenarse a partir de las 8:10 a. m.",
+      "Contado en 12 días, de mar a jue, del mar 6 oct al jue 19 nov de 2026",
+    ],
+  ),
+  langCase(
+    "zh-Hant",
+    "usual-almost-full",
+    "h12",
+    row("停車：通常快滿", "通常從 上午8:10 起停滿 · 每日 $3", "停車：通常快滿，通常從 上午8:10 起停滿，每日 $3"),
+  ),
+  langCase(
+    "vi",
+    "usual-emptying",
+    "h24",
+    row("Đỗ xe: thường còn chỗ", "100 chỗ · miễn phí sau 16:00", "Đỗ xe: thường còn chỗ, 100 chỗ, miễn phí sau 16:00"),
+  ),
+];
+
+const rowsCase = (id, ats, rows, divider, over = {}) => ({
+  id,
+  doc: withUsual(),
+  terminal: "n-dock",
+  now: NOW,
+  ats,
+  ...over,
+  expect: { demo: rows.some((x) => x !== null), rows, divider },
+});
+const LOT_FULL = both("Lot usually full from 8:10 AM", "Lot usually full from 08:10");
+const ROWS = [
+  rowsCase(
+    "a-morning",
+    [T("06:20"), T("06:50"), T("07:40"), T("08:10"), T("08:40")],
+    [
+      cell(30, "room", "has room"),
+      cell(49, "room", "has room"),
+      cell(84, "almost", "almost full"),
+      cell(95, "full", "full"),
+      cell(100, "full", "full"),
+    ],
+    { index: 3, label: LOT_FULL },
+  ),
+  {
+    ...rowsCase(
+      "a-boat-the-rider-cannot-take",
+      [null, T("07:40"), null, T("08:40")],
+      [NO_ROW, cell(84, "almost", "almost full"), NO_ROW, cell(100, "full", "full")],
+      { index: 3, label: LOT_FULL },
+    ),
+  },
+  {
+    note: "No boat before it finds room, so there is nothing to divide.",
+    ...rowsCase(
+      "full-all-along",
+      [T("08:40"), T("09:40")],
+      [cell(100, "full", "full"), cell(100, "full", "full")],
+      null,
+    ),
+  },
+  {
+    note: "14:40 is a third of the way from 100 to 95: 98.3, rounded up. After the last level nothing is known.",
+    ...rowsCase(
+      "an-afternoon",
+      [T("14:40"), T("16:30"), T("17:01")],
+      [cell(99, "full", "full"), cell(40, "room", "has room"), NO_ROW],
+      null,
+    ),
+  },
+  rowsCase("a-day-nobody-counted", [day("2026-12-11", "07:40")], [NO_ROW], null),
+  rowsCase("no-lot", [T("07:40")], [NO_ROW], null, { terminal: "far-dock" }),
+  rowsCase("no-levels", [T("07:40")], [NO_ROW], null, { doc: doc() }),
+];
+
+const usualIs = (id, over, expect) => ({ id, profiles: [{ ...USUAL, notOn: undefined, ...over }], expect });
+const USUALS = [
+  {
+    ...usualIs("counted", {}, { notOn: ["2026-10-12", "2026-11-11"] }),
+    note: "Holidays from the first count to 180 days after the last.",
+  },
+  usualIs("two-days-are-no-pattern", { daysCounted: 2 }, { refused: "tooFewDays" }),
+  usualIs("unknown-lot", { lot: "elsewhere" }, { refused: "lot" }),
+  usualIs("no-days", { days: [] }, { refused: "days" }),
+  usualIs("no-such-day", { days: [8] }, { refused: "days" }),
+  usualIs("ends-before-it-starts", { from: "2026-11-20" }, { refused: "dates" }),
+  usualIs("over-full", { levels: [10, 101] }, { refused: "levels" }),
+  usualIs("one-level", { levels: [10] }, { refused: "levels" }),
+  usualIs("past-midnight", { start: "23:30", levels: [10, 10] }, { refused: "levels" }),
+  {
+    id: "two-for-one-weekday",
+    profiles: [USUAL, { ...USUAL, days: [4, 5] }],
+    expect: { refused: "overlap" },
+  },
 ];
 
 export function parkingFixtures() {
@@ -552,13 +876,23 @@ export function parkingFixtures() {
     synthetic: true,
     text: {
       description:
-        "What a rider reads: parkingText(doc, terminal, { at, now, fetchedAt, clock, lang }), in 12 h and 24 h. `at`: when the rider reaches the lot. `fetchedAt`: when the device got `doc`. `row`: the line on the main screen (`detail` null: none). `facts`, where listed: the details' lines by heading. `demo`: an invented reading is shown. `nextChange`: when the words of a live count in the line or the details next change.",
+        "What a rider reads: parkingText(doc, terminal, { at, now, fetchedAt, clock, lang }), in 12 h and 24 h. `at`: when the rider reaches the lot. `fetchedAt`: when the device got `doc`. `row`: the line on the main screen (`detail` null: none). `facts`, where listed: the details' lines by heading. `fill`: the bar, null where how full the lot is isn't known. `hours`, where listed: the chart. `demo`: an invented reading or level is shown. `nextChange`: when the words next change by themselves.",
       cases: TEXT,
     },
     textLangs: {
       description:
         "The same `text` case (`case`) in another language. `price`, `pay` and `full`, where listed: the lines under Price, How to pay and How full.",
       cases: TEXT_LANGS,
+    },
+    rows: {
+      description:
+        "How full the lot usually is for each boat of one day of the timetable: parkingRows(doc, terminal, ats, { now, clock, lang }). `ats`: when the rider reaches the lot for each boat, null for one they can't take. `divider`: the line above the row at `index`.",
+      cases: ROWS,
+    },
+    usuals: {
+      description:
+        "Profiles of usual levels in the service, accepted (with the holidays that apply first, `notOn`, as a prefix) or refused with a reason.",
+      cases: USUALS,
     },
     nothing: {
       description: "parkingText is null: a terminal with no lot in the document.",
