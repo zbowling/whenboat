@@ -42,7 +42,7 @@ Each time the app starts, it asks the store whether an age range has to be
 shared for this rider, and asks for the range only then. The store may show
 its own sheet; WhenBoat shows nothing. Apple is asked about ages 13 and 18.
 When the store can't be reached, the app asks again the next time it comes
-forward.
+forward. A rider who says no isn't asked again until the app next starts.
 
 Not asked: iOS, iPadOS and macOS before 26.4, the Mac's direct download, the
 Quest app and demo mode. These have no age to give.
