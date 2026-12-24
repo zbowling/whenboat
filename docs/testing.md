@@ -331,9 +331,13 @@ back, the sheet. Recordings of the tab opening upright show no sidebar first.
 The opening on the rider and their dock was seen on the web board with the
 live feed, in a 390 × 844 window, from San Francisco, Berkeley, Alameda and
 the Ferry Building dock: 3D and 2D each showed the rider and the dock clear
-of the buttons and the list. The rules run in all three engines' tests. The
-apps' 2D maps have not been seen opening this way on a simulator, emulator
-or device.
+of the buttons and the list. On an iPhone 17 simulator (iOS 27.2) WhenBoat
+did the same from San Francisco and Alameda, and Woodstock showed the rider
+and both docks. `Whole bay`, a pan in 2D, a pick from the list, a rider far
+from every dock and location off each behaved as described in
+[where the map opens](design/studies/bay/README.md#where-the-map-opens).
+The rules run in all three engines' tests. An iPad, a physical phone and
+Android's maps have not been seen opening this way.
 `XCUIDevice.orientation` does not turn an unfolded Duo simulator, so
 `testTheListFitsTheWidth` was run there twice, started upright and started on
 its side.
