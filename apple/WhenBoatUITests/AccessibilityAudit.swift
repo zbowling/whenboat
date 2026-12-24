@@ -429,6 +429,11 @@ enum A11yFindings {
         if r.type == "elementDetection", r.label.isEmpty, r.page > 0 {
             return "the audit names no element; seen only after a scroll, with the route scrolled under the status bar's blur"
         }
+        if r.type == "elementDetection", r.label.isEmpty, r.identifier.isEmpty, r.screen.hasPrefix("timetable-parking@") {
+            // Reported still with the bar, its words, the heading, its line, `Demo` or the main screen's
+            // parking line hidden, one at a time (iPhone 17 Pro, iOS 27.2).
+            return "the audit names no element; every word on the screen is in the accessibility tree"
+        }
         if ["contrast", "textClipped"].contains(r.type), let frame = rect(r.frame),
             frame.minY < statusBarBottom || frame.maxY > homeIndicatorTop
         {

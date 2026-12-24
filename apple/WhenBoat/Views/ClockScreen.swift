@@ -99,6 +99,7 @@ struct ClockBody: View {
     @Environment(AppModel.self) private var model
     @Environment(\.presentSheet) private var present
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var parkingOpen = false
     var rowsLimit: Int?
     var showsRows = true
     var gutter: CGFloat = WB.Metric.gutter
@@ -142,7 +143,7 @@ struct ClockBody: View {
     @ViewBuilder private var parking: some View {
         #if !WOODSTOCK
         if showsParking, let text = model.parking.line {
-            ParkingLine(text: text, lang: model.lang).padding(.horizontal, gutter).padding(.top, 12)
+            ParkingLine(text: text, lang: model.lang, open: $parkingOpen).padding(.horizontal, gutter).padding(.top, 12)
         }
         #endif
     }

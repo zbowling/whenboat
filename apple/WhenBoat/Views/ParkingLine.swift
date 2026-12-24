@@ -8,7 +8,8 @@ import WhenBoatUI
 struct ParkingLine: View {
     let text: ParkingText
     let lang: String
-    @State private var open = false
+    /// The screen's, so a change of its layout (the text size, a turn) keeps the details open.
+    @Binding var open: Bool
 
     private var demo: String? { text.demo ? String(localized: "Demo") : nil }
 

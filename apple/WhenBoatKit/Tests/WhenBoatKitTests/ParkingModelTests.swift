@@ -374,7 +374,8 @@ struct ParkingLineTests {
 
     @Test func levelsThatCantBeReadRefuseTheDocument() {
         for (was, bad) in [
-            ("\"stepMinutes\":60", "\"stepMinutes\":0"), ("[70,84,98,60]", "[70]"), ("\"16:00\",\"stepMinutes\"", "\"22:00\",\"stepMinutes\""),
+            ("\"stepMinutes\":60", "\"stepMinutes\":0"), ("[70,84,98,60]", "[70]"),
+            ("\"16:00\",\"stepMinutes\"", "\"22:00\",\"stepMinutes\""),
             ("2026-11-30", "2026-11-31"),
         ] {
             let json = withUsual().replacingOccurrences(of: was, with: bad)
