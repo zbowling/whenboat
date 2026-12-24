@@ -61,7 +61,7 @@ private fun minuteOf(hm: String): Int = hm.split(":").let { (h, m) -> h.toInt() 
 
 internal fun hourMinute(minute: Int): String = "%02d:%02d".format(java.util.Locale.ROOT, minute / HOUR, minute % HOUR)
 
-/** The stretch a lot is first full for, in minutes of the day. */
+/** A stretch a lot is full for, in minutes of the day. */
 internal data class FullStretch(
     /** Rounded down to 10 minutes. */
     val from: Int,
@@ -77,15 +77,19 @@ internal class UsualDay(
     private val start = minuteOf(levels.start)
     private val end = start + (levels.levels.size - 1) * levels.stepMinutes
 
-    /** Null when the lot doesn't fill. */
-    val full: FullStretch? =
-        (start..end).firstOrNull { counted(it)!! >= FULL }?.let { crossing ->
-            FullStretch(
-                from = maxOf(start, crossing - crossing % ROUND_DOWN),
-                crossing = crossing,
-                until = (crossing..end).firstOrNull { counted(it)!! < FULL } ?: (end + 1),
-            )
+    private val full: List<FullStretch> =
+        buildList {
+            var after = start
+            while (true) {
+                val crossing = (after..end).firstOrNull { counted(it)!! >= FULL } ?: break
+                val until = (crossing..end).firstOrNull { counted(it)!! < FULL } ?: (end + 1)
+                add(FullStretch(from = maxOf(after, crossing - crossing % ROUND_DOWN), crossing = crossing, until = until))
+                after = until
+            }
         }
+
+    /** The stretch the lot is full for at [minute], else the next one. */
+    fun fullAt(minute: Int): FullStretch? = full.firstOrNull { minute < it.until }
 
     private fun counted(minute: Int): Int? {
         if (minute !in start..end) return null
@@ -97,7 +101,7 @@ internal class UsualDay(
     }
 
     /** Percent taken at a local minute of the day, or null outside the hours counted. */
-    fun level(minute: Int): Int? = if (full != null && minute in full.from until full.crossing) FULL else counted(minute)
+    fun level(minute: Int): Int? = if (fullAt(minute)?.let { minute in it.from until it.crossing } == true) FULL else counted(minute)
 }
 
 /** How full the lot usually is at the [minute] the rider gets there. */
@@ -107,6 +111,9 @@ internal data class UsualAt(
     val percent: Int,
 ) {
     val band: ParkingBand get() = parkingBand(percent)
+
+    /** When the lot is full, in minutes of the day: the stretch it is in, else the next. */
+    val fullFrom: Int? get() = day.fullAt(minute)?.from
 }
 
 /**
@@ -166,11 +173,11 @@ fun parkingRows(
     val roomy = usual.indexOfFirst { it != null && it.band != ParkingBand.Full }
     val first =
         usual.withIndex().firstOrNull { (i, u) ->
-            roomy in 0 until i && u?.band == ParkingBand.Full && u.day.full?.let { u.minute < it.until } == true
+            roomy in 0 until i && u?.band == ParkingBand.Full
         }
     val divider =
         first?.let { (i, u) ->
-            val from = checkNotNull(u?.day?.full).from
+            val from = checkNotNull(u?.fullFrom)
             val start = zonedInstant(localDate(ats[i]!!, doc.timeZone), from / HOUR, from % HOUR, doc.timeZone)
             i to tr(lang, "parking.lotFullFrom", "time" to fullTime(start, doc.timeZone, clock, lang))
         }

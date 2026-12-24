@@ -296,10 +296,7 @@ private class ParkingWords(
     }
 
     /** `Usually full from 8:10 AM`, until the lot starts to empty. */
-    private fun fullFrom(usual: UsualAt): String? =
-        usual.day.full
-            ?.takeIf { usual.minute < it.until }
-            ?.let { tr(lang, "parking.fullFrom", "time" to time(hourMinute(it.from))) }
+    private fun fullFrom(usual: UsualAt): String? = usual.fullFrom?.let { tr(lang, "parking.fullFrom", "time" to time(hourMinute(it))) }
 
     fun usual(usual: UsualAt): Line = line(tr(lang, usual.band.usualKey), fullFrom(usual) ?: spaces, cost())
 

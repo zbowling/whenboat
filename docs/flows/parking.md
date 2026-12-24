@@ -106,8 +106,9 @@ count have no level. With no live count either, there is no bar and no chart,
 because an empty bar would look like room.
 
 `Usually full from 8:10 AM` is the first minute the lot is full, rounded down
-to 10 minutes. It is said until the lot starts to empty. The details add the
-day hour by hour, each hour at its fullest, and how many days were counted.
+to 10 minutes. It is said until the lot starts to empty; in a lot that fills
+again later, it then names the next time. The details add the day hour by
+hour, each hour at its fullest, and how many days were counted.
 
 <!-- code -->
 - Web: `usualOn` in [parking.ts](../../web/src/lib/engine/parking.ts)
