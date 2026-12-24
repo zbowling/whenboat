@@ -17,7 +17,14 @@ const SHUTTLE = "/?from=alameda-bohol-circle&to=jack-london-water-shuttle";
 async function tapAt(page: Page, target: Locator) {
   // Re-resolved on each step: a render may replace the rows between two.
   await target.evaluate((el) => el.scrollIntoView({ block: "center" }));
-  const b = (await target.boundingBox())!;
+  // The tap before may have the page scrolling smoothly back to the panel: wait until the target holds still.
+  let b = (await target.boundingBox())!;
+  await expect(async () => {
+    const last = b;
+    await page.waitForTimeout(100);
+    b = (await target.boundingBox())!;
+    expect(b).toEqual(last);
+  }).toPass({ intervals: [0] });
   const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
   if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
