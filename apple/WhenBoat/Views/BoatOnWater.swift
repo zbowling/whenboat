@@ -12,7 +12,7 @@ struct BoatOnWater: View {
             ZStack(alignment: .bottom) {
                 Image("fleet_\(hull)").resizable().scaledToFit().frame(width: 150, height: 97.5)
                 // In front of the hull, so the boat sits in the water.
-                Water().fill(WB.accent.opacity(0.16)).frame(height: 20)
+                Water().fill(WB.sea.opacity(0.16)).frame(height: 20)
             }
             .frame(maxWidth: .infinity).frame(height: 96)
             .clipped()
