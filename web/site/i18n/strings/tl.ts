@@ -176,6 +176,10 @@ const tl: Strings = {
       },
       { q: "Magkano ito?", html: "Wala. Walang bayad, walang subscription, walang ads." },
       {
+        q: "Sino ang gumagawa ng WhenBoat?",
+        html: 'Ginawa nang may pagmamahal sa Alameda, CA ni <a href="{author}" class="link">Zac Bowling</a>. Suportahan ang gawa ko: <a href="{coffee}" class="link">ilibre mo ako ng kape</a>. Libre ito, walang ads, at <a href="{source}" class="link">open source</a>.',
+      },
+      {
         q: "Ano ang alam ng WhenBoat tungkol sa akin?",
         html: 'Halos wala. Walang account. Opsyonal ang lokasyon: ginagamit ito ng WhenBoat sa device mo habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako. Sa device mo lang ang lokasyon mo, at walang iniimbak na coordinates ang WhenBoat. Nasa device mo rin ang mga biyaheng naaalala nito at ang mga alerto mo. Gaya ng kahit anong app o website, nakikita ng host namin (Cloudflare) ang IP address mo kapag dina-download ang iskedyul. Hindi nagpapadala ang WhenBoat ng usage data, kahit anonymous na bilang ng mga rutang ginagamit mo. <a href="/privacy" class="link" hreflang="en">Privacy policy (Ingles)</a>.',
       },

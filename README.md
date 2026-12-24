@@ -52,6 +52,24 @@ make test-android     # Kotlin engine against the fixtures, and app unit tests
 `make help` lists every target. CI runs on GitHub Actions
 ([`.github/workflows/`](.github/workflows/)).
 
+## Support my work
+
+Built with love in Alameda, CA by [Zac Bowling](https://zacbowling.com).
+Support my work by [buying me a coffee](https://buymeacoffee.com/zbowling).
+[GitHub Sponsors](https://github.com/sponsors/zbowling) and
+[thanks.dev](https://thanks.dev/u/gh/zbowling) work too.
+
+Find me on [GitHub](https://github.com/zbowling),
+[LinkedIn](https://www.linkedin.com/in/zbowling/),
+[Bluesky](https://bsky.app/profile/zacbowling.com),
+[Mastodon](https://sfba.social/@zbowling),
+[Threads](https://www.threads.net/@zbowling),
+[X](https://twitter.com/zbowling),
+[Instagram](https://www.instagram.com/zbowling),
+[Facebook](https://www.facebook.com/zbowling),
+[TikTok](https://tiktok.com/@YesInMyBackyard) and
+[YouTube](https://www.youtube.com/@YesInMyBackyard).
+
 ## License
 
 The source code is under the [Apache License 2.0](LICENSE). Some files

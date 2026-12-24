@@ -302,3 +302,19 @@ test("Arrive early's stepper: 44 px − and +, `None` at 0, never past 30, and a
   await page.locator("#s-done").click();
   await expect(foot(page)).toHaveText("10 min to the terminal + 2 min early · Demo timetable");
 });
+
+test("About says who makes WhenBoat, and links the code and the coffee page in a new tab", async ({ page }) => {
+  await openBoard(page, { path: LINK });
+  await page.locator("#open-settings").click();
+  await expect(page.locator("#s-author")).toHaveText(
+    "Built with love in Alameda, CA by Zac Bowling. Support my work by buying me a coffee.",
+  );
+  for (const [name, href] of [
+    ["Source code", "https://github.com/zbowling/whenboat"],
+    ["buying me a coffee", "https://buymeacoffee.com/zbowling"],
+  ]) {
+    const link = page.locator("#settings").getByRole("link", { name });
+    await expect(link).toHaveAttribute("href", href!);
+    await expect(link).toHaveAttribute("target", "_blank");
+  }
+});

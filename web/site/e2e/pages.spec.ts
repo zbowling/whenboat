@@ -198,6 +198,21 @@ test("the FAQ says where to get the apps", async ({ page }) => {
   await expect(answer.locator("a[href='#beta']")).toHaveCount(0);
 });
 
+test("the FAQ says who makes WhenBoat and links the code and the coffee page", async ({ page }) => {
+  await openSite(page);
+  const item = page.locator(".faq details", { hasText: "Who makes WhenBoat?" });
+  await item.locator("summary").click();
+  await expect(item).toContainText(
+    "Built with love in Alameda, CA by Zac Bowling. Support my work by buying me a coffee.",
+  );
+  for (const [name, href] of [
+    ["Zac Bowling", "https://zacbowling.com"],
+    ["open source", REPO],
+    ["buying me a coffee", "https://buymeacoffee.com/zbowling"],
+  ])
+    await expect(item.getByRole("link", { name })).toHaveAttribute("href", href!);
+});
+
 test("the Woodstock card links to Woodstock's section", async ({ page }) => {
   await openSite(page);
   const card = page.getByTestId("wood-card");

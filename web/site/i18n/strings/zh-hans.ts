@@ -171,6 +171,10 @@ const zhHans: Strings = {
       },
       { q: "要多少钱？", html: "完全免费：无订阅、无广告。" },
       {
+        q: "WhenBoat 是谁做的？",
+        html: '由 <a href="{author}" class="link">Zac Bowling</a> 在 Alameda, CA 用爱打造。支持我的作品：<a href="{coffee}" class="link">请我喝杯咖啡</a>。免费、没有广告，而且<a href="{source}" class="link">开源</a>。',
+      },
+      {
         q: "WhenBoat 知道我哪些事？",
         html: '几乎什么都不知道。无需账号。位置是可选的：WhenBoat 只在 App 打开时，以及你用“我在路上”开始的行程中，在你的设备上使用位置。你的位置留在你的设备上，WhenBoat 不保存坐标。它记住的行程和你的提醒也都留在你的设备上。和任何 App 或网站一样，我们的托管服务商（Cloudflare）在下载时刻表时会看到你的 IP 地址。WhenBoat 不发送使用数据，连你使用的航线的匿名计数也没有。<a href="/privacy" class="link" hreflang="en">隐私政策（英文）</a>。',
       },

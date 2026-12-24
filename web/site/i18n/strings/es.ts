@@ -178,6 +178,10 @@ const es: Strings = {
       },
       { q: "¿Cuánto cuesta?", html: "Nada. Sin precio, sin suscripción, sin anuncios." },
       {
+        q: "¿Quién hace WhenBoat?",
+        html: 'Hecho con amor en Alameda, CA por <a href="{author}" class="link">Zac Bowling</a>. Apoya mi trabajo <a href="{coffee}" class="link">invitándome un café</a>. Es gratis, no tiene anuncios y es de <a href="{source}" class="link">código abierto</a>.',
+      },
+      {
         q: "¿Qué sabe WhenBoat de mí?",
         html: 'Casi nada. No hay cuenta. La ubicación es opcional: WhenBoat la usa en tu dispositivo mientras la app está abierta y durante un viaje que empiezas con Voy en camino. Tu ubicación se queda en tu dispositivo y WhenBoat no guarda coordenadas. Los viajes que recuerda y tus alertas también se quedan en tu dispositivo. Como cualquier app o sitio web, nuestro proveedor de hosting (Cloudflare) ve tu dirección IP cuando se descarga el horario. WhenBoat no envía datos de uso, ni siquiera un conteo anónimo de las rutas que usas. <a href="/privacy" class="link" hreflang="en">Política de privacidad (en inglés)</a>.',
       },
