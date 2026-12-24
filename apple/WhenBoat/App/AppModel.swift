@@ -157,6 +157,7 @@ final class AppModel {
     @ObservationIgnored private(set) lazy var boats = Self.makeBoats(config)  // The timetable's likely boats (AppModel+Boats)
     /// The directions button (AppModel+Directions): the tap's flow and the travel table's points.
     @ObservationIgnored private(set) lazy var directions = makeDirections()
+    @ObservationIgnored private(set) lazy var routeAlerts = makeRouteAlerts()  // AppModel+RouteAlerts
     #if DEBUG
     /// Under `-WBMapApps`: how many links a tap would have opened, and the last (`DirectionsOpenedMarker`).
     var directionsOpened: (count: Int, last: String) = (0, "none")
@@ -386,13 +387,6 @@ final class AppModel {
     /// Moves Live Activity timers onto the real clock while the app's clock is pinned or offset; else 0.
     var timerOffset: TimeInterval { config.timerOffset }
 
-    /// The app left the screen: transient views end, the commute comes back.
-    func movedToBackground() {
-        guard transientRoute != nil else { return }
-        transientRoute = nil
-        recompute()
-    }
-
     func refresh() async {
         guard !config.demo, !syncing else { return }
         syncing = true
@@ -411,6 +405,7 @@ final class AppModel {
         recompute()
         await reconcileReminders()
         reloadWidgets()
+        await routeAlerts?.sync()
         // Route counts: never in v1 (`Telemetry.available` is false), opt-in when a build has them (`routeUsed`
         // checks both), never in demo mode; the unordered pair, never whether location or a pick chose it.
         if Telemetry.available, settings.shareRouteCounts, age.group.allowsSharing, !config.demo, let s = state {
@@ -538,6 +533,7 @@ final class AppModel {
         location.reset()
         advisoryModel.reset()
         parking.reset()
+        resetRouteAlerts()
         // Back to the timetable the app ships with, switched in one step: a
         // widget or App Intent reading meanwhile never finds an empty store.
         if config.demo {

@@ -65,6 +65,8 @@
 	<string>$(WB_API_BASE)</string>
 	<key>WBAppGroup</key>
 	<string>$(WB_APP_GROUP)</string>
+	<key>WBPushBase</key>
+	<string>$(WB_PUSH_BASE)</string>
 	<key>WBSiteBase</key>
 	<string>$(WB_SITE_BASE)</string>
 	<key>WBVariant</key>

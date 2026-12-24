@@ -39,6 +39,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Leave alerts").wbFormNote()
                 }
+                RouteAlertsSection()
                 #if os(iOS)
                 // How riders find the phrases (HIG, App Shortcuts: tips). The Mac has the
                 // shortcuts too (Spotlight, Shortcuts, Siri), but these two views are iOS-only API.
@@ -167,6 +168,7 @@ struct PrivacySummaryView: View {
                 } else {
                     Text("Requests for the public timetable (no personal data in them).")
                 }
+                if model.routeAlerts != nil { Text(RouteAlerts.Words(lang: model.lang).server) }
             } header: {
                 Text("Sent to the WhenBoat service").wbFormNote()
             }

@@ -67,6 +67,23 @@ public extension SnapshotStore {
         memoize(key, ids)
         return ids
     }
+
+    /// Every distinct route and order of stops in the cached days, for route
+    /// alerts. Remembered like `pairRouteIds`.
+    internal func routeTrips() -> Set<RouteTrip> {
+        let st = state
+        let key = "routeTrips|\(st.generation ?? "flat")|\(st.cached?.start ?? "")|\(st.cached?.end ?? "")"
+        if let trips: Set<RouteTrip> = memoized(key) { return trips }
+        var out: Set<RouteTrip> = []
+        for date in dayDates() {
+            guard let data = try? Data(contentsOf: directory.appendingPathComponent(dayPath(date))),
+                let day = try? JSONDecoder().decode(RouteDay.self, from: data)
+            else { continue }
+            for trip in day.trips { out.insert(RouteTrip(routeId: trip.routeId, stops: trip.stops.map(\.terminal))) }
+        }
+        memoize(key, out)
+        return out
+    }
 }
 
 /// Only what route ids need from a day file.

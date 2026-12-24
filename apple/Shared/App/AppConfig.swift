@@ -10,6 +10,8 @@ import WhenBoatKit
 struct AppConfig: Sendable {
     let apiBase: URL
     let siteBase: URL
+    /// Where route alerts register (docs/domain/route-alerts.md); nil in a build without them.
+    let pushBase: URL?
     let appGroup: String?
     let demo: Bool
     let fixedNow: Date?
@@ -60,6 +62,7 @@ struct AppConfig: Sendable {
         return Self(
             apiBase: URL(string: info["WBAPIBase"] as? String ?? "https://api.whenboat.com")!,
             siteBase: URL(string: info["WBSiteBase"] as? String ?? "https://whenboat.com")!,
+            pushBase: (info["WBPushBase"] as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) },
             appGroup: (group?.isEmpty == false) ? group : nil,
             // Demo mode: `-WBDemo YES` (screenshots, previews). It is not the App Review fallback.
             demo: args.bool(forKey: "WBDemo"),
