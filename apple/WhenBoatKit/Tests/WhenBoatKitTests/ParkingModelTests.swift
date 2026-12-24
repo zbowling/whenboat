@@ -11,6 +11,12 @@ private let live = #"""
      "liveUntil":"2026-12-07T16:54:00-08:00"}]}
     """#
 
+/// Mondays, counted by the hour from 4 PM: full from 5:40 PM.
+private let usual = #"""
+    ,"usual":{"synthetic":true,"profiles":[{"lot":"demo-lot","days":[1],"from":"2026-10-05","to":"2026-11-30","daysCounted":8,
+     "notOn":[],"start":"16:00","stepMinutes":60,"levels":[70,84,98,60]}]}}
+    """#
+
 /// An invented lot, free on Mondays, at the demo's FROM terminal.
 private func body(_ counts: String = off, terminal: String = "sf-ferry-building") -> String {
     #"""
@@ -342,6 +348,40 @@ struct ParkingLineTests {
         settings.driverDefaults = DriverDefaults(tableVersion: "tt-test", parking: [sf: 1], line: [:])
         #expect(asks(settings, scheduled) == "Remember to pay for parking")
         #expect(asks(driving("walk"), scheduled.addingTimeInterval(-3600)) == nil)
+    }
+
+    private func withUsual() -> String { String(body().dropLast()) + usual }
+
+    /// Each boat of a day has the level when the rider gets there; one that can't be taken has none.
+    @Test func eachBoatOfTheTimetableHasItsLevel() throws {
+        let (state, dir) = try ArrivalRowTests.demoState(at: now)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let copy = try saved(withUsual())
+        let day = WBTime.localDate(now, state.board.timeZone)
+        let rows = state.rows(limit: nil, armed: [], now: now).filter { $0.serviceDate == day }
+        let lot = try #require(Parking.timetable(rows, state, settings: driving(), saved: copy, now: now))
+        #expect(lot.rows.count == rows.count)
+        #expect(lot.demo)
+        #expect(zip(rows, lot.rows).allSatisfy { state.canShow($0) || $1 == nil })
+        let boat = { (time: String) in rows.firstIndex { $0.sailing.scheduledDeparture.contains(time) } }
+        let first = try #require(boat("T17:20"))
+        #expect(lot.rows[first]?.label == "Parking: usually almost full")
+        let divider = try #require(lot.divider)
+        #expect(divider.label == "Lot usually full from 5:40 PM")
+        #expect(divider.index == boat("T18:05"))
+        #expect(Parking.timetable(rows, state, settings: driving("walk"), saved: copy, now: now) == nil)
+    }
+
+    @Test func levelsThatCantBeReadRefuseTheDocument() {
+        for (was, bad) in [
+            ("\"stepMinutes\":60", "\"stepMinutes\":0"), ("[70,84,98,60]", "[70]"), ("\"16:00\",\"stepMinutes\"", "\"22:00\",\"stepMinutes\""),
+            ("2026-11-30", "2026-11-31"),
+        ] {
+            let json = withUsual().replacingOccurrences(of: was, with: bad)
+            #expect(json != withUsual())
+            #expect(ParkingDoc.read(Data(json.utf8)) == nil, "\(bad)")
+        }
+        #expect(ParkingDoc.read(Data(withUsual().utf8)) != nil)
     }
 
     @Test func aLiveCountGivesWayToThePriceAtItsLimit() throws {

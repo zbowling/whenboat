@@ -23,6 +23,7 @@ struct ParkingLine: View {
                             HStack(alignment: .firstTextBaseline, spacing: 8) { heading }
                             VStack(alignment: .leading, spacing: 2) { heading }
                         }
+                        if let fill = text.fill { FillBar(fill.percent).padding(.top, 5).padding(.bottom, 4) }
                         if let detail = text.detail {
                             DotSeparatedText(detail).font(.wbSummary).foregroundStyle(WB.ink2)
                         }
@@ -61,7 +62,7 @@ struct ParkingLine: View {
             fact(headings.price, text.facts.price)
             if !text.facts.pay.isEmpty { fact(headings.pay, text.facts.pay) }
             fact(headings.spaces, text.facts.spaces)
-            fact(headings.full, text.facts.full)
+            fact(headings.full, text.facts.full) { if !text.hours.isEmpty { HourChart(text.hours) } }
             VStack(alignment: .leading, spacing: 0) {
                 label(headings.source)
                 if let url = URL(string: text.facts.sourceURL) {
@@ -84,9 +85,10 @@ struct ParkingLine: View {
         Text(heading).font(.wbSummary).foregroundStyle(WB.ink2).fixedSize(horizontal: false, vertical: true)
     }
 
-    private func fact(_ heading: String, _ lines: [String]) -> some View {
+    private func fact(_ heading: String, _ lines: [String], @ViewBuilder above: () -> some View = { EmptyView() }) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             label(heading)
+            above()
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 Text(DotSeparatedText.keepingTogether(line)).font(.wbNote).foregroundStyle(WB.ink)
                     .fixedSize(horizontal: false, vertical: true)

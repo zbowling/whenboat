@@ -23,6 +23,30 @@ struct ParkingFixtureTests {
         #expect(got.spoken == want["spoken"] as? String)
     }
 
+    static func hour(_ h: [String: Any]) -> ParkingHour {
+        ParkingHour(
+            label: h["label"] as? String, percent: h["percent"] as! Int, band: ParkingBand(rawValue: h["band"] as! String)!,
+            here: h["here"] as! Bool, spoken: h["spoken"] as! String)
+    }
+
+    @Test(arguments: StyledCase.all(Fixtures.ids(group("rows"))))
+    func rows(_ sc: StyledCase) {
+        let c = Fixtures.find(Self.group("rows"), sc.id)
+        let expected = c["expect"] as! [String: Any]
+        let got = Parking.rows(
+            Fixtures.decode(ParkingDoc.self, c["doc"]!), terminal: c["terminal"] as! String,
+            ats: (c["ats"] as! [Any]).map { Fixtures.date($0) }, now: Fixtures.date(c["now"])!, style: sc.style)
+        let rows = (expected["rows"] as! [Any]).map { r -> ParkingRows.Row? in
+            guard let r = r as? [String: Any] else { return nil }
+            return .init(percent: r["percent"] as! Int, band: ParkingBand(rawValue: r["band"] as! String)!, label: r["label"] as! String)
+        }
+        #expect(got.rows == rows)
+        let divider = expected["divider"] as? [String: Any]
+        #expect(got.divider?.index == divider?["index"] as? Int)
+        #expect(got.divider?.label == (divider?["label"] as? [String: Any])?[sc.style.rawValue] as? String)
+        #expect(got.demo == expected["demo"] as! Bool)
+    }
+
     @Test(arguments: StyledCase.all(Fixtures.ids(group("text"))))
     func text(_ sc: StyledCase) throws {
         let c = Fixtures.find(Self.group("text"), sc.id)
@@ -32,6 +56,14 @@ struct ParkingFixtureTests {
         #expect(got.live == (expected["kind"] as! String == "live"))
         #expect(got.demo == expected["demo"] as! Bool)
         #expect(Fixtures.millis(got.nextChange) == Fixtures.millis(Fixtures.date(expected["nextChange"])))
+        let fill = expected["fill"] as? [String: Any]
+        #expect(got.fill?.percent == fill?["percent"] as? Int)
+        #expect(got.fill?.band.rawValue == fill?["band"] as? String)
+        #expect(got.fill?.live == fill?["live"] as? Bool)
+        #expect((got.fill?.live == false) == (expected["kind"] as! String == "usual"))
+        if let hours = (expected["hours"] as? [String: Any])?[sc.style.rawValue] as? [[String: Any]] {
+            #expect(got.hours == hours.map(Self.hour))
+        }
         guard let facts = (expected["facts"] as? [String: Any])?[sc.style.rawValue] as? [String: [String]] else { return }
         #expect(got.facts.price == facts["price"])
         #expect(got.facts.pay == facts["pay"])

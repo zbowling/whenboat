@@ -28,4 +28,10 @@ extension AppModel {
         parking.update(state: shown, settings: settings, listed: link != nil, now: now)
         parking.ask(from: mainShowsRows && !config.demo ? link : nil)
     }
+
+    /// How full the lot usually is for each of one day's boats on the full timetable, or nil.
+    func lot(_ rows: [SailingRowData], _ s: ClockState) -> ParkingRows? {
+        guard config.fixedPair == nil, parking.listed, let saved = parking.saved else { return nil }
+        return Parking.timetable(rows, s, settings: settings, saved: saved, now: now)
+    }
 }

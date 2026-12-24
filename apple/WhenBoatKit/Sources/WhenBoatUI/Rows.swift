@@ -44,6 +44,8 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     public var boat: Labels.Boat?
     /// The gate a boat still to board leaves from (`Gate G`), under its time; nil where the terminal has none.
     public var gate: String?
+    /// How full the lot usually is for this boat; the full timetable only.
+    public var parking: ParkingRows.Row?
     /// The engine language the row's words are in (its joins and fallbacks).
     public var lang: String
 
@@ -84,8 +86,9 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     /// The row's one accessibility element: `5:20 PM ferry, leave by 5:00 PM,
     /// arrives at 5:45 PM, Reminder set for 5:00 PM` (`4:35 PM ferry,
     /// departed, arrives at 5:00 PM`). A likely boat is heard after the
-    /// arrival (`likely the Argo, up to 400 people and 50 bikes`), a gate
-    /// after the ferry (`5:20 PM ferry, Gate G, leave by 5:00 PM`). With a
+    /// arrival (`likely the Argo, up to 400 people and 50 bikes`), then the
+    /// parking lot (`Parking: usually almost full`), and a gate after the
+    /// ferry (`5:20 PM ferry, Gate G, leave by 5:00 PM`). With a
     /// connection, its heard line comes after the time and status and before the reminder, as sentences:
     /// `7:42 AM ferry, leave by 7:32 AM. For the 8:00 AM ferry to San
     /// Francisco and the 8:05 AM to South San Francisco. Reminder set for
@@ -98,7 +101,7 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
         let comma = L10n.tr(lang, "punct.spokenSeparator")
         let status = [gate, spokenStatus].compactMap { $0 }.joined(separator: comma)
         let row = spokenRow ?? L10n.tr(lang, "voice.row", ["time": spokenDeparture, "status": status])
-        let head = [row, spokenArrival, boat?.spoken].compactMap { $0 }.joined(separator: comma)
+        let head = [row, spokenArrival, boat?.spoken, parking?.label].compactMap { $0 }.joined(separator: comma)
         // A translation that puts an article before the time says `{time|art}`
         // (Spanish `para la 1:00`, `para las 5:00`): the engine fills it.
         let reminder = armedAt.map { L10n.fill(lang, String(localized: "Reminder set for \($0)", bundle: .module), ["time": $0]) }
@@ -129,6 +132,7 @@ public struct SailingRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                 BoatCell(boat: boat)
             }
+            if let parking = row.parking { LotCell(row: parking) }
             // The connection line: from the time's leading edge to the bell
             // column, in the size and color of the day under the time. Words
             // only, no glyph and no accent (the glyph is an open open question).
