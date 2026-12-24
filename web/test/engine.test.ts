@@ -15,6 +15,7 @@ import {
   alternativeLabel,
   arrivalCell,
   arrivalLabel,
+  boatFacts,
   boatLabel,
   dateLine,
   rowDay,
@@ -459,6 +460,8 @@ describe("the timetable's day headings and likely boats", () => {
           tableCells(c.rows[clock], parseInstant(c.leaveBy), c.sailing, parseInstant(c.now), c.timeZone, clock),
         ).toEqual(c.expect[clock]));
   for (const c of doc.boats.cases) it(c.id, () => expect(boatLabel(c.boat)).toEqual(c.expect));
+  for (const c of doc.boatFacts.cases)
+    it(`facts: ${c.id}`, () => expect(boatFacts(c.facts, c.lang ?? "en")).toEqual(c.expect));
 });
 
 describe("the boat you're on", () => {

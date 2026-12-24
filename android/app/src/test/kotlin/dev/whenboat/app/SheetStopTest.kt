@@ -20,6 +20,7 @@ import dev.whenboat.app.ui.LiveBoatsScreen
 import dev.whenboat.app.ui.SheetStop
 import dev.whenboat.app.ui.showsSidebar
 import dev.whenboat.app.ui.theme.WhenBoatTheme
+import dev.whenboat.core.engine.BoatFacts
 import dev.whenboat.core.engine.ClockFormat
 import org.junit.Rule
 import org.junit.Test
@@ -112,6 +113,32 @@ class SheetStopTest {
             listOf(400.dp to 850.dp, 669.dp to 640.dp, 640.dp to 360.dp, 951.dp to 669.dp, 800.dp to 1200.dp)
                 .map { (width, height) -> showsSidebar(width, height) },
         )
+    }
+
+    /** Each row says what the boat carries, and the picked one opens to its facts. */
+    @Test
+    fun aPickedBoatOpensToItsFacts() {
+        val at = "2026-12-20T16:29:00-08:00"
+        val facts = BoatFacts(320, 25, "Dorado", 2025, 36, "Mavrik Marine", "karl")
+        val boats =
+            listOf("Karl" to facts, "Encinal" to null).map { (name, f) ->
+                Vessel(id = name, name = name, lat = 37.8, lon = -122.3, state = "stopped", facts = f, observedAt = at)
+            }
+        val doc = VesselsDoc("live", at, vessels = boats, terminals = listOf(LiveTerminal("oakland", "Oakland", 37.795, -122.28)))
+        compose.setContent {
+            WhenBoatTheme {
+                LiveBoatsScreen({ doc }, { null }, "America/Los_Angeles", ClockFormat.H12, { 0L }, null, {})
+            }
+        }
+        val capacity = compose.onNodeWithText("320 people · 25 bikes")
+        val name = compose.onNodeWithText("Karl the Fog, the Bay Area’s name for its fog")
+        capacity.assertExists()
+        name.assertDoesNotExist()
+        compose.onNodeWithText("Karl").performClick()
+        capacity.assertDoesNotExist()
+        name.assertExists()
+        compose.onNodeWithText("Karl").performClick()
+        name.assertDoesNotExist()
     }
 
     @Test

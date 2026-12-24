@@ -99,7 +99,10 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   The map fills the tab and the list floats over it: a sidebar on the
   Mac and from 720 points of width elsewhere (600 on an Android phone held
   sideways), else a sheet along the bottom (phones, and an unfolded phone held
-  upright); picking a boat centres it. Apple draws them on Apple Maps (MapKit, muted, no points of interest).
+  upright); picking a boat centres it. A boat's row says how many people and
+  bikes it carries and, once picked, its class, first year, speed, builder and
+  the meaning of its name; these need an API Worker that sends `facts`, and the
+  deployed one doesn't yet. Apple draws them on Apple Maps (MapKit, muted, no points of interest).
   The web board, WhenBoat and Woodstock on iPhone, iPad and Android open a miniature
   3D Bay with live reports. Coordinate links, and devices and browsers that
   cannot show the model, open the 2D map.

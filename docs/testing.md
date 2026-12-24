@@ -323,6 +323,11 @@ fills the screen and is framed clear of the list, the status area and the
 tab bar at the side. Folding it from open to closed kept the picked boat
 centred. Split screen on the Duo is not covered.
 
+Boat facts were checked on 2026-12-23 in the web board, 390 px (light and
+dark) and 1200 px wide, with a saved copy of the live feed and the fleet list
+added to it. Woodstock's panel was checked on Android in its reference images.
+Facts from a deployed API, screen readers and physical devices are not covered.
+
 On an unfolded iPhone Duo simulator with the live feed, Live boats held
 upright shows the list as a sheet with the bay framed above it, in 3D and 2D
 and with a boat picked. Turned on its side it shows the sidebar, and turned

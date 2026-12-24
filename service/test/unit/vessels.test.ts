@@ -3,6 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { buildVessels, feedDates, routeInfo, type LiveTerminal, type VehicleFeed } from "../../src/lib/live/vessels.ts";
 import type { DayFile } from "../../src/lib/types.ts";
+import { sfbayFleet } from "../../src/regions/sfbay-fleet.ts";
+import strings from "../../fixtures/strings/en.json" with { type: "json" };
+import fleetCases from "../../fixtures/fleet/cases.json" with { type: "json" };
 
 const NOW = Date.parse("2026-12-20T02:30:00Z");
 const ts = (secondsAgo: number) => String(Math.floor(NOW / 1000) - secondsAgo);
@@ -49,6 +52,7 @@ const build = (feed: VehicleFeed, file = day) =>
     feed,
     days: new Map([["2026-12-19", file]]),
     terminals,
+    fleet: sfbayFleet,
     now: NOW,
     fetchedAt: NOW,
     format: (ms) => new Date(ms).toISOString(),
@@ -84,6 +88,25 @@ describe("buildVessels", () => {
         to: "vallejo",
         nextStop: "sf-ferry-building",
       },
+    });
+  });
+
+  it("sends what is known of the boat, by its name in any form, and null for one it doesn't know", () => {
+    const at = { position: { latitude: 37.7952, longitude: -122.39171, speed: 0 }, timestamp: ts(5) };
+    const doc = build({
+      entity: ["MV Hydrus", "Encinal"].map((label) => ({ vehicle: { ...at, vehicle: { id: label, label } } })),
+    });
+    expect(Object.fromEntries(doc.vessels.map((v) => [v.name, v.facts]))).toEqual({
+      "MV Hydrus": {
+        people: 400,
+        bikes: 50,
+        class: "Hydrus",
+        since: 2017,
+        knots: 27,
+        builder: "Vigor / Kvichak Marine",
+        name: "hydrus",
+      },
+      Encinal: null,
     });
   });
 
@@ -344,5 +367,17 @@ describe("buildVessels: a yard", () => {
       format: (ms) => new Date(ms).toISOString(),
     });
     expect(doc.vessels[0]).toMatchObject({ state: "docked", at: "weta-alameda", trip: null, nextSailing: null });
+  });
+});
+
+describe("the fleet list", () => {
+  it("has words for every name, and an entry for every boat with a portrait but the retired Bay Breeze", () => {
+    const words = new Set(Object.keys(strings.strings));
+    for (const [boat, f] of Object.entries(sfbayFleet))
+      if (f.name !== null) expect(words, boat).toContain(`boatFact.name.${f.name}`);
+    const drawn = Object.entries(fleetCases.hulls).flatMap(([model, names]) => (model === "ferry" ? [] : names));
+    const key = (n: string) => n.trim().toLowerCase().replace(/^mv /, "");
+    const listed = new Set(Object.keys(sfbayFleet).map(key));
+    expect(drawn.map(key).filter((n) => n !== "bay breeze" && !listed.has(n))).toEqual([]);
   });
 });

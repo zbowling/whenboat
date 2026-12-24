@@ -245,6 +245,8 @@ struct BoatRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let vessel: Vessel
     let line: String
+    /// The most people and bikes it carries. A marked boat's facts say it instead (`BoatFactsTable`).
+    var capacity: String?
 
     /// Half the name's cap height: the dot's centre sits this far above the first line's baseline.
     @ScaledMetric(relativeTo: .body) private var capHalf: CGFloat = 6
@@ -287,6 +289,10 @@ struct BoatRow: View {
                 }
                 Text(verbatim: line).font(.wbNext).foregroundStyle(WB.ink2)
                     .fixedSize(horizontal: false, vertical: true)
+                if let capacity {
+                    Text(verbatim: capacity).font(.wbFootnote).foregroundStyle(WB.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 // At the largest text sizes the speed goes under the line, which keeps the row's width.
                 if typeSize.isAccessibilitySize { speed }
             }
@@ -344,6 +350,7 @@ struct BoatList: View {
     let line: (Vessel) -> String
     let unpick: () -> Void
     let pick: (Vessel) -> Void
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         if grouped {
@@ -369,18 +376,22 @@ struct BoatList: View {
 
     private func row(_ v: Vessel) -> some View {
         let marked = v.id == picked
-        return HStack(spacing: 0) {
-            Button {
-                if marked { unpick() } else { pick(v) }
-            } label: {
-                BoatRow(selected: marked, vessel: v, line: line(v))
+        let facts = v.facts.map { Labels.boatFacts($0, lang: model.lang) }
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                Button {
+                    if marked { unpick() } else { pick(v) }
+                } label: {
+                    BoatRow(selected: marked, vessel: v, line: line(v), capacity: marked ? nil : facts?.line)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(marked ? Text("Unselect boat") : Text("Shows it on the map"))
+                .accessibilityAddTraits(marked ? .isSelected : [])
+                if marked {
+                    UnselectBoat(action: unpick)
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityHint(marked ? Text("Unselect boat") : Text("Shows it on the map"))
-            .accessibilityAddTraits(marked ? .isSelected : [])
-            if marked {
-                UnselectBoat(action: unpick)
-            }
+            if marked, let facts { BoatFactsTable(rows: facts.rows) }
         }
         .overlay(alignment: .bottom) {
             Rectangle().fill(WB.rule).frame(height: 1).padding(.horizontal, WB.Metric.narrowGutter)

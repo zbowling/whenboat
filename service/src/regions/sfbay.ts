@@ -1,4 +1,5 @@
 import type { LotConfig, ParkingRule } from "../lib/parking/types.ts";
+import { sfbayFleet } from "./sfbay-fleet.ts";
 import { ANGEL_ISLAND_FERRY_PAGE, ANGEL_ISLAND_TIBURON_FERRY } from "./transcribed/angel-island-tiburon-ferry.ts";
 import { TREASURE_ISLAND_FERRY, TREASURE_ISLAND_FERRY_PAGE } from "./transcribed/treasure-island-ferry.ts";
 import type { RegionConfig } from "./types.ts";
@@ -54,28 +55,7 @@ export const sfbay: RegionConfig = {
     // feed reports them there (2026-12-20). OpenStreetMap doesn't draw it.
     yards: [{ id: "weta-alameda", shortName: "WETA maintenance", lat: 37.7712, lon: -122.2998 }],
     boatsSeconds: 60,
-    // https://sanfranciscobayferry.com/meet-our-fleet/ (checked 2026-12-22); Woodstock: alamedaca.gov (checked 2026-12-06).
-    fleet: {
-      Argo: { people: 400, bikes: 50 },
-      Carina: { people: 400, bikes: 50 },
-      Cetus: { people: 400, bikes: 50 },
-      Hydrus: { people: 400, bikes: 50 },
-      Gemini: { people: 225, bikes: 34 },
-      Pisces: { people: 225, bikes: 34 },
-      Scorpio: { people: 225, bikes: 34 },
-      Taurus: { people: 225, bikes: 34 },
-      Delphinus: { people: 320, bikes: 25 },
-      Dorado: { people: 320, bikes: 25 },
-      Karl: { people: 320, bikes: 25 },
-      Zalophus: { people: 320, bikes: 25 },
-      Lyra: { people: 445, bikes: 24 },
-      Pyxis: { people: 445, bikes: 24 },
-      Vela: { people: 445, bikes: 24 },
-      Intintoli: { people: 349, bikes: 10 },
-      Peralta: { people: 331, bikes: 20 },
-      "Mare Island": { people: 330, bikes: 10 },
-      Woodstock: { people: 31, bikes: 14 },
-    },
+    fleet: sfbayFleet,
   },
   parking: {
     enabledIn: ["development", "staging"],

@@ -51,6 +51,12 @@ fun tr(
     return fill(lang, template, params.toMap(), key)
 }
 
+/** Whether the catalog has [key]: for a key that comes from data. */
+fun hasString(
+    lang: String,
+    key: String,
+): Boolean = key in table(lang)
+
 /** [tr] with the parameters as a map. */
 fun trMap(
     lang: String,
