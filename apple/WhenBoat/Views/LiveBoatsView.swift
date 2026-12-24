@@ -69,6 +69,7 @@ struct LiveBoatsView: View {
     private var zone: String { model.state?.board.timeZone ?? "America/Los_Angeles" }
 
     @Environment(\.horizontalSizeClass) private var size
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var position: MapCameraPosition = .automatic
     @State private var fitted = false
     /// The camera's height now, and when the whole bay was first fitted (the default view).
@@ -375,6 +376,8 @@ struct LiveBoatsView: View {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
+                        // At the largest sizes the boat's title is taller than the part-open sheet: it scrolls too.
+                        if one && typeSize.isAccessibilitySize { header }
                         if doc?.isLive == true { list }
                         VStack(alignment: .leading, spacing: 6) {
                             LiveBoatsNote(one: one)
@@ -422,7 +425,7 @@ struct LiveBoatsView: View {
             if !sidebar {
                 SheetHandle(stop: stop, one: one) { rest(stop.tapped) }
             }
-            header
+            if !(one && typeSize.isAccessibilitySize) { header }
         }
         .contentShape(Rectangle())
     }
@@ -483,7 +486,6 @@ struct LiveBoatsView: View {
         }
         loaded = true
     }
-
 }
 
 extension LiveBoatsView {
