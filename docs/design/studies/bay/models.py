@@ -344,21 +344,31 @@ def ferry_building():
     block(1.23,-.1,.02,11.3,2.01,1.51,"d5c7ac")
     block(1.23,-.1,1.53,11.3,2.04,.09,"efdfc3")
     with detail("blocks"):
-        # From north to south, the covered slips share the arcade's axis.
-        for x,y in [(-2.96,2.56),(.26,2.26),(3.71,2.86),(5.1,2.84),(6.5,2.85)]:
-            block(x,(y+.79)/2,1.37,.36,y-.73,.19,concrete)
-            block(x,y,1.1,.45,1.29,.22,slate)
-            block(x,y,1.32,.46,1.31,.09,ice)
-            for j in (-1,1):
-                rod((x+.15,y+j*.55,0),(x+.15,y+j*.55,1.86),.057,navy)
-                block(x-.13,y+j*.44,1.41,.06,.06,.45,steel)
-            taper(x,y,1.85,.51,1.17,.08,1.17,.16,teal if x<1 else ice)
+        # From north to south: gates B, E, F and G.
+        for x,y in [(-2.96,2.56),(3.71,2.86),(5.1,2.84),(6.5,2.85)]:
+            dock((x,y),math.pi/2,1.14,.44,[(x,.9),(x,y-.42)],canopy="arch",piles=3,cover=white)
+            gatehouse(x,.86,math.pi/2)
+        for x in (4.4,5.8):
+            for u in (-.3,0,.3):
+                rod((x+u,.72,1.6),(x+u,.72,1.96),.025,white,4)
+            block(x,.7,1.96,.74,.24,.04,"a5cddd")
         block(1.55,1.84,.02,1.78,2.14,1.47,concrete)
         block(1.55,1.84,1.49,1.81,2.17,.08,cream)
-        landing((1.51,2.91),(1.51,3.76),1.25,teal)
         block(7.91,2.25,.03,.29,6.88,1.49,concrete)
         block(7.91,2.25,1.52,.33,6.88,.06,cream)
     turn(start,-105.99,-291.9,-.94)
+    with detail("blocks"):
+        # Gates C and D: ramps to narrow berths at the plaza's north edge.
+        for head,end in [((-103.6,-290.95),(-104.02,-290.5)),((-102.5,-290.3),(-102.38,-289.7))]:
+            first=len(verts)
+            walkway([(*head,1.5),(*end,.9)],width=.3,cover="cfe0ea")
+            angle=math.atan2(end[1]-head[1],end[0]-head[0])
+            start=len(verts)
+            block(0,0,-.1,.3,.8,.98,slate)
+            for k in (-1,1):
+                rod((.1,k*.48,-.1),(.1,k*.48,1.3),.06,slate,6)
+            turn(start,*end,angle)
+            grow(first,*head)
 
 @detail("buildings")
 def lane(a,b,w=1.2,paint="c2c9ca"):
@@ -550,12 +560,14 @@ def oyster_point():
     for x in (-72.6,-61):
         block(x,-693.67,0,6.6,.46,1.16,steel)
         block(x,-693.67,1.16,6.6,.46,.09,ice)
-    block(-66.48,-699.34,1.3,1.31,7.23,.25,cream)
-    for i in range(6):
-        for k in (-1,1):
-            block(-66.48+k*.51,-702+i*1.03,1.55,.11,.12,1.13,steel)
-    taper(-66.48,-699.41,2.68,1.57,5.97,.26,5.73,.48,ice)
-    block(-66.48,-695.52,1.05,3.3,1.34,.56,slate)
+    # The walk has an arched roof and green glass sides. An open truss
+    # drops to the float and its arched canopy.
+    block(-66.52,-702.75,1.38,1.3,.7,.16,concrete)
+    walkway([(-66.52,-702.6,1.5),(-66.52,-700.75,1.5)],width=.4,truss=False,sides="4f9c92")
+    start=len(verts)
+    arch(1.95,.54,1.84,.24,ice)
+    turn(start,-66.52,-701.7,math.pi/2)
+    dock((-66.57,-699.45),math.pi/2,1.14,.46,[(-66.52,-700.75),(-66.55,-699.8)],canopy="arch",piles=3)
     lane((-80,-704.6),(-62,-705.2),1.1)
     for i in range(5):tree(-71+i*2,-706.4,2.22)
     for x,y,h in [(-91,-703,6),(-85,-707,4),(-78,-714,7)]:
@@ -670,15 +682,103 @@ def crane(x,y):
     rod((x,y-3.28,7.55),(x,y-3.28,5.44),.07,slate)
     block(x,y-3.28,5.25,1.85,.66,.29,gold)
 
-def pier(x,y,side):
-    block(x,y,1.53,4.25,1.78,.23,"e1c595")
-    block(x,y,1.76,3.6,1.26,.86,glass)
-    taper(x,y,2.62,4,1.58,3.6,.12,.63,teal)
+DECK=.62  # a float's deck above the water
+# Docks are drawn a third larger than scale, like the boats, so that they read
+# from afar and their ramps stay gentle.
+DOCK_SCALE=1.35
+
+def grow(start, x, y):
+    # Enlarge what was built since start about its shore end.
+    for i in range(start,len(verts)):
+        u,v,h=verts[i]
+        verts[i]=(x*.001+(u-x*.001)*DOCK_SCALE,y*.001+(v-y*.001)*DOCK_SCALE,h)
+
+def arch(length, width, z, rise, color):
+    # A thin barrel roof along local X, open underneath.
+    def ring(x):
+        curve=[(math.cos(i*math.pi/6),math.sin(i*math.pi/6)) for i in range(7)]
+        return [(x*.001,c*width*.0005,(z+t*rise)*.001) for c,t in curve]+[
+            (x*.001,c*(width*.5-.035)*.001,(z+t*(rise-.035))*.001) for c,t in curve[::-1]]
+    loft(ring(-length/2),ring(length/2),color)
+
+def walkway(path, width=.26, cover=None, truss=True, sides=None, deck=concrete):
+    # Each step runs from the shore to the float. Level steps stand on piles.
+    for (x,y,z),(u,v,h) in zip(path,path[1:]):
+        start=len(verts)
+        length=math.hypot(u-x,v-y)
+        def ring(t,alt,points):
+            return [(t*.001,a*.001,(alt+b)*.001) for a,b in points]
+        w=width/2
+        floor=[(-w,-.08),(w,-.08),(w,0),(-w,0)]
+        loft(ring(-.03,z,floor),ring(length+.03,h,floor),deck)
+        if cover:
+            gable=[(-w-.06,.52),(w+.06,.52),(0,.7)]
+            loft(ring(0,z,gable),ring(length,h,gable),cover)
+        if sides:
+            for k in (-1,1):
+                wall=sorted([(k*w,.05),(k*(w+.03),.05)])
+                wall=wall+[(a,.5) for a,_ in wall[::-1]]
+                loft(ring(0,z,wall),ring(length,h,wall),sides)
+        if z==h:
+            for i in range(max(2,round(length/.7)+1)):
+                t=.06+(length-.12)*i/max(1,round(length/.7))
+                for k in (-1,1):
+                    rod((t,k*w*.75,-.1),(t,k*w*.75,z-.07),.04,deck,5)
+        with detail("buildings"):
+            top=.52 if cover else .34
+            n=max(2,round(length/.3))
+            for k in (-1,1):
+                if not sides:
+                    rod((0,k*w,z+top),(length,k*w,h+top),.02,white,3)
+                for i in range(n):
+                    a,b=length*i/n,length*(i+1)/n
+                    alt=lambda t:z+(h-z)*t/length
+                    if truss:
+                        rod((a,k*w,alt(a)+top*(i%2)),(b,k*w,alt(b)+top*(1-i%2)),.016,white,3)
+                    elif not sides:
+                        rod((a,k*w,alt(a)),(a,k*w,alt(a)+top),.016,white,3)
+        turn(start,x,y,math.atan2(v-y,u-x))
+
+def dock(at, angle, length, width, path, canopy=None, roof=white, pile=white, piles=2, pens=True, shore=None, **walk):
+    # A float on the water. Its long side points along the angle. The path
+    # starts ashore and ends on the deck.
+    first=start=len(verts)
+    block(0,0,-.1,length,width,DECK,slate)
+    block(0,0,DECK-.1,length+.03,width+.03,.1,"d5dcda")
     for k in (-1,1):
-        block(x+1.4*k,y+.79*side,1.76,.14,.14,.98,white)
-    block(x,y+1.95*side,1.45,.73,2.5,.27,cream)
-    block(x,y+3.15*side,1.43,3.5,.56,.33,slate)
-    for i in (-1,1):block(x+i*1.57,y+3.15*side,1.75,.21,.24,.28,gold)
+        for i in range(piles):
+            x=(length-.16)*(i/(piles-1)-.5)
+            y=k*(width/2+.06)
+            rod((x,y,-.1),(x,y,1.45),.05,pile,6)
+            taper(x,y,1.45,.12,.12,.02,.02,.13,white,6)
+        if pens:
+            with detail("buildings"):
+                y=k*(width/2-.03)
+                rod((-length*.4,y,DECK+.24),(length*.4,y,DECK+.24),.015,white,3)
+                for i in range(5):
+                    x=length*(i-2)*.2
+                    rod((x,y,DECK),(x,y,DECK+.24),.015,white,3)
+    if canopy:
+        for x in (-length*.36,0,length*.36):
+            for k in (-1,1):
+                rod((x,k*width*.36,DECK),(x,k*width*.36,DECK+.68),.022,white,3)
+        if canopy=="arch":
+            arch(length*.86,width*1.02,DECK+.64,.32,roof)
+        else:
+            taper(0,0,DECK+.66,length*.88,width*1.08,length*.88,.03,.26,roof)
+    turn(start,*at,angle)
+    walkway([(p[0],p[1],p[2] if len(p)>2 else 1.5) for p in path[:-1]]+[(*path[-1][:2],DECK)],**walk)
+    grow(first,*(shore or path[0][:2]))
+
+def gatehouse(x,y,angle):
+    # The stone gate at the head of a Ferry Building gangway.
+    start=len(verts)
+    for k in (-1,1):
+        block(0,k*.21,1.52,.32,.12,.64,"b9bdb6")
+    block(0,0,2.16,.4,.62,.11,"d3d5cd")
+    taper(0,0,2.27,.42,.64,.42,.03,.17,"b9bdb6")
+    turn(start,x,y,angle)
+
 
 @detail("blocks")
 def airfield():
@@ -739,7 +839,7 @@ def alameda_point():
     turn(start,114,-361.52,math.pi-.038)
 
 def harbor_bay():
-    # A short blue covered ramp and float beside the shoreline path.
+    # A blue covered gangway beside the shoreline path, and its float.
     start=len(verts)
     lane((-12,1.6),(12,1.6),.83,"f5d9a9")
     for u in [-9,-7,-4,4,8]:
@@ -749,20 +849,12 @@ def harbor_bay():
             x=-6+4*i
             block(x,6,1.5,3.15,2.72,1.64,cream)
             taper(x,6,3.14,3.44,3,3.18,.18,1.07,[terra,steel][i%2])
-    block(0,.57,1.5,3.64,1.23,.28,concrete)
-    block(0,-1.71,1.23,1.22,3.92,.32,ice)
-    for k in [-1,1]:
-        for j in range(4):
-            block(k*.51,-.26-j*1.09,1.55,.1,.1,.87,white)
-        block(k*.51,-1.9,1.91,.09,3.48,.11,slate)
-    taper(0,-1.9,2.42,1.37,3.79,.14,3.67,.33,"4983bb")
-    block(0,-5.07,1.01,1.51,3.32,.38,slate)
-    block(0,-5.07,1.39,1.37,3.28,.12,concrete)
-    for x in (-.68,.68):
-        for y in (-3.76,-6.39):
-            rod((x,y,0),(x,y,2.12),.115,slate)
-            rod((x,y,2.12),(x,y,2.28),.13,white)
+    block(0,.42,1.4,1.5,1.1,.14,concrete)
+    block(-.5,.72,1.54,.6,.22,.3,glass)
+    block(-.5,.7,1.84,.8,.36,.06,white)
     turn(start,227.4,-473.65,-.938)
+    dock((226.2,-474.84),.711,.98,.42,[(227.9,-473.38),(227.36,-473.84),(226.42,-474.65)],cover="4983bb",pile=slate)
+
 
 @detail("buildings")
 def tube_portals():
@@ -887,33 +979,97 @@ def east_bay():
         taper(187+i*.86,-321.8,1.5,.84,.84,.84,.84,2.4,concrete,9)
         taper(187+i*.86,-321.8,3.9,.84,.84,.38,.38,.32,cream,9)
     block(188.3,-321.8,4.22,3.16,.32,.23,steel)
-    pier(135.7,-310,1)
-    pier(170,-290.1,-1)
-    pier(176.25,-291.7,-1)
-    pier(174.55,-307.34,1)
-    pier(126,-346.36,-1)
+    estuary_docks()
+    seaplane_lagoon()
+    maintenance_docks()
 
 
-def gangway(length, roof=None):
-    # Shore at the origin. The truss reaches out over the water along -Y.
-    block(0,-length/2,1.38,1.16,length+.3,.21,concrete)
-    for side in (-.53,.53):
-        rod((side,0,2.48),(side,-length,2.48),.057,ice,4)
-        for i in range(6):
-            rod((side,-length*i/6,1.58+.9*(i%2)),
-                (side,-length*(i+1)/6,2.48-.9*(i%2)),.064,ice,4)
-    if roof:
-        taper(0,-length/2,2.47,1.44,length,.26,length,.34,roof)
-    block(0,-length-.49,1,5.45,1.22,.48,slate)
-    block(0,-length-.49,1.48,5.45,1.22,.12,"dfd6bf")
-    for x in (-2.54,2.54):
-        rod((x,-length-.88,0),(x,-length-.88,2.35),.146,slate)
-        rod((x,-length-.88,2.35),(x,-length-.88,2.57),.153,ice)
+def estuary_docks():
+    # Oakland: the white lattice pavilion with a dark blue hip roof stands
+    # ashore, and the blue covered walk leads to the float.
+    start=len(verts)
+    block(0,0,1.5,1.7,1.7,.08,"e3c596")
+    for i in (-1,1):
+        for j in (-1,1):
+            block(i*.66,j*.66,1.58,.17,.17,.72,white)
+    block(0,0,2.24,1.5,1.5,.14,white)
+    taper(0,0,2.38,1.86,1.86,.5,.5,.42,"5f97cc")
+    block(0,0,2.8,.42,.42,.24,white)
+    taper(0,0,3.04,.56,.56,.04,.04,.24,"5f97cc")
+    turn(start,171.95,-291,1.108)
+    dock((170.57,-294.94),1.108,1.0,.52,[(171.7,-292),(171.2,-293.05),(170.76,-294.56)],cover="4a86dc",truss=False)
+    # Alameda Main Street: a white shelter ashore and the blue covered gangway.
+    start=len(verts)
+    for x in (-.55,.55):
+        for y in (-.22,.22):
+            block(x,y,1.5,.1,.1,.55,white)
+    block(0,.24,1.52,1.1,.05,.46,glass)
+    block(0,0,2.05,1.7,.8,.1,white)
+    turn(start,137.05,-309.35,0)
+    dock((135.38,-305.68),.175,1.02,.42,[(136.85,-308.95),(136.62,-305.98),(135.75,-305.84)],cover="4a86dc")
+    # The walk's roof carries on along the float's inner side.
+    first=start=len(verts)
+    for x in (-.42,0,.42):
+        rod((x,-.13,DECK),(x,-.13,1.14),.022,white,4)
+    taper(0,-.13,1.14,1,.24,1,.03,.18,"3a6fd0")
+    turn(start,135.38,-305.68,.175)
+    # The old rail pier runs behind the float: a deck and an open frame.
+    start=len(verts)
+    block(0,.12,.84,7,.12,.12,"b3a48e")
+    block(0,-.14,.88,7,.06,.08,"b3a48e")
+    for i in range(15):
+        x=-3.4+i*.486
+        block(x,0,.86,.05,.3,.05,"b3a48e")
+        block(x,.1,-.1,.09,.09,.94,concrete)
+        block(x,-.14,-.1,.07,.07,.98,concrete)
+    turn(start,136.4,-306.02,.175)
+    grow(first,136.85,-308.95)
+    # The water shuttle's floats. Oakland's is held by square piles with white
+    # caps. Alameda's lies along the wharf, under a gangway beside it.
+    dock((176.17,-296.15),1.108,.98,.28,[(177.35,-292.7),(176.62,-294.9),(176.33,-295.83)],pile=concrete,piles=4,pens=False,truss=False)
+    dock((173.8,-302.86),-.157,1.7,.26,[(173.05,-305.7),(172.95,-303.9),(173.72,-302.93)],piles=0,pens=False)
+
+def seaplane_lagoon():
+    # A folded white canopy ashore, then a long truss to the float.
+    dock((124.02,-348.5),-.052,1.14,.46,[(126.35,-348.6),(125.6,-348.6),(124.46,-348.52)])
+    start=len(verts)
+    for x,z,d in [(-.5,2.02,.62),(0,2.3,.5),(.5,2.02,.62)]:
+        for k in (-1,1):
+            rod((x,k*d*.36,1.5),(x,k*d*.36,z),.03,white,4)
+    for a,b in [((-.62,2.0,.68),(0,2.3,.5)),((0,2.3,.5),(.62,2.0,.68))]:
+        def ring(p,dz):
+            return [(p[0]*.001,k*p[2]*.0005,(p[1]+dz)*.001) for k in (-1,1)]
+        loft(ring(a,0)+ring(b,0)[::-1],ring(a,.07)+ring(b,.07)[::-1],white)
+    turn(start,125.95,-348.6,0)
+
+def maintenance_docks():
+    # One spine and three cross floats, where the fleet ties up.
+    first=start=len(verts)
+    block(0,0,-.1,.2,3.0,DECK,concrete)
+    for y in (-1,0,1):
+        block(0,y,-.1,2.45,.2,DECK+.01,concrete)
+        for x in (-1.15,-.62,.62,1.15):
+            rod((x,y+.13,-.1),(x,y+.13,1.6),.045,white,8)
+            taper(x,y+.13,1.6,.11,.11,.02,.02,.1,white,8)
+    turn(start,122.54,-367.38,-.06)
+    walkway([(122.71,-364.3,1.5),(122.71,-364.8,1.5),(122.65,-365.7,DECK)])
+    grow(first,122.71,-364.3)
+    start=len(verts)
+    block(0,0,-.1,2,.9,1.62,concrete)
+    block(0,.04,1.52,1.36,.3,.2,slate)
+    block(0,.04,1.72,1.5,.38,.06,"dfe6ec")
+    block(0,.04,1.78,1.46,.33,.62,"b7c4d3")
+    for x in (-.64,.66):
+        block(x,.04,2.4,.17,.33,.14,"dfe6ec")
+    with detail("buildings"):
+        block(.02,-.13,2.24,1.1,.02,.07,slate)
+        block(.02,.04,2.4,1,.2,.03,"3b5270")
+    turn(start,122.75,-364.02,-.06)
+
 
 def mare_island():
     start=len(verts)
     block(0,.46,1.33,24,1.17,.24,"d8c4a8")
-    gangway(2.26)
     # Green shipyard crane with a lattice boom and a hanging hook.
     green="428477"
     for x in (5.6,7.4):
@@ -942,12 +1098,12 @@ def mare_island():
     lane((-13,3.5),(14,3.5),.83)
     for i in range(6):tree(-11+i*3.85,11.25+i%2,2.66)
     turn(start,196.44,652.82,2.175)
+    dock((197.72,652.5),-.9,1.02,.42,[(196.62,652.72),(197.45,652.83)],pile="c9d3d4")
 
 def vallejo():
     start=len(verts)
     blue_roof="507b9f"
-    gangway(3.58,blue_roof)
-    block(-4,1.82,1.32,8.89,5.83,.29,"e2d2ba")
+    block(-4.95,1.82,1.32,6.99,5.83,.29,"e2d2ba")
     for x,y,r in [(-4,1.72,4.49),(-4,6.4,3.83)]:
         taper(x,y,1.61,r,r,r,r,1.66,cream,12)
         taper(x,y,2.01,r+.05,r+.05,r+.05,r+.05,.95,glass,12)
@@ -961,10 +1117,10 @@ def vallejo():
     for i in range(9):tree(-15+i*3.6,10.83,2.45+i%2*.56)
     neighborhood(-11,15,6,7)
     turn(start,213.18,649.27,-.956)
+    dock((212.3,648.71),.586,1.06,.5,[(213.3,649.38),(212.62,648.92)],canopy="gable",roof=blue_roof,cover=blue_roof,pile="3f7396",piles=3)
 
 def richmond():
     start=len(verts)
-    gangway(3.54,steel)
     # The Craneway faces the channel. The sawtooth roof runs up Harbour Way.
     brick="d48c60"
     block(4.35,6.82,1.5,6.68,12.47,2.37,brick)
@@ -990,6 +1146,11 @@ def richmond():
             taper(x,y,1.51,2.7,2.7,2.7,2.7,2.36,concrete,12)
             taper(x,y,3.87,2.72,2.72,.71,.71,.46,ice,12)
     turn(start,-22.57,60.29,0)
+    # The slatted waiting room stands over the head of the gangway.
+    block(-22.75,60.05,1.5,.3,.86,.6,"6b5a50")
+    block(-22.75,60.05,1.62,.33,.7,.36,"d9a86a")
+    block(-22.75,60.05,2.1,.38,.94,.07,slate)
+    dock((-22.95,58.75),0,1.06,.42,[(-22.75,59.95),(-22.75,58.85)],piles=3)
 
 def north_bridges():
     # The Richmond–San Rafael deck dips between two cantilever spans.
@@ -1144,39 +1305,25 @@ def airports():
         block(x,y,h+2.65,.25,.25,.24,terra)
 
 
-def landing(shore, berth, width=2.5, roof=None):
-    # Local +X points from the plaza to the middle of the float.
-    start=len(verts)
-    dx,dy=berth[0]-shore[0],berth[1]-shore[1]
-    length=math.hypot(dx,dy)
-    block(length*.5,0,1.36,length,.55,.23,concrete)
-    block(length,0,1.04,.73,width,.33,slate)
-    block(length,0,1.37,.76,width,.12,ice)
-    for k in (-1,1):
-        rod((length+.19,k*(width/2-.17),0),(length+.19,k*(width/2-.17),2.09),.095,navy)
-        with detail("buildings"):
-            rod((0,k*.24,1.88),(length-.31,k*.24,1.88),.045,white,4)
-            for i in range(4):
-                u=(length-.31)*i/3
-                block(u,k*.24,1.52,.06,.06,.4,steel)
-            block(length+.19,k*(width/2-.17),2.09,.16,.16,.09,white)
-    if roof:
-        taper(length*.42,0,1.92,length*.84,.81,length*.84,.09,.27,roof)
-    turn(start,*shore,math.atan2(dy,dx))
-
-
 @detail("blocks")
 def treasure_island():
     # The pier angles out from Waterfront Plaza toward the breakwater.
-    landing((-53.78,-226.12),(-56.61,-228.17),3.21)
+    dock((-56.27,-228.13),.648,1.14,.42,[(-54.3,-226.62),(-55.3,-227.38),(-55.95,-227.88)])
+    start=len(verts)
+    for x in (-.5,0,.5):
+        for k in (-1,1):
+            rod((x,k*.12,1.5),(x,k*.12,2.02),.025,white,4)
+    block(0,0,2.02,1.3,.36,.07,white)
+    turn(start,-54.82,-227.02,.648)
+    grow(start,-54.3,-226.62)
     start=len(verts)
     block(0,0,1.49,1.26,1.68,.14,"e6cfaa")
     block(0,.71,1.63,.97,.19,.12,leaf)
     turn(start,-53.8,-226.13,.48)
     start=len(verts)
-    block(0,0,.02,.41,6.1,.71,steel)
-    block(0,0,.73,.34,6.1,.12,ice)
-    turn(start,-59.56,-224.47,.47)
+    block(0,0,-.1,5.76,.26,.7,steel)
+    block(0,0,.6,5.76,.22,.08,ice)
+    turn(start,-58.45,-226.93,.869)
     # Cityside Park follows the sloping western seawall.
     start=len(verts)
     block(0,0,1.506,1.32,16.8,.03,"91ca85")
@@ -1208,13 +1355,15 @@ def treasure_island():
 @detail("blocks")
 def golden_gate_landings():
     # Larkspur has a sheltered basin and a white canopy over the gates.
-    landing((-388.35,168.46),(-386.45,169.1),2.26)
+    dock((-386.5,167.75),-.75,.9,.4,[(-387.25,168.05),(-386.62,167.82)],pile=slate)
     start=len(verts)
     block(0,0,1.45,2.26,1.94,.28,concrete)
-    for x in (-.87,0,.87):
-        for y in (-.7,.7):
-            block(x,y,1.73,.09,.09,.94,steel)
-        taper(x,0,2.67,.94,1.91,.17,1.91,.45,white)
+    # The space frame is a triangle that rises toward the water.
+    corners=[(-1.12,-1.1,2.35),(-1.12,1.1,2.35),(1.25,0,3.1)]
+    loft([(x*.001,y*.001,z*.001) for x,y,z in corners],
+         [(x*.001,y*.001,(z+.12)*.001) for x,y,z in corners],white)
+    for x,y,z in [(-.9,-.75,2.4),(-.9,.75,2.4),(.75,0,2.94)]:
+        rod((x,y,1.7),(x,y,z),.07,white)
     turn(start,-388.38,168.53,.19)
     for y in (167.13,168.4,169.67):
         block(-391.35,y,1.52,3.49,.81,.05,"c5cccb")
@@ -1224,13 +1373,19 @@ def golden_gate_landings():
         tree(x,y,1.62)
 
     # Tiburon, the second float toward Angel Island and the shoreline walk.
-    landing((-258.96,-51.74),(-258.45,-53.37),2.05,teal)
-    landing((-257.36,-51.88),(-256.42,-53.92),1.45)
+    dock((-257.88,-53.68),-.639,1.08,.36,[(-258.8,-52.1),(-258.15,-53.45)],pile="7d6a5c",deck="a98d76",truss=False,shore=(-258,-52))
+    dock((-257.2,-53.3),1.45,.72,.3,[(-257.3,-51.9),(-257.22,-53.05)],pile="7d6a5c",deck="a98d76",truss=False,shore=(-258,-52))
     lane((-261.16,-52.78),(-257.58,-51.24),.48,"e9d5b5")
     for i in range(4):
         tree(-260.9+i*.84,-52.4+i*.37,1.12)
     # Ayala Cove, with the visitor buildings behind the landing.
-    landing((-206.47,-66.64),(-208.14,-65.81),2.28)
+    timber="b89f86"
+    start=len(verts)
+    walkway([(-207.0,-66.36,1.5),(-207.62,-66.28,1.3)],truss=False,deck=timber)
+    walkway([(-207.66,-66.3,1.3),(-207.99,-65.44,1.3)],width=.24,truss=False,deck=timber)
+    grow(start,-207,-66.36)
+    dock((-208.22,-65.95),-1.17,.86,.24,[(-207.72,-66.44,1.3),(-208.02,-66.36)],pile=slate,truss=False,shore=(-207,-66.36))
+    dock((-207.68,-67.08),1.54,.8,.28,[(-207.64,-66.42,1.3),(-207.68,-66.78)],pile=slate,truss=False,shore=(-207,-66.36))
     lane((-206.42,-66.68),(-205,-69.07),.41,"ebd7b3")
     for x,y,w in [(-205.68,-65.59,1.18),(-204.21,-67.38,1.68),(-203.8,-69.04,1.34)]:
         block(x,y,1.5,w,.78,.67,cream)
@@ -1243,11 +1398,18 @@ def golden_gate_landings():
 @detail("blocks")
 def sausalito():
     # Ferry pier off Bridgeway and the yacht harbor to its north.
-    block(-312.71,-104.52,1.34,3.34,.72,.35,"d8bb92")
-    block(-311.13,-104.55,1.18,1.04,3.82,.51,slate)
-    block(-311.13,-104.55,1.69,1.05,3.87,.12,ice)
-    for i in (-1,1):
-        rod((-311.18,-104.55+i*1.69,0),(-311.18,-104.55+i*1.69,2.48),.14,steel)
+    # Blue piles lean together in pairs around the float.
+    block(-313.6,-104.4,1.38,2.2,.34,.12,"b9b4a6")
+    for x in (-314.1,-313.45,-312.8):
+        for k in (-1,1):
+            rod((x,-104.4+k*.12,-.1),(x,-104.4+k*.12,1.4),.05,concrete,5)
+    dock((-311.52,-104.5),-.17,1.14,.44,[(-312.55,-104.4),(-311.75,-104.46)],pile="3d8fc6")
+    start=len(verts)
+    for x in (-.4,.4):
+        for k in (-1,1):
+            rod((x-.13,k*.4,-.1),(x,k*.29,1.12),.045,"3d8fc6",6)
+            rod((x+.13,k*.4,-.1),(x,k*.29,1.12),.045,"3d8fc6",6)
+    turn(start,-311.52,-104.5,-.17)
     # Gabrielson Park and the walk to the pier.
     lane((-315.6,-104.69),(-313.68,-104.54),.48,"e8d4ae")
     for i in range(4):

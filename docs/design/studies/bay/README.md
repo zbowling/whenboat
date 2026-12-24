@@ -286,6 +286,8 @@ The [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program/about-
 supplies the one arc-second elevation tiles. The model smooths the
 terrain and exaggerates relief above 30 m by 1.65×. It levels the
 waterfronts and widens the shuttle channel to fit the enlarged boats.
+Each dock grows 1.35× from its shore end, so its ramp isn't steep beside
+those boats. Its layout follows satellite views and photographs.
 The 2D map keeps its original geography. The apps load the finished
 model without fetching elevation or building tiles.
 

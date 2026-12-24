@@ -160,6 +160,10 @@ shipped alongside.
   that stand on the deck. Karl and Zalophus have the enclosed upper deck that
   Dorado lacks. The Woodstock shuttle has its bow deck, helm and curved roof.
   On iPhone, iPad, Mac, Android and the web board.
+- The docks on the 3D Bay look like the real ones, with their floats, ramps,
+  roofs and shelters where they stand, and are drawn larger so the ramps are
+  less steep. San Francisco Bay Ferry's maintenance docks are on it too. On
+  iPhone, iPad, Mac, Android and the web board.
 - Woodstock's timetable leaves out the `Leave` column when no shuttle in it
   has a time to leave, as when you're at the dock. On iPhone, iPad and
   Android.
