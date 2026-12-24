@@ -141,9 +141,11 @@ struct LiveBoatsNote: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            one
-                ? Text("Where the boat last reported. Your answer still comes from the timetable.")
-                : Text("Where each boat last reported. Your answer still comes from the timetable.")
+            if one {
+                Text("Where the boat last reported. Your answer still comes from the timetable.")
+            } else {
+                Text("Where each boat last reported. Your answer still comes from the timetable.")
+            }
             if let attribution { Text(verbatim: attribution) }
         }
         .font(.wbFootnote).foregroundStyle(WB.ink2)

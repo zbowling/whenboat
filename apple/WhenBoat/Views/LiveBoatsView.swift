@@ -544,7 +544,9 @@ extension LiveBoatsView {
         VStack(alignment: .leading, spacing: 4) {
             if one, let v = reported.first {
                 // The boat is the title. A tap centres it, every time.
-                Button { pick(v) } label: {
+                Button {
+                    pick(v)
+                } label: {
                     BoatRow(selected: false, vessel: v, line: line(v)).padding(.horizontal, -WB.Metric.narrowGutter)
                 }
                 .buttonStyle(.plain)

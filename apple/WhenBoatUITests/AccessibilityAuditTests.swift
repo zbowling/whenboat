@@ -71,6 +71,18 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// Boats known: the answer names its likely boat, a button of its own after the panel's sentence.
+    func testMainLikelyBoat() throws {
+        for v in variants {
+            let app = launch(v, ["-WBDemoBoats", "YES"])
+            let boat = app.buttons["panel-boat"]
+            wait(boat, "the likely boat")
+            XCTAssertTrue(boat.label.hasPrefix("Likely boat: "), boat.label)
+            audit(app, "main-likely-boat@\(v.rawValue)", pages: v.largest ? 5 : 1)
+            app.terminate()
+        }
+    }
+
     /// 5:12 PM: `5:20 likely boarding` under the wave is part of the hidden
     /// track; only the panel says it, after the notes.
     func testMainBoarding() throws {

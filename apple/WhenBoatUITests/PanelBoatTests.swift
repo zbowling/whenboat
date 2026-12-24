@@ -28,7 +28,8 @@ import XCTest
         keep("panel-boat-next")
         let next = boat.label
 
-        let later = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '6:05 PM ferry'")).firstMatch
+        // The timetable's row: the boat drawn on the wave is `6:05 PM ferry. Next option.`
+        let later = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '6:05 PM ferry, '")).firstMatch
         XCTAssertTrue(later.waitForExistence(timeout: 5))
         later.tap()
         XCTAssertTrue(app.buttons["back-to-next"].waitForExistence(timeout: 5))
@@ -43,7 +44,8 @@ import XCTest
 
     func testNoLikelyBoatNoLine() {
         let app = launch([])
-        XCTAssertTrue(app.buttons["full-timetable"].waitForExistence(timeout: 10))
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '5:20 PM ferry, '")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["panel-boat"].exists)
     }
 }
