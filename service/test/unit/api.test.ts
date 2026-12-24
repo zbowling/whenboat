@@ -646,7 +646,7 @@ describe("the API never fetches upstream", () => {
       ),
     ).toEqual([]);
     // Nothing in the API reads a secret.
-    for (const secret of ["API_KEY_511", "SWIFTLY_API_KEY"])
+    for (const secret of ["API_KEY_511", "SWIFTLY_API_KEY", "OPENWATERS_TOKEN"])
       expect(rel.filter((f) => readFileSync(join(SERVICE_ROOT, f), "utf8").includes(secret))).toEqual([]);
   });
 });
@@ -665,6 +665,8 @@ describe("/vessels reads what the ingest Worker's poller stored", () => {
   });
   interface Doc {
     status: string;
+    attribution: string | null;
+    observedAt: string | null;
     terminals: unknown[];
     vessels: { name: string }[];
   }
@@ -683,6 +685,35 @@ describe("/vessels reads what the ingest Worker's poller stored", () => {
       expect(await vessels()).toMatchObject({ status: "unavailable", vessels: [] });
     } finally {
       await seeded.delete([keys.vehicles("sfbay")]);
+    }
+  });
+
+  it("adds the boats known by AIS, with or without the operator's feed", async () => {
+    const ais = (fetchedAgo: number) => ({
+      schema: 1,
+      fetchedAt: NOW - fetchedAgo,
+      reports: [
+        { mmsi: 366969980, lat: 37.83, lon: -122.44, sog: 12, cog: 90, at: NOW / 1000 - 240 },
+        { mmsi: 1, lat: 37.83, lon: -122.44, sog: 12, cog: 90, at: NOW / 1000 },
+      ],
+    });
+    const names = (d: Doc) => d.vessels.map((v) => v.name).sort();
+    try {
+      await putJSON(seeded, keys.ais("sfbay"), ais(5_000));
+      const alone = await vessels();
+      expect(alone).toMatchObject({ status: "live", attribution: sfbay.vessels!.ais!.attribution });
+      expect(names(alone)).toEqual(["Marin"]);
+      await putJSON(seeded, keys.vehicles("sfbay"), { schema: 1, fetchedAt: NOW - 5_000, feed: feed(10) });
+      const both = await vessels();
+      assertMatches("/v1/regions/{region}/vessels", "get", 200, both);
+      expect(names(both)).toEqual(["Marin", "Pyxis"]);
+      expect(both.attribution).toBe(`${sfbay.vessels!.attribution} ${sfbay.vessels!.ais!.attribution}`);
+      expect(Date.parse(both.observedAt!)).toBe(Math.floor(NOW / 1000 - 10) * 1000);
+      // An old fetch of theirs takes nothing from the operator's boats.
+      await putJSON(seeded, keys.ais("sfbay"), ais(6 * 60_000));
+      expect(names(await vessels())).toEqual(["Pyxis"]);
+    } finally {
+      await seeded.delete([keys.vehicles("sfbay"), keys.ais("sfbay")]);
     }
   });
 

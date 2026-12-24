@@ -28,6 +28,7 @@
   },
   // Secrets (never in this file). SWIFTLY_API_KEY (optional, live boat positions):
   //   `wrangler secret put SWIFTLY_API_KEY -c wrangler.ingest.jsonc --env <env>`.
+  // OPENWATERS_TOKEN (optional, Golden Gate Ferry's boats in `/vessels`), set the same way.
   // One 511 token per environment because 511's quota is per token:
   //   production: `wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env production`
   //   staging:    `wrangler secret put API_KEY_511_NONPROD -c wrangler.ingest.jsonc --env staging` (a different token)

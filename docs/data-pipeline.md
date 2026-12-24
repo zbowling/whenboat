@@ -8,6 +8,7 @@ Workers and Node). Operating it: [operations.md](operations.md).
 operator GTFS ZIP (or a transcription in the region config) ──(daily)──► importer ──► R2 regions/{r}/versions/{v}/…  ──► current.json (CAS)
 511 GTFS-RT ──(every 3 min, service hours, production token only)──► normalizer ──► regions/{r}/realtime.json
 Swiftly vehicle positions ──(at most every 10 s, only while asked)──► VesselPoller (ingest Worker) ──► R2
+Open Waters AIS, Golden Gate boats ──(at most every 60 s, only while asked)──► VesselPoller ──► R2
                                                          whenboat-api reads R2 ──► clients
 ```
 
@@ -16,12 +17,31 @@ Object ([`vessel-poller.ts`](../service/src/ingest/vessel-poller.ts)) to
 refresh the stored positions, then reads them from R2. It skips the ask where
 the region or the environment has no poller (local development), and still
 reads R2 when the ask fails. It fetches nothing from an operator itself and
-holds no secret. `/boats` asks the same poller for a single fetch at most once
+holds no secret. The poller's two feeds keep their own time and need their own
+secrets, so either works without the other. `/boats` asks the same poller for a single fetch at most once
 a minute.
 
 Each fetch also updates `regions/{r}/live/sightings.json`, the last boat to
 report each sailing on the two latest service dates and the last sailing each
 boat reported. `/boats` joins it to the day files' `block` ([flows/likely-boat.md](flows/likely-boat.md)).
+
+## Boats known by AIS
+
+Golden Gate Ferry's realtime feed carries its buses only
+(`realtime.goldengate.org/gtfsrealtime/VehiclePositions`, checked
+2026-12-24). Its boats come from
+[Open Waters](https://openwaters.io/ais/), `GET /v1/vessels?mmsi=…`, by the
+list in `vessels.ais.boats` ([`sfbay.ts`](../service/src/regions/sfbay.ts)).
+A report there changes about every 5 minutes. A new or renamed boat needs an
+entry with its MMSI and the routes its class runs
+([fleet status](https://www.goldengate.org/ferry/fleet-status/)).
+
+AIS doesn't say which sailing a boat is on, so
+[`ais.ts`](../service/src/lib/live/ais.ts) works it out from the timetable
+([flow](flows/live-boats.md#work-out-the-sailing-of-a-boat-that-reports-none)).
+Replayed against recorded tracks of December 15 to 18, 2026, it placed 2,549
+of 2,880 moving reports on a sailing, and 2,507 of those on the one the
+boat's own dock calls gave.
 
 ## Boat facts
 

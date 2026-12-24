@@ -6,6 +6,7 @@
 import { keys } from "../publish/layout.ts";
 import { getJSON, putJSON, type ObjectStore } from "../store/types.ts";
 import type { RegionConfig } from "../../regions/types.ts";
+import { parseReports, type StoredAis } from "./ais.ts";
 import { recordSightings, type Sightings } from "./boats.ts";
 import type { StoredVehicles, VehicleFeed } from "./vessels.ts";
 
@@ -27,6 +28,44 @@ export function isFeed(v: unknown): v is VehicleFeed {
 
 /** After a refused key (401/403) the poller waits this long. */
 export const REFUSED_BACKOFF_MS = 10 * 60 * 1000;
+
+/** Open Waters asks every client to say what it is and where to find it. */
+const USER_AGENT = "WhenBoat/1.0 (+https://whenboat.com)";
+
+/**
+ * The last AIS reports of `vessels.ais`' boats, from Open Waters.
+ * Flow: docs/flows/live-boats.md#ask-the-feed-once-for-everyone
+ */
+export async function pollAis(opts: {
+  store: ObjectStore;
+  region: RegionConfig;
+  token: string;
+  now: () => number;
+  fetch?: typeof fetch;
+}): Promise<VehiclePoll> {
+  const cfg = opts.region.vessels?.ais;
+  if (!cfg) throw new Error(`${opts.region.id}: no vessels.ais config`);
+  const next = cfg.pollSeconds * 1000;
+  const url = `https://ais.openwaters.io/v1/vessels?mmsi=${Object.keys(cfg.boats).join(",")}`;
+  try {
+    const res = await (opts.fetch ?? fetch)(url, {
+      headers: { Authorization: `Bearer ${opts.token}`, Accept: "application/geo+json", "User-Agent": USER_AGENT },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (res.status === 401 || res.status === 403)
+      return { status: "refused", detail: `HTTP ${String(res.status)}`, nextMs: REFUSED_BACKOFF_MS };
+    if (!res.ok)
+      return { status: "failed", detail: `HTTP ${String(res.status)}`, nextMs: res.status === 429 ? 4 * next : next };
+    const reports = parseReports(await res.json());
+    // Only an answer this can read replaces the stored one.
+    if (!reports) return { status: "failed", detail: "not a list of vessels", nextMs: next };
+    const doc: StoredAis = { schema: 1, fetchedAt: opts.now(), reports };
+    await putJSON(opts.store, keys.ais(opts.region.id), doc);
+  } catch (e) {
+    return { status: "failed", detail: e instanceof Error ? e.message : String(e), nextMs: next };
+  }
+  return { status: "stored", nextMs: next };
+}
 
 /** Flow: docs/flows/live-boats.md#ask-the-feed-once-for-everyone */
 export async function pollVehicles(opts: {

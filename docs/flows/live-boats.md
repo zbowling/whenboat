@@ -13,6 +13,8 @@ flowchart LR
   L --> F[Pick that boat]
   A --> P[One poller asks the operator's feed]
   P --> J[Join each boat to its sailing]
+  P --> W[Work it out where the boat reports none]
+  W --> G
   J --> G[Group by route]
   G --> L[One line per boat]
   G --> F[Facts of the picked boat]
@@ -30,7 +32,7 @@ riders are asking. No client calls the feed itself.
 Not on: Web, Apple, Android. Clients call the WhenBoat API only.
 
 <!-- code -->
-- Service: `demand`, `glance`, `poll` in [vessel-poller.ts](../../service/src/ingest/vessel-poller.ts); `pollVehicles` in [poll.ts](../../service/src/lib/live/poll.ts)
+- Service: `demand`, `glance`, `poll` in [vessel-poller.ts](../../service/src/ingest/vessel-poller.ts); `pollAis`, `pollVehicles` in [poll.ts](../../service/src/lib/live/poll.ts)
 <!-- /code -->
 
 ### Join each boat to its sailing
@@ -42,6 +44,21 @@ Not on: Web, Apple, Android. The service sends each boat with its sailing.
 
 <!-- code -->
 - Service: `buildVessels` in [vessels.ts](../../service/src/lib/live/vessels.ts)
+<!-- /code -->
+
+### Work out the sailing of a boat that reports none
+
+Golden Gate Ferry's boats broadcast where they are, never which sailing they
+run. A moving boat is put on a sailing of the routes its class runs when it
+is between two docks that sailing calls at in turn, heading for the second,
+and within 10 minutes of where the timetable has it. When two sailings fit
+within 5 minutes of each other it gets neither, and one sailing goes to one
+boat, the best fit. A docked boat gets no trip, only the next step.
+[Rules](../data-pipeline.md#boats-known-by-ais).
+Not on: Web, Apple, Android. The service sends each boat with its sailing.
+
+<!-- code -->
+- Service: `aisVessels` in [ais.ts](../../service/src/lib/live/ais.ts)
 <!-- /code -->
 
 ### Name the sailing a docked boat waits for

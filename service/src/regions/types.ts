@@ -2,7 +2,9 @@
 // is a new SourceConfig entry: terminals map upstream stop ids onto WhenBoat's
 // stable slugs, so a shared terminal keeps one slug across operators.
 
+import type { AisBoat } from "../lib/live/ais.ts";
 import type { BoatFacts } from "../lib/live/boats.ts";
+import type { RouteColors } from "../lib/live/vessels.ts";
 import type { ParkingConfig } from "../lib/parking/types.ts";
 import type { Transcription } from "../lib/transcription.ts";
 
@@ -212,6 +214,22 @@ export interface RegionConfig {
     boatsSeconds: number;
     /** What is known of each boat, by its name. */
     fleet: Record<string, BoatFacts>;
+    /**
+     * A second operator's boats, whose own feed has no positions: what they
+     * broadcast themselves (AIS), from Open Waters (https://openwaters.io/ais/).
+     * Fetched by the same poller, with a secret of its own (vessel-poller.ts);
+     * without that secret nothing is fetched and `/vessels` leaves them out.
+     */
+    ais?: {
+      /** The source (operator) whose sailings the boats run. */
+      source: string;
+      attribution: string;
+      pollSeconds: number;
+      /** Its routes' colors, as `colors` above. */
+      colors: RouteColors;
+      /** The boats, by MMSI. */
+      boats: Record<number, AisBoat>;
+    };
   };
   /** Parking at the terminals (docs/domain/parking.md). Absent where a deployment doesn't serve it. */
   parking?: ParkingConfig;

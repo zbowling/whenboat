@@ -7,8 +7,10 @@ import { BASEMAP_PREFIX, serveBasemap } from "./basemap.ts";
 import { buildBoard } from "../lib/board.ts";
 import { etagFor } from "../lib/hash.ts";
 import { keys } from "../lib/publish/layout.ts";
+import { aisVessels, type StoredAis } from "../lib/live/ais.ts";
 import {
   buildVessels,
+  byInterest,
   FEED_STALE_SECONDS,
   feedDates,
   type LiveTerminal,
@@ -438,6 +440,48 @@ function liveTerminals(r: RegionConfig, catalog: TerminalCatalog | null): LiveTe
   return out;
 }
 
+/** Adds the day files of `dates` and of the days around now to `days`. */
+async function addDayFiles(d: Data, r: RegionConfig, days: Map<string, DayFile>, dates: string[]): Promise<void> {
+  const p = await d.requirePointer(r.id);
+  const today = localDate(d.deps.now(), r.timeZone);
+  for (const date of new Set([...dates, addDays(today, -1), today, addDays(today, 1)])) {
+    if (days.has(date)) continue;
+    const day = await d.json<DayFile>(keys.day(r.id, p.current.version, date));
+    if (day) days.set(date, day);
+  }
+}
+
+/** The document with the `vessels.ais` boats added: unchanged when none has a report to show. */
+async function withAis(d: Data, r: RegionConfig, doc: VesselsDoc, days: Map<string, DayFile>): Promise<VesselsDoc> {
+  const cfg = r.vessels?.ais;
+  const got = cfg ? await d.json<StoredAis>(keys.ais(r.id)) : null;
+  if (!cfg || !got || d.deps.now() - got.fetchedAt > FEED_STALE_SECONDS * 1000) return doc;
+  await addDayFiles(d, r, days, []);
+  const boats = aisVessels({
+    operator: cfg.source,
+    boats: cfg.boats,
+    reports: got.reports,
+    days: days.values(),
+    terminals: doc.terminals,
+    colors: cfg.colors,
+    now: d.deps.now(),
+    format: (ms) => formatInstant(ms, r.timeZone),
+  });
+  if (boats.length === 0) return doc;
+  const live = doc.status === "live";
+  const newest = [...(live && doc.observedAt ? [doc.observedAt] : []), ...boats.map((b) => b.observedAt)].reduce(
+    (a, b) => (Date.parse(b) > Date.parse(a) ? b : a),
+  );
+  return {
+    ...doc,
+    status: "live",
+    fetchedAt: live ? doc.fetchedAt : formatInstant(got.fetchedAt, r.timeZone),
+    observedAt: newest,
+    attribution: live && doc.attribution ? `${doc.attribution} ${cfg.attribution}` : cfg.attribution,
+    vessels: [...doc.vessels, ...boats].sort(byInterest),
+  };
+}
+
 /** The positions document, and the day files it was joined to. `ask` wakes the poller first. */
 async function positions(
   d: Data,
@@ -477,11 +521,7 @@ async function positions(
     return { doc: { ...empty, status: "unavailable", fetchedAt: formatInstant(got.fetchedAt, r.timeZone) }, days };
   // Yesterday's, today's and tomorrow's day files too: a docked boat with no trip is matched to its
   // terminal's next sailing within 30 min, which near midnight can be on either neighbouring service date.
-  const today = localDate(d.deps.now(), r.timeZone);
-  for (const date of new Set([...feedDates(got.feed), addDays(today, -1), today, addDays(today, 1)])) {
-    const day = await d.json<DayFile>(keys.day(r.id, p.current.version, date));
-    if (day) days.set(date, day);
-  }
+  await addDayFiles(d, r, days, feedDates(got.feed));
   const doc = buildVessels({
     region: r.id,
     operator: cfg.source,
@@ -499,7 +539,8 @@ async function positions(
 }
 
 async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
-  return json((await positions(d, r, d.deps.demandVessels)).doc, CACHE.vessels);
+  const { doc, days } = await positions(d, r, d.deps.demandVessels);
+  return json(await withAis(d, r, doc, days), CACHE.vessels);
 }
 
 /** The likely boat of each sailing (lib/live/boats.ts, docs/flows/likely-boat.md). */

@@ -224,7 +224,7 @@ export function routeInfo(
   return out;
 }
 
-function tripView(
+export function tripView(
   trip: DayTrip,
   stopId: string | undefined,
   seq: number | undefined,
@@ -248,6 +248,12 @@ function tripView(
     nextStopScheduled: next ? (idx === 0 ? next.departure : (next.arrival ?? next.departure)) : null,
     ...(idx > 0 && next?.gate && { nextStopGate: next.gate }),
   };
+}
+
+/** On a sailing first, then waiting for one, then underway, then by name: the boats a rider is likely looking for lead. */
+export function byInterest(a: Vessel, b: Vessel): number {
+  const rank = (v: Vessel) => (v.trip ? 0 : v.nextSailing ? 2 : 4) + (v.state === "underway" ? 0 : 1);
+  return rank(a) - rank(b) || a.name.localeCompare(b.name);
 }
 
 export interface BuildInput {
@@ -284,7 +290,7 @@ export function feedDates(feed: VehicleFeed): string[] {
  * maintenance yard) get none: which one runs the sailing is unknown.
  * Flow: docs/flows/live-boats.md#name-the-sailing-a-docked-boat-waits-for
  */
-function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: Map<string, RouteInfo>, now: number) {
+export function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: Map<string, RouteInfo>, now: number) {
   const claimed = new Set(vessels.flatMap((v) => (v.trip ? [v.trip.tripId] : [])));
   const waiting = new Map<string, Vessel[]>();
   for (const v of vessels)
@@ -393,9 +399,7 @@ export function buildVessels(input: BuildInput): VesselsDoc {
     day.trips.filter((t) => !isThrough(t) && operatorOf(t, day) === input.operator),
   );
   matchNextSailings(vessels, sailings, routes, now);
-  // On a sailing first, then waiting for one, then underway, then by name: the boats a rider is likely looking for lead.
-  const rank = (v: Vessel) => (v.trip ? 0 : v.nextSailing ? 2 : 4) + (v.state === "underway" ? 0 : 1);
-  vessels.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+  vessels.sort(byInterest);
 
   const fresh = newest !== null && now / 1000 - newest <= FEED_STALE_SECONDS;
   return {

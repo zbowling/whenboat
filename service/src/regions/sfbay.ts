@@ -23,6 +23,10 @@ const ALAMEDA_PAID: ParkingRule = {
   unknownOn: ["2027-11-11", "2027-11-25"],
 };
 
+/** Golden Gate Ferry's routes by the boats that run them: its catamarans, and its Spaulding class. */
+const LARKSPUR = ["gg:LSSF-271"];
+const CENTRAL_BAY = ["gg:SSSF-271", "gg:TBSF-271", "gg:AISF-271", "gg:TRIA-271"];
+
 // SF Bay Ferry (WETA). Facts checked against the operator feed on 2026-12-05.
 // Terminal names are WhenBoat's curated display names.
 export const sfbay: RegionConfig = {
@@ -56,6 +60,28 @@ export const sfbay: RegionConfig = {
     yards: [{ id: "weta-alameda", shortName: "WETA maintenance", lat: 37.7712, lon: -122.2998 }],
     boatsSeconds: 60,
     fleet: sfbayFleet,
+    // Golden Gate Ferry's own GTFS-realtime feed carries its buses only
+    // (realtime.goldengate.org/gtfsrealtime/VehiclePositions, checked 2026-12-24).
+    ais: {
+      source: "goldengateferry",
+      attribution:
+        "Golden Gate Ferry positions from Open Waters AIS (openwaters.io/ais). Data: AISHub contributors (www.aishub.net).",
+      // Each boat's report changes about every 5 min there (2026-12-24).
+      pollSeconds: 60,
+      // Greens, dark and light in turn: apart from San Francisco Bay Ferry's blues.
+      colors: { palette: ["#2E7D32", "#81C784", "#1B5E20", "#66BB6A"], terminals: {} },
+      // The boats and the terminals each class serves: https://www.goldengate.org/ferry/fleet-status/.
+      // Each MMSI's track calls at those terminals (Open Waters, checked 2026-12-24).
+      boats: {
+        366990520: { name: "Del Norte", routes: LARKSPUR },
+        366778450: { name: "Golden Gate", routes: LARKSPUR },
+        366970020: { name: "Mendocino", routes: LARKSPUR },
+        366771550: { name: "Napa", routes: LARKSPUR },
+        366969980: { name: "Marin", routes: CENTRAL_BAY },
+        366963980: { name: "San Francisco", routes: CENTRAL_BAY },
+        366969970: { name: "Sonoma", routes: CENTRAL_BAY },
+      },
+    },
   },
   parking: {
     enabledIn: ["development", "staging"],
