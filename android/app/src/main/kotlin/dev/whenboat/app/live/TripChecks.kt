@@ -10,6 +10,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -27,6 +28,7 @@ import dev.whenboat.app.ui.drivesTo
 import dev.whenboat.core.engine.TripCheck
 import dev.whenboat.core.engine.TripParking
 import kotlinx.coroutines.flow.first
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 
@@ -40,7 +42,7 @@ private const val EXTRA_TO = "to"
 
 /**
  * What the check needs to know about parking at [from], or null: the rider
- * doesn't drive there, or no parking document is saved for a service that
+ * doesn't drive there, or no parking document can be read for a service that
  * lists one. The lot is reached as the parking line says
  * (docs/flows/parking.md): the timetable's departure less the margin and the
  * walk from the lot.
@@ -58,9 +60,15 @@ internal suspend fun AppGraph.tripParking(
             ?.parking != null
     val offered = Variant.current.parking && p.kind == ProfileKind.Live && listed
     if (!offered || !s.drivesTo(from)) return null
-    val saved = parking.saved.first()
-    val before = marginMinutes + (loadDriverDefaults(p).parking(from) ?: 0)
-    return saved.doc?.let { TripParking(it, from, scheduled - Duration.ofMinutes(before.toLong()), Instant.ofEpochMilli(saved.fetchedAt)) }
+    return try {
+        val saved = parking.saved.first()
+        val before = marginMinutes + (loadDriverDefaults(p).parking(from) ?: 0)
+        saved.doc?.let { TripParking(it, from, scheduled - Duration.ofMinutes(before.toLong()), Instant.ofEpochMilli(saved.fetchedAt)) }
+    } catch (e: IOException) {
+        // A failing disk: the trip goes on, and its question comes without the reminder.
+        Log.w("WhenBoat", "parking not read", e)
+        null
+    }
 }
 
 class TripChecks(

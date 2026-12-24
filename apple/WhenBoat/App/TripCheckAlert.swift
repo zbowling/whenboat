@@ -14,7 +14,7 @@ final class TripCheckAlert {
     nonisolated static let made = "trip-made"
     nonisolated static let missed = "trip-missed"
 
-    /// What the request holds, so the same trip isn't scheduled again and again.
+    /// What the request holds or is about to, so the same trip isn't scheduled again and again.
     private struct Planned: Equatable {
         var check: TripCheck
         var from: String
@@ -73,10 +73,15 @@ final class TripCheckAlert {
         guard next != planned else { return }
         planned = next
         let zone = board.timeZone
-        change {
+        change { [weak self] in
             let center = UNUserNotificationCenter.current()
-            guard ReminderScheduler.allows(await center.notificationSettings().authorizationStatus) else { return }
-            try? await center.add(Self.request(next.check, from: next.from, to: next.to, zone: zone, offset: m.offset))
+            if ReminderScheduler.allows(await center.notificationSettings().authorizationStatus),
+                (try? await center.add(Self.request(next.check, from: next.from, to: next.to, zone: zone, offset: m.offset))) != nil
+            {
+                return
+            }
+            // Not scheduled (no permission yet, or the system refused): the next look tries again.
+            if let self, self.planned == next { self.planned = nil }
         }
     }
 

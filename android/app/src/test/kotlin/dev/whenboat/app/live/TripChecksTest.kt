@@ -142,6 +142,35 @@ class TripChecksTest {
             assertTrue(pending().isEmpty())
         }
 
+    /** A verified timetable drops the 5:20 before it leaves: the trip ends, and its question goes with it. */
+    @Test
+    fun aSailingGoneBeforeItLeavesTakesItsCheckBack() =
+        runBlocking {
+            val g = AppGraph(app, tmp.newFolder(), FakeService(), locationAccess = LocationAccessCheck { LocationAccess.Precise })
+            graph = g
+            g.setDemo(DemoConfig(fixedNow = Demo.now, running = true))
+            g.current.settings.update { it.copy(useLocation = false, estimateFromLocation = false, gettingThere = "walk") }
+            assertTrue(g.onTheWay.start(g.current, start))
+            assertEquals(1, pending().size)
+            val held = g.current.timetable.snapshot.value
+            val without =
+                held.copy(
+                    days =
+                        held.days.mapValues { (_, day) ->
+                            day.copy(
+                                trips =
+                                    day.trips.filter {
+                                        it.tripId !=
+                                            Demo.reminder.tripId
+                                    },
+                            )
+                        },
+                )
+            assertTrue(without != held)
+            g.onTheWay.look(g.current, g.current.now(), without)
+            assertTrue(pending().isEmpty())
+        }
+
     /** Nothing is asked on the demo's pinned clock, whose boat never leaves. */
     @Test
     fun aPinnedClockSetsNone() =

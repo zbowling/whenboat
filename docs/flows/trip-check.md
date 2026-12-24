@@ -13,7 +13,8 @@ on Android only, and only where the service lists `parking`.
 ```mermaid
 flowchart TD
   T[On my way] --> B{Will the boat sail, and can the rider still reach it?}
-  B -->|no| N[Nothing]
+  B -->|no, and the trip moves to a later boat| B
+  B -->|no, and there is no later boat| N[Nothing]
   B -->|yes| S{Stopped before the boat left?}
   S -->|yes| N
   S -->|no| P{Drove, and parking is known to cost that day?}
@@ -35,8 +36,8 @@ The trip itself: [live-countdown.md](live-countdown.md). When parking costs:
 
 The question names the boat by its timetable time and is due 5 minutes after
 the departure the trip plans for. When the trip moves to a later boat, so does
-the question. Nothing is asked about a boat that is cancelled or skips the
-terminal, or when the trip has already said the rider can't reach the day's
+the question. Nothing is asked about a boat that is cancelled, skips the
+terminal or is gone from the timetable before it leaves, or when the trip has already said the rider can't reach the day's
 last boat.
 
 <!-- code -->
@@ -61,8 +62,8 @@ isn't known adds nothing: the reminder never guesses.
 ### Keep it with the trip
 
 The system holds one local notification, replaced each time the trip is
-looked at. `Stop` or a swipe before the boat leaves takes it back, and Reset
-always does. After the departure it stands as set. Starting another trip
+looked at. `Stop` or a swipe before the boat leaves takes it back, as does any
+other end of the trip before then, and Reset always does. After the departure it stands as set. Starting another trip
 clears the last question.
 
 On Android it has its own channel, `After your trip`, so a rider can turn it

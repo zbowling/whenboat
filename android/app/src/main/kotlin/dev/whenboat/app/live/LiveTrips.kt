@@ -551,7 +551,7 @@ class LiveTrips(
 
     /** The engine at [now] with the trip's follow, memory and bands; then the notification, the next look and location. */
     @Suppress("LongMethod", "CyclomaticComplexMethod", "ReturnCount")
-    private suspend fun look(
+    internal suspend fun look(
         p: Profile,
         now: Instant,
         snapshot: TimetableSnapshot = p.timetable.snapshot.value,
@@ -590,6 +590,7 @@ class LiveTrips(
                 TripService.finish(keepNotification = false)
                 cancelNotification()
                 running = null
+                cancelCheck(p, r)
                 endSession(p, r)
                 return
             }
@@ -600,6 +601,7 @@ class LiveTrips(
                 val dismissAt = content.face.dismissAt ?: now
                 if (now < dismissAt) post(p, r, content, final = true, now) else cancelNotification()
                 running = null
+                cancelCheck(p, r)
                 p.live.set(r.session.copy(onTrip = false, tripStartedAt = null, dismissAt = dismissAt.toEpochMilli()))
                 return
             }
@@ -667,7 +669,10 @@ class LiveTrips(
         graph.tripChecks.plan(tripCheck(input, now, settings.clock, settings.lang), now, board.from.id, board.to.id)
     }
 
-    /** The trip ended early. After its boat has left the check still comes: the rider only cleared the last post. */
+    /**
+     * The trip ended. Before its boat left (`Stop`, a swipe, a sailing gone from the timetable) nothing is asked;
+     * after it, the check still comes.
+     */
     private fun cancelCheck(
         p: Profile,
         r: Running,
