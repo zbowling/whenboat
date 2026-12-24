@@ -323,15 +323,18 @@ fills the screen and is framed clear of the list, the status area and the
 tab bar at the side. Folding it from open to closed kept the picked boat
 centred. Split screen on the Duo is not covered.
 
-Boat facts were checked on 2026-12-23 in the web board, 390 px (light and
-dark) and 1200 px wide, with a saved copy of the live feed and the fleet list
-added to it. Woodstock's panel was checked on Android in its reference images.
-WhenBoat and Woodstock were checked the same way on an iPhone 17 and an iPad
-Pro 11-inch simulator (iOS 27.2), in light, dark and an accessibility text
-size, on the 3D map. At that size on the iPhone, Woodstock's part-open sheet
-shows the boat and its status; the timetable note and the facts are a scroll
-away. Facts on screen on the Mac, Woodstock with two boats, facts from a
-deployed API, screen readers and physical devices are not covered.
+Boat facts were checked on 2026-12-24 with a saved copy of the live feed and
+the fleet list added to it, on the 3D map: in WhenBoat on an iPhone 17
+simulator (iOS 27.2) in light, dark and an accessibility text size, and on an
+iPad Pro 11-inch simulator in light; in Woodstock on the iPhone in the same
+three; and on the web board at 390 px (light and dark) and 1200 px wide.
+Woodstock's panel on Android is in its reference images. With the iPhone's
+sheet part open, the tab bar covers the line on the boat's name, and in
+Woodstock the lower half of the boat; opening the sheet shows them. On the Mac
+the app builds and the picked boat's view was drawn by itself. The Mac window
+with a boat picked, Woodstock with two boats, facts from a deployed API,
+languages other than English on screen, screen readers and physical devices are
+not covered.
 
 On an unfolded iPhone Duo simulator with the live feed, Live boats held
 upright shows the list as a sheet with the bay framed above it, in 3D and 2D

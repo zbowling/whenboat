@@ -134,6 +134,7 @@
 		663392B9C2EA52F0787A11EF /* CoreLocationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A652A150AFBE6E9D43E6B338 /* CoreLocationProvider.swift */; };
 		66341087F6770AA5D274CE7A /* horn.caf in Resources */ = {isa = PBXBuildFile; fileRef = 54592D0E71E00BE2EB80C450 /* horn.caf */; };
 		68AC9FD63D7E42F00CC8CF86 /* WhenBoatWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25D649E91BA1F38C01BE18A1 /* WhenBoatWidget.swift */; };
+		68EA51E1680C258AF22A1A55 /* BoatOnWater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9CDFEE512AE8689730761D /* BoatOnWater.swift */; };
 		69723C94F83E1D3F599F71D5 /* Diagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C57D542EDED2A14B7B42461A /* Diagnostics.swift */; };
 		697CA5A0657B191ABE0BBB70 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 96562DD3F7C358CBA4770169 /* PrivacyInfo.xcprivacy */; };
 		698DCC53E1A1AA1E2B62C047 /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230291302F27FA2E1045BE30 /* LiveActivityAttributes.swift */; };
@@ -187,6 +188,7 @@
 		8FC038204BAD40428F568EFA /* WatchTripPickerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B331891D16A1F6A002E532 /* WatchTripPickerTests.swift */; };
 		915530056F448496C8B3FD38 /* Snippets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F85DD1E6D51B6CC649AA5F7 /* Snippets.swift */; };
 		91B1F701BF17D948304271D1 /* LiveBoatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 188E55EA78E413A64FCE923F /* LiveBoatsTests.swift */; };
+		9224A3B63ED0A1E8402CC8F6 /* BoatOnWater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9CDFEE512AE8689730761D /* BoatOnWater.swift */; };
 		9271375578FFEE3EB2316C1B /* TripCheckAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3246D9AA515B57D275F62A6D /* TripCheckAlert.swift */; };
 		92988ADA82C834CFDBFD40BA /* HornPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC85F12DEC2D0123542A2F5 /* HornPreview.swift */; };
 		938950C1543A17C92371FF31 /* AccessibilityAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEA5746F972C072404DE6D6E /* AccessibilityAudit.swift */; };
@@ -302,6 +304,7 @@
 		F124FE3186D46D3E54D5E2EE /* WidgetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 201D1D45685EBBFBDFD0C267 /* WidgetParts.swift */; };
 		F2EF310D6E2938CE8B7A7CA2 /* Diagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C57D542EDED2A14B7B42461A /* Diagnostics.swift */; };
 		F4D42D60E5F99CC8C3F6790B /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230291302F27FA2E1045BE30 /* LiveActivityAttributes.swift */; };
+		F613366B4815CBD28953444D /* BoatOnWater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9CDFEE512AE8689730761D /* BoatOnWater.swift */; };
 		F662A6061B3B1A47706D98A0 /* MacActivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761330A62BA1B41D226F41D1 /* MacActivation.swift */; };
 		F6DC8AB5D20F7F031A81787A /* splash.caf in Resources */ = {isa = PBXBuildFile; fileRef = 2931F917E43CC9B06EE4E5EB /* splash.caf */; };
 		F77B63CBE3B10CD98B42A775 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D30DC0C7A4AE85F9E4B1623D /* InfoPlist.xcstrings */; };
@@ -439,6 +442,7 @@
 		0A363E1005D00D15BB024D68 /* WoodstockWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WoodstockWidget.swift; sourceTree = "<group>"; };
 		0CE04DCF617A52EB2853B1FC /* Woodstock.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Woodstock.entitlements; sourceTree = "<group>"; };
 		0D11D14968DBDBBFB9289BC8 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
+		0D9CDFEE512AE8689730761D /* BoatOnWater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoatOnWater.swift; sourceTree = "<group>"; };
 		0DA9B905093B5C0D3C769E11 /* WoodstockSiriTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WoodstockSiriTests.swift; sourceTree = "<group>"; };
 		0DF927F914C92A77411E3865 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		0E9C7DA95D37C9975BFEE99C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -936,6 +940,7 @@
 				8EFF7B592204DDD225D971B7 /* BayCanvas.swift */,
 				214C55AC0C4D2FD9F6F19A2C /* BayRenderer.swift */,
 				FCFF6F169FDA35A9B406A871 /* BayView.swift */,
+				0D9CDFEE512AE8689730761D /* BoatOnWater.swift */,
 				91D1A313A7D787F3735C6BC7 /* ClockActions.swift */,
 				C0A8826F6A33A37C13E71B4A /* ClockRows.swift */,
 				947A7F5AEEB1E8ED79170242 /* ClockScreen.swift */,
@@ -1538,6 +1543,7 @@
 				FDDC6AD4DE52CA8F0366DB56 /* BayCanvas.swift in Sources */,
 				3A7A4AEB32DD4FDAA3610DA6 /* BayRenderer.swift in Sources */,
 				078DFABCEFA3E33CB87BB6B9 /* BayView.swift in Sources */,
+				68EA51E1680C258AF22A1A55 /* BoatOnWater.swift in Sources */,
 				A0BF10ED0DF30D8488530137 /* ClockRows.swift in Sources */,
 				569C258FB27D8E6EC79F65AC /* ClockScreen.swift in Sources */,
 				0136083A98AB13AC16CC8231 /* CoreLocationProvider.swift in Sources */,
@@ -1595,6 +1601,7 @@
 				3988196105F0C1E17EEA08C1 /* BayCanvas.swift in Sources */,
 				D735400CAAABA9FE0ECDDB04 /* BayRenderer.swift in Sources */,
 				3095ED9D0ECEF3E4EF4A91FC /* BayView.swift in Sources */,
+				9224A3B63ED0A1E8402CC8F6 /* BoatOnWater.swift in Sources */,
 				7DF3F6666155CCE4070003C7 /* ClockActions.swift in Sources */,
 				8959F5EE3256A29FD810EBF9 /* ClockRows.swift in Sources */,
 				CC6574EF55289418D93113A3 /* ClockScreen.swift in Sources */,
@@ -1741,6 +1748,7 @@
 				8D8515A672ADF77841E31F96 /* BayCanvas.swift in Sources */,
 				A7F5A96036DA9E985A394990 /* BayRenderer.swift in Sources */,
 				B9A2A862D63BC5B8DD9F7842 /* BayView.swift in Sources */,
+				F613366B4815CBD28953444D /* BoatOnWater.swift in Sources */,
 				429BF70475C462450F8E08D1 /* ClockActions.swift in Sources */,
 				82CF1E9F19C1F30D63680141 /* ClockRows.swift in Sources */,
 				DC3B408D8327B0D80DD6E1C0 /* ClockScreen.swift in Sources */,
