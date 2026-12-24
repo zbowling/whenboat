@@ -44,11 +44,12 @@ platforms and in `tokens.md`.
 - One surface color besides the page: the answer panel. Are there cards on
   cards? Remove them.
 - One accent: blue. Is there a second accent color, or status shown by
-  color alone? Fix it.
+  color alone? Fix it. The one exception is the parking lot's fill
+  (`docs/design/tokens.md` "Fill"), always beside its words.
 - One playful element: the boat on the wave, which on the app's answer
   panel is the track (boats, the buoy, the pier, the lingering boat and the
   tap wobble of the motion spec). Is there any other decoration, such as
-  flags, wheels, stamps, chips, badges, patterns or gradients? Remove it.
+  flags, wheels, stamps, chips, badges, patterns or gradients (but the parking fill)? Remove it.
 - One typeface: Helvetica everywhere, except the logo.
 - Strings come from the engine, verbatim. Did you rephrase, abbreviate or
   add copy? Revert it.

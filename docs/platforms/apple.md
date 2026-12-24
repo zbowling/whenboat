@@ -841,13 +841,17 @@ Steps: [../flows/parking.md](../flows/parking.md). Rules:
   changes on time and an old count leaves by itself.
 - `ParkingLine` is under the answer panel, never in the Mac's menu-bar popover.
   VoiceOver reads the engine's `spoken` text as a button that is `Expanded` or
-  `Collapsed`. An invented count shows `Demo` and says it.
+  `Collapsed`. An invented count or level shows `Demo` and says it.
+- `FillBar`, `HourChart` and `LotFullDivider` (WhenBoatUI) draw how full the lot
+  is. `AppModel.lot` gives the full timetable each boat's level; only its rows
+  carry one (`SailingRowModel.parking`), heard after the likely boat.
 - **Mac:** `Getting there` is not offered there, since location never runs. The
   line shows only for a rider whose stored settings already say Drive.
 - Woodstock compiles the model and never calls it.
 
-`-WBDemoParking rules|live` (Debug, demo mode) saves an invented lot at San
-Francisco; `live` adds a synthetic count. With `-WBGettingThere drive` the line
+`-WBDemoParking rules|live|usual` (Debug, demo mode) saves an invented lot at San
+Francisco; `live` adds a synthetic count and `usual` synthetic
+usual levels for Mondays. With `-WBGettingThere drive` the line
 shows. `docs/screenshots/ios/parking-*.png` are made this way at 16:48.
 
 ## Live Activity and Dynamic Island (iOS)
@@ -2343,7 +2347,7 @@ tap (`NO` ends it; `LeaveAlertTapTests` uses all three), and
 `-WBDemoAdvisory YES|noService` caches two synthetic advisories (every
 header says `Demo`; `noService` makes the first a no-service notice).
 `-WBDemoBoats YES` gives each of the demo day's sailings a likely boat.
-`-WBDemoParking rules|live` saves an invented lot ([Parking](#parking-the-line-under-the-answer)).
+`-WBDemoParking rules|live|usual` saves an invented lot ([Parking](#parking-the-line-under-the-answer)).
 `-WBOpenURL whenboat://…` opens a deep link at launch (another pair, or a
 sailing in the timetable), and `-WBOpen notices` opens the advisory list.
 The run script is `apple/scripts/run-ios.sh`. Woodstock (Debug, real or demo
