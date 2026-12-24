@@ -168,6 +168,9 @@ object WhenBoatIcons {
     /** Back to where it was, as Apple's `arrow.uturn.backward`. */
     val Undo = lineIcon("undo", "M8.5 5L4 9.5L8.5 14", "M4 9.5H15a5 5 0 0 1 0 10H10.5", width = 1.8f)
 
+    /** A heading arrow, as on the Live boats tab (Apple's `location.north`): the way to a boat there. */
+    val Heading = lineIcon("heading", "M12 3L19 20L12 16L5 20Z", width = 1.8f)
+
     /** How many people a boat carries, as `person.fill`. */
     val Person = lineIcon("person", "M15.6 7.6a3.6 3.6 0 1 1-7.2 0a3.6 3.6 0 1 1 7.2 0Z", "M5 20a7 7 0 0 1 14 0Z", width = 1.8f)
 

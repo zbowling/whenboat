@@ -97,7 +97,7 @@ data class UiInputs(
      * `:core` call that words something passes it.
      */
     val lang: String = ENGLISH,
-    /** The boat likely to run each sailing, by [likelyBoatKey]: the timetable's column only (docs/flows/likely-boat.md). */
+    /** The boat likely to run each sailing, by [likelyBoatKey]: the timetable's column and the panel's line (docs/flows/likely-boat.md). */
     val boats: Map<String, LikelyBoat> = emptyMap(),
     /** The boat the rider picked from the rows (leave-time.md "A picked sailing"): the main screen only, in memory only. */
     val picked: PickedBoat? = null,

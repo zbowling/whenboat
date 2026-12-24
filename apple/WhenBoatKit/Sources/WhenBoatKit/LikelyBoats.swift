@@ -2,8 +2,8 @@ import Foundation
 import Observation
 
 // The boat likely to run each sailing: the API's `/v1/regions/{region}/boats`
-// (docs/flows/likely-boat.md). For the timetable's Likely boat column only;
-// never an input to an answer, a row's words or a reminder.
+// (docs/flows/likely-boat.md). For the timetable's Likely boat column
+// and the answer panel's line; never an input to an answer, a row's words or a reminder.
 
 public struct LikelyBoat: Codable, Hashable, Sendable {
     public var serviceDate: String

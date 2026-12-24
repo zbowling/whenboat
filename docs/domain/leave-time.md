@@ -401,7 +401,8 @@ listed).
   words, and `tableDay` the heading over a day's rows (labels `tableCells`,
   `tableDays`). At accessibility text sizes layout joins the status and the
   arrival with ` · ` instead (`leave 5:00 · arrives 5:45`).
-- **Likely boat**, a guess beside the row that changes nothing else in it:
+- **Likely boat**, a guess beside the row that changes nothing else in it, and
+  a line on the answer (`Likely boat: Argo`):
   [likely-boat.md](../flows/likely-boat.md).
 - **The boat you're on**, beside the rows (`departed`): the latest usable
   sailing no longer in port whose timetable arrival is still ahead,

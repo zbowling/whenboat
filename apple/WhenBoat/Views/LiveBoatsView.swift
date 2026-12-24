@@ -50,8 +50,9 @@ struct LiveBoatsView: View {
 
     /// One route with at most one boat out: the panel is that boat, and a list only when another joins it.
     private var one: Bool { scope != nil && reported.count < 2 }
-    /// The boats in a live report.
-    private var reported: [Vessel] { doc.map { $0.isLive ? vessels($0) : [] } ?? [] }
+    /// The boats in a live report; nil without one.
+    private var live: [Vessel]? { doc.flatMap { $0.isLive ? vessels($0) : nil } }
+    private var reported: [Vessel] { live ?? [] }
     private var mapLabel: Text {
         one ? Text("Map of the estuary with the boat’s position") : Text("Map of the bay with each boat’s position")
     }
@@ -149,6 +150,7 @@ struct LiveBoatsView: View {
 
                 // The sheet runs on under the tab bar to the screen's edge, at every stop.
                 let under = sidebar ? 0 : geo.safeAreaInsets.bottom
+                let edge = Self.edge(sidebar: sidebar)
                 panel(in: geo.size.height, under: under)
                     .frame(width: sidebar ? Self.sidebarWidth : nil, height: sidebar ? nil : (dragged ?? sheetHeight) + under)
                     .frame(maxHeight: sidebar && !one ? .infinity : nil, alignment: .top)
@@ -169,6 +171,7 @@ struct LiveBoatsView: View {
             showBoats()
             if !flat, bay.me != nil { bay.open(opening, animated: false) }
         }
+        .modifier(FindsSoughtBoat(boats: live, landed: fetchedAt, taps: showEntry, find: find))
         .onChange(of: model.liveBoatsResets) {
             flat = false
             unpick()
@@ -373,14 +376,6 @@ struct LiveBoatsView: View {
         withAnimation(settle) { stop = at }
     }
 
-    /// The list's shape: a card beside the map, or a sheet rounded at the top.
-    private var edge: UnevenRoundedRectangle {
-        let foot: CGFloat = sidebar ? 16 : 0
-        let top: CGFloat = sidebar ? 16 : 20
-        return UnevenRoundedRectangle(
-            topLeadingRadius: top, bottomLeadingRadius: foot, bottomTrailingRadius: foot, topTrailingRadius: top, style: .continuous)
-    }
-
     private func panel(in height: CGFloat, under: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             top.highPriorityGesture(resize(in: height), including: sidebar ? .subviews : .all)
@@ -399,7 +394,7 @@ struct LiveBoatsView: View {
                 // Browsing the list opens it.
                 .onScrollPhaseChange { _, phase in browsing = phase == .interacting }
                 .onScrollGeometryChange(
-                    for: CGFloat.self, of: { overflows($0) ? $0.contentOffset.y + $0.contentInsets.top : 0 },
+                    for: CGFloat.self, of: { Self.overflows($0, one: one) ? $0.contentOffset.y + $0.contentInsets.top : 0 },
                     action: { from, to in
                         if browsing, to > from, to > 8 { rest(.open) }
                     }
@@ -418,11 +413,6 @@ struct LiveBoatsView: View {
                 }
             }
         }
-    }
-
-    /// Whether there is more to browse than the sheet shows. A list always opens it.
-    private func overflows(_ g: ScrollGeometry) -> Bool {
-        !one || g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom > g.containerSize.height
     }
 
     /// The handle and the title: what a finger drags to resize the sheet.
@@ -552,8 +542,7 @@ extension LiveBoatsView {
             if one, let v = reported.first {
                 // The boat is the title. A tap centres it, every time.
                 Button {
-                    picked = v.id
-                    focus(v)
+                    pick(v)
                 } label: {
                     BoatRow(selected: false, vessel: v, line: line(v), afloat: v.words(lang: model.lang) != nil)
                         .padding(.horizontal, -WB.Metric.narrowGutter)
@@ -570,6 +559,7 @@ extension LiveBoatsView {
             LiveBoatsStatus(
                 doc: doc, loaded: loaded, next: inFlight ? nil : nextAt, now: { model.config.clock.now() }, time: clock,
                 still: reduceMotion || !model.settings.waveMotion, one: one)
+            MissingBoat(boats: live)
         }
         .padding(.horizontal, WB.Metric.narrowGutter)
         .padding(.top, sidebar ? 16 : 4)
@@ -586,10 +576,23 @@ extension LiveBoatsView {
     }
 
     private var list: some View {
-        BoatList(boats: reported, grouped: scope == nil, one: one, picked: picked, line: line, unpick: unpick) { v in
-            picked = v.id
-            showEntry += 1
-            focus(v)
+        BoatList(boats: reported, grouped: scope == nil, one: one, picked: picked, line: line, unpick: unpick, pick: pick)
+    }
+
+    /// A boat picked in the panel, centred on the map.
+    private func pick(_ v: Vessel) {
+        picked = v.id
+        showEntry += 1
+        focus(v)
+    }
+
+    /// The boat the answer led here. The first report's maps are framed before it is centred, not after.
+    private func find(_ v: Vessel) {
+        if let d = doc, !fitted, !terminals(d).isEmpty {
+            frameFlat(d)
+            fitted = true
         }
+        showBoats()
+        pick(v)
     }
 }

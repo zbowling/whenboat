@@ -404,6 +404,23 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
               {enText("answer.retry")}
             </button>
           </div>
+          <!-- The boat likely to run the panel's ferry (docs/flows/likely-boat.md): opens Live boats on it.
+               Its words are the engine's; hidden while no boat is known. -->
+          <button type="button" class="textbtn" id="panel-boat" hidden>
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3l7 17-7-4-7 4Z"></path>
+            </svg>
+            <span id="panel-boat-text"></span>
+          </button>
           <div class="answer-actions">
             <button type="button" class="textbtn remind" id="remind-answer" aria-haspopup="dialog" hidden></button>
             <button
@@ -659,6 +676,8 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
         <span class="live-next" id="live-next"></span>
       </p>
       <p class="vh" id="live-heard" role="status"></p>
+      <!-- The boat the answer led here isn't in the live report (the engine's words); empty otherwise. -->
+      <p class="live-missing" id="live-missing" role="status"></p>
       <div class="live-list" id="live-list"></div>
       <p class="live-note" data-i18n="live.note">
         {enText("live.note")}

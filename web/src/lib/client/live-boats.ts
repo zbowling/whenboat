@@ -5,7 +5,7 @@
 
 import { API_BASE, REGION } from "../config";
 import { afterGate } from "../engine/i18n";
-import { boatFacts, type BoatFacts, type BoatFactsLabel } from "../engine/labels";
+import { boatFacts, type BoatFacts, type BoatFactsLabel, type BoatLabel, findBoat } from "../engine/labels";
 import { clockTime } from "../engine/time";
 import { apiUrl, getJSON } from "./api";
 import { $, h, setText, show, waterSvg } from "./dom";
@@ -271,7 +271,12 @@ export function byRoute(vessels: readonly Vessel[]): {
 export type SelectTab = ((tab: "next" | "live", opts?: { quiet?: boolean }) => void) & {
   /** Draws the tab again from what it has, in the language and clock of now. */
   redraw: () => void;
+  /** Opens Live boats on the answer's likely boat. */
+  find: (boat: SoughtBoat) => void;
 };
+
+/** A boat the answer leads to: its name, and what to say when it isn't reporting. */
+export type SoughtBoat = Pick<BoatLabel, "name" | "silent">;
 
 export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-tab]")];
@@ -280,7 +285,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       () => {
         // No tabs on this page.
       },
-      { redraw: () => undefined },
+      { redraw: () => undefined, find: () => undefined },
     );
   const panel = $("live-boats");
   const board = $("board");
@@ -491,6 +496,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       return;
     }
     picked = id;
+    sought = null;
+    drawMissing();
     mark();
     const row = list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(id)}"]`);
     if (!row) return;
@@ -500,6 +507,30 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
     row.focus({ preventScroll: true });
+  };
+  /** The boat the answer led here, until the rider picks one or leaves. `missed`: a report since the tap didn't have it. */
+  let sought: { boat: SoughtBoat; since: number; missed: boolean } | null = null;
+  const missing = $("live-missing");
+  const drawMissing = () => {
+    const gone = sought?.missed === true && doc?.status === "live" && !findBoat(doc.vessels, sought.boat.name);
+    setText(missing, gone && sought ? sought.boat.silent : "");
+  };
+  /**
+   * Picks the sought boat in the first live report that lands after the tap.
+   * One that isn't there is said to be missing, and never moves the map later.
+   *
+   * Flow: docs/flows/live-boats.md#find-the-boat-from-the-answer
+   */
+  const seek = () => {
+    if (sought && !sought.missed && open && doc?.status === "live" && fetchedAt >= sought.since) {
+      const v = findBoat(doc.vessels, sought.boat.name);
+      if (v) {
+        sought = null;
+        pick(v.id);
+        activeMap()?.focus(v.id);
+      } else sought.missed = true;
+    }
+    drawMissing();
   };
   // A boat picked in the list is centred on the map; its row again, or the row's ✕, unselects it.
   const choose = (target: EventTarget | null): boolean => {
@@ -512,6 +543,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       return true;
     }
     picked = row.dataset.vessel;
+    sought = null;
+    drawMissing();
     mark();
     if (!wide.matches) {
       // Room for both the boat and its entry.
@@ -570,6 +603,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
         drawPin();
         if (me) b.showMe(me, false);
         openFlat();
+        if (picked && model.hidden) {
+          // It can only go to a boat it has been given.
+          b.update(doc?.terminals ?? [], doc?.status === "live" ? doc.vessels : []);
+          b.focus(picked);
+        }
         bayState = "none";
         // The list may have changed size while the map loaded.
         b.refit();
@@ -670,6 +708,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (!open) {
       table?.pause();
       hideMe(true);
+      sought = null;
+      drawMissing();
     }
     for (const t of tabs) {
       const on = t.dataset.tab === tab;
@@ -790,6 +830,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       inFlight = false;
     }
     render();
+    seek();
     // Once shown, the rider moves with the boats.
     if (me) placeMe(false);
     else void findMe();
@@ -884,6 +925,12 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     {
       redraw: () => {
         if (document.body.dataset.tab === "live") render();
+      },
+      find: (boat: SoughtBoat) => {
+        unselect();
+        // The tab has the keyboard until the boat's row takes it.
+        select("live", true);
+        sought = { boat, since: now(), missed: false };
       },
     },
   );

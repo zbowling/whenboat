@@ -802,6 +802,19 @@
   margin-top: 4px;
 }
 
+/* The likely boat of the ferry in the panel: a line of its own over the reminder. */
+#panel-boat {
+  gap: 7px;
+  margin-top: 4px;
+  font-size: var(--t-remind);
+  text-align: left;
+}
+
+/* Its target's own height is gap enough before the actions. */
+#panel-boat:not([hidden]) + .answer-actions {
+  margin-top: -6px;
+}
+
 /* The way back from a boat tapped in the rows: beside the reminder, on its line. */
 #back-to-next {
   gap: 7px;

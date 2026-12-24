@@ -135,6 +135,7 @@ struct LabelTests {
     static var tableCells: Any? { (doc["tableCells"] as! [String: Any])["cases"] }
     static var boatFactCases: Any? { (doc["boatFacts"] as! [String: Any])["cases"] }
     static var boats: Any? { (doc["boats"] as! [String: Any])["cases"] }
+    static var boatFinds: Any? { (doc["boatFinds"] as! [String: Any])["cases"] }
     static var departedRows: Any? { (doc["departedRows"] as! [String: Any])["cases"] }
 
     @Test(arguments: StyledCase.all(Fixtures.ids(arrivals)))
@@ -215,6 +216,14 @@ struct LabelTests {
         #expect(got.people == e["people"] as? String)
         #expect(got.bikes == e["bikes"] as? String)
         #expect(got.spoken == e["spoken"] as? String)
+        #expect(got.line == e["line"] as? String)
+        #expect(got.silent == e["silent"] as? String)
+    }
+
+    @Test(arguments: Fixtures.ids(boatFinds))
+    func boatFind(_ id: String) {
+        let c = Fixtures.find(Self.boatFinds, id)
+        #expect(Labels.findBoat(c["reports"] as! [String], name: c["name"] as! String) == c["index"] as? Int)
     }
 
     @Test(arguments: Fixtures.ids(boatFactCases))

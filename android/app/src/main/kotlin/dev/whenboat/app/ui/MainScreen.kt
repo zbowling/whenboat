@@ -86,6 +86,7 @@ import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.fixedSize
 import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.LiveLine
 import dev.whenboat.core.engine.tr
 import kotlinx.coroutines.delay
@@ -572,12 +573,13 @@ internal fun AnswerPanel(
             // Too far away there is no trip to start (travel-time.md "Too far from here").
             val trip = actions.onStopTrip ?: actions.onMyWay.takeIf { state.leavable() && state.answer?.tooFar != true }
             val hasActions = remindable || picked || trip != null
+            state.boat?.let { PanelBoat(it, actions.onBoat) }
             if (hasActions) AnswerActions(state.reminderAt, state.reminderDelivery, actions, trip, remindable, picked)
             // The boat rises BOAT_RISE above the wave's box, so a quiet panel's 30 dp is measured to the wave itself.
             val waveTop =
                 when {
                     state.quiet() -> QUIET_TO_WAVE - BOAT_RISE
-                    hasActions -> 4.dp
+                    hasActions || state.boat != null -> 4.dp
                     else -> 20.dp
                 }
             Spacer(Modifier.height(waveTop))
@@ -586,6 +588,24 @@ internal fun AnswerPanel(
         // progress bar). The panel above still speaks the answer.
         TrackFoot(state.track, reduceMotion, motion, caption)
     }
+}
+
+/** `Likely boat: Argo`, on a line of its own over the actions: a tap finds that boat in Live boats. */
+@Composable
+private fun PanelBoat(
+    boat: BoatLabel,
+    onBoat: (BoatLabel) -> Unit,
+) {
+    val shows = tr(rememberEngineLanguage(), "boat.show")
+    TextLink(
+        boat.line,
+        { onBoat(boat) },
+        Modifier
+            .padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = 4.dp)
+            .semantics { onClick(shows, null) },
+        style = WB.type.remind,
+        icon = WhenBoatIcons.Heading,
+    )
 }
 
 @Composable

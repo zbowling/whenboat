@@ -73,6 +73,34 @@ struct RowTapTarget<Label: View>: View {
     }
 }
 
+/// `Likely boat: Argo`, on a line of its own over the panel's actions: a tap
+/// finds that boat in Live boats. Nothing while no boat is known, nor in the
+/// menu-bar popover, which has no Live boats.
+struct PanelBoat: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.inMenuBarPopover) private var inPopover
+    let state: ClockState
+
+    var body: some View {
+        if !inPopover, let boat = model.panelBoat(state) {
+            Button {
+                model.findBoat(boat)
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    // The Live boats tab's own symbol.
+                    Image(systemName: "location.north").accessibilityHidden(true)
+                    Text(verbatim: boat.line).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .buttonStyle(WBLinkButtonStyle(font: .wbAction))
+            .padding(.top, 4)
+            .accessibilityLabel(Text(verbatim: boat.line))
+            .accessibilityHint(Text(verbatim: L10n.tr(model.lang, "boat.show")))
+            .accessibilityIdentifier("panel-boat")
+        }
+    }
+}
+
 /// The panel's links on one line, or one under the other where they don't fit.
 struct PanelLinks<Remind: View, Back: View>: View {
     let remind: Remind?
