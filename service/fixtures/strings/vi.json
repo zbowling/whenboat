@@ -490,7 +490,11 @@
     "live.spoken.departingNow": "{ferry} đang khởi hành",
     "live.shortCannot.walk": "Đi bộ không kịp chuyến {time}",
     "live.shortCannot.drive": "Lái xe không kịp chuyến {time}",
-    "live.shortCannot.bike": "Đạp xe không kịp chuyến {time}"
+    "live.shortCannot.bike": "Đạp xe không kịp chuyến {time}",
+    "tripCheck.title": "Bạn có kịp {ferry} không?",
+    "tripCheck.payParking": "Nhớ trả tiền đỗ xe",
+    "tripCheck.made": "Tôi đã kịp",
+    "tripCheck.missed": "Tôi bị lỡ"
   },
   "forms": {}
 }

@@ -31,6 +31,8 @@ import { gateFixtures } from "./gates.mjs";
 // A sailing picked from the rows (docs/domain/leave-time.md "A picked sailing").
 import { pickedFixtures } from "./picked.mjs";
 import { parkingFixtures } from "./parking.mjs";
+// The notification after an On my way trip (docs/flows/trip-check.md).
+import { tripCheckFixtures } from "./trip-check.mjs";
 import { UNTIMED_RULE, untimedFixtures } from "./untimed.mjs";
 // The engine's string catalog (docs/localization.md) and its three generated copies.
 import { buildStrings } from "./strings.mjs";
@@ -10085,6 +10087,7 @@ emit("directions/cases.json", directionsFixtures());
 emit("live-map/cases.json", liveMapFixtures());
 emit("flag/cases.json", tooFarFlagFixtures({ at, MON, TUE }));
 emit("parking/cases.json", parkingFixtures());
+emit("trip-check/cases.json", tripCheckFixtures());
 const picked = pickedFixtures({ at, MON, TUE, id });
 for (const c of picked.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`picked names unknown scenario ${c.scenario}`);
 emit("picked/cases.json", picked);

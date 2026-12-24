@@ -272,7 +272,7 @@ advisory banner").
   (`../docs/flows/likely-boat.md`).
 - The parking line (`ui/ParkingLine.kt`, `data/ParkingStore.kt`) shows only where
   the manifest lists `parking`, and never changes an answer, a row or a
-  reminder (`../docs/flows/parking.md`).
+  leave alert (`../docs/flows/parking.md`).
 - "Boat horn set for …" only after AlarmManager accepted an exact alarm on an
   enabled horn channel; otherwise show the real state. Every "Reminder set"
   (remind action, rows, timetable rows, sheet, tile) goes through
@@ -379,7 +379,7 @@ advisory banner").
   focuses on the way back; keyboard and D-pad only, as Compose keeps touch
   mode focus off buttons. Spoken counts use plurals ("1 minute").
 - Channels `leave_alerts`, `leave_alerts_quiet`, `heads_up` (retired, kept),
-  `leave_countdown`, `on_my_way` are created once, never deleted or recreated;
+  `leave_countdown`, `on_my_way`, `after_trip` are created once, never deleted or recreated;
   only their name and description follow the app's language (`Channels.relabel`).
 - `res/xml/shortcuts.xml` hard-codes `targetPackage="com.whenboat.app"`
   (resources can't use placeholders); `GlanceSurfacesTest` fails if it and

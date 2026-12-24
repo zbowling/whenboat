@@ -1,7 +1,8 @@
 // The trip's own broadcasts, all from its PendingIntents (not exported):
 // `Stop` and the rider swiping the notification away end it; its alarm makes
-// it look again (band expiry, staleAt, nextChangeAt and P). None of them ever
-// starts a trip or location.
+// it look again (band expiry, staleAt, nextChangeAt and P). The check after the
+// trip (TripChecks) is shown and answered here too. None of them ever starts a
+// trip or location.
 package dev.whenboat.app.live
 
 import android.content.BroadcastReceiver
@@ -19,6 +20,15 @@ class TripReceiver : BroadcastReceiver() {
         when (intent.action) {
             LiveTrips.ACTION_STOP -> {
                 async(context) { trips.stop() }
+            }
+
+            // Everything it shows is in the intent.
+            TripChecks.ACTION_SHOW -> {
+                context.graph.tripChecks.show(intent)
+            }
+
+            TripChecks.ACTION_MADE -> {
+                context.graph.tripChecks.dismiss()
             }
 
             LiveTrips.ACTION_LOOK -> {

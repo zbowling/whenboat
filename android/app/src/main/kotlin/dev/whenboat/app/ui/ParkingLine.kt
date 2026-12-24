@@ -1,6 +1,6 @@
 // The parking line under the answer (docs/flows/parking.md): one line for a
 // rider who drives to the terminal, its details on a tap. The words are
-// `:core` parkingText. It never changes the answer, a row or a reminder.
+// `:core` parkingText. It never changes the answer, a row or a leave alert.
 package dev.whenboat.app.ui
 
 import androidx.compose.foundation.clickable
@@ -51,7 +51,7 @@ import java.time.Duration
 import java.time.Instant
 
 /** Whether the rider drives to [id], by what they chose or typed for it. */
-private fun AppSettings.drivesTo(id: String): Boolean {
+internal fun AppSettings.drivesTo(id: String): Boolean {
     val time = typedTime(id)
     return usualTakesLine(
         UsualSource.Typed,

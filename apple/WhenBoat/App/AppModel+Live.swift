@@ -124,6 +124,9 @@ extension AppModel {
         if trips != lockScreenTrips { lockScreenTrips = trips }
         let countdowns = LiveActivities.countdowns
         if countdowns != lockScreenCountdowns { lockScreenCountdowns = countdowns }
+        #if !WOODSTOCK
+        liveTrips.afterTrip.follow(self)
+        #endif
     }
 
     func showDueLiveActivities() async {
@@ -168,6 +171,9 @@ extension AppModel {
         #endif
         await LiveActivities.endAll(defaults: defaults)
         liveActivitiesChanged()
+        #if !WOODSTOCK
+        liveTrips.afterTrip.clear()
+        #endif
     }
 
     /// When the open app looks at the activities again (the app's clock): the

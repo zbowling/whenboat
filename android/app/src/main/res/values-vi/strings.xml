@@ -70,6 +70,8 @@
     <string name="channel_countdown_desc">Thời gian còn lại đến lúc cần đi cho chuyến đã chọn: kèm lời nhắc giờ đi (từ tối đa 3 giờ trước) hoặc Hiện trên Màn hình khóa. Kết thúc khi phà rời bến.</string>
     <string name="channel_on_my_way">Tôi đang đến</string>
     <string name="channel_on_my_way_desc">Sau khi bạn nhấn Tôi đang đến: thời gian còn lại để đến bến phà, và lời nhắc nếu bạn không còn kịp chuyến.</string>
+    <string name="channel_after_trip">Sau chuyến đi</string>
+    <string name="channel_after_trip_desc">Sau khi dùng Tôi đang đến: hỏi bạn có kịp chuyến không, và nhắc trả tiền đỗ xe nếu bạn lái xe vào ngày thu phí.</string>
     <string name="on_my_way">Tôi đang đến</string>
     <string name="show_on_lock_screen">Hiện trên màn hình khóa</string>
     <string name="remove_from_lock_screen">Gỡ khỏi màn hình khóa</string>

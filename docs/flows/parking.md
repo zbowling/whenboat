@@ -4,7 +4,8 @@
 there be room?"
 
 One line about the lot at the terminal the rider leaves from, for the moment
-they get there. It never changes an answer, a row or a reminder.
+they get there. It never changes an answer, a row or a leave alert. After an
+`On my way` trip on a paid day, [one notification](trip-check.md) says to pay.
 
 **State:** the web board and the Android app show it. iPhone, iPad and Mac have
 the words and no screen.

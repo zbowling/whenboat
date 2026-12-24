@@ -1,6 +1,6 @@
 // What a rider reads about parking at a terminal (docs/domain/parking.md
 // "What a rider reads"). Pure; pinned by service/fixtures/parking/cases.json
-// `text`. Parking never changes an answer, a row or a reminder.
+// `text`. Parking never changes an answer, a row or a leave alert.
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.PaidHours
@@ -172,6 +172,39 @@ private fun ruleOn(
         ?.takeUnless { date in it.unknownOn }
 }
 
+private fun instantOn(
+    date: String,
+    hm: String,
+    zone: String,
+) = hm.split(":").let { (h, m) -> zonedInstant(date, h.toInt(), m.toInt(), zone) }
+
+/** The paid hours still ahead on [date] for a car left at [at]: before they begin counts, after they end doesn't. */
+private fun paidAhead(
+    rule: ParkingRule,
+    date: String,
+    at: Instant,
+    zone: String,
+): PaidHours? = rule.paid.firstOrNull { isoWeekday(date) in it.days && at < instantOn(date, it.end, zone) }
+
+/**
+ * Whether a car left at [terminal] at [at] has to be paid for that day. False
+ * when the price isn't known: never a reminder on a guess.
+ *
+ * Flow: docs/flows/trip-check.md#add-the-parking-reminder
+ */
+fun parkingCosts(
+    doc: ParkingDoc,
+    terminal: String,
+    at: Instant,
+    now: Instant,
+    fetchedAt: Instant,
+): Boolean {
+    val lot = doc.lots.firstOrNull { it.terminal == terminal } ?: return false
+    val date = localDate(at, doc.timeZone)
+    val rule = ruleOn(lot, date, now, fetchedAt, localDate(now, doc.timeZone))
+    return rule != null && paidAhead(rule, date, at, doc.timeZone) != null
+}
+
 private data class Line(
     val title: String,
     val detail: String?,
@@ -193,9 +226,7 @@ private class ParkingWords(
     private val spaces = tr(lang, "parking.spaces", "n" to lot.spaces.cars)
     private val evs = lot.spaces.ev?.let { tr(lang, "parking.ev", "n" to it) }
 
-    private fun instant(hm: String) = hm.split(":").let { (h, m) -> zonedInstant(date, h.toInt(), m.toInt(), zone) }
-
-    private fun time(hm: String) = fullTime(instant(hm), zone, clock, lang)
+    private fun time(hm: String) = fullTime(instantOn(date, hm, zone), zone, clock, lang)
 
     private fun line(
         title: String,
@@ -220,16 +251,15 @@ private class ParkingWords(
         return when {
             rule == null -> line(tr(lang, "parking.noPrice", "n" to lot.spaces.cars))
             first == null -> line(onDay("free"), spaces, evs)
-            else -> paidLine(rule.paid.filter { isoWeekday(date) in it.days }, first)
+            else -> paidLine(rule, first)
         }
     }
 
-    /** [windows]: the paid hours on the rider's date, none on a free day. */
     private fun paidLine(
-        windows: List<PaidHours>,
+        rule: ParkingRule,
         first: PaidHours,
     ): Line {
-        val next = windows.firstOrNull { at < instant(it.end) }
+        val next = paidAhead(rule, date, at, zone)
         if (next != null) {
             return line(
                 onDay("paid", "price" to dollars(next.dailyCents)),
@@ -237,7 +267,7 @@ private class ParkingWords(
                 tr(lang, "parking.paidDaysUntil", "days" to dayList(next.days, lang), "time" to time(next.end)),
             )
         }
-        val over = windows.lastOrNull()
+        val over = rule.paid.lastOrNull { isoWeekday(date) in it.days }
         val title = if (over == null) onDay("free") else tr(lang, "parking.freeAfter", "time" to time(over.end))
         return line(title, spaces, tr(lang, "parking.paidDays", "days" to dayList(first.days, lang)))
     }

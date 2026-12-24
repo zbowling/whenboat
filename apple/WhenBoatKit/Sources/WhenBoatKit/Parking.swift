@@ -2,7 +2,7 @@ import Foundation
 
 // What a rider reads about parking at a terminal (docs/domain/parking.md
 // "What a rider reads"). Pure; pinned by service/fixtures/parking/cases.json
-// `text`. Parking never changes an answer, a row or a reminder.
+// `text`. Parking never changes an answer, a row or a leave alert.
 
 /// `GET /v1/regions/{region}/parking` (service/contracts/openapi.yaml
 /// `Parking`), the fields the text reads.
@@ -224,6 +224,29 @@ public enum Parking {
         return rule
     }
 
+    static func instant(_ hm: String, on date: String, zone: String) -> Date {
+        let parts = hm.split(separator: ":").compactMap { Int($0) }
+        return WBTime.instant(date: date, hour: parts.first ?? 0, minute: parts.last ?? 0, zone: zone)
+    }
+
+    /// The paid hours still ahead on `date` for a car left at `at`: before
+    /// they begin counts, after they end doesn't.
+    static func paidAhead(_ rule: ParkingDoc.Rule, on date: String, at: Date, zone: String) -> ParkingDoc.PaidHours? {
+        rule.paid.first { $0.days.contains(WBTime.isoWeekday(date)) && at < instant($0.end, on: date, zone: zone) }
+    }
+
+    /// Whether a car left at `terminal` at `at` has to be paid for that day.
+    /// False when the price isn't known: never a reminder on a guess.
+    ///
+    /// Flow: docs/flows/trip-check.md#add-the-parking-reminder
+    public static func costs(_ doc: ParkingDoc, terminal: String, at: Date, now: Date, fetchedAt: Date) -> Bool {
+        guard let lot = doc.lots.first(where: { $0.terminal == terminal }) else { return false }
+        let date = WBTime.localDate(at, doc.timeZone)
+        let today = WBTime.localDate(now, doc.timeZone)
+        guard let rule = rule(lot, on: date, now: now, fetchedAt: fetchedAt, today: today) else { return false }
+        return paidAhead(rule, on: date, at: at, zone: doc.timeZone) != nil
+    }
+
     /// `$3`, `$0.75`.
     static func dollars(_ cents: Int) -> String {
         let (whole, rest) = cents.quotientAndRemainder(dividingBy: 100)
@@ -266,11 +289,9 @@ extension Parking {
         private var spaces: String { tr("spaces", ["n": "\(lot.spaces.cars)"]) }
         private var evs: String? { lot.spaces.ev.map { tr("ev", ["n": "\($0)"]) } }
 
-        private func instant(_ hm: String) -> Date {
-            let parts = hm.split(separator: ":").compactMap { Int($0) }
-            return WBTime.instant(date: date, hour: parts.first ?? 0, minute: parts.last ?? 0, zone: zone)
+        private func time(_ hm: String) -> String {
+            WBTime.full(Parking.instant(hm, on: date, zone: zone), zone, style, lang: lang)
         }
-        private func time(_ hm: String) -> String { WBTime.full(instant(hm), zone, style, lang: lang) }
 
         private func line(_ title: String, _ details: String?...) -> Line {
             let detail = details.compactMap { $0 }.joined(separator: " · ")
@@ -291,13 +312,13 @@ extension Parking {
         func price() -> Line {
             guard let rule else { return line(tr("noPrice", ["n": "\(lot.spaces.cars)"])) }
             guard let first = rule.paid.first else { return line(onDay("free"), spaces, evs) }
-            let windows = rule.paid.filter { $0.days.contains(WBTime.isoWeekday(date)) }
-            if let next = windows.first(where: { at < instant($0.end) }) {
+            if let next = Parking.paidAhead(rule, on: date, at: at, zone: zone) {
                 return line(
                     onDay("paid", ["price": Parking.dollars(next.dailyCents)]), spaces,
                     tr("paidDaysUntil", ["days": Parking.days(next.days, lang: lang), "time": time(next.end)]))
             }
-            let title = windows.last.map { tr("freeAfter", ["time": time($0.end)]) } ?? onDay("free")
+            let over = rule.paid.last { $0.days.contains(WBTime.isoWeekday(date)) }
+            let title = over.map { tr("freeAfter", ["time": time($0.end)]) } ?? onDay("free")
             return line(title, spaces, tr("paidDays", ["days": Parking.days(first.days, lang: lang)]))
         }
 

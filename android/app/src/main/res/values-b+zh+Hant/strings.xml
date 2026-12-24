@@ -70,6 +70,8 @@
     <string name="channel_countdown_desc">距離你出發搭乘所選船班還剩多久：搭配出發提醒（最早 3 小時前開始）或「在鎖定畫面顯示」。開船後自動結束。</string>
     <string name="channel_on_my_way">我在路上</string>
     <string name="channel_on_my_way_desc">點一下「我在路上」後：你到碼頭還有多少時間，以及趕不上船時的一則提醒。</string>
+    <string name="channel_after_trip">行程之後</string>
+    <string name="channel_after_trip_desc">「我在路上」行程之後：問你是否趕上了船；如果你在收費日開車，還會提醒你付停車費。</string>
     <string name="on_my_way">我在路上</string>
     <string name="show_on_lock_screen">在鎖定畫面顯示</string>
     <string name="remove_from_lock_screen">從鎖定畫面移除</string>

@@ -490,7 +490,11 @@
     "live.spoken.departingNow": "Aalis na ngayon ang {ferry}",
     "live.shortCannot.walk": "Hindi aabot sa {time} kung maglalakad",
     "live.shortCannot.drive": "Hindi aabot sa {time} kung magda-drive",
-    "live.shortCannot.bike": "Hindi aabot sa {time} kung magbibisikleta"
+    "live.shortCannot.bike": "Hindi aabot sa {time} kung magbibisikleta",
+    "tripCheck.title": "Umabot ka ba sa {ferry}?",
+    "tripCheck.payParking": "Huwag kalimutang magbayad ng paradahan",
+    "tripCheck.made": "Umabot ako",
+    "tripCheck.missed": "Hindi umabot"
   },
   "forms": {}
 }

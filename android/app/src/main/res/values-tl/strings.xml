@@ -70,6 +70,8 @@
     <string name="channel_countdown_desc">Ang natitirang oras bago ka umalis para sa barkong pinili mo: may alerto sa pag-alis (hanggang 3 oras bago umalis) o Ipakita sa Lock Screen. Matatapos kapag umalis na ang barko.</string>
     <string name="channel_on_my_way">Papunta na ako</string>
     <string name="channel_on_my_way_desc">Pagkatapos mong i-tap ang Papunta na ako: ang oras mo para makarating sa terminal, at isang alerto kung hindi mo na aabutan ang barko mo.</string>
+    <string name="channel_after_trip">Pagkatapos ng biyahe mo</string>
+    <string name="channel_after_trip_desc">Pagkatapos ng Papunta na ako: kung umabot ka sa barko, at paalala na magbayad ng paradahan kung nagmaneho ka sa araw na may bayad.</string>
     <string name="on_my_way">Papunta na ako</string>
     <string name="show_on_lock_screen">Ipakita sa Lock Screen</string>
     <string name="remove_from_lock_screen">Alisin sa Lock Screen</string>

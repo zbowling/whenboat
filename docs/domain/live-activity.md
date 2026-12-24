@@ -644,6 +644,9 @@ run over 3 m/s on walk, a rough fix). In every case:
 | 90 minutes after the trip started (`trip.stopped = cap`) | stops | the trip continues without location to departure |
 | The gate fails for any other reason | stops | the trip continues without location; on Android, if the notification itself is gone, it ends |
 
+Five minutes after the boat leaves, a separate notification asks whether the
+rider made it ([flows/trip-check.md](../flows/trip-check.md)).
+
 ### Why GPS only
 
 Motion or health sensors could tell whether the rider is walking. v1 reads **GPS only, and only while a trip runs**:

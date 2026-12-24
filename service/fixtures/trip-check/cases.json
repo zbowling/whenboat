@@ -1,0 +1,617 @@
+{
+  "description": "The notification after a trip started with On my way: tripCheck(trip, { now, clock, lang }). `scheduled` names the boat, `departure` is the one the trip plans for, `stopped` is why it stopped reading location. `parking` is null unless the rider drives; else its `at` is when they reach the lot and `fetchedAt` when the device got `doc`. `expect` null: no notification. `body` null: the question alone.",
+  "synthetic": true,
+  "doc": {
+    "timeZone": "America/Los_Angeles",
+    "lots": [
+      {
+        "id": "demo-lot",
+        "terminal": "demo-dock",
+        "spaces": {
+          "cars": 100,
+          "ev": null,
+          "ada": null,
+          "motorcycles": null
+        },
+        "rules": [
+          {
+            "from": "2026-12-01",
+            "until": null,
+            "paid": [
+              {
+                "days": [
+                  2,
+                  3,
+                  4
+                ],
+                "start": "06:00",
+                "end": "16:00",
+                "hourlyCents": 75,
+                "dailyCents": 300,
+                "mobileFeeCents": 35
+              }
+            ],
+            "unknownOn": [
+              "2026-12-24"
+            ]
+          }
+        ],
+        "source": {
+          "name": "Demo City",
+          "url": "https://example.com/parking",
+          "checked": "2026-12-01"
+        }
+      }
+    ],
+    "live": {
+      "status": "off",
+      "synthetic": false,
+      "checkedAt": null,
+      "readings": []
+    }
+  },
+  "cases": [
+    {
+      "id": "walks",
+      "note": "Nobody who walks, bikes or rides is told about parking, on a paid day too.",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": null
+      },
+      "expect": {
+        "at": "2026-12-08T07:35:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": null,
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "drives-on-a-paid-day",
+      "note": "Tuesday.",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-08T07:22:00-08:00",
+          "fetchedAt": "2026-12-08T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-08T07:35:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": "Remember to pay for parking",
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "before-paid-hours",
+      "note": "The car is still there when they begin.",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-08T05:40:00-08:00",
+          "fetchedAt": "2026-12-08T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-08T07:35:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": "Remember to pay for parking",
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "last-paid-minute",
+      "note": "",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-08T15:59:00-08:00",
+          "fetchedAt": "2026-12-08T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-08T07:35:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": "Remember to pay for parking",
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "paid-hours-over",
+      "note": "The end isn't included.",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-08T16:00:00-08:00",
+          "fetchedAt": "2026-12-08T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-08T07:35:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": null,
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "free-monday",
+      "note": "",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-07T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-07T07:30:00-08:00",
+        "departure": "2026-12-07T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-07T07:22:00-08:00",
+          "fetchedAt": "2026-12-07T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-07T07:35:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": null,
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "free-friday",
+      "note": "",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-11T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-11T07:30:00-08:00",
+        "departure": "2026-12-11T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-11T07:22:00-08:00",
+          "fetchedAt": "2026-12-11T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-11T07:35:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": null,
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "free-saturday",
+      "note": "",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-12T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-12T07:30:00-08:00",
+        "departure": "2026-12-12T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-12T07:22:00-08:00",
+          "fetchedAt": "2026-12-12T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-12T07:35:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": null,
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "price-unknown",
+      "note": "A Thursday the source says nothing about: no reminder on a guess.",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-24T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-24T07:30:00-08:00",
+        "departure": "2026-12-24T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-24T07:22:00-08:00",
+          "fetchedAt": "2026-12-24T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-24T07:35:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": null,
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "copy-too-old",
+      "note": "Saved 15 days ago, so the price isn't known.",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-16T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-16T07:30:00-08:00",
+        "departure": "2026-12-16T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-16T07:22:00-08:00",
+          "fetchedAt": "2026-12-01T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-16T07:35:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": null,
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "no-lot-listed",
+      "note": "",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "far-dock",
+          "at": "2026-12-08T07:22:00-08:00",
+          "fetchedAt": "2026-12-08T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-08T07:35:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": null,
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "at-the-terminal",
+      "note": "Arriving stops location, not the question.",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": "arrived",
+        "timeZone": "America/Los_Angeles",
+        "parking": null
+      },
+      "expect": {
+        "at": "2026-12-08T07:35:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": null,
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "after-the-cap",
+      "note": "",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": "cap",
+        "timeZone": "America/Los_Angeles",
+        "parking": null
+      },
+      "expect": {
+        "at": "2026-12-08T07:35:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": null,
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "leaves-early",
+      "note": "The trip plans for 7:28. The boat keeps its timetable name.",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:28:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": null
+      },
+      "expect": {
+        "at": "2026-12-08T07:33:00-08:00",
+        "title": "Did you make the 7:30 ferry?",
+        "body": null,
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "cancelled",
+      "note": "",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": true,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-08T07:22:00-08:00",
+          "fetchedAt": "2026-12-08T07:00:00-08:00"
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "cannot-make-the-last-boat",
+      "note": "The trip already said so.",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": "lastBoat",
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-08T07:22:00-08:00",
+          "fetchedAt": "2026-12-08T07:00:00-08:00"
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "evening-h12",
+      "note": "",
+      "lang": "en",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T17:20:00-08:00",
+        "departure": "2026-12-08T17:20:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": null
+      },
+      "expect": {
+        "at": "2026-12-08T17:25:00-08:00",
+        "title": "Did you make the 5:20 ferry?",
+        "body": null,
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "evening-h24",
+      "note": "",
+      "lang": "en",
+      "clock": "h24",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T17:20:00-08:00",
+        "departure": "2026-12-08T17:20:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": null
+      },
+      "expect": {
+        "at": "2026-12-08T17:25:00-08:00",
+        "title": "Did you make the 17:20 ferry?",
+        "body": null,
+        "made": "Made it",
+        "missed": "Missed it"
+      }
+    },
+    {
+      "id": "es",
+      "note": "",
+      "lang": "es",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-08T07:22:00-08:00",
+          "fetchedAt": "2026-12-08T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-08T07:35:00-08:00",
+        "title": "¿Alcanzaste el ferry de las 7:30?",
+        "body": "Recuerda pagar el estacionamiento",
+        "made": "Lo alcancé",
+        "missed": "Lo perdí"
+      }
+    },
+    {
+      "id": "tl",
+      "note": "",
+      "lang": "tl",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-08T07:22:00-08:00",
+          "fetchedAt": "2026-12-08T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-08T07:35:00-08:00",
+        "title": "Umabot ka ba sa 7:30 na ferry?",
+        "body": "Huwag kalimutang magbayad ng paradahan",
+        "made": "Umabot ako",
+        "missed": "Hindi umabot"
+      }
+    },
+    {
+      "id": "vi",
+      "note": "",
+      "lang": "vi",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-08T07:22:00-08:00",
+          "fetchedAt": "2026-12-08T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-08T07:35:00-08:00",
+        "title": "Bạn có kịp chuyến phà 7:30 không?",
+        "body": "Nhớ trả tiền đỗ xe",
+        "made": "Tôi đã kịp",
+        "missed": "Tôi bị lỡ"
+      }
+    },
+    {
+      "id": "zh-Hans",
+      "note": "",
+      "lang": "zh-Hans",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-08T07:22:00-08:00",
+          "fetchedAt": "2026-12-08T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-08T07:35:00-08:00",
+        "title": "你赶上7:30 的渡轮了吗？",
+        "body": "记得付停车费",
+        "made": "赶上了",
+        "missed": "没赶上"
+      }
+    },
+    {
+      "id": "zh-Hant",
+      "note": "",
+      "lang": "zh-Hant",
+      "clock": "h12",
+      "now": "2026-12-08T07:00:00-08:00",
+      "trip": {
+        "scheduled": "2026-12-08T07:30:00-08:00",
+        "departure": "2026-12-08T07:30:00-08:00",
+        "cancelled": false,
+        "stopped": null,
+        "timeZone": "America/Los_Angeles",
+        "parking": {
+          "terminal": "demo-dock",
+          "at": "2026-12-08T07:22:00-08:00",
+          "fetchedAt": "2026-12-08T07:00:00-08:00"
+        }
+      },
+      "expect": {
+        "at": "2026-12-08T07:35:00-08:00",
+        "title": "你趕上7:30 的渡輪了嗎？",
+        "body": "記得付停車費",
+        "made": "趕上了",
+        "missed": "沒趕上"
+      }
+    }
+  ]
+}

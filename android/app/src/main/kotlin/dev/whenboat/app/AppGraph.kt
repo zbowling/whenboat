@@ -41,6 +41,7 @@ import dev.whenboat.app.here.LocationSource
 import dev.whenboat.app.here.LocationUpdates
 import dev.whenboat.app.here.TravelTableSource
 import dev.whenboat.app.live.LiveTrips
+import dev.whenboat.app.live.TripChecks
 import dev.whenboat.app.locale.AppLanguage
 import dev.whenboat.app.locale.AppLocales
 import dev.whenboat.app.locale.currentEngineLanguage
@@ -767,6 +768,9 @@ class AppGraph(
 
     /** On my way (docs/domain/live-activity.md, layer 2): the trip, with location when every condition holds. */
     val onTheWay: LiveTrips by lazy { LiveTrips(app, this, liveLocationUpdates ?: AndroidLocationUpdates(app, ::elapsedMillis)) }
+
+    /** The notification after a trip (docs/flows/trip-check.md). */
+    val tripChecks by lazy { TripChecks(app, ::elapsedMillis) }
 
     /**
      * `Show on Lock Screen`: the countdown with no alert (decision 16;

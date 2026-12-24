@@ -520,6 +520,10 @@ private object EngineCatalogEn {
             "live.shortCannot.walk" to "Can't walk to the {time}",
             "live.shortCannot.drive" to "Can't drive to the {time}",
             "live.shortCannot.bike" to "Can't bike to the {time}",
+            "tripCheck.title" to "Did you make {ferry}?",
+            "tripCheck.payParking" to "Remember to pay for parking",
+            "tripCheck.made" to "Made it",
+            "tripCheck.missed" to "Missed it",
             "@space.one" to "space",
             "@space.other" to "spaces",
             "@minute.one" to "minute",
@@ -1031,6 +1035,10 @@ private object EngineCatalogEs {
             "live.shortCannot.walk" to "No llegas a pie al de {time|art} {time}",
             "live.shortCannot.drive" to "No llegas en auto al de {time|art} {time}",
             "live.shortCannot.bike" to "No llegas en bici al de {time|art} {time}",
+            "tripCheck.title" to "¿Alcanzaste {ferry}?",
+            "tripCheck.payParking" to "Recuerda pagar el estacionamiento",
+            "tripCheck.made" to "Lo alcancé",
+            "tripCheck.missed" to "Lo perdí",
             "@free.one" to "libre",
             "@free.other" to "libres",
             "@space.one" to "lugar",
@@ -1546,6 +1554,10 @@ private object EngineCatalogZhHant {
             "live.shortCannot.walk" to "步行趕不上{time}",
             "live.shortCannot.drive" to "開車趕不上{time}",
             "live.shortCannot.bike" to "騎車趕不上{time}",
+            "tripCheck.title" to "你趕上{ferry}了嗎？",
+            "tripCheck.payParking" to "記得付停車費",
+            "tripCheck.made" to "趕上了",
+            "tripCheck.missed" to "沒趕上",
         )
 }
 
@@ -2041,6 +2053,10 @@ private object EngineCatalogZhHans {
             "live.shortCannot.walk" to "步行赶不上{time}",
             "live.shortCannot.drive" to "开车赶不上{time}",
             "live.shortCannot.bike" to "骑车赶不上{time}",
+            "tripCheck.title" to "你赶上{ferry}了吗？",
+            "tripCheck.payParking" to "记得付停车费",
+            "tripCheck.made" to "赶上了",
+            "tripCheck.missed" to "没赶上",
         )
 }
 
@@ -2536,6 +2552,10 @@ private object EngineCatalogTl {
             "live.shortCannot.walk" to "Hindi aabot sa {time} kung maglalakad",
             "live.shortCannot.drive" to "Hindi aabot sa {time} kung magda-drive",
             "live.shortCannot.bike" to "Hindi aabot sa {time} kung magbibisikleta",
+            "tripCheck.title" to "Umabot ka ba sa {ferry}?",
+            "tripCheck.payParking" to "Huwag kalimutang magbayad ng paradahan",
+            "tripCheck.made" to "Umabot ako",
+            "tripCheck.missed" to "Hindi umabot",
         )
 }
 
@@ -3031,5 +3051,9 @@ private object EngineCatalogVi {
             "live.shortCannot.walk" to "Đi bộ không kịp chuyến {time}",
             "live.shortCannot.drive" to "Lái xe không kịp chuyến {time}",
             "live.shortCannot.bike" to "Đạp xe không kịp chuyến {time}",
+            "tripCheck.title" to "Bạn có kịp {ferry} không?",
+            "tripCheck.payParking" to "Nhớ trả tiền đỗ xe",
+            "tripCheck.made" to "Tôi đã kịp",
+            "tripCheck.missed" to "Tôi bị lỡ",
         )
 }

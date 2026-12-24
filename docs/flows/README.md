@@ -16,6 +16,7 @@ then the fixtures, then the code. Stop when you know enough.
 | [Time to the terminal](time-to-terminal.md) | The minutes behind every leave-by, and too far |
 | [The reminder](reminder.md) | Arming an alert, keeping it right, sounding it |
 | [The live countdown](live-countdown.md) | The Lock Screen countdown and `On my way` |
+| [After the trip](trip-check.md) | Asking whether the rider made the boat, and the parking reminder |
 | [The glance](glance.md) | Widgets and other surfaces that can't tick |
 | [The track](track.md) | Boats and the buoy on a rail of time |
 | [Directions](directions.md) | The link to the right gate in a map app |
