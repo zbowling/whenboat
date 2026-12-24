@@ -50,6 +50,19 @@ final class AccessibilityAuditTests: XCTestCase {
         return line
     }
 
+    /// Drags until the element's top is within 12 pt of `top`. The hold ends each drag at rest.
+    private func scroll(_ app: XCUIApplication, _ el: XCUIElement, toTop top: CGFloat) {
+        let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for _ in 0..<12 {
+            let off = el.frame.minY - top
+            if abs(off) <= 12 { return }
+            middle.press(
+                forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -max(-300, min(300, off)))), withVelocity: .slow,
+                thenHoldForDuration: 0.3)
+        }
+        XCTFail("never scrolled to \(top): \(el.frame)")
+    }
+
     // MARK: Main screen
 
     /// 4:48 PM, location off: the panel is one element that reads the
@@ -100,14 +113,21 @@ final class AccessibilityAuditTests: XCTestCase {
         for v in variants {
             let usual = ["-WBGettingThere", "drive", "-WBDemoParking", "usual"]
             let main = launch(v, usual)
-            openParking(main)
+            let line = openParking(main)
             audit(main, "main-parking-usual@\(v.rawValue)", pages: v.largest ? 5 : 1)
             XCTAssertEqual(main.buttons["parking-line"].value as? String, "Expanded", "the audit changes the text size: the details stay open")
             // The pages above stop short of the chart at the largest size.
             let chart = main.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "5:00 PM, full")).firstMatch
             wait(chart, "the hour chart")
-            let top = main.windows.firstMatch.frame.height / 4
-            for _ in 0..<12 where chart.frame.minY > top { main.swipeUp(velocity: .slow) }
+            if v.largest {
+                let top = main.windows.firstMatch.frame.height / 4
+                for _ in 0..<12 where chart.frame.minY > top { main.swipeUp(velocity: .slow) }
+            } else {
+                // Just under the status bar, with the panel's buttons past the edge: only the wave is behind
+                // the bar. A line of text cut off there can fail the audit without being named.
+                scroll(main, line, toTop: 70)
+                XCTAssertLessThan(chart.frame.maxY, main.tabBars.firstMatch.frame.minY, "the chart is on screen")
+            }
             audit(main, "main-parking-chart@\(v.rawValue)")
             main.terminate()
             let timetable = launch(v, usual + ["-WBOpen", "timetable"])
