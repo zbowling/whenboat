@@ -155,6 +155,10 @@ shipped alongside.
 
 ### Changed
 
+- The boats in Live boats look like the real ones. Each class has its own
+  model, with the right bow, decks, windows, wheelhouse and paint, and rails
+  that stand on the deck. The Woodstock shuttle has its bow deck, helm and
+  curved roof. On iPhone, iPad, Mac, Android and the web board.
 - Woodstock's timetable leaves out the `Leave` column when no shuttle in it
   has a time to leave, as when you're at the dock. On iPhone, iPad and
   Android.

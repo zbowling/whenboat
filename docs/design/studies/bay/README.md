@@ -186,8 +186,12 @@ meaning. The panel gives the boat's name, reported route and speed when
 available, and the observation time in San Francisco.
 
 The [fleet gallery](https://www.sfbayferry.com/meet-our-fleet/) supplies
-the class names, proportions and paint references. The GLBs are simplified
-illustrations. Sister ships share geometry. Swift, Kotlin and TypeScript
+the class names, lengths, beams and paint references (checked 2026-12-24).
+[`boats.py`](boats.py) holds each class in metres, one function a class. Decks,
+windows and paint are estimated from photographs, to about a quarter of a metre.
+Bay Breeze's length is an estimate too, as are the beams of Intintoli, Mare
+Island, Bay Breeze and Woodstock. The GLBs are simplified illustrations of
+1,100 to 2,100 triangles each. Sister ships share geometry. Swift, Kotlin and TypeScript
 check the same [fleet names and hulls](../../../../service/fixtures/fleet/cases.json).
 The table includes vessels that may be out of service.
 
@@ -237,6 +241,16 @@ gunzip -c "$study/land.json.gz" > "$tmp/land.json"
 blender -b --factory-startup --python-exit-code 1 -P "$study/models.py" -- \
   "$tmp/land.json" web/brand/bay
 make assets
+```
+
+The boats build on their own in a few seconds and need no land. Name one or
+more to build only those. The export stops if any part of a boat doesn't
+touch the rest. Then render the [portraits](../../miniatures.md#live-boats-in-2d)
+and run `make assets`.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P "$study/boats.py" -- \
+  web/brand/bay hydrus dorado
 ```
 
 To change the land itself, make a new `land.json` with Python 3.12 and the
