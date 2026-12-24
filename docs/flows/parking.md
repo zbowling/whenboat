@@ -6,12 +6,15 @@ there be room?"
 One line about the lot at the terminal the rider leaves from, for the moment
 they get there. It never changes an answer, a row or a reminder.
 
-**State:** the engines have the words. No screen shows them yet, and the
-service answers `/parking` in development and staging only.
+**State:** the web board shows it. The apps have the words and no screen yet.
+The service answers `/parking` in development and staging only, so riders
+don't see it.
 
 ```mermaid
 flowchart TD
-  A[A terminal with a listed lot] --> B{A live count, still fresh?}
+  Q{Does the rider drive to a terminal with a listed lot?}
+  Q -->|no| Z[No line]
+  Q -->|yes| B{A live count, still fresh?}
   B -->|yes, and the rider is there within the hour| L[Parking: 32 spaces open]
   B -->|no| C{Is the price known for that day?}
   C -->|no| N[Parking: 400 spaces]
@@ -23,6 +26,33 @@ Rules: [domain/parking.md](../domain/parking.md). Fixtures:
 `service/fixtures/parking/` (`text`, `textLangs`, `nothing`).
 
 ## Steps
+
+### Ask for the whole region
+
+One document covers every lot, and it is asked for whether or not the rider
+drives, so the request says nothing about them. Only where the manifest lists
+`parking`, only while the board is on screen: every 6 hours, or every 2 minutes
+when a source gives live counts. A failed request keeps the saved copy. A
+manifest that stops listing it hides the line at once.
+
+Not on: Apple, Android. The apps have no parking screen.
+
+<!-- code -->
+- Web: `refresh` in [parking.ts](../../web/src/lib/client/parking.ts)
+<!-- /code -->
+
+### Show it only to a rider who drives
+
+The line is for the boat on the panel and the terminal it leaves from. It
+needs `Drive` as the way of getting there, and a listed lot. The rider reaches
+the lot before the scheduled departure by the margin and the terminal's
+park-and-walk minutes, and never earlier than now. A tap opens the details.
+
+Not on: Apple, Android. The apps have no parking screen.
+
+<!-- code -->
+- Web: `drawParkingLine` in [main.ts](../../web/src/lib/client/main.ts)
+<!-- /code -->
 
 ### Drop a count that is too old
 

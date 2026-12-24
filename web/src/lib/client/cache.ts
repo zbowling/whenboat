@@ -16,9 +16,11 @@
 // terminal id always means what those day files mean by it.
 
 import { buildBoard, type DayFile, pairOperators, type PairTerminal, type RealtimeDoc } from "../engine/board";
+import type { ParkingDoc } from "../engine/parking";
 import { addDays, localDate, localParts } from "../engine/time";
 import type { DepartureBoard } from "../engine/types";
 import type { AlertsDoc, Coverage, Manifest, TerminalCatalog } from "./contract";
+import { isParkingDoc } from "./parking";
 import { isRecord, type KV, keysWithPrefix, readJSON, writeJSON } from "./storage";
 
 /** Bump when the cached shapes change; older cache keys are then dropped. */
@@ -32,6 +34,7 @@ const K = {
   keptCatalog: (version: string) => `${P}terminals:${version}`,
   realtime: `${P}realtime`,
   alerts: `${P}alerts`,
+  parking: `${P}parking`,
   day: (version: string, date: string) => `${P}day:${version}:${date}`,
 };
 /** The cached GET /alerts list; another tab writing it re-renders this one. */
@@ -145,6 +148,23 @@ export class DataCache {
   touchAlerts(now: number) {
     const a = this.alerts;
     if (a) writeJSON(this.kv, K.alerts, { ...a, savedAt: now });
+  }
+
+  /** The last good GET /parking body, or null; `savedAt`: when a 200 or 304 last confirmed it. */
+  get parking(): Stored<ParkingDoc> | null {
+    return stored<ParkingDoc>(readJSON(this.kv, K.parking), isParkingDoc);
+  }
+  setParking(body: ParkingDoc, etag: string | null, now: number) {
+    writeJSON(this.kv, K.parking, { body, etag, savedAt: now } satisfies Stored<ParkingDoc>);
+  }
+  /** A 304: the saved copy is confirmed again. */
+  touchParking(now: number) {
+    const p = this.parking;
+    if (p) writeJSON(this.kv, K.parking, { ...p, savedAt: now });
+  }
+  /** The service no longer serves parking. */
+  dropParking() {
+    this.kv.removeItem(K.parking);
   }
 
   /** version → sorted cached dates. */

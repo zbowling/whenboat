@@ -37,8 +37,8 @@ export interface Manifest {
     pollSeconds?: number;
   };
   operators: Operator[];
-  /** `alerts` is absent on servers that predate advisories (use the default path then). */
-  links: { terminals: string; day: string; realtime: string; alerts?: string };
+  /** `alerts` is absent on servers that predate advisories (use the default path then), `parking` where it isn't served. */
+  links: { terminals: string; day: string; realtime: string; alerts?: string; parking?: string };
 }
 
 /** GET /v1/regions/{region}/alerts. Items are validated one by one by the engine (advisory.ts). */

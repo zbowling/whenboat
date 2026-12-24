@@ -58,8 +58,7 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      from the engine, the one-terminal phrase, cancelling an alert by voice,
      terminals in Spotlight, Woodstock's next shuttle.
    - [Terminal parking](domain/parking.md): lot rules, how records and live
-     counts are checked, what each source may say. No screen shows it, and
-     it is off in production.
+     counts are checked, what each source may say. Off in production.
    - [Likely boat](flows/likely-boat.md): how the timetable guesses which
      boat runs each sailing
    - [Share links and the App Clip](domain/share-links.md): sharing a route

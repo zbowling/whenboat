@@ -32,7 +32,8 @@
   order: 2;
 }
 
-.notice {
+.notice,
+.parking {
   order: 3;
 }
 
@@ -1612,6 +1613,87 @@ button.adv-header:hover {
 
 .more:hover {
   text-decoration: underline;
+}
+
+/* ---------- parking: one line, its details on a tap ---------- */
+.parking {
+  margin-top: 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.parking > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding-block: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.parking > summary::-webkit-details-marker {
+  display: none;
+}
+
+.parking-line {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.parking-title {
+  font-weight: 600;
+}
+
+.parking-demo {
+  margin-inline-start: 8px;
+  font-size: var(--t-foot);
+  font-weight: 600;
+  color: var(--ink2);
+}
+
+.parking-detail {
+  display: block;
+  font-size: var(--t-foot);
+  color: var(--ink2);
+}
+
+.parking-chev {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--blue);
+}
+
+.parking[open] .parking-chev {
+  rotate: 180deg;
+}
+
+.parking-facts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-block: 4px 14px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.parking-facts dt {
+  font-size: var(--t-foot);
+  color: var(--ink2);
+}
+
+.parking-facts dd {
+  margin: 0;
+}
+
+.parking-facts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -10px;
 }
 
 /* ---------- footnote ---------- */
