@@ -147,6 +147,9 @@ internal fun showsSidebar(
 
 /** How much of a drag's speed carries on, in seconds, when picking the stop it was heading for. */
 private const val FLING = 0.2f
+
+/** From this font scale a boat's row drops its picture. */
+private const val LARGE_TEXT = 1.5f
 private val SHEET_CORNER = 20.dp
 
 /** The words a boat's line is built from (string resources), so the line is testable without them. */
@@ -535,32 +538,7 @@ fun LiveBoatsScreen(
                     focus = BoatFocus(it)
                 }
             }
-            // What a finger drags to resize the sheet: the handle and the title.
-            val resize =
-                Modifier.draggable(
-                    rememberDraggableState { dy ->
-                        val height = (dragged ?: rest) - with(density) { dy.toDp() }
-                        dragged = height.coerceIn(tall * SheetStop.Low.share, tall * SheetStop.Open.share)
-                    },
-                    Orientation.Vertical,
-                    onDragStopped = { speed ->
-                        dragged?.let { stop = SheetStop.nearest((it - with(density) { (speed * FLING).toDp() }) / tall, short) }
-                        dragged = null
-                    },
-                )
-            Column(Modifier.fillMaxWidth().then(if (sidebar) Modifier else resize)) {
-                if (!sidebar) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(28.dp)
-                            .clickable { stop = stop.tapped }
-                            .semantics { contentDescription = listLabel },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(Modifier.size(40.dp, 5.dp).clip(CircleShape).background(colors.ink2))
-                    }
-                }
+            val title: @Composable () -> Unit = {
                 if (single != null) {
                     // The boat is the title. A tap centres it, every time.
                     val gap = if (sidebar) 6.dp else 0.dp
@@ -591,8 +569,39 @@ fun LiveBoatsScreen(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
+            // At the largest text sizes the one boat's title is taller than the part-open sheet: it scrolls with the rest.
+            val titleScrolls = one && LocalDensity.current.fontScale >= LARGE_TEXT
+            // What a finger drags to resize the sheet: the handle and the title.
+            val resize =
+                Modifier.draggable(
+                    rememberDraggableState { dy ->
+                        val height = (dragged ?: rest) - with(density) { dy.toDp() }
+                        dragged = height.coerceIn(tall * SheetStop.Low.share, tall * SheetStop.Open.share)
+                    },
+                    Orientation.Vertical,
+                    onDragStopped = { speed ->
+                        dragged?.let { stop = SheetStop.nearest((it - with(density) { (speed * FLING).toDp() }) / tall, short) }
+                        dragged = null
+                    },
+                )
+            Column(Modifier.fillMaxWidth().then(if (sidebar) Modifier else resize)) {
+                if (!sidebar) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(28.dp)
+                            .clickable { stop = stop.tapped }
+                            .semantics { contentDescription = listLabel },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(40.dp, 5.dp).clip(CircleShape).background(colors.ink2))
+                    }
+                }
+                if (!titleScrolls) title()
+            }
             val browse = if (sidebar) Modifier else Modifier.nestedScroll(browsing)
             LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f, fill = !(sidebar && one)).then(browse)) {
+                if (titleScrolls) item { Column { title() } }
                 // Always there, so a boat's place in the list is its place in `order`.
                 item {
                     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -709,7 +718,7 @@ private fun BoatRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(vertical = 10.dp),
         ) {
-            if (LocalDensity.current.fontScale < 1.5f) {
+            if (LocalDensity.current.fontScale < LARGE_TEXT) {
                 Image(painterResource(portrait(v.name)), contentDescription = null, modifier = Modifier.size(64.dp, 42.dp))
             }
             Column(Modifier.weight(1f)) {

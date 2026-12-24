@@ -653,8 +653,8 @@ Three tabs under the screen, as in WhenBoat: `Next boat` (everything above),
   `The boat isn’t reporting right now.`
 - On a phone the sheet rests at 30 % of the screen part open (WhenBoat's
   list, 42 %). On a wide screen the panel is a card as tall as its words.
-  At accessibility text sizes on iPhone and iPad the title scrolls with the
-  rest.
+  At accessibility text sizes (Android: a font scale of 1.5 or more) the
+  title scrolls with the rest.
 - Picking the boat centres it; the view is already close, so it doesn't
   zoom in.
 - The same request, timing and attribution line as WhenBoat's tab. No tab

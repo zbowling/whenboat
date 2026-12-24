@@ -8,12 +8,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -166,5 +169,15 @@ class WoodstockLiveBoatTest {
         show(live(shuttle))
         capture("live_boat_wide")
         compose.onNodeWithText("Where the boat last reported. Your answer still comes from the timetable.").assertIsDisplayed()
+    }
+
+    /** At the largest text the title scrolls with the rest, so the footnote can be reached. */
+    @Test
+    @Config(fontScale = 2f)
+    fun theLargestTextScrolls() {
+        show(live(shuttle))
+        capture("live_boat_large_text")
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        compose.onNodeWithText("Boat positions from San Francisco Bay Ferry via Swiftly.").assertIsDisplayed()
     }
 }
