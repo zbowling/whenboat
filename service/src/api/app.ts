@@ -17,7 +17,8 @@ import {
 } from "../lib/live/vessels.ts";
 import { likelyBoats, type BoatsDoc, type Sightings } from "../lib/live/boats.ts";
 import { liveParking } from "../lib/parking/records.ts";
-import type { ParkingDoc, StoredParking } from "../lib/parking/types.ts";
+import type { ParkingDoc, StoredParking, StoredUsual } from "../lib/parking/types.ts";
+import { usualLevels } from "../lib/parking/usual.ts";
 import { statusAt } from "../lib/realtime/normalize.ts";
 import type { ObjectStore } from "../lib/store/types.ts";
 import { addDays, daysBetween, formatInstant, localDate, parseInstant } from "../lib/time.ts";
@@ -301,9 +302,10 @@ async function alerts(d: Data, r: RegionConfig): Promise<Payload> {
   return json(body, CACHE.realtime);
 }
 
-/** The lots' rules and any live counts; needs no snapshot. */
+/** The lots' rules, any live counts and usual levels; needs no snapshot. */
 async function parking(d: Data, r: RegionConfig): Promise<Payload> {
   if (!r.parking) throw notFound(`no parking for "${r.id}"`);
+  const production = d.deps.env.ENVIRONMENT === "production";
   const body: ParkingDoc = {
     apiVersion: 1,
     region: r.id,
@@ -319,8 +321,9 @@ async function parking(d: Data, r: RegionConfig): Promise<Payload> {
     live: liveParking(await d.json<StoredParking>(keys.parkingLive(r.id)), {
       now: d.deps.now(),
       timeZone: r.timeZone,
-      production: d.deps.env.ENVIRONMENT === "production",
+      production,
     }),
+    usual: usualLevels(await d.json<StoredUsual>(keys.parkingUsual(r.id)), { production }),
   };
   return json(body, CACHE.parking);
 }

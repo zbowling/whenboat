@@ -5,8 +5,9 @@ import { handle, type ApiDeps } from "../../src/api/app.ts";
 import { refreshParking, type ParkingProvider } from "../../src/lib/parking/provider.ts";
 import { currentRecords, liveParking, readRecord } from "../../src/lib/parking/records.ts";
 import { activeAt, paidSessions, type Sessions, type Transaction } from "../../src/lib/parking/sessions.ts";
-import { syntheticParking } from "../../src/lib/parking/synthetic.ts";
-import type { ParkingDoc, ParkingRecord, StoredParking } from "../../src/lib/parking/types.ts";
+import { syntheticParking, syntheticUsual } from "../../src/lib/parking/synthetic.ts";
+import type { ParkingDoc, ParkingRecord, StoredParking, StoredUsual } from "../../src/lib/parking/types.ts";
+import { readUsuals, usualLevels } from "../../src/lib/parking/usual.ts";
 import { usHolidaysBetween } from "../../src/lib/holidays.ts";
 import { keys } from "../../src/lib/publish/layout.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
@@ -31,6 +32,7 @@ const fx = loadJSON("parking/cases.json") as {
     expect: { status: string; readings: { id: string; liveUntil: string }[] };
   }[];
   sessions: { id: string; transactions: Transaction[]; expect: Sessions; active: { at: string; count: number }[] }[];
+  usuals: { cases: { id: string; profiles: unknown[]; expect: { refused?: string; notOn?: string[] } }[] };
 };
 const TZ = "America/Los_Angeles";
 const NOW = at("2026-12-29T08:07:00-08:00");
@@ -41,6 +43,11 @@ describe("fixtures/parking", () => {
   it.each(fx.records)("records: $id", ({ record, expect: want }) => {
     const got = readRecord(record, lots);
     expect("refused" in got ? { refused: got.refused } : { quality: got.record.quality }).toEqual(want);
+  });
+  it.each(fx.usuals.cases)("usuals: $id", ({ profiles, expect: want }) => {
+    const got = readUsuals(profiles, lots);
+    if ("refused" in got) expect({ refused: got.refused }).toEqual(want);
+    else expect(got.profiles[0]!.notOn.slice(0, want.notOn?.length)).toEqual(want.notOn);
   });
   it.each(fx.corrections)("corrections: $id, in either order", ({ records, expect: want, value }) => {
     for (const list of [records, [...records].reverse()]) {
@@ -307,6 +314,20 @@ describe("GET /parking", () => {
     assertMatches("/v1/regions/{region}/parking", "get", 200, old);
     expect(old.live).toMatchObject({ status: "unavailable", readings: [] });
     expect(old.lots).toHaveLength(3);
+  });
+
+  it("serves usual levels, and never invented ones in production", async () => {
+    const store = new MemoryStore();
+    const none = (await get(deps(store, "staging"))).body as ParkingDoc;
+    expect(none.usual).toEqual({ synthetic: false, profiles: [] });
+    const read = readUsuals(syntheticUsual(sfbay.parking!.lots), sfbay.parking!.lots);
+    if ("refused" in read) throw new Error(read.refused);
+    const stored: StoredUsual = { schema: 1, synthetic: true, profiles: read.profiles };
+    await putJSON(store, keys.parkingUsual("sfbay"), stored);
+    const { body } = await get(deps(store, "staging"));
+    assertMatches("/v1/regions/{region}/parking", "get", 200, body);
+    expect((body as ParkingDoc).usual).toEqual({ synthetic: true, profiles: read.profiles });
+    expect(usualLevels(stored, { production: true })).toEqual({ synthetic: false, profiles: [] });
   });
 
   it("answers 404 in production, and the manifest names it only where it is served", async () => {

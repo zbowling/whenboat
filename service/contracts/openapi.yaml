@@ -1035,6 +1035,28 @@ components:
             synthetic: { type: boolean, description: "True for invented counts, which clients mark as Demo. Never true in production." }
             checkedAt: { type: [string, "null"], format: date-time, description: When the source was last read. }
             readings: { type: array, items: { $ref: "#/components/schemas/ParkingReading" } }
+        usual:
+          type: object
+          description: How full the lots usually are, from past counts. `profiles` is empty where none has been counted. Absent on older servers.
+          required: [synthetic, profiles]
+          properties:
+            synthetic: { type: boolean, description: "True for invented levels, which clients mark as Demo. Never true in production." }
+            profiles: { type: array, items: { $ref: "#/components/schemas/ParkingUsual" } }
+
+    ParkingUsual:
+      type: object
+      description: How full one lot usually is on the weekdays that were counted. No other day has a level.
+      required: [lot, days, from, to, daysCounted, notOn, start, stepMinutes, levels]
+      properties:
+        lot: { type: string, description: "`ParkingLot.id`" }
+        days: { type: array, items: { type: integer, minimum: 1, maximum: 7 }, description: "ISO weekdays, Monday = 1." }
+        from: { type: string, format: date, description: The first date counted. }
+        to: { type: string, format: date, description: "The last date counted. Clients drop the profile 180 days after it." }
+        daysCounted: { type: integer, minimum: 3 }
+        notOn: { type: array, items: { type: string, format: date }, description: Holidays the profile says nothing about. }
+        start: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: Local time of the first level. }
+        stepMinutes: { type: integer, minimum: 5, maximum: 60 }
+        levels: { type: array, minItems: 2, items: { type: integer, minimum: 0, maximum: 100 }, description: "Percent of the spaces taken, one for each step." }
 
     ParkingLot:
       type: object
