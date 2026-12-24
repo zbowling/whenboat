@@ -41,6 +41,15 @@ import Testing
         #expect(LivePoll.wait(until: nil, at: t) == nil)
     }
 
+    @Test func anOldReportSaysItsAge() throws {
+        let v = boat("underway", at: nil, trip: nil)
+        let seen = try #require(WBTime.parse(v.observedAt))
+        #expect(LivePoll.minutesSinceSeen(v, at: seen + 119) == nil)
+        #expect(LivePoll.minutesSinceSeen(v, at: seen + 120) == 2)
+        #expect(LivePoll.minutesSinceSeen(v, at: seen + 299) == 4)
+        #expect(LivePoll.minutesSinceSeen(v, at: seen - 5) == nil)
+    }
+
     @Test func docked() {
         #expect(line(boat("docked", at: "sf", trip: trip())) == .dockedLeaves(at: "SF Ferry Building", time: "5:20", to: "Alameda Main St"))
         #expect(line(boat("docked", at: "oak", trip: trip())) == .dockedTo(at: "Oakland", to: "Alameda Main St"))

@@ -2,7 +2,16 @@
 import { loadJSON } from "./fixtures";
 import { between, boatLength, course, glides } from "../src/lib/client/live-motion";
 import { describe, expect, it } from "vitest";
-import { byRoute, parseView, portrait, tilt, vesselLine, viewHash, type Vessel } from "../src/lib/client/live-boats";
+import {
+  byRoute,
+  parseView,
+  portrait,
+  tilt,
+  vesselLine,
+  viewHash,
+  withAge,
+  type Vessel,
+} from "../src/lib/client/live-boats";
 
 const boat = (name: string, over: Partial<Vessel> = {}): Vessel => ({
   id: name,
@@ -27,6 +36,19 @@ const trip = (routeId: string, routeName: string) => ({
   scheduledDeparture: "2026-12-19T21:30:00-08:00",
   nextStop: "sf",
   nextStopScheduled: "2026-12-19T22:05:00-08:00",
+});
+
+describe("withAge", () => {
+  it("says how old a report is from 2 minutes on", () => {
+    const { observedAt } = boat("Marin");
+    const after = (seconds: number) => withAge("To SF", observedAt, Date.parse(observedAt) + seconds * 1000);
+    expect([-5, 119, 120, 299].map(after)).toEqual([
+      "To SF",
+      "To SF",
+      "To SF · seen 2 min ago",
+      "To SF · seen 4 min ago",
+    ]);
+  });
 });
 
 describe("byRoute", () => {

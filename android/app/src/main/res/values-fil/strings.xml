@@ -371,6 +371,7 @@
     <string name="live_idle_at">Nakadaong sa %1$s</string>
     <string name="live_idle">Wala sa biyahe</string>
     <string name="live_knots">%1$d kn</string>
+    <string name="live_seen">nakita %1$d min ang nakaraan</string>
     <string name="live_map_label">Mapa ng look na may posisyon ng bawat barko</string>
     <string name="live_note">Kung saan huling nag-ulat ang bawat barko. Mula pa rin sa iskedyul ang sagot mo.</string>
     <string name="live_title_one">Live na barko</string>

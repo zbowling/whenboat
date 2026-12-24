@@ -125,6 +125,20 @@ one the timetable gives: `To San Francisco · due 5:33 · Gate F`.
 - Android: `vesselLine` in [LiveBoatsScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LiveBoatsScreen.kt)
 <!-- /code -->
 
+### Say how old a boat's report is
+
+The status line gives the age of the newest report of all. A boat last seen 2
+minutes ago or more says so at the end of its own line: `To San Francisco ·
+due 2:45 · seen 4 min ago`. Golden Gate Ferry's often do
+([why](../data-pipeline.md#boats-known-by-ais)). Minutes are whole, rounded
+down.
+
+<!-- code -->
+- Web: `withAge` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
+- Apple: `minutesSinceSeen` in [Vessels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Vessels.swift)
+- Android: `withAge` in [LiveBoatsScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LiveBoatsScreen.kt)
+<!-- /code -->
+
 ### Say what the boat is
 
 Each row has the most people and bikes the boat carries. The picked boat
