@@ -33,3 +33,26 @@ struct BoatFactsTable: View {
         .accessibilityIdentifier("live-boat-facts")
     }
 }
+
+/// Under the list: what the positions are, one boat's facts, and whose positions they are.
+struct LiveBoatsFoot: View {
+    /// One boat runs the route.
+    let one: Bool
+    let facts: BoatFacts?
+    let attribution: String?
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            LiveBoatsNote(one: one).padding(.horizontal, WB.Metric.narrowGutter)
+            // Under the note, so the short part-open sheet still shows it.
+            if let facts {
+                BoatFactsTable(rows: Labels.boatFacts(facts, lang: model.lang).rows).padding(.top, 6)
+            }
+            if let attribution { Text(verbatim: attribution).padding(.horizontal, WB.Metric.narrowGutter) }
+        }
+        .font(.wbFootnote).foregroundStyle(WB.ink2)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 20)
+    }
+}

@@ -390,17 +390,7 @@ struct LiveBoatsView: View {
                         // At the largest sizes the boat's title is taller than the part-open sheet: it scrolls too.
                         if one && typeSize.isAccessibilitySize { header }
                         if doc?.isLive == true { list }
-                        VStack(alignment: .leading, spacing: 6) {
-                            LiveBoatsNote(one: one).padding(.horizontal, WB.Metric.narrowGutter)
-                            // Under the note, so the short part-open sheet still shows it.
-                            if one, let f = reported.first?.facts {
-                                BoatFactsTable(rows: Labels.boatFacts(f, lang: model.lang).rows).padding(.top, 6)
-                            }
-                            if let a = doc?.attribution { Text(verbatim: a).padding(.horizontal, WB.Metric.narrowGutter) }
-                        }
-                        .font(.wbFootnote).foregroundStyle(WB.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.vertical, 20)
+                        LiveBoatsFoot(one: one, facts: one ? reported.first?.facts : nil, attribution: doc?.attribution)
                     }
                     .onGeometryChange(for: CGFloat.self, of: \.size.height) { scrolled = $0 }
                 }
