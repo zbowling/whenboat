@@ -29,6 +29,8 @@ maplibre = "13.8.0"
 playReview = "2.0.2"
 # The age range Google Play shares (the phone flavors only).
 playAgeSignals = "0.0.6"
+# Route alerts on phones (Firebase Cloud Messaging alone: no Analytics, no BOM).
+firebaseMessaging = "26.0.3"
 # Meta VR SDKs for Android (the quest flavor only): Layout SDK through the MetaVRX BOM.
 metavrxBom = "1.2026.1.0"
 
@@ -42,6 +44,7 @@ spatial-compose = { module = "com.meta.spatial:meta-spatial-sdk-compose", versio
 metavrx-bom = { module = "com.meta.metavrx:metavrx-bom", version.ref = "metavrxBom" }
 metavrx-layout-compose = { module = "com.meta.metavrx.layout:layout-compose-compat" }
 metavrx-layout-window-compose = { module = "com.meta.metavrx.layout:layout-window-compose-compat" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebaseMessaging" }
 maplibre-android = { module = "org.maplibre.gl:android-sdk-opengl", version.ref = "maplibre" }
 play-review = { module = "com.google.android.play:review", version.ref = "playReview" }
 play-age-signals = { module = "com.google.android.play:age-signals", version.ref = "playAgeSignals" }

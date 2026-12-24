@@ -34,6 +34,14 @@ class AdvisoryController(
     }
 
     /**
+     * Fetches the list now, however recent the last try: a tapped route alert
+     * is about a notice the cached list may not have yet.
+     */
+    fun fetchNow() {
+        scope.launch { fetch(profile.value, force = true) }
+    }
+
+    /**
      * Only while a view is visible (no glance surface shows advisories, so
      * nothing fetches them in the background): when it becomes visible if the
      * last try was at least 60 s ago, then every 5 minutes. Cancel to stop.
@@ -41,14 +49,21 @@ class AdvisoryController(
     suspend fun pollWhileVisible(p: Profile) {
         var force = false
         while (true) {
-            try {
-                p.advisories.refresh(force)
-            } catch (e: IOException) {
-                // A full disk: the banner keeps the list it had.
-                Log.w("WhenBoat", "advisories not saved", e)
-            }
+            fetch(p, force)
             force = true
             delay(ADVISORY_POLL.toMillis())
+        }
+    }
+
+    private suspend fun fetch(
+        p: Profile,
+        force: Boolean,
+    ) {
+        try {
+            p.advisories.refresh(force)
+        } catch (e: IOException) {
+            // A full disk: the banner keeps the list it had.
+            Log.w("WhenBoat", "advisories not saved", e)
         }
     }
 }

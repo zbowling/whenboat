@@ -201,6 +201,11 @@ sealed interface DeepLink {
          * manual pick": only an explicit open of a pair is one).
          */
         val auto: Boolean = false,
+        /**
+         * A route alert's tap (`&either=1`): the pair in either direction. The
+         * trip the app chooses is shown when it runs between the same two.
+         */
+        val eitherWay: Boolean = false,
     ) : DeepLink
 
     data class Sailing(
@@ -243,6 +248,7 @@ sealed interface DeepLink {
                         to,
                         uri.getQueryParameter("commute"),
                         uri.getQueryParameter("auto") == "1",
+                        uri.getQueryParameter("either") == "1",
                     )
                 }
 
@@ -277,17 +283,24 @@ sealed interface DeepLink {
         fun sailingLink(id: String): Uri = "${Variant.current.linkScheme}://sailing/${Uri.encode(id)}".toUri()
 
         /**
-         * The app's own link to a route (a widget's tap):
-         * `whenboat://board?from=…&to=…[&commute=…][&auto=1]`, or just `whenboat://board`.
+         * The app's own link to a route (a widget's or a route alert's tap):
+         * `whenboat://board?from=…&to=…[&commute=…][&auto=1][&either=1]`, or just `whenboat://board`.
          */
         fun boardLink(
             from: String? = null,
             to: String? = null,
             commute: String? = null,
             auto: Boolean = false,
+            eitherWay: Boolean = false,
         ): String {
             val query =
-                listOfNotNull(from?.let { "from=$it" }, to?.let { "to=$it" }, commute?.let { "commute=$it" }, "auto=1".takeIf { auto })
+                listOfNotNull(
+                    from?.let { "from=$it" },
+                    to?.let { "to=$it" },
+                    commute?.let { "commute=$it" },
+                    "auto=1".takeIf { auto },
+                    "either=1".takeIf { eitherWay },
+                )
             return "${Variant.current.linkScheme}://board" + if (query.isEmpty()) "" else query.joinToString("&", prefix = "?")
         }
 

@@ -57,6 +57,12 @@ android {
         // The anonymous route counter (telemetry/), off in v1: no request, no
         // stored counts, no switch, no copy. See gradle.properties.
         buildConfigField("boolean", "TELEMETRY_AVAILABLE", prop("whenboat.telemetryAvailable").toBooleanStrict().toString())
+        // Route alerts (docs/domain/route-alerts.md): the Firebase project's public client
+        // values. While any is empty the build has no route alerts and no setting for them.
+        buildConfigField("String", "FIREBASE_PROJECT", "\"${prop("whenboat.firebase.project")}\"")
+        buildConfigField("String", "FIREBASE_SENDER", "\"${prop("whenboat.firebase.sender")}\"")
+        buildConfigField("String", "FIREBASE_KEY", "\"${prop("whenboat.firebase.apiKey")}\"")
+        buildConfigField("String", "FIREBASE_APP", "\"${prop("whenboat.firebase.app")}\"")
         // Meta Horizon OS (Quest headsets, Meta VR Glasses): true only in the quest flavor.
         buildConfigField("boolean", "HORIZON_OS", "false")
     }
@@ -87,6 +93,7 @@ android {
         create("woodstock") {
             dimension = "variant"
             applicationId = prop("woodstock.applicationId")
+            buildConfigField("String", "FIREBASE_APP", "\"${prop("woodstock.firebase.app")}\"")
         }
         // WhenBoat for Meta Horizon OS (docs/design/horizon-os.md): the WhenBoat
         // product as a 2D panel app on Quest headsets and Meta VR Glasses. It
@@ -310,6 +317,10 @@ dependencies {
     "whenboatImplementation"(libs.play.age.signals)
     "woodstockImplementation"(libs.play.review)
     "woodstockImplementation"(libs.play.age.signals)
+
+    // Route alerts, on phones only.
+    "whenboatImplementation"(libs.firebase.messaging)
+    "woodstockImplementation"(libs.firebase.messaging)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

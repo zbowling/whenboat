@@ -75,6 +75,10 @@
     <string name="on_my_way">Papunta na ako</string>
     <string name="show_on_lock_screen">Ipakita sa Lock Screen</string>
     <string name="remove_from_lock_screen">Alisin sa Lock Screen</string>
+    <string name="channel_route_alerts">Mga alerto sa ruta</string>
+    <string name="channel_route_alerts_desc">Problema sa rutang sinusundan mo, gaya ng mga nakanselang ferry.</string>
+    <string name="channel_route_alerts_quiet">Mga alerto sa ruta (tahimik)</string>
+    <string name="channel_route_alerts_quiet_desc">Iba pang abiso tungkol sa mga ruta mo, nang walang tunog.</string>
     <string name="channel_heads_up">Paunang abiso</string>
     <string name="channel_heads_up_desc">Opsyonal na tahimik na paunang abiso sa loob ng mga oras ng iyong commute.</string>
     <string name="commutes">Mga commute</string>
@@ -127,7 +131,7 @@
     <string name="licenses_more">Mga pinagmulan ng data at iba pang abiso</string>
     <string name="licenses_more_explain">Ang iskedyul, ang talaan ng oras ng biyahe, ang busina at ang marka, sa whenboat.com.</string>
     <string name="license_apache_title">Apache License 2.0</string>
-    <string name="license_apache_covers">Mga AndroidX library (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core at ang mga AndroidX library na ginagamit nila), ang Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf at JSpecify.</string>
+    <string name="license_apache_covers">Mga AndroidX library (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core at ang mga AndroidX library na ginagamit nila), ang Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf, Firebase Cloud Messaging at JSpecify.</string>
     <string name="license_ofl_title">SIL Open Font License 1.1</string>
     <string name="license_ofl_covers">Ang font na Arimo, na ginagamit sa lahat ng teksto ng app. Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo).</string>
     <string name="license_bsd2_title">BSD 2-Clause License</string>

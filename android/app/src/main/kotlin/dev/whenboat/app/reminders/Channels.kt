@@ -28,6 +28,10 @@ object Channels {
     /** After an On my way trip (WhenBoat): whether the rider made the boat, and the parking reminder. */
     const val AFTER_TRIP = "after_trip"
 
+    /** Route alerts (docs/domain/route-alerts.md): one with the phone's own sound, one silent. Made for the first alert. */
+    const val ROUTE_ALERTS = "route_alerts"
+    const val ROUTE_ALERTS_QUIET = "route_alerts_quiet"
+
     fun forSound(sound: ReminderSound) = if (sound == ReminderSound.Horn) LEAVE_HORN else LEAVE_QUIET
 
     fun hornUri(context: Context): Uri =
@@ -112,6 +116,29 @@ object Channels {
         )
     }
 
+    /** Only a rider who turned route alerts on sees these channels in the phone's settings. */
+    fun ensureRouteAlerts(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(ROUTE_ALERTS) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    ROUTE_ALERTS,
+                    context.getString(R.string.channel_route_alerts),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply { description = context.getString(R.string.channel_route_alerts_desc) },
+            )
+        }
+        if (nm.getNotificationChannel(ROUTE_ALERTS_QUIET) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    ROUTE_ALERTS_QUIET,
+                    context.getString(R.string.channel_route_alerts_quiet),
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply { description = context.getString(R.string.channel_route_alerts_quiet_desc) },
+            )
+        }
+    }
+
     /**
      * The app's language changed (or the app started): give the channels that
      * exist their names and descriptions in it. Only the words change; the
@@ -127,6 +154,8 @@ object Channels {
             ON_MY_WAY to (R.string.channel_on_my_way to R.string.channel_on_my_way_desc),
             AFTER_TRIP to (R.string.channel_after_trip to R.string.channel_after_trip_desc),
             HEADS_UP to (R.string.channel_heads_up to R.string.channel_heads_up_desc),
+            ROUTE_ALERTS to (R.string.channel_route_alerts to R.string.channel_route_alerts_desc),
+            ROUTE_ALERTS_QUIET to (R.string.channel_route_alerts_quiet to R.string.channel_route_alerts_quiet_desc),
         ).forEach { (id, words) ->
             val channel = nm.getNotificationChannel(id) ?: return@forEach
             val name = context.getString(words.first)

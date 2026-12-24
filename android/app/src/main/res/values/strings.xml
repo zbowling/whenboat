@@ -90,6 +90,10 @@
     <string name="on_my_way">On my way</string>
     <string name="show_on_lock_screen">Show on Lock Screen</string>
     <string name="remove_from_lock_screen">Remove from Lock Screen</string>
+    <string name="channel_route_alerts">Route alerts</string>
+    <string name="channel_route_alerts_desc">A problem on a route you follow, such as cancelled ferries.</string>
+    <string name="channel_route_alerts_quiet">Route alerts (quiet)</string>
+    <string name="channel_route_alerts_quiet_desc">Other notices about your routes, without sound.</string>
     <string name="channel_heads_up">Heads-up</string>
     <string name="channel_heads_up_desc">Optional quiet heads-up inside your commute windows.</string>
 
@@ -147,7 +151,7 @@
     <string name="licenses_more">Data sources and other notices</string>
     <string name="licenses_more_explain">The timetable, the travel-time table, the boat horn and the mark, on whenboat.com.</string>
     <string name="license_apache_title">Apache License 2.0</string>
-    <string name="license_apache_covers">AndroidX libraries (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core and the AndroidX libraries they use), the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf and JSpecify.</string>
+    <string name="license_apache_covers">AndroidX libraries (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core and the AndroidX libraries they use), the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf, Firebase Cloud Messaging and JSpecify.</string>
     <string name="license_ofl_title">SIL Open Font License 1.1</string>
     <string name="license_ofl_covers">The Arimo font, used for all of the app\'s text. Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo).</string>
     <string name="license_bsd2_title">BSD 2-Clause License</string>

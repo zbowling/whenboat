@@ -75,6 +75,10 @@
     <string name="on_my_way">Voy en camino</string>
     <string name="show_on_lock_screen">Mostrar en la pantalla de bloqueo</string>
     <string name="remove_from_lock_screen">Quitar de la pantalla de bloqueo</string>
+    <string name="channel_route_alerts">Alertas de ruta</string>
+    <string name="channel_route_alerts_desc">Un problema en una ruta que sigues, como ferries cancelados.</string>
+    <string name="channel_route_alerts_quiet">Alertas de ruta (silenciosas)</string>
+    <string name="channel_route_alerts_quiet_desc">Otros avisos sobre tus rutas, sin sonido.</string>
     <string name="channel_heads_up">Aviso previo</string>
     <string name="channel_heads_up_desc">Aviso previo silencioso y opcional dentro de los horarios de tu trayecto.</string>
     <string name="commutes">Trayectos</string>
@@ -127,7 +131,7 @@
     <string name="licenses_more">Fuentes de datos y otros avisos</string>
     <string name="licenses_more_explain">El horario, la tabla de tiempos de viaje, la bocina y el logotipo, en whenboat.com.</string>
     <string name="license_apache_title">Apache License 2.0</string>
-    <string name="license_apache_covers">Bibliotecas de AndroidX (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core y las bibliotecas de AndroidX que usan), la biblioteca estándar de Kotlin, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf y JSpecify.</string>
+    <string name="license_apache_covers">Bibliotecas de AndroidX (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core y las bibliotecas de AndroidX que usan), la biblioteca estándar de Kotlin, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf, Firebase Cloud Messaging y JSpecify.</string>
     <string name="license_ofl_title">SIL Open Font License 1.1</string>
     <string name="license_ofl_covers">La fuente Arimo, usada en todo el texto de la app. Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo).</string>
     <string name="license_bsd2_title">BSD 2-Clause License</string>
