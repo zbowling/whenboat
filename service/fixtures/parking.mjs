@@ -551,6 +551,19 @@ const TEXT = [
     { doc: withUsual(doc(), { start: "08:00", stepMinutes: 60, levels: [50, 70, 60] }) },
   ),
   usually(
+    "usual-full-a-second-time",
+    T("07:00"),
+    "Parking: usually has room",
+    "Usually full from 7:50 AM · $3 a day",
+    "Usually full from 07:50 · $3 a day",
+    { percent: 0, band: "room" },
+    {
+      note: "It was full at 6:00 too: only the next stretch matters.",
+      now: T("06:30"),
+      doc: withUsual(doc(), { start: "06:00", stepMinutes: 60, levels: [100, 0, 100] }),
+    },
+  ),
+  usually(
     "usual-first-level",
     T("05:30"),
     "Parking: usually has room",
@@ -860,6 +873,16 @@ const ROWS = [
       [T("14:40"), T("16:30"), T("17:01")],
       [cell(99, "full", "full"), cell(40, "room", "has room"), NO_ROW],
       null,
+    ),
+  },
+  {
+    note: "Full at 6:00, empty at 7:00, 95 again at 7:57: the time is of the stretch that boat is in.",
+    ...rowsCase(
+      "full-a-second-time",
+      [T("06:00"), T("07:00"), T("08:00")],
+      [cell(100, "full", "full"), cell(0, "room", "has room"), cell(100, "full", "full")],
+      { index: 2, label: both("Lot usually full from 7:50 AM", "Lot usually full from 07:50") },
+      { doc: withUsual(doc(), { start: "06:00", stepMinutes: 60, levels: [100, 0, 100] }) },
     ),
   },
   rowsCase("181-days-after-the-last-count", [day("2026-12-09", "07:40")], [NO_ROW], null, {

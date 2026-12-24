@@ -217,8 +217,8 @@ interface UsualDay {
   profile: ParkingUsual;
   /** Percent taken at a local minute of the day, or null outside the hours counted. */
   level: (minute: number) => number | null;
-  /** The stretch the lot is first full for: from (rounded down to 10 minutes) and until; null when it doesn't fill. */
-  full: { from: number; until: number } | null;
+  /** The stretch the lot is full for at a minute, else the next one: from (rounded down to 10 minutes) and until. */
+  fullAt: (minute: number) => { from: number; until: number } | null;
 }
 
 /**
@@ -241,17 +241,19 @@ function usualOn(doc: ParkingDoc, lot: string, date: string): UsualDay | null {
     const past = (minute - start) % step;
     return Math.ceil((levels[i]! * (step - past) + (levels[i + 1] ?? 0) * past) / step);
   };
-  let crossing = start;
-  while (crossing <= end && counted(crossing)! < FULL) crossing++;
-  if (crossing > end) return { profile, level: counted, full: null };
-  let until = crossing;
-  while (until <= end && counted(until)! >= FULL) until++;
-  const from = Math.max(start, crossing - (crossing % 10));
+  const full: { from: number; crossing: number; until: number }[] = [];
+  for (let minute = start; minute <= end; minute++) {
+    if (counted(minute)! < FULL) continue;
+    const crossing = minute;
+    while (minute <= end && counted(minute)! >= FULL) minute++;
+    full.push({ from: Math.max(full.at(-1)?.until ?? start, crossing - (crossing % 10)), crossing, until: minute });
+  }
+  const fullAt = (minute: number) => full.find((f) => minute < f.until) ?? null;
   const level = (minute: number) => {
-    const n = counted(minute);
-    return n !== null && minute >= from && minute < crossing ? FULL : n;
+    const f = fullAt(minute);
+    return f && minute >= f.from && minute < f.crossing ? FULL : counted(minute);
   };
-  return { profile, level, full: { from, until } };
+  return { profile, level, fullAt };
 }
 
 const minuteIn = (instant: number, zone: string) => {
@@ -362,10 +364,8 @@ export function parkingText(
   const level = day?.level(there) ?? null;
   const usual = day !== null && level !== null ? { ...day, percent: level, band: bandOf(level) } : null;
   // Said until the lot starts to empty.
-  const fullFrom =
-    usual?.full && there < usual.full.until
-      ? tr(lang, "parking.fullFrom", { time: time(hmOf(usual.full.from)) })
-      : null;
+  const filled = usual?.fullAt(there);
+  const fullFrom = filled ? tr(lang, "parking.fullFrom", { time: time(hmOf(filled.from)) }) : null;
 
   const live = general !== null && opts.at - now <= LIVE_AHEAD_MS;
   let shown = usual ? line(tr(lang, `parking.usual${BAND_KEY[usual.band]}`), [fullFrom ?? spaces, cost()]) : price();
@@ -524,15 +524,17 @@ export function parkingRows(
     if (instant === null) return null;
     const date = localDate(instant, zone);
     const day = usualOn(doc, lot.id, date);
-    const percent = day?.level(minuteIn(instant, zone)) ?? null;
+    const minute = minuteIn(instant, zone);
+    const percent = day?.level(minute) ?? null;
+    const full = day?.fullAt(minute);
     if (!day || percent === null) return null;
     const band = bandOf(percent);
     if (band !== "full") room = true;
-    else if (room && !divider && day.full && minuteIn(instant, zone) < day.full.until)
+    else if (room && !divider && full)
       divider = {
         index,
         label: tr(lang, "parking.lotFullFrom", {
-          time: fullTime(instantOn(date, hmOf(day.full.from), zone), zone, clock, lang),
+          time: fullTime(instantOn(date, hmOf(full.from), zone), zone, clock, lang),
         }),
       };
     return { percent, band, label: tr(lang, `parking.usual${BAND_KEY[band]}`) };

@@ -68,7 +68,7 @@ public struct ParkingRows: Hashable, Sendable {
 
 /// One weekday's levels. Between two of them it rises evenly and rounds up, toward full.
 struct UsualDay {
-    /// The stretch the lot is first full for, in minutes of the day.
+    /// A stretch the lot is full for, in minutes of the day.
     struct Full {
         /// Rounded down to 10 minutes.
         var from: Int
@@ -80,18 +80,22 @@ struct UsualDay {
     let levels: ParkingDoc.UsualLevels
     private let start: Int
     private let end: Int
-    /// Nil when the lot doesn't fill.
-    private(set) var full: Full?
+    private var full: [Full] = []
 
     init(_ levels: ParkingDoc.UsualLevels) {
         self.levels = levels
         start = Self.minute(levels.start)
         end = start + (levels.levels.count - 1) * levels.stepMinutes
-        guard end >= start, let crossing = (start...end).first(where: { isFull($0) }) else { return }
-        full = Full(
-            from: max(start, crossing - crossing % 10), crossing: crossing,
-            until: (crossing...end).first { !isFull($0) } ?? end + 1)
+        var after = start
+        while after <= end, let crossing = (after...end).first(where: { isFull($0) }) {
+            let until = (crossing...end).first { !isFull($0) } ?? end + 1
+            full.append(Full(from: max(after, crossing - crossing % 10), crossing: crossing, until: until))
+            after = until
+        }
     }
+
+    /// The stretch the lot is full for at `minute`, else the next one.
+    func fullAt(_ minute: Int) -> Full? { full.first { minute < $0.until } }
 
     static func minute(_ hm: String) -> Int {
         let parts = hm.split(separator: ":").compactMap { Int($0) }
@@ -110,7 +114,7 @@ struct UsualDay {
 
     /// Percent taken at a local minute of the day, or nil outside the hours counted.
     func level(_ minute: Int) -> Int? {
-        if let full, minute >= full.from, minute < full.crossing { return 95 }
+        if let full = fullAt(minute), minute >= full.from, minute < full.crossing { return 95 }
         return counted(minute)
     }
 }
@@ -121,8 +125,8 @@ struct UsualAt {
     var minute: Int
     var percent: Int
     var band: ParkingBand { ParkingBand(percent: percent) }
-    /// When the lot is first full, in minutes of the day, until it starts to empty.
-    var fullFrom: Int? { day.full.flatMap { minute < $0.until ? $0.from : nil } }
+    /// When the lot is full, in minutes of the day: the stretch it is in, else the next.
+    var fullFrom: Int? { day.fullAt(minute)?.from }
 }
 
 extension Parking {
@@ -160,7 +164,7 @@ extension Parking {
         }
         var divider: ParkingRows.Divider?
         if let roomy = usual.firstIndex(where: { $0.map { $0.band != .full } ?? false }),
-            let index = usual.indices.first(where: { $0 > roomy && usual[$0]?.band == .full && usual[$0]?.fullFrom != nil }),
+            let index = usual.indices.first(where: { $0 > roomy && usual[$0]?.band == .full }),
             let from = usual[index]?.fullFrom, let at = ats[index]
         {
             let start = WBTime.instant(date: WBTime.localDate(at, doc.timeZone), hour: from / 60, minute: from % 60, zone: doc.timeZone)
