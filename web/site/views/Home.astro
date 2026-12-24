@@ -37,6 +37,7 @@ import woodstockAndroid from "../../../docs/screenshots/woodstock/android/main-d
 import webLight from "../../../docs/screenshots/web/desktop-light.png";
 import webDark from "../../../docs/screenshots/web/desktop-dark.png";
 import woodstockIcon from "../../brand/icons/woodstock-icon-1024.png";
+import authorPhoto from "../../src/assets/author.jpg";
 import mac from "../../../docs/screenshots/mac/menu-bar-popover.png";
 // Cut from docs/screenshots/ at build time (site/scripts/crops.mjs).
 import liveActivity from "../assets/crops/live-activity.png";
@@ -376,11 +377,17 @@ const woodIcon = await getImage({ src: woodstockIcon, width: 112, format: "webp"
       {t.whyHtml.map((html) => (
         <p set:html={linked(html)} />
       ))}
-      <p class="text-[17px]">
-        <a class="link" href={AUTHOR.url} rel="author">
-          {AUTHOR.name}
-        </a>
-      </p>
+      <div class="maker" data-testid="maker">
+        <img src={authorPhoto.src} width="72" height="72" alt="" loading="lazy" decoding="async" />
+        <div>
+          <p set:html={linked(t.madeHtml)} />
+          <p>
+            <a class="link" href={AUTHOR.url} rel="author">
+              {AUTHOR.site}
+            </a>
+          </p>
+        </div>
+      </div>
     </div>
   </section>
 

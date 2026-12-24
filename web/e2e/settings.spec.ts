@@ -303,13 +303,17 @@ test("Arrive early's stepper: 44 px − and +, `None` at 0, never past 30, and a
   await expect(foot(page)).toHaveText("10 min to the terminal + 2 min early · Demo timetable");
 });
 
-test("About says who makes WhenBoat, and links the code and the coffee page in a new tab", async ({ page }) => {
+test("a card says who makes WhenBoat, and links the code and the coffee page in a new tab", async ({ page }) => {
   await openBoard(page, { path: LINK });
   await page.locator("#open-settings").click();
-  await expect(page.locator("#s-author")).toHaveText(
+  await expect(page.locator("#s-author .made")).toHaveText(
     "Built with love in Alameda, CA by Zac Bowling. Support my work by buying me a coffee.",
   );
+  const photo = page.locator("#s-author img");
+  await photo.scrollIntoViewIfNeeded();
+  await expect.poll(() => photo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
   for (const [name, href] of [
+    ["zacbowling.com", "https://zacbowling.com"],
     ["Source code", "https://github.com/zbowling/whenboat"],
     ["buying me a coffee", "https://buymeacoffee.com/zbowling"],
   ]) {

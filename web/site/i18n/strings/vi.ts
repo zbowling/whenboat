@@ -136,6 +136,8 @@ const vi: Strings = {
       "Các app khác cho tôi biết khi nào phà chạy. Tôi muốn một app cho tôi biết khi nào tôi cần đi để kịp chuyến phà.",
       'WhenBoat miễn phí, tôi không tìm cách kiếm tiền từ nó, và <a class="link" href="{source}">mã nguồn của nó là mã nguồn mở</a>. Tôi làm nó vì yêu thích, như một lá thư tình gửi chuyến phà. Nó còn mới và tôi vẫn đang làm tiếp, nên nếu nó bảo bạn đi quá sớm hoặc quá sát giờ, tôi muốn được biết.',
     ],
+    madeHtml:
+      '<a href="{author}" class="link">Zac Bowling</a> làm ra bằng cả tình yêu ở Alameda, CA. Ủng hộ công việc của tôi bằng cách <a href="{coffee}" class="link">mời tôi một ly cà phê</a>.',
 
     woodH: "Làm quen với Woodstock by WhenBoat.",
     wood: "Oakland–Alameda Water Shuttle là một chiếc tàu nhỏ màu vàng: Woodstock. Vì vậy nó có một ứng dụng nhỏ màu vàng riêng. Chạm một lần để chọn hướng, một câu trả lời cho biết khi nào cần đi.",

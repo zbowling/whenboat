@@ -141,6 +141,8 @@ const es: Strings = {
       "Otras apps me dicen cuándo sale el ferry. Yo quería una que me dijera cuándo tengo que salir yo para alcanzarlo.",
       'WhenBoat es gratis, no busco ganar dinero con ella y <a class="link" href="{source}">el código es abierto</a>. La hice por gusto, como una carta de amor al ferry. Es nueva y la sigo construyendo, así que si te dice que salgas demasiado temprano o te deja muy justo, quiero saberlo.',
     ],
+    madeHtml:
+      'Hecho con amor en Alameda, CA por <a href="{author}" class="link">Zac Bowling</a>. Apoya mi trabajo <a href="{coffee}" class="link">invitándome un café</a>.',
 
     woodH: "Conoce Woodstock by WhenBoat.",
     wood: "El Oakland–Alameda Water Shuttle es un pequeño barco amarillo: el Woodstock. Por eso tiene su propia app amarilla. Un toque para elegir el sentido, una respuesta para cuándo salir.",
