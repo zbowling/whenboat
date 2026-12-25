@@ -59,7 +59,15 @@ class WoodstockConnectionsTest {
         now: Instant = TUE_MORNING,
         direction: ShuttleDirection = ShuttleDirection.TowardsOakland,
         reminders: List<ArmedReminder> = emptyList(),
-    ) = UiInputs(snap, ShuttleFixture.settings(direction), reminders, now, ZONE, ClockFormat.H12)
+    ) = UiInputs(
+        snap,
+        ShuttleFixture.settings(direction),
+        reminders,
+        now,
+        ZONE,
+        ClockFormat.H12,
+        connections = ConnectionTimetable.configRules,
+    )
 
     private fun timetable(
         now: Instant = TUE_MORNING,

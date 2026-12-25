@@ -66,6 +66,31 @@ keeps what is cached. [Rules](../api.md#caching-and-validators).
 - Android: `wantedDates`, `sync` in [TimetableRepository.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/TimetableRepository.kt)
 <!-- /code -->
 
+### Use the newest region pack
+
+The shuttle connections and the travel times come from the copy that came
+with the app, or from a download with a higher revision whose files are all
+intact. Both always come from the same copy. [Rules](../domain/content-packs.md#the-region-pack).
+Not on: Web. The board ships both with each deploy.
+
+<!-- code -->
+- Apple: `read`, `load` in [RegionPack.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/RegionPack.swift)
+- Android: `read`, `load` in [RegionPack.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/RegionPack.kt)
+<!-- /code -->
+
+### Check for a newer region pack
+
+After a successful sync, the app asks WhenBoat's API whether there is a newer
+region pack, and saves it for the next start. It fetches only the files that
+changed. Any failure leaves the copy in use. It doesn't ask while the device
+is saving data. [Rules](../domain/content-packs.md#when-the-apps-look).
+Not on: Web. The board ships both with each deploy.
+
+<!-- code -->
+- Apple: `update` in [RegionPack.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/RegionPack.swift)
+- Android: `update` in [RegionPack.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/RegionPack.kt)
+<!-- /code -->
+
 ### Read the realtime document
 
 The realtime document is fetched only while someone is looking, at the pace

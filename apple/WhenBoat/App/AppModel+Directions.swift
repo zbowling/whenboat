@@ -36,7 +36,7 @@ extension AppModel {
     }
 
     /// The table the points come from: demo mode's synthetic one, a Debug
-    /// acceptance run's `-WBTravelTable <folder>`, or the bundled one.
+    /// acceptance run's `-WBTravelTable <folder>`, or the region pack's.
     nonisolated static func directionsTable(_ config: AppConfig) -> TravelTable? {
         if config.demo { return DemoTravel.table(config.demoNetwork) }
         return driverDefaultsTable(config)

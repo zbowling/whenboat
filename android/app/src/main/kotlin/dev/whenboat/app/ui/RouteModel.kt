@@ -24,6 +24,7 @@ import dev.whenboat.core.engine.AccessTo
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.ConnectionRule
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.DirectionChoice
 import dev.whenboat.core.engine.DistanceUnits
@@ -85,6 +86,8 @@ data class UiInputs(
      * table), and then every plan is the typed one.
      */
     val driver: DriverDefaults = DriverDefaults.None,
+    /** Which shuttles meet a ferry (docs/domain/connections.md): the full timetable's lines only. */
+    val connections: List<ConnectionRule> = emptyList(),
     /** The commute model's device side (docs/domain/commute-model.md): only read when `settings.tripModel`. */
     val trips: TripsInputs = TripsInputs(),
     /** The journey line's distance units, from the phone's region (the main screen only; [deviceDistanceUnits]). */

@@ -60,7 +60,7 @@ Run `./gradlew :app:testQuestDebugUnitTest` for the projection and asset checks.
 - `app/` Compose app. `data/` (HTTP, file cache, bundled snapshot, sync,
   WorkManager, `Advisories.kt`: the `/alerts` cache and dismissals,
   `DriverDefaults.kt`: each terminal's usual parking and boarding-line
-  windows from the bundled travel table, read whatever the location switch
+  windows from the region pack's travel table, read whatever the location switch
   says and put on every plan through `UiInputs.driver`;
   `../docs/platforms/android.md` "Driver defaults"), `settings/` (DataStore + schema migrations), `reminders/`
   (alarms, channels, receivers, the retired commute heads-up (`HeadsUp.kt`,
@@ -355,8 +355,7 @@ advisory banner").
   timetable (`TimetableModel.connectionsOn` → `:core connections`, the
   engine's label and heard line verbatim, the note once above the list), never
   on main rows, widgets, the tile, the countdown, reminders or notifications.
-  The rule is `data/ConnectionRules.kt` (the fixtures' `config`), not the
-  catalog. `ink2`, no glyph, never Woodstock's yellow.
+  The rules come from the region pack (`data/RegionPack.kt`). `ink2`, no glyph, never Woodstock's yellow.
 - Advisory banners (`docs/domain/advisories.md`): one per view, above the
   answer panel and above the timetable list, chosen by `:core
   selectAdvisories` from the cached `/alerts` list only. Fetched only while

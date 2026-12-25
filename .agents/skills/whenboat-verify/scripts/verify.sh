@@ -59,6 +59,7 @@ products_for() {
     apple/WhenBoatWatch/Timetable/*|android/app/src/main/assets/timetable/*|web/public/data/*|\
     apple/WhenBoat/Resources/Travel/*|android/app/src/main/assets/travel/*|web/src/pages/licenses.md|\
     web/brand/bay/*|apple/WhenBoat/Resources/Bay/*|android/app/src/phone/assets/bay/*|\
+    apple/WhenBoat/Resources/Content/*|android/app/src/main/assets/content/*|\
     *.ttf|*.otf|*.woff|*.woff2) echo service ;;
   esac
   # The flow pages link to code, rules and fixtures (.github/workflows/flows.yml).

@@ -95,8 +95,7 @@ extension AppModel {
 
     /// The travel table for estimates, read once and only when the switch is on
     /// (its few driver defaults are copied apart, `refreshDriverDefaults`): demo
-    /// mode's synthetic one (`Demo travel times`), or the one bundled in
-    /// `Resources/Travel` when it ships. None means no estimate, never an error.
+    /// mode's synthetic one (`Demo travel times`), or the region pack's. None means no estimate, never an error.
     static func loadTravelTable(_ config: AppConfig) -> TravelTable? {
         if config.demo { return DemoTravel.table(config.demoNetwork) }
         #if DEBUG
@@ -107,7 +106,7 @@ extension AppModel {
                 deflate: folder.appendingPathComponent("sfbay-travel.deflate"), sidecar: folder.appendingPathComponent("sfbay-travel.json"))
         }
         #endif
-        return TravelTable.bundled(in: .main)
+        return content?.travel()
     }
 
     // MARK: Finding the terminal on a first run (commute-model.md "What each answer does")
@@ -187,7 +186,7 @@ extension AppModel {
         if let version = found?.tableVersion, tripDevice.keepEstimates(fromTable: version) { saveDevice() }
     }
 
-    /// The table the driver defaults come from: the bundled one. Demo mode
+    /// The table the driver defaults come from: the region pack's. Demo mode
     /// keeps none (its travel table is a made-up field), except a Debug
     /// acceptance run's `-WBTravelTable <folder>`.
     nonisolated static func driverDefaultsTable(_ config: AppConfig) -> TravelTable? {
@@ -198,6 +197,6 @@ extension AppModel {
                 deflate: folder.appendingPathComponent("sfbay-travel.deflate"), sidecar: folder.appendingPathComponent("sfbay-travel.json"))
         }
         #endif
-        return config.demo ? nil : TravelTable.bundled(in: .main)
+        return config.demo ? nil : content?.travel()
     }
 }

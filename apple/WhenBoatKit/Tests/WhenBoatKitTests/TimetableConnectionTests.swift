@@ -14,10 +14,14 @@ struct TimetableConnectionTests {
     static var doc: [String: Any] { ConnectionTests.doc }
     static var operatorCases: [[String: Any]] { Fixtures.cases((doc["operator"] as! [String: Any])["cases"]) }
 
-    @Test func theRulesAreTheFixturesConfig() {
-        let config = (Self.doc["config"] as! [String: Any])["connections"] as! [Any]
-        #expect(Connections.rules == config.map { Fixtures.decode(ConnectionRule.self, $0) })
-        #expect(Connections.rules.allSatisfy { $0.kind == .toFerry }, "towards Alameda is off in v1 (Q5)")
+    /// The fixtures' `config`.
+    static var rules: [ConnectionRule] {
+        ((doc["config"] as! [String: Any])["connections"] as! [Any]).map { Fixtures.decode(ConnectionRule.self, $0) }
+    }
+
+    @Test func theRulesAreTheFixturesConfig() throws {
+        #expect(try RegionStoreTests.committed().connections(for: "sfbay") == Self.rules)
+        #expect(Self.rules.allSatisfy { $0.kind == .toFerry }, "towards Alameda is off in v1 (Q5)")
     }
 
     /// Each operator case through the timetable's glue: it asks for exactly
@@ -30,7 +34,7 @@ struct TimetableConnectionTests {
         let ferries = (c["ferries"] as! [Any]).map { Fixtures.decode(DepartureBoard.self, $0) }
         for style in ClockStyle.allCases {
             var asked: [String] = []
-            let lines = Connections.timetable(shown: shown, style: style) { from, to in
+            let lines = Connections.timetable(shown: shown, rules: Self.rules, style: style) { from, to in
                 asked.append("\(from)→\(to)")
                 return ferries.first { $0.from.id == from && $0.to.id == to }
             }
@@ -52,13 +56,15 @@ struct TimetableConnectionTests {
         let c = Fixtures.find(Self.operatorCases, "operator-tue-thu")
         let shown = Fixtures.decode(DepartureBoard.self, c["shown"]!)
         let ferries = (c["ferries"] as! [Any]).map { Fixtures.decode(DepartureBoard.self, $0) }
-        let lines = Connections.timetable(shown: shown, style: .h12) { from, to in
+        let lines = Connections.timetable(shown: shown, rules: Self.rules, style: .h12) { from, to in
             to == "south-san-francisco" ? nil : ferries.first { $0.from.id == from && $0.to.id == to }
         }
         #expect(!lines.isEmpty)
         #expect(lines.values.allSatisfy { $0.connections.allSatisfy { $0.terminal == "sf-ferry-building" } })
         #expect(lines.values.allSatisfy { !($0.label ?? "").contains("South San Francisco") })
-        let both = Connections.timetable(shown: shown, style: .h12) { from, to in ferries.first { $0.from.id == from && $0.to.id == to } }
+        let both = Connections.timetable(shown: shown, rules: Self.rules, style: .h12) { from, to in
+            ferries.first { $0.from.id == from && $0.to.id == to }
+        }
         #expect(both.values.contains { ($0.label ?? "").contains("South San Francisco") })
     }
 
@@ -71,7 +77,7 @@ struct TimetableConnectionTests {
         let ferry = Fixtures.decode(DepartureBoard.self, (c["ferries"] as! [Any])[0])
         for board in [reverse, ferry] {
             var asked = 0
-            let lines = Connections.timetable(shown: board, style: .h12) { _, _ in
+            let lines = Connections.timetable(shown: board, rules: Self.rules, style: .h12) { _, _ in
                 asked += 1
                 return nil
             }
@@ -96,7 +102,7 @@ struct TimetableConnectionTests {
             try #require(store.board(from: from, to: to, windowStart: start, days: 9, now: now))
         }
         let shuttle = try board("alameda-bohol-circle", "jack-london-water-shuttle")
-        let lines = Connections.timetable(shown: shuttle, store: store, style: .h12, now: now)
+        let lines = Connections.timetable(shown: shuttle, store: store, rules: Self.rules, style: .h12, now: now)
         let today = WBTime.localDate(now, "America/Los_Angeles")
         #expect(lines.values.contains { r in shuttle.sailings.contains { $0.id == r.sailingId && $0.serviceDate == today } })
         for row in lines.values {
@@ -109,14 +115,16 @@ struct TimetableConnectionTests {
         // The same rows as the engine on boards built over the same window.
         let direct = Connections.rows(
             shown: shuttle, ferries: [try board("oakland", "sf-ferry-building"), try board("oakland", "south-san-francisco")],
-            rule: Connections.rules[0], style: .h12
+            rule: Self.rules[0], style: .h12
         ).filter { $0.label != nil }
         #expect(Set(lines.values) == Set(direct))
         for (from, to) in [
             ("jack-london-water-shuttle", "alameda-bohol-circle"), ("oakland", "sf-ferry-building"),
             ("sf-ferry-building", "alameda-seaplane"),
         ] {
-            #expect(Connections.timetable(shown: try board(from, to), store: store, style: .h12, now: now).isEmpty, "\(from) → \(to)")
+            #expect(
+                Connections.timetable(shown: try board(from, to), store: store, rules: Self.rules, style: .h12, now: now).isEmpty,
+                "\(from) → \(to)")
         }
     }
 
@@ -138,7 +146,7 @@ struct TimetableConnectionTests {
         settings.clock = .h12
         let zone = "America/Los_Angeles"
         let before = try #require(ClockState.make(settings: settings, store: store, now: morning, deviceTimeZone: zone))
-        let lines = Connections.timetable(shown: before.board, store: store, style: .h12, now: morning)
+        let lines = Connections.timetable(shown: before.board, store: store, rules: Self.rules, style: .h12, now: morning)
         let today = WBTime.localDate(morning, zone)
         let boat = try #require(
             before.board.sailings.first { $0.serviceDate == today && lines[$0.id] != nil && WBTime.parse($0.scheduledDeparture)! > morning }
@@ -148,7 +156,8 @@ struct TimetableConnectionTests {
         let departed = try #require(state.departedRow(now: aboard))
         #expect(departed.id == boat.id)
         #expect(!state.rows(limit: nil, armed: [], now: aboard).contains { $0.id == boat.id }, "listed only as the boat you're on")
-        let line = try #require(Connections.timetable(shown: state.board, store: store, style: .h12, now: aboard)[departed.id])
+        let line = try #require(
+            Connections.timetable(shown: state.board, store: store, rules: Self.rules, style: .h12, now: aboard)[departed.id])
         #expect(line.label == lines[boat.id]?.label, "the same line it had before it left")
         // The timetable gives the departed row its line, and counts it for the note.
         let view = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/TimetableView.swift"))
@@ -187,26 +196,10 @@ struct TimetableConnectionTests {
     }
 
     /// The rules are San Francisco Bay's (their terminal ids are that
-    /// region's): a board of any other region gets none and asks for no
-    /// ferry boards, even with the same terminal ids (as on Android).
-    @Test func anotherRegionHasNoRules() {
-        #expect(Connections.rules(for: "sfbay") == Connections.rules)
-        #expect(Connections.rules(for: "puget").isEmpty)
-        let c = Fixtures.find(Self.operatorCases, "operator-tue-thu")
-        var shown = Fixtures.decode(DepartureBoard.self, c["shown"]!)
-        #expect(shown.region == "sfbay")
-        let ferries = (c["ferries"] as! [Any]).map { Fixtures.decode(DepartureBoard.self, $0) }
-        #expect(
-            !Connections.timetable(shown: shown, style: .h12) { from, to in ferries.first { $0.from.id == from && $0.to.id == to } }.isEmpty
-        )
-        shown.region = "puget"
-        var asked = 0
-        let lines = Connections.timetable(shown: shown, style: .h12) { from, to in
-            asked += 1
-            return ferries.first { $0.from.id == from && $0.to.id == to }
-        }
-        #expect(lines.isEmpty)
-        #expect(asked == 0)
+    /// region's): a board of any other region gets none, even with the same
+    /// terminal ids (as on Android).
+    @Test func anotherRegionHasNoRules() throws {
+        #expect(try RegionStoreTests.committed().connections(for: "puget").isEmpty)
     }
 
     /// Timetables only (connections.md, Where it shows): no surface but the
@@ -225,7 +218,11 @@ struct TimetableConnectionTests {
                 if word.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil { mentioning.append(f) }
             }
         }
-        #expect(mentioning == ["WhenBoat/App/AppModel.swift", "WhenBoat/Views/ClockScreen.swift", "WhenBoat/Views/TimetableView.swift"])
+        #expect(
+            mentioning == [
+                "WhenBoat/App/AppModel+Content.swift", "WhenBoat/App/AppModel.swift", "WhenBoat/Views/ClockScreen.swift",
+                "WhenBoat/Views/TimetableView.swift",
+            ])
         // ClockScreen only carries the row model helper; its own rows pass no connection.
         let clock = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockScreen.swift"))
         let main = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockRows.swift"))

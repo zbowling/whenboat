@@ -131,23 +131,27 @@ npm run advisory -- remove <id> --env production --yes                      # de
 
 ## Publishing a content pack
 
-The apps download the 3D map's models and tables from the API's bucket
+The apps download the 3D map's models and tables, the travel times and the
+shuttle connections from the API's bucket
 ([content-packs.md](domain/content-packs.md)). The API has to be deployed with
 the `/v1/content/` routes first. From `service/`:
 
 ```bash
-npm run content -- check                               # the committed pack is whole
+npm run content -- check                               # the committed packs are whole
 npm run content -- publish --env staging
 npm run content -- publish --env production --dry      # lists what would be written
 npm run content -- publish --env production --yes
 ```
 
 It writes the files first and the index last, so a reader never sees an index
-without its files. It refuses a revision that isn't above the published one.
-Apps see the new index within 5 minutes and draw it the next time they start.
+without its files. It publishes both packs, skips one that hasn't changed, and
+refuses a change whose revision isn't above the published one. Apps see the new
+index within about 10 minutes (the server and the device each keep it for 5)
+and use it the next time they start.
 
-To go back, restore the old models and tables, raise `revision` above the
-published one, run `make assets` and publish.
+To go back, restore the old contents, raise `revision` above the published one,
+run `make assets` (Bay pack) or `npm run content -- build` (region pack), and
+publish.
 
 ## Route alert pushes
 

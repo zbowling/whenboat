@@ -290,13 +290,19 @@ used only to hold back data sharing and route alerts.
   privacy policy.
 - **Location:** no geocoding or routing service, no Play services location, and no
   map behind the answer (the Live boats tab's map is below). The travel table is OpenStreetMap data (ODbL), bundled
-  in the apps and served by the board itself. When WhenBoat asks for a
+  in the apps, updated by the region pack (below), and served by the board itself. When WhenBoat asks for a
   position, the operating system's location service (Core Location,
   Android's `LocationManager`) or the browser's may use Wi-Fi and cell
   observations and contact its own servers (for example Apple, Google or
   Microsoft) under their terms (which ones, per device and browser, isn't
   checked). WhenBoat sends nothing itself and can't see or control
   that.
+- **Region pack:** after a timetable sync, WhenBoat and Woodstock on iPhone,
+  iPad, Mac and Android ask WhenBoat's API for newer travel times and shuttle
+  connections (`/v1/content/`) and keep them in the system's cache folder.
+  The request names only the region, and every rider's app sends it, with
+  location on or off. The position is still compared with the travel times on
+  the device.
 - **Live boats map:** the board loads the 3D models from its own origin
   when the live view needs them. Every rider gets the same models. WhenBoat
   and Woodstock on iPhone, iPad, Mac and Android and the Quest debug build

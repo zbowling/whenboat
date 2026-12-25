@@ -1,5 +1,6 @@
 package dev.whenboat.app.here
 
+import dev.whenboat.app.bundledRegion
 import dev.whenboat.app.data.BundledTimetable
 import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.LocationGrant
@@ -35,8 +36,7 @@ class NearYouTest {
 
     private fun table(): TravelTable {
         assumeTrue("not shipped yet", File(assets, "travel/sfbay-travel.deflate").isFile)
-        val bundled = BundledTravelTable({ name -> File(assets, name).takeIf { it.isFile }?.inputStream() }, "sfbay")
-        return assertNotNull(runBlocking { bundled.table() })
+        return assertNotNull(bundledRegion()?.travel())
     }
 
     /** Every terminal WhenBoat's picker lists under `All terminals`. */

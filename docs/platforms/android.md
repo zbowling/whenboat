@@ -1099,12 +1099,10 @@ the answer, a row's status, a reminder or a notification.
   heads-up, notifications or the reminder sheet: only `TimetableModel` calls
   `:core connections`. Towards Alameda has no rule in v1, so no labels and no
   note.
-- **The rule:** `data/ConnectionRules.kt`, read through
-  `TimetableSnapshot.connectionRules`. Until the terminal catalog publishes
-  `connections` (the spec's Build order step 3: service, catalog field,
-  OpenAPI), the rule is built in and is exactly the fixtures' `config`, which
-  ConnectionsTest pins. When the catalog carries it, only
-  `connectionRules` changes, to read `catalog.connections`.
+- **The rules** come from the [region pack](../domain/content-packs.md#the-region-pack)
+  (`data/RegionPack.kt`), through `AppViewModel.region` and
+  `UiInputs.connections`. ConnectionsTest pins the shipped pack to the
+  fixtures' `config`.
 - **Model** (`ui/TimetableModel.kt`): for each date section, `connectionsOn`
   builds the ferry boards (`oakland` → each of the rule's terminals) from the
   same cached day files as the shuttle's (offline, per date), and calls `:core
@@ -1554,7 +1552,7 @@ and a line window on weekday departures 6:00 to 9:30.
   says** (`AppGraph.loadDriverDefaults`, off the main thread). They are the
   same numbers for every rider and say nothing about where anyone is. Only
   those few numbers are kept: the table's grids still load only while the
-  switch is on (`BundledTravelTable.readOnce` reads and lets go). The file
+  switch is on (`RegionTravelTable.readOnce` reads and lets go). The file
   must be the one its sidecar describes and not synthetic, as for location
   (the demo profile uses the demo table). Without a table, or before the
   first read, there are no defaults and every plan is the typed one: never
@@ -2097,15 +2095,13 @@ place the rider).
   receive `here` (`HereTypedSurfacesTest`: with a hold in memory,
   `widgetUiState`, `tileUiState` and Woodstock's widget equal the typed
   ones, and none of their sources names the location code).
-- **The travel table** (`here/TravelTables.kt`): `assets/travel/sfbay-travel.deflate`
-  (raw DEFLATE of UTF-8 JSON, the snapshot's inflater, kotlinx `TravelTable`)
-  and its sidecar `sfbay-travel.json`, both written by the pipeline's ship
-  step (never by hand); both flavors read the same files. Read once on first
-  use while the switch is on and kept in memory. Unreadable, another
-  `apiVersion`, a SHA-256, size or version that doesn't match the sidecar, or
-  a synthetic table is no table (`noTable`): the estimate is off, never an
-  error (`BundledTravelTableTest`, which also decodes every layer of the
-  shipped file).
+- **The travel table** (`here/TravelTables.kt`): the region pack's `travel`
+  file (`data/RegionPack.kt`), either `assets/travel/sfbay-travel.deflate` or a
+  newer download. It is raw DEFLATE of UTF-8 JSON, and both flavors read the
+  same files. Read once on first use while the switch is on and kept in memory.
+  Without a whole pack there is no table (`noTable`): the estimate is off,
+  never an error (`RegionStoreTest`; `BundledTravelTableTest` decodes every
+  layer of the shipped file).
 - **Demo** (debug only): `whenboat.demo` uses `DemoTravel`, a synthetic table
   around approximate terminal positions (`Demo travel times`), and an
   injected fix (`Demo location`), never the OS. The fix defaults to about

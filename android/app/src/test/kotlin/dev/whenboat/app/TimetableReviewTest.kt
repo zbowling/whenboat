@@ -111,7 +111,12 @@ class TimetableReviewTest {
         val snap = ConnectionTimetable.snapshot()
 
         fun at(now: Instant) =
-            timetableUiState(UiInputs(snap, AppSettings(), emptyList(), now, ZONE, ClockFormat.H12), BOHOL, JACK_LONDON, null)
+            timetableUiState(
+                UiInputs(snap, AppSettings(), emptyList(), now, ZONE, ClockFormat.H12, connections = ConnectionTimetable.configRules),
+                BOHOL,
+                JACK_LONDON,
+                null,
+            )
         val before =
             at(TUE_MORNING)
                 .sections

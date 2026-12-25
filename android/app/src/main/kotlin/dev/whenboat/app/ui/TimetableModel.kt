@@ -361,7 +361,7 @@ private fun connectionsOn(
     date: String,
 ): Map<String, ConnectionRow> {
     val snapshot = inputs.snapshot
-    val rule = snapshot.connectionRules.firstOrNull { it.shown.from == route.from && it.shown.to == route.to } ?: return emptyMap()
+    val rule = inputs.connections.firstOrNull { it.shown.from == route.from && it.shown.to == route.to } ?: return emptyMap()
     val ferries =
         rule.ferryTerminals.mapNotNull { t ->
             when (rule.kind) {

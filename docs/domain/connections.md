@@ -12,11 +12,10 @@
 > San Francisco included, towards Alameda off). Not done: the design study
 > (step 5) was not run, so the glyph is open
 > ([Q15](#owner-questions)); and the service rule, catalog field and
-> OpenAPI (step 3) are unbuilt. Until step 3 ships, the six published
-> fields are hard-coded in each client (`Connections.rules` in
-> WhenBoatKit, `data/ConnectionRules.kt` on Android, `CONNECTION_RULES` in
-> `web/src/lib/config.ts`), and a test in each pins its copy to the
-> fixtures' `config`. The numbers come from the bundled timetable
+> OpenAPI (step 3) are unbuilt. The apps read the six
+> published fields from the [region pack](content-packs.md#the-region-pack);
+> the web board keeps them in `CONNECTION_RULES` (`web/src/lib/config.ts`).
+> A test in each pins the shipped copy to the fixtures' `config`. The numbers come from the bundled timetable
 > `sb-2026-12-04-e226a46c` and the local GraphHopper. A longer transfer
 > drops the operator's marks: 8 minutes drops four and 10 minutes drops five
 > ([How T and M were set](#how-t-and-m-were-set)). Each open decision has

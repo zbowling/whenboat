@@ -1,5 +1,7 @@
 package dev.whenboat.app
 
+import dev.whenboat.app.data.ContentPack
+import dev.whenboat.app.data.PackFile
 import dev.whenboat.app.ui.bay.BayPack
 import dev.whenboat.app.ui.hull
 import kotlinx.serialization.json.Json
@@ -64,18 +66,18 @@ class BayPackTest {
     fun theHigherRevisionWins() {
         for (c in cases(doc["use"])) {
             val saved = c.getValue("saved").jsonPrimitive.intOrNull
-            val newer = saved != null && BayPack.isNewer(saved, c.int("bundled"))
+            val newer = saved != null && ContentPack.isNewer(saved, c.int("bundled"))
             assertEquals(c.text("expect"), if (newer) "saved" else "bundled")
         }
         for (c in cases(doc["download"])) {
-            assertEquals(c.getValue("expect").jsonPrimitive.boolean, BayPack.isNewer(c.int("offered"), c.int("current")))
+            assertEquals(c.getValue("expect").jsonPrimitive.boolean, ContentPack.isNewer(c.int("offered"), c.int("current")))
         }
     }
 
     @Test
     fun onlyTheFilesNotHeldAreFetched() {
         for (c in cases(doc["need"])) {
-            val files = c.getValue("files").jsonObject.mapValues { BayPack.ModelFile(it.value.jsonPrimitive.content, 1) }
+            val files = c.getValue("files").jsonObject.mapValues { PackFile(it.value.jsonPrimitive.content, 1) }
             val needed = BayPack(1, "bay", files).needed(texts(c["held"]).toSet())
             assertEquals(texts(c["expect"]).sorted(), needed.map { it.sha256 }.sorted())
         }

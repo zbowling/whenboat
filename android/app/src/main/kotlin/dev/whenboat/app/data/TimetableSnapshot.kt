@@ -1,7 +1,6 @@
 package dev.whenboat.app.data
 
 import dev.whenboat.core.engine.BuildInput
-import dev.whenboat.core.engine.ConnectionRule
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.buildBoard
@@ -46,9 +45,6 @@ data class TimetableSnapshot(
     val synthetic: Boolean get() = manifest?.schedule?.synthetic == true
     val terminals: List<Terminal> get() = catalog?.terminals.orEmpty()
     val hasData: Boolean get() = manifest != null && catalog != null
-
-    /** The full timetable's connection rules (ConnectionRules: the spec's defaults). */
-    val connectionRules: List<ConnectionRule> get() = ConnectionRules.forRegion(region)
 
     fun terminal(id: String?): Terminal? = id?.let { i -> terminals.firstOrNull { it.id == i } }
 

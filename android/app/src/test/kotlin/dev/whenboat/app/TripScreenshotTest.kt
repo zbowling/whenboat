@@ -435,16 +435,7 @@ class TripScreenshotTest {
             ).toSnapshot()
         val table =
             assertNotNull(
-                runBlocking {
-                    dev.whenboat.app.here
-                        .BundledTravelTable({
-                            java.io
-                                .File(assets, it)
-                                .takeIf(java.io.File::isFile)
-                                ?.inputStream()
-                        }, "sfbay")
-                        .table()
-                },
+                bundledRegion()?.travel(),
             )
         val now = parseInstant("2026-12-07T16:40:00-08:00")
         val cityHall =

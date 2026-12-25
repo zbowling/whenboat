@@ -1,22 +1,23 @@
-// The Bay pack (docs/domain/content-packs.md): the index's rules, the committed
-// pack against its models and the apps' copies, and publishing it.
+// The content packs (docs/domain/content-packs.md): their indexes' rules, the
+// committed packs against their files and the apps' copies, and publishing.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import {
-  BAY_INDEX_KEY,
-  contentFileKey,
-  isNewer,
-  modelFor,
-  neededFiles,
-  readBayPack,
-  type BayPack,
-} from "../../src/lib/content/bay.ts";
+import { BAY_INDEX_KEY, modelFor, readBayPack, type BayPack } from "../../src/lib/content/bay.ts";
+import { contentFileKey, isNewer, neededFiles } from "../../src/lib/content/pack.ts";
+import { readRegionPack, type ConnectionRule } from "../../src/lib/content/region.ts";
 import { sha256Hex } from "../../src/lib/hash.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
-import { publishBay, readBayFolder, type BayRelease } from "../../tools/lib/content-files.ts";
+import {
+  publishPack,
+  readBayFolder,
+  readRegion,
+  regionIndex,
+  regionIndexes,
+  type Release,
+} from "../../tools/lib/content-files.ts";
 import { SERVICE_ROOT } from "./feeds.ts";
 
 interface Expected {
@@ -70,6 +71,42 @@ describe("content/bay.json", () => {
   });
 });
 
+describe("content/region.json", () => {
+  const { read } = JSON.parse(readFileSync(join(SERVICE_ROOT, "fixtures/content/region.json"), "utf8")) as {
+    read: {
+      id: string;
+      pack: unknown;
+      expect: { revision: number; files: string[]; connections: ConnectionRule[] } | null;
+    }[];
+  };
+  it.each(read)("reads $id", ({ pack, expect: want }) => {
+    const got = readRegionPack(pack, "sfbay");
+    if (!want) {
+      expect(got).toBeNull();
+      return;
+    }
+    expect(got?.revision).toBe(want.revision);
+    expect(Object.keys(got?.files ?? {}).sort()).toEqual(want.files);
+    expect(got?.connections).toMatchObject(want.connections);
+    expect(got?.connections).toHaveLength(want.connections.length);
+  });
+});
+
+describe("the committed region pack", () => {
+  it("matches the travel table, the connection rules and the apps' copies", async () => {
+    const text = await regionIndex("sfbay");
+    // Paths outside service/ that this reads: "web/public/data/sfbay-travel.deflate",
+    // "apple/WhenBoat/Resources/Content/sfbay.json", "android/app/src/main/assets/content/sfbay.json".
+    for (const path of regionIndexes("sfbay")) expect(readFileSync(path, "utf8"), path).toBe(text);
+    const { config } = JSON.parse(readFileSync(join(SERVICE_ROOT, "fixtures/connections/cases.json"), "utf8")) as {
+      config: { connections: ConnectionRule[] };
+    };
+    const { pack } = await readRegion("sfbay");
+    expect(readRegionPack(JSON.parse(text), "sfbay")).toEqual(pack);
+    expect((JSON.parse(text) as { connections: unknown }).connections).toEqual(config.connections);
+  });
+});
+
 describe("the committed pack", () => {
   it("matches its models and the apps' copies", async () => {
     // Paths outside service/ that this reads: "web/brand/bay/bay.json",
@@ -93,7 +130,7 @@ describe("the committed pack", () => {
 });
 
 describe("publishing a pack", () => {
-  const release = async (revision: number, models: Record<string, string>): Promise<BayRelease> => {
+  const release = async (revision: number, models: Record<string, string>): Promise<Release> => {
     const files = new Map<string, Uint8Array>();
     const listed: Record<string, unknown> = {};
     for (const [name, text] of Object.entries({ bay: "land", ferry: "ferry", selection: "ring", ...models })) {
@@ -105,16 +142,23 @@ describe("publishing a pack", () => {
     const index = { format: 1, revision, land: "bay", files: listed };
     const pack = readBayPack(index);
     if (!pack) throw new Error("the test's pack doesn't read");
-    return { index: new TextEncoder().encode(JSON.stringify(index)), pack, files };
+    return {
+      key: BAY_INDEX_KEY,
+      index: new TextEncoder().encode(JSON.stringify(index)),
+      pack,
+      read: readBayPack,
+      files,
+      raise: "raise the revision",
+    };
   };
 
   it("writes the missing files, then the index, and only a higher revision", async () => {
     const store = new MemoryStore();
     const first = await release(1, {});
-    expect((await publishBay(store, first, { dry: true })).written).toHaveLength(4);
+    expect((await publishPack(store, first, { dry: true })).written).toHaveLength(4);
     expect(await store.get(BAY_INDEX_KEY)).toBeNull();
 
-    const done = await publishBay(store, first);
+    const done = await publishPack(store, first);
     expect(done).toMatchObject({ before: null, after: 1 });
     expect(done.written.at(-1)).toBe(BAY_INDEX_KEY);
     for (const [sha256, bytes] of first.files) {
@@ -122,11 +166,11 @@ describe("publishing a pack", () => {
       expect(stored && new Uint8Array(inflateRawSync(stored.body))).toEqual(bytes);
     }
     // Again: nothing to do.
-    expect((await publishBay(store, first)).written).toEqual([]);
+    expect((await publishPack(store, first)).written).toEqual([]);
 
     const changed = { bay: "land with a new pier" };
-    await expect(publishBay(store, await release(1, changed))).rejects.toThrow("raise");
-    const second = await publishBay(store, await release(2, changed));
+    await expect(publishPack(store, await release(1, changed))).rejects.toThrow("raise");
+    const second = await publishPack(store, await release(2, changed));
     expect(second).toMatchObject({ before: 1, after: 2 });
     expect(second.written).toEqual([contentFileKey(await sha256Hex(changed.bay)), BAY_INDEX_KEY]);
   });

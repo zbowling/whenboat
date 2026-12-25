@@ -159,8 +159,6 @@ struct HereDemoTests {
         try synthetic.write(to: deflate)
         try side(sha: SHA256Hex.of(synthetic), bytes: synthetic.count)
         #expect(TravelTable.load(deflate: deflate, sidecar: sidecar) == nil)
-        // A bundle without the files: no table, no error.
-        #expect(TravelTable.bundled(in: Bundle(for: BundleToken.self)) == nil)
     }
 
     /// The real table, when the pipeline has built it on this machine
@@ -181,8 +179,6 @@ struct HereDemoTests {
         }
     }
 }
-
-private final class BundleToken {}
 
 enum SHA256Hex {
     static func of(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }

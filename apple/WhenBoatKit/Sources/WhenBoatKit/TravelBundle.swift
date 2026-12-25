@@ -2,9 +2,8 @@ import CryptoKit
 import Foundation
 
 // Where the apps get the travel table (docs/domain/travel-time.md, "Where it
-// ships"): the real one bundled in the iPhone and iPad apps
-// (`WhenBoat/Resources/Travel/`, copied there by `npm run travel -- ship`),
-// or demo mode's synthetic one. Loaded lazily, only when the switch is on,
+// ships"): the region pack's (`RegionContent.travel`), or demo mode's
+// synthetic one. Loaded lazily, only when the switch is on,
 // and kept in memory. Without a table the estimate is off (`noTable`, which
 // near departure says `no estimate from here`), never an error.
 
@@ -22,19 +21,9 @@ extension TravelTable {
         var files: Files
     }
 
-    /// The table shipped in `bundle` (`{region}-travel.deflate` beside its
-    /// sidecar `{region}-travel.json`), or nil: none bundled yet, a sidecar
-    /// whose checksum or size doesn't match, an unknown format, another
-    /// region, or a synthetic table (production never ships one).
-    public static func bundled(in bundle: Bundle, region: String = "sfbay") -> Self? {
-        guard let deflate = bundle.url(forResource: "\(region)-travel", withExtension: "deflate"),
-            let sidecar = bundle.url(forResource: "\(region)-travel", withExtension: "json")
-        else { return nil }
-        return load(deflate: deflate, sidecar: sidecar, region: region)
-    }
-
-    /// `bundled`'s checks on any two files (a Debug acceptance run may point
-    /// at a freshly built table).
+    /// The table in `deflate`, or nil: a sidecar whose checksum or size
+    /// doesn't match, an unknown format, another region, or a synthetic table.
+    /// A Debug acceptance run points at a freshly built one.
     public static func load(deflate: URL, sidecar: URL, region: String = "sfbay") -> Self? {
         guard let data = try? Data(contentsOf: deflate), let side = try? Data(contentsOf: sidecar),
             let s = try? JSONDecoder().decode(Sidecar.self, from: side),

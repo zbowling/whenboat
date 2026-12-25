@@ -404,7 +404,7 @@ its flows).
 - Shuttle-to-ferry connections (docs/domain/connections.md) show in the full
   timetable only (`TimetableView`, both apps): `AppModel.recompute` keeps
   `Connections.timetable` (WhenBoatKit; the ferry boards from the same cached
-  day files, `Connections.rules` = the fixtures' `config`) in
+  day files, the region pack's rules) in
   `AppModel.connections`, and the row draws the engine's line and hears it
   inside its one element (`SailingRowModel.spokenLabel`). Never on the
   answer, the main screen's rows, widgets, the watch, the menu bar, the Live
@@ -436,8 +436,8 @@ its flows).
   a same-version cache lacks), never one the service has replaced, so a fresh install never shows an empty
   screen. The widget extension installs 10 days itself, from the containing
   app's bundle, when the store is empty. The travel table ships in
-  `WhenBoat/Resources/Travel/` (`npm run travel -- ship`; read lazily with
-  its sidecar's checks by `TravelTable.bundled`, never by the watch or
+  `WhenBoat/Resources/Travel/` (`npm run travel -- ship`, then `npm run content -- build`; read lazily as
+  part of the region pack, `RegionPack.swift`, never by the watch or
   widgets; none means no estimate). After adding resources or sources,
   run `make apple-project`.
 - Woodstock is a variant, never a fork ([docs/platforms/apple.md](../docs/platforms/apple.md#woodstock-by-whenboat-iphone-and-ipad-variant)).
