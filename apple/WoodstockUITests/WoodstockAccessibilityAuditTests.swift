@@ -1,7 +1,7 @@
 import XCTest
 
 /// Woodstock by WhenBoat's accessibility audit, with the shared
-/// AccessibilityAudit.swift: on the real bundled timetable at Tue 2026-12-08
+/// AccessibilityAudit.swift: on the real bundled timetable at Tue 2027-01-05
 /// 5:04 PM with 8 minutes to each dock and a 2 minute margin (as
 /// WoodstockFlowTests), light and dark, default text size and AX5.
 ///
@@ -12,7 +12,7 @@ final class WoodstockAccessibilityAuditTests: XCTestCase {
 
     private var variants: [A11yVariant] { a11yVariants }
 
-    private func launch(_ v: A11yVariant, now: String = "2026-12-08T17:04:00-08:00", _ extra: [String] = []) -> XCUIApplication {
+    private func launch(_ v: A11yVariant, now: String = "2027-01-05T17:04:00-08:00", _ extra: [String] = []) -> XCUIApplication {
         a11yLaunch(
             [
                 "-WBFixedNow", now, "-WBDockMinutes", "8", "-WBMarginMinutes", "2", "-WBClock", "h12", "-WBSetup", "done",
@@ -57,7 +57,7 @@ final class WoodstockAccessibilityAuditTests: XCTestCase {
     /// Monday: no boats, no rows, no remind action.
     func testMonday() throws {
         for v in variants {
-            let app = launch(v, now: "2026-12-07T09:12:00-08:00", ["-WBWay", "outbound"])
+            let app = launch(v, now: "2027-01-04T09:12:00-08:00", ["-WBWay", "outbound"])
             _ = spoken(app, "No boats today")
             audit(app, "ws-monday@\(v.rawValue)", pages: v.largest ? 4 : 0)
             app.terminate()

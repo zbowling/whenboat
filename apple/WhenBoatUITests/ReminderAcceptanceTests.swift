@@ -516,7 +516,7 @@ final class TimetableDemoMarkerTests: XCTestCase {
 
 /// WhenBoat's timetable when the pair is the water shuttle towards Oakland
 /// (docs/domain/connections.md, Where it shows), on the real bundled
-/// timetable at Tue 2026-12-08 5:04 PM: the engine's note once at the top
+/// timetable at Tue 2027-01-05 5:04 PM: the engine's note once at the top
 /// of the list, and the 6:10's line heard inside its row after the leave-by. Every
 /// other pair has neither. Opened as a tapped alert would (`-WBOpenURL`), so
 /// nothing is persisted.
@@ -527,7 +527,7 @@ final class TimetableConnectionTests: XCTestCase {
     private func openTimetable(from: String, to: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
-            "-WBFixedNow", "2026-12-08T17:04:00-08:00", "-WBClock", "h12",
+            "-WBFixedNow", "2027-01-05T17:04:00-08:00", "-WBClock", "h12",
             "-WBOpenURL", "whenboat://sailing/x?from=\(from)&to=\(to)",
         ]
         app.launch()
