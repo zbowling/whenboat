@@ -10,6 +10,7 @@ import WhenBoatUI
 struct RouteAlertsSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// Read again each time the app comes back: it changes only in the system's settings.
     @State private var notificationsOff = false
 
@@ -77,10 +78,13 @@ struct RouteAlertsSection: View {
         }
     }
 
+    /// At accessibility sizes the button goes under the name: side by side, both break inside words.
     private func row(_ pair: RoutePair, _ alerts: RouteAlertsModel, _ words: RouteAlerts.Words) -> some View {
-        HStack {
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout())
+        return layout {
             Text(label(pair))
-            Spacer()
+            if !large { Spacer() }
             Button(words.remove) { change { await alerts.remove(pair) } }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text(verbatim: "\(words.remove), \(label(pair))"))
