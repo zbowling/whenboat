@@ -3,6 +3,7 @@
 // polls only while the tab is open and the page is visible, and never feeds
 // the answer, rows or reminders: positions are shown, not used.
 
+import { boats as models } from "../../../brand/bay/tables.json";
 import { API_BASE, REGION } from "../config";
 import { afterGate } from "../engine/i18n";
 import { boatFacts, type BoatFacts, type BoatFactsLabel, type BoatLabel, findBoat } from "../engine/labels";
@@ -16,26 +17,7 @@ import { type LiveOpening, liveOpening } from "./live-opening";
 import { recoverPage } from "./page-version";
 import { dragSheet, onBrowse, onMapMoved, SHARE, type SheetStop } from "./live-sheet";
 
-const hulls = new Map<string, string>();
-for (const [model, names] of Object.entries({
-  woodstock: ["woodstock"],
-  dorado: ["dorado", "delphinus"],
-  // Dorado class too, with the upper deck enclosed.
-  karl: ["karl", "zalophus"],
-  hydrus: ["argo", "carina", "cetus", "hydrus"],
-  gemini: ["gemini", "pisces", "scorpio", "taurus"],
-  pyxis: ["lyra", "pyxis", "vela"],
-  intintoli: ["intintoli", "mare island"],
-  peralta: ["peralta"],
-  breeze: ["bay breeze"],
-  // Golden Gate Ferry's.
-  spaulding: ["marin", "sonoma", "san francisco"],
-  delnorte: ["del norte"],
-  napa: ["napa", "golden gate"],
-  mendocino: ["mendocino"],
-})) {
-  for (const name of names) hulls.set(name, model);
-}
+const hulls = new Map(Object.entries(models));
 
 export function hull(name: string): string {
   return hulls.get(name.trim().toLowerCase().replace(/^mv /, "")) ?? "ferry";

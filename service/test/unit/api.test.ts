@@ -922,6 +922,26 @@ describe("/v1/basemap serves the map's files with byte ranges", () => {
   });
 });
 
+describe("/v1/content serves the packs the apps download", () => {
+  it("keeps a file named by its hash for good, rechecks an index, and has no index until one is published", async () => {
+    const store = new MemoryStore();
+    const get = (path: string) => handle(new Request(BASE + path), { ...deps(), store });
+    const none = await get("/v1/content/bay/1.json");
+    expect(none.status).toBe(404);
+    expect((await get("/v1/content/..%2Fbasemap%2Fstyle-light.json")).status).toBe(404);
+    const file = `files/${"a".repeat(64)}.deflate`;
+    await store.put(`content/${file}`, Uint8Array.of(1, 2, 3));
+    await store.put("content/bay/1.json", "{}");
+    const model = await get(`/v1/content/${file}`);
+    expect(model.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(model.headers.get("Content-Type")).toBe("application/octet-stream");
+    expect([...new Uint8Array(await model.arrayBuffer())]).toEqual([1, 2, 3]);
+    const index = await get("/v1/content/bay/1.json");
+    expect(index.headers.get("Cache-Control")).toBe("public, max-age=300");
+    expect(index.headers.get("Content-Type")).toContain("application/json");
+  });
+});
+
 describe("storage keys", () => {
   it("serves a realtime doc written by ingest verbatim apart from status", async () => {
     const store = new MemoryStore();
@@ -1285,6 +1305,8 @@ describe("rate limit on uncached work", () => {
       ["/v1/regions/{region}/departures", "get"],
       ["/v1/regions/{region}/realtime", "get"],
       ["/v1/basemap/{file}", "get"],
+      ["/v1/content/bay/1.json", "get"],
+      ["/v1/content/files/{file}", "get"],
       ["/v1/regions/{region}/vessels", "get"],
       ["/v1/regions/{region}/alerts", "get"],
       ["/v1/telemetry", "post"],

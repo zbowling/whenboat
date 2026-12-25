@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.dp
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselsDoc
 import dev.whenboat.app.ui.bay.BayCamera
+import dev.whenboat.app.ui.bay.BayModels
+import dev.whenboat.app.ui.bay.BayPack
 import dev.whenboat.app.ui.bay.BayPoint
 import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.ui.bay.bayHands
@@ -56,7 +58,7 @@ class BayHandsTest {
         val dropped = BayStage { elapsed }
         dropped.show(live, null, animated = false)
         dropped.show(null, null, animated = false)
-        dropped.loaded(emptyList())
+        dropped.loaded(BayModels(BayPack(1, "bay", emptyMap()), emptyList(), emptyMap()))
         assertFalse(dropped.opened)
         dropped.show(live, null, animated = false)
         dropped.show(null, null, animated = false)

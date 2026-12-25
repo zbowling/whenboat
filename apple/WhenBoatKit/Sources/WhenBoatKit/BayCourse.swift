@@ -4,29 +4,12 @@ import Foundation
 /// boat that is stopped, so one at a dock lies along its berth (the web
 /// board's live-motion.ts and Android's `BayCourse` have the same rules).
 enum BayCourse {
-    /// How a boat lies at each terminal, in degrees from north: the long side of the terminal's float in OpenStreetMap.
-    static let berths: [String: Double] = [
-        "alameda-bohol-circle": 99,
-        "alameda-seaplane": 93,
-        "angel-island": 157,
-        "harbor-bay": 49,
-        "jack-london-water-shuttle": 26,
-        "larkspur": 132,
-        "main-street-alameda": 80,
-        "mare-island": 144,
-        "oakland": 26,
-        "richmond": 90,
-        "sausalito": 100,
-        "sf-ferry-building": 54,
-        "south-san-francisco": 179,
-        "tiburon": 126,
-        "vallejo": 56,
-        "weta-alameda": 94,
-    ]
-
     /// The float it lies beside (`way`); else the reported bearing; else the berth it is at; else the way it moved between its last two
     /// reports, or last pointed; else the nearest berth's; else east.
-    static func of(_ boat: Vessel, last: Vessel?, held: Double?, terminals: [LiveTerminal], way: Double? = nil) -> Double {
+    /// `berths` is how a boat lies at each terminal (`BayPack.headings`).
+    static func of(
+        _ boat: Vessel, last: Vessel?, held: Double?, terminals: [LiveTerminal], berths: [String: Double], way: Double? = nil
+    ) -> Double {
         if let way { return along(way, held) }
         if let b = boat.bearing, b.isFinite { return b }
         if boat.state != "underway", let berth = boat.at.flatMap({ berths[$0] }) { return along(berth, held) }

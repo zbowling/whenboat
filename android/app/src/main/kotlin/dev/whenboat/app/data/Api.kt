@@ -51,6 +51,9 @@ interface WhenBoatApi {
         etag: String? = null,
     ): Fetch
 
+    /** A file's bytes (`/v1/content/`), or null for anything but a 200. */
+    suspend fun bytes(path: String): ByteArray? = null
+
     suspend fun postTelemetry(batch: TelemetryBatch): Boolean
 
     /** One thing the rider chose to share (`/v1/sharing`). */
@@ -104,6 +107,18 @@ class HttpWhenBoatApi(
                 }
             } catch (e: IOException) {
                 Fetch.Failed(e.javaClass.simpleName)
+            } finally {
+                conn.disconnect()
+            }
+        }
+
+    override suspend fun bytes(path: String): ByteArray? =
+        withContext(Dispatchers.IO) {
+            val conn = open(path)
+            try {
+                if (conn.responseCode == HTTP_OK) conn.inputStream.use { it.readBytes() } else null
+            } catch (_: IOException) {
+                null
             } finally {
                 conn.disconnect()
             }

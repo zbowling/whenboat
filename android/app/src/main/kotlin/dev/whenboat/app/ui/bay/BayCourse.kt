@@ -15,36 +15,17 @@ import kotlin.math.hypot
  */
 @Suppress("MagicNumber") // Degrees, and metres in a degree here.
 internal object BayCourse {
-    /** How a boat lies at each terminal, in degrees from north: the long side of the terminal's float in OpenStreetMap. */
-    val berths =
-        mapOf(
-            "alameda-bohol-circle" to 99.0,
-            "alameda-seaplane" to 93.0,
-            "angel-island" to 157.0,
-            "harbor-bay" to 49.0,
-            "jack-london-water-shuttle" to 26.0,
-            "larkspur" to 132.0,
-            "main-street-alameda" to 80.0,
-            "mare-island" to 144.0,
-            "oakland" to 26.0,
-            "richmond" to 90.0,
-            "sausalito" to 100.0,
-            "sf-ferry-building" to 54.0,
-            "south-san-francisco" to 179.0,
-            "tiburon" to 126.0,
-            "vallejo" to 56.0,
-            "weta-alameda" to 94.0,
-        )
-
     /**
      * The float it lies beside ([way]); else the reported bearing; else the berth it is at; else the
      * way it moved between its last two reports, or last pointed; else the nearest berth's; else east.
+     * [berths] is how a boat lies at each terminal ([BayPack.headings]).
      */
     fun of(
         boat: Vessel,
         last: Vessel?,
         held: Double?,
         terminals: List<LiveTerminal>,
+        berths: Map<String, Double>,
         way: Double? = null,
     ): Double =
         way?.let { along(it, held) }

@@ -299,7 +299,11 @@ used only to hold back data sharing and route alerts.
   that.
 - **Live boats map:** the board loads the 3D models from its own origin
   when the live view needs them. Every rider gets the same models. WhenBoat
-  and Woodstock on iPhone, iPad and Android and the Quest debug build bundle them. For 2D, the board and Android use MapLibre from
+  and Woodstock on iPhone, iPad, Mac and Android and the Quest debug build
+  bundle them. Except on Quest, the apps also ask WhenBoat's API for newer
+  ones (`/v1/content/`) once the 3D map has loaded, and keep them in the
+  system's cache folder. The request has no parameters and is the same for
+  every rider. For 2D, the board and Android use MapLibre from
   WhenBoat's own API (`/v1/basemap/`: an OpenStreetMap extract of the Bay,
   its styles and glyphs), fetched only while that tab is open; no third
   party is contacted. The iPhone, iPad and Mac apps draw it with Apple Maps

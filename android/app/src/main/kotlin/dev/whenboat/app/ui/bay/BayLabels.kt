@@ -67,7 +67,7 @@ internal fun BayScene.labels(
     val selected = boats.firstOrNull { it.id == picked }
     val circles =
         instances().map {
-            Circle(c.project(it.position), max(10.0, it.scale * (if (it.model == BayScene.RING) 0.028 else 0.5) * c.scale))
+            Circle(c.project(it.position), max(10.0, it.scale * (if (it.model == BayPack.RING) 0.028 else 0.5) * c.scale))
         }
     val avoid = (controls + circles.map { it.rect }).toMutableList()
     if (c.sidebar > 0) avoid += BayRect(0.0, 0.0, c.sidebar + 5, c.height)
@@ -126,9 +126,8 @@ private fun BayScene.places(
     val all = terminals.map { Place(it.id, it.shortName, it.lat, it.lon) }.toMutableList()
     if (camera.zoom >= 9) {
         // Landings used on event days only: they give riders their bearings. One that the feed reports is a terminal.
-        for ((id, lat, lon) in listOf(Triple("oracle-park", 37.7785, -122.3866), Triple("pier-48", 37.7751, -122.3865))) {
-            events[id]?.takeIf { all.none { t -> t.id == id } }?.let { all += Place(id, it, lat, lon, event = true) }
-        }
+        val landings = pack?.places.orEmpty().filter { all.none { t -> t.id == it.id } }
+        all += landings.map { Place(it.id, events[it.id] ?: it.name, it.lat, it.lon, event = true) }
     }
     val order =
         if (camera.zoom > 1.7 ||
@@ -176,7 +175,7 @@ private fun BayScene.boatLabel(
     avoid: List<BayRect>,
     measure: (String) -> Double,
 ): BayLabel? {
-    val ring = instances().firstOrNull { it.model == BayScene.RING } ?: return null
+    val ring = instances().firstOrNull { it.model == BayPack.RING } ?: return null
     val p = camera.project(ring.position)
     val r = ring.scale * 0.028 * camera.scale
     val width = measure(boat.name) + 18

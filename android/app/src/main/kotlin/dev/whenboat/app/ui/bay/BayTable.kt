@@ -107,8 +107,10 @@ private val Yellow = Color(0xFFFFCC42)
  * have loaded, the choice of map, and the rider's place on the table.
  */
 @Suppress("TooManyFunctions") // What the screen can do to the map, one small function each.
-class BayStage(
+class BayStage internal constructor(
     home: BayHome = BayHome.Bay,
+    /** The models; null in tests of the map alone. */
+    private val source: BaySource? = null,
     /** A steady clock (`AppGraph.elapsedMillis`), for the motion. */
     private val elapsedMillis: () -> Long,
 ) {
@@ -117,7 +119,7 @@ class BayStage(
     /** Changes with every change to [scene], so what draws it follows. */
     internal var frame by mutableStateOf(BayFrame.of(scene), neverEqualPolicy())
         private set
-    internal var meshes by mutableStateOf<List<BayMesh>?>(null)
+    internal var models by mutableStateOf<BayModels?>(null)
         private set
 
     /** The models or OpenGL ES 3 are missing: the 2D map takes over. */
@@ -148,7 +150,7 @@ class BayStage(
         animated: Boolean,
     ) = change {
         live = doc?.status == "live"
-        if (live && meshes != null) opened = true
+        if (live && models != null) opened = true
         update(doc?.terminals.orEmpty(), doc?.takeIf { it.status == "live" }?.vessels.orEmpty(), clock(animated))
         if (picked != this.picked) pick(picked)
     }
@@ -208,26 +210,25 @@ class BayStage(
     }
 
     suspend fun load(context: Context) {
-        if (meshes != null || failed) return
+        if (models != null || failed) return
         val gl = (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).deviceConfigurationInfo.reqGlEsVersion
         val read =
             if (gl < GLES_3) {
                 null
             } else {
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        check(BayRenderer.Configs().available())
-                        context.assets.list("bay").orEmpty().flatMap { file ->
-                            requireNotNull(BayMesh.read(context.assets.open("bay/$file").use { it.readBytes() }))
-                        }
-                    }.getOrNull()?.takeIf(BayFrame::complete)
-                }
+                withContext(Dispatchers.IO) { runCatching { source?.load()?.takeIf { BayRenderer.Configs().available() } }.getOrNull() }
             }
-        if (read == null) failed = true else loaded(read)
+        if (read == null) {
+            failed = true
+        } else {
+            loaded(read)
+            source?.check(read.pack)
+        }
     }
 
-    internal fun loaded(read: List<BayMesh>) {
-        meshes = read
+    internal fun loaded(read: BayModels) {
+        change { use(read.pack) }
+        models = read
         if (live) opened = true
     }
 
@@ -266,7 +267,7 @@ fun BayTable(
             stage.change { resize { c -> c.copy(width = (it.width / density).toDouble(), height = (it.height / density).toDouble()) } }
         },
     ) {
-        val meshes = stage.meshes ?: return@Box
+        val models = stage.models ?: return@Box
         val pick by rememberUpdatedState(onPick)
         val moving by remember(stage) { derivedStateOf { stage.frame.moving } }
         LaunchedEffect(moving) {
@@ -276,7 +277,7 @@ fun BayTable(
                 if (!stage.frame.steering) delay(GLIDE_FRAME_MS)
             }
         }
-        BaySurface(stage, meshes)
+        BaySurface(stage, models)
         Box(
             Modifier
                 .fillMaxSize()
@@ -294,10 +295,10 @@ fun BayTable(
 @Composable
 private fun BoxScope.BaySurface(
     stage: BayStage,
-    meshes: List<BayMesh>,
+    models: BayModels,
 ) {
     val context = LocalContext.current
-    val renderer = remember(meshes) { BayRenderer(meshes) { stage.failed = true } }
+    val renderer = remember(models) { BayRenderer(models) { stage.failed = true } }
     val view =
         remember(renderer) {
             GLSurfaceView(context).apply {

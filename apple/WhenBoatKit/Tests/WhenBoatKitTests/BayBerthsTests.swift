@@ -15,8 +15,9 @@ import Testing
     static func floats(_ any: Any?) -> [BayBerths.Float] {
         (any as! [[String: Any]]).map {
             BayBerths.Float(
-                $0["at"] as! String, number($0["lat"]), number($0["lon"]), way: number($0["way"]), half: number($0["half"]),
-                length: number($0["length"]), sides: $0["sides"] as! [Int], end: $0["end"] as! Bool, reach: number($0["reach"]))
+                at: $0["at"] as! String, lat: number($0["lat"]), lon: number($0["lon"]), way: number($0["way"]),
+                half: number($0["half"]), length: number($0["length"]), sides: $0["sides"] as! [Int], end: $0["end"] as! Bool,
+                reach: number($0["reach"]))
         }
     }
 
@@ -26,11 +27,6 @@ import Testing
 
     static func berth(_ c: [String: Any]) -> BayBerths.Berth {
         BayBerths.Berth(float: c["float"] as! Int, side: c["side"] as! Int, row: c["row"] as! Int)
-    }
-
-    @Test func floatsAreTheFixtures() {
-        #expect(BayBerths.floats == Self.floats(Self.doc["floats"]))
-        #expect(Set(BayBerths.floats.map(\.at)) == Set(BayCourse.berths.keys))
     }
 
     @Test(arguments: Fixtures.ids(placing["cases"]))
@@ -66,7 +62,7 @@ extension BayTests {
         var s = scene([there])
         s.camera.zoom = 96
         let i = s.instances()[0]
-        let berth = BayBerths.place(BayBerths.Berth(float: 8, side: -1, row: 0), length: i.scale * 1000)
+        let berth = BayBerths.place(BayBerths.Berth(float: 8, side: -1, row: 0), length: i.scale * 1000, in: Self.pack.docks)
         let at = BayPoint(lat: berth.lat, lon: berth.lon)
         #expect(close(i.position.x, at.x) && close(i.position.z, at.z))
         #expect(close(i.position.y, i.scale * 0.036))

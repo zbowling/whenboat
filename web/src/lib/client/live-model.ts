@@ -12,6 +12,7 @@ import {
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { layers, places as eventPlaces } from "../../../brand/bay/tables.json";
 import { type Berth, FLOATS, moor, place as beside } from "./live-berths";
 import {
   BERTH_FIT,
@@ -28,6 +29,12 @@ import { h } from "./dom";
 import { ui } from "./i18n";
 import type { BayModel } from "./live-map";
 import type { LiveTerminal, Vessel } from "./live-boats";
+
+/** What the board calls the models' extra docks; one that isn't here has its own name. */
+const EVENT_NAMES: Partial<Record<string, () => string>> = {
+  "oracle-park": () => ui("live.oracleDock"),
+  "pier-48": () => ui("live.pier48Dock"),
+};
 
 /** A place on the table, in the models' metres. */
 const onTable = (lat: number, lon: number) => new Vector3((lon + 122.35) * 2.44, 0, (37.89 - lat) * 3.09);
@@ -101,7 +108,7 @@ export async function createModel(
   const light = new DirectionalLight(0xfff8e2, 2.25);
   light.position.set(-3, 6, 3);
   const fleet = new Group();
-  const details = Object.entries({ blocks: 3, buildings: 5, trees: 8 }).map(([name, minZoom]) => ({
+  const details = Object.entries(layers).map(([name, minZoom]) => ({
     node: land.getObjectByName(name),
     minZoom,
   }));
@@ -197,10 +204,7 @@ export async function createModel(
     const route = selected?.trip;
     const stops = new Set([selected?.at, route?.to, route?.from, route?.nextStop]);
     // Illustration anchors only. A reporting terminal always takes precedence.
-    const eventDocks = [
-      { id: "oracle-park", shortName: ui("live.oracleDock"), lat: 37.7785, lon: -122.3866 },
-      { id: "pier-48", shortName: ui("live.pier48Dock"), lat: 37.7751, lon: -122.3865 },
-    ];
+    const eventDocks = eventPlaces.map(({ name, ...p }) => ({ ...p, shortName: EVENT_NAMES[p.id]?.() ?? name }));
     const places = camera.zoom >= 9 ? [...terminals, ...eventDocks] : terminals;
     const priority =
       camera.zoom > 1.7

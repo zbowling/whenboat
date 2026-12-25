@@ -1,3 +1,4 @@
+import { headings } from "../../../brand/bay/tables.json";
 import type { Vessel } from "./live-boats";
 import type { LiveTerminal } from "./live-boats";
 
@@ -14,24 +15,7 @@ export interface Fix {
 export const GLIDE_MS = 15_000;
 
 /** How a boat lies at each terminal, in degrees from north: the long side of the terminal's float in OpenStreetMap. */
-export const BERTHS: Partial<Record<string, number>> = {
-  "alameda-bohol-circle": 99,
-  "alameda-seaplane": 93,
-  "angel-island": 157,
-  "harbor-bay": 49,
-  "jack-london-water-shuttle": 26,
-  larkspur: 132,
-  "main-street-alameda": 80,
-  "mare-island": 144,
-  oakland: 26,
-  richmond: 90,
-  sausalito: 100,
-  "sf-ferry-building": 54,
-  "south-san-francisco": 179,
-  tiburon: 126,
-  vallejo: 56,
-  "weta-alameda": 94,
-};
+export const BERTHS: Partial<Record<string, number>> = headings;
 
 const metres = (lat: number, lon: number) => Math.hypot(lon * 87_840, lat * 111_240);
 /** The shortest turn from one way to another. */

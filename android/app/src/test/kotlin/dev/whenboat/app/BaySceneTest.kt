@@ -11,6 +11,7 @@ import dev.whenboat.app.ui.bay.BayFrame
 import dev.whenboat.app.ui.bay.BayHome
 import dev.whenboat.app.ui.bay.BayLabel
 import dev.whenboat.app.ui.bay.BayMesh
+import dev.whenboat.app.ui.bay.BayPack
 import dev.whenboat.app.ui.bay.BayPoint
 import dev.whenboat.app.ui.bay.BayRect
 import dev.whenboat.app.ui.bay.BayScene
@@ -31,6 +32,10 @@ import kotlin.math.min
 
 /** The tabletop Bay's rules, with the numbers `BayTests` (Apple) also checks. */
 class BaySceneTest {
+    /** The models the app bundles, and their index. */
+    private val models = File("src/phone/assets/bay")
+    private val pack = BayPack.read(File(models, "bay.json").readText())!!
+
     private fun boat(
         id: String,
         lat: Double = 37.89,
@@ -51,7 +56,7 @@ class BaySceneTest {
     private fun scene(
         vararg boats: Vessel,
         terminals: List<LiveTerminal> = emptyList(),
-    ) = BayScene().apply {
+    ) = BayScene(pack = pack).apply {
         camera = view
         update(terminals, boats.toList(), null)
     }
@@ -301,15 +306,15 @@ class BaySceneTest {
         val docks = listOf(LiveTerminal("oakland", "Oakland", 37.795, -122.28))
         val still = boat("Karl", bearing = null, second = 15)
         val docked = still.copy(state = "docked", at = "oakland")
-        assertEquals(26.0, BayCourse.of(docked, null, null, docks), 0.0)
+        assertEquals(26.0, BayCourse.of(docked, null, null, docks, pack.headings), 0.0)
         // It turns as little as it can from the way it came in.
-        assertEquals(26.0, BayCourse.of(docked, null, 100.0, docks), 0.0)
-        assertEquals(206.0, BayCourse.of(docked, null, 200.0, docks), 0.0)
+        assertEquals(26.0, BayCourse.of(docked, null, 100.0, docks, pack.headings), 0.0)
+        assertEquals(206.0, BayCourse.of(docked, null, 200.0, docks, pack.headings), 0.0)
         // Under way with no bearing: east, by the last two reports; then held while it is still.
-        assertEquals(90.0, BayCourse.of(still, boat("Karl", lon = -122.351, bearing = null), 26.0, docks), 1e-9)
-        assertEquals(26.0, BayCourse.of(still, boat("Karl"), 26.0, docks), 0.0)
+        assertEquals(90.0, BayCourse.of(still, boat("Karl", lon = -122.351, bearing = null), 26.0, docks, pack.headings), 1e-9)
+        assertEquals(26.0, BayCourse.of(still, boat("Karl"), 26.0, docks, pack.headings), 0.0)
         // Stopped by a dock it isn't reported at.
-        assertEquals(26.0, BayCourse.of(still.copy(lat = 37.796, lon = -122.28, state = "stopped"), null, null, docks), 0.0)
+        assertEquals(26.0, BayCourse.of(still.copy(lat = 37.796, lon = -122.28, state = "stopped"), null, null, docks, pack.headings), 0.0)
     }
 
     @Test
@@ -370,7 +375,7 @@ class BaySceneTest {
         val s = scene(there)
         s.camera = s.camera.copy(zoom = 96.0)
         val i = s.instances()[0]
-        val (lat, lon) = BayBerths.place(BayBerth(float = 8, side = -1, row = 0), i.scale * 1000)
+        val (lat, lon) = BayBerths.place(BayBerth(float = 8, side = -1, row = 0), i.scale * 1000, pack.docks)
         val at = BayPoint.at(lat, lon)
         assertEquals(at.x, i.position.x, 1e-9)
         assertEquals(at.z, i.position.z, 1e-9)
@@ -439,7 +444,7 @@ class BaySceneTest {
                 LiveTerminal("alameda-bohol-circle", "Alameda", 37.79195, -122.27845),
                 LiveTerminal("jack-london-water-shuttle", "Jack London Square", 37.79417, -122.27773),
             )
-        val s = BayScene(BayHome.Estuary)
+        val s = BayScene(BayHome.Estuary, pack)
         s.camera = s.camera.copy(width = 400.0, height = 500.0)
         s.update(docks, listOf(boat("Woodstock", lat = 37.792, lon = -122.27846)), null)
         val opening = s.camera
@@ -478,9 +483,9 @@ class BaySceneTest {
     @Test
     fun detailsAppearOnTheWayIn() {
         val s = scene()
-        assertEquals(listOf("bay"), BayFrame.of(s).land)
+        assertEquals(setOf("blocks", "buildings", "trees"), BayFrame.of(s).hidden)
         s.camera = s.camera.copy(zoom = 5.0)
-        assertEquals(listOf("bay", "blocks", "buildings"), BayFrame.of(s).land)
+        assertEquals(setOf("trees"), BayFrame.of(s).hidden)
     }
 
     private val terminals =
@@ -542,17 +547,18 @@ class BaySceneTest {
         assertEquals(listOf("Pier 48 Ferry", "Oracle Park"), names(s).map { it.text })
     }
 
-    private val models = File("src/phone/assets/bay")
-
     @Test
     fun everyModelReads() {
-        val read = models.listFiles().orEmpty().associate { it.nameWithoutExtension to BayMesh.read(it.readBytes())!! }
+        val read =
+            models.listFiles { f -> f.extension == "glb" }.orEmpty().associate {
+                it.nameWithoutExtension to
+                    BayMesh.read(it.readBytes())!!
+            }
         assertEquals(listOf("bay", "blocks", "buildings", "trees"), read.getValue("bay").map { it.name })
         assertEquals(149_442 * BayMesh.FLOATS_PER_VERTEX, read.getValue("bay")[0].vertices.size)
         assertEquals(312_096, read.getValue("bay")[0].indices.size)
         for ((file, meshes) in read - "bay") assertEquals(listOf(file), meshes.map { it.name })
-        assertTrue(BayFrame.complete(read.values.flatten()))
-        assertFalse(BayFrame.complete((read - "hydrus").values.flatten()))
+        assertEquals(pack.files.keys, read.keys - "dot")
     }
 
     @Test
@@ -566,7 +572,7 @@ class BaySceneTest {
     @Test
     fun theWholeBayIsFramedAroundTheTerminals() {
         for ((width, height, footer) in listOf(Triple(393.0, 760.0, 320.0), Triple(320.0, 520.0, 220.0), Triple(834.0, 1100.0, 0.0))) {
-            val s = BayScene()
+            val s = BayScene(pack = pack)
             s.resize { it.copy(width = width, height = height, footer = footer) }
             assertTrue(s.camera.zoom > 1 && s.camera.zoom <= 1.65)
             for (place in BayCamera.CORNERS) {

@@ -12,6 +12,7 @@ import { Resvg } from "@resvg/resvg-js";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { writePack } from "./bay/pack.mjs";
 
 const brand = dirname(fileURLToPath(import.meta.url));
 const root = join(brand, "..", "..");
@@ -427,6 +428,8 @@ for (const model of [...fleet, "bay", "dot", "selection"]) {
   copy(join(brand, "bay", file), join(androidModels("phone"), file));
   copy(join(brand, "bay", file), join(root, "apple", "WhenBoat", "Resources", "Bay", file));
 }
+// The index the apps read them by, from bay/tables.json.
+writePack();
 
 // The lists size the transparent portraits in layout.
 for (const hull of fleet) {

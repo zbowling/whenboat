@@ -25,6 +25,7 @@ import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.sharing.SharingPrompt
 import dev.whenboat.app.shortcuts.Shortcuts
 import dev.whenboat.app.ui.bay.BayHome
+import dev.whenboat.app.ui.bay.BaySource
 import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.variant.variantLiveBoats
 import dev.whenboat.app.widget.WidgetUpdater
@@ -180,7 +181,11 @@ class AppViewModel(
         if (BuildConfig.HORIZON_OS) {
             null
         } else {
-            BayStage(if (variantLiveBoats == null) BayHome.Bay else BayHome.Estuary, g::elapsedMillis)
+            BayStage(
+                if (variantLiveBoats == null) BayHome.Bay else BayHome.Estuary,
+                BaySource(getApplication(), g.api, g.scope),
+                g::elapsedMillis,
+            )
         }
 
     /** The boat the answer led to, until Live boats has found it or the rider leaves the tab. */

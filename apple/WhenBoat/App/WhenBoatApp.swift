@@ -107,7 +107,7 @@ struct RootView: View {
                 .underSetup(covered)
             }
             Tab("Live boats", systemImage: "location.north", value: AppModel.MainTab.live) {
-                LiveBoatsView(defaults: model.defaults).underSetup(covered)
+                LiveBoatsView(defaults: model.defaults, api: model.config.demo ? nil : model.config.apiBase).underSetup(covered)
             }
             #if os(iOS)
             Tab("Settings", systemImage: "gearshape", value: AppModel.MainTab.settings) { SettingsView().underSetup(covered) }

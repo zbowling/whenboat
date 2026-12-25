@@ -72,16 +72,17 @@ The docks are drawn larger than scale, so a boat at its reported place
 would stand on the ramp. A boat at a dock lies beside its float instead, on
 the water, at most 65 m long, and glides in and out of the berth. Two
 boats at one dock take a side each. `berths.json` in
-`service/fixtures/live-map/` has every float and the rules, and
-`live-berths.ts` and `BayBerths` in the apps follow it. After moving or
-resizing a dock in `models.py`, measure its float again and update
-`service/fixtures/live-berths.mjs`. A boat reported more than 150 m from
+`service/fixtures/live-map/` has the rules, and `live-berths.ts` and
+`BayBerths` in the apps follow it. The floats are `docks` in
+`web/brand/bay/tables.json`, which ships with the models
+([content packs](../../../domain/content-packs.md)). After moving or
+resizing a dock in `models.py`, measure its float again and update it there. A boat reported more than 150 m from
 its terminal's berths stays where it reported.
 
 A boat points along its reported bearing, or along the float it lies
 beside. The feed has none for a stopped boat. At a dock it lies along the berth: the long side of the terminal's
-float in OpenStreetMap, in degrees from north (`BERTHS` in `live-motion.ts`,
-`BayCourse` in the apps). Elsewhere it keeps the way it last moved. Turning
+float in OpenStreetMap, in degrees from north (`headings` in
+`tables.json`). Elsewhere it keeps the way it last moved. Turning
 the map never turns a boat.
 
 `Whole bay` frames the outermost terminals with room for the buttons, not

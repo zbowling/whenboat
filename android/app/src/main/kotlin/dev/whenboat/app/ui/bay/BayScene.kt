@@ -4,7 +4,6 @@ package dev.whenboat.app.ui.bay
 
 import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.Vessel
-import dev.whenboat.app.ui.hull
 import dev.whenboat.core.engine.LiveOpening
 import dev.whenboat.core.engine.parseInstant
 import kotlin.math.IEEErem
@@ -24,6 +23,7 @@ import kotlin.math.pow
 @Suppress("TooManyFunctions") // One small function for each thing that can happen to the map.
 internal class BayScene(
     val home: BayHome = BayHome.Bay,
+    pack: BayPack? = null,
 ) {
     /** A model to draw: scaled, then turned by [turn] radians around Y, then moved. */
     data class Instance(
@@ -51,6 +51,11 @@ internal class BayScene(
         val to: BayCamera,
         val start: Double,
     )
+
+    /** What the models are and where they have docks; null until they have loaded. */
+    var pack = pack
+        private set
+    private val docks get() = pack?.docks.orEmpty()
 
     var camera = BayCamera().home(home)
     var terminals: List<LiveTerminal> = emptyList()
@@ -109,11 +114,7 @@ internal class BayScene(
             val drawn = last.mapValues { fix(it.value) }
             val going = origins
             settle()
-            berths = BayBerths.moor(shown, berths)
-            for (b in shown) {
-                val way = berths[b.id]?.let { BayBerths.floats[it.float].way }
-                headings[b.id] = BayCourse.of(b, last[b.id], headings[b.id], terminals, way)
-            }
+            moor(shown, last)
             if (!paused && time != null) {
                 origins =
                     buildMap {
@@ -131,6 +132,26 @@ internal class BayScene(
             boats = shown
         }
         paused = false
+    }
+
+    /** The models have loaded: the boats lie at their docks, at once. */
+    fun use(pack: BayPack) {
+        this.pack = pack
+        settle()
+        berths = emptyMap()
+        moor(boats, emptyMap())
+    }
+
+    /** Gives each boat its berth and its way, from their last reports. */
+    private fun moor(
+        boats: List<Vessel>,
+        last: Map<String, Vessel>,
+    ) {
+        berths = BayBerths.moor(boats, berths, docks)
+        for (b in boats) {
+            val way = berths[b.id]?.let { docks[it.float].way }
+            headings[b.id] = BayCourse.of(b, last[b.id], headings[b.id], terminals, pack?.headings.orEmpty(), way)
+        }
     }
 
     /** The view is off screen: motion ends at the reports, and the next boats are placed at once. */
@@ -294,12 +315,17 @@ internal class BayScene(
     ): Fix {
         val heading = headings[boat.id] ?: 90.0
         val berth = berths[boat.id] ?: return Fix(boat.lat, boat.lon, heading)
-        val (lat, lon) = BayBerths.place(berth, length(boat, BERTH_FIT, camera) * 1000)
+        val (lat, lon) = BayBerths.place(berth, length(boat, BERTH_FIT, camera) * 1000, docks)
         return Fix(lat, lon, heading, BERTH_FIT)
     }
 
-    /** Whether a mesh of the land model is drawn at this zoom: its details appear on the way in. */
-    fun showsLand(name: String) = camera.zoom >= (DETAILS[name] ?: 0.0)
+    /** The land's layers not drawn at this zoom: they appear on the way in. */
+    fun hidden(): Set<String> =
+        pack
+            ?.layers
+            .orEmpty()
+            .filterValues { camera.zoom < it }
+            .keys
 
     /**
      * How long a boat is drawn, in metres. Boats are symbols: big enough to see and tap from afar, and close in
@@ -320,7 +346,7 @@ internal class BayScene(
     /** Where a boat is drawn at true size: its berth, or its report. */
     private fun spot(boat: Vessel): BayPoint {
         val berth = berths[boat.id] ?: return BayPoint.at(boat.lat, boat.lon)
-        val (lat, lon) = BayBerths.place(berth, TRUE_LENGTH * 1000)
+        val (lat, lon) = BayBerths.place(berth, TRUE_LENGTH * 1000, docks)
         return BayPoint.at(lat, lon)
     }
 
@@ -346,7 +372,7 @@ internal class BayScene(
         val back = camera.back
         val up = RING_HEIGHT / back.y
         val at = BayPoint.at(fix.lat, fix.lon, RING_HEIGHT)
-        return Instance(RING, at.copy(x = at.x + back.x * up, z = at.z + back.z * up), size * 1.32 / 0.056, 0.0)
+        return Instance(BayPack.RING, at.copy(x = at.x + back.x * up, z = at.z + back.z * up), size * 1.32 / 0.056, 0.0)
     }
 
     /** The boats, and the ring around the picked one. */
@@ -356,7 +382,7 @@ internal class BayScene(
             val size = length(boat, fix.fit, camera)
             listOfNotNull(
                 ring(fix, size).takeIf { boat.id == picked },
-                Instance(hull(boat.name), place(fix, size), size, -fix.bearing * PI / 180),
+                Instance(pack?.model(boat.name) ?: BayPack.FALLBACK, place(fix, size), size, -fix.bearing * PI / 180),
             )
         }
 
@@ -376,8 +402,6 @@ internal class BayScene(
             ?.first
 
     companion object {
-        const val RING = "selection"
-
         /** As long as a poll, so a boat under way never stops between reports. */
         const val GLIDE_TIME = 15.0
 
@@ -393,9 +417,6 @@ internal class BayScene(
 
         /** The ring's height, over land and docks. The water is at 0. */
         private const val RING_HEIGHT = 0.00045
-
-        /** The layers of the land model that appear on the way in, and the zoom each appears at. */
-        private val DETAILS = mapOf("blocks" to 3.0, "buildings" to 5.0, "trees" to 8.0)
 
         fun ease(t: Double) = (1 - cos(PI * t.coerceIn(0.0, 1.0))) / 2
 

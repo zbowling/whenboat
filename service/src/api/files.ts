@@ -10,11 +10,29 @@
 // opened is served to the next without a storage read. The Cache API refuses
 // a 206, so a range is stored as a 200 that carries its Content-Range in
 // RANGE_HEADER and is answered as a 206 again.
+//
+// `GET /v1/content/{file}` serves the content packs the apps download
+// (docs/domain/content-packs.md), stored under `content/` by tools/content.ts,
+// the same way.
 
 import { CORS_HEADERS, HttpError } from "./http.ts";
 import type { ObjectStore } from "../lib/store/types.ts";
 
-export const BASEMAP_PREFIX = "/v1/basemap/";
+/** A route that serves the files stored under one prefix. */
+export interface FileRoute {
+  path: string;
+  /** Where the files are in the bucket. */
+  prefix: string;
+  /** What a 404 calls one. */
+  what: string;
+}
+const FILE_ROUTES: readonly FileRoute[] = [
+  { path: "/v1/basemap/", prefix: "basemap/", what: "basemap file" },
+  { path: "/v1/content/", prefix: "content/", what: "content file" },
+];
+/** The route a path is under, if any. */
+export const fileRoute = (pathname: string): FileRoute | undefined =>
+  FILE_ROUTES.find((r) => pathname.startsWith(r.path));
 
 /** Where a cached range keeps its Content-Range; never sent to a client. */
 const RANGE_HEADER = "X-WhenBoat-Content-Range";
@@ -22,14 +40,14 @@ const RANGE_HEADER = "X-WhenBoat-Content-Range";
 const MAX_CACHED_BYTES = 8 * 1024 * 1024;
 
 /** Structural subset of the Cache API (app.ts CacheLike). */
-interface BasemapCache {
+interface FileCache {
   match(request: Request): Promise<Response | undefined>;
   put(request: Request, response: Response): Promise<void>;
 }
 
-export interface BasemapDeps {
+export interface FileDeps {
   store: ObjectStore;
-  cache: BasemapCache | null;
+  cache: FileCache | null;
   waitUntil: (p: Promise<unknown>) => void;
   /** The API's rate limit: throws its 429 once the client is over its allowance. Asked only on a cache miss. */
   admit: () => Promise<void>;
@@ -57,10 +75,12 @@ function forCache(res: Response): Response {
 /**
  * A file named by its content (`sfbay-1a2b3c4d.pmtiles`) never changes, so a
  * reader's cached ranges all come from one archive. The styles, which name the
- * archive, are rechecked every few minutes; the glyphs daily.
+ * archive, are rechecked every few minutes; the glyphs daily. A content
+ * pack's files are named by their hash, and its index is rechecked like a style.
  */
 function cacheControl(file: string): string {
-  if (/-[0-9a-f]{8}\.[a-z]+$/.test(file)) return "public, max-age=31536000, immutable";
+  if (/-[0-9a-f]{8}\.[a-z]+$/.test(file) || /(^|\/)[0-9a-f]{64}\.deflate$/.test(file))
+    return "public, max-age=31536000, immutable";
   if (file.endsWith(".json")) return "public, max-age=300";
   return "public, max-age=86400";
 }
@@ -81,18 +101,18 @@ export function parseRange(header: string | null): { offset: number; length?: nu
   return end < start ? null : { offset: start, length: end - start + 1 };
 }
 
-export async function serveBasemap(request: Request, url: URL, deps: BasemapDeps): Promise<Response> {
+export async function serveFile(route: FileRoute, request: Request, url: URL, deps: FileDeps): Promise<Response> {
   const { store } = deps;
   let file: string;
   try {
-    file = decodeURIComponent(url.pathname.slice(BASEMAP_PREFIX.length));
+    file = decodeURIComponent(url.pathname.slice(route.path.length));
   } catch {
-    throw new HttpError(404, "not_found", "no such basemap file");
+    throw new HttpError(404, "not_found", `no such ${route.what}`);
   }
   if (!/^[a-z0-9][a-z0-9._ -]*(\/[a-z0-9][a-z0-9._ -]*)*$/i.test(file) || file.includes(".."))
-    throw new HttpError(404, "not_found", "no such basemap file");
+    throw new HttpError(404, "not_found", `no such ${route.what}`);
   if (request.method !== "GET" && request.method !== "HEAD") throw new HttpError(405, "bad_request", "use GET");
-  if (!store.getRange) throw new HttpError(404, "not_found", "no basemap here");
+  if (!store.getRange) throw new HttpError(404, "not_found", `no ${route.what} here`);
   const asked = request.headers.get("Range");
   const range = parseRange(asked);
   // A Range this file doesn't understand is refused before any work, so it never counts against the limit.
@@ -107,7 +127,7 @@ export async function serveBasemap(request: Request, url: URL, deps: BasemapDeps
         "Content-Range": "bytes */*",
       },
     });
-  const key = `basemap/${file}`;
+  const key = `${route.prefix}${file}`;
   // Each GET's answer is kept; HEAD goes to storage.
   const cacheKey =
     deps.cache && request.method === "GET"
@@ -131,7 +151,7 @@ export async function serveBasemap(request: Request, url: URL, deps: BasemapDeps
   // For the 416's `bytes */{size}`: the object's size from a one-byte read.
   const size =
     got?.size ?? (got === undefined ? (await store.getRange(key, { offset: 0, length: 1 }))?.size : undefined);
-  if (got === null) throw new HttpError(404, "not_found", "no such basemap file");
+  if (got === null) throw new HttpError(404, "not_found", `no such ${route.what}`);
   const headers: Record<string, string> = {
     ...CORS_HEADERS,
     "Access-Control-Expose-Headers": "ETag, Content-Range, Content-Length, Accept-Ranges",

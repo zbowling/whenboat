@@ -129,6 +129,26 @@ npm run advisory -- remove <id> --env production --yes                      # de
 - **If `/alerts` answers 503**, the stored document is broken, and the log says `advisories (sfbay): …; answering 503`. `npm run advisory -- list --env production` tells you why. Inspect it with `npx wrangler r2 object get whenboat-data-production/regions/sfbay/advisories.json --remote --pipe`. Then either fix it and put it back, or `npx wrangler r2 object delete … --remote` to clear every advisory. Apps keep showing their last good list in the meantime. A hand-edited document is held to the CLI's rules on every read, and an item that breaks one is dropped (its id is logged): a header with spaces at either end, a URL that isn't `https://` plus the host, or a `\ud800`-style escape (an unpaired surrogate, which would make the whole list unreadable on Apple). After a hand edit, `npm run advisory -- list` shows any item as `invalid` with the rule it breaks.
 - **Not checked.** Only the local path has been run end to end. Staging and production use the same `wrangler r2 object` commands with `--remote` instead of `--local`. "Missing object" is detected by wrangler's `The specified key does not exist` message, which has been confirmed locally only. Bucket names come from `wrangler.api.jsonc` (TODO).
 
+## Publishing a content pack
+
+The apps download the 3D map's models and tables from the API's bucket
+([content-packs.md](domain/content-packs.md)). The API has to be deployed with
+the `/v1/content/` routes first. From `service/`:
+
+```bash
+npm run content -- check                               # the committed pack is whole
+npm run content -- publish --env staging
+npm run content -- publish --env production --dry      # lists what would be written
+npm run content -- publish --env production --yes
+```
+
+It writes the files first and the index last, so a reader never sees an index
+without its files. It refuses a revision that isn't above the published one.
+Apps see the new index within 5 minutes and draw it the next time they start.
+
+To go back, restore the old models and tables, raise `revision` above the
+published one, run `make assets` and publish.
+
 ## Route alert pushes
 
 The `whenboat-push` Worker ([domain/route-alerts.md](domain/route-alerts.md)) is deployed by hand and sends nothing until `PUSH_ENABLED` is `"true"` for its environment. It needs the Workers Paid plan: one queued message makes up to 100 requests, and the free plan allows 50 per run. For staging, from `service/`:

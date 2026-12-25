@@ -51,9 +51,6 @@ class BayBerthsTest {
         doc.getValue(part).jsonObject.let { p -> floats(p["floats"]) to p.getValue("cases").jsonArray.map { it.jsonObject } }
 
     @Test
-    fun floatsAreTheFixtures() = assertEquals(floats(doc["floats"]), BayBerths.floats)
-
-    @Test
     fun place() {
         val (floats, cases) = cases("place")
         for (c in cases) {
