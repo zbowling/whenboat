@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Archive the three Apple products from a clean worktree at a pushed,
-# CI-green commit, check the build number, and (with --upload) upload them to
-# App Store Connect. Runbook: docs/release/ship-a-build.md.
+# CI-green commit, check the build number, and (with --upload) send their
+# crash symbols to Firebase (crash-symbols.sh) and upload them to App Store
+# Connect. Runbook: docs/release/ship-a-build.md.
 #
 #   apple-upload.sh [--upload] <worktree> <build-number> [out-dir]
 #
@@ -18,7 +19,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 
 UPLOAD=0
 if [ "${1:-}" = --upload ]; then UPLOAD=1; shift; fi
-[ $# -ge 2 ] || { sed -n '2,14p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,15p' "$0"; exit 2; }
 WT=$(cd "$1" && pwd); BUILD=$2
 OUT=$(out_dir "${3:-$(mktemp -d "${TMPDIR:-/tmp}/whenboat-apple-XXXXXX")}")
 [[ $BUILD =~ ^[0-9]+$ ]] || die "build number must be a whole number"
@@ -62,6 +63,7 @@ for p in "${PRODUCTS[@]}"; do
   v=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$OUT/$name.xcarchive/Info.plist")
   [ "$v" = "$BUILD" ] || die "$name archive has build $v, expected $BUILD"
   echo "$name: build $v"
+  "$HERE/crash-symbols.sh" --dry apple "$OUT/$name.xcarchive"
 done
 
 say "CI on $SHA"
@@ -71,6 +73,14 @@ if [ "$UPLOAD" != 1 ]; then
   say "archives ready in $OUT. Not uploaded: rerun with --upload and SKIP_ARCHIVE=1 after the owner's OK"
   exit 0
 fi
+
+# All the symbols first: if Google's service fails, nothing is at Apple yet and
+# this can run again (App Store Connect takes a build number once).
+for p in "${PRODUCTS[@]}"; do
+  IFS='|' read -r name _ _ <<< "$p"
+  say "crash symbols of $name"
+  "$HERE/crash-symbols.sh" apple "$OUT/$name.xcarchive"
+done
 
 for p in "${PRODUCTS[@]}"; do
   IFS='|' read -r name _ _ <<< "$p"

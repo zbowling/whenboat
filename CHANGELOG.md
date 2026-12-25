@@ -134,6 +134,9 @@ shipped alongside.
 - The release skill uploads Android bundles to Google Play through the
   Play Developer API (`play-upload.mjs`), with the release notes from the
   store listing files and the R8 mapping.
+- Shipping a build sends its crash symbols to Firebase, so shared crash
+  reports show names and line numbers (`crash-symbols.sh`,
+  [docs/release/ship-a-build.md](docs/release/ship-a-build.md#symbols-for-crash-reports)).
 - whenboat.app and whenboat.com deploy themselves after the web workflow
   passes on a push to main (`.github/workflows/web-deploy.yml`).
 - whenboat.com says why WhenBoat exists, in the author's words, and links

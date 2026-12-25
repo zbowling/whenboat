@@ -149,7 +149,9 @@ SKIP_BUILD=1 $S/mac-direct.sh --publish <scratch>/release-N N <scratch>/mac-N  #
    [`appcast.py`](../../.agents/skills/whenboat-release/scripts/appcast.py)
    (refusing a build number the feed already has) into out-dir.
    `MAC_NOTES=<file>` adds plain-text release notes.
-7. With `--publish`: creates the GitHub Release `v<version>-<build>` on
+7. With `--publish`: sends the build's
+   [crash symbols](ship-a-build.md#symbols-for-crash-reports) to Firebase,
+   creates the GitHub Release `v<version>-<build>` on
    the commit with the DMG attached (or adds the DMG to that release if it
    exists), then `mac-publish.sh` checks the DMG against its `.json` and
    uploads the numbered DMG, then `WhenBoat.dmg`, then the appcast, and

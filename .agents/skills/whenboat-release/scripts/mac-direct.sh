@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Build the Developer ID Mac app (WhenBoatDirect) as a notarized DMG with a
 # Sparkle appcast entry, from a clean worktree at a pushed, CI-green commit.
-# With --publish, attach the DMG to the GitHub Release v<version>-<build> and
-# upload it and the appcast to the downloads bucket.
+# With --publish, send its crash symbols to Firebase (crash-symbols.sh), attach
+# the DMG to the GitHub Release v<version>-<build> and upload it and the
+# appcast to the downloads bucket.
 # Runbook: docs/release/mac-direct.md.
 #
 #   mac-direct.sh [--publish] <worktree> <build-number> [out-dir]
@@ -34,7 +35,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 
 PUBLISH=0
 if [ "${1:-}" = --publish ]; then PUBLISH=1; shift; fi
-[ $# -ge 2 ] || { sed -n '2,19p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,20p' "$0"; exit 2; }
 WT=$(cd "$1" && pwd); BUILD=$2
 OUT=$(out_dir "${3:-$(mktemp -d "${TMPDIR:-/tmp}/whenboat-mac-direct-XXXXXX")}")
 [[ $BUILD =~ ^[0-9]+$ ]] || die "build number must be a whole number"
@@ -200,6 +201,7 @@ python3 -c 'import json, sys; json.dump(dict(zip(["name", "short", "build", "min
 # The appcast check (never older than the live feed) runs before anything
 # public changes, publishing or not.
 MAC_NOTES="${MAC_NOTES:-}" "$HERE/mac-publish.sh" --dry "$DMG" "$OUT"
+"$HERE/crash-symbols.sh" --dry apple "$OUT/WhenBoatDirect.xcarchive"
 if [ "$PUBLISH" != 1 ]; then
   say "ready in $OUT: $NAME, $NAME.json and appcast.xml. Not published: rerun with --publish and SKIP_BUILD=1 after the owner's OK"
   exit 0
@@ -217,6 +219,8 @@ fi
 if [ -n "$FROM" ] && [ "$BUILD" -ge "$FROM" ]; then
   die "build $BUILD is at or above CI_RELEASE_FROM_BUILD ($FROM): publish a GitHub Release and let the release workflow ship it"
 fi
+say "crash symbols"
+"$HERE/crash-symbols.sh" apple "$OUT/WhenBoatDirect.xcarchive"
 say "GitHub Release $TAG"
 if (cd "$WT" && gh release view "$TAG" >/dev/null 2>&1); then
   (cd "$WT" && gh release upload "$TAG" "$DMG") || die "attaching $NAME to the release $TAG failed"

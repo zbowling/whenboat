@@ -62,6 +62,8 @@ concurrency:
 
 env:
   SCRIPTS: .agents/skills/whenboat-release/scripts
+  # 1 ships without sending crash symbols to Firebase (crash-symbols.sh).
+  SKIP_CRASH_SYMBOLS: ${{ vars.SKIP_CRASH_SYMBOLS }}
 
 jobs:
   prepare:
@@ -301,6 +303,7 @@ jobs:
             -scheme "$SCHEME" \
             -configuration Release \
             -destination "generic/platform=$PLATFORM" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -archivePath "$RUNNER_TEMP/$SCHEME-$PLATFORM.xcarchive" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
@@ -308,6 +311,14 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             -quiet
+
+      # Before the upload, so a failure here leaves the build number unused and
+      # the job can be re-run. A dry run checks them and sends nothing.
+      - name: Crash symbols to Firebase
+        run: |
+          set -o pipefail
+          dry=(); [ "$DRY_RUN" = true ] && dry=(--dry)
+          "$SCRIPTS/crash-symbols.sh" ${dry[@]+"${dry[@]}"} apple "$RUNNER_TEMP/$SCHEME-$PLATFORM.xcarchive" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # A dry run exports to a folder (signed for the App Store, not sent).
       - name: Export${{ needs.prepare.outputs.dry_run != 'true' && ' and upload to App Store Connect' || ' (dry run)' }}
@@ -494,6 +505,12 @@ jobs:
           echo "DMG=$dmg" >> "$GITHUB_ENV"
           echo "- Mac DMG \`$(basename "$dmg")\`, SHA-256 \`$(shasum -a 256 "$dmg" | awk '{ print $1 }')\`" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Crash symbols to Firebase
+        if: env.DRY_RUN != 'true'
+        run: |
+          set -o pipefail
+          "$SCRIPTS/crash-symbols.sh" apple "$OUT/WhenBoatDirect.xcarchive" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Attach the DMG to the release
         if: env.DRY_RUN != 'true'
         env:
@@ -630,8 +647,9 @@ jobs:
           echo "AAB=$PWD/$aab" >> "$GITHUB_ENV"
           echo "MAPPING=$PWD/app/build/outputs/mapping/${FLAVOR}Release/mapping.txt" >> "$GITHUB_ENV"
 
-      # play-upload.mjs, as the hand-run path uses. A dry run validates the
-      # edit with Play and discards it.
+      # play-upload.mjs, as the hand-run path uses. It sends the crash symbols
+      # to Firebase first. A dry run sends none, validates the edit with Play
+      # and discards it.
       - name: Upload to Google Play (${{ env.PLAY_TESTING_TRACK }})
         env:
           GH_TOKEN: ${{ github.token }}

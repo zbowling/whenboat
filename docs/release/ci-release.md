@@ -91,10 +91,10 @@ build at or above it.
 |---|---|---|---|
 | `prepare` | Linux | — | Checks the tag; decides build, promote or both |
 | `ci-apple`, `ci-android` | as `apple.yml`, `android.yml` | — | The full CI of a push to `main`, called as reusable workflows on exactly the tagged commit |
-| `apple-store` | `xcode-27` | `release` | Archive and upload WhenBoat iOS, WhenBoat macOS, Woodstock iOS |
+| `apple-store` | `xcode-27` | `release` | Archive, send the crash symbols to Firebase, and upload WhenBoat iOS, WhenBoat macOS, Woodstock iOS |
 | `testflight` | Linux | `release` | Waits for processing; What to Test, Public beta, Beta App Review |
-| `mac-direct` | `xcode-27` | `release` | `mac-direct.sh` with `RELEASE_TAG`: Developer ID archive, notarized DMG, Sparkle signature; attaches both to the release |
-| `android` | Linux | `release` | Signed bundles; `play-upload.mjs` to `alpha` |
+| `mac-direct` | `xcode-27` | `release` | `mac-direct.sh` with `RELEASE_TAG`: Developer ID archive, notarized DMG, Sparkle signature; sends the crash symbols to Firebase and attaches both files to the release |
+| `android` | Linux | `release` | Signed bundles; `play-upload.mjs` sends the crash symbols to Firebase and the bundle to `alpha` |
 | `record` | Linux | — | Attaches `release-build.json` once every product is built, in this run or an earlier one (a run limited by `only` records nothing) |
 | `app-review`, `play-production`, `mac-publish` | Linux | `release-production` | The promote stage. They wait on the environment together, so one approval starts all three |
 | `promoted` | Linux | — | Attaches `release-promoted.json` once every product was promoted |
@@ -131,6 +131,7 @@ Run it once as a dry run on a new tag before the first real release.
 | `TESTFLIGHT_GROUP` | `Public beta` | The external TestFlight group |
 | `PLAY_TESTING_TRACK` | `alpha` | The testers' Play track, and the one promoted from |
 | `PLAY_TESTING_STATUS` | `completed` | `draft` until an app's first testing release has been reviewed: Play takes only drafts until then |
+| `SKIP_CRASH_SYMBOLS` | unset | `1` ships without sending [crash symbols](ship-a-build.md#symbols-for-crash-reports), for when Google's service is down. They need no secret |
 | `PLAY_ROLLOUT` | unset (everyone) | A fraction such as `0.2` makes production a staged rollout; the current production release stays for everyone else |
 
 ## Signing
@@ -244,6 +245,7 @@ stay as the fallback, and the workflow calls the same ones (`asc.mjs`,
   Fallbacks: the optional Apple Distribution `.p12` with manual profiles,
   or a self-hosted runner on a Mac.
 - The Mac installer package signed by cloud signing at export.
+- `crash-symbols.sh` on the hosted runners.
 - `dmgbuild` and notarization on the `xcode-27` hosted image.
 - `asc.mjs submit-review` and `what-to-test`, and `play-upload.mjs
   --promote`, against these accounts.
