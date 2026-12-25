@@ -230,7 +230,7 @@ test("a visitor in another zone gets the engine's zone note, and the label names
 });
 
 test("late at night the real time gets the engine's honest answer, never the weekday in disguise", async ({ page }) => {
-  const late = Date.parse("2026-12-07T23:50:00-08:00");
+  const late = Date.parse("2027-01-04T23:50:00-08:00");
   await page.clock.setFixedTime(late);
   await page.goto("/");
   await expect(page.locator(".clock")).toHaveAttribute("data-ready", "true");
@@ -256,7 +256,7 @@ test("the real clock follows the visitor's time", async ({ page }) => {
 // "No boats today" doesn't change all day, but the minute in the label and
 // the status bar does: the timer also wakes at each real minute.
 test("with nothing to change in the answer, the real clock's minute still moves", async ({ page }) => {
-  const sunday = Date.parse("2026-12-06T10:15:50-08:00");
+  const sunday = Date.parse("2027-01-03T10:15:50-08:00");
   await page.clock.install({ time: sunday });
   await page.goto("/");
   await expect(page.locator(".clock")).toHaveAttribute("data-ready", "true");
@@ -275,7 +275,7 @@ test("with nothing to change in the answer, the real clock's minute still moves"
 // row's label in one column.
 test("rows for another day keep the leave label on the time's line", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.clock.setFixedTime(Date.parse("2026-12-06T10:15:50-08:00"));
+  await page.clock.setFixedTime(Date.parse("2027-01-03T10:15:50-08:00"));
   await page.goto("/");
   await expect(page.locator(".clock")).toHaveAttribute("data-ready", "true");
   const rows = page.getByTestId("rows").locator("li");

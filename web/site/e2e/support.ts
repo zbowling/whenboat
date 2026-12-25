@@ -7,7 +7,7 @@ import { readSnapshot } from "../lib/snapshot-node";
 
 export const tt = timetable(readSnapshot());
 /** The browser clock in every test: the design's fixed instant. */
-export const FIXED = Date.parse("2026-12-07T16:48:00-08:00");
+export const FIXED = Date.parse("2027-01-04T16:48:00-08:00");
 export const PACIFIC = "America/Los_Angeles";
 
 export const expected = (s: ClockState, now: number, deviceTimeZone = PACIFIC, lang: Lang = "en") =>

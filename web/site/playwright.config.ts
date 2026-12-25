@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
 // whenboat.com (the marketing build). The site is built with the build clock
-// pinned to the design's fixed instant (Mon 2026-12-07 16:48 PT), so the
+// pinned to the design's fixed instant (Mon 2027-01-04 16:48 PT), so the
 // hero's "Show a weekday" instant is derived from the same day every run, and
 // served by `wrangler dev -c wrangler.site.jsonc`, so tests see the real
 // _headers (CSP), _redirects and 404 handling, and the beta Worker (/api/*)
@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 // SITE_PORT moves the server (and every test, through baseURL) off its
 // default, 8792.
 const PORT = Number(process.env.SITE_PORT) || 8792;
-export const SITE_NOW = "2026-12-07T16:48:00-08:00";
+export const SITE_NOW = "2027-01-04T16:48:00-08:00";
 
 export default defineConfig({
   testDir: "e2e",
