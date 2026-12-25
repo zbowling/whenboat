@@ -72,9 +72,11 @@ Commit `apple/project.yml`, `apple/WhenBoat.xcodeproj/project.pbxproj` and
 `android/app/build.gradle.kts` together, never the
 `WhenBoatWatch.xcscheme` churn. With the owner's go-ahead, push `main` with
 the bump as the last commit of the push, so `apple` and `Android` run on
-exactly that commit, and wait for CI. A run cancelled by a newer push
-needs `gh run rerun <id>` (`apple` can also be started with
-`gh workflow run apple.yml`; `Android` has no manual trigger).
+exactly that commit, and wait for CI. A newer push to `main` cancels a
+running `Android`: when the newer run has finished, `gh run rerun <id>` the
+cancelled one. It never cancels a running `apple`. `gh workflow run apple.yml`
+runs on the head of `main`, so if `main` has moved on, rerun the release
+commit's own run instead.
 
 ## 3. Apple: archive and upload
 

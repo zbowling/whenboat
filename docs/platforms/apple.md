@@ -2531,7 +2531,7 @@ rest is unreviewed.
 
 ### Engine language
 
-CI (`apple` build-and-test) builds it and passes the English fixtures and
+CI (the `apple` workflow) builds it and passes the English fixtures and
 `L10nFixtureTests`; it hasn't run on a device in another language.
 
 - **The engine** (`WhenBoatKit`): `L10n` (`I18n.swift`) ports i18n.ts

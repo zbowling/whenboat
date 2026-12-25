@@ -10,23 +10,28 @@ on:
   # The release workflow runs this on the tagged commit before it builds.
   workflow_call:
 
+# A newer push replaces a pull request's run. Every commit on main keeps its
+# own: a release waits for the run on exactly its commit.
 concurrency:
-  group: apple-${{ github.ref }}
+  group: apple-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
+# GitHub runs at most 5 macOS jobs at once for the whole account, so this is
+# three jobs side by side, not one job per build.
+env:
+  XCODE_APP: /Applications/Xcode_27.2.app
+
 jobs:
-  build-and-test:
+  test:
     # GitHub's Xcode 27 image (macOS 27, Apple Silicon; label `xcode-27`, see
     # actions/runner-images images/macos/xcode-27-arm64-Readme.md). macos-latest
     # tops out at Xcode 26.x, and a silent fallback to it once hid a Swift 6.3
     # compiler crash. Update XCODE_APP when the image moves to a newer 27.x.
     runs-on: xcode-27
     timeout-minutes: 45
-    env:
-      XCODE_APP: /Applications/Xcode_27.2.app
     steps:
       - uses: actions/checkout@v4
 
@@ -59,9 +64,48 @@ jobs:
         working-directory: apple/WhenBoatKit
         run: swift test
 
+  translations:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "::error::$XCODE_APP is not on this runner image. Installed:"; ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      # Every string the apps show has all six translations: Xcode's own
+      # extraction over every target, so a key in a file several targets
+      # compile must be in each of their catalogs (docs/localization.md).
+      - name: Every string translated
+        working-directory: apple
+        run: scripts/check-localizations.sh
+
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    # The simulator builds are arm64 only: a generic destination also compiles
+    # everything for Intel simulators.
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "::error::$XCODE_APP is not on this runner image. Installed:"; ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
       - name: Build iOS (simulator, unsigned)
         working-directory: apple
-        run: xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet
+        run: xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build -quiet
 
       # The App Store Mac build never contains Sparkle: only WhenBoatDirect
       # links it. Checked before WhenBoatDirect writes its own WhenBoat.app
@@ -84,20 +128,13 @@ jobs:
 
       - name: Build watchOS (simulator, unsigned)
         working-directory: apple
-        run: xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet
+        run: xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatWatch -destination 'generic/platform=watchOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build -quiet
 
       # Woodstock by WhenBoat (docs/design/woodstock.md): the iPhone and iPad
       # variant and its widget extension, from the same shared code.
       - name: Build Woodstock (iOS simulator, unsigned)
         working-directory: apple
-        run: xcodebuild -project WhenBoat.xcodeproj -scheme Woodstock -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet
-
-      # Every string the apps show has all six translations: Xcode's own
-      # extraction over every target, so a key in a file several targets
-      # compile must be in each of their catalogs (docs/localization.md).
-      - name: Every string translated
-        working-directory: apple
-        run: scripts/check-localizations.sh
+        run: xcodebuild -project WhenBoat.xcodeproj -scheme Woodstock -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build -quiet
 
       # The UI tests compile; they run on fresh simulators through
       # apple/scripts/reminder-acceptance.sh, woodstock-acceptance.sh and
@@ -106,6 +143,6 @@ jobs:
         working-directory: apple
         run: |
           for scheme in WhenBoatUITests WoodstockUITests; do
-            xcodebuild -project WhenBoat.xcodeproj -scheme "$scheme" -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build-for-testing -quiet
+            xcodebuild -project WhenBoat.xcodeproj -scheme "$scheme" -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing -quiet
           done
-          xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatWatchUITests -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build-for-testing -quiet
+          xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatWatchUITests -destination 'generic/platform=watchOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing -quiet
