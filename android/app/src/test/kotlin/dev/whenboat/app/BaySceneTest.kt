@@ -262,6 +262,19 @@ class BaySceneTest {
     }
 
     @Test
+    fun aDockedBoatLiesTheSameWayWhicheverLoadsFirst() {
+        val there =
+            boat("Woodstock", lat = 37.79377, lon = -122.27797, bearing = null, state = "docked").copy(at = "jack-london-water-shuttle")
+        val late =
+            BayScene().apply {
+                camera = view
+                update(emptyList(), listOf(there), null)
+                use(this@BaySceneTest.pack)
+            }
+        assertEquals(scene(there).instances(), late.instances())
+    }
+
+    @Test
     fun withoutMotionOrAfterAPauseABoatIsPlacedAtOnce() {
         val next = listOf(boat("Karl", lat = 37.892, second = 15))
         val still = scene(boat("Karl")).apply { update(emptyList(), next, null) }

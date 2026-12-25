@@ -116,6 +116,8 @@ public struct BayScene: Sendable {
         self.pack = pack
         settle()
         berths = [:]
+        // Ways worked out without the docks would turn a boat around at its berth.
+        headings = [:]
         moor(boats, last: [:])
     }
 
