@@ -492,6 +492,10 @@ private fun Root(vm: AppViewModel) {
 
     val sharingAsk by vm.sharing.ask.collectAsStateWithLifecycle()
     if (sharingAsk == SharingAsk.Full && stack.last() == Screen.Main) {
+        DisposableEffect(vm) {
+            vm.sharing.onScreen = true
+            onDispose { vm.sharing.onScreen = false }
+        }
         SharingScreen(onChoose = vm.sharing::choose, onLeave = vm.sharing::left)
         return
     }

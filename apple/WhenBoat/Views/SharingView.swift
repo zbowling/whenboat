@@ -128,20 +128,34 @@ struct SharingView: View {
 /// One switch for each kind this product can share.
 private struct SharedKindSwitches: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var kinds: [String]
 
     var body: some View {
         ForEach(model.sharedKinds, id: \.self) { kind in
-            Toggle(isOn: isOn(kind)) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(kind.title)
-                    Text(kind.detail).font(.wbNote).foregroundStyle(WB.ink2)
+            let toggle = Toggle(isOn: isOn(kind)) { label(kind) }
+            Group {
+                if typeSize.isAccessibilitySize {
+                    // The switch goes under its words, which VoiceOver reads from the switch.
+                    VStack(alignment: .leading, spacing: 6) {
+                        label(kind).accessibilityHidden(true)
+                        toggle.labelsHidden()
+                    }
+                } else {
+                    toggle
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.vertical, 6)
         }
+    }
+
+    private func label(_ kind: SharedKind) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(kind.title)
+            Text(kind.detail).font(.wbNote).foregroundStyle(WB.ink2)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func isOn(_ kind: SharedKind) -> Binding<Bool> {

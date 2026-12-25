@@ -30,6 +30,9 @@ class SharingPrompt(
     /** Opened by its icon, and not asked since the app started. */
     private val open = MutableStateFlow(false)
 
+    /** The question is what the rider sees: it waits while they are on another page. */
+    var onScreen = false
+
     /** The screen to show over the answer. */
     val ask: StateFlow<SharingAsk> =
         combine(combine(available, open) { a, o -> a && o }, settings, age, setUp, onTrip) { ready, s, group, up, trip ->
@@ -49,6 +52,6 @@ class SharingPrompt(
 
     /** The screen went away without a choice: Back, or the app left the front. */
     fun left() {
-        if (ask.value == SharingAsk.Full) choose(SharingAction.Close)
+        if (onScreen && ask.value == SharingAsk.Full) choose(SharingAction.Close)
     }
 }

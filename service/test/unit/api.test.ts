@@ -663,6 +663,18 @@ describe("sharing", () => {
     }
   });
 
+  it("takes the terminals this deployment serves", async () => {
+    // Golden Gate Ferry is served only where its source is enabled.
+    for (const [ENVIRONMENT, status] of [
+      ["production", 204],
+      ["elsewhere", 400],
+    ] as const) {
+      const { d } = sharing({ env: { ENVIRONMENT, REGIONS: "sfbay" } });
+      expect((await post(distance({ terminal: "larkspur" }), d)).status, ENVIRONMENT).toBe(status);
+      expect((await post(distance(), d)).status, ENVIRONMENT).toBe(204);
+    }
+  });
+
   it("keeps nothing without a database, and answers 405 and 429 like the rest", async () => {
     expect((await post(feature(), deps())).status).toBe(204);
     const get405 = await get("/v1/sharing");
