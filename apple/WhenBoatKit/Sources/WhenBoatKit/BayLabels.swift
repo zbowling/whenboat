@@ -41,7 +41,7 @@ extension BayScene {
         let selected = boats.first { $0.id == picked }
         let circles = instances().map { i -> (x: Double, y: Double, radius: Double) in
             let p = camera.project(i.position)
-            return (p.x, p.y, max(10, i.scale * (i.model == "selection" ? 0.028 : 0.5) * camera.scale))
+            return (p.x, p.y, max(10, i.scale * (i.model == BayPack.ring ? 0.028 : 0.5) * camera.scale))
         }
         var avoid =
             controls + circles.map { BayRect(x: $0.x - $0.radius, y: $0.y - $0.radius, width: 2 * $0.radius, height: 2 * $0.radius) }
@@ -100,9 +100,9 @@ extension BayScene {
         var all = terminals.map { Place(id: $0.id, text: $0.shortName, lat: $0.lat, lon: $0.lon, event: false) }
         if camera.zoom >= 9 {
             // A landing that the feed reports is a terminal, not an event dock.
-            all += Self.eventDocks.compactMap { dock in
-                guard let text = events[dock.id], !all.contains(where: { $0.id == dock.id }) else { return nil }
-                return Place(id: dock.id, text: text, lat: dock.lat, lon: dock.lon, event: true)
+            all += (pack?.places ?? []).compactMap { dock in
+                guard !all.contains(where: { $0.id == dock.id }) else { return nil }
+                return Place(id: dock.id, text: events[dock.id] ?? dock.name, lat: dock.lat, lon: dock.lon, event: true)
             }
         }
         let order = camera.zoom > 1.7 || home != .bay ? stops + all.map(\.id) : ["sf-ferry-building", "vallejo", "oakland", "richmond"]

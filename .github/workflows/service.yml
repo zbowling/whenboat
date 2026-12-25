@@ -33,6 +33,10 @@ on:
       # The travel-time table (travel-files.test.ts, notices.test.ts).
       - "apple/WhenBoat/Resources/Travel/**"
       - "android/app/src/main/assets/travel/**"
+      # The Bay pack (content.test.ts).
+      - "web/brand/bay/**"
+      - "apple/WhenBoat/Resources/Bay/**"
+      - "android/app/src/phone/assets/bay/**"
       - "web/src/pages/licenses.md"
       - "**.ttf"
       - "**.otf"
@@ -71,6 +75,10 @@ on:
       # The travel-time table (travel-files.test.ts, notices.test.ts).
       - "apple/WhenBoat/Resources/Travel/**"
       - "android/app/src/main/assets/travel/**"
+      # The Bay pack (content.test.ts).
+      - "web/brand/bay/**"
+      - "apple/WhenBoat/Resources/Bay/**"
+      - "android/app/src/phone/assets/bay/**"
       - "web/src/pages/licenses.md"
       - "**.ttf"
       - "**.otf"

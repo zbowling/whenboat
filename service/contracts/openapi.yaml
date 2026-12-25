@@ -60,6 +60,7 @@ tags:
   - name: discovery
   - name: timetable
   - name: realtime
+  - name: content
   - name: telemetry
   - name: sharing
   - name: health
@@ -313,6 +314,48 @@ paths:
             Retry-After: { schema: { type: integer } }
         "503":
           description: The bucket could not be read.
+
+  /v1/content/bay/1.json:
+    get:
+      tags: [content]
+      summary: The Bay pack's index
+      description: |
+        The 3D Bay's models and the tables that match them, for the apps to
+        use in place of the copy they bundle when `revision` is higher. The
+        number in the path is the index's `format`. 404 until one is
+        published. A client ignores fields it doesn't know and keeps the copy
+        it has when anything is wrong (docs/domain/content-packs.md).
+      responses:
+        "200":
+          description: The published index.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BayPack" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/content/files/{file}:
+    get:
+      tags: [content]
+      summary: One file of a pack
+      description: |
+        `{sha256}.deflate`: the file whose hash an index lists, as raw
+        DEFLATE. The hash and size in the index are those of the bytes before
+        compression. It never changes, and is cached for a year.
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[0-9a-f]{64}\\.deflate$" }
+      responses:
+        "200":
+          description: The compressed file.
+          content:
+            application/octet-stream: { schema: { type: string, format: binary } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/regions/{region}/vessels:
     get:
@@ -607,6 +650,61 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
 
   schemas:
+    BayPack:
+      type: object
+      required: [format, revision, land, files]
+      properties:
+        format: { type: integer, const: 1 }
+        revision: { type: integer, minimum: 1, description: Higher replaces lower. }
+        land: { type: string, description: The file with the land and its layers. }
+        files:
+          type: object
+          description: Every model by name; `ferry` and `selection` are always there.
+          additionalProperties:
+            type: object
+            required: [sha256, bytes]
+            properties:
+              sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+              bytes: { type: integer, minimum: 1, maximum: 33554432 }
+        layers:
+          type: object
+          description: The zoom from which each of the land's layers is drawn; one not listed always is.
+          additionalProperties: { type: number }
+        boats:
+          type: object
+          description: A boat's name, lowercase and without `mv`, to its model.
+          additionalProperties: { type: string }
+        docks:
+          type: array
+          description: The floats a boat can lie beside, in the models' own millimetres.
+          items:
+            type: object
+            required: [at, lat, lon, way, half, length, sides, end, reach]
+            properties:
+              at: { type: string }
+              lat: { type: number }
+              lon: { type: number }
+              way: { type: number }
+              half: { type: number, exclusiveMinimum: 0 }
+              length: { type: number, exclusiveMinimum: 0 }
+              sides: { type: array, minItems: 1, items: { type: integer, enum: [-1, 1] } }
+              end: { type: boolean }
+              reach: { type: number }
+        headings:
+          type: object
+          description: How a boat lies at each terminal, in degrees from north.
+          additionalProperties: { type: number }
+        places:
+          type: array
+          description: Named docks with no terminal.
+          items:
+            type: object
+            required: [id, name, lat, lon]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              lat: { type: number }
+              lon: { type: number }
     Slug:
       type: string
       pattern: "^[a-z0-9][a-z0-9-]{0,62}$"

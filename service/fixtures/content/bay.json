@@ -1,0 +1,1838 @@
+{
+  "description": "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. model(boat name) → the model that draws it. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
+  "read": [
+    {
+      "id": "whole",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": {
+        "revision": 7,
+        "land": "bay",
+        "models": [
+          "bay",
+          "ferry",
+          "gemini",
+          "selection"
+        ],
+        "layers": {
+          "trees": 8
+        },
+        "docks": 1,
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          "oracle-park"
+        ]
+      }
+    },
+    {
+      "id": "newer-fields",
+      "note": "A later index says more than this reader knows.",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4,
+            "depth": 4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866,
+            "kind": "dock"
+          }
+        ],
+        "mood": "calm"
+      },
+      "expect": {
+        "revision": 7,
+        "land": "bay",
+        "models": [
+          "bay",
+          "ferry",
+          "gemini",
+          "selection"
+        ],
+        "layers": {
+          "trees": 8
+        },
+        "docks": 1,
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          "oracle-park"
+        ]
+      }
+    },
+    {
+      "id": "no-tables",
+      "note": "Models alone are enough.",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        }
+      },
+      "expect": {
+        "revision": 7,
+        "land": "bay",
+        "models": [
+          "bay",
+          "ferry",
+          "gemini",
+          "selection"
+        ],
+        "layers": {},
+        "docks": 0,
+        "headings": {},
+        "places": []
+      }
+    },
+    {
+      "id": "another-format",
+      "note": "A breaking change has a new format number.",
+      "pack": {
+        "format": 2,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-format",
+      "note": "",
+      "pack": {
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-revision",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "revision-zero",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 0,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "revision-text",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": "7",
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-files",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-land",
+      "note": "The land's file is not listed.",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "marin",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-ferry",
+      "note": "Every unknown boat is drawn with it.",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-selection",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "short-hash",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "abc",
+            "bytes": 700
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "capital-hash",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+            "bytes": 700
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "empty-file",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 0
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "huge-file",
+      "note": "Over 32 MB.",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 33554433
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "file-name",
+      "note": "A name is lowercase letters, digits and dashes.",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          },
+          "../gemini": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "layer-text",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": "far"
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "boats-list",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": [
+          "pisces"
+        ],
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "dock-without-a-place",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "dock-off-the-globe",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 97,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "dock-without-sides",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "dock-with-a-third-side",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              2
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "dock-with-no-width",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "dock-with-no-length",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 0,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "heading-text",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": "north"
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "place-without-a-name",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "pier-48",
+            "lat": 37.7,
+            "lon": -122.3
+          }
+        ]
+      },
+      "expect": null
+    }
+  ],
+  "model": {
+    "pack": {
+      "format": 1,
+      "revision": 7,
+      "land": "bay",
+      "files": {
+        "bay": {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 9000
+        },
+        "ferry": {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "bytes": 700
+        },
+        "selection": {
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "bytes": 80
+        },
+        "gemini": {
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "bytes": 900
+        }
+      },
+      "layers": {
+        "trees": 8
+      },
+      "boats": {
+        "pisces": "gemini",
+        "vela": "pyxis"
+      },
+      "docks": [
+        {
+          "at": "pier",
+          "lat": 37.9,
+          "lon": -122.4,
+          "way": 90,
+          "half": 0.3,
+          "length": 1.5,
+          "sides": [
+            -1,
+            1
+          ],
+          "end": true,
+          "reach": 0.4
+        }
+      ],
+      "headings": {
+        "pier": 90
+      },
+      "places": [
+        {
+          "id": "oracle-park",
+          "name": "Oracle Park",
+          "lat": 37.7785,
+          "lon": -122.3866
+        }
+      ]
+    },
+    "cases": [
+      {
+        "name": "Pisces",
+        "model": "gemini",
+        "note": ""
+      },
+      {
+        "name": "  mv PISCES ",
+        "model": "gemini",
+        "note": ""
+      },
+      {
+        "name": "Vela",
+        "model": "ferry",
+        "note": "Its model isn't in the pack."
+      },
+      {
+        "name": "Unknown",
+        "model": "ferry",
+        "note": ""
+      },
+      {
+        "name": "",
+        "model": "ferry",
+        "note": ""
+      }
+    ]
+  },
+  "use": [
+    {
+      "bundled": 7,
+      "saved": null,
+      "expect": "bundled",
+      "note": ""
+    },
+    {
+      "bundled": 7,
+      "saved": 8,
+      "expect": "saved",
+      "note": ""
+    },
+    {
+      "bundled": 7,
+      "saved": 7,
+      "expect": "bundled",
+      "note": ""
+    },
+    {
+      "bundled": 9,
+      "saved": 8,
+      "expect": "bundled",
+      "note": "An app update brought a newer one."
+    }
+  ],
+  "download": [
+    {
+      "current": 7,
+      "offered": 8,
+      "expect": true,
+      "note": ""
+    },
+    {
+      "current": 7,
+      "offered": 7,
+      "expect": false,
+      "note": ""
+    },
+    {
+      "current": 8,
+      "offered": 7,
+      "expect": false,
+      "note": "An older pack never replaces a newer one."
+    }
+  ],
+  "need": [
+    {
+      "files": {
+        "bay": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "ferry": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "selection": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "held": [],
+      "expect": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "note": ""
+    },
+    {
+      "files": {
+        "bay": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "ferry": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "selection": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "held": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "expect": [
+        "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      ],
+      "note": "Only the land changed."
+    },
+    {
+      "files": {
+        "bay": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "ferry": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "selection": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "gemini": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "held": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "expect": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "note": "Two models with the same bytes are one file."
+    },
+    {
+      "files": {
+        "bay": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "ferry": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "selection": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "held": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "expect": [],
+      "note": "Only the tables changed."
+    }
+  ]
+}

@@ -7,7 +7,7 @@ import WhenBoatKit
 /// one draw call a mesh. The shader is compiled on the device: the build then
 /// needs no Metal toolchain.
 @MainActor final class BayRenderer {
-    enum Failure: Error { case noMetal, noModel }
+    enum Failure: Error { case noMetal }
 
     private struct Mesh {
         var name: String
@@ -30,12 +30,6 @@ import WhenBoatKit
         var turn: SIMD4<Float>
     }
 
-    /// Every hull `Vessel.hull` names, and the picked boat's ring.
-    private static let models = [
-        "breeze", "delnorte", "dorado", "ferry", "gemini", "hydrus", "intintoli", "karl",
-        "mendocino", "napa", "peralta", "pyxis", "spaulding", "woodstock",
-        "selection",
-    ]
     static let samples = 4
     static let color = MTLPixelFormat.bgra8Unorm
     static let depth = MTLPixelFormat.depth32Float
@@ -48,20 +42,13 @@ import WhenBoatKit
     private let land: [Mesh]
     private let fleet: [String: Mesh]
 
-    /// The files are read off the main thread; throws when a model is missing or Metal can't draw.
-    static func load() async throws -> BayRenderer {
-        let meshes = try await Task.detached(priority: .userInitiated) {
-            let files = Bundle.main.urls(forResourcesWithExtension: "glb", subdirectory: "Bay") ?? []
-            return try files.flatMap { url -> [BayMesh] in
-                guard let m = BayMesh.read(try Data(contentsOf: url)) else { throw Failure.noModel }
-                return m
-            }
-        }.value
+    /// Compiles the shader and hands the models to the GPU; throws when Metal can't draw.
+    static func load(_ models: BayModels) async throws -> BayRenderer {
         guard let device = MTLCreateSystemDefaultDevice() else { throw Failure.noMetal }
-        return try BayRenderer(device, meshes, try await device.makeLibrary(source: shader, options: nil))
+        return try BayRenderer(device, models, try await device.makeLibrary(source: shader, options: nil))
     }
 
-    private init(_ device: any MTLDevice, _ meshes: [BayMesh], _ library: any MTLLibrary) throws {
+    private init(_ device: any MTLDevice, _ models: BayModels, _ library: any MTLLibrary) throws {
         guard let queue = device.makeCommandQueue() else { throw Failure.noMetal }
         self.device = device
         self.queue = queue
@@ -81,17 +68,15 @@ import WhenBoatKit
         d.isDepthWriteEnabled = true
         guard let nearest = device.makeDepthStencilState(descriptor: d) else { throw Failure.noMetal }
         self.nearest = nearest
-        let loaded = try meshes.map { m in
+        let upload = { (m: BayMesh) in
             guard
                 let v = device.makeBuffer(bytes: m.vertices, length: m.vertices.count * MemoryLayout<Float>.stride),
                 let i = device.makeBuffer(bytes: m.indices, length: m.indices.count * MemoryLayout<UInt32>.stride)
             else { throw Failure.noMetal }
             return Mesh(name: m.name, vertices: v, indices: i, count: m.indices.count)
         }
-        let layers = ["bay", "blocks", "buildings", "trees"]
-        land = loaded.filter { layers.contains($0.name) }
-        fleet = Dictionary(loaded.filter { !layers.contains($0.name) }.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
-        guard land.count == layers.count, Self.models.allSatisfy({ fleet[$0] != nil }) else { throw Failure.noModel }
+        land = try models.land.map(upload)
+        fleet = try models.fleet.mapValues(upload)
     }
 
     func draw(_ scene: BayScene, in view: MTKView) {
@@ -114,7 +99,7 @@ import WhenBoatKit
             draw(m, BayScene.Instance(model: m.name, position: BayPoint(0, 0, 0)), encoder)
         }
         for i in scene.instances() {
-            if let m = fleet[i.model] ?? fleet["ferry"] { draw(m, i, encoder) }
+            if let m = fleet[i.model] { draw(m, i, encoder) }
         }
         encoder.endEncoding()
         commands.present(drawable)

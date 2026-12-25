@@ -5,6 +5,14 @@ import Testing
 
 /// The tabletop Bay's rules, with the numbers `BaySceneTest` (Android) also checks.
 @Suite struct BayTests {
+    /// The committed models (web/brand/bay) and their index.
+    static let models = {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { root.deleteLastPathComponent() }
+        return root.appendingPathComponent("web/brand/bay")
+    }()
+    static let pack = BayPack.read(try! Data(contentsOf: Self.models.appendingPathComponent("bay.json")))!
+
     func boat(
         _ id: String, lat: Double = 37.89, lon: Double = -122.35, bearing: Double? = 0, state: String = "underway", at second: Int = 0
     ) -> Vessel {
@@ -14,7 +22,7 @@ import Testing
     }
 
     func scene(_ boats: [Vessel] = [], terminals: [LiveTerminal] = [], width: Double = 400, height: Double = 500) -> BayScene {
-        var s = BayScene()
+        var s = BayScene(pack: Self.pack)
         s.camera.width = width
         s.camera.height = height
         s.update(terminals: terminals, boats: boats, at: nil)
@@ -111,7 +119,7 @@ import Testing
 
     @Test func theWholeBayIsFramedAroundTheTerminals() {
         for (width, height, footer) in [(393.0, 760.0, 320.0), (320, 520, 220), (834, 1100, 0)] {
-            var s = BayScene()
+            var s = BayScene(pack: Self.pack)
             s.resize {
                 $0.width = width
                 $0.height = height
@@ -229,7 +237,7 @@ import Testing
     @Test func aBoatWithNoBearingLiesAlongItsBerthOrTheWayItMoved() {
         let docks = [LiveTerminal(id: "oakland", shortName: "Oakland", lat: 37.795, lon: -122.28)]
         func course(_ b: Vessel, last: Vessel? = nil, held: Double? = nil) -> Double {
-            BayCourse.of(b, last: last, held: held, terminals: docks)
+            BayCourse.of(b, last: last, held: held, terminals: docks, berths: Self.pack.headings)
         }
         var docked = boat("Karl", bearing: nil, state: "docked")
         docked.at = "oakland"
@@ -325,7 +333,7 @@ import Testing
             LiveTerminal(id: "alameda-bohol-circle", shortName: "Alameda", lat: 37.79195, lon: -122.27845),
             LiveTerminal(id: "jack-london-water-shuttle", shortName: "Jack London Square", lat: 37.79417, lon: -122.27773),
         ]
-        var s = BayScene(home: .estuary)
+        var s = BayScene(home: .estuary, pack: Self.pack)
         s.camera.width = 400
         s.camera.height = 500
         s.update(terminals: docks, boats: [boat("Woodstock", lat: 37.792, lon: -122.27846)], at: nil)
@@ -433,27 +441,21 @@ import Testing
 
 // The model files.
 extension BayTests {
-    private var models: URL {
-        var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
-        return root.appendingPathComponent("web/brand/bay")
-    }
-
     @Test func everyModelReads() throws {
-        let land = try #require(BayMesh.read(Data(contentsOf: models.appendingPathComponent("bay.glb"))))
+        let land = try #require(BayMesh.read(Data(contentsOf: Self.models.appendingPathComponent("bay.glb"))))
         #expect(land.map(\.name) == ["bay", "blocks", "buildings", "trees"])
         #expect(land[0].vertices.count == 149_442 * BayMesh.floatsPerVertex && land[0].indices.count == 312_096)
         for hull in [
             "breeze", "delnorte", "dorado", "ferry", "gemini", "hydrus", "intintoli", "karl",
             "mendocino", "napa", "peralta", "pyxis", "spaulding", "woodstock", "selection",
         ] {
-            let mesh = try #require(BayMesh.read(Data(contentsOf: models.appendingPathComponent("\(hull).glb"))))
+            let mesh = try #require(BayMesh.read(Data(contentsOf: Self.models.appendingPathComponent("\(hull).glb"))))
             #expect(mesh.map(\.name) == [hull])
         }
     }
 
     @Test func aDamagedModelIsRefused() throws {
-        let good = try Data(contentsOf: models.appendingPathComponent("selection.glb"))
+        let good = try Data(contentsOf: Self.models.appendingPathComponent("selection.glb"))
         #expect(BayMesh.read(Data()) == nil)
         #expect(BayMesh.read(good.prefix(good.count / 2)) == nil)
         #expect(BayMesh.read(Data(repeating: 7, count: 200)) == nil)

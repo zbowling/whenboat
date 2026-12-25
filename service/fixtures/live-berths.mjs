@@ -4,40 +4,6 @@
 // Hand-written, like everything build.mjs emits. A table millimetre is 36 m.
 // On the table a degree north is 3,090 mm and a degree east 2,440 mm.
 
-// Measured on the models (docs/design/studies/bay/models.py). Sides with a
-// ramp, a pier or the shore in the way are left out, and so is the one at the
-// Ferry Building that the south wall hides.
-const FLOATS = [
-  { at: "alameda-bohol-circle", lat: 37.79231, lon: -122.27866, way: 99, half: 0.18, length: 2.29, sides: [-1], end: false, reach: 0.4 },
-  { at: "alameda-seaplane", lat: 37.77723, lon: -122.29951, way: 273, half: 0.31, length: 1.54, sides: [-1, 1], end: true, reach: 0.7 },
-  { at: "angel-island", lat: 37.8687, lon: -122.43551, way: 337, half: 0.16, length: 1.16, sides: [-1], end: false, reach: 0.4 },
-  { at: "angel-island", lat: 37.86821, lon: -122.43521, way: 182, half: 0.19, length: 1.08, sides: [1], end: false, reach: 0.4 },
-  { at: "harbor-bay", lat: 37.73616, lon: -122.25754, way: 229, half: 0.28, length: 1.32, sides: [-1, 1], end: true, reach: 0.4 },
-  { at: "jack-london-water-shuttle", lat: 37.79377, lon: -122.27797, way: 207, half: 0.19, length: 1.32, sides: [-1, 1], end: true, reach: 0.4 },
-  { at: "larkspur", lat: 37.94425, lon: -122.50829, way: 133, half: 0.27, length: 1.22, sides: [-1], end: false, reach: 0.4 },
-  { at: "main-street-alameda", lat: 37.79144, lon: -122.29473, way: 260, half: 0.28, length: 1.38, sides: [1], end: false, reach: 0.7 },
-  { at: "mare-island", lat: 38.10114, lon: -122.26881, way: 142, half: 0.28, length: 1.38, sides: [-1], end: false, reach: 0.4 },
-  { at: "oakland", lat: 37.79422, lon: -122.28026, way: 207, half: 0.35, length: 1.35, sides: [-1, 1], end: true, reach: 0.4 },
-  { at: "richmond", lat: 37.90888, lon: -122.35943, way: 270, half: 0.28, length: 1.43, sides: [-1], end: false, reach: 0 },
-  { at: "sausalito", lat: 37.85617, lon: -122.47752, way: 100, half: 0.3, length: 1.54, sides: [-1, 1], end: true, reach: 0.7 },
-  { at: "sf-ferry-building", lat: 37.79691, lon: -122.39311, way: 54, half: 0.3, length: 1.54, sides: [-1, 1], end: true, reach: 1.1 },
-  { at: "sf-ferry-building", lat: 37.79524, lon: -122.39137, way: 54, half: 0.3, length: 1.54, sides: [-1, 1], end: true, reach: 1.1 },
-  { at: "sf-ferry-building", lat: 37.79487, lon: -122.39104, way: 54, half: 0.3, length: 1.54, sides: [-1, 1], end: true, reach: 1.1 },
-  { at: "sf-ferry-building", lat: 37.79451, lon: -122.3907, way: 54, half: 0.3, length: 1.54, sides: [-1], end: true, reach: 1.1 },
-  { at: "sf-ferry-building", lat: 37.79604, lon: -122.39269, way: 47, half: 0.2, length: 1.08, sides: [-1], end: false, reach: 0.7 },
-  { at: "sf-ferry-building", lat: 37.79631, lon: -122.39194, way: 101, half: 0.2, length: 1.08, sides: [-1], end: false, reach: 0.7 },
-  { at: "south-san-francisco", lat: 37.66379, lon: -122.37729, way: 0, half: 0.31, length: 1.54, sides: [-1, 1], end: true, reach: 0 },
-  { at: "tiburon", lat: 37.87244, lon: -122.45567, way: 127, half: 0.24, length: 1.46, sides: [1], end: false, reach: 0 },
-  { at: "tiburon", lat: 37.8726, lon: -122.4553, way: 187, half: 0.2, length: 0.97, sides: [-1], end: false, reach: 0 },
-  { at: "vallejo", lat: 38.09986, lon: -122.26314, way: 236, half: 0.34, length: 1.43, sides: [-1, 1], end: true, reach: 0.7 },
-  { at: "weta-alameda", lat: 37.77034, lon: -122.3002, way: 273, half: 0.14, length: 1.53, sides: [-1, 1], end: true, reach: 0 },
-  { at: "weta-alameda", lat: 37.7703, lon: -122.29947, way: 93, half: 0.14, length: 1.53, sides: [-1, 1], end: true, reach: 0 },
-  { at: "weta-alameda", lat: 37.77078, lon: -122.30017, way: 273, half: 0.14, length: 1.53, sides: [-1, 1], end: true, reach: 0 },
-  { at: "weta-alameda", lat: 37.77074, lon: -122.29944, way: 93, half: 0.14, length: 1.53, sides: [-1, 1], end: true, reach: 0 },
-  { at: "weta-alameda", lat: 37.77121, lon: -122.30014, way: 273, half: 0.14, length: 1.53, sides: [-1, 1], end: true, reach: 0 },
-  { at: "weta-alameda", lat: 37.77118, lon: -122.2994, way: 93, half: 0.14, length: 1.53, sides: [-1, 1], end: true, reach: 0 },
-];
-
 // A float whose ramp comes in from the south, one with a ramp along its west side.
 const PIER = { at: "pier", lat: 37.9, lon: -122.4, way: 0, half: 0.3, length: 1.5, sides: [-1, 1], end: true, reach: 0 };
 const QUAY = { at: "quay", lat: 37.95, lon: -122.45, way: 90, half: 0.2, length: 1.5, sides: [1], end: false, reach: 0.5 };
@@ -48,8 +14,7 @@ const moving = (name, speedKnots, lat, lon) => ({ name, state: "underway", at: n
 export function liveBerthFixtures() {
   return {
     description:
-      "The 3D Bay's docks are drawn larger than scale, so a boat at one lies beside its float, not at its reported place. `floats`: `way` is the float's long side in degrees from north, pointing off shore when `end` is true (the ramp comes in at the other end). `half` (half its width) and `length` are in table millimetres. `sides` are the free ones: 1 is right of `way`, -1 left. `reach` is how far the boat's middle lies along `way` from the float's, at least, so that roofs and pilings hide less of it. place(float, side, row, length): the middle of a boat drawn `length` mm long. Its beam is 0.3 of that. From afar boats are drawn far longer than any dock, so a length past 3.2 mm counts as 3.2 and the boat stays by its float. It lies 0.15 mm off the float, or off the boat inside it (row 1, 2), and at an `end` float a boat longer than the float reaches off shore, not ashore. moor(boats, held): each boat's berth, or null for its reported place. A docked boat takes a berth of its terminal at most 150 m from its report. One under way at 8 knots or less, or with no speed, takes any berth at most 40 m away: the shuttle crosses a 250 m channel slowly. A stopped one takes any at most 90 m away. Distances are to a 1.14 mm (41 m) boat's place there. A boat keeps the berth it holds while that is in reach. The rest choose in order of name: the nearest free berth beside a float, then in row 1, then row 2. `float` is an index into the floats given.",
-    floats: FLOATS,
+      "The 3D Bay's docks are drawn larger than scale, so a boat at one lies beside its float, not at its reported place. A float's `way` is its long side in degrees from north, pointing off shore when `end` is true (the ramp comes in at the other end). `half` (half its width) and `length` are in table millimetres. `sides` are the free ones: 1 is right of `way`, -1 left. `reach` is how far the boat's middle lies along `way` from the float's, at least, so that roofs and pilings hide less of it. place(float, side, row, length): the middle of a boat drawn `length` mm long. Its beam is 0.3 of that. From afar boats are drawn far longer than any dock, so a length past 3.2 mm counts as 3.2 and the boat stays by its float. It lies 0.15 mm off the float, or off the boat inside it (row 1, 2), and at an `end` float a boat longer than the float reaches off shore, not ashore. moor(boats, held): each boat's berth, or null for its reported place. A docked boat takes a berth of its terminal at most 150 m from its report. One under way at 8 knots or less, or with no speed, takes any berth at most 40 m away: the shuttle crosses a 250 m channel slowly. A stopped one takes any at most 90 m away. Distances are to a 1.14 mm (41 m) boat's place there. A boat keeps the berth it holds while that is in reach. The rest choose in order of name: the nearest free berth beside a float, then in row 1, then row 2. `float` is an index into the floats given.",
     place: {
       floats: [PIER, QUAY],
       cases: [

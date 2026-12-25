@@ -27,11 +27,11 @@ struct LiveBoatsView: View {
     #endif
 
     /// `defaults` is where the app keeps its settings (demo mode has its own), and the map's view with them.
-    /// `scope` narrows the map and the list to one route's docks and boats (Woodstock).
-    init(defaults: UserDefaults, scope: LiveBoatsScope? = nil) {
+    /// `api` has newer 3D models; nil in demo mode. `scope` narrows the map and the list to one route's docks and boats (Woodstock).
+    init(defaults: UserDefaults, api: URL?, scope: LiveBoatsScope? = nil) {
         _savedView = AppStorage(wrappedValue: "", LiveBoatsList.viewKey, store: defaults)
         self.scope = scope
-        _bay = State(initialValue: BayStage(home: scope == nil ? .bay : .estuary))
+        _bay = State(initialValue: BayStage(home: scope == nil ? .bay : .estuary, api: api))
     }
 
     private let scope: LiveBoatsScope?

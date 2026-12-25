@@ -33,8 +33,12 @@ struct RiderPlace: Equatable {
     /// A steady clock in seconds, for the motion.
     private let elapsed: () -> Double
 
-    init(home: BayHome, elapsed: @escaping () -> Double = CACurrentMediaTime) {
+    /// Where newer models are looked for; nil in demo mode.
+    private let api: URL?
+
+    init(home: BayHome, api: URL?, elapsed: @escaping () -> Double = CACurrentMediaTime) {
         scene = BayScene(home: home)
+        self.api = api
         self.elapsed = elapsed
     }
 
@@ -85,10 +89,29 @@ struct RiderPlace: Equatable {
 
     func reset(animated: Bool) { scene.reset(at: animated ? elapsed() : nil) }
 
+    /// The models in the app, and the newer ones it has downloaded.
+    private static let store: BayStore? = {
+        guard let bundle = Bundle.main.resourceURL?.appendingPathComponent("Bay") else { return nil }
+        return BayStore(bundle: bundle, saved: .cachesDirectory.appendingPathComponent("bay"))
+    }()
+
     func load() async {
         guard renderer == nil, !failed else { return }
-        do { renderer = try await BayRenderer.load() } catch { failed = true }
-        if live, renderer != nil { opened = true }
+        guard let store = Self.store,
+            let models = await Task.detached(priority: .userInitiated, operation: { store.load() }).value,
+            let drawn = try? await BayRenderer.load(models)
+        else {
+            failed = true
+            return
+        }
+        scene.use(models.pack)
+        renderer = drawn
+        if live { opened = true }
+        // A newer pack is drawn the next time the app opens the map from the start.
+        if let api {
+            let pack = models.pack
+            Task.detached(priority: .background) { await store.update(from: api, current: pack) }
+        }
     }
 }
 

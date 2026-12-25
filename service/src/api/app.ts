@@ -3,7 +3,7 @@
 // only from the object store: no upstream fetches, no unzipping, no secrets.
 
 import { AdvisoryDocumentError, alertsFeed, readAdvisoryDocument, type StoredAdvisory } from "../lib/advisories.ts";
-import { BASEMAP_PREFIX, serveBasemap } from "./basemap.ts";
+import { fileRoute, serveFile } from "./files.ts";
 import { buildBoard } from "../lib/board.ts";
 import { etagFor } from "../lib/hash.ts";
 import { keys } from "../lib/publish/layout.ts";
@@ -717,8 +717,9 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
         admit: () => admit(deps),
       });
     }
-    if (url.pathname.startsWith(BASEMAP_PREFIX))
-      return await serveBasemap(request, url, {
+    const files = fileRoute(url.pathname);
+    if (files)
+      return await serveFile(files, request, url, {
         store: deps.store,
         cache: deps.cache,
         waitUntil: deps.waitUntil,

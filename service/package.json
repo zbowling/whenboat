@@ -15,6 +15,7 @@
     "advisory": "node tools/advisory.ts",
     "bundle": "node tools/bundle-snapshot.ts",
     "basemap": "node tools/basemap.ts",
+    "content": "node tools/content.ts",
     "travel": "node --max-old-space-size=24576 tools/travel-table.ts",
     "measure": "node --expose-gc tools/measure-import.ts",
     "test": "vitest run --project unit --project workers --project push",

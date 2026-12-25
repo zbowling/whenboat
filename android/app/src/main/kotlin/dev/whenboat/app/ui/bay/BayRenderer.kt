@@ -20,7 +20,8 @@ import kotlin.math.sin
 /** What one frame draws, made on the main thread and handed to the GL thread whole. */
 internal class BayFrame(
     val camera: BayCamera,
-    val land: List<String>,
+    /** The land's layers left out at this zoom. */
+    val hidden: Set<String>,
     val boats: List<BayScene.Instance>,
     /** A boat glides or the camera moves: another frame follows. */
     val moving: Boolean,
@@ -28,29 +29,7 @@ internal class BayFrame(
     val steering: Boolean,
 ) {
     companion object {
-        private val LAND = listOf("bay", "blocks", "buildings", "trees")
-        private val HULLS =
-            listOf(
-                "breeze",
-                "delnorte",
-                "dorado",
-                "ferry",
-                "gemini",
-                "hydrus",
-                "intintoli",
-                "karl",
-                "mendocino",
-                "napa",
-                "peralta",
-                "pyxis",
-                "spaulding",
-                "woodstock",
-            )
-
-        /** Every model the scene draws is among [meshes]: a set without them can't be shown. */
-        fun complete(meshes: List<BayMesh>) = meshes.map { it.name }.containsAll(LAND + BayScene.RING + HULLS)
-
-        fun of(scene: BayScene) = BayFrame(scene.camera, LAND.filter(scene::showsLand), scene.instances(), scene.moving, scene.steering)
+        fun of(scene: BayScene) = BayFrame(scene.camera, scene.hidden(), scene.instances(), scene.moving, scene.steering)
     }
 }
 
@@ -61,7 +40,7 @@ internal class BayFrame(
  * call a mesh. A lost context comes back through [onSurfaceCreated].
  */
 internal class BayRenderer(
-    private val meshes: List<BayMesh>,
+    private val models: BayModels,
     /** The shaders don't build on this device. Called on the GL thread. */
     private val onFailed: () -> Unit,
 ) : GLSurfaceView.Renderer {
@@ -82,7 +61,8 @@ internal class BayRenderer(
 
     @Volatile var frame: BayFrame? = null
 
-    private var loaded: Map<String, Loaded> = emptyMap()
+    private var land: Map<String, Loaded> = emptyMap()
+    private var fleet: Map<String, Loaded> = emptyMap()
     private var backdrop: Program? = null
     private var model: Program? = null
     private var empty = 0
@@ -98,7 +78,8 @@ internal class BayRenderer(
             return
         }
         empty = IntArray(1).also { GLES30.glGenVertexArrays(1, it, 0) }[0]
-        loaded = meshes.associate { it.name to load(it) }
+        land = models.land.associate { it.name to load(it) }
+        fleet = models.fleet.mapValues { load(it.value) }
         GLES30.glDepthFunc(GLES30.GL_LESS)
     }
 
@@ -134,8 +115,8 @@ internal class BayRenderer(
         shader.set("up", c.up, 2 * c.scale / c.height)
         shader.set("back", c.back, 2 * c.centerX / c.width - 1)
         shader.set("target", c.target, 1 - 2 * c.centerY / c.height)
-        for (name in f.land) draw(shader, loaded[name], BayPoint(0.0, 0.0, 0.0), 1.0, 0.0)
-        for (b in f.boats) draw(shader, loaded[b.model] ?: loaded["ferry"], b.position, b.scale, b.turn)
+        for ((name, mesh) in land) if (name !in f.hidden) draw(shader, mesh, BayPoint(0.0, 0.0, 0.0), 1.0, 0.0)
+        for (b in f.boats) draw(shader, fleet[b.model], b.position, b.scale, b.turn)
         GLES30.glBindVertexArray(0)
     }
 

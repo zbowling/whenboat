@@ -101,6 +101,32 @@ The Mac has no location, and the Quest panel has only 2D.
 - Android: `liveOpening` in [LiveOpening.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/LiveOpening.kt)
 <!-- /code -->
 
+### Use the newest 3D models
+
+The 3D map draws the copy that came with the app, or a download with a higher
+revision whose files are all intact. The models, the docks and the way boats
+lie at them always come from the same copy.
+[Rules](../domain/content-packs.md).
+Not on: Web. The board ships its models with each deploy.
+
+<!-- code -->
+- Apple: `read` in [BayPack.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayPack.swift); `load` in [BayStore.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayStore.swift)
+- Android: `read` in [BayPack.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayPack.kt); `load` in [BayStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayStore.kt)
+<!-- /code -->
+
+### Check for newer 3D models
+
+Once the 3D map has loaded, the app asks WhenBoat's API whether there is a
+newer copy, and saves it for the next start. It fetches only the files that
+changed. Any failure leaves the copy in use. It doesn't ask while the device
+is saving data. [Rules](../domain/content-packs.md#when-the-apps-look).
+Not on: Web. The board ships its models with each deploy.
+
+<!-- code -->
+- Apple: `update` in [BayStore.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayStore.swift)
+- Android: `update` in [BayStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayStore.kt)
+<!-- /code -->
+
 ### Group boats by route
 
 Riders look for a route, not a hull. Boats are listed under their route,

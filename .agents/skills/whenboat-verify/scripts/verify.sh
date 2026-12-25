@@ -58,6 +58,7 @@ products_for() {
     web/wrangler.site.jsonc|web/astro.site.config.mjs|apple/WhenBoat/Resources/Timetable/*|\
     apple/WhenBoatWatch/Timetable/*|android/app/src/main/assets/timetable/*|web/public/data/*|\
     apple/WhenBoat/Resources/Travel/*|android/app/src/main/assets/travel/*|web/src/pages/licenses.md|\
+    web/brand/bay/*|apple/WhenBoat/Resources/Bay/*|android/app/src/phone/assets/bay/*|\
     *.ttf|*.otf|*.woff|*.woff2) echo service ;;
   esac
   # The flow pages link to code, rules and fixtures (.github/workflows/flows.yml).

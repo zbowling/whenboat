@@ -29,8 +29,6 @@ public struct BayScene: Sendable {
         var fit = BayScene.channelFit
     }
 
-    /// The layers of the land model that appear on the way in, and the zoom each appears at.
-    static let details = ["blocks": 3.0, "buildings": 5.0, "trees": 8.0]
     /// As long as a poll, so a boat under way never stops between reports.
     static let glideTime = 15.0
     /// A ferry's length, in the table's metres: 41 m.
@@ -42,8 +40,6 @@ public struct BayScene: Sendable {
     /// The ring's height, over land and docks. The water is at 0.
     static let ringHeight = 0.00045
     static let moveTime = 0.6
-    /// Landings used on event days only. They give riders their bearings, and add no stop to the feed.
-    static let eventDocks = [(id: "oracle-park", lat: 37.7785, lon: -122.3866), (id: "pier-48", lat: 37.7751, lon: -122.3865)]
 
     public var camera = BayCamera()
     public private(set) var terminals: [LiveTerminal] = []
@@ -54,6 +50,9 @@ public struct BayScene: Sendable {
     public var me: BayPoint?
 
     public let home: BayHome
+    /// What the models are and where they have docks; nil until they have loaded.
+    private(set) var pack: BayPack?
+    private var docks: [BayBerths.Float] { pack?.docks ?? [] }
     /// The opening view is on screen, so it is framed again when the viewport changes.
     private var atHome = true
     /// What the opening view frames: the rider and their dock, or the usual home when empty.
@@ -71,8 +70,9 @@ public struct BayScene: Sendable {
     private var time = 0.0
     private var move: (from: BayCamera, to: BayCamera, start: Double)?
 
-    public init(home: BayHome = .bay) {
+    public init(home: BayHome = .bay, pack: BayPack? = nil) {
         self.home = home
+        self.pack = pack
         camera = camera.home(home)
     }
 
@@ -95,11 +95,7 @@ public struct BayScene: Sendable {
         let drawn = last.mapValues { fix($0) }
         let going = origins
         settle()
-        berths = BayBerths.moor(shown, held: berths)
-        for b in shown {
-            let way = berths[b.id].map { BayBerths.floats[$0.float].way }
-            headings[b.id] = BayCourse.of(b, last: last[b.id], held: headings[b.id], terminals: terminals, way: way)
-        }
+        moor(shown, last: last)
         if !paused, let time {
             for b in shown {
                 guard let from = last[b.id] else { continue }
@@ -113,6 +109,24 @@ public struct BayScene: Sendable {
         }
         paused = false
         boats = shown
+    }
+
+    /// The models have loaded: the boats lie at their docks, at once.
+    public mutating func use(_ pack: BayPack) {
+        self.pack = pack
+        settle()
+        berths = [:]
+        moor(boats, last: [:])
+    }
+
+    /// Gives each boat its berth and its way, from their last reports.
+    private mutating func moor(_ boats: [Vessel], last: [String: Vessel]) {
+        berths = BayBerths.moor(boats, held: berths, in: docks)
+        for b in boats {
+            let way = berths[b.id].map { docks[$0.float].way }
+            headings[b.id] = BayCourse.of(
+                b, last: last[b.id], held: headings[b.id], terminals: terminals, berths: pack?.headings ?? [:], way: way)
+        }
     }
 
     /// The view is off screen: motion ends at the reports, and the next boats are placed at once.
@@ -254,7 +268,10 @@ public struct BayScene: Sendable {
     private func fix(_ boat: Vessel, in camera: BayCamera) -> Fix {
         let berth = berths[boat.id]
         let fit = berth == nil ? Self.channelFit : Self.berthFit
-        let at = berth.map { BayBerths.place($0, length: length(boat, fit: fit, in: camera) * 1000) } ?? (lat: boat.lat, lon: boat.lon)
+        let at =
+            berth.map { BayBerths.place($0, length: length(boat, fit: fit, in: camera) * 1000, in: docks) } ?? (
+                lat: boat.lat, lon: boat.lon
+            )
         let end = Fix(lat: at.lat, lon: at.lon, bearing: headings[boat.id] ?? 90, fit: fit)
         guard let (from, start) = origins[boat.id] else { return end }
         // At a steady speed: easing in and out at every report would look like stopping.
@@ -269,7 +286,7 @@ public struct BayScene: Sendable {
     }
 
     /// The land model's meshes to draw at this zoom.
-    public func shows(land name: String) -> Bool { camera.zoom >= (Self.details[name] ?? 0) }
+    public func shows(land name: String) -> Bool { camera.zoom >= (pack?.layers[name] ?? 0) }
 
     /// How long a boat is drawn, in metres. Boats are symbols: big enough to see and tap from afar, and close in
     /// no longer than fits the channel, so a boat at one dock never reaches the other shore.
@@ -284,7 +301,7 @@ public struct BayScene: Sendable {
     /// Where a boat is drawn at true size: its berth, or its report.
     private func spot(_ boat: Vessel) -> BayPoint {
         guard let berth = berths[boat.id] else { return BayPoint(lat: boat.lat, lon: boat.lon) }
-        let at = BayBerths.place(berth, length: Self.trueLength * 1000)
+        let at = BayBerths.place(berth, length: Self.trueLength * 1000, in: docks)
         return BayPoint(lat: at.lat, lon: at.lon)
     }
 
@@ -311,12 +328,12 @@ public struct BayScene: Sendable {
                 var ring = BayPoint(lat: fix.lat, lon: fix.lon, height: Self.ringHeight)
                 ring.x += camera.back.x * up
                 ring.z += camera.back.z * up
-                out.append(Instance(model: "selection", position: ring, scale: size * 1.32 / 0.056, turn: 0))
+                out.append(Instance(model: BayPack.ring, position: ring, scale: size * 1.32 / 0.056, turn: 0))
             }
             out.append(
                 Instance(
-                    model: boat.hull, position: BayPoint(lat: fix.lat, lon: fix.lon, height: size * 0.036), scale: size,
-                    turn: -fix.bearing * .pi / 180))
+                    model: pack?.model(for: boat.name) ?? BayPack.fallback,
+                    position: BayPoint(lat: fix.lat, lon: fix.lon, height: size * 0.036), scale: size, turn: -fix.bearing * .pi / 180))
         }
         return out
     }

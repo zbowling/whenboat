@@ -43,6 +43,7 @@ import { pushFixtures } from "./push.mjs";
 import { buildStrings } from "./strings.mjs";
 import { l10nFixtures } from "./l10n.mjs";
 import { liveBerthFixtures } from "./live-berths.mjs";
+import { contentFixtures } from "./content.mjs";
 import { liveMapFixtures } from "./live-map.mjs";
 // The track continuum, the stable rail (docs/design/track-continuum.md).
 import { continuumFixtures } from "./track-continuum.mjs";
@@ -10188,6 +10189,7 @@ emit("l10n/cases.json", l10nFixtures());
 emit("directions/cases.json", directionsFixtures());
 emit("live-map/cases.json", liveMapFixtures());
 emit("live-map/berths.json", liveBerthFixtures());
+emit("content/bay.json", contentFixtures());
 emit("flag/cases.json", tooFarFlagFixtures({ at, MON, TUE }));
 emit("parking/cases.json", parkingFixtures());
 emit("trip-check/cases.json", tripCheckFixtures());
@@ -10206,4 +10208,4 @@ const strings = buildStrings({ root: join(here, "..", ".."), check: CHECK });
 drift += strings.stale;
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/review/age/gates/push`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/review/age/gates/push/content`);

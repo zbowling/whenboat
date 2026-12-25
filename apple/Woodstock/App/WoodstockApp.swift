@@ -63,7 +63,8 @@ struct WoodstockRootView: View {
                 .underSetup(covered)
             }
             Tab("Live boat", systemImage: "location.north", value: AppModel.MainTab.live) {
-                LiveBoatsView(defaults: model.defaults, scope: Woodstock.liveBoats).underSetup(covered)
+                LiveBoatsView(defaults: model.defaults, api: model.config.demo ? nil : model.config.apiBase, scope: Woodstock.liveBoats)
+                    .underSetup(covered)
             }
             Tab("Settings", systemImage: "gearshape", value: AppModel.MainTab.settings) { WoodstockSettingsView().underSetup(covered) }
         }

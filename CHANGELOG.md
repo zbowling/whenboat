@@ -11,6 +11,10 @@ shipped alongside.
 
 ### Added
 
+- The 3D map's landmarks, docks and boat models can improve without an app
+  update. The apps come with a copy, look for a newer one when you open the 3D
+  map, and show it the next time WhenBoat starts. Not in Low Data Mode or with
+  Data Saver on. On iPhone, iPad, Mac and Android.
 - Driving to a ferry in Alameda? WhenBoat shows what parking costs that day,
   how many spaces the lot has and how to pay: Seaplane Lagoon, Harbor Bay and
   Main Street. On iPhone, iPad, Mac, Android and the web board.

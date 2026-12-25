@@ -9,7 +9,10 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
 Live boats opens the [3D Bay](../docs/design/studies/bay/README.md)
 when live reports arrive. Coordinate links, the 2D button and a failed
 model load open MapLibre. Both maps share the tab's vessel reports.
-Regenerate the models in `brand/bay` and run `make assets` at the root.
+Regenerate the models in `brand/bay`, raise `revision` in `tables.json` there
+and run `make assets` at the root. The docks, headings and boat models in
+`tables.json` are the board's and the apps'
+([content packs](../docs/domain/content-packs.md)).
 
 ## Commands (Node 24.22.3 via mise; run inside `web/`)
 
