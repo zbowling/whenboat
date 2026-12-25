@@ -50,6 +50,7 @@ import {
   type Payload,
 } from "./http.ts";
 import * as P from "./params.ts";
+import { handleSharing, type SharedTotals } from "./sharing.ts";
 import { geoPrecision, handleTelemetry, type Geo, type TelemetrySink } from "./telemetry.ts";
 
 /** Health turns `degraded` when verified coverage ends within this many days. */
@@ -70,6 +71,8 @@ export interface ApiDeps {
   store: ObjectStore;
   cache: CacheLike | null;
   telemetry: TelemetrySink | null;
+  /** The monthly totals `/v1/sharing` adds to. Absent: it checks the body and keeps nothing. */
+  sharing?: SharedTotals | null;
   env: ApiEnv;
   now: () => number;
   waitUntil: (p: Promise<unknown>) => void;
@@ -83,7 +86,7 @@ export interface ApiDeps {
   glanceVessels?: ((region: string) => Promise<void>) | undefined;
   /**
    * Admits one request that does uncached work (a storage read, the poller, a
-   * basemap range, a telemetry post): false once this client has used its
+   * basemap range, a telemetry or sharing post): false once this client has used its
    * allowance, and the request answers 429. Cache hits never ask. Absent: no
    * limit (local development, tests, internal callers).
    */
@@ -700,6 +703,15 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
         regions: enabledRegions(deps.env.REGIONS).map((r) => r.id),
       });
     }
+    if (url.pathname === "/v1/sharing") {
+      if (request.method !== "POST") throw new HttpError(405, "bad_request", "use POST");
+      return await handleSharing(request, {
+        totals: deps.sharing ?? null,
+        regions: enabledRegions(deps.env.REGIONS).map((r) => r.id),
+        now: deps.now(),
+        admit: () => admit(deps),
+      });
+    }
     if (url.pathname.startsWith(BASEMAP_PREFIX))
       return await serveBasemap(request, url, {
         store: deps.store,
@@ -725,7 +737,10 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
     if (e instanceof HttpError) {
       const res = errorResponse(e, await etagFor(e.code + e.message));
       if (e.status === 405)
-        res.headers.set("Allow", url.pathname === "/v1/telemetry" ? "POST, OPTIONS" : "GET, HEAD, OPTIONS");
+        res.headers.set(
+          "Allow",
+          ["/v1/telemetry", "/v1/sharing"].includes(url.pathname) ? "POST, OPTIONS" : "GET, HEAD, OPTIONS",
+        );
       return request.method === "HEAD" ? new Response(null, { status: res.status, headers: res.headers }) : res;
     }
     return await internalError(request, url, e, deps);

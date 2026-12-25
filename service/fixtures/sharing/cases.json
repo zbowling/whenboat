@@ -1,5 +1,5 @@
 {
-  "description": "Helping improve WhenBoat (docs/flows/sharing.md). state: what is saved. choice: notSet | recommended | nothing | custom; version: the recommended set the rider said yes to (0: none); kinds: the switches turned on by hand, read only for custom; closed: how often the full screen was left without a choice; offered: the newest set the rider has been asked about. sets: the kinds each version of the recommended set adds, oldest first, so version 1 is sets[0]. send(state, group, sets) → kinds that may be sent, in the sets' order: none unless the age group allows sharing (age/cases.json `allows`). ask(state, group, sets, setUp, ordinary, onTrip) → full (the screen with the three choices) | more (the one question about a newer set) | none. setUp: the rider has a trip; ordinary: opened by its icon, not from a widget, a reminder, an alert or a link; onTrip: On my way is running. apply(state, action, sets) → the state after it. Actions: recommended, nothing, custom with its kinds, close (the full screen left without a choice), add and decline (the one question), minor (the store says the rider is under 18).",
+  "description": "Helping improve WhenBoat (docs/flows/sharing.md). state: what is saved. choice: notSet | recommended | nothing | custom; version: the recommended set the rider said yes to (0: none); kinds: the switches turned on by hand, read only for custom; closed: how often the full screen was left without a choice; offered: the newest set the rider has been asked about. sets: the kinds each version of the recommended set adds, oldest first, so version 1 is sets[0]. send(state, group, sets) → kinds that may be sent, in the sets' order: none unless the age group allows sharing (age/cases.json `allows`). ask(state, group, sets, setUp, ordinary, onTrip) → full (the screen with the three choices) | more (the one question about a newer set) | none. setUp: the rider has a trip; ordinary: opened by its icon, not from a widget, a reminder, an alert or a link; onTrip: On my way is running. apply(state, action, sets) → the state after it. Actions: recommended, nothing, custom with its kinds, close (the full screen left without a choice), add and decline (the one question), minor (the store says the rider is under 18). miles(meters) → the only distance that is ever sent: a range in miles, from its first number up to its second. features: what a feature count can name.",
   "config": {
     "sets": [
       [
@@ -8,8 +8,76 @@
         "distance"
       ]
     ],
-    "screenShowsAtMost": 2
+    "screenShowsAtMost": 2,
+    "features": [
+      "on-my-way",
+      "reminders",
+      "route-alerts",
+      "widget",
+      "live-boats",
+      "timetable",
+      "directions",
+      "location"
+    ]
   },
+  "miles": [
+    {
+      "meters": 0,
+      "range": "0-0.5"
+    },
+    {
+      "meters": 804,
+      "range": "0-0.5"
+    },
+    {
+      "meters": 805,
+      "range": "0.5-1"
+    },
+    {
+      "meters": 1609,
+      "range": "0.5-1"
+    },
+    {
+      "meters": 1610,
+      "range": "1-2"
+    },
+    {
+      "meters": 3218,
+      "range": "1-2"
+    },
+    {
+      "meters": 3219,
+      "range": "2-5"
+    },
+    {
+      "meters": 8046,
+      "range": "2-5"
+    },
+    {
+      "meters": 8047,
+      "range": "5-10"
+    },
+    {
+      "meters": 16093,
+      "range": "5-10"
+    },
+    {
+      "meters": 16094,
+      "range": "10-20"
+    },
+    {
+      "meters": 32186,
+      "range": "10-20"
+    },
+    {
+      "meters": 32187,
+      "range": "20+"
+    },
+    {
+      "meters": 500000,
+      "range": "20+"
+    }
+  ],
   "send": [
     {
       "id": "not-set-sends-nothing",

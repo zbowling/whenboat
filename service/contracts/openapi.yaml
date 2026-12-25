@@ -43,7 +43,7 @@ info:
     - Query parameters are normalized (ids lowercased, defaults filled, order
       ignored) before caching. Unknown parameters are rejected with 400.
     - Rate limit: work a response needs beyond the edge cache (a storage
-      read, a basemap range, a telemetry post) counts against a per-client
+      read, a basemap range, a telemetry or sharing post) counts against a per-client
       allowance in each Cloudflare location; answers from the edge cache
       never count. Over it, any route answers `429 rate_limited` with
       `Retry-After`. Keep using cached data and retry after that many seconds.
@@ -61,6 +61,7 @@ tags:
   - name: timetable
   - name: realtime
   - name: telemetry
+  - name: sharing
   - name: health
 
 paths:
@@ -510,6 +511,28 @@ paths:
         "204": { description: Accepted (or discarded). }
         "400": { $ref: "#/components/responses/BadRequest" }
         "413": { description: Body larger than 4 KiB. }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/sharing:
+    post:
+      tags: [sharing]
+      summary: One thing a rider chose to share
+      description: |
+        A feature count or a rough distance, one per request, from a rider who
+        chose to share that kind in the app. No identifier, no time and no
+        coordinates. The service adds one to a total for the month and keeps
+        nothing else: no IP address, and no geography from it. Apps send a
+        feature at most once a day.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SharedCount" }
+      responses:
+        "204": { description: Counted. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "413": { description: Body larger than 512 bytes. }
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
@@ -1273,3 +1296,27 @@ components:
               from: { $ref: "#/components/schemas/Slug" }
               to: { $ref: "#/components/schemas/Slug" }
               source: { enum: [commute, browse, reminder] }
+
+    SharedCount:
+      oneOf:
+        - type: object
+          required: [schema, kind, feature, platform, appVersion]
+          additionalProperties: false
+          properties:
+            schema: { const: 1 }
+            kind: { const: feature }
+            feature:
+              enum: [on-my-way, reminders, route-alerts, widget, live-boats, timetable, directions, location]
+            platform: { enum: [ios, ipados, macos, android] }
+            appVersion: { type: string, pattern: '^\d{1,2}\.\d{1,2}\.\d{1,2}$' }
+        - type: object
+          required: [schema, kind, region, terminal, miles]
+          additionalProperties: false
+          properties:
+            schema: { const: 1 }
+            kind: { const: distance }
+            region: { $ref: "#/components/schemas/Slug" }
+            terminal: { $ref: "#/components/schemas/Slug" }
+            miles:
+              description: Miles in a straight line to the terminal, worked out on the device.
+              enum: ["0-0.5", "0.5-1", "1-2", "2-5", "5-10", "10-20", "20+"]

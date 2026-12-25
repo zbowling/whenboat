@@ -15,6 +15,16 @@
   // location and approximate. Loose locally, so a test run from one address
   // isn't limited.
   "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1201", "simple": { "limit": 1000, "period": 60 } }],
+  // Monthly totals of what riders chose to share (src/api/sharing.ts). Staging and
+  // production have no database, so `/v1/sharing` keeps nothing there.
+  "d1_databases": [
+    {
+      "binding": "SHARING",
+      "database_name": "whenboat-sharing-local",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "migrations-sharing",
+    },
+  ],
   // No TELEMETRY binding locally: telemetry becomes a validated no-op.
   "vars": {
     "ENVIRONMENT": "development",

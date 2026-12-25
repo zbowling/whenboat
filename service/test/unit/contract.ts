@@ -60,6 +60,13 @@ export function assertMatches(path: string, method: string, status: number, body
   }
 }
 
+/** Throws when `body` is not a request the contract allows. */
+export function assertRequest(path: string, body: unknown): void {
+  const schema = at(spec, "paths", path, "post", "requestBody", "content", "application/json", "schema");
+  if (schema === undefined) throw new Error(`contract has no request body for ${path}`);
+  if (!ajv.validate(rewrite(schema) as AnySchema, body)) throw new Error(ajv.errorsText());
+}
+
 export function documentedStatuses(path: string, method: string): string[] {
   const responses = at(spec, "paths", path, method, "responses");
   return isObject(responses) ? Object.keys(responses) : [];

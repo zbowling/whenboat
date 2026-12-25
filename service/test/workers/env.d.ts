@@ -1,6 +1,7 @@
 declare namespace Cloudflare {
   interface Env {
     DATA: R2Bucket;
+    SHARING: D1Database;
     API_LIMIT: RateLimit;
     ENVIRONMENT: string;
     REGIONS: string;
@@ -9,4 +10,9 @@ declare namespace Cloudflare {
   interface GlobalProps {
     mainModule: typeof import("../../src/api/index.ts");
   }
+}
+
+declare module "*.sql?raw" {
+  const text: string;
+  export default text;
 }
