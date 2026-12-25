@@ -50,7 +50,8 @@ Apart from the beta form above (whenboat.com, the visitor's own email
 address, sent only when they press the button), Route alerts above (a push
 token and route ids, only while the rider has it on) and `POST /mcp` above (the
 tool arguments an assistant chooses to send, which can include minutes and
-an instant), no request ever contains commute times, access minutes, place labels,
+an instant), and what a rider chooses to share above (a crash report's random
+ID for the install, a rough distance from the terminal), no request ever contains commute times, access minutes, place labels,
 addresses, coordinates, or any account or device identifier, and no
 request is made or chosen because of your position, except the 2D Live boats
 map's tiles around your closest dock, or after a tap on `My location` (below). Shared web links carry

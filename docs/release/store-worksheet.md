@@ -467,6 +467,11 @@ row, *Used for tracking* is **No** and *Linked to the user* is **No**.
 | Feature counts | Usage Data: Product Interaction | Analytics | Yes | Yes |
 | Rough distance | Location: Coarse Location | Analytics | Yes | No |
 
+The first version with these also changes the listing's `no analytics` line, to
+`No account. No ads, no tracking. Nothing shared unless you choose to.`, and
+the review notes' `The app sends no analytics and no user data`, for both apps
+and in every language.
+
 Both stores' answers assume Workers Logs stays off
 ([checklist.md](checklist.md#policy-decisions), Log retention).
 
