@@ -14,6 +14,7 @@ import androidx.work.Configuration
 import dev.whenboat.app.age.AgeCheck
 import dev.whenboat.app.data.AdvisoryRepository
 import dev.whenboat.app.data.AdvisorySource
+import dev.whenboat.app.data.AppPackStore
 import dev.whenboat.app.data.BundledTimetable
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
@@ -97,6 +98,7 @@ import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.FeatureSettings
 import dev.whenboat.core.engine.FlagAction
 import dev.whenboat.core.engine.FlagAnswer
 import dev.whenboat.core.engine.RoutePair
@@ -109,6 +111,7 @@ import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.nextTooFarFlag
 import dev.whenboat.core.engine.tooFarWay
 import dev.whenboat.core.engine.tripDecision
+import dev.whenboat.core.engine.useWords
 import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -268,7 +271,7 @@ class AppGraph(
     private val demoSession by lazy { FileLiveSessionStore(File(deviceDir, "demo-live-countdown.json")) }
 
     /** When to ask for a store rating (review/StoreReviews.kt). Live data only: callers check. */
-    val reviews by lazy { StoreReviews(File(deviceDir, "review.json"), systemClock, BuildConfig.VERSION_NAME) }
+    val reviews by lazy { StoreReviews(File(deviceDir, "review.json"), systemClock, BuildConfig.VERSION_NAME, features) }
 
     /** The rider's age group (age/AgeCheck.kt). Live data only: the demo never asks. */
     val age = AgeCheck()
@@ -533,22 +536,36 @@ class AppGraph(
 
     private val liveLocation: LocationSource by lazy { liveLocationSource ?: AndroidLocationSource(app, ::elapsedMillis) }
 
-    private val regionStore by lazy {
-        RegionStore(BuildConfig.REGION, app::asset, File(root?.let { File(it, "cache") } ?: app.cacheDir, "region"))
+    private val cache = root?.let { File(it, "cache") } ?: app.cacheDir
+
+    private val packStore = AppPackStore(app::asset, File(cache, "app-pack"))
+    private val pack = packStore.load()
+
+    /** What the app pack in use switches off or tunes, until the process ends (docs/domain/content-packs.md). */
+    val features = pack?.settings ?: FeatureSettings()
+
+    val offersLikelyBoats = Variant.current.likelyBoats && features.likelyBoat
+    val offersParking = Variant.current.parking && features.parking
+
+    init {
+        useWords(pack?.text.orEmpty())
     }
+
+    private val regionStore by lazy { RegionStore(BuildConfig.REGION, app::asset, File(cache, "region")) }
     private val regionRead by lazy { scope.async(Dispatchers.IO) { regionStore.load() } }
 
     /** The region pack in use until the process ends (docs/domain/content-packs.md), read on first use; null: none. */
     suspend fun region(): RegionContent? = regionRead.await()
 
     /**
-     * Looks for a newer region pack in the background, for the next start. Every rider's app asks, whatever its
+     * Looks for newer packs in the background, for the next start. Every rider's app asks, whatever its
      * settings, so asking says nothing about them.
      */
-    private fun checkRegion() {
+    private fun checkContent() {
         scope.launch(Dispatchers.IO) {
-            val pack = region()?.pack ?: return@launch
-            if (!app.savingData()) regionStore.update(pack, api::bytes)
+            if (app.savingData()) return@launch
+            region()?.let { regionStore.update(it.pack, api::bytes) }
+            pack?.let { packStore.update(it, api::bytes) }
         }
     }
 
@@ -840,7 +857,7 @@ class AppGraph(
         if (outcome !is SyncOutcome.Failed) {
             afterDataChange(live)
             routeAlerts.timetableChanged()
-            checkRegion()
+            checkContent()
         }
         return outcome
     }
@@ -998,6 +1015,8 @@ open class WhenBoatApplication :
 
     override fun onCreate() {
         super.onCreate()
+        // The app pack's words are in place before anything is said.
+        graph
         Channels.ensure(this)
         Channels.relabel(this)
         // Off the main thread: read the cache, answer from the bundled timetable

@@ -36,7 +36,7 @@ extension AppModel {
     /// app's name.
     func followBoats() {
         let popover = visibleSurfaces.contains { $0 != Self.sceneSurface } && popoverShowsRows
-        let shows = (mainShowsRows || popover) && !config.demo && config.fixedPair == nil
+        let shows = (mainShowsRows || popover) && !config.demo && config.fixedPair == nil && AppContent.settings.likelyBoat
         boats.ask(for: shows ? state?.board.region ?? "sfbay" : nil)
         followParking()
     }

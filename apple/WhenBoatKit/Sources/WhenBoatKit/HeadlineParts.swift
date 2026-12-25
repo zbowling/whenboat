@@ -37,7 +37,7 @@ public struct HeadlineParts: Hashable, Sendable {
     /// returns nil. `departs`: `Departs in 32 min` splits too, where it is the
     /// answer (`AnswerState.untimed`).
     public init?(headline: String, lang: String = "en", departs: Bool = false) {
-        guard let catalog = engineCatalog[lang] else { return nil }
+        guard let catalog = L10n.words[lang] else { return nil }
         let words = headline.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
         let parts =
             (departs ? Self.departsKeys : Self.countdownKeys).lazy.compactMap {

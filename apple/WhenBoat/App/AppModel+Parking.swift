@@ -24,10 +24,13 @@ extension AppModel {
     /// boat on the panel. Never in Woodstock, and no request in demo mode.
     func followParking() {
         guard config.fixedPair == nil else { return }
-        let link = store.manifest?.links.parking
+        let link = parkingLink
         parking.update(state: shown, settings: settings, listed: link != nil, now: now)
         parking.ask(from: mainShowsRows && !config.demo ? link : nil)
     }
+
+    /// Where the manifest lists parking, unless it is switched off.
+    var parkingLink: String? { AppContent.settings.parking ? store.manifest?.links.parking : nil }
 
     /// How full the lot usually is for each of one day's boats on the full timetable, or nil.
     func lot(_ rows: [SailingRowData], _ s: ClockState) -> ParkingRows? {

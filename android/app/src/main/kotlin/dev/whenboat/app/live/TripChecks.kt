@@ -58,7 +58,7 @@ internal suspend fun AppGraph.tripParking(
         p.timetable.snapshot.value.manifest
             ?.links
             ?.parking != null
-    val offered = Variant.current.parking && p.kind == ProfileKind.Live && listed
+    val offered = offersParking && p.kind == ProfileKind.Live && listed
     if (!offered || !s.drivesTo(from)) return null
     return try {
         val saved = parking.saved.first()

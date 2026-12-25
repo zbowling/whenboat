@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 // The content packs the apps download (docs/domain/content-packs.md): the Bay
-// pack from web/brand/bay and the region pack from service/content.
+// pack from web/brand/bay, and the region and app packs from service/content.
 //
 //   npm run content -- build
 //   npm run content -- check
 //   npm run content -- publish --env local|staging|production [--dry] [--yes]
 //
-// `build` writes the region pack's index and the apps' copies (`make assets`
-// writes the Bay pack's). `check` reads the committed packs and their files.
-// `publish` writes both, and refuses a revision that isn't above the published
+// `build` writes the region and app packs' indexes and the apps' copies
+// (`make assets` writes the Bay pack's). `check` reads the committed packs and their files.
+// `publish` writes all three, and refuses a revision that isn't above the published
 // one unless nothing changed. staging and production go through
 // `wrangler r2 object` and your Cloudflare login; production needs --yes.
 // --dry reads the bucket and lists what would be written.
 
 import { parseArgs } from "node:util";
-import { publishPack, readBayFolder, readRegion, writeRegion } from "./lib/content-files.ts";
+import { publishPack, readApp, readBayFolder, readRegion, writeApp, writeRegion } from "./lib/content-files.ts";
 import { API_CONFIG, bucketFor, LOCAL_PERSIST, WranglerR2Store } from "./lib/wrangler-r2.ts";
 
 function fail(message: string): never {
@@ -29,8 +29,8 @@ const { positionals, values } = parseArgs({
 });
 
 try {
-  if (positionals[0] === "build") for (const path of await writeRegion(REGION)) console.log(path);
-  const releases = [await readBayFolder(), await readRegion(REGION)];
+  if (positionals[0] === "build") for (const path of [...(await writeRegion(REGION)), ...writeApp()]) console.log(path);
+  const releases = [await readBayFolder(), await readRegion(REGION), await readApp()];
   if (positionals[0] === "build" || positionals[0] === "check") {
     for (const { key, pack, files } of releases)
       console.log(`${key} revision ${pack.revision}: ${files.size} files match`);

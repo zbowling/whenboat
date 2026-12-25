@@ -108,7 +108,7 @@ struct LiveBoatsView: View {
     @State private var controls = CGRect.zero
     nonisolated private static let space = "live-boats"
     /// There is a miniature Bay to show from the first live report, unless it can't be drawn.
-    private var canBeSolid: Bool { !bay.failed && (doc?.isLive == true || bay.opened) }
+    private var canBeSolid: Bool { AppContent.settings.bay3d && !bay.failed && (doc?.isLive == true || bay.opened) }
     /// Whether it is the map on screen.
     private var solid: Bool { canBeSolid && !flat }
 
@@ -349,7 +349,7 @@ struct LiveBoatsView: View {
 
     /// The last report's boats, on the miniature Bay.
     private func showBoats() {
-        if !flat { bay.show(scoped, picked: picked, animated: !reduceMotion && model.settings.waveMotion) }
+        if !flat, AppContent.settings.bay3d { bay.show(scoped, picked: picked, animated: !reduceMotion && model.settings.waveMotion) }
     }
 
     /// Dragging the sheet's top resizes it: it follows the finger, then rests at the nearest stop.

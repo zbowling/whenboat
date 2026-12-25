@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,6 +68,7 @@ import dev.whenboat.app.age.AgeCheckPrompt
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.Fetch
+import dev.whenboat.app.data.RegionContent
 import dev.whenboat.app.data.demoBoats
 import dev.whenboat.app.data.fetchVessels
 import dev.whenboat.app.here.LocationAccess
@@ -317,7 +319,7 @@ private fun Root(vm: AppViewModel) {
     val clock = vm.let { (context.applicationContext as WhenBoatApplication).graph.clockFormat(settings) }
     val location by vm.here.location.collectAsStateWithLifecycle()
     val driver by vm.driver.collectAsStateWithLifecycle()
-    val region by vm.region.collectAsStateWithLifecycle()
+    val region by produceState<RegionContent?>(null) { value = context.graph.region() }
     val boats by context.graph.boats.sailings
         .collectAsStateWithLifecycle()
     // `Estimate from my location` is the only thing that asks for location: coarse and fine together,

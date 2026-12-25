@@ -212,7 +212,7 @@ extension AppModel {
         guard presentedSheet == nil, setupStage == .none, migrationNote == nil, customTimeAsk == .none else { return false }
         guard sharingAsk == .none else { return false }
         guard reminderNotices.isEmpty, advisories.banner == nil, notice == nil, lockScreenTrips.isEmpty else { return false }
-        return ReviewAsk.isDue(reviews.load(), moment: moment, now: now, version: config.appVersion)
+        return ReviewAsk.isDue(reviews.load(), moment: moment, now: now, version: config.appVersion, settings: AppContent.settings)
     }
 
     /// Takes the moment, if it may still ask, and records the ask before the
@@ -222,8 +222,9 @@ extension AppModel {
         let now = config.clock.now()
         guard reviewReady, let moment = reviewMoment else { return false }
         reviewMoment = nil
-        guard ReviewAsk.isDue(reviews.load(), moment: moment, now: now, version: config.appVersion) else { return false }
-        reviews.update { $0.asked(now: now, version: config.appVersion) }
+        guard ReviewAsk.isDue(reviews.load(), moment: moment, now: now, version: config.appVersion, settings: AppContent.settings)
+        else { return false }
+        reviews.update { $0.asked(now: now, version: config.appVersion, settings: AppContent.settings) }
         return true
     }
 

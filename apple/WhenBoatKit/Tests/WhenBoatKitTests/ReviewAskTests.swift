@@ -27,7 +27,7 @@ struct ReviewAskTests {
         let c = try #require(Self.doc["config"] as? [String: Int])
         #expect(
             c == [
-                "minAgeDays": Int(ReviewAsk.minAge / 86_400), "minDays": ReviewAsk.minDays, "minAlerts": ReviewAsk.minAlerts,
+                "minAgeDays": Int(ReviewAsk.minAge / 86_400), "minDays": FeatureSettings().ratingDays, "minAlerts": FeatureSettings().ratingAlerts,
                 "calmMinutes": Int(ReviewAsk.calm / 60), "aboardMinutes": Int(ReviewAsk.aboard / 60),
                 "gapDays": Int(ReviewAsk.gap / 86_400), "settleSeconds": Int(ReviewAsk.settle),
             ])

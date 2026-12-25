@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import dev.whenboat.app.review.ReviewPrompt
 import dev.whenboat.app.review.StoreReviews
+import dev.whenboat.core.engine.FeatureSettings
 import dev.whenboat.core.engine.ReviewTuning
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -46,7 +47,7 @@ class ReviewPromptTest {
         val reviews = StoreReviews(File(folder.root, "review.json"), Clock.fixed(now, ZoneOffset.UTC), "1.3.0")
         runBlocking {
             (2..7).forEach { reviews.seen("2026-12-0$it", now.minus(Duration.ofDays(21))) }
-            repeat(ReviewTuning.MIN_ALERTS) { reviews.alertSet(now.plusSeconds(3600)) }
+            repeat(FeatureSettings().ratingAlerts) { reviews.alertSet(now.plusSeconds(3600)) }
         }
         compose.setContent { ReviewPrompt(reviews, calm, 0L) }
         pass(settle * 2)

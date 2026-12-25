@@ -121,6 +121,8 @@ language. Spanish needs `a la 1:20` but `a las 5:20`: the `art` form below.
   `@{form}.one` and `@{form}.other`. `--check` fails when any generated file
   is stale. The TypeScript, Swift and Kotlin engines read them
   (see Status).
+- An [app pack](domain/content-packs.md#the-app-pack) can replace a template or
+  add a key in the apps, without an app update.
 - Engines throw on a missing key, placeholder or form: the build's check
   makes that a bug, never a rider's text. Swift's `L10n.tr` asserts instead
   (`assertionFailure`: tests and Debug builds stop) and in Release falls

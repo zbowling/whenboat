@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.data.StoreJson
+import dev.whenboat.core.engine.FeatureSettings
 import dev.whenboat.core.engine.ReviewLog
 import dev.whenboat.core.engine.ReviewMoment
 import dev.whenboat.core.engine.ReviewTuning
@@ -55,6 +56,7 @@ class StoreReviews(
     private val file: File,
     private val clock: Clock,
     private val version: String,
+    private val settings: FeatureSettings = FeatureSettings(),
 ) {
     private val lock = Mutex()
     private var log: ReviewLog? = null
@@ -99,7 +101,7 @@ class StoreReviews(
 
     suspend fun due(): Boolean {
         val m = waiting.value ?: return false
-        return reviewDue(lock.withLock { load() }, m, clock.instant(), version)
+        return reviewDue(lock.withLock { load() }, m, clock.instant(), version, settings)
     }
 
     /**
@@ -111,7 +113,7 @@ class StoreReviews(
         lock.withLock {
             val now = clock.instant()
             val m = waiting.value
-            val asks = m != null && reviewDue(load(), m, now, version)
+            val asks = m != null && reviewDue(load(), m, now, version, settings)
             waiting.value = null
             if (asks) save(load().copy(askedAt = now, askedVersion = version))
             asks

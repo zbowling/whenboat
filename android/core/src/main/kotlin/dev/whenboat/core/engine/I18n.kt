@@ -14,10 +14,45 @@ private val PLACEHOLDER = Regex("""\{([A-Za-z][A-Za-z0-9]*)(?:\|([A-Za-z][A-Za-z
 private val DIGITS = Regex("[0-9]+")
 private val DECIMAL_AFTER = Regex("""^\.[0-9]""")
 
+/** The engine's templates, with the app pack's words laid over them. */
+@Volatile
+private var words: Map<String, Map<String, String>> = engineCatalog
+
+/** Lays an app pack's words over the built-in ones, before the app says anything. */
+fun useWords(text: Map<String, Map<String, String>>) {
+    words = lay(text, engineCatalog)
+}
+
+/**
+ * [catalog] with other templates laid over it. One is left out unless [tr] can fill it with what it gives the
+ * template it replaces; a new key takes no values.
+ *
+ * Flow: docs/flows/app-content.md#lay-the-words-over-the-built-in-ones
+ */
+fun lay(
+    text: Map<String, Map<String, String>>,
+    catalog: Map<String, Map<String, String>>,
+): Map<String, Map<String, String>> =
+    catalog.mapValues { (lang, table) ->
+        table + text[lang].orEmpty().filter { (key, template) -> !key.startsWith("@") && fits(template, table[key], table) }
+    }
+
+private fun fits(
+    template: String,
+    replaced: String?,
+    table: Map<String, String>,
+): Boolean {
+    fun names(of: String) = PLACEHOLDER.findAll(of).map { it.groupValues[1] }.toSet()
+    val forms = PLACEHOLDER.findAll(template).map { it.groupValues[2] }.filter { it.isNotEmpty() }
+    return PLACEHOLDER.replace(template, "").none { it == '{' || it == '}' } &&
+        names(template) == replaced?.let(::names).orEmpty() &&
+        forms.all { "@$it.one" in table && "@$it.other" in table }
+}
+
 /** True when the catalog has [lang] (`en`, `es`, `zh-Hant`, `zh-Hans`, `tl`, `vi`). */
 fun isEngineLanguage(lang: String): Boolean = lang in engineCatalog
 
-private fun table(lang: String): Map<String, String> = engineCatalog[lang] ?: engineCatalog.getValue(ENGLISH)
+private fun table(lang: String): Map<String, String> = words[lang] ?: words.getValue(ENGLISH)
 
 /** A key's raw template, placeholders unfilled. */
 internal fun template(
