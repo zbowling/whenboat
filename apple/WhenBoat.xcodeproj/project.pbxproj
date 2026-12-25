@@ -24,6 +24,7 @@
 		091D5109A154AD8B999A5AB0 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0D11D14968DBDBBFB9289BC8 /* AppShortcuts.xcstrings */; };
 		09CA3454600C4480581B4BC8 /* LiveButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2F9DF28B78FAB30C3FEC27 /* LiveButton.swift */; };
 		09FF34E8482372DA1E31BAAE /* WhenBoatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 43028672C67485D4A481C098 /* WhenBoatUI */; };
+		0AA0D4AB6AC0F30A3EFAC078 /* sfbay.json in Resources */ = {isa = PBXBuildFile; fileRef = 99DC928068EB5F6781BF03BE /* sfbay.json */; };
 		0AFC426C0FAF12570D99482F /* Snippets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F85DD1E6D51B6CC649AA5F7 /* Snippets.swift */; };
 		0C4D452A2685CB0CB73D333F /* CatchLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940F71B2EC0C3A59CA3CF3E1 /* CatchLiveActivity.swift */; };
 		0D29B783A9BEF2E60A551908 /* AppModel+Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB031A8D0C294E2DFD7B22B /* AppModel+Sharing.swift */; };
@@ -53,6 +54,7 @@
 		213C3453268202EFC1CB3F7C /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2BA185594DCDA7940BEA121 /* AppConfig.swift */; };
 		2184819AB108FC0B9E0A8013 /* AppModel+Boats.swift in Sources */ = {isa = PBXBuildFile; fileRef = D488BF0D650DB94816894007 /* AppModel+Boats.swift */; };
 		21B49C42AE74E6E4927B4376 /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230291302F27FA2E1045BE30 /* LiveActivityAttributes.swift */; };
+		21E76950B1B4F714CB8221AF /* sfbay.json in Resources */ = {isa = PBXBuildFile; fileRef = 99DC928068EB5F6781BF03BE /* sfbay.json */; };
 		2232D97B6D075161B8ADDA38 /* AppModel+Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB031A8D0C294E2DFD7B22B /* AppModel+Sharing.swift */; };
 		22739C6D43F1153359801724 /* LiveBoatsMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E50FCA35F380CC3BAECE8E /* LiveBoatsMap.swift */; };
 		244901F94C95D9CD8149D822 /* StoreShot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07136910180C965E036B4896 /* StoreShot.swift */; };
@@ -85,6 +87,7 @@
 		33787A9E0668BE22F783125D /* AuthorSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABA131E3868AB2FFDC5A34B /* AuthorSection.swift */; };
 		34FB2AEFBE9B752941DF5422 /* StoreScreenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E591A9EA520A5B271F85E65 /* StoreScreenshots.swift */; };
 		3503855AB138FB4D1BE04F95 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 7CB7283878436FAB6E5412CE /* FirebaseCrashlytics */; };
+		35EEB91EF1E570E9249E7083 /* AppModel+Content.swift in Sources */ = {isa = PBXBuildFile; fileRef = E51D3658ED96769C82250C1E /* AppModel+Content.swift */; };
 		36633D0691A0D67952FA63B3 /* sfbay-snapshot.deflate in Resources */ = {isa = PBXBuildFile; fileRef = 1D4BE5259D2A88CDB1412B5C /* sfbay-snapshot.deflate */; };
 		36C6B467C40CC969B169B115 /* TimingSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D359EFF7D10010B202260C2 /* TimingSettingsSection.swift */; };
 		38EE6EB3147EC24F63A7FA52 /* WidgetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 201D1D45685EBBFBDFD0C267 /* WidgetParts.swift */; };
@@ -187,6 +190,7 @@
 		869A989C97E599D4CE77AFD1 /* WoodstockFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7437035B458B41DF2F94EA27 /* WoodstockFlowTests.swift */; };
 		869C035D7E292AC19E2C3788 /* WidgetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 201D1D45685EBBFBDFD0C267 /* WidgetParts.swift */; };
 		86B7A7B80F029921A008CA75 /* sfbay-snapshot.deflate in Resources */ = {isa = PBXBuildFile; fileRef = D66D5E80A0DDA30905ED8CAD /* sfbay-snapshot.deflate */; };
+		87F4DE094D4BE44F339CC395 /* AppModel+Content.swift in Sources */ = {isa = PBXBuildFile; fileRef = E51D3658ED96769C82250C1E /* AppModel+Content.swift */; };
 		888486E079752D2A8386E086 /* AppModel+Pick.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A342117B00DCCD890EDD682 /* AppModel+Pick.swift */; };
 		8959F5EE3256A29FD810EBF9 /* ClockRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A8826F6A33A37C13E71B4A /* ClockRows.swift */; };
 		89742481F183AB8BED532FDD /* AppModel+TooFar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E355ECD9C71E8D05901E40A /* AppModel+TooFar.swift */; };
@@ -243,6 +247,7 @@
 		AF996536FD31E4D25F2561B8 /* sfbay-snapshot.json in Resources */ = {isa = PBXBuildFile; fileRef = 754D6EF753EF65F1FACCF8B7 /* sfbay-snapshot.json */; };
 		AFEEE10D1DF9834CB9DA1CD6 /* AppModel+Live.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECEE8B0AC2E77154E2A743EA /* AppModel+Live.swift */; };
 		B0363EE17F34C4E1032B810C /* LiveButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2F9DF28B78FAB30C3FEC27 /* LiveButton.swift */; };
+		B14D6E9B573E741F442D2890 /* AppModel+Content.swift in Sources */ = {isa = PBXBuildFile; fileRef = E51D3658ED96769C82250C1E /* AppModel+Content.swift */; };
 		B1C26F109EB15B65BA5A58FA /* AppModel+Background.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AAF929D51E0901DAAA48799 /* AppModel+Background.swift */; };
 		B1C8C01B5BAEE25DA035C63C /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230291302F27FA2E1045BE30 /* LiveActivityAttributes.swift */; };
 		B2BD105433EC0E9AC02C6C16 /* AgeCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BD3E0E80773E0C0EBE6C3F8 /* AgeCheck.swift */; };
@@ -332,6 +337,7 @@
 		F662A6061B3B1A47706D98A0 /* MacActivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761330A62BA1B41D226F41D1 /* MacActivation.swift */; };
 		F6DC8AB5D20F7F031A81787A /* splash.caf in Resources */ = {isa = PBXBuildFile; fileRef = 2931F917E43CC9B06EE4E5EB /* splash.caf */; };
 		F77B63CBE3B10CD98B42A775 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D30DC0C7A4AE85F9E4B1623D /* InfoPlist.xcstrings */; };
+		F89791E0A39882325B206FFB /* sfbay.json in Resources */ = {isa = PBXBuildFile; fileRef = 99DC928068EB5F6781BF03BE /* sfbay.json */; };
 		F91C9BB473FDDD5DFA70B881 /* Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F35C549D007C398BDA5592D /* Updates.swift */; };
 		FBD52D18213B27E9076F25D9 /* horn.caf in Resources */ = {isa = PBXBuildFile; fileRef = 6EE0936FC057C92B80BAE668 /* horn.caf */; };
 		FCFB72FFF1E2F16CAEEA7380 /* ParkingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3943F7413EB19E6D9DA493E4 /* ParkingTests.swift */; };
@@ -577,6 +583,7 @@
 		96E50FCA35F380CC3BAECE8E /* LiveBoatsMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveBoatsMap.swift; sourceTree = "<group>"; };
 		96F5F8E417E64B7F7DFDAFC6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		97E71C49450E843FEBF6331D /* LiveBoatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveBoatsView.swift; sourceTree = "<group>"; };
+		99DC928068EB5F6781BF03BE /* sfbay.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = sfbay.json; sourceTree = "<group>"; };
 		9D359EFF7D10010B202260C2 /* TimingSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimingSettingsSection.swift; sourceTree = "<group>"; };
 		9DC033862BD6C60EF662598D /* TimetableView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimetableView.swift; sourceTree = "<group>"; };
 		9DC85F12DEC2D0123542A2F5 /* HornPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HornPreview.swift; sourceTree = "<group>"; };
@@ -616,6 +623,7 @@
 		DC20C1BC1F40A88BFD333EB0 /* CrashReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporter.swift; sourceTree = "<group>"; };
 		DDB4C3000AE18CF14AAC2205 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		DEA5746F972C072404DE6D6E /* AccessibilityAudit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityAudit.swift; sourceTree = "<group>"; };
+		E51D3658ED96769C82250C1E /* AppModel+Content.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Content.swift"; sourceTree = "<group>"; };
 		E7D780A759C323C5B69DD36A /* AppModel+Notices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Notices.swift"; sourceTree = "<group>"; };
 		E9B3B218678E1FBB718A69D4 /* Entities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Entities.swift; sourceTree = "<group>"; };
 		ECEE8B0AC2E77154E2A743EA /* AppModel+Live.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Live.swift"; sourceTree = "<group>"; };
@@ -775,6 +783,7 @@
 				2931F917E43CC9B06EE4E5EB /* splash.caf */,
 				6F858C0462C28DC19700C32F /* WhenBoat-iOS.entitlements */,
 				EDEB9C36CA3F1C97CE5C20B3 /* WhenBoat-macOS.entitlements */,
+				CAA8AB0D8642649B27CCE00F /* Content */,
 				918A5666D422C816B7CCBEDB /* Timetable */,
 				D56FFC181179FDFA62BA86AA /* Travel */,
 			);
@@ -945,6 +954,7 @@
 				2B8814AD69DB237C5846EA67 /* AppModel.swift */,
 				1AAF929D51E0901DAAA48799 /* AppModel+Background.swift */,
 				D488BF0D650DB94816894007 /* AppModel+Boats.swift */,
+				E51D3658ED96769C82250C1E /* AppModel+Content.swift */,
 				28D950A1F70BA7D1E8DF3385 /* AppModel+Directions.swift */,
 				ECEE8B0AC2E77154E2A743EA /* AppModel+Live.swift */,
 				1B32ABB50391EEA1BFB7213C /* AppModel+Location.swift */,
@@ -1084,6 +1094,14 @@
 				2D9AFDF085F5420A89CF3AFE /* WindowVisibility.swift */,
 			);
 			path = Mac;
+			sourceTree = "<group>";
+		};
+		CAA8AB0D8642649B27CCE00F /* Content */ = {
+			isa = PBXGroup;
+			children = (
+				99DC928068EB5F6781BF03BE /* sfbay.json */,
+			);
+			path = Content;
 			sourceTree = "<group>";
 		};
 		D5097BFE150A912F5A41D5C9 /* Resources */ = {
@@ -1479,6 +1497,7 @@
 				6A009820A2674A1AE3742855 /* sfbay-snapshot.json in Resources */,
 				6C7D20D302B4362C760F3EB9 /* sfbay-travel.deflate in Resources */,
 				B7994A7E1CC9843AF2AF266B /* sfbay-travel.json in Resources */,
+				21E76950B1B4F714CB8221AF /* sfbay.json in Resources */,
 				32F50DEC9D41FD80B9A11B71 /* splash.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1508,6 +1527,7 @@
 				6EDEB7FD135598C7AEF3213A /* sfbay-snapshot.json in Resources */,
 				9F151A3E2D3C6ABCB4CB6995 /* sfbay-travel.deflate in Resources */,
 				3E6EDB87D04171EAB8D36A93 /* sfbay-travel.json in Resources */,
+				F89791E0A39882325B206FFB /* sfbay.json in Resources */,
 				4EC9F3C84981102BF3764D03 /* splash.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1528,6 +1548,7 @@
 				AF996536FD31E4D25F2561B8 /* sfbay-snapshot.json in Resources */,
 				8010EBD3AC4A287D137723DC /* sfbay-travel.deflate in Resources */,
 				703425269DD86846FA9B46FB /* sfbay-travel.json in Resources */,
+				0AA0D4AB6AC0F30A3EFAC078 /* sfbay.json in Resources */,
 				F6DC8AB5D20F7F031A81787A /* splash.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1578,6 +1599,7 @@
 				DCDCF0B01F67B2D89CB91B1F /* AppConfig.swift in Sources */,
 				7CD9AF212DBBBC8F4369BE3D /* AppModel+Background.swift in Sources */,
 				3DCE82322ABF53C124D672B1 /* AppModel+Boats.swift in Sources */,
+				35EEB91EF1E570E9249E7083 /* AppModel+Content.swift in Sources */,
 				D9CD717D98173D3DE32A53A9 /* AppModel+Directions.swift in Sources */,
 				66154AE795F47DC9632C8FBE /* AppModel+Live.swift in Sources */,
 				5D3333C4D74E91FBFE7C7D54 /* AppModel+Location.swift in Sources */,
@@ -1643,6 +1665,7 @@
 				213C3453268202EFC1CB3F7C /* AppConfig.swift in Sources */,
 				C52BB00ADFC286BB8F44049B /* AppModel+Background.swift in Sources */,
 				2184819AB108FC0B9E0A8013 /* AppModel+Boats.swift in Sources */,
+				B14D6E9B573E741F442D2890 /* AppModel+Content.swift in Sources */,
 				7A2B55799A4AFEFCB617B76E /* AppModel+Directions.swift in Sources */,
 				E77DF8F3B96F27585D8D201C /* AppModel+Live.swift in Sources */,
 				203F965954240FB171B6E096 /* AppModel+Location.swift in Sources */,
@@ -1797,6 +1820,7 @@
 				07CE5A786B23090C06EC8435 /* AppConfig.swift in Sources */,
 				B1C26F109EB15B65BA5A58FA /* AppModel+Background.swift in Sources */,
 				8C84D8C25346BDCA1B653710 /* AppModel+Boats.swift in Sources */,
+				87F4DE094D4BE44F339CC395 /* AppModel+Content.swift in Sources */,
 				630C329EAE72687798E26E31 /* AppModel+Directions.swift in Sources */,
 				AFEEE10D1DF9834CB9DA1CD6 /* AppModel+Live.swift in Sources */,
 				79ACBDAAE37914B32463569B /* AppModel+Location.swift in Sources */,
