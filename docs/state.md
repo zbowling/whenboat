@@ -1,6 +1,6 @@
 # Current state of WhenBoat
 
-> **As of 2026-12-24: `main` is 1.3.0, build 17; version
+> **As of 2026-12-24: `main` is 1.3.0, build 18, on `4af91c41`; version
 > 1.2.0 is on the App Store** (WhenBoat for iPhone and iPad, and
 > Woodstock; the native Mac app's listing is UNVERIFIED, see below).
 > Source: the App Store's public lookup, 2026-12-23. The TestFlight and
@@ -82,7 +82,7 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   ([domain/leave-time.md](domain/leave-time.md#the-gate)). Live on the web
   board since 2026-12-24: both Workers deployed from `eefabc51`, then an
   import by importer 6 (`sfbay-6df7249b`). The timetables bundled with the
-  site and the apps have no gates. Source: requests to the live API and
+  site and the apps have them too (`sfbay-0c9bb157`). Source: requests to the live API and
   whenboat.app in a browser, 2026-12-24. The arrival gate in Live boats:
   seen there on a boat due in from Vallejo, 2026-12-24.
 - **The question after an On my way trip: iPhone, iPad and Android.** `Did you
