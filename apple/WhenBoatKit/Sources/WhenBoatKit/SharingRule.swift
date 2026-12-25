@@ -5,6 +5,31 @@ public enum SharedKind: String, Codable, Sendable, CaseIterable {
     case crashes, features, distance
 }
 
+/// What a feature count can name. Never a route or a terminal.
+public enum SharedFeature: String, Sendable, CaseIterable {
+    case onMyWay = "on-my-way"
+    case reminders
+    case routeAlerts = "route-alerts"
+    case widget
+    case liveBoats = "live-boats"
+    case timetable, directions, location
+}
+
+/// The rough distance a rider can share, in miles.
+public enum SharedMiles {
+    private static let mile: Int64 = 1_609_344
+    /// Where each range ends, in millimetres.
+    private static let ends: [(Int64, String)] = [
+        (mile / 2, "0-0.5"), (mile, "0.5-1"), (mile * 2, "1-2"), (mile * 5, "2-5"), (mile * 10, "5-10"), (mile * 20, "10-20"),
+    ]
+
+    /// The range for a straight line of `meters`.
+    /// Flow: docs/flows/sharing.md#send-what-was-shared
+    public static func range(meters: Int64) -> String {
+        ends.first { meters * 1000 < $0.0 }?.1 ?? "20+"
+    }
+}
+
 /// What the app asks when it opens.
 public enum SharingAsk: String, Sendable {
     /// Nothing.

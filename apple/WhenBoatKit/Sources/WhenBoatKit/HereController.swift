@@ -235,6 +235,11 @@ public final class HereController {
         return (0...Double(NearConstants.maxAgeSeconds)).contains(clock.now().timeIntervalSince(fix.observedAt)) ? fix : nil
     }
 
+    /// The straight line from a fix that still counts to `terminal`, in whole meters.
+    public func straightMeters(to terminal: String) -> Int64? {
+        recentOnMap().flatMap { Journey.crowMm(table: table, terminal: terminal, fix: $0) }.map { $0 / 1000 }
+    }
+
     /// Pull to refresh: a new fix.
     public func refresh() {
         guard visible else { return }

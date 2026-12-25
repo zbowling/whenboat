@@ -24,6 +24,7 @@ final class AppModel {
     let sync: SyncEngine
     let scheduler: ReminderScheduler
     let telemetry: Telemetry
+    let shared: SharedCounts
     let age = AgeCheck()
     let sharing = SharingPrompt()
     let defaults: UserDefaults
@@ -118,7 +119,9 @@ final class AppModel {
     var reviewMoment: ReviewMoment?
     /// The main window's tab: the answer, or where the boats are now (`LiveBoatsView`).
     var mainTab: MainTab = .next {
-        didSet { if mainTab != .live { soughtBoat = nil } }
+        didSet {
+            if mainTab != .live { soughtBoat = nil } else if oldValue != .live { used(.liveBoats) }
+        }
     }
     /// The boat the answer led to, until Live boats has found it or the rider leaves the tab.
     var soughtBoat: SoughtBoat?
@@ -130,7 +133,10 @@ final class AppModel {
             if presentedSheet != oldValue { followBoats() }
             // A held announcement may go once a sheet closes; opening the timetable acts on the trip (a look at once).
             if presentedSheet == nil, oldValue != nil, tripScreen.heldAnnouncement != nil { recompute() }
-            if mainVisible, presentedSheet == .timetable, oldValue != .timetable { actedOnTrip() }
+            if mainVisible, presentedSheet == .timetable, oldValue != .timetable {
+                actedOnTrip()
+                used(.timetable)
+            }
         }
     }
     /// Reminder keys with a Live Activity on the Lock Screen (iOS).
@@ -206,6 +212,8 @@ final class AppModel {
         advisoryModel = AdvisoryModel(store: store, sync: sync, defaults: defaults, clock: config.clock, fetches: !config.demo)
         scheduler = ReminderScheduler(defaults: defaults, lockFile: config.remindersLockFile)
         telemetry = Telemetry(
+            baseURL: config.apiBase, platform: config.platform, appVersion: config.appVersion, suiteName: config.settingsSuite)
+        shared = SharedCounts(
             baseURL: config.apiBase, platform: config.platform, appVersion: config.appVersion, suiteName: config.settingsSuite)
         // No route counts in this build (`Telemetry.available`): an earlier
         // build's once-a-day markers go too.
@@ -471,6 +479,7 @@ final class AppModel {
         case .armed, .armedSilently:
             // An alert the rider sets is a look that counts as a pick (memory only), then the Lock Screen.
             alertSetForTrip(s)
+            used(.reminders)
             #if !WOODSTOCK
             // Woodstock's countdown starts only from `Show on Lock Screen` (decision 13a: reminders stay secondary), as on Android.
             await showLiveActivity(key: plan.key, board: s.board, sailingId: sailingId, access: access, margin: margin)
@@ -512,6 +521,7 @@ final class AppModel {
         Task { await endAllLiveActivities() }
         #endif
         Telemetry.removeMarkers(from: defaults)
+        SharedCounts.forget(in: defaults)
         // The Live boats map opens on the whole bay again.
         defaults.removeObject(forKey: LiveBoatsList.viewKey)
         liveBoatsResets += 1

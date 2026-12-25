@@ -15,6 +15,7 @@ flowchart TD
   C -->|no, closed it twice| N2[Off, in Settings]
   C -->|the recommended set, and a newer one exists| M[One question about the new kind]
   C -->|yes| S[Only the chosen kinds may be sent]
+  S --> W[A used feature once a day, a rough distance at On my way]
 ```
 
 | Kind | What it is |
@@ -23,7 +24,7 @@ flowchart TD
 | Feature counts | Which features get used, with no ID |
 | Rough distance | The terminal and a distance range when `On my way` is tapped, with no ID |
 
-No build asks yet, and nothing sends any of this. Android has the screen and
+No build asks yet, and nothing sends crash reports. Android has the screen and
 its Settings section behind `whenboat.sharingAvailable`, Apple behind
 `SharingChoice.available`; both are off. No kind has been added since the first set, so the one question
 about a new kind has no screen. Woodstock, the Mac and the Quest app have
@@ -82,4 +83,25 @@ Not on: Web. The board sends no usage data and has no such choice.
 <!-- code -->
 - Apple: `sends` in [SharingRule.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SharingRule.swift)
 - Android: `sends` in [SharingRule.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/SharingRule.kt)
+<!-- /code -->
+
+### Send what was shared
+
+- **A feature** the rider used, at most once a day per device, with the
+  platform and the app version. It is one of a fixed list: `On my way`,
+  reminders, route alerts, the widget, Live boats, the timetable, directions
+  and location.
+- **A rough distance** when `On my way` starts: the terminal and a range in
+  miles, in a straight line. It comes from the fix the leave time already
+  uses; with none recent enough, nothing is sent and none is taken for it.
+
+Each is its own request (`POST /v1/sharing`) with no ID, no time and no
+coordinates. It is never queued or tried again. The service adds one to a
+total for the month and keeps nothing else. Demo data is never counted.
+Not on: Web. The board sends no usage data and has no such choice.
+
+<!-- code -->
+- Apple: `used` in [SharedCounts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SharedCounts.swift); `range` in [SharingRule.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SharingRule.swift)
+- Android: `used` in [SharedCounts.kt](../../android/app/src/main/kotlin/dev/whenboat/app/sharing/SharedCounts.kt); `sharedMiles` in [SharingRule.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/SharingRule.kt)
+- Service: `parseShared` in [sharing.ts](../../service/src/api/sharing.ts)
 <!-- /code -->

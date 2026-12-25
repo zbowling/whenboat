@@ -71,6 +71,7 @@ extension AppModel {
 
     /// Opens the link, or (Debug, `-WBMapApps`) only notes it for the UI tests, which never open a real app.
     private func openDirections(_ link: DirectionsLink) {
+        used(.directions)
         #if DEBUG
         if Self.debugMapApps != nil {
             let words = [link.app.rawValue, link.mode?.rawValue, link.url ?? link.coordinate].compactMap { $0 }
