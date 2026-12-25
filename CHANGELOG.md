@@ -175,7 +175,13 @@ shipped alongside.
 - The 3D Bay's Golden Gate Bridge has its real spans and stepped towers, and
   its road meets the bluffs at both ends, over Fort Point. Coit Tower is a
   slim fluted tower on Telegraph Hill. The Palace of Fine Arts stands by its
-  lagoon, and it and the Painted Ladies are closer to scale.
+  lagoon, closer to scale.
+- More landmarks on the 3D Bay match the real ones. Sutro Tower's three legs
+  are joined up to its masts, the Conservatory of Flowers is a long, low
+  glasshouse, and the Painted Ladies have bay windows, gables, steps and
+  their own colors, facing Alamo Square. Golden Gate Park lies where it
+  should. The airport towers, the port's cranes and the clock towers in
+  Oakland and Berkeley are closer to scale.
 - Woodstock's timetable leaves out the `Leave` column when no shuttle in it
   has a time to leave, as when you're at the dock. On iPhone, iPad and
   Android.

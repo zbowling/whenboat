@@ -315,8 +315,9 @@ the bridge tunnel. Alcatraz's buildings follow its mapped footprints.
 The bluffs at both ends of the Golden Gate Bridge and Telegraph Hill take
 closer samples too. The bridge follows its mapped line and tower positions,
 and its deck stands at the bluffs' height, so the approaches run onto the
-land. Its towers, Coit Tower, the Palace of Fine Arts and the Painted Ladies
-are drawn larger than scale to be found from across the table.
+land. Its towers, Coit Tower, the Palace of Fine Arts, the Painted Ladies,
+Sutro Tower and the Conservatory of Flowers stand at their mapped places,
+drawn larger than scale to be found from across the table.
 
 Level land lies 0.3 mm above the water, a low bank. `WATER` in `models.py`
 sets the water's height. Floats, piles and marinas are built from it, and

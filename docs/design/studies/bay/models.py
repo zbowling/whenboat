@@ -112,6 +112,14 @@ def turn(start,x,y,angle):
         u,v,h=verts[i]
         verts[i]=(x*.001+u*cs-v*sn,y*.001+u*sn+v*cs,h)
 
+def shrink(start,x,y,z,k,angle=0):
+    # Scale a finished model about its base.
+    cs,sn=k*math.cos(angle),k*math.sin(angle)
+    for i in range(start,len(verts)):
+        u,v,h=verts[i]
+        u,v=u-x*.001,v-y*.001
+        verts[i]=(x*.001+u*cs-v*sn,y*.001+u*sn+v*cs,z*.001+(h-z*.001)*k)
+
 def taper(x,y,z,w,d,topw,topd,h,c,n=4):
     def ring(alt,a,b):
         half=math.pi/n
@@ -404,13 +412,13 @@ def bridges(ground):
     x,y=-24,-234.35
     block(x,y,0,3.4,3.4,1.75,concrete)
     for k in (-1,1):
-        rod((x+k*1.45,y-k*1.7,1.95),(x+k*.21,y-k*.24,18.8),.5,ice)
+        rod((x+k*1.45,y-k*1.7,1.95),(x+k*.21,y-k*.24,13),.5,ice)
     for end in (a,path[2]):
         for k in (-1,1):
-            last=(x,y,18.65)
+            last=(x,y,12.85)
             for i in range(1,10):
                 t=i/9
-                p=(x+(end[0]-x)*t+k*1.31*t,y+(end[1]-y)*t-k*1.6*t,BRIDGE+.1+(18.55-BRIDGE)*(1-t)**1.72)
+                p=(x+(end[0]-x)*t+k*1.31*t,y+(end[1]-y)*t-k*1.6*t,BRIDGE+.1+(12.75-BRIDGE)*(1-t)**1.72)
                 rod(last,p,.131,ice,5)
                 if i%2:rod(p,(p[0],p[1],BRIDGE-.05),.071,ice,4)
                 last=p
@@ -510,6 +518,8 @@ def ferry_building():
                 rod((.1,k*.48,-.1),(.1,k*.48,DECK+.5),.06,slate,6)
             turn(start,*end,angle)
             grow(first,*head)
+        # Gate D stands off the plaza, at the end of a short deck.
+        walkway([(-103.25,-291.05,1.5),(-102.48,-290.28,1.5)],width=.42)
 
 @detail("buildings")
 def lane(a,b,w=1.2,paint="c2c9ca"):
@@ -831,6 +841,7 @@ def san_francisco(ground):
 def crane(x,y):
     # A pair of A-frames straddles each container lane.
     paint="e58a51"
+    start=len(verts)
     for k in (-1,1):
         for v in (-1,1):
             rod((x+1.4*k,y+2*v,1.5),(x+1.4*k,y+.74*v,8),.195,paint)
@@ -844,6 +855,7 @@ def crane(x,y):
     block(x,y-3.28,7.55,2.66,1,.55,navy)
     rod((x,y-3.28,7.55),(x,y-3.28,5.44),.07,slate)
     block(x,y-3.28,5.25,1.85,.66,.29,gold)
+    shrink(start,x,y-2,1.5,.62)
 
 DECK=WATER+.16  # the top of a float
 # Docks are drawn a third larger than scale, like the boats, so that they read
@@ -1112,6 +1124,7 @@ def east_bay():
                       [terra,teal,ice,ochre,blue][(i*3+j)%5])
     # Tribune Tower, with its clock and stepped crown above Franklin Street.
     x,y = 193.8,-268.6
+    start=len(verts)
     block(x,y,1.5,1.55,1.55,7.6,"d99b76")
     for k in (-1,1):
         block(x+.64*k,y,1.5,.23,1.67,7.8,cream)
@@ -1120,6 +1133,7 @@ def east_bay():
     block(x,y,9.1,1.85,1.85,.35,cream)
     taper(x,y,9.45,1.67,1.67,.86,.86,1.5,teal)
     rod((x,y,10.9),(x,y,12.2),.06,slate)
+    shrink(start,x,y,1.5,.66)
     # Marina fingers point into the estuary on either side of the ferry landing.
     for x,y,angle in [(145,-292.5,.18),(185,-295.5,-.53),(182,-312,2.65)]:
         start=len(verts)
@@ -1334,17 +1348,9 @@ def north_bridges():
                 rod(((a+b)/2,side,4.8),(b,side,h),.17,ice,4)
         turn(start,x,y,angle)
     # Carquinez Strait, between Crockett and Vallejo.
-    road((304,509,1.75),(304,515,6))
+    road((304,509,1.75),(304,515,BRIDGE))
     suspension((304,515),(302,539))
-    road((302,539,6),(302,545,1.75))
-
-def shrink(start,x,y,z,k,angle=0):
-    # Scale a finished model about its base.
-    cs,sn=k*math.cos(angle),k*math.sin(angle)
-    for i in range(start,len(verts)):
-        u,v,h=verts[i]
-        u,v=u-x*.001,v-y*.001
-        verts[i]=(x*.001+u*cs-v*sn,y*.001+u*sn+v*cs,z*.001+(h-z*.001)*k)
+    road((302,539,BRIDGE),(302,545,1.75))
 
 def landmarks(ground):
     # Local dimensions in millimetres, with the base on the sloping mesh.
@@ -1352,22 +1358,37 @@ def landmarks(ground):
         hit = ground.ray_cast((x*.001,y*.001,.1),(0,0,-1))[0]
         return hit.z*1000 if hit else None
 
-    # Sutro Tower has three red and white masts and a narrow waist.
-    x,y = -258,-418
-    z = base(x,y)
+    # Sutro Tower. Three trussed legs close to a waist, open again and carry
+    # a mast each. Five levels of cross-members join them.
+    x,y = -250.8,-416.5
+    z = min(base(x+1.5*math.cos(a),y+1.5*math.sin(a)) for a in (0,2.1,4.2))-.1
+    def spread(h):
+        return 1.45-.9*h/7.8 if h<7.8 else .55+.4*min(1,(h-7.8)/3)
+    def leg(i,h,out=0):
+        a = .5+i*math.tau/3
+        return (x+(spread(h)+out)*math.cos(a),y+(spread(h)+out)*math.sin(a),z+h)
+    levels = [0,2.6,5.2,7.8,9.3,10.8]
     for i in range(3):
-        a = i*math.tau/3
-        def leg(radius, rise):
-            return (x+radius*math.cos(a), y+radius*math.sin(a), z+rise)
-        for j,(lo,hi) in enumerate(zip([-.5,4,8,12,16,20,24],[4,8,12,16,20,24,28])):
-            rod(leg(min(4,abs(lo-9)*.38+1),lo),leg(min(4,abs(hi-9)*.38+1),hi),
-                .42 if j<5 else .27,terra if j%2==0 else white,5)
-    for h,r in [(5,2.75),(10,1.65),(15,3.5),(20,4.1)]:
-        taper(x,y,z+h,r,r,r,r,.56,terra,6)
+        for n in range(12):
+            lo,hi = n*.9,(n+1)*.9
+            rod(leg(i,lo-.02),leg(i,hi+.02),.17,terra if n%2==0 else white,6)
+        for h in levels[1:]:
+            rod(leg(i,h),leg((i+1)%3,h),.105,terra if h!=7.8 else white,4)
+            rod(leg(i,h-.38),leg((i+1)%3,h-.38),.075,terra if h!=7.8 else white,4)
+        for lo,hi in zip(levels[1:],levels[2:]):
+            # Slender ties cross between the levels.
+            rod(leg(i,lo),leg((i+1)%3,hi-.38),.035,white,3)
+            rod(leg((i+1)%3,lo),leg(i,hi-.38),.035,white,3)
+        u,v,h = leg(i,10.8)
+        block(u,v,h-.1,.5,.5,.2,terra)
+        for n,(lo,hi) in enumerate([(0,.9),(.9,1.8),(1.8,2.7),(2.7,3.6-.35*i)]):
+            rod((u,v,h+lo),(u,v,h+hi),.12-.02*n,white if n%2==0 else terra,6)
+    block(x,y,z-.2,.9,.7,.62,cream)
 
     # Sather Tower, with the open belfry above the clock.
     x,y = 225,-55
     z = base(x,y)
+    start = len(verts)
     taper(x,y,z-.5,4.7,4.7,3.9,3.9,14,cream)
     block(x,y,z+13.5,4.4,4.4,.6,white)
     for i in (-1,1):
@@ -1376,6 +1397,7 @@ def landmarks(ground):
         rod((x,y+i*2,z+12),(x,y+i*2.15,z+12),.93,navy,12)
         rod((x,y+i*2.15,z+12),(x,y+i*2.21,z+12),.74,white,12)
     taper(x,y,z+16.3,4.8,4.8,.24,.24,4.3,teal)
+    shrink(start,x,y,z,.38)
 
     with detail("blocks"):
         # Palace of Fine Arts rotunda and colonnade.
@@ -1399,34 +1421,94 @@ def landmarks(ground):
         oakland_venues()
 
     with detail("buildings"):
-        # Painted Ladies, stepped along Alamo Square.
-        for i,c in enumerate(["eb9f86","e6bf6e","8ac4b5","8eafce","ca96a5","a6c47e"]):
-            x,y = -202,-353.9+1.07*i
+        # Painted Ladies, stepped along Steiner Street and facing the park.
+        for i,(c,pale) in enumerate([("e8897b","f6c9bd"),("8fb98a","d3e6c4"),("e3b04f","f6dfa4"),
+                                     ("6fa3cf","c3dcf0"),("b586b4","e4cce3"),("5fb0a4","bfe3da")]):
+            x,y = -201.68-.045*i,-352.78+.42*i
             z = base(x,y)
             start = len(verts)
-            block(x,y,z-.55,4.2,2.94,4.9,c)
-            taper(x,y,z+4.35,4.5,3.17,4.5,.09,1.65,slate)
-            block(x+2.19,y,z+.22,.86,1.96,3.98,cream)
-            for h in (1,2.8):
-                block(x+2.65,y,z+h,.11,1.42,.88,glass)
-            taper(x+2.22,y,z+4.2,1.48,2.29,1.48,.1,1.27,terra)
-            shrink(start,x,y,z,.33)
+            block(0,0,-.55,4.2,2.94,4.9,c)
+            taper(0,0,4.35,4.6,3.2,4.6,.09,2.5,slate)
+            # The steep front gable, with white trim and an attic window.
+            face = [(2.33,-1.5,4.35),(2.33,1.5,4.35),(2.33,0,6.72)]
+            poly([tuple(v*.001 for v in p) for p in face],pale)
+            for p in face[:2]: rod(p,face[2],.13,white,4)
+            block(2.36,0,4.28,.2,3.3,.2,white)
+            block(2.38,0,4.85,.1,.6,.8,glass)
+            # A two-storey bay on one side, a porch and steps on the other.
+            block(2.42,-.6,-.2,.74,1.5,4.4,pale)
+            for h in (.75,2.85):
+                for k in (-.36,.36): block(2.81,-.6+k,h,.08,.46,1.05,glass)
+                block(2.45,-.6,h-.2,.86,1.62,.13,white)
+            block(2.13,.86,.95,.1,.62,1.35,navy)
+            block(2.13,.86,3.05,.1,.62,.95,glass)
+            block(2.45,.86,2.5,.8,1.1,.17,white)
+            for k in (.42,1.3): block(2.75,k,.8,.12,.12,1.75,white)
+            for j in range(3): block(2.4+.4*j,.86,-.3,.42,1.05,1.15-.33*j,cream)
+            turn(start,0,0,math.pi+.12)
+            for j in range(start,len(verts)):
+                u,v,h = verts[j]
+                verts[j] = (x*.001+u*.135,y*.001+v*.135,z*.001+h*.2)
 
-        # The white glasshouse in Golden Gate Park.
-        x,y = -269,-355
+        # The Conservatory of Flowers: a long, low glasshouse with a dome over
+        # the middle and a pavilion at each end.
+        x,y = -269,-364.6
         z = base(x,y)
-        for i in (-1,1):
-            block(x+i*5,y,z-.3,6.4,3.5,2.2,"bde5e2")
-            taper(x+i*5,y,z+1.9,6.9,3.97,6.9,.3,1.53,white)
-        for h,w,v,d,c in [(-.42,6,6,2.6,white),(2.18,6,4.6,1.93,"bde5e2"),(4.11,4.6,.7,1.52,white)]:
-            taper(x,y,z+h,w,w,v,v,d,c,12)
+        start = len(verts)
+        pane = "cfe8e6"
+        def vault(cx,cy,w,d,low,high,along):
+            # An arched glass roof with white ribs. It runs along X or Y.
+            def rib(e):
+                pts = [(math.cos(i*math.pi/8)*d/2,low+math.sin(i*math.pi/8)*(high-low)) for i in range(9)]
+                return [((cx+e)*.001,(cy+q)*.001,h*.001) if along else ((cx+q)*.001,(cy+e)*.001,h*.001) for q,h in pts]
+            a,b = rib(-w/2),rib(w/2)
+            if not along: a,b = b,a
+            for i in range(8): poly([a[i+1],a[i],b[i],b[i+1]][::-1],pane)
+            poly(a,white); poly(b[::-1],white)
+            for i in range(int(w/.8)+1):
+                e = -w/2+i*w/int(w/.8)
+                ps = [Vector(p)*1000 for p in rib(e)]
+                for p,q in zip(ps,ps[1:]): rod(p,q,.045,white,3)
+        block(0,0,-.5,14.6,4.2,.62,cream)
+        for k in (-1,1):
+            block(k*4.1,0,.1,5.2,2.5,.75,pane)
+            block(k*4.1,0,.8,5.3,2.6,.1,white)
+            vault(k*4.1,0,5.2,2.5,.88,2.0,True)
+            block(k*6.5,0,.1,2.2,3.9,.95,pane)
+            block(k*6.5,0,1.02,2.3,4,.1,white)
+            vault(k*6.5,0,3.9,2.2,1.1,2.3,False)
+        taper(0,0,.1,4.4,4.4,4.4,4.4,1.3,pane,8)
+        for h,w,v,d,c in [(1.35,4.7,4.7,.16,white),(1.5,4.4,3.3,.75,pane),(2.25,3.4,3.4,.14,white),
+                          (2.38,3,3,.6,pane),(2.95,3.3,3.3,.13,white)]:
+            taper(0,0,h,w,w,v,v,d,c,16 if h>1.4 else 8)
+        dome = [(1.5*math.cos(a),3.05+1.5*math.sin(a)) for a in (i*math.pi/10 for i in range(6))]
+        for (p,h),(q,j) in zip(dome,dome[1:]): taper(0,0,h,2*p,2*p,max(.1,2*q),max(.1,2*q),j-h,pane if h<4.4 else white,16)
+        for i in range(8):
+            a = i*math.tau/8
+            for (p,h),(q,j) in zip(dome,dome[1:]):
+                rod((p*math.cos(a),p*math.sin(a),h),(q*math.cos(a),q*math.sin(a),j),.05,white,3)
+        rod((0,0,4.5),(0,0,5.3),.07,white)
+        block(0,-2.6,.1,1.3,1.3,1.2,pane)
+        taper(0,-2.6,1.3,1.6,1.5,.1,1.5,.6,white)
+        block(0,-3.27,.12,.6,.06,.85,slate)
+        for j in range(start,len(verts)):
+            u,v,h = verts[j]
+            verts[j] = (x*.001+u,y*.001+v,z*.001+h)
+        shrink(start,x,y,z,.4)
+        # Flower beds on the lawn, laid on the slope.
+        for k in (-1,1):
+            for m in range(4):
+                bed = [(x+k*(.6+.4*(m+u)),y-2.3+v) for u,v in [(0,-.25),(1,-.25),(1,.25),(0,.25)]]
+                poly([(u*.001,v*.001,(base(u,v)+.05)*.001) for u,v in bed],"d98fa0")
 
         # Lakeside Park pergola and the palms along the west bank.
+        start = len(verts)
         for i in range(6):
             block(221+i*1.1,-257,1.5,.35,.35,1.85,cream)
         block(223.75,-257,3.35,6.65,1.47,.36,white)
+        shrink(start,223.75,-257,1.5,.45)
         for x,y in [(211,-259),(213,-264),(214,-269),(213,-273),(212,-277),(214,-281)]:
-            tree(x,y,3.25)
+            tree(x,y,1.6)
 
 
 def airports():
@@ -1468,6 +1550,7 @@ def airports():
     for x,y,sfo in [(-82.49,-846.95,True),(312.53,-526.93,False)]:
         # SFO's flared white shaft has a blue glass spine. The East Bay
         # tower has a straight concrete shaft and a wider octagonal cab.
+        start=len(verts)
         taper(x,y,1.5,2.7,2.7,1.8,1.8,1.25,concrete,8)
         taper(x,y,2.75,1.67,1.67,1.42,1.42,4.7,white if sfo else concrete,8)
         taper(x,y,7.45,1.42,1.42,2.98,2.98,1.75 if sfo else .84,white,8)
@@ -1478,6 +1561,7 @@ def airports():
         taper(x,y,h+1.22,3.77,3.77,3.54,3.54,.32,ice,8)
         rod((x,y,h+1.54),(x,y,h+2.65),.094,slate)
         block(x,y,h+2.65,.25,.25,.24,terra)
+        shrink(start,x,y,1.5,.48)
 
 
 @detail("blocks")
@@ -1683,7 +1767,7 @@ def table():
         with detail("trees"):
             for x,y,z,*size in island["trees"]:
                 size = size[0] if size else 1
-                for j in range(rng.randint(2,4)):
+                for j in range(rng.randint(3,5)):
                     a = j*2.4
                     h = rng.uniform(2.8,5.7)*size
                     center = (x+.002*size*math.cos(a), y+.002*size*math.sin(a))
