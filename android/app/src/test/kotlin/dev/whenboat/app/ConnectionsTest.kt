@@ -11,7 +11,6 @@ import dev.whenboat.app.ConnectionTimetable.SSF
 import dev.whenboat.app.ConnectionTimetable.TUE
 import dev.whenboat.app.ConnectionTimetable.TUE_MORNING
 import dev.whenboat.app.ConnectionTimetable.ZONE
-import dev.whenboat.app.data.ConnectionRules
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.settings.AppSettings
@@ -42,6 +41,7 @@ import java.time.Duration
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -60,7 +60,7 @@ class ConnectionsTest {
         snapshot: TimetableSnapshot = snap,
         reminders: List<ArmedReminder> = emptyList(),
         settings: AppSettings = AppSettings(),
-    ) = UiInputs(snapshot, settings, reminders, now, ZONE, clock)
+    ) = UiInputs(snapshot, settings, reminders, now, ZONE, clock, connections = ConnectionTimetable.configRules)
 
     private fun timetable(
         from: String = BOHOL,
@@ -80,12 +80,12 @@ class ConnectionsTest {
     ): TimetableRowUi = rowsOn(date).single { it.spoken.startsWith("$departs ferry") }
 
     @Test
-    fun theRulesAreTheFixturesConfigUntilTheCatalogPublishesThem() {
-        assertEquals(ConnectionTimetable.configRules, ConnectionRules.forRegion("sfbay"))
-        assertEquals(ConnectionRules.forRegion("sfbay"), snap.connectionRules)
+    fun theBundledRulesAreTheFixturesConfig() {
+        val pack = assertNotNull(bundledRegion()).pack
+        assertEquals(ConnectionTimetable.configRules, pack.connections("sfbay"))
         // Towards Alameda is off in v1 (Q5): no fromFerry rule.
-        assertTrue(snap.connectionRules.none { it.kind == ConnectionKind.FromFerry })
-        assertEquals(emptyList(), ConnectionRules.forRegion("goldengate"))
+        assertTrue(pack.connections("sfbay").none { it.kind == ConnectionKind.FromFerry })
+        assertEquals(emptyList(), pack.connections("goldengate"))
     }
 
     /** Every shuttle row on each day says exactly what the operator case expects, through the app's own boards. */

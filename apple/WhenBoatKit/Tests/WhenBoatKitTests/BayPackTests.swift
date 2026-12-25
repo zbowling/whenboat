@@ -44,7 +44,7 @@ import Testing
 
     @Test func onlyTheFilesNotHeldAreFetched() {
         for c in Self.doc["need"] as! [[String: Any]] {
-            let files = (c["files"] as! [String: String]).mapValues { BayPack.File(sha256: $0, bytes: 1) }
+            let files = (c["files"] as! [String: String]).mapValues { PackFile(sha256: $0, bytes: 1) }
             let needed = BayPack(revision: 1, land: "bay", files: files).needed(held: Set(c["held"] as! [String]))
             #expect(needed.keys.sorted() == (c["expect"] as! [String]).sorted())
         }
@@ -168,7 +168,7 @@ import Testing
     @Test func aDownloadThatLostAFileIsFetchedAgain() async throws {
         let next = Self.files(land: "bay", "piers")
         #expect(try await update(try Server(2, next)))
-        try FileManager.default.removeItem(at: folder.appendingPathComponent("saved/\(Self.sha(next["bay"]!)).glb"))
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("saved/\(Self.sha(next["bay"]!))"))
         #expect(store.load()?.pack.revision == 1)
         #expect(try await update(try Server(2, next)))
         #expect(store.load()?.pack.revision == 2)
@@ -178,7 +178,11 @@ import Testing
         #expect(try await update(try Server(2, Self.files(land: "bay", "piers"))))
         #expect(try await update(try Server(3, Self.files(land: "bay", "hills"))))
         let saved = try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent("saved").path)
-        #expect(saved.count == 2)
+        // The copy in use (2) keeps its land until the next one replaces it.
+        #expect(saved.count == 3)
+        #expect(try await update(try Server(4, Self.files(land: "bay", "trees"))))
+        #expect(
+            !FileManager.default.fileExists(atPath: folder.appendingPathComponent("saved/\(Self.sha(Self.model(["bay", "piers"])))").path))
     }
 
     @Test func withoutACopyInTheAppNothingIsDrawn() {

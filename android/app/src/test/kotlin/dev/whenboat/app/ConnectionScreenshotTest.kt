@@ -58,6 +58,7 @@ class ConnectionScreenshotTest {
                 now,
                 ConnectionTimetable.ZONE,
                 clock,
+                connections = ConnectionTimetable.configRules,
             )
         val state = timetableUiState(inputs, BOHOL, JACK_LONDON, null)
         compose.setContent {

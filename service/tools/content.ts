@@ -1,17 +1,20 @@
 #!/usr/bin/env node
-// Publishes the Bay pack, the 3D models and tables the apps download
-// (docs/domain/content-packs.md), from web/brand/bay to the API's bucket.
+// The content packs the apps download (docs/domain/content-packs.md): the Bay
+// pack from web/brand/bay and the region pack from service/content.
 //
+//   npm run content -- build
 //   npm run content -- check
 //   npm run content -- publish --env local|staging|production [--dry] [--yes]
 //
-// `check` reads the committed pack and its files. `publish` refuses a revision
-// that isn't above the published one. staging and production go through
+// `build` writes the region pack's index and the apps' copies (`make assets`
+// writes the Bay pack's). `check` reads the committed packs and their files.
+// `publish` writes both, and refuses a revision that isn't above the published
+// one unless nothing changed. staging and production go through
 // `wrangler r2 object` and your Cloudflare login; production needs --yes.
 // --dry reads the bucket and lists what would be written.
 
 import { parseArgs } from "node:util";
-import { publishBay, readBayFolder } from "./lib/content-files.ts";
+import { publishPack, readBayFolder, readRegion, writeRegion } from "./lib/content-files.ts";
 import { API_CONFIG, bucketFor, LOCAL_PERSIST, WranglerR2Store } from "./lib/wrangler-r2.ts";
 
 function fail(message: string): never {
@@ -19,15 +22,18 @@ function fail(message: string): never {
   process.exit(1);
 }
 
+const REGION = "sfbay";
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: { env: { type: "string" }, dry: { type: "boolean" }, yes: { type: "boolean" } },
 });
 
 try {
-  const release = await readBayFolder();
-  if (positionals[0] === "check") {
-    console.log(`Bay pack revision ${release.pack.revision}: ${release.files.size} files match`);
+  if (positionals[0] === "build") for (const path of await writeRegion(REGION)) console.log(path);
+  const releases = [await readBayFolder(), await readRegion(REGION)];
+  if (positionals[0] === "build" || positionals[0] === "check") {
+    for (const { key, pack, files } of releases)
+      console.log(`${key} revision ${pack.revision}: ${files.size} files match`);
   } else if (positionals[0] === "publish") {
     const { env, dry = false } = values;
     if (env !== "local" && env !== "staging" && env !== "production")
@@ -39,8 +45,9 @@ try {
       persistTo: LOCAL_PERSIST,
       config: API_CONFIG,
     });
-    console.log(JSON.stringify({ target: env, dry, ...(await publishBay(store, release, { dry })) }, null, 2));
-  } else fail("usage: npm run content -- check | publish --env local|staging|production [--dry] [--yes]");
+    for (const release of releases)
+      console.log(JSON.stringify({ target: env, dry, ...(await publishPack(store, release, { dry })) }, null, 2));
+  } else fail("usage: npm run content -- build | check | publish --env local|staging|production [--dry] [--yes]");
 } catch (e) {
   fail(e instanceof Error ? e.message : String(e));
 }

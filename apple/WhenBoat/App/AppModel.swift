@@ -102,7 +102,7 @@ final class AppModel {
     /// (`Connections.timetable`, docs/domain/connections.md; the shuttle towards
     /// Oakland only), recomputed with the state, so any data change updates
     /// them; nothing in them depends on the clock. Only `TimetableView` reads them.
-    private(set) var connections: [String: ConnectionRow] = [:]
+    var connections: [String: ConnectionRow] = [:]
     private(set) var now: Date
     private(set) var syncing = false
     var notice: String?
@@ -268,8 +268,7 @@ final class AppModel {
             state = next
             panelPick.state = picked
         }
-        let lines = state.map { Connections.timetable(shown: $0.board, store: store, style: $0.style, now: now, lang: $0.lang) } ?? [:]
-        if lines != connections { connections = lines }
+        followConnections()
         advisoryModel.update(state: state, now: now)
         followParking()
         confirmationsEnd = endStaleConfirmations()
@@ -405,6 +404,7 @@ final class AppModel {
             notice = String(
                 localized: "Couldn't download the timetable. Check your connection — \(config.appName) works offline once it has one.")
         }
+        checkContent()
         // The manifest may have just advertised realtime (or a new interval).
         if case .failed = outcome {} else { startRealtimePolling() }
         await afterDataChange()

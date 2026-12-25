@@ -11,6 +11,7 @@ import dev.whenboat.app.ProfileKind
 import dev.whenboat.app.StorageErrors
 import dev.whenboat.app.Variant
 import dev.whenboat.app.data.DriverDefaults
+import dev.whenboat.app.data.RegionContent
 import dev.whenboat.app.data.SavedParking
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.VisibleRefresh
@@ -60,6 +61,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -131,6 +133,9 @@ class AppViewModel(
         profile.flatMapLatest { it.reminderStore.state }.stateIn(viewModelScope, SharingStarted.Eagerly, ReminderState())
     val snapshot: StateFlow<TimetableSnapshot> =
         profile.flatMapLatest { it.timetable.snapshot }.stateIn(viewModelScope, SharingStarted.Eagerly, g.current.timetable.snapshot.value)
+
+    /** The region pack: the shuttle connections on the full timetable. Null until it has been read. */
+    val region: StateFlow<RegionContent?> = flow { emit(g.region()) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /**
      * Each terminal's driver defaults (data/DriverDefaults.kt): the usual

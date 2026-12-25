@@ -317,6 +317,7 @@ private fun Root(vm: AppViewModel) {
     val clock = vm.let { (context.applicationContext as WhenBoatApplication).graph.clockFormat(settings) }
     val location by vm.here.location.collectAsStateWithLifecycle()
     val driver by vm.driver.collectAsStateWithLifecycle()
+    val region by vm.region.collectAsStateWithLifecycle()
     val boats by context.graph.boats.sailings
         .collectAsStateWithLifecycle()
     // `Estimate from my location` is the only thing that asks for location: coarse and fine together,
@@ -410,6 +411,7 @@ private fun Root(vm: AppViewModel) {
                 words = rememberChromeWords(),
                 lang = rememberEngineLanguage(),
                 boats = boats,
+                connections = region?.pack?.connections(snapshot.region).orEmpty(),
             )
         // The main screen's plan and location for its own pair, so a row reads as it does there.
         val state = variantTimetable(timetableUiState(inputs, from, to, day, main), from, to, snapshot)

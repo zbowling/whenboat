@@ -1,0 +1,1 @@
+{"format":1,"revision":1,"files":{"travel":{"sha256":"644b37bce158c03c09b173e0ef935d9518e5d8cc12ea376aa53dd338c8249d76","bytes":751550}},"region":"sfbay","connections":[{"kind":"toFerry","shown":{"from":"alameda-bohol-circle","to":"jack-london-water-shuttle"},"hub":"oakland","ferryTerminals":["sf-ferry-building","south-san-francisco"],"transferMinutes":7,"maxWaitMinutes":25}]}

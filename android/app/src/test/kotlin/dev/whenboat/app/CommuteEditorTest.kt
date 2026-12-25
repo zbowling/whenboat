@@ -10,7 +10,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.app.data.DriverDefaults
-import dev.whenboat.app.here.BundledTravelTable
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.ui.CommuteEditor
@@ -77,8 +76,7 @@ class CommuteEditorTest {
         }
         val dir = File(System.getProperty("user.dir"), "src/main/assets")
         assumeTrue("travel table not shipped", File(dir, "travel/sfbay-travel.deflate").isFile)
-        val bundled = BundledTravelTable({ File(dir, it).takeIf(File::isFile)?.inputStream() }, "sfbay")
-        val table = assertNotNull(runBlocking { bundled.table() })
+        val table = assertNotNull(bundledRegion()?.travel())
         val now = parseInstant("2026-12-06T13:15:00-08:00")
         val fix = Fix(37_812_345, -122_276_543, 5.0, null, now)
 

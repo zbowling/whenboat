@@ -478,8 +478,7 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   timetable said `past leave time` beside the main screen's `might make
   it`. Any other pair uses the typed plan without location.
 - **Code:** `app/ui/TimetableScreen.kt`, `TimetableModel.kt`;
-  `app/data/ConnectionRules.kt` (the rule lives in the app until the
-  catalog publishes it).
+  `app/data/RegionPack.kt` (the rules, from the region pack).
 - **Tests:** `TimetableReviewTest`, `ConnectionsTest`,
   `ConnectionScreenshotTest`,
   `HereModelTest.theTimetableReadsTheMainScreensRowsWithItsLocation`; WS

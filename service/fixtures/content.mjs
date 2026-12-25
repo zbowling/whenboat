@@ -1,4 +1,4 @@
-// content/bay.json: the Bay pack's index (docs/domain/content-packs.md), by hand.
+// content/bay.json and content/region.json: the packs' indexes (docs/domain/content-packs.md), by hand.
 
 const A = "a".repeat(64);
 const B = "b".repeat(64);
@@ -147,6 +147,81 @@ export function contentFixtures() {
         note: "Two models with the same bytes are one file.",
       },
       { files: { bay: A, ferry: B, selection: C }, held: [A, B, C], expect: [], note: "Only the tables changed." },
+    ],
+  };
+}
+
+const RULE = {
+  kind: "toFerry",
+  shown: { from: "creek", to: "square" },
+  hub: "oakland",
+  ferryTerminals: ["city", "south-city"],
+  transferMinutes: 7,
+  maxWaitMinutes: 25,
+};
+const REGION = {
+  format: 1,
+  revision: 3,
+  region: "sfbay",
+  files: { travel: { sha256: A, bytes: 300000 } },
+  connections: [RULE],
+};
+const region = (change) => JSON.parse(JSON.stringify({ ...REGION, ...change }));
+const rule = (change) => region({ connections: [RULE, { ...RULE, ...change }] });
+
+export function regionFixtures() {
+  return {
+    description:
+      "The region pack's index (docs/domain/content-packs.md). read(index, \"sfbay\") → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, a table that isn't there is empty, and a connection of a kind it doesn't know is left out. Which copy is used and which files are fetched follow content/bay.json.",
+    read: [
+      { id: "whole", note: "", pack: REGION, expect: { revision: 3, files: ["travel"], connections: [RULE] } },
+      {
+        id: "newer-fields",
+        note: "A later index says more than this reader knows.",
+        pack: region({
+          tides: {},
+          files: { ...REGION.files, currents: { sha256: B, bytes: 5 } },
+          connections: [{ ...RULE, note: "stairs" }],
+        }),
+        expect: { revision: 3, files: ["currents", "travel"], connections: [RULE] },
+      },
+      {
+        id: "no-connections",
+        note: "",
+        pack: region({ connections: undefined }),
+        expect: { revision: 3, files: ["travel"], connections: [] },
+      },
+      {
+        id: "unknown-kind",
+        note: "",
+        pack: rule({ kind: "toBus" }),
+        expect: { revision: 3, files: ["travel"], connections: [RULE] },
+      },
+      {
+        id: "from-the-ferry",
+        note: "",
+        pack: region({ connections: [{ ...RULE, kind: "fromFerry" }] }),
+        expect: { revision: 3, files: ["travel"], connections: [{ ...RULE, kind: "fromFerry" }] },
+      },
+      ...[
+        ["another-format", "", region({ format: 2 })],
+        ["another-region", "", region({ region: "puget" })],
+        ["no-region", "", region({ region: undefined })],
+        ["no-revision", "", region({ revision: undefined })],
+        ["revision-zero", "", region({ revision: 0 })],
+        ["no-files", "", region({ files: undefined })],
+        ["no-travel", "", region({ files: { currents: { sha256: A, bytes: 5 } } })],
+        ["short-hash", "", region({ files: { travel: { sha256: "abc", bytes: 5 } } })],
+        ["connections-object", "", region({ connections: { toFerry: RULE } })],
+        ["no-kind", "", rule({ kind: undefined })],
+        ["no-pair", "", rule({ shown: { from: "creek" } })],
+        ["no-hub", "", rule({ hub: "" })],
+        ["no-ferries", "", rule({ ferryTerminals: [] })],
+        ["no-transfer-time", "", rule({ transferMinutes: 0 })],
+        ["part-minutes", "", rule({ transferMinutes: 7.5 })],
+        ["wait-shorter-than-the-transfer", "", rule({ maxWaitMinutes: 6 })],
+        ["three-hour-wait-is-the-most", "", rule({ maxWaitMinutes: 181 })],
+      ].map(([id, note, pack]) => ({ id, note, pack, expect: null })),
     ],
   };
 }

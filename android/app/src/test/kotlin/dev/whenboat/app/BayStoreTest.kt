@@ -151,7 +151,7 @@ class BayStoreTest {
     fun aDownloadThatLostAFileIsFetchedAgain() {
         val next = files("bay", "piers")
         assertTrue(update(Server(2, next)))
-        assertTrue(File(saved, "${sha(next.getValue("bay"))}.glb").delete())
+        assertTrue(File(saved, sha(next.getValue("bay"))).delete())
         assertEquals(1, store.load()!!.pack.revision)
         assertTrue(update(Server(2, next)))
         assertEquals(2, store.load()!!.pack.revision)
@@ -161,7 +161,10 @@ class BayStoreTest {
     fun aNewerPackDropsTheFilesOfTheOldOne() {
         assertTrue(update(Server(2, files("bay", "piers"))))
         assertTrue(update(Server(3, files("bay", "hills"))))
-        assertEquals(2, saved.list()!!.size)
+        // The copy in use (2) keeps its land until the next one replaces it.
+        assertEquals(3, saved.list()!!.size)
+        assertTrue(update(Server(4, files("bay", "trees"))))
+        assertFalse(File(saved, sha(model(listOf("bay", "piers")))).exists())
     }
 
     @Test

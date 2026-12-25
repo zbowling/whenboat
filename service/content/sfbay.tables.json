@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "revision": 1,
+  "region": "sfbay",
+  "connections": [
+    {
+      "kind": "toFerry",
+      "shown": { "from": "alameda-bohol-circle", "to": "jack-london-water-shuttle" },
+      "hub": "oakland",
+      "ferryTerminals": ["sf-ferry-building", "south-san-francisco"],
+      "transferMinutes": 7,
+      "maxWaitMinutes": 25
+    }
+  ]
+}

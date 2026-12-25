@@ -24,22 +24,26 @@ import dev.whenboat.app.data.HttpWhenBoatApi
 import dev.whenboat.app.data.LikelyBoats
 import dev.whenboat.app.data.NoAdvisories
 import dev.whenboat.app.data.ParkingStore
+import dev.whenboat.app.data.RegionContent
+import dev.whenboat.app.data.RegionStore
 import dev.whenboat.app.data.SyncOutcome
 import dev.whenboat.app.data.SyncWorker
 import dev.whenboat.app.data.TimetableCache
 import dev.whenboat.app.data.TimetableRepository
 import dev.whenboat.app.data.TimetableSource
 import dev.whenboat.app.data.WhenBoatApi
+import dev.whenboat.app.data.asset
 import dev.whenboat.app.data.fetchLikelyBoats
+import dev.whenboat.app.data.savingData
 import dev.whenboat.app.here.AndroidLocationAccess
 import dev.whenboat.app.here.AndroidLocationSource
 import dev.whenboat.app.here.AndroidLocationUpdates
-import dev.whenboat.app.here.BundledTravelTable
 import dev.whenboat.app.here.HereSession
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.here.LocationAccessCheck
 import dev.whenboat.app.here.LocationSource
 import dev.whenboat.app.here.LocationUpdates
+import dev.whenboat.app.here.RegionTravelTable
 import dev.whenboat.app.here.TravelTableSource
 import dev.whenboat.app.live.LiveTrips
 import dev.whenboat.app.live.TripChecks
@@ -110,6 +114,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -218,7 +223,7 @@ class AppGraph(
     private val locationAccess: LocationAccessCheck? = null,
     /** The live profile's one-shot fixes (tests pass a fake); the platform LocationManager by default. */
     private val liveLocationSource: LocationSource? = null,
-    /** The live profile's travel table (tests pass one); the bundled asset by default. */
+    /** The live profile's travel table (tests pass one); the region pack's by default. */
     private val liveTravelTable: TravelTableSource? = null,
     /** A trip's continuous fixes for the live profile (tests pass a fake); the platform LocationManager by default. */
     private val liveLocationUpdates: LocationUpdates? = null,
@@ -528,7 +533,26 @@ class AppGraph(
 
     private val liveLocation: LocationSource by lazy { liveLocationSource ?: AndroidLocationSource(app, ::elapsedMillis) }
 
-    private val liveTravel: TravelTableSource by lazy { liveTravelTable ?: BundledTravelTable.fromAssets(app, BuildConfig.REGION) }
+    private val regionStore by lazy {
+        RegionStore(BuildConfig.REGION, app::asset, File(root?.let { File(it, "cache") } ?: app.cacheDir, "region"))
+    }
+    private val regionRead by lazy { scope.async(Dispatchers.IO) { regionStore.load() } }
+
+    /** The region pack in use until the process ends (docs/domain/content-packs.md), read on first use; null: none. */
+    suspend fun region(): RegionContent? = regionRead.await()
+
+    /**
+     * Looks for a newer region pack in the background, for the next start. Every rider's app asks, whatever its
+     * settings, so asking says nothing about them.
+     */
+    private fun checkRegion() {
+        scope.launch(Dispatchers.IO) {
+            val pack = region()?.pack ?: return@launch
+            if (!app.savingData()) regionStore.update(pack, api::bytes)
+        }
+    }
+
+    private val liveTravel: TravelTableSource by lazy { liveTravelTable ?: RegionTravelTable(::region) }
 
     /**
      * The driver defaults (the table's park-and-walk minutes and boarding-line
@@ -537,9 +561,9 @@ class AppGraph(
      */
     private val liveDriver by lazy {
         DriverDefaultsCache {
-            // The bundled file is read and let go (only its few numbers stay); a table a test passes in is used as it is.
+            // The table is read and let go (only its few numbers stay); a table a test passes in is used as it is.
             val source = liveTravel
-            DriverDefaults.of(if (source is BundledTravelTable) source.readOnce() else source.table())
+            DriverDefaults.of(if (source is RegionTravelTable) source.readOnce() else source.table())
         }
     }
     private val demoDriver by lazy { DriverDefaultsCache { DriverDefaults.of(DemoSupport.factory?.travelTable()) } }
@@ -568,7 +592,7 @@ class AppGraph(
             liveLocation
         }
 
-    /** [p]'s travel table: the bundled one for live data, the synthetic one (`Demo travel times`) for the demo. */
+    /** [p]'s travel table: the region pack's for live data, the synthetic one (`Demo travel times`) for the demo. */
     fun travelTable(p: Profile): TravelTableSource = if (p.kind == ProfileKind.Demo) demoTravel else liveTravel
 
     /** Debug demo only: moves the injected fix; a visible screen takes its next fix there straight away. */
@@ -816,6 +840,7 @@ class AppGraph(
         if (outcome !is SyncOutcome.Failed) {
             afterDataChange(live)
             routeAlerts.timetableChanged()
+            checkRegion()
         }
         return outcome
     }

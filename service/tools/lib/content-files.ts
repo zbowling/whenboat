@@ -1,42 +1,113 @@
-// The Bay pack as it is committed (web/brand/bay) and as it is published
-// (docs/domain/content-packs.md).
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { deflateRawSync } from "node:zlib";
-import {
-  BAY_INDEX_KEY,
-  contentFileKey,
-  isNewer,
-  neededFiles,
-  readBayPack,
-  type BayPack,
-} from "../../src/lib/content/bay.ts";
+// The content packs as they are committed (web/brand/bay, service/content)
+// and as they are published (docs/domain/content-packs.md).
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { deflateRawSync, inflateRawSync } from "node:zlib";
+import { BAY_INDEX_KEY, readBayPack, type BayPack } from "../../src/lib/content/bay.ts";
+import { contentFileKey, isNewer, neededFiles, type ContentPack } from "../../src/lib/content/pack.ts";
+import { readRegionPack, regionIndexKey, TRAVEL_FILE, type RegionPack } from "../../src/lib/content/region.ts";
 import { sha256Hex } from "../../src/lib/hash.ts";
 import type { ObjectStore } from "../../src/lib/store/types.ts";
 import { SERVICE_ROOT } from "./paths.ts";
+import { travelFileName } from "./travel-files.ts";
 
-export const BAY_FOLDER = join(SERVICE_ROOT, "..", "web", "brand", "bay");
+const ROOT = join(SERVICE_ROOT, "..");
+export const BAY_FOLDER = join(ROOT, "web/brand/bay");
+const TRAVEL_FOLDER = join(ROOT, "web/public/data");
 
-export interface BayRelease {
+/** The region pack's index, and the copy each app bundles. */
+export const regionIndexes = (region: string): string[] => [
+  join(SERVICE_ROOT, `content/${region}.json`),
+  join(ROOT, `apple/WhenBoat/Resources/Content/${region}.json`),
+  join(ROOT, `android/app/src/main/assets/content/${region}.json`),
+];
+
+/** A committed pack, ready to publish. */
+export interface Release<P extends ContentPack = ContentPack> {
+  /** Where its index is published. */
+  key: string;
   index: Uint8Array;
-  pack: BayPack;
-  /** The models' bytes, by hash. */
+  pack: P;
+  read: (index: unknown) => P | null;
+  /** The files' bytes, by hash. */
   files: Map<string, Uint8Array>;
+  /** What to do when its revision isn't above the published one. */
+  raise: string;
 }
 
-/** The committed pack, with every file checked against the index. */
-export async function readBayFolder(dir = BAY_FOLDER): Promise<BayRelease> {
-  const index = readFileSync(join(dir, "bay.json"));
-  const pack = readBayPack(JSON.parse(index.toString("utf8")));
-  if (!pack) throw new Error(`${join(dir, "bay.json")} is not a valid Bay pack`);
+/** Reads a pack's files and checks each against the index. */
+async function release<P extends ContentPack>(
+  { key, read, raise }: Pick<Release<P>, "key" | "read" | "raise">,
+  path: string,
+  bytesOf: (name: string) => Uint8Array,
+): Promise<Release<P>> {
+  const index = readFileSync(path);
+  const pack = read(JSON.parse(index.toString("utf8")));
+  if (!pack) throw new Error(`${path} is not a valid pack`);
   const files = new Map<string, Uint8Array>();
   for (const [name, file] of Object.entries(pack.files)) {
-    const bytes = readFileSync(join(dir, `${name}.glb`));
+    const bytes = bytesOf(name);
     if (bytes.length !== file.bytes || (await sha256Hex(bytes)) !== file.sha256)
-      throw new Error(`${name}.glb doesn't match bay.json. Run make assets.`);
+      throw new Error(`"${name}" doesn't match ${path}: ${raise}`);
     files.set(file.sha256, bytes);
   }
-  return { index, pack, files };
+  return { key, index, pack, read, files, raise };
+}
+
+export const readBayFolder = (dir = BAY_FOLDER): Promise<Release<BayPack>> =>
+  release(
+    {
+      key: BAY_INDEX_KEY,
+      read: readBayPack,
+      raise: 'raise "revision" in web/brand/bay/tables.json above it and run make assets',
+    },
+    join(dir, "bay.json"),
+    (name) => readFileSync(join(dir, `${name}.glb`)),
+  );
+
+/** The travel table's JSON, from the copy the board ships. */
+const travelJson = (region: string) => inflateRawSync(readFileSync(join(TRAVEL_FOLDER, travelFileName(region))));
+
+export const readRegion = (region: string): Promise<Release<RegionPack>> =>
+  release(
+    {
+      key: regionIndexKey(region),
+      read: (index) => readRegionPack(index, region),
+      raise: `raise "revision" in service/content/${region}.tables.json above it and run npm run content -- build`,
+    },
+    regionIndexes(region)[0] ?? "",
+    () => travelJson(region),
+  );
+
+/** The index that a region's tables and travel table give. */
+export async function regionIndex(region: string): Promise<string> {
+  const { format, revision, ...tables } = JSON.parse(
+    readFileSync(join(SERVICE_ROOT, `content/${region}.tables.json`), "utf8"),
+  ) as Record<string, unknown>;
+  const travel = travelJson(region);
+  const files = { [TRAVEL_FILE]: { sha256: await sha256Hex(travel), bytes: travel.length } };
+  const index = { format, revision, files, ...tables };
+  if (!readRegionPack(index, region)) throw new Error(`service/content/${region}.tables.json is not a valid pack`);
+  return JSON.stringify(index) + "\n";
+}
+
+/** Writes a region's index and its copies. Contents that changed need a higher revision. */
+export async function writeRegion(region: string): Promise<string[]> {
+  const text = await regionIndex(region);
+  const paths = regionIndexes(region);
+  const [first = ""] = paths;
+  if (existsSync(first)) {
+    const last = JSON.parse(readFileSync(first, "utf8")) as ContentPack;
+    const next = JSON.parse(text) as ContentPack;
+    const same = JSON.stringify({ ...last, revision: 0 }) === JSON.stringify({ ...next, revision: 0 });
+    if (!same && !isNewer(last.revision, next.revision))
+      throw new Error(`the contents changed: raise "revision" in service/content/${region}.tables.json`);
+  }
+  for (const path of paths) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, text);
+  }
+  return paths;
 }
 
 export interface Published {
@@ -51,19 +122,16 @@ export interface Published {
  * Publishes a pack: the files the bucket doesn't have, then the index that
  * names them, so a reader never sees an index without its files.
  */
-export async function publishBay(store: ObjectStore, release: BayRelease, { dry = false } = {}): Promise<Published> {
-  const { index, pack, files } = release;
-  const live = await store.get(BAY_INDEX_KEY);
+export async function publishPack(store: ObjectStore, release: Release, { dry = false } = {}): Promise<Published> {
+  const { key: indexKey, index, pack, files } = release;
+  const live = await store.get(indexKey);
   let before: number | null = null;
   if (live) {
-    const current = readBayPack(JSON.parse(new TextDecoder().decode(live.body)));
-    if (!current) throw new Error(`the published ${BAY_INDEX_KEY} can't be read`);
+    const current = release.read(JSON.parse(new TextDecoder().decode(live.body)));
+    if (!current) throw new Error(`the published ${indexKey} can't be read`);
     before = current.revision;
     if ((await sha256Hex(live.body)) === (await sha256Hex(index))) return { before, after: before, written: [] };
-    if (!isNewer(before, pack.revision))
-      throw new Error(
-        `revision ${before} is published: raise "revision" in web/brand/bay/tables.json above it and run make assets`,
-      );
+    if (!isNewer(before, pack.revision)) throw new Error(`revision ${before} is published: ${release.raise}`);
   }
   const held = new Set<string>();
   for (const sha256 of files.keys()) if (await store.head(contentFileKey(sha256))) held.add(sha256);
@@ -73,7 +141,7 @@ export async function publishBay(store: ObjectStore, release: BayRelease, { dry 
     if (!dry) await store.put(key, deflateRawSync(files.get(sha256) ?? new Uint8Array(), { level: 9 }));
     written.push(key);
   }
-  if (!dry) await store.put(BAY_INDEX_KEY, index);
-  written.push(BAY_INDEX_KEY);
+  if (!dry) await store.put(indexKey, index);
+  written.push(indexKey);
   return { before, after: pack.revision, written };
 }

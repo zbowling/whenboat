@@ -706,15 +706,11 @@ WhenBoat's timetable when the pair is the water shuttle towards Oakland
 iPad's and the Mac window's right-hand column; the Mac is built but not yet
 looked at). Both apps draw it with the same `TimetableView` and `SailingRow`.
 
-- **The rule.** `Connections.rules` (WhenBoatKit `TimetableConnections.swift`)
-  is exactly the fixtures' `config` (pinned by `theRulesAreTheFixturesConfig`):
-  towards Oakland only, T 7, M 25, San Francisco and South San Francisco.
-  Towards Alameda is off in v1 (Q5), so Jack London → Alameda Landing has no
-  lines and no note. The terminal catalog doesn't publish `connections` yet
-  (Build order step 3), so the apps don't read it; when it does, the catalog's
-  rules replace this copy. The web and Android keep the same copy. They are
-  San Francisco Bay's: `Connections.rules(for:)` gives a board of any other
-  region none (`anotherRegionHasNoRules`).
+- **The rules** come from the [region pack](../domain/content-packs.md#the-region-pack)
+  (`RegionPack.connections(for:)`), and a test pins the shipped pack to the
+  fixtures' `config`: towards Oakland only, T 7, M 25, San Francisco and South
+  San Francisco. Towards Alameda is off in v1 (Q5), so Jack London → Alameda
+  Landing has no lines and no note. A board of any other region gets none.
 - **The boards.** `Connections.timetable(shown:store:style:now:)` builds the
   ferry boards (`oakland` → each ferry terminal) from the same cached day
   files and realtime document as the shown board, over the same window (the
@@ -2060,10 +2056,10 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   sheet's default (`ReminderPlanner.sheetAccessMinutes`, with its caption
   under `Your timing` while the stepper still shows it) all come from the
   engine.
-- **The table.** `TravelTable.bundled` reads `sfbay-travel.deflate` and its
-  sidecar from the app bundle, lazily and only when the switch is on,
-  checking the sidecar's SHA-256, size, region, version and `apiVersion`,
-  and refusing a synthetic table. The files go in
+- **The table.** `RegionContent.travel()` reads the region pack's travel table,
+  `sfbay-travel.deflate` in the app bundle or a newer download, lazily and only
+  when the switch is on. It checks the SHA-256, size, region and `apiVersion`,
+  and refuses a synthetic table. The bundled files go in
   `WhenBoat/Resources/Travel/` (the WhenBoat target takes the folder with
   the rest of `WhenBoat/`; Woodstock lists it, `optional: true`), copied
   there by `npm run travel -- ship`. The table shipped on 2026-12-06

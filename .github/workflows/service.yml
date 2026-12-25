@@ -37,6 +37,9 @@ on:
       - "web/brand/bay/**"
       - "apple/WhenBoat/Resources/Bay/**"
       - "android/app/src/phone/assets/bay/**"
+      # The region pack (content.test.ts).
+      - "apple/WhenBoat/Resources/Content/**"
+      - "android/app/src/main/assets/content/**"
       - "web/src/pages/licenses.md"
       - "**.ttf"
       - "**.otf"
@@ -79,6 +82,9 @@ on:
       - "web/brand/bay/**"
       - "apple/WhenBoat/Resources/Bay/**"
       - "android/app/src/phone/assets/bay/**"
+      # The region pack (content.test.ts).
+      - "apple/WhenBoat/Resources/Content/**"
+      - "android/app/src/main/assets/content/**"
       - "web/src/pages/licenses.md"
       - "**.ttf"
       - "**.otf"

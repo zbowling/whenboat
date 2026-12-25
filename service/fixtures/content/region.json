@@ -1,0 +1,903 @@
+{
+  "description": "The region pack's index (docs/domain/content-packs.md). read(index, \"sfbay\") → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, a table that isn't there is empty, and a connection of a kind it doesn't know is left out. Which copy is used and which files are fetched follow content/bay.json.",
+  "read": [
+    {
+      "id": "whole",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": {
+        "revision": 3,
+        "files": [
+          "travel"
+        ],
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "newer-fields",
+      "note": "A later index says more than this reader knows.",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          },
+          "currents": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 5
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25,
+            "note": "stairs"
+          }
+        ],
+        "tides": {}
+      },
+      "expect": {
+        "revision": 3,
+        "files": [
+          "currents",
+          "travel"
+        ],
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "no-connections",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        }
+      },
+      "expect": {
+        "revision": 3,
+        "files": [
+          "travel"
+        ],
+        "connections": []
+      }
+    },
+    {
+      "id": "unknown-kind",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          },
+          {
+            "kind": "toBus",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": {
+        "revision": 3,
+        "files": [
+          "travel"
+        ],
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "from-the-ferry",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "fromFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": {
+        "revision": 3,
+        "files": [
+          "travel"
+        ],
+        "connections": [
+          {
+            "kind": "fromFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "another-format",
+      "note": "",
+      "pack": {
+        "format": 2,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "another-region",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "puget",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-region",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-revision",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "revision-zero",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 0,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-files",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-travel",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "currents": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 5
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "short-hash",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "abc",
+            "bytes": 5
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "connections-object",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": {
+          "toFerry": {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "no-kind",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          },
+          {
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-pair",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          },
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-hub",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          },
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-ferries",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          },
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "no-transfer-time",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          },
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 0,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "part-minutes",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          },
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7.5,
+            "maxWaitMinutes": 25
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "wait-shorter-than-the-transfer",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          },
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 6
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "three-hour-wait-is-the-most",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 3,
+        "region": "sfbay",
+        "files": {
+          "travel": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 300000
+          }
+        },
+        "connections": [
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 25
+          },
+          {
+            "kind": "toFerry",
+            "shown": {
+              "from": "creek",
+              "to": "square"
+            },
+            "hub": "oakland",
+            "ferryTerminals": [
+              "city",
+              "south-city"
+            ],
+            "transferMinutes": 7,
+            "maxWaitMinutes": 181
+          }
+        ]
+      },
+      "expect": null
+    }
+  ]
+}

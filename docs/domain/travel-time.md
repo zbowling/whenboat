@@ -594,6 +594,10 @@ Every `.deflate` copy is byte-identical, and `sfbay-travel-table.json`
 equals its inflated content. Apps load the table lazily, only when the
 switch is on, and keep it in memory.
 
+The apps read it as part of the [region pack](content-packs.md#the-region-pack),
+so a newer table can reach them without an app update. After `ship`, raise the
+pack's revision and run `npm run content -- build`.
+
 ### License and attribution
 
 - **The table is published under ODbL 1.0**, as data derived from
