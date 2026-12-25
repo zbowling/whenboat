@@ -670,6 +670,14 @@ test("the status counts up from the report and down to the next one, and flashes
   });
   expect(await page.locator("#live-panel").evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect(await inView()).toBe(true);
+  // No row shows above or beside it.
+  const leaks = await page.evaluate(() => {
+    const panel = document.querySelector("#live-panel")!.getBoundingClientRect();
+    const bar = document.querySelector("#live-status")!.getBoundingClientRect();
+    const at = (x: number, y: number) => document.elementFromPoint(x, y)?.closest("#live-list") !== null;
+    return [at(panel.x + panel.width / 2, panel.y + 2), at(panel.x + 6, bar.y + bar.height / 2)];
+  });
+  expect(leaks).toEqual([false, false]);
   // A screen reader isn't told every second.
   await expect(page.locator("#live-heard")).toHaveText("Live");
   // The same report again is no news; a newer one flashes.

@@ -57,6 +57,14 @@ data class Vessel(
     /** Null when the service has no facts for the boat. */
     val facts: BoatFacts? = null,
     val observedAt: String,
+    /** Its operator's id in [VesselsDoc.operators]. */
+    val operator: String? = null,
+)
+
+@Serializable
+data class LiveOperator(
+    val id: String,
+    val name: String,
 )
 
 @Serializable
@@ -67,6 +75,8 @@ data class VesselsDoc(
     val attribution: String? = null,
     val terminals: List<LiveTerminal> = emptyList(),
     val vessels: List<Vessel> = emptyList(),
+    /** The operators whose boats are in [vessels]. */
+    val operators: List<LiveOperator> = emptyList(),
 )
 
 /** What a one-route app shows of the live boats: its docks, and the boats at or between them. */

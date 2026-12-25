@@ -71,7 +71,31 @@ describe("byRoute", () => {
       ["Alameda – San Francisco", ["Pisces"]],
       ["Richmond – San Francisco", ["Zalophus"]],
     ]);
-    expect(idle.map((b) => b.name)).toEqual(["Argo"]);
+    expect(idle.map((g) => g.boats.map((b) => b.name))).toEqual([["Argo"]]);
+  });
+
+  it("names each group's operator only when there are several, and splits the boats on no route by it", () => {
+    const bay = { id: "bay", name: "San Francisco Bay Ferry" };
+    const gate = { id: "gate", name: "Golden Gate Ferry" };
+    const vessels = [
+      boat("Sonoma", { operator: "gate" }),
+      boat("Marin", { operator: "gate", trip: trip("r1", "Sausalito – San Francisco") }),
+      boat("Argo", { operator: "bay" }),
+    ];
+    const operatorsOf = (operators?: (typeof bay)[]) => {
+      const { routes, idle } = byRoute(vessels, operators);
+      return [...routes, ...idle].map((g) => [g.operator, g.boats.map((b) => b.name)]);
+    };
+    expect(operatorsOf([bay, gate])).toEqual([
+      [gate.name, ["Marin"]],
+      [bay.name, ["Argo"]],
+      [gate.name, ["Sonoma"]],
+    ]);
+    expect(operatorsOf([gate])).toEqual([
+      [null, ["Marin"]],
+      [null, ["Sonoma", "Argo"]],
+    ]);
+    expect(operatorsOf()).toEqual(operatorsOf([gate]));
   });
 
   it("says a waiting boat's terminal has a sailing, not that the boat runs it", () => {
