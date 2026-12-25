@@ -20,7 +20,7 @@ export const FEATURES = [
 ];
 export const PLATFORMS = ["ios", "ipados", "macos", "android"];
 /** Miles in a straight line from the terminal, each from its first number up to its second. */
-export const DISTANCES = ["0-0.5", "0.5-1", "1-2", "2-5", "5-10", "10-20", "20+"];
+export const DISTANCES = ["0-1", "1-2", "2-5", "5-10", "10-20", "20+"];
 const VERSION_RE = /^\d{1,2}\.\d{1,2}\.\d{1,2}$/;
 
 /** What one total counts. The empty fields don't apply to its kind. */

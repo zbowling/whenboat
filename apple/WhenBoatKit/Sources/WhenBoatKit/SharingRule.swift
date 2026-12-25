@@ -20,7 +20,7 @@ public enum SharedMiles {
     private static let mile: Int64 = 1_609_344
     /// Where each range ends, in millimetres.
     private static let ends: [(Int64, String)] = [
-        (mile / 2, "0-0.5"), (mile, "0.5-1"), (mile * 2, "1-2"), (mile * 5, "2-5"), (mile * 10, "5-10"), (mile * 20, "10-20"),
+        (mile, "0-1"), (mile * 2, "1-2"), (mile * 5, "2-5"), (mile * 10, "5-10"), (mile * 20, "10-20"),
     ]
 
     /// The range for a straight line of `meters`.
