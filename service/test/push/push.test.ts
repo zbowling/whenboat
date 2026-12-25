@@ -83,7 +83,7 @@ async function world(over: PushEnv = {}): Promise<World> {
   const fetcher = ((url: string, init: RequestInit) => {
     const u = new URL(url);
     const headers = new Headers(init.headers);
-    if (u.hostname.endsWith("push.apple.com")) {
+    if (u.hostname.endsWith(".push.apple.com")) {
       const t = u.pathname.split("/").at(-1)!;
       apple.push({ token: t, bearer: headers.get("authorization")!, body: init.body as string });
       const a = answer.apns(t);
