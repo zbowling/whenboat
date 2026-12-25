@@ -5,28 +5,37 @@ name: preview-cleanup
 # preview.yml's path filter, so a preview whose files a later push reverted
 # is still deleted. A pull request that never had a preview is a no-op.
 #
-# pull_request_target, because GitHub runs no pull_request workflow for a
-# pull request with merge conflicts, and one can close in that state. This
-# runs the default branch's copy of this file and checks out only the
-# default branch; it never runs the pull request's code.
+# GitHub starts no pull_request workflow for a pull request with merge
+# conflicts. If one closes in that state, delete its previews by hand:
+# Actions > preview-cleanup > Run workflow, with its number. Not
+# pull_request_target, which GitHub blocks in public repositories by default.
+# The steps check out the default branch only, never the pull request's code.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Number of the closed pull request
+        type: number
+        required: true
 
 permissions:
   contents: read
 
 # Cancels a preview still uploading. preview.yml never cancels a running
-# run, so nothing stops this half way.
+# run, so nothing stops this half way. A run by hand waits instead: its number
+# could name an open pull request, whose preview must finish.
 concurrency:
-  group: preview-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: preview-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   cleanup:
     if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login != 'dependabot[bot]'
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -35,8 +44,8 @@ jobs:
     environment: preview
     env:
       WRANGLER_SEND_METRICS: "false"
-      PREVIEW: pr-${{ github.event.pull_request.number }}
-      PR: ${{ github.event.pull_request.number }}
+      PREVIEW: pr-${{ github.event.pull_request.number || inputs.pr }}
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
     steps:
       # wrangler needs only its config and package, from the default branch.
       - uses: actions/checkout@v5
