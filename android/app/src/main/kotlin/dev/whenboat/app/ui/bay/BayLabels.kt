@@ -77,7 +77,7 @@ internal fun BayScene.labels(
     val stops = listOfNotNull(selected?.at, trip?.to, trip?.from, trip?.nextStop)
     val out = mutableListOf<BayLabel>()
     for (place in places(stops, events)) {
-        val p = c.project(BayPoint.at(place.lat, place.lon, 0.002))
+        val p = c.project(BayPoint.at(place.lat, place.lon, 0.0008))
         val rect = spot(place, p, measure(place.text) + 14, avoid) ?: continue
         avoid += rect.grown(4.0)
         val kind =

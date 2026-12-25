@@ -40,7 +40,7 @@ public struct BayScene: Sendable {
     /// The longest a boat is drawn beside a float: 65 m, clear of the next float at the Ferry Building.
     static let berthFit = 0.0018
     /// The ring's height, over land and docks. The water is at 0.
-    static let ringHeight = 0.00165
+    static let ringHeight = 0.00045
     static let moveTime = 0.6
     /// Landings used on event days only. They give riders their bearings, and add no stop to the feed.
     static let eventDocks = [(id: "oracle-park", lat: 37.7785, lon: -122.3866), (id: "pier-48", lat: 37.7751, lon: -122.3865)]

@@ -306,10 +306,20 @@ checks tree crowns against nearby buildings.
 
 The [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services)
 supplies the one arc-second elevation tiles. The model smooths the
-terrain and exaggerates relief above 30 m by 1.65×. It levels the
-waterfronts and widens the shuttle channel to fit the enlarged boats.
-Each dock grows 1.35× from its shore end, so its ramp isn't steep beside
-those boats. Its layout follows satellite views and photographs.
+terrain and exaggerates relief above 10 m by 1.65×. Yerba Buena Island,
+Alcatraz, Angel Island, Belvedere, Tiburon and Sausalito are small, so they
+take closer samples of the tiles and keep their relief down to the shore.
+Alcatraz is exaggerated 2× and Yerba Buena 2.5×, which lets the hill hold
+the bridge tunnel. Alcatraz's buildings follow its mapped footprints.
+
+Level land lies 0.3 mm above the water, a low bank. `WATER` in `models.py`
+sets the water's height. Floats, piles and marinas are built from it, and
+the export moves it to 0, where the boats lie. The ring and label heights
+on each platform assume that bank.
+
+It levels the waterfronts and widens the shuttle channel to fit the enlarged
+boats. Each dock grows 1.35× from its shore end, so its ramp isn't steep
+beside those boats. Its layout follows satellite views and photographs.
 The 2D map keeps its original geography. The apps load the finished
 model without fetching elevation or building tiles.
 
