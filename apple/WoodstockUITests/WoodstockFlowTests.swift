@@ -1,7 +1,7 @@
 import XCTest
 
-/// Woodstock on the real bundled timetable at Tue 2026-12-08 5:04 PM (and
-/// Mon 2026-12-07 9:12 AM for a day with no boats), with 8 minutes to each
+/// Woodstock on the real bundled timetable at Tue 2027-01-05 5:04 PM (and
+/// Mon 2027-01-04 9:12 AM for a day with no boats), with 8 minutes to each
 /// dock and a 2 minute margin (docs/design/woodstock.md). The direction
 /// switch reads as a segmented control, switches the answer, and is
 /// remembered on the device. `-WBSetup done`: a rider who has answered the
@@ -11,7 +11,7 @@ final class WoodstockFlowTests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = false }
 
     /// `docks`: the minutes to Alameda Landing, then to Jack London Square.
-    private func launch(_ extra: [String] = [], docks: String = "8", now: String = "2026-12-08T17:04:00-08:00") -> XCUIApplication {
+    private func launch(_ extra: [String] = [], docks: String = "8", now: String = "2027-01-05T17:04:00-08:00") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments =
             ["-WBFixedNow", now, "-WBDockMinutes", docks, "-WBMarginMinutes", "2", "-WBClock", "h12", "-WBSetup", "done"] + extra
@@ -67,7 +67,7 @@ final class WoodstockFlowTests: XCTestCase {
     /// words and the wave (`.quiet .wave`) and `Full timetable ›` 6 under the
     /// panel; the switch, the route and the footer stay.
     func testMondayShowsNoRowsAndNoRemindAction() throws {
-        let app = launch(["-WBWay", "outbound"], now: "2026-12-07T09:12:00-08:00")
+        let app = launch(["-WBWay", "outbound"], now: "2027-01-04T09:12:00-08:00")
         let words = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'No boats today'")).firstMatch
         XCTAssertTrue(words.waitForExistence(timeout: 10), "the engine's answer for a day with no boats")
         XCTAssertTrue(answer(app, containing: "Next: tomorrow 7:20 AM ferry").exists)
@@ -153,7 +153,7 @@ final class WoodstockFlowTests: XCTestCase {
     /// (Woodstock shows none), and the same line it had before. It is not a
     /// button (nothing to remind), and the main screen has no such row.
     func testTheBoatYouAreOnKeepsItsLineInTheFullTimetable() throws {
-        let app = launch(["-WBWay", "outbound"], now: "2026-12-08T18:11:00-08:00")
+        let app = launch(["-WBWay", "outbound"], now: "2027-01-05T18:11:00-08:00")
         XCTAssertTrue(app.segmentedControls["direction"].waitForExistence(timeout: 10))
         XCTAssertFalse(answer(app, containing: "departed").exists, "no departed row on Woodstock's main screen")
         app.buttons["Full timetable"].tap()
@@ -177,9 +177,9 @@ final class WoodstockFlowTests: XCTestCase {
     func testFridayFollowsFridaysFerries() throws {
         // Real data keeps its cache between runs, and a first launch installs
         // the bundle from the day before. Open on Tuesday first, so the cache
-        // starts on Monday Dec 7 as the other tests here expect, then on Friday.
+        // starts on Monday Jan 4 as the other tests here expect, then on Friday.
         launch(["-WBWay", "outbound"]).terminate()
-        let app = launch(["-WBWay", "outbound", "-WBOpen", "timetable"], now: "2026-12-11T07:00:00-08:00")
+        let app = launch(["-WBWay", "outbound", "-WBOpen", "timetable"], now: "2027-01-08T07:00:00-08:00")
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["timetable-connections-note"].exists)
         let list = app.collectionViews.firstMatch
