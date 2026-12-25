@@ -147,10 +147,10 @@ npx wrangler deploy -c wrangler.push.jsonc --env staging
 
 The apps show the Route alerts switch only when their build knows where to register:
 
-- **Apple:** `WB_PUSH_BASE` in `apple/Config/Base.xcconfig`, the Worker's origin. Empty by default. For a local build against staging, set it in `Config/Local.xcconfig`; a Debug build registers with APNs' sandbox. The App IDs `com.whenboat.app` and `com.whenboat.woodstock` need the Push Notifications capability. `WhenBoatDirect` has no key for it until its Developer ID profile includes push.
-- **Android:** `whenboat.firebase.project`, `whenboat.firebase.sender`, `whenboat.firebase.apiKey` and `whenboat.firebase.app`, and `woodstock.firebase.app`, in `android/gradle.properties`, from the Firebase project's settings. They identify the project and ship in every APK. Empty by default.
+- **Apple:** `WB_PUSH_BASE` in `apple/Config/Base.xcconfig`, the Worker's origin. Release builds have production's; Debug builds have none. For a local build against staging, set it in `Config/Local.xcconfig`; a Debug build registers with APNs' sandbox. The App IDs `com.whenboat.app` and `com.whenboat.woodstock` need the Push Notifications capability. `WhenBoatDirect` has no key for it until its Developer ID profile includes push.
+- **Android:** `whenboat.firebase.project`, `whenboat.firebase.sender`, `whenboat.firebase.apiKey` and `whenboat.firebase.app`, and `woodstock.firebase.app`, in `android/gradle.properties`, from the Firebase project's settings. They identify the project and ship in every APK, debug builds included.
 
-Before a store build turns them on, update the privacy manifests (`PrivacyInfo.xcprivacy`), both stores' privacy answers ([store-worksheet.md](release/store-worksheet.md)) and the privacy page.
+The privacy manifests (`PrivacyInfo.xcprivacy`), both stores' privacy answers ([store-worksheet.md](release/store-worksheet.md)) and the privacy page describe what they send: change all three with it.
 
 - **Stop all sending:** set `PUSH_ENABLED` to `"false"` and deploy. The Worker keeps up with the feed, so turning it back on sends no backlog.
 - **`held N pushes from one check`** in the log: more than 10 alerts appeared at once, which is usually a feed fault. They go out by themselves once a check finds 10 or fewer.
@@ -165,7 +165,7 @@ npx wrangler d1 migrations apply SHARING --remote -c wrangler.api.jsonc --env st
 npx wrangler d1 execute SHARING --remote -c wrangler.api.jsonc --env production --command "SELECT * FROM shared_totals"
 ```
 
-To keep nothing, remove the `SHARING` binding from the environment and deploy: the route still answers, and stores nothing.
+To stop counting, remove the `SHARING` binding from the environment and deploy: the route still answers, and stores nothing more. The totals already there stay until you delete them (`DELETE FROM shared_totals`).
 
 ## Admin API
 
