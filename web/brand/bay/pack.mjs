@@ -35,24 +35,29 @@ export function packIndex() {
   return { format, revision, land, files, ...tables };
 }
 
-/** The models the apps bundle, by file name. */
-export const packedModels = () => Object.keys(packIndex().files).map((name) => `${name}.glb`);
-
 /** Everything but the revision: two packs with the same contents need no new one. */
 const contents = (index) => JSON.stringify({ ...index, revision: 0 });
 
-export function writePack({ check = false } = {}) {
+/** The index to write. Contents that changed need a higher revision. */
+function nextIndex() {
   const next = packIndex();
-  const text = JSON.stringify(next) + "\n";
-  if (check) {
-    const stale = INDEXES.filter((file) => !existsSync(file) || readFileSync(file, "utf8") !== text);
-    if (stale.length) throw new Error(`out of date: ${stale.join(", ")}. Run make assets.`);
-    return;
-  }
   if (existsSync(INDEXES[0])) {
     const last = JSON.parse(readFileSync(INDEXES[0], "utf8"));
     if (contents(last) !== contents(next) && next.revision <= last.revision)
       throw new Error(`The Bay pack changed: raise "revision" in web/brand/bay/tables.json above ${last.revision}.`);
+  }
+  return next;
+}
+
+/** The models to copy into the apps, by file name. */
+export const packedModels = () => Object.keys(nextIndex().files).map((name) => `${name}.glb`);
+
+export function writePack({ check = false } = {}) {
+  const text = JSON.stringify(check ? packIndex() : nextIndex()) + "\n";
+  if (check) {
+    const stale = INDEXES.filter((file) => !existsSync(file) || readFileSync(file, "utf8") !== text);
+    if (stale.length) throw new Error(`out of date: ${stale.join(", ")}. Run make assets.`);
+    return;
   }
   for (const file of INDEXES) writeFileSync(file, text);
 }

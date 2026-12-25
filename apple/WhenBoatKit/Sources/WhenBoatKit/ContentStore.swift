@@ -38,6 +38,9 @@ extension ContentPack {
     }
 }
 
+/// One download at a time replaces an index and removes the files it no longer needs.
+private let contentCommit = NSLock()
+
 /// A pack on the device: the copy in the app, and a newer one downloaded from
 /// WhenBoat's API beside it (docs/domain/content-packs.md). Whatever goes wrong
 /// with a download, the copy in use stays.
@@ -97,11 +100,13 @@ struct ContentStore<Pack: ContentPack>: Sendable {
             }
             // The index goes last, once every file is what it should be.
             // Another download may have kept a newer pack meanwhile.
-            guard usable(pack, { data($0, shipped) }), downloaded()?.revision ?? 0 <= pack.revision else { return false }
-            try body.write(to: saved.appendingPathComponent(index), options: .atomic)
+            return try contentCommit.withLock {
+                guard usable(pack, { data($0, shipped) }), downloaded()?.revision ?? 0 <= pack.revision else { return false }
+                try body.write(to: saved.appendingPathComponent(index), options: .atomic)
+                prune(keeping: [pack, current])
+                return true
+            }
         } catch { return false }
-        prune(keeping: [pack, current])
-        return true
     }
 
     /// Low Data Mode and other constrained networks are left alone.

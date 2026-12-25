@@ -103,10 +103,12 @@ class ContentStore<P : ContentPack>(
                 }
             // The index goes last, once every file is what it should be.
             // Another download may have kept a newer pack meanwhile.
-            (whole && usable(pack) { bytes(it, shipped) } && (downloaded()?.revision ?: 0) <= pack.revision).also {
-                if (it) {
-                    write(index, body)
-                    prune(listOf(pack, current))
+            synchronized(COMMIT) {
+                (whole && usable(pack) { bytes(it, shipped) } && (downloaded()?.revision ?: 0) <= pack.revision).also {
+                    if (it) {
+                        write(index, body)
+                        prune(listOf(pack, current))
+                    }
                 }
             }
         } catch (_: IOException) {
@@ -168,6 +170,9 @@ class ContentStore<P : ContentPack>(
             .forEach { it.delete() }
     }
 }
+
+/** One download at a time replaces an index and removes the files it no longer needs. */
+private val COMMIT = Any()
 
 /** Raw DEFLATE; null when it isn't, or gives more than [size] bytes. */
 fun inflate(
