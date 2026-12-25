@@ -149,7 +149,7 @@
     <string name="sharing_custom">Choose what to share</string>
     <string name="sharing_crashes_detail">What went wrong, your device model and system version, and a random ID for this install. Sent to Google’s Crashlytics.</string>
     <string name="sharing_features_detail">Which features get used, such as On my way. No ID.</string>
-    <string name="sharing_distance_detail">Your terminal and about how far away you are when you tap On my way. Your phone works it out, and your location stays there. No ID.</string>
+    <string name="sharing_distance_detail">Your terminal and about how far away you are when you tap On my way. Your device works it out, and your location stays there. No ID.</string>
     <string name="sharing_done">Done</string>
     <string name="sharing_section">Help improve WhenBoat</string>
     <string name="timetable">Timetable</string>
