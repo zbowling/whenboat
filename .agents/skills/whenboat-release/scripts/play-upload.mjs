@@ -24,7 +24,7 @@
 //                      Already on --track (completed, or at this --rollout):
 //                      nothing changes
 //   --rollout <f>      with --promote: a staged rollout to fraction f (0 < f < 1)
-//   --dry              print the plan; send nothing
+//   --dry              print the plan and check the crash symbols; send nothing
 //
 // Run it from the release worktree the bundle was built in: the package
 // comes from its android/gradle.properties, the versionName and expected
@@ -231,7 +231,7 @@ async function main() {
   const notes = o['notes-file'] ? notesFromFile(o['notes-file']) : releaseNotes(app, o.notes || path.join(repoRoot(), 'docs', 'release', 'store-listing', 'play'));
   const size = (fs.statSync(aab).size / 1e6).toFixed(1);
   console.error(`${pkg} ${ver.name} (${ver.code}): ${path.basename(aab)} (${size} MB) to ${o.track}, status ${o.status}, notes in ${notes.map((n) => n.language).join(' ')}`);
-  if (o.dry) return;
+  if (o.dry) return crashSymbols(app, aab, true);
 
   const keyFile = process.env.PLAY_SERVICE_ACCOUNT_JSON;
   if (!keyFile) die('PLAY_SERVICE_ACCOUNT_JSON is not set (see release.env.example)');
