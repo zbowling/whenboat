@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -116,6 +117,8 @@ fun SharingScreen(
             }
         }
     }
+    // Each page opens at its top, however far the other was scrolled.
+    val scroll = key(picking) { rememberScrollState() }
     Column(
         Modifier
             .fillMaxSize()
@@ -129,7 +132,7 @@ fun SharingScreen(
                 .widthIn(max = MAX_COLUMN)
                 .fillMaxWidth()
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(horizontal = Space.gutter, vertical = 24.dp),
             verticalArrangement = if (picking) Arrangement.Top else Arrangement.Center,
         ) {

@@ -58,6 +58,8 @@ struct SharingView: View {
             .frame(maxWidth: 520, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        // Each page opens at its top, however far the other was scrolled.
+        .id(picking)
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
             if !large {

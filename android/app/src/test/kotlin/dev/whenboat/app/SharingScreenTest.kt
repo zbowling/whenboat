@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -69,6 +71,15 @@ class SharingScreenTest {
     fun largeText() {
         show()
         capture("sharing_large_text")
+    }
+
+    /** The link is at the end of the scrolled page; the switches start at their heading. */
+    @Test
+    @Config(qualifiers = "w320dp-h480dp-xhdpi", fontScale = 2f)
+    fun theSwitchesOpenAtTheTop() {
+        show()
+        compose.onNodeWithText("Choose what to share").performScrollTo().performClick()
+        compose.onNodeWithText("Choose what to share").assertIsDisplayed()
     }
 
     @Test fun everySwitchStartsOff() {
