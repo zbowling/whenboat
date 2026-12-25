@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Woodstock by WhenBoat's flows on a fresh iPhone simulator, on the real
-# bundled timetable at Tue 2026-12-08 5:04 PM (WoodstockFlowTests): the
+# bundled timetable at Tue 2027-01-05 5:04 PM (WoodstockFlowTests): the
 # direction switch and its memory, Monday's quiet panel (no rows, no remind
 # action), the largest text size, an alert for the
 # other direction (its own dock's minutes, and back with the switch), a
@@ -15,7 +15,7 @@
 #   KEEP=1 apple/scripts/woodstock-acceptance.sh     # keeps it for inspection
 #   SIM_NAME=my-sim apple/scripts/woodstock-acceptance.sh   # names the simulator it creates
 #
-# The test pins the app's clock to Dec 8; the OS keeps the alert because the
+# The test pins the app's clock to Jan 5; the OS keeps the alert because the
 # app moves a pinned clock's requests onto the real clock by whole days
 # (`AppConfig.alertShift`), and the dump reports them back on the app's clock.
 # The alert's body must name the docks as the screen does (`Alameda Landing`,
@@ -49,11 +49,11 @@ xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl install "$udid" "$APP"
 xcrun simctl shutdown "$udid"
 xcrun simctl bootstatus "$udid" -b >/dev/null
-xcrun simctl status_bar "$udid" override --time "2026-12-08T17:04:00.000-08:00" \
+xcrun simctl status_bar "$udid" override --time "2027-01-05T17:04:00.000-08:00" \
   --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 --dataNetwork wifi
 # SpringBoard can refuse a launch for a few seconds after a boot.
 for try in $(seq 1 20); do
-  xcrun simctl launch "$udid" "$BUNDLE" -WBFixedNow 2026-12-08T17:04:00-08:00 -WBDumpNotifications YES >/dev/null 2>&1 && break
+  xcrun simctl launch "$udid" "$BUNDLE" -WBFixedNow 2027-01-05T17:04:00-08:00 -WBDumpNotifications YES >/dev/null 2>&1 && break
   [ "$try" = 20 ] && { echo "SpringBoard never launched Woodstock on $udid" >&2; exit 1; }
   sleep 3
 done
@@ -67,7 +67,7 @@ rm -rf "$RESULTS/flow.xcresult"
 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$udid" \
   -resultBundlePath "$RESULTS/flow.xcresult" -only-testing:WoodstockUITests/WoodstockFlowTests -quiet
 
-echo "OS notification queue after each change (expect one horn.caf alert at 2026-12-09T01:11:00Z while armed):"
+echo "OS notification queue after each change (expect one horn.caf alert at 2027-01-06T01:11:00Z while armed):"
 # The test run reinstalls the app, so its data container is a new one.
 python3 -I - "$(xcrun simctl get_app_container "$udid" "$BUNDLE" data)/Documents/pending-notifications.log.jsonl" <<'PY'
 import json, sys
