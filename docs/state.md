@@ -1,6 +1,6 @@
 # Current state of WhenBoat
 
-> **As of 2026-12-24: `main` is 1.3.0, build 18, on `4af91c41`; version
+> **As of 2026-12-24: `main` is 1.3.0, build 18, since `7145d39b`; version
 > 1.2.0 is on the App Store** (WhenBoat for iPhone and iPad, and
 > Woodstock; the native Mac app's listing is UNVERIFIED, see below).
 > Source: the App Store's public lookup, 2026-12-23. The TestFlight and
@@ -250,6 +250,7 @@ panel's spoken label.
 | 1.2 (11) | 2026-12-21 (Apple 1.2.0 build 11, from `edebe3e`, and the Mac DMG; Android not shipped) | Since build 8: Live boats in 3D on iPhone, iPad, Mac and Android, WhenBoat and Woodstock, with the Bay's hills, streets, buildings and landmarks; the location pin on both maps (not on the Mac); a list that drags to resize; Settings as a tab; `Custom time`; the watch countdown |
 | 1.2 (12) | 2026-12-21 (Apple 1.2.0 build 12, from `8ce0f63c`; Android `versionCode` 12, from `ab41f6c8`) | Since build 11: the travel row under the journey line, and the whole line opens directions; `Leave here in` in place of `Leave in`, in every language; a later ferry opens in the answer panel, with `Back to the next ferry`; shorter terminal names on the main screen; `On my way` and `Stop` on the answer panel (iPhone, iPad, Android); Live boats shows the age of its positions and when the next update is due, and lets a boat be unselected. The Apple build also fixes `On my way` on a leave alert closing the iPhone app; that change and Android's alert taps landing on the answer came after the Android build |
 | 1.3 (17) | 2026-12-24 (Apple 1.3.0 build 17 and Android `versionCode` 17, from `0e6b7ca1`) | Gates at the San Francisco Ferry Building; the likely boat on the answer and in the timetable, which opens it in Live boats; a picked boat large on the water with how many people and bikes it carries; Golden Gate Ferry's boats in Live boats; a 3D model for each class of boat, and docks drawn from the real ones; after `On my way`, a question about whether the rider made the boat; the departure in place of a leave time when location is off |
+| 1.3 (18) | 2026-12-24 (Apple 1.3.0 build 18 and Android `versionCode` 18, from `7145d39b`) | Since build 17, in Live boats: a docked boat lies in the water beside its dock; a lower shore, real hills, and Yerba Buena and Alcatraz in proportion; a truer Golden Gate Bridge, Coit Tower, Sutro Tower, Painted Ladies and Conservatory; the operator's name under each route; the people and bikes Golden Gate Ferry's boats carry |
 
 Every TestFlight build ships three products: WhenBoat for iOS (with the
 watch app), WhenBoat for macOS, and Woodstock for iOS.
