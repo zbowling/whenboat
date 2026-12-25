@@ -118,6 +118,8 @@ struct SharingView: View {
                     .accessibilityIdentifier("sharing-custom")
             }
         }
+        // Any larger and a long word breaks inside its button.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
     }
 
     /// Nothing half-chosen waits behind the three choices.
