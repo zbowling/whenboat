@@ -64,8 +64,10 @@ isn't known adds nothing: the reminder never guesses.
 
 The system holds one local notification, replaced each time the trip is
 looked at. `Stop` or a swipe before the boat leaves takes it back, as does any
-other end of the trip before then, and Reset always does. After the departure it stands as set. Starting another trip
-clears the last question.
+other end of the trip before then, and Reset always does. After the departure
+it stands as set. Starting another trip clears the last question. With
+[`tripCheck` switched off](../domain/content-packs.md#the-app-pack), nothing is
+asked, even when an earlier start of the app had set it.
 
 On Android it has its own channel, `After your trip`, so a rider can turn it
 off alone. On iPhone and iPad it comes only when notifications are already
