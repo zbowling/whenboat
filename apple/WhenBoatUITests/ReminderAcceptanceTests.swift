@@ -524,19 +524,28 @@ final class TimetableDemoMarkerTests: XCTestCase {
 final class TimetableConnectionTests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = false }
 
-    private func openTimetable(from: String, to: String) -> XCUIApplication {
+    /// `near`: a rider with location on, on foot at this place, so the rows have a leave-by.
+    private func openTimetable(from: String, to: String, near: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = [
-            "-WBFixedNow", "2027-01-05T17:04:00-08:00", "-WBClock", "h12",
-            "-WBOpenURL", "whenboat://sailing/x?from=\(from)&to=\(to)",
-        ]
+        var pinned = ["-WBFixedNow", "2027-01-05T17:04:00-08:00", "-WBClock", "h12"]
+        if let near {
+            pinned += ["-WBFixedLocation", near, "-WBGettingThere", "walk"]
+            app.launchArguments = pinned + ["-WBSetup", "ask"]
+            app.launch()
+            let ask = app.buttons["setup-use-location"]
+            XCTAssertTrue(ask.waitForExistence(timeout: 15), "the first-run ask")
+            ask.tap()
+            XCTAssertTrue(app.buttons["route-from"].waitForExistence(timeout: 30), "the main screen once the terminal is found")
+            app.terminate()
+        }
+        app.launchArguments = pinned + ["-WBOpenURL", "whenboat://sailing/x?from=\(from)&to=\(to)"]
         app.launch()
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "the timetable sheet")
         return app
     }
 
     func testTheShuttleTowardsOaklandNamesTheFerry() throws {
-        let app = openTimetable(from: "alameda-bohol-circle", to: "jack-london-water-shuttle")
+        let app = openTimetable(from: "alameda-bohol-circle", to: "jack-london-water-shuttle", near: "37788000,-122278500,10")
         XCTAssertTrue(app.staticTexts["Alameda Bohol Circle → Jack London Water Shuttle"].exists, "the shuttle pair")
         let note = app.staticTexts["timetable-connections-note"].firstMatch  // twice on iPad: the sheet and the column
         XCTAssertTrue(note.exists, "the note at the top of the list")
@@ -573,7 +582,8 @@ final class TimetableConnectionTests: XCTestCase {
             XCTAssertTrue(app.collectionViews.buttons.firstMatch.waitForExistence(timeout: 5), "\(from) → \(to) has rows")
             XCTAssertFalse(app.staticTexts["timetable-connections-note"].exists, "\(from) → \(to): no note")
             let line = NSPredicate(format: "label CONTAINS 'For the ' OR label CONTAINS 'After the '")
-            XCTAssertEqual(app.descendants(matching: .any).matching(line).count, 0, "\(from) → \(to): no line")
+            // In the list only: the answer behind the sheet can say `For the 5:15 PM ferry` too.
+            XCTAssertEqual(app.collectionViews.descendants(matching: .any).matching(line).count, 0, "\(from) → \(to): no line")
             app.terminate()
         }
     }

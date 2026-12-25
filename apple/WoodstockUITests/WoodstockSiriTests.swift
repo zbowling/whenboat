@@ -35,7 +35,7 @@ final class WoodstockSiriTests: XCTestCase {
 
     func testSettingsOffersTheSiriTip() throws {
         let app = launch(["-WBOpen", "settings"])
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "the Settings sheet")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "the Settings tab")
         let tip = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "next shuttle")).firstMatch
         for _ in 0..<4 where !tip.exists { app.swipeUp() }
         XCTAssertTrue(tip.waitForExistence(timeout: 5), "the Siri tip names the phrase")
