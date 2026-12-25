@@ -1,5 +1,6 @@
 package dev.whenboat.core
 
+import dev.whenboat.core.engine.FeatureSettings
 import dev.whenboat.core.engine.ReviewLog
 import dev.whenboat.core.engine.ReviewMoment
 import dev.whenboat.core.engine.ReviewTuning
@@ -48,8 +49,8 @@ class ReviewAskFixtureTest {
         assertEquals(
             mapOf(
                 "minAgeDays" to ReviewTuning.MIN_AGE.toDays(),
-                "minDays" to ReviewTuning.MIN_DAYS.toLong(),
-                "minAlerts" to ReviewTuning.MIN_ALERTS.toLong(),
+                "minDays" to FeatureSettings().ratingDays.toLong(),
+                "minAlerts" to FeatureSettings().ratingAlerts.toLong(),
                 "calmMinutes" to ReviewTuning.CALM.toMinutes(),
                 "aboardMinutes" to ReviewTuning.ABOARD.toMinutes(),
                 "gapDays" to ReviewTuning.GAP.toDays(),

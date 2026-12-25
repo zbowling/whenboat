@@ -16,6 +16,34 @@ public enum L10n {
     /// The catalog's languages, in selector order.
     public static var languages: [String] { engineLanguages }
 
+    /// The engine's templates, with the app pack's words laid over them.
+    static let words = AppContent.pack.map { lay($0.text, over: engineCatalog) } ?? engineCatalog
+
+    /// `catalog` with other templates laid over it. One is left out unless `tr` can fill it with what it gives
+    /// the template it replaces; a new key takes no values.
+    /// Flow: docs/flows/app-content.md#lay-the-words-over-the-built-in-ones
+    static func lay(_ text: [String: [String: String]], over catalog: [String: [String: String]]) -> [String: [String: String]] {
+        var out = catalog
+        for (lang, templates) in text {
+            guard let table = catalog[lang] else { continue }
+            for (key, template) in templates where !key.hasPrefix("@") {
+                guard let parts = parts(template), parts.names == (table[key].map { Self.parts($0)?.names } ?? []),
+                    parts.forms.allSatisfy({ table["@\($0).one"] != nil && table["@\($0).other"] != nil })
+                else { continue }
+                out[lang]?[key] = template
+            }
+        }
+        return out
+    }
+
+    /// The placeholder and form names a template uses; nil with a brace that is neither.
+    private static func parts(_ template: String) -> (names: Set<String>, forms: Set<String>)? {
+        let placeholder = /\{([A-Za-z][A-Za-z0-9]*)(?:\|([A-Za-z][A-Za-z0-9]*))?\}/
+        guard !template.replacing(placeholder, with: "").contains(where: { $0 == "{" || $0 == "}" }) else { return nil }
+        let found = template.matches(of: placeholder)
+        return (Set(found.map { String($0.output.1) }), Set(found.compactMap { $0.output.2.map(String.init) }))
+    }
+
     /// Each language's name in its own words (`Español`).
     public static func name(_ lang: String) -> String { engineLanguageNames[lang] ?? lang }
 
@@ -48,7 +76,7 @@ public enum L10n {
     /// The template `key` in `lang`, filled; throws on a missing key,
     /// placeholder value or form (TypeScript's `tr`).
     public static func lookup(_ lang: String, _ key: String, _ params: [String: String] = [:]) throws -> String {
-        guard let template = engineCatalog[lang]?[key] else { throw Failure.noKey(key, lang: lang) }
+        guard let template = words[lang]?[key] else { throw Failure.noKey(key, lang: lang) }
         return try fillChecked(lang, template, params, key: key)
     }
 
@@ -86,7 +114,7 @@ public enum L10n {
     static func fillChecked(
         _ lang: String, _ template: String, _ params: [String: String], key: String, lenient: Bool = false
     ) throws -> String {
-        let table = engineCatalog[lang] ?? [:]
+        let table = words[lang] ?? [:]
         let s = Array(template.unicodeScalars)
         func ident(_ i: Int) -> Int? {
             // `[A-Za-z][A-Za-z0-9]*` from i; the index after it, or nil.

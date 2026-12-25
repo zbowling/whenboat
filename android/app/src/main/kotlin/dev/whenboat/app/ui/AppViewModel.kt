@@ -11,7 +11,6 @@ import dev.whenboat.app.ProfileKind
 import dev.whenboat.app.StorageErrors
 import dev.whenboat.app.Variant
 import dev.whenboat.app.data.DriverDefaults
-import dev.whenboat.app.data.RegionContent
 import dev.whenboat.app.data.SavedParking
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.VisibleRefresh
@@ -134,9 +133,6 @@ class AppViewModel(
     val snapshot: StateFlow<TimetableSnapshot> =
         profile.flatMapLatest { it.timetable.snapshot }.stateIn(viewModelScope, SharingStarted.Eagerly, g.current.timetable.snapshot.value)
 
-    /** The region pack: the shuttle connections on the full timetable. Null until it has been read. */
-    val region: StateFlow<RegionContent?> = flow { emit(g.region()) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
     /**
      * Each terminal's driver defaults (data/DriverDefaults.kt): the usual
      * parking and the boarding-line windows, read once from the bundled
@@ -150,7 +146,7 @@ class AppViewModel(
 
     /** The saved parking document: a line under the answer, never the answer. The answer doesn't wait for it to be read. */
     private val parking: StateFlow<SavedParking?> =
-        (if (Variant.current.parking) g.parking.saved else flowOf(null)).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        (if (g.offersParking) g.parking.saved else flowOf(null)).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val browse = MutableStateFlow<BrowseRoute?>(null)
 
@@ -181,9 +177,9 @@ class AppViewModel(
     /** The rider's own view of the Live boats map, kept while the app runs; null is the whole bay. */
     val liveView = MutableStateFlow<BayView?>(null)
 
-    /** The 3D Live boats map, kept the same way; null on Horizon OS, which has only the 2D map. */
+    /** The 3D Live boats map, kept the same way; null where there is only the 2D map. */
     val liveBay =
-        if (BuildConfig.HORIZON_OS) {
+        if (BuildConfig.HORIZON_OS || !g.features.bay3d) {
             null
         } else {
             BayStage(
@@ -469,9 +465,9 @@ class AppViewModel(
             // Advisories: as the view becomes visible (if the last try was ≥ 60 s ago), then every 5 minutes.
             launch { advisories.pollWhileVisible(p) }
             // Likely boats: only while a timetable is on screen, and never beside demo data.
-            if (Variant.current.likelyBoats && p.kind == ProfileKind.Live) launch { g.boats.askWhile(timetableShown) }
+            if (g.offersLikelyBoats && p.kind == ProfileKind.Live) launch { g.boats.askWhile(timetableShown) }
             // Parking: the same request whether or not the rider drives, and only where the manifest lists it.
-            if (Variant.current.parking && p.kind == ProfileKind.Live) {
+            if (g.offersParking && p.kind == ProfileKind.Live) {
                 launch {
                     g.parking.askWhile(
                         combine(timetableShown, p.timetable.snapshot) { on, t ->

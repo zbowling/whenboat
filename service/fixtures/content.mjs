@@ -1,4 +1,4 @@
-// content/bay.json and content/region.json: the packs' indexes (docs/domain/content-packs.md), by hand.
+// content/bay.json, content/region.json and content/app.json: the packs' indexes (docs/domain/content-packs.md), by hand.
 
 const A = "a".repeat(64);
 const B = "b".repeat(64);
@@ -222,6 +222,126 @@ export function regionFixtures() {
         ["wait-shorter-than-the-transfer", "", rule({ maxWaitMinutes: 6 })],
         ["three-hour-wait-is-the-most", "", rule({ maxWaitMinutes: 181 })],
       ].map(([id, note, pack]) => ({ id, note, pack, expect: null })),
+    ],
+  };
+}
+
+const APP = {
+  format: 1,
+  revision: 4,
+  files: {},
+  text: { en: { "boat.name.nova": "A new star" }, es: { "boat.name.nova": "Una estrella nueva" } },
+  settings: { parking: false, ratingDays: 9 },
+};
+const app = (change) => JSON.parse(JSON.stringify({ ...APP, ...change }));
+
+/** The settings as they are built in. */
+const SETTINGS = {
+  bay3d: true,
+  likelyBoat: true,
+  parking: true,
+  tripCheck: true,
+  rating: true,
+  ratingDays: 5,
+  ratingAlerts: 3,
+};
+
+export function appFixtures() {
+  const words = ["en boat.name.nova", "es boat.name.nova"];
+  return {
+    description:
+      "The app pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists the text a reader must hold. words(catalog, text) → the catalog with the pack's text laid over it: a template must have the placeholder names of the one it replaces and use only the language's own forms; one with a new key must have no placeholder; any other is left out, and so are forms and languages the catalog doesn't have. settings(values) → the built-in settings with the pack's laid over them: a name that isn't known, a value of another type and a number outside its limits are left out. Which copy is used follows content/bay.json.",
+    read: [
+      { id: "whole", note: "", pack: APP, expect: { revision: 4, text: words } },
+      {
+        id: "newer-fields",
+        note: "A later index says more than this reader knows.",
+        pack: app({ mood: "calm", files: { rules: { sha256: A, bytes: 5 } } }),
+        expect: { revision: 4, text: words },
+      },
+      {
+        id: "nothing-to-change",
+        note: "",
+        pack: app({ files: undefined, text: undefined, settings: undefined }),
+        expect: { revision: 4, text: [] },
+      },
+      {
+        id: "setting-of-a-new-type",
+        note: "A later app may know what it means.",
+        pack: app({ settings: { colors: ["red"], tide: { high: 6 } } }),
+        expect: { revision: 4, text: words },
+      },
+      ...[
+        ["another-format", "", app({ format: 2 })],
+        ["no-revision", "", app({ revision: undefined })],
+        ["revision-zero", "", app({ revision: 0 })],
+        ["short-hash", "", app({ files: { rules: { sha256: "abc", bytes: 5 } } })],
+        ["text-list", "", app({ text: ["boat.name.nova"] })],
+        ["words-text", "", app({ text: { en: "A new star" } })],
+        ["empty-template", "", app({ text: { en: { "boat.name.nova": "" } } })],
+        ["template-number", "", app({ text: { en: { "boat.name.nova": 5 } } })],
+        ["settings-list", "", app({ settings: ["parking"] })],
+      ].map(([id, note, pack]) => ({ id, note, pack, expect: null })),
+    ],
+    words: {
+      catalog: {
+        en: {
+          "leave.in": "Leave in {m} {m|minute}",
+          "leave.now": "Leave now",
+          "@minute.one": "min",
+          "@minute.other": "mins",
+        },
+        es: { "leave.in": "Sal en {m} min", "leave.now": "Sal ya" },
+      },
+      cases: [
+        { lang: "en", key: "leave.now", template: "Go now", used: true, note: "" },
+        { lang: "en", key: "leave.in", template: "{m|minute}: {m}. Go", used: true, note: "" },
+        { lang: "en", key: "leave.in", template: "Go in {m}", used: true, note: "A form isn't needed." },
+        { lang: "en", key: "leave.in", template: "Go soon", used: false, note: "The minutes are gone." },
+        { lang: "en", key: "leave.in", template: "Go in {m} for {boat}", used: false, note: "The app gives no boat." },
+        { lang: "en", key: "leave.in", template: "Go in {m} {m|hour}", used: false, note: "No such form." },
+        { lang: "es", key: "leave.in", template: "Sal en {m} {m|minute}", used: false, note: "The form is English." },
+        { lang: "en", key: "leave.now", template: "Go {now", used: false, note: "A stray brace." },
+        { lang: "en", key: "boat.name.nova", template: "A new star", used: true, note: "A new key." },
+        { lang: "en", key: "boat.name.nova", template: "{m} stars", used: false, note: "" },
+        { lang: "en", key: "@minute.one", template: "minute", used: false, note: "Forms stay as they are." },
+        { lang: "fr", key: "leave.now", template: "Partez", used: false, note: "" },
+      ],
+    },
+    settings: [
+      { id: "none", values: {}, expect: SETTINGS, note: "" },
+      {
+        id: "all",
+        values: {
+          bay3d: false,
+          likelyBoat: false,
+          parking: false,
+          tripCheck: false,
+          rating: false,
+          ratingDays: 60,
+          ratingAlerts: 1,
+        },
+        expect: {
+          bay3d: false,
+          likelyBoat: false,
+          parking: false,
+          tripCheck: false,
+          rating: false,
+          ratingDays: 60,
+          ratingAlerts: 1,
+        },
+        note: "",
+      },
+      { id: "unknown", values: { tides: true, parking: false }, expect: { ...SETTINGS, parking: false }, note: "" },
+      {
+        id: "another-type",
+        values: { parking: 0, rating: "false", bay3d: null, ratingDays: true, ratingAlerts: "9" },
+        expect: SETTINGS,
+        note: "",
+      },
+      { id: "too-low", values: { ratingDays: 0, ratingAlerts: 0 }, expect: SETTINGS, note: "" },
+      { id: "too-high", values: { ratingDays: 61, ratingAlerts: 51 }, expect: SETTINGS, note: "" },
+      { id: "part-days", values: { ratingDays: 7.5 }, expect: SETTINGS, note: "" },
     ],
   };
 }

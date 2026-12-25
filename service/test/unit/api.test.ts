@@ -1310,6 +1310,7 @@ describe("rate limit on uncached work", () => {
       ["/v1/basemap/{file}", "get"],
       ["/v1/content/bay/1.json", "get"],
       ["/v1/content/regions/{region}/1.json", "get"],
+      ["/v1/content/app/1.json", "get"],
       ["/v1/content/files/{file}", "get"],
       ["/v1/regions/{region}/vessels", "get"],
       ["/v1/regions/{region}/alerts", "get"],

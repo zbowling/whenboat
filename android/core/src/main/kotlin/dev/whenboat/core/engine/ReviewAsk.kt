@@ -53,8 +53,6 @@ sealed interface ReviewMoment {
 @Suppress("MagicNumber") // Each number has its name here; the fixtures hold the same ones.
 object ReviewTuning {
     val MIN_AGE: Duration = Duration.ofDays(14)
-    const val MIN_DAYS = 5
-    const val MIN_ALERTS = 3
 
     /** The least time before leaving for the ask not to be in the way. */
     val CALM: Duration = Duration.ofMinutes(15)
@@ -78,14 +76,15 @@ fun reviewDue(
     moment: ReviewMoment,
     now: Instant,
     version: String,
+    settings: FeatureSettings = FeatureSettings(),
 ): Boolean {
-    val since = log.since ?: return false
-    val regular = Duration.between(since, now) >= ReviewTuning.MIN_AGE && log.days >= ReviewTuning.MIN_DAYS
+    val since = log.since?.takeIf { settings.rating } ?: return false
+    val regular = Duration.between(since, now) >= ReviewTuning.MIN_AGE && log.days >= settings.ratingDays
     val rested = log.askedVersion != version && (log.askedAt == null || Duration.between(log.askedAt, now) >= ReviewTuning.GAP)
     val good =
         when (moment) {
             is ReviewMoment.AlertSet -> {
-                log.alerts >= ReviewTuning.MIN_ALERTS && Duration.between(now, moment.leaveBy) >= ReviewTuning.CALM
+                log.alerts >= settings.ratingAlerts && Duration.between(now, moment.leaveBy) >= ReviewTuning.CALM
             }
 
             is ReviewMoment.CaughtBoat -> {

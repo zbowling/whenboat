@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { readAppPack } from "../../src/lib/content/app.ts";
 import { BAY_INDEX_KEY, modelFor, readBayPack, type BayPack } from "../../src/lib/content/bay.ts";
 import { contentFileKey, isNewer, neededFiles } from "../../src/lib/content/pack.ts";
 import { readRegionPack, type ConnectionRule } from "../../src/lib/content/region.ts";
@@ -13,9 +14,11 @@ import { MemoryStore } from "../../src/lib/store/memory.ts";
 import {
   publishPack,
   readBayFolder,
+  appIndex,
+  readApp,
   readRegion,
   regionIndex,
-  regionIndexes,
+  indexes,
   type Release,
 } from "../../tools/lib/content-files.ts";
 import { SERVICE_ROOT } from "./feeds.ts";
@@ -97,13 +100,41 @@ describe("the committed region pack", () => {
     const text = await regionIndex("sfbay");
     // Paths outside service/ that this reads: "web/public/data/sfbay-travel.deflate",
     // "apple/WhenBoat/Resources/Content/sfbay.json", "android/app/src/main/assets/content/sfbay.json".
-    for (const path of regionIndexes("sfbay")) expect(readFileSync(path, "utf8"), path).toBe(text);
+    for (const path of indexes("sfbay")) expect(readFileSync(path, "utf8"), path).toBe(text);
     const { config } = JSON.parse(readFileSync(join(SERVICE_ROOT, "fixtures/connections/cases.json"), "utf8")) as {
       config: { connections: ConnectionRule[] };
     };
     const { pack } = await readRegion("sfbay");
     expect(readRegionPack(JSON.parse(text), "sfbay")).toEqual(pack);
     expect((JSON.parse(text) as { connections: unknown }).connections).toEqual(config.connections);
+  });
+});
+
+describe("content/app.json", () => {
+  const { read } = JSON.parse(readFileSync(join(SERVICE_ROOT, "fixtures/content/app.json"), "utf8")) as {
+    read: { id: string; pack: unknown; expect: { revision: number; text: string[] } | null }[];
+  };
+  it.each(read)("reads $id", ({ pack, expect: want }) => {
+    const got = readAppPack(pack);
+    if (!want) {
+      expect(got).toBeNull();
+      return;
+    }
+    expect(got?.revision).toBe(want.revision);
+    const text = Object.entries(got?.text ?? {}).flatMap(([lang, words]) =>
+      Object.keys(words).map((k) => `${lang} ${k}`),
+    );
+    expect(text.sort()).toEqual(want.text);
+  });
+});
+
+describe("the committed app pack", () => {
+  it("matches the string catalogs and the apps' copies", async () => {
+    const text = appIndex();
+    // Paths outside service/ that this reads: "apple/WhenBoat/Resources/Content/app.json",
+    // "android/app/src/main/assets/content/app.json".
+    for (const path of indexes("app")) expect(readFileSync(path, "utf8"), path).toBe(text);
+    expect((await readApp()).pack).toEqual(readAppPack(JSON.parse(text)));
   });
 });
 

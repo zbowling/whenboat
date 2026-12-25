@@ -2,7 +2,8 @@ import Foundation
 import WhenBoatKit
 
 // The region pack (docs/domain/content-packs.md): the travel table and the
-// shuttle connection rules, from the app or a newer download.
+// shuttle connection rules, from the app or a newer download. The app pack is
+// `AppContent`.
 
 extension AppModel {
     nonisolated private static let contentStore = RegionStore(
@@ -13,12 +14,15 @@ extension AppModel {
     nonisolated static let content: RegionContent? =
         UserDefaults.standard.bool(forKey: "WBDemo") ? contentStore.loadBundled() : contentStore.load()
 
-    /// Looks for a newer pack in the background, for the next start. Every rider's app asks, whatever its settings,
+    /// Looks for newer packs in the background, for the next start. Every rider's app asks, whatever its settings,
     /// so asking says nothing about them. Never in demo mode.
     func checkContent() {
-        guard !config.demo, let pack = Self.content?.pack else { return }
+        guard !config.demo else { return }
         let api = config.apiBase
-        Task.detached(priority: .background) { await Self.contentStore.update(from: api, current: pack) }
+        Task.detached(priority: .background) {
+            if let pack = Self.content?.pack { await Self.contentStore.update(from: api, current: pack) }
+            if let pack = AppContent.pack { await AppContent.store.update(from: api, current: pack) }
+        }
     }
 
     /// The timetable's rows that meet a ferry, by sailing id.

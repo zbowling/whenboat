@@ -1,8 +1,9 @@
 // The content packs as they are committed (web/brand/bay, service/content)
 // and as they are published (docs/domain/content-packs.md).
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
+import { APP_INDEX_KEY, readAppPack, type AppPack } from "../../src/lib/content/app.ts";
 import { BAY_INDEX_KEY, readBayPack, type BayPack } from "../../src/lib/content/bay.ts";
 import { contentFileKey, isNewer, neededFiles, type ContentPack } from "../../src/lib/content/pack.ts";
 import { readRegionPack, regionIndexKey, TRAVEL_FILE, type RegionPack } from "../../src/lib/content/region.ts";
@@ -15,12 +16,14 @@ const ROOT = join(SERVICE_ROOT, "..");
 export const BAY_FOLDER = join(ROOT, "web/brand/bay");
 const TRAVEL_FOLDER = join(ROOT, "web/public/data");
 
-/** The region pack's index, and the copy each app bundles. */
-export const regionIndexes = (region: string): string[] => [
-  join(SERVICE_ROOT, `content/${region}.json`),
-  join(ROOT, `apple/WhenBoat/Resources/Content/${region}.json`),
-  join(ROOT, `android/app/src/main/assets/content/${region}.json`),
+/** The index of the region pack (`sfbay`) or the app pack (`app`), and the copy each app bundles. */
+export const indexes = (name: string): [string, ...string[]] => [
+  join(SERVICE_ROOT, `content/${name}.json`),
+  join(ROOT, `apple/WhenBoat/Resources/Content/${name}.json`),
+  join(ROOT, `android/app/src/main/assets/content/${name}.json`),
 ];
+const readSource = (path: string) =>
+  JSON.parse(readFileSync(join(SERVICE_ROOT, path), "utf8")) as Record<string, unknown>;
 
 /** A committed pack, ready to publish. */
 export interface Release<P extends ContentPack = ContentPack> {
@@ -75,15 +78,26 @@ export const readRegion = (region: string): Promise<Release<RegionPack>> =>
       read: (index) => readRegionPack(index, region),
       raise: `raise "revision" in service/content/${region}.tables.json above it and run npm run content -- build`,
     },
-    regionIndexes(region)[0] ?? "",
+    indexes(region)[0],
     () => travelJson(region),
+  );
+
+export const readApp = (): Promise<Release<AppPack>> =>
+  release(
+    {
+      key: APP_INDEX_KEY,
+      read: readAppPack,
+      raise: 'raise "revision" in service/content/app.source.json above it and run npm run content -- build',
+    },
+    indexes("app")[0],
+    (name) => {
+      throw new Error(`the app pack has no file "${name}"`);
+    },
   );
 
 /** The index that a region's tables and travel table give. */
 export async function regionIndex(region: string): Promise<string> {
-  const { format, revision, ...tables } = JSON.parse(
-    readFileSync(join(SERVICE_ROOT, `content/${region}.tables.json`), "utf8"),
-  ) as Record<string, unknown>;
+  const { format, revision, ...tables } = readSource(`content/${region}.tables.json`);
   const travel = travelJson(region);
   const files = { [TRAVEL_FILE]: { sha256: await sha256Hex(travel), bytes: travel.length } };
   const index = { format, revision, files, ...tables };
@@ -91,17 +105,44 @@ export async function regionIndex(region: string): Promise<string> {
   return JSON.stringify(index) + "\n";
 }
 
-/** Writes a region's index and its copies. Contents that changed need a higher revision. */
-export async function writeRegion(region: string): Promise<string[]> {
-  const text = await regionIndex(region);
-  const paths = regionIndexes(region);
-  const [first = ""] = paths;
+/** The index that content/app.source.json gives: each string it lists, in every language's words. */
+export function appIndex(): string {
+  const { text: keys, ...rest } = readSource("content/app.source.json");
+  if (!Array.isArray(keys) || !keys.every((k) => typeof k === "string"))
+    throw new Error("content/app.source.json: text is a list of string keys");
+  const text: AppPack["text"] = {};
+  for (const file of readdirSync(join(SERVICE_ROOT, "fixtures/strings")).sort()) {
+    const { language, strings } = readSource(`fixtures/strings/${file}`) as {
+      language: string;
+      strings: Record<string, string>;
+    };
+    text[language] = Object.fromEntries(
+      keys.map((key: string) => {
+        const template = strings[key];
+        if (!template) throw new Error(`content/app.source.json: no string "${key}" in ${language}`);
+        return [key, template];
+      }),
+    );
+  }
+  const index = { ...rest, files: {}, text: keys.length ? text : {} };
+  if (!readAppPack(index)) throw new Error("content/app.source.json is not a valid pack");
+  return JSON.stringify(index) + "\n";
+}
+
+export const writeRegion = async (region: string) =>
+  writeIndex(region, await regionIndex(region), `service/content/${region}.tables.json`);
+export const writeApp = () => writeIndex("app", appIndex(), "service/content/app.source.json");
+
+/** Writes an index and its copies. Contents that changed need a higher revision. */
+function writeIndex(name: string, text: string, source: string): string[] {
+  const paths = indexes(name);
+  const [first] = paths;
   if (existsSync(first)) {
     const last = JSON.parse(readFileSync(first, "utf8")) as ContentPack;
     const next = JSON.parse(text) as ContentPack;
     const same = JSON.stringify({ ...last, revision: 0 }) === JSON.stringify({ ...next, revision: 0 });
     if (!same && !isNewer(last.revision, next.revision))
-      throw new Error(`the contents changed: raise "revision" in service/content/${region}.tables.json`);
+      throw new Error(`the contents changed: raise "revision" in ${source}`);
   }
   for (const path of paths) {
     mkdirSync(dirname(path), { recursive: true });

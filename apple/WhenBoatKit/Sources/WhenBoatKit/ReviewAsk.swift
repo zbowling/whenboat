@@ -51,8 +51,6 @@ public enum ReviewMoment: Hashable, Sendable {
 
 public enum ReviewAsk {
     public static let minAge: TimeInterval = 14 * 86_400
-    public static let minDays = 5
-    public static let minAlerts = 3
     /// The least time before leaving for the ask not to be in the way.
     public static let calm: TimeInterval = 15 * 60
     /// How long after departure the rider counts as aboard.
@@ -64,13 +62,16 @@ public enum ReviewAsk {
 
     /// Whether `moment` may ask now.
     /// Flow: docs/flows/store-review.md#decide-whether-to-ask
-    public static func isDue(_ log: ReviewLog, moment: ReviewMoment, now: Date, version: String) -> Bool {
-        guard let since = log.since, now.timeIntervalSince(since) >= minAge, log.days >= minDays else { return false }
+    public static func isDue(
+        _ log: ReviewLog, moment: ReviewMoment, now: Date, version: String, settings: FeatureSettings = .init()
+    ) -> Bool {
+        guard settings.rating, let since = log.since, now.timeIntervalSince(since) >= minAge, log.days >= settings.ratingDays
+        else { return false }
         guard log.askedVersion != version else { return false }
         if let asked = log.askedAt, now.timeIntervalSince(asked) < gap { return false }
         switch moment {
         case .alertSet(let leaveBy):
-            return log.alerts >= minAlerts && leaveBy.timeIntervalSince(now) >= calm
+            return log.alerts >= settings.ratingAlerts && leaveBy.timeIntervalSince(now) >= calm
         case .caughtBoat(let departure):
             return departure <= now && now.timeIntervalSince(departure) < aboard
         }

@@ -1,0 +1,521 @@
+{
+  "description": "The app pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists the text a reader must hold. words(catalog, text) → the catalog with the pack's text laid over it: a template must have the placeholder names of the one it replaces and use only the language's own forms; one with a new key must have no placeholder; any other is left out, and so are forms and languages the catalog doesn't have. settings(values) → the built-in settings with the pack's laid over them: a name that isn't known, a value of another type and a number outside its limits are left out. Which copy is used follows content/bay.json.",
+  "read": [
+    {
+      "id": "whole",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 4,
+        "files": {},
+        "text": {
+          "en": {
+            "boat.name.nova": "A new star"
+          },
+          "es": {
+            "boat.name.nova": "Una estrella nueva"
+          }
+        },
+        "settings": {
+          "parking": false,
+          "ratingDays": 9
+        }
+      },
+      "expect": {
+        "revision": 4,
+        "text": [
+          "en boat.name.nova",
+          "es boat.name.nova"
+        ]
+      }
+    },
+    {
+      "id": "newer-fields",
+      "note": "A later index says more than this reader knows.",
+      "pack": {
+        "format": 1,
+        "revision": 4,
+        "files": {
+          "rules": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 5
+          }
+        },
+        "text": {
+          "en": {
+            "boat.name.nova": "A new star"
+          },
+          "es": {
+            "boat.name.nova": "Una estrella nueva"
+          }
+        },
+        "settings": {
+          "parking": false,
+          "ratingDays": 9
+        },
+        "mood": "calm"
+      },
+      "expect": {
+        "revision": 4,
+        "text": [
+          "en boat.name.nova",
+          "es boat.name.nova"
+        ]
+      }
+    },
+    {
+      "id": "nothing-to-change",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 4
+      },
+      "expect": {
+        "revision": 4,
+        "text": []
+      }
+    },
+    {
+      "id": "setting-of-a-new-type",
+      "note": "A later app may know what it means.",
+      "pack": {
+        "format": 1,
+        "revision": 4,
+        "files": {},
+        "text": {
+          "en": {
+            "boat.name.nova": "A new star"
+          },
+          "es": {
+            "boat.name.nova": "Una estrella nueva"
+          }
+        },
+        "settings": {
+          "colors": [
+            "red"
+          ],
+          "tide": {
+            "high": 6
+          }
+        }
+      },
+      "expect": {
+        "revision": 4,
+        "text": [
+          "en boat.name.nova",
+          "es boat.name.nova"
+        ]
+      }
+    },
+    {
+      "id": "another-format",
+      "note": "",
+      "pack": {
+        "format": 2,
+        "revision": 4,
+        "files": {},
+        "text": {
+          "en": {
+            "boat.name.nova": "A new star"
+          },
+          "es": {
+            "boat.name.nova": "Una estrella nueva"
+          }
+        },
+        "settings": {
+          "parking": false,
+          "ratingDays": 9
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "no-revision",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "files": {},
+        "text": {
+          "en": {
+            "boat.name.nova": "A new star"
+          },
+          "es": {
+            "boat.name.nova": "Una estrella nueva"
+          }
+        },
+        "settings": {
+          "parking": false,
+          "ratingDays": 9
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "revision-zero",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 0,
+        "files": {},
+        "text": {
+          "en": {
+            "boat.name.nova": "A new star"
+          },
+          "es": {
+            "boat.name.nova": "Una estrella nueva"
+          }
+        },
+        "settings": {
+          "parking": false,
+          "ratingDays": 9
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "short-hash",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 4,
+        "files": {
+          "rules": {
+            "sha256": "abc",
+            "bytes": 5
+          }
+        },
+        "text": {
+          "en": {
+            "boat.name.nova": "A new star"
+          },
+          "es": {
+            "boat.name.nova": "Una estrella nueva"
+          }
+        },
+        "settings": {
+          "parking": false,
+          "ratingDays": 9
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "text-list",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 4,
+        "files": {},
+        "text": [
+          "boat.name.nova"
+        ],
+        "settings": {
+          "parking": false,
+          "ratingDays": 9
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "words-text",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 4,
+        "files": {},
+        "text": {
+          "en": "A new star"
+        },
+        "settings": {
+          "parking": false,
+          "ratingDays": 9
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "empty-template",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 4,
+        "files": {},
+        "text": {
+          "en": {
+            "boat.name.nova": ""
+          }
+        },
+        "settings": {
+          "parking": false,
+          "ratingDays": 9
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "template-number",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 4,
+        "files": {},
+        "text": {
+          "en": {
+            "boat.name.nova": 5
+          }
+        },
+        "settings": {
+          "parking": false,
+          "ratingDays": 9
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "settings-list",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 4,
+        "files": {},
+        "text": {
+          "en": {
+            "boat.name.nova": "A new star"
+          },
+          "es": {
+            "boat.name.nova": "Una estrella nueva"
+          }
+        },
+        "settings": [
+          "parking"
+        ]
+      },
+      "expect": null
+    }
+  ],
+  "words": {
+    "catalog": {
+      "en": {
+        "leave.in": "Leave in {m} {m|minute}",
+        "leave.now": "Leave now",
+        "@minute.one": "min",
+        "@minute.other": "mins"
+      },
+      "es": {
+        "leave.in": "Sal en {m} min",
+        "leave.now": "Sal ya"
+      }
+    },
+    "cases": [
+      {
+        "lang": "en",
+        "key": "leave.now",
+        "template": "Go now",
+        "used": true,
+        "note": ""
+      },
+      {
+        "lang": "en",
+        "key": "leave.in",
+        "template": "{m|minute}: {m}. Go",
+        "used": true,
+        "note": ""
+      },
+      {
+        "lang": "en",
+        "key": "leave.in",
+        "template": "Go in {m}",
+        "used": true,
+        "note": "A form isn't needed."
+      },
+      {
+        "lang": "en",
+        "key": "leave.in",
+        "template": "Go soon",
+        "used": false,
+        "note": "The minutes are gone."
+      },
+      {
+        "lang": "en",
+        "key": "leave.in",
+        "template": "Go in {m} for {boat}",
+        "used": false,
+        "note": "The app gives no boat."
+      },
+      {
+        "lang": "en",
+        "key": "leave.in",
+        "template": "Go in {m} {m|hour}",
+        "used": false,
+        "note": "No such form."
+      },
+      {
+        "lang": "es",
+        "key": "leave.in",
+        "template": "Sal en {m} {m|minute}",
+        "used": false,
+        "note": "The form is English."
+      },
+      {
+        "lang": "en",
+        "key": "leave.now",
+        "template": "Go {now",
+        "used": false,
+        "note": "A stray brace."
+      },
+      {
+        "lang": "en",
+        "key": "boat.name.nova",
+        "template": "A new star",
+        "used": true,
+        "note": "A new key."
+      },
+      {
+        "lang": "en",
+        "key": "boat.name.nova",
+        "template": "{m} stars",
+        "used": false,
+        "note": ""
+      },
+      {
+        "lang": "en",
+        "key": "@minute.one",
+        "template": "minute",
+        "used": false,
+        "note": "Forms stay as they are."
+      },
+      {
+        "lang": "fr",
+        "key": "leave.now",
+        "template": "Partez",
+        "used": false,
+        "note": ""
+      }
+    ]
+  },
+  "settings": [
+    {
+      "id": "none",
+      "values": {},
+      "expect": {
+        "bay3d": true,
+        "likelyBoat": true,
+        "parking": true,
+        "tripCheck": true,
+        "rating": true,
+        "ratingDays": 5,
+        "ratingAlerts": 3
+      },
+      "note": ""
+    },
+    {
+      "id": "all",
+      "values": {
+        "bay3d": false,
+        "likelyBoat": false,
+        "parking": false,
+        "tripCheck": false,
+        "rating": false,
+        "ratingDays": 60,
+        "ratingAlerts": 1
+      },
+      "expect": {
+        "bay3d": false,
+        "likelyBoat": false,
+        "parking": false,
+        "tripCheck": false,
+        "rating": false,
+        "ratingDays": 60,
+        "ratingAlerts": 1
+      },
+      "note": ""
+    },
+    {
+      "id": "unknown",
+      "values": {
+        "tides": true,
+        "parking": false
+      },
+      "expect": {
+        "bay3d": true,
+        "likelyBoat": true,
+        "parking": false,
+        "tripCheck": true,
+        "rating": true,
+        "ratingDays": 5,
+        "ratingAlerts": 3
+      },
+      "note": ""
+    },
+    {
+      "id": "another-type",
+      "values": {
+        "parking": 0,
+        "rating": "false",
+        "bay3d": null,
+        "ratingDays": true,
+        "ratingAlerts": "9"
+      },
+      "expect": {
+        "bay3d": true,
+        "likelyBoat": true,
+        "parking": true,
+        "tripCheck": true,
+        "rating": true,
+        "ratingDays": 5,
+        "ratingAlerts": 3
+      },
+      "note": ""
+    },
+    {
+      "id": "too-low",
+      "values": {
+        "ratingDays": 0,
+        "ratingAlerts": 0
+      },
+      "expect": {
+        "bay3d": true,
+        "likelyBoat": true,
+        "parking": true,
+        "tripCheck": true,
+        "rating": true,
+        "ratingDays": 5,
+        "ratingAlerts": 3
+      },
+      "note": ""
+    },
+    {
+      "id": "too-high",
+      "values": {
+        "ratingDays": 61,
+        "ratingAlerts": 51
+      },
+      "expect": {
+        "bay3d": true,
+        "likelyBoat": true,
+        "parking": true,
+        "tripCheck": true,
+        "rating": true,
+        "ratingDays": 5,
+        "ratingAlerts": 3
+      },
+      "note": ""
+    },
+    {
+      "id": "part-days",
+      "values": {
+        "ratingDays": 7.5
+      },
+      "expect": {
+        "bay3d": true,
+        "likelyBoat": true,
+        "parking": true,
+        "tripCheck": true,
+        "rating": true,
+        "ratingDays": 5,
+        "ratingAlerts": 3
+      },
+      "note": ""
+    }
+  ]
+}

@@ -1,14 +1,17 @@
 # Content packs
 
 A content pack is a set of files and tables the apps bundle and can also
-download, so they can change without an app release. There are two:
+download, so they can change without an app release. There are three:
 
 - The **Bay pack**: the 3D map's models and the tables that must agree with
   them.
 - The **region pack**: a region's travel times and shuttle connections.
+- The **app pack**: words and settings that replace the ones built into the
+  apps.
 
-Pinned by `service/fixtures/content/bay.json` and `region.json`. The contracts
-are `BayPack` and `RegionPack` in `service/contracts/openapi.yaml`.
+Pinned by `service/fixtures/content/bay.json`, `region.json` and `app.json`. The
+contracts are `BayPack`, `RegionPack` and `AppPack` in
+`service/contracts/openapi.yaml`.
 
 ## Rules for every pack
 
@@ -68,11 +71,48 @@ A travel table that is synthetic, for another region or in another
 Steps and code:
 [timetable-data.md](../flows/timetable-data.md#use-the-newest-region-pack).
 
+## The app pack
+
+The index, `app.json`:
+
+| Field | What |
+|---|---|
+| `format` | `1` |
+| `revision` | A whole number, raised with every change |
+| `text` | Templates by language, then by key, as in the [string catalogs](../localization.md#engine-strings-one-catalog-three-engines) |
+| `settings` | Switches and numbers by name |
+
+**Text** reaches the engine's strings: the answers, the rows, notifications,
+Live boats and the meanings of boat names. The labels of buttons and settings
+are in each app's own resources and change with an app update. A template is
+left out, and the built-in one stays, when its placeholders aren't those of
+the one it replaces, or it uses a plural form the language doesn't have.
+
+**Settings** are named in each app, with the built-in value and its limits:
+
+| Name | Built in | Limits | What |
+|---|---|---|---|
+| `bay3d` | `true` | | The 3D map in Live boats. Off leaves the 2D map |
+| `likelyBoat` | `true` | | The boat likely to run a ferry |
+| `parking` | `true` | | The parking line, the lots in the timetable and the reminder to pay |
+| `tripCheck` | `true` | | The question after a trip |
+| `rating` | `true` | | The ask for a store rating |
+| `ratingDays` | `5` | 1 to 60 | Days of use before that ask |
+| `ratingAlerts` | `3` | 1 to 50 | Leave alerts set before that ask |
+
+A name the app doesn't know, a value of another type and a number outside its
+limits are left out. No setting changes an answer: the watch works its own
+answers out with the values built into it, and every surface has to agree.
+
+The watch has no app pack, so new words reach it with an app update.
+
+Steps and code: [app-content.md](../flows/app-content.md).
+
 ## When the apps look
 
 The 3D map loads the newest Bay pack the device holds, then looks for a newer
-one in the background. The apps look for a newer region pack after a timetable
-sync, whatever the location settings are. A new pack is used the next time the
+one in the background. The apps look for newer region and app packs after a
+timetable sync, whatever the location settings are. A new pack is used the next time the
 app starts, so nothing changes under a rider's finger. Only files whose
 SHA-256 the device doesn't have are fetched. The files of the pack in use stay
 until a later update has replaced it.
@@ -81,7 +121,7 @@ The apps don't look in Low Data Mode (iPhone, iPad, Mac), or on a metered
 network with Data Saver on (Android). Downloads live in the system's cache
 folder, which the system may empty; the bundled copy is then used until the
 next look. The web board ships the same contents with each deploy and downloads
-no pack.
+no pack. Demo mode on iPhone, iPad and Mac always uses the bundled copies.
 
 Steps and code: [live-boats.md](../flows/live-boats.md#use-the-newest-3d-models).
 
@@ -101,5 +141,16 @@ The region pack:
    copies it into the apps. `npm run content -- check` fails when the index
    doesn't match its files.
 
-After the merge, publish both:
+The app pack:
+
+1. For words, change them in `service/fixtures/strings/` and run
+   `make fixtures`, so the next builds and the web board have them too. Then
+   list their keys under `text` in `service/content/app.source.json`. For a
+   setting, add it under `settings`.
+2. Raise `revision`, and run `npm run content -- build` from `service/`.
+
+A key can leave the list, and a setting the source, once no app without the
+change is in use.
+
+After the merge, publish them:
 [operations.md](../operations.md#publishing-a-content-pack).

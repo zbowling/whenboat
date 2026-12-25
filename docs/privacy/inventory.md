@@ -297,9 +297,10 @@ used only to hold back data sharing and route alerts.
   Microsoft) under their terms (which ones, per device and browser, isn't
   checked). WhenBoat sends nothing itself and can't see or control
   that.
-- **Region pack:** after a timetable sync, WhenBoat and Woodstock on iPhone,
-  iPad, Mac and Android ask WhenBoat's API for newer travel times and shuttle
-  connections (`/v1/content/`) and keep them in the system's cache folder.
+- **Region and app packs:** after a timetable sync, WhenBoat and Woodstock on
+  iPhone, iPad, Mac and Android ask WhenBoat's API for newer travel times,
+  shuttle connections, words and settings (`/v1/content/`) and keep them in a
+  cache folder.
   The request names only the region, and every rider's app sends it, with
   location on or off. The position is still compared with the travel times on
   the device.

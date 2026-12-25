@@ -14,3 +14,4 @@ contracts/openapi.yaml
 # Written by `npm run travel -- build` (committed provenance of the travel table).
 travel/*-travel.json
 content/sfbay.json
+content/app.json

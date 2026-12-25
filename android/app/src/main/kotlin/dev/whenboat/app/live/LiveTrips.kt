@@ -667,7 +667,8 @@ class LiveTrips(
                 timeZone = board.timeZone,
                 parking = graph.tripParking(p, s, board.from.id, boat.scheduled, settings.marginMinutes),
             )
-        graph.tripChecks.plan(tripCheck(input, now, settings.clock, settings.lang), now, board.from.id, board.to.id)
+        val check = if (graph.features.tripCheck) tripCheck(input, now, settings.clock, settings.lang) else null
+        graph.tripChecks.plan(check, now, board.from.id, board.to.id)
     }
 
     /**

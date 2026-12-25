@@ -60,7 +60,7 @@ final class TripCheckAlert {
         let plan = Plan(accessMinutes: a.accessMinutes, marginMinutes: a.marginMinutes, placeLabel: nil)
         let boat = Engine.evaluate(sailing, now: m.now, plan: plan)
         // Never the demo's invented prices, nor a service that stopped listing parking.
-        let listed = !model.config.demo && model.store.manifest?.links.parking != nil
+        let listed = !model.config.demo && model.parkingLink != nil
         let lot = (listed ? model.parking.saved : nil).flatMap {
             Parking.tripLot(
                 model.settings, saved: $0, terminal: a.fromId, scheduled: boat.scheduled, marginMinutes: a.marginMinutes)
@@ -70,7 +70,7 @@ final class TripCheckAlert {
                 scheduled: boat.scheduled, departure: state.face.departure, cancelled: !boat.usable,
                 stopped: state.follow.trip?.stopped, timeZone: board.timeZone, parking: lot),
             now: m.now, style: m.style, lang: model.lang)
-        guard let check else {
+        guard let check, AppContent.settings.tripCheck else {
             planned = nil
             change { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.identifier]) }
             return
