@@ -252,6 +252,35 @@ describe("the check", () => {
     expect(tries).toBe(3);
   });
 
+  it("turned off with a push still owed, it never sends that push", async () => {
+    const w = await running();
+    await w.setAlerts([alert()]);
+    const enqueue = w.deps.enqueue;
+    w.deps.enqueue = () => Promise.reject(new Error("queue down"));
+    await w.check("08:01");
+    w.deps.enqueue = enqueue;
+    w.deps.env.PUSH_ENABLED = "false";
+    await w.check("08:02");
+    w.deps.env.PUSH_ENABLED = "true";
+    await w.check("08:03");
+    expect(w.queue).toEqual([]);
+  });
+
+  it("a check with sending off keeps a push planned after it started", async () => {
+    const w = await running();
+    await w.setAlerts([alert()]);
+    const enqueue = w.deps.enqueue;
+    w.deps.enqueue = () => Promise.reject(new Error("queue down"));
+    await w.check("08:01");
+    w.deps.enqueue = enqueue;
+    const [owed] = await w.deps.store.pending();
+    const { at } = JSON.parse(owed!.raw) as { at: number };
+    await w.deps.store.dropPending(at);
+    expect(await w.deps.store.pending()).toHaveLength(1);
+    await w.deps.store.dropPending(at + 1);
+    expect(await w.deps.store.pending()).toEqual([]);
+  });
+
   it("an unusable advisories document doesn't stop operator alerts", async () => {
     const w = await running();
     await putJSON(w.objects, keys.advisories("sfbay"), { schema: 9 });

@@ -205,6 +205,14 @@ export class PushStore {
     return results;
   }
 
+  /** Forgets every push still owed that was planned before `before`. */
+  async dropPending(before: number): Promise<void> {
+    await this.db
+      .prepare("UPDATE sent SET job = NULL WHERE job IS NOT NULL AND json_extract(job, '$.at') < ?1")
+      .bind(before)
+      .run();
+  }
+
   /** Takes one attempt at queueing a job. False when another run took it. */
   async claim(p: PendingJob): Promise<boolean> {
     const r = await this.db

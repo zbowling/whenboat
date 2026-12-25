@@ -211,6 +211,7 @@ async function queueOwed(deps: PushDeps): Promise<void> {
  * Flow: docs/flows/route-alerts.md#check-the-list
  */
 export async function runCheck(deps: PushDeps): Promise<void> {
+  const startedAt = deps.now();
   for (const region of enabledRegions(deps.env.REGIONS, deps.env.ENVIRONMENT)) {
     try {
       await checkRegion(deps, region);
@@ -219,6 +220,9 @@ export async function runCheck(deps: PushDeps): Promise<void> {
     }
   }
   if (sendingOn(deps.env)) await queueOwed(deps);
+  // Turned off with a push still owed: it is dropped, so turning sending on again sends no backlog.
+  // Only one older than this check: a deploy may already have started a check with sending on.
+  else await deps.store.dropPending(startedAt);
   const today = new Date(deps.now()).toISOString().slice(0, 10);
   if ((await deps.store.get("pruned")) !== today) {
     await deps.store.prune(addDays(today, -DEVICE_DAYS), addDays(today, -ALERT_DAYS));
