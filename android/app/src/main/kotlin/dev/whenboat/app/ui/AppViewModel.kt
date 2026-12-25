@@ -36,6 +36,7 @@ import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.RoutePair
+import dev.whenboat.core.engine.SharedFeature
 import dev.whenboat.core.engine.SharingAction
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripPair
@@ -224,6 +225,7 @@ class AppViewModel(
         if (tab == TAB_LIVE) {
             trips.onHide()
             g.reviews.hidden()
+            used(SharedFeature.LiveBoats)
         } else {
             showJob =
                 scope.launch {
@@ -266,6 +268,7 @@ class AppViewModel(
                 // An alert the rider set for the trip on screen is a look that counts as a pick (memory only).
                 trips.alertSet(from, to)
                 recordRoute(from, to, TelemetrySource.Reminder)
+                used(SharedFeature.Reminders)
             },
             hereFor = { from, to -> here.hereFor(from, to) },
             planOf = { from, to -> shownPlan(from, to) },
@@ -444,6 +447,8 @@ class AppViewModel(
         // The widget's text sizes follow the system font size when it is drawn: coming back
         // from Settings → Font size, redraw it now rather than at its next change.
         WidgetUpdater.updateAll(getApplication())
+        if (WidgetUpdater.placed(getApplication())) used(SharedFeature.Widget)
+        if (g.locationInUse(p)) used(SharedFeature.Location)
         if (p.settingsNow().tripModel && mainTab.value != TAB_LIVE) {
             trips.onShow(p)
             // The rider may have opened Live boats while the trips were loading.
@@ -571,7 +576,11 @@ class AppViewModel(
         // Opening the timetable is acting on the trip on screen: the look counts at once.
         trips.actedOn()
         nav.push(Screen.Timetable(m.from.id, m.to.id, null))
+        used(SharedFeature.Timetable)
     }
+
+    /** Counted once a day, if the rider shares feature counts. */
+    fun used(feature: SharedFeature) = g.used(profile.value, feature)
 
     fun openEditor(id: String?) {
         val snap = snapshot.value

@@ -246,6 +246,7 @@ class LiveTrips(
             look(p, now, snapshot)
         }
         if (locate) startLocation(p, mode)
+        graph.leftFor(p, session.fromId)
         return true
     }
 

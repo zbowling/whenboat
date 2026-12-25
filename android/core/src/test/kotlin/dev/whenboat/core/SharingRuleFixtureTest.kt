@@ -3,9 +3,11 @@ package dev.whenboat.core
 import dev.whenboat.core.engine.AgeGroup
 import dev.whenboat.core.engine.SHARING_SCREEN_SHOWS_AT_MOST
 import dev.whenboat.core.engine.SHARING_SETS
+import dev.whenboat.core.engine.SharedFeature
 import dev.whenboat.core.engine.SharedKind
 import dev.whenboat.core.engine.SharingAction
 import dev.whenboat.core.engine.SharingChoice
+import dev.whenboat.core.engine.sharedMiles
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -15,6 +17,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.Test
 import kotlin.test.assertEquals
 
@@ -54,6 +57,14 @@ class SharingRuleFixtureTest {
         assertEquals(sets(config), SHARING_SETS)
         assertEquals(config["screenShowsAtMost"]!!.jsonPrimitive.int, SHARING_SCREEN_SHOWS_AT_MOST)
         assertEquals(SharedKind.entries.map { it.wire }.toSet(), SHARING_SETS.flatten().toSet())
+    }
+
+    @Test
+    fun whatACountCanSay() {
+        assertEquals(strings(doc["config"]!!.jsonObject["features"]), SharedFeature.entries.map { it.wire })
+        for (c in doc["miles"]!!.jsonArray.map { it.jsonObject }) {
+            assertEquals(c["range"].str, sharedMiles(c["meters"]!!.jsonPrimitive.long), "${c["meters"]} m")
+        }
     }
 
     @Test

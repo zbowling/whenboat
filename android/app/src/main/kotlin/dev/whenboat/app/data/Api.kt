@@ -52,6 +52,9 @@ interface WhenBoatApi {
     ): Fetch
 
     suspend fun postTelemetry(batch: TelemetryBatch): Boolean
+
+    /** One thing the rider chose to share (`/v1/sharing`). */
+    suspend fun postShared(body: String): Boolean = false
 }
 
 class HttpWhenBoatApi(
@@ -107,17 +110,25 @@ class HttpWhenBoatApi(
         }
 
     override suspend fun postTelemetry(batch: TelemetryBatch): Boolean =
+        post("/v1/telemetry", TelemetryJson.encodeToString(TelemetryBatch.serializer(), batch))
+
+    override suspend fun postShared(body: String): Boolean = post("/v1/sharing", body)
+
+    /** Anonymous counts are best-effort: never retried, never queued. */
+    private suspend fun post(
+        path: String,
+        body: String,
+    ): Boolean =
         withContext(Dispatchers.IO) {
-            val conn = open("/v1/telemetry")
+            val conn = open(path)
             try {
                 conn.requestMethod = "POST"
                 conn.doOutput = true
                 conn.setRequestProperty("Content-Type", "application/json")
-                conn.outputStream.use { it.write(TelemetryJson.encodeToString(TelemetryBatch.serializer(), batch).toByteArray()) }
+                conn.outputStream.use { it.write(body.toByteArray()) }
                 conn.responseCode in HTTP_SUCCESS
             } catch (e: IOException) {
-                // Anonymous counts are best-effort: never retried, never queued.
-                Log.d(TAG, "route count not sent: ${e.javaClass.simpleName}")
+                Log.d(TAG, "count not sent: ${e.javaClass.simpleName}")
                 false
             } finally {
                 conn.disconnect()

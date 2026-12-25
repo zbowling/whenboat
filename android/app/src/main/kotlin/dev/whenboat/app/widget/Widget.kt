@@ -90,6 +90,11 @@ object WidgetUpdater {
      */
     internal const val MAX_TEXT_SCALE = 1.3f
 
+    /** The rider has the widget on a Home Screen. */
+    fun placed(context: Context): Boolean =
+        AppWidgetManager.getInstance(context)?.getAppWidgetIds(ComponentName(context, LeaveWidgetProvider::class.java))?.isNotEmpty() ==
+            true
+
     /** From this font scale the small stack drops its last line (`to Alameda Seaplane`) rather than clip it. */
     private const val DROP_DESTINATION_SCALE = 1.3f
 

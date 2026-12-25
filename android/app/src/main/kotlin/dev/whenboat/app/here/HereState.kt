@@ -70,6 +70,7 @@ import dev.whenboat.core.model.TravelTable
 import java.time.Duration
 import java.time.Instant
 
+private const val MM_PER_METER = 1_000L
 private val WALK_MAX_AGE = Duration.ofSeconds(TravelTuning.WALK_MAX_AGE_SECONDS)
 
 /**
@@ -250,6 +251,12 @@ class HereState private constructor(
 
     /** The fix in memory, while it still counts for a walk. */
     fun recentFix(now: Instant): Fix? = fix?.takeIf { Duration.between(it.observedAt, now) in Duration.ZERO..WALK_MAX_AGE }
+
+    /** The straight line from a fix that still counts to [terminal], in whole meters. */
+    fun straightMeters(
+        terminal: String,
+        now: Instant,
+    ): Long? = recentFix(now)?.let { latest?.crows?.get(terminal) }?.let { it / MM_PER_METER }
 
     private val demo: TravelDemo get() = latest?.demo ?: TravelDemo()
 

@@ -138,6 +138,7 @@ import dev.whenboat.app.variant.variantLiveBoats
 import dev.whenboat.app.variant.variantStopLabel
 import dev.whenboat.app.variant.variantTimetable
 import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.SharedFeature
 import dev.whenboat.core.engine.SharingAsk
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.catchable
@@ -661,7 +662,10 @@ private fun Root(vm: AppViewModel) {
                                                 onShowOnLockScreen = { withNotifications(vm::showNextOnLockScreen) },
                                                 // Google Maps, else any maps app's pin, else the browser;
                                                 // nothing stored, nothing sent to WhenBoat.
-                                                onDirections = { openDirections(context, it) },
+                                                onDirections = {
+                                                    vm.used(SharedFeature.Directions)
+                                                    openDirections(context, it)
+                                                },
                                             ),
                                         returnedFrom = returnedFrom,
                                         onFocusReturned = vm.nav::focusReturned,
