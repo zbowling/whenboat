@@ -65,10 +65,11 @@ public struct BayPack: Sendable, Equatable {
     private var valid: Bool {
         revision > 0 && files.allSatisfy { Self.valid($0.key, $0.value) }
             && [land, Self.fallback, Self.ring].allSatisfy { files[$0] != nil }
-            && boats.values.allSatisfy { !$0.isEmpty }
+            && land != Self.fallback && land != Self.ring
+            && boats.values.allSatisfy { !$0.isEmpty && $0 != land && $0 != Self.ring }
             && docks.allSatisfy {
                 !$0.at.isEmpty && Self.onEarth($0.lat, $0.lon) && $0.half > 0 && $0.length > 0
-                    && !$0.sides.isEmpty && $0.sides.allSatisfy { abs($0) == 1 }
+                    && !$0.sides.isEmpty && $0.sides.allSatisfy { $0 == 1 || $0 == -1 }
             }
             && places.allSatisfy { !$0.id.isEmpty && !$0.name.isEmpty && Self.onEarth($0.lat, $0.lon) }
     }

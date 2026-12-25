@@ -57,7 +57,8 @@ internal class BayStore(
                     (bytes != null && matches(bytes, file)).also { if (it) write("${file.sha256}.glb", bytes!!) }
                 }
             // The index goes last, once every file reads as the model it should be.
-            (whole && models(pack, shipped) != null).also {
+            // Another download may have kept a newer pack meanwhile.
+            (whole && models(pack, shipped) != null && (pack(file(INDEX))?.revision ?: 0) <= pack.revision).also {
                 if (it) {
                     write(INDEX, index)
                     prune(pack)
@@ -99,7 +100,7 @@ internal class BayStore(
             shipped
                 ?.files
                 ?.entries
-                ?.firstOrNull { it.value.sha256 == file.sha256 }
+                ?.firstOrNull { it.value == file }
                 ?.key
         return if (name != null) bundled("$name.glb") else file("${file.sha256}.glb")?.takeIf { matches(it, file) }
     }

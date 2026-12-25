@@ -220,6 +220,19 @@ import Testing
         #expect(late.instances() == scene([there]).instances())
     }
 
+    @Test func aBoatUnderwayKeepsTheWayItMovedWhenTheModelsLoad() {
+        let from = boat("Karl", bearing: nil)
+        let to = boat("Karl", lat: 37.892, bearing: nil, at: 15)
+        var late = BayScene()
+        late.camera = scene().camera
+        late.update(terminals: [], boats: [from], at: nil)
+        late.update(terminals: [], boats: [to], at: nil)
+        late.use(Self.pack)
+        var early = scene([from])
+        early.update(terminals: [], boats: [to], at: nil)
+        #expect(late.instances() == early.instances() && late.instances() != scene([to]).instances())
+    }
+
     @Test func turningMotionOffStopsWhatIsMoving() {
         var s = scene([boat("Karl")])
         s.pick("Karl")

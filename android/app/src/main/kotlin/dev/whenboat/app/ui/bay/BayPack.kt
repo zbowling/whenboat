@@ -54,7 +54,8 @@ internal data class BayPack(
             revision > 0 &&
                 files.all { (name, file) -> NAME.matches(name) && file.valid } &&
                 files.keys.containsAll(listOf(land, FALLBACK, RING)) &&
-                boats.values.none { it.isEmpty() } &&
+                land !in listOf(FALLBACK, RING) &&
+                boats.values.none { it.isEmpty() || it == land || it == RING } &&
                 docks.all { it.valid } &&
                 places.all { it.valid }
 

@@ -66,6 +66,8 @@ public struct BayScene: Sendable {
     private var headings: [String: Double] = [:]
     /// The berth each boat at a dock lies in.
     private var berths: [String: BayBerths.Berth] = [:]
+    /// The reports before the ones on show: a boat with no bearing points the way it moved since.
+    private var previous: [String: Vessel] = [:]
     /// The time the scene was last moved on to.
     private var time = 0.0
     private var move: (from: BayCamera, to: BayCamera, start: Double)?
@@ -96,6 +98,7 @@ public struct BayScene: Sendable {
         let going = origins
         settle()
         moor(shown, last: last)
+        previous = last
         if !paused, let time {
             for b in shown {
                 guard let from = last[b.id] else { continue }
@@ -118,7 +121,7 @@ public struct BayScene: Sendable {
         berths = [:]
         // Ways worked out without the docks would turn a boat around at its berth.
         headings = [:]
-        moor(boats, last: [:])
+        moor(boats, last: previous)
     }
 
     /// Gives each boat its berth and its way, from their last reports.

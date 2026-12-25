@@ -925,7 +925,7 @@ describe("/v1/basemap serves the map's files with byte ranges", () => {
 describe("/v1/content serves the packs the apps download", () => {
   it("keeps a file named by its hash for good, rechecks an index, and has no index until one is published", async () => {
     const store = new MemoryStore();
-    const get = (path: string) => handle(new Request(BASE + path), { ...deps(), store });
+    const get = (path: string, headers = {}) => handle(new Request(BASE + path, { headers }), { ...deps(), store });
     const none = await get("/v1/content/bay/1.json");
     expect(none.status).toBe(404);
     expect((await get("/v1/content/..%2Fbasemap%2Fstyle-light.json")).status).toBe(404);
@@ -939,6 +939,9 @@ describe("/v1/content serves the packs the apps download", () => {
     const index = await get("/v1/content/bay/1.json");
     expect(index.headers.get("Cache-Control")).toBe("public, max-age=300");
     expect(index.headers.get("Content-Type")).toContain("application/json");
+    const again = await get("/v1/content/bay/1.json", { "If-None-Match": index.headers.get("ETag") });
+    expect(again.status).toBe(304);
+    expect((await get("/v1/content/bay/1.json?app=1")).status).toBe(400);
   });
 });
 

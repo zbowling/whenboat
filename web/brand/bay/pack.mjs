@@ -35,6 +35,9 @@ export function packIndex() {
   return { format, revision, land, files, ...tables };
 }
 
+/** The models the apps bundle, by file name. */
+export const packedModels = () => Object.keys(packIndex().files).map((name) => `${name}.glb`);
+
 /** Everything but the revision: two packs with the same contents need no new one. */
 const contents = (index) => JSON.stringify({ ...index, revision: 0 });
 
