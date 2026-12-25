@@ -59,6 +59,18 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   against 511's spec and live feeds (2026-12-08): per-feed schedule, a
   refused key or feed stops instead of retrying, alerts placed only on
   published routes ([data-pipeline.md](data-pipeline.md#511-requests)).
+- **Route alerts: on in the apps from build 19.** `Route alerts` in Settings
+  is off until the rider turns it on ([domain/route-alerts.md](domain/route-alerts.md)).
+  `whenboat-push` has run in production since 2026-12-25 with sending on. It
+  carries WhenBoat advisories only while 511 is off. Pushes have reached an
+  Android emulator and an iPhone simulator from staging. Source:
+  `wrangler deploy`, the Worker's log and requests to push.whenboat.com,
+  2026-12-25. UNVERIFIED: a push on a real phone, and one sent by production.
+- **`Help improve WhenBoat?`: in the apps from build 19.** Nothing is shared
+  until the rider chooses ([flows/sharing.md](flows/sharing.md)). The API has
+  accepted the monthly totals since 2026-12-25. Source: `wrangler deploy`
+  and requests to the live API, 2026-12-25. UNVERIFIED: a total sent by an
+  app in production, and a crash report from a store or TestFlight build.
 - **Likely boats in the timetable.** `GET /v1/regions/sfbay/boats` names the
   boat likely to run each sailing, with the people and bikes it carries, and
   the web board and the apps show it as a column and on the answer
@@ -230,6 +242,7 @@ panel's spoken label.
 | Marketing site | whenboat.com, www.whenboat.com (Worker `whenboat-site`) | Static pages; a Worker for `/api/*` only: the beta sign-up (D1 and Cloudflare Email Service). Two long-form domains redirect here ([release/checklist.md](release/checklist.md)). Deployed with the board by `web-deploy.yml`; D1 migrations stay manual |
 | API | api.whenboat.com (Worker `whenboat-api`) | Reads R2; for `/vessels` it first asks the ingest Worker's poller to refresh the stored positions. Workers Logs off. Deployed by hand, never on a merge |
 | Ingest | Worker `whenboat-ingest` (realtime cron) + `.github/workflows/ingest.yml` (daily static import, 10:17 UTC) | Realtime needs the 511 token |
+| Push | push.whenboat.com (Worker `whenboat-push`, D1 and a queue) | Checks for new alerts every minute and sends to Apple and Google; also the admin API ([operations.md](operations.md#route-alert-pushes)). Deployed by hand |
 | MCP server | mcp.whenboat.app (Worker `whenboat-mcp`) | Deployed by hand (`npm run deploy:mcp:production` in `web/`); no storage, Workers Logs off |
 | Bundled snapshot refresh | `.github/workflows/bundle-timetable.yml` (Mondays) | Uploads an artifact; a person commits it |
 
@@ -258,11 +271,6 @@ watch app), WhenBoat for macOS, and Woodstock for iOS.
 
 ## In progress (not integrated)
 
-- Route alerts ([domain/route-alerts.md](domain/route-alerts.md)): built in
-  the service, Apple and Android. `whenboat-push` runs on staging only, with
-  sending off, and no build has the settings that show the switch. Pushes have
-  reached an Android emulator and an iPhone simulator, not yet a phone. Its
-  admin API ([operations.md](operations.md#admin-api)) is on staging too.
 - The store listing for 1.2 ([release/store-worksheet.md](release/store-worksheet.md)):
   its text still quotes `Leave in`, and "What's New" isn't written.
 - Golden screenshots and documentary captures re-recorded after the build
