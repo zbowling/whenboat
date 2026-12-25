@@ -3,10 +3,11 @@
 How WhenBoat describes parking at the City of Alameda's three ferry lots:
 Seaplane Lagoon, Harbor Bay and Main Street.
 
-**State:** the service has the rules, the records and `/parking`, switched on
-in development and staging only. The web board and the iPhone, iPad, Mac and
-Android apps show it where the service does. No source of live counts is
-connected.
+**State:** the service serves `/parking` in every deployment its
+`ParkingConfig.enabledIn` lists, production included. The web board and the
+iPhone, iPad, Mac and Android apps show it: prices, spaces and ways to pay. No
+source of live counts or usual levels is connected, so nothing says how full a
+lot is.
 [What isn't built](#not-built) lists the rest.
 
 Parking never changes an answer, a row or a leave alert. It adds one line to
@@ -46,7 +47,7 @@ date it was checked.
 Paying by phone adds $0.35. Accessible EV spaces at Seaplane Lagoon are
 free (`exempt`). Source: the
 [City's ferry parking page](https://www.alamedaca.gov/RESIDENTS/Auto-Parking-in-Alameda/Ferry-Terminal-Transit-Parking),
-checked 2026-12-23.
+checked 2026-12-25.
 
 Ways to pay (`pay`), listed under the price on a lot that charges:
 

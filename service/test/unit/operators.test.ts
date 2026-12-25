@@ -143,8 +143,8 @@ describe("which sources a deployment sees (enabledIn)", () => {
 
   it("a disabled source leaves the region exactly as it was without it", () => {
     // sfbayOff lists only the first two sources, so this is independent of later operators.
+    // Parking is switched the same way (parking.test.ts).
     const without: RegionConfig = { ...sfbay, sources: [sb] };
-    delete without.parking; // switched the same way (parking.test.ts)
     expect(regionFor(sfbayOff, "production")).toEqual(without);
     // A region with nothing to switch off comes back as the same object.
     expect(regionFor(without, "production")).toBe(without);

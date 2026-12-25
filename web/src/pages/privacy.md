@@ -30,6 +30,7 @@ These are stored only on your device (in the apps' local storage, or in your bro
 - **Preferences**: 12- or 24-hour clock, the last route you viewed, whether **Use my location** is on, and the map app you chose for directions, if you chose one (iPhone, iPad and this site). Never your position.
 - **Language**: the language you picked, if you picked one. On this site it is kept in your browser's `localStorage`. On iPhone, iPad and Mac it is your device's own per-app language setting, which the system keeps on the device with the app's settings. On Android 13 and later it is Android's per-app language setting, kept by the system; on Android 10 to 12 the app keeps it itself, in a private preference on the device. Reset puts the website and the Android app back to your device's language.
 - **Cached timetables**: the timetable files and the latest live-update file, so the board works offline.
+- **Parking**: the latest list of parking prices and spaces, so it still shows offline (WhenBoat only).
 - **Service notices**: the latest list of notices for your region, so a notice still shows offline, and the notices you dismissed (their public ids, at most 50).
 
 Share links contain only the two terminals (`/?from=…&to=…`). They never include your times, your location, the trips WhenBoat remembers or any other preference.
@@ -79,6 +80,7 @@ The web board and the apps download from the WhenBoat API (`api.whenboat.com`), 
 - the timetable version and coverage (manifest),
 - the list of terminals,
 - timetable files for upcoming days,
+- parking prices and spaces at some terminals (WhenBoat only; the same list for everyone, whether or not you drive),
 - live updates, when available for your region, and service notices for your region (the same list for everyone; your device picks the ones for your route).
 
 The apps also refresh this data in the background so the answer is current when you look: on iPhone, iPad and Apple Watch the system decides when, typically a few times a day; on Android the system schedules it a few times a day. These background requests are the same as the ones above.

@@ -11,6 +11,9 @@ shipped alongside.
 
 ### Added
 
+- Driving to a ferry in Alameda? WhenBoat shows what parking costs that day,
+  how many spaces the lot has and how to pay: Seaplane Lagoon, Harbor Bay and
+  Main Street. On iPhone, iPad, Mac, Android and the web board.
 - Live boats shows Golden Gate Ferry's boats too, from the position each boat
   broadcasts. Those come minutes apart, so a boat last seen 2 minutes ago or
   more says so: `seen 4 min ago`. On iPhone, iPad, Mac, Android and the web
@@ -29,8 +32,8 @@ shipped alongside.
   that boat in Live boats. On iPhone, iPad, Mac, Android and the web board.
 - After `On my way`, WhenBoat asks whether you made the boat, 5 minutes after
   it leaves. `Missed it` opens the app on the next one. It also reminds you
-  to pay for parking when you drove on a day it costs, once parking prices
-  are on. On iPhone, iPad and Android.
+  to pay for parking when you drove on a day it costs. On iPhone, iPad and
+  Android.
 - whenboat.com's questions and the web board's Settings say who makes
   WhenBoat, that it is free, ad-free and open source, and where to support
   the work. The repository has a Sponsor button.
