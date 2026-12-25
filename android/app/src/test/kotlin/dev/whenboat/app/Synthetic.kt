@@ -174,10 +174,18 @@ class FakeService(
         }
     }
 
+    /** The bodies posted to `/v1/sharing`. */
+    val shared = mutableListOf<String>()
+
     override suspend fun postTelemetry(batch: TelemetryBatch): Boolean {
         if (offline) return false
         telemetry += batch
         return true
+    }
+
+    override suspend fun postShared(body: String): Boolean {
+        shared += body
+        return !offline
     }
 
     fun daysRequested() = requests.count { "/days/" in it }

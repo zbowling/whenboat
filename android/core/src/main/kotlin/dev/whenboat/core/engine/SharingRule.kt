@@ -12,6 +12,41 @@ enum class SharedKind(
     Distance("distance"),
 }
 
+/** What a feature count can name. Never a route or a terminal. */
+enum class SharedFeature(
+    val wire: String,
+) {
+    OnMyWay("on-my-way"),
+    Reminders("reminders"),
+    RouteAlerts("route-alerts"),
+    Widget("widget"),
+    LiveBoats("live-boats"),
+    Timetable("timetable"),
+    Directions("directions"),
+    Location("location"),
+}
+
+private const val MM_PER_MILE = 1_609_344L
+private const val MM_PER_METER = 1_000L
+
+/** Where each range ends, in millimeters. */
+@Suppress("MagicNumber") // Each number of miles is in the range beside it.
+private val SHARED_MILES =
+    listOf(
+        MM_PER_MILE / 2 to "0-0.5",
+        MM_PER_MILE to "0.5-1",
+        MM_PER_MILE * 2 to "1-2",
+        MM_PER_MILE * 5 to "2-5",
+        MM_PER_MILE * 10 to "5-10",
+        MM_PER_MILE * 20 to "10-20",
+    )
+
+/**
+ * The rough distance to share for a straight line of [meters], in miles.
+ * Flow: docs/flows/sharing.md#send-what-was-shared
+ */
+fun sharedMiles(meters: Long): String = SHARED_MILES.firstOrNull { (end, _) -> meters * MM_PER_METER < end }?.second ?: "20+"
+
 /** The kinds each version of the recommended set adds, oldest first. Add a new kind as a new version. */
 val SHARING_SETS: List<List<String>> =
     listOf(listOf(SharedKind.Crashes, SharedKind.Features, SharedKind.Distance).map { it.wire })

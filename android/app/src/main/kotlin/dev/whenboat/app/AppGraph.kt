@@ -74,8 +74,10 @@ import dev.whenboat.app.settings.SettingsStore
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.currentTrips
 import dev.whenboat.app.settings.following
+import dev.whenboat.app.settings.locationSwitchOn
 import dev.whenboat.app.settings.shownGettingThere
 import dev.whenboat.app.settings.tripFromCommutes
+import dev.whenboat.app.sharing.SharedCounts
 import dev.whenboat.app.telemetry.TelemetryReporter
 import dev.whenboat.app.trips.TripStore
 import dev.whenboat.app.trips.timing
@@ -91,6 +93,7 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.FlagAction
 import dev.whenboat.core.engine.FlagAnswer
 import dev.whenboat.core.engine.RoutePair
+import dev.whenboat.core.engine.SharedFeature
 import dev.whenboat.core.engine.TerminalWay
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripPair
@@ -315,6 +318,47 @@ class AppGraph(
     private suspend fun clearRouteCounts() {
         val reporter = telemetry
         if (reporter != null) reporter.clear() else telemetryFile.delete()
+    }
+
+    /** What the rider chose to share, or null in a build that never asks: then nothing is sent or stored. */
+    private val shared: SharedCounts? by lazy {
+        if (!sharingAvailable) return@lazy null
+        SharedCounts(
+            store = SharedCounts.store(File(storeDir, "shared.json"), scope),
+            post = api::postShared,
+            appVersion = BuildConfig.VERSION_NAME,
+            sends = { liveSettings.current().sharing.sends(age.group.value) },
+        )
+    }
+
+    /** The rider used [feature]: counted once a day if they share feature counts, never for the demo. */
+    fun used(
+        p: Profile,
+        feature: SharedFeature,
+    ) {
+        val counts = shared?.takeIf { p.kind == ProfileKind.Live } ?: return
+        scope.launch {
+            counts.used(
+                feature,
+                p.timetable.snapshot.value
+                    .today(p.now()),
+            )
+        }
+    }
+
+    /** The leave time may use where the rider is: the switch is on and the phone allows it. */
+    suspend fun locationInUse(p: Profile): Boolean =
+        p.settingsNow().locationSwitchOn(p.trips.load().askedAt) && here.access.value == LocationAccess.Precise
+
+    /** On my way started for a boat from [terminal]: the feature and, from a fresh fix only, the rough distance. */
+    fun leftFor(
+        p: Profile,
+        terminal: String,
+    ) {
+        used(p, SharedFeature.OnMyWay)
+        val counts = shared?.takeIf { p.kind == ProfileKind.Live } ?: return
+        val meters = here.state.value.straightMeters(terminal, p.now()) ?: return
+        scope.launch { counts.leftFor(p.timetable.snapshot.value.region, terminal, meters) }
     }
 
     /** datastore/advisories.json: backup rules exclude it (re-downloadable list, device-only dismissals). */
@@ -867,6 +911,7 @@ class AppGraph(
         liveAdvisories.clear()
         if (Variant.current.parking) parking.clear()
         clearRouteCounts()
+        shared?.clear()
         HeadsUp.cancel(app)
         onTheWay.clear()
         LiveUpdate.cancelAll(app)
