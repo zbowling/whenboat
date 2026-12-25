@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00D52D725891E17EC3B66EBA /* SharingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65BB0CFB6DB32DCE0630A39C /* SharingView.swift */; };
 		0136083A98AB13AC16CC8231 /* CoreLocationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A652A150AFBE6E9D43E6B338 /* CoreLocationProvider.swift */; };
 		0158AF37D0D0FEA312962D27 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F0D1DDCB25473B494AB5788A /* Localizable.xcstrings */; };
 		01A6D2D6878176235E84A615 /* AppModel+LocationOff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AD2A89A705EF6E307F21D0F /* AppModel+LocationOff.swift */; };
@@ -25,9 +26,11 @@
 		09FF34E8482372DA1E31BAAE /* WhenBoatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 43028672C67485D4A481C098 /* WhenBoatUI */; };
 		0AFC426C0FAF12570D99482F /* Snippets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F85DD1E6D51B6CC649AA5F7 /* Snippets.swift */; };
 		0C4D452A2685CB0CB73D333F /* CatchLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940F71B2EC0C3A59CA3CF3E1 /* CatchLiveActivity.swift */; };
+		0D29B783A9BEF2E60A551908 /* AppModel+Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB031A8D0C294E2DFD7B22B /* AppModel+Sharing.swift */; };
 		0E04FDECF773E18C58CA8FB6 /* SharedIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 500C71B1A8DDE98FA409263F /* SharedIntents.swift */; };
 		0EB027A1CF5783E9AF4CD847 /* TimingSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D359EFF7D10010B202260C2 /* TimingSettingsSection.swift */; };
 		0FB853246B3C072E8744893B /* LiveTripIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4677304FE44310C615ABA034 /* LiveTripIntents.swift */; };
+		102CA1020A938CBE2B3B710A /* AppModel+Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB031A8D0C294E2DFD7B22B /* AppModel+Sharing.swift */; };
 		109F6F8B2C7BEDD161E8ABC2 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 7199BC8331EB2AA25324B062 /* Localizable.xcstrings */; };
 		10C3283E585792424EECDDB2 /* sfbay-snapshot.json in Resources */ = {isa = PBXBuildFile; fileRef = C71A851F3A9C350F0E49A388 /* sfbay-snapshot.json */; };
 		1101D338E0CCEAC121EC396D /* ReminderScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D0920A077632FDD1A1432FC /* ReminderScheduler.swift */; };
@@ -50,6 +53,7 @@
 		213C3453268202EFC1CB3F7C /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2BA185594DCDA7940BEA121 /* AppConfig.swift */; };
 		2184819AB108FC0B9E0A8013 /* AppModel+Boats.swift in Sources */ = {isa = PBXBuildFile; fileRef = D488BF0D650DB94816894007 /* AppModel+Boats.swift */; };
 		21B49C42AE74E6E4927B4376 /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230291302F27FA2E1045BE30 /* LiveActivityAttributes.swift */; };
+		2232D97B6D075161B8ADDA38 /* AppModel+Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB031A8D0C294E2DFD7B22B /* AppModel+Sharing.swift */; };
 		22739C6D43F1153359801724 /* LiveBoatsMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E50FCA35F380CC3BAECE8E /* LiveBoatsMap.swift */; };
 		244901F94C95D9CD8149D822 /* StoreShot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07136910180C965E036B4896 /* StoreShot.swift */; };
 		2508EB0C0A629D5DA2EDEA42 /* AppModel+TooFar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E355ECD9C71E8D05901E40A /* AppModel+TooFar.swift */; };
@@ -136,6 +140,7 @@
 		66154AE795F47DC9632C8FBE /* AppModel+Live.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECEE8B0AC2E77154E2A743EA /* AppModel+Live.swift */; };
 		663392B9C2EA52F0787A11EF /* CoreLocationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A652A150AFBE6E9D43E6B338 /* CoreLocationProvider.swift */; };
 		66341087F6770AA5D274CE7A /* horn.caf in Resources */ = {isa = PBXBuildFile; fileRef = 54592D0E71E00BE2EB80C450 /* horn.caf */; };
+		684D9E7A120A64ECC47E1D43 /* SharingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65BB0CFB6DB32DCE0630A39C /* SharingView.swift */; };
 		68AC9FD63D7E42F00CC8CF86 /* WhenBoatWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25D649E91BA1F38C01BE18A1 /* WhenBoatWidget.swift */; };
 		68EA51E1680C258AF22A1A55 /* BoatOnWater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9CDFEE512AE8689730761D /* BoatOnWater.swift */; };
 		69723C94F83E1D3F599F71D5 /* Diagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C57D542EDED2A14B7B42461A /* Diagnostics.swift */; };
@@ -244,6 +249,7 @@
 		B59FA37B05F7E1CB0F3A57D4 /* WhenToLeaveIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 143DC2E6B55678339B8C8A07 /* WhenToLeaveIntent.swift */; };
 		B685CE2AE62347B351695B56 /* RemotePush.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B9F47B055986977B870252E /* RemotePush.swift */; };
 		B6864EB6393EFE04B85C6D8E /* DirectionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 763F5BBB1DF93A99741320E3 /* DirectionsTests.swift */; };
+		B699F435BB1CCB3FC3A95936 /* SharingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65BB0CFB6DB32DCE0630A39C /* SharingView.swift */; };
 		B7994A7E1CC9843AF2AF266B /* sfbay-travel.json in Resources */ = {isa = PBXBuildFile; fileRef = 2B514E870BAC8ADF29AF2364 /* sfbay-travel.json */; };
 		B7D13AB566661AD35E2BD5AF /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F0D1DDCB25473B494AB5788A /* Localizable.xcstrings */; };
 		B8AB6D85B5B10E1FCCB0B586 /* RouteAlertsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4FC3DD5696E98447553B3F8 /* RouteAlertsSection.swift */; };
@@ -523,6 +529,7 @@
 		5F35C549D007C398BDA5592D /* Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updates.swift; sourceTree = "<group>"; };
 		6061253052A9DF712F7BD3AC /* WoodstockDirectionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WoodstockDirectionsTests.swift; sourceTree = "<group>"; };
 		63303227333AB24C3082E91C /* SiriTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriTests.swift; sourceTree = "<group>"; };
+		65BB0CFB6DB32DCE0630A39C /* SharingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharingView.swift; sourceTree = "<group>"; };
 		6616A95571FCBECEDD5BB5F4 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		6C30C584F2885281960935D0 /* TrackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackTests.swift; sourceTree = "<group>"; };
 		6CFB300DD1D0D804D807A4F9 /* MenuBarContextMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContextMenu.swift; sourceTree = "<group>"; };
@@ -549,6 +556,7 @@
 		840A79C22E378AE0E43A0DCF /* WatchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBridge.swift; sourceTree = "<group>"; };
 		8570226B0E9615D127A738BD /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		8E591A9EA520A5B271F85E65 /* StoreScreenshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreScreenshots.swift; sourceTree = "<group>"; };
+		8EB031A8D0C294E2DFD7B22B /* AppModel+Sharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Sharing.swift"; sourceTree = "<group>"; };
 		8EFD65BF9F55BF959E3B505E /* WoodstockScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WoodstockScreen.swift; sourceTree = "<group>"; };
 		8EFF7B592204DDD225D971B7 /* BayCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BayCanvas.swift; sourceTree = "<group>"; };
 		91D1A313A7D787F3735C6BC7 /* ClockActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockActions.swift; sourceTree = "<group>"; };
@@ -935,6 +943,7 @@
 				5F16D442105369B1E4191390 /* AppModel+Parking.swift */,
 				5A342117B00DCCD890EDD682 /* AppModel+Pick.swift */,
 				9483876437261A689E197B97 /* AppModel+RouteAlerts.swift */,
+				8EB031A8D0C294E2DFD7B22B /* AppModel+Sharing.swift */,
 				14484CB6FE11436A2DDA4933 /* AppModel+Support.swift */,
 				7E355ECD9C71E8D05901E40A /* AppModel+TooFar.swift */,
 				47D9AD22D3D9DD76F4796FAE /* AppModel+Trip.swift */,
@@ -978,6 +987,7 @@
 				6F18001B08454F01644970D5 /* ReminderSheet.swift */,
 				F4FC3DD5696E98447553B3F8 /* RouteAlertsSection.swift */,
 				F29E87E07CC6618BCA508E85 /* SettingsView.swift */,
+				65BB0CFB6DB32DCE0630A39C /* SharingView.swift */,
 				9DC033862BD6C60EF662598D /* TimetableView.swift */,
 				9D359EFF7D10010B202260C2 /* TimingSettingsSection.swift */,
 				6DD291FA69FB27C11834A35E /* TripSetupView.swift */,
@@ -1561,6 +1571,7 @@
 				957451518CD2C7A639C11884 /* AppModel+Parking.swift in Sources */,
 				888486E079752D2A8386E086 /* AppModel+Pick.swift in Sources */,
 				BCB7DE6978C188AB5C8DDF80 /* AppModel+RouteAlerts.swift in Sources */,
+				2232D97B6D075161B8ADDA38 /* AppModel+Sharing.swift in Sources */,
 				FD1E21330A4729D94F1FC039 /* AppModel+Support.swift in Sources */,
 				A2FA1F97D106A677FB4A7699 /* AppModel+TooFar.swift in Sources */,
 				8A3D7DC95940F016BB704C3A /* AppModel+Trip.swift in Sources */,
@@ -1593,6 +1604,7 @@
 				B685CE2AE62347B351695B56 /* RemotePush.swift in Sources */,
 				5AA053B299810CA35573528B /* RouteAlertsSection.swift in Sources */,
 				2E8363B16F839F6EABE637BA /* SceneSupport.swift in Sources */,
+				B699F435BB1CCB3FC3A95936 /* SharingView.swift in Sources */,
 				AB2E88487A577B46C52DBFB5 /* TapFeedback.swift in Sources */,
 				12A7A574464C6075C12D3E3F /* TimetableView.swift in Sources */,
 				39120CBE74D00B66AB271109 /* TimingSettingsSection.swift in Sources */,
@@ -1623,6 +1635,7 @@
 				9772920A61366D53396C4655 /* AppModel+Parking.swift in Sources */,
 				05ECFAC40A2CDD0679B41494 /* AppModel+Pick.swift in Sources */,
 				1474DF992F8152200B7BF91D /* AppModel+RouteAlerts.swift in Sources */,
+				102CA1020A938CBE2B3B710A /* AppModel+Sharing.swift in Sources */,
 				80F72FCE6249ED08B925D478 /* AppModel+Support.swift in Sources */,
 				89742481F183AB8BED532FDD /* AppModel+TooFar.swift in Sources */,
 				BFE34BF0433DE8B0219D8292 /* AppModel+Trip.swift in Sources */,
@@ -1665,6 +1678,7 @@
 				1667C60E47323874452C73C9 /* SceneSupport.swift in Sources */,
 				01B2CF9C18FC4C7AA066180D /* SettingsView.swift in Sources */,
 				1654286160006F761B5B3C7C /* SharedIntents.swift in Sources */,
+				684D9E7A120A64ECC47E1D43 /* SharingView.swift in Sources */,
 				915530056F448496C8B3FD38 /* Snippets.swift in Sources */,
 				244901F94C95D9CD8149D822 /* StoreShot.swift in Sources */,
 				C3CA6E55EB7FCBE093A08447 /* TapFeedback.swift in Sources */,
@@ -1774,6 +1788,7 @@
 				AABAE4877A9A6179F47CB22F /* AppModel+Parking.swift in Sources */,
 				45AED0FE28A824828DBA96E8 /* AppModel+Pick.swift in Sources */,
 				185D2150CE662AB1F09F4599 /* AppModel+RouteAlerts.swift in Sources */,
+				0D29B783A9BEF2E60A551908 /* AppModel+Sharing.swift in Sources */,
 				F027FE592394225F6C578568 /* AppModel+Support.swift in Sources */,
 				2508EB0C0A629D5DA2EDEA42 /* AppModel+TooFar.swift in Sources */,
 				5871CCD012E4AC8A42BC680D /* AppModel+Trip.swift in Sources */,
@@ -1816,6 +1831,7 @@
 				062B73861B177188CF71EFA4 /* SceneSupport.swift in Sources */,
 				29D5B81E766A267BFC4E458F /* SettingsView.swift in Sources */,
 				0E04FDECF773E18C58CA8FB6 /* SharedIntents.swift in Sources */,
+				00D52D725891E17EC3B66EBA /* SharingView.swift in Sources */,
 				0AFC426C0FAF12570D99482F /* Snippets.swift in Sources */,
 				0854140A73FE3212F70CF2A1 /* StoreShot.swift in Sources */,
 				DD665A228558E6763FF18F02 /* TapFeedback.swift in Sources */,

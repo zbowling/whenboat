@@ -18,7 +18,13 @@ struct SharingView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     if picking {
-                        Button("Back") { back() }.buttonStyle(WBLinkButtonStyle(font: .wbAction))
+                        Button {
+                            back()
+                        } label: {
+                            Label("Back", systemImage: "chevron.backward").labelStyle(.titleAndIcon)
+                        }
+                        .buttonStyle(WBLinkButtonStyle(font: .wbAction))
+                        .keyboardShortcut(.cancelAction)
                     }
                     Spacer()
                     if !picking {
@@ -26,7 +32,7 @@ struct SharingView: View {
                         Button("Close", systemImage: "xmark") { model.leftSharing() }
                             .labelStyle(.iconOnly)
                             .buttonStyle(WBLinkButtonStyle(font: .wbAction))
-                            .frame(minWidth: WB.Metric.tapTarget)
+                            .frame(minWidth: WB.Metric.tapTarget, alignment: .trailing)
                             .keyboardShortcut(.cancelAction)
                             .accessibilityIdentifier("sharing-close")
                     }
@@ -36,7 +42,15 @@ struct SharingView: View {
                     .foregroundStyle(WB.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                if picking { SharedKindSwitches(kinds: $kinds).padding(.top, 16) } else { offer }
+                if picking {
+                    // Outside a form: the app's font, and switches on the Mac too.
+                    SharedKindSwitches(kinds: $kinds)
+                        .font(.wbNext).foregroundStyle(WB.ink)
+                        .toggleStyle(.switch)
+                        .padding(.top, 16)
+                } else {
+                    offer
+                }
                 if large { buttons.padding(.top, 24) }
             }
             .padding(.horizontal, WB.Metric.gutter)
@@ -58,6 +72,9 @@ struct SharingView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WB.bg.ignoresSafeArea())
         .tint(WB.accent)
+        // VoiceOver stays on this screen, and its escape gesture leaves it as the button at the top does.
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { if picking { back() } else { model.leftSharing() } }
     }
 
     private var offer: some View {
@@ -121,6 +138,7 @@ private struct SharedKindSwitches: View {
                     Text(kind.detail).font(.wbNote).foregroundStyle(WB.ink2)
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.vertical, 6)
         }
@@ -178,8 +196,9 @@ struct SharingSettingsSection: View {
 }
 
 private extension SharedKind {
-    static let aboutTheID: LocalizedStringKey =
+    static var aboutTheID: LocalizedStringKey {
         "Crash reports go to Google’s Crashlytics with a random ID for this install. We don’t use it to work out who you are. The rest has no ID."
+    }
 
     var title: LocalizedStringKey {
         switch self {
