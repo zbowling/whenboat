@@ -669,7 +669,7 @@ describe("/vessels reads what the ingest Worker's poller stored", () => {
     operators: { id: string; name: string }[];
     observedAt: string | null;
     terminals: unknown[];
-    vessels: { name: string }[];
+    vessels: { name: string; facts: object | null }[];
   }
   const vessels = async () => (await get("/v1/regions/sfbay/vessels")).body as Doc;
 
@@ -704,6 +704,7 @@ describe("/vessels reads what the ingest Worker's poller stored", () => {
       const alone = await vessels();
       expect(alone).toMatchObject({ status: "live", attribution: sfbay.vessels!.ais!.attribution });
       expect(names(alone)).toEqual(["Marin"]);
+      expect(alone.vessels[0]?.facts).toMatchObject({ people: 750, class: "Spaulding" });
       expect(alone.operators.map((o) => o.id)).toEqual(["goldengateferry"]);
       await putJSON(seeded, keys.vehicles("sfbay"), { schema: 1, fetchedAt: NOW - 5_000, feed: feed(10) });
       const both = await vessels();
