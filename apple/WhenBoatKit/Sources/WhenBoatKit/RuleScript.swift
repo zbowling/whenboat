@@ -33,8 +33,8 @@ public final class RuleScript: Sendable {
             var container = encoder.singleValueContainer()
             try container.encode(Int((date.timeIntervalSince1970 * 1000).rounded()))
         }
-        guard !state.failed, let json = try? encoder.encode(facts) else { return nil }
-        let call = "\(script)\n;JSON.stringify(rules.\(rule)(\(String(decoding: json, as: UTF8.self))))"
+        guard !state.failed, let json = try? encoder.encode(facts), let facts = String(bytes: json, encoding: .utf8) else { return nil }
+        let call = "\(script)\n;JSON.stringify(rules.\(rule)(\(facts)))"
         return await withCheckedContinuation { continuation in
             let reply = Reply(continuation, state)
             queue.async { reply.give(Self.run(call)) }
