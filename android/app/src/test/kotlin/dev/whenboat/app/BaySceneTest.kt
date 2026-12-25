@@ -548,8 +548,8 @@ class BaySceneTest {
     fun everyModelReads() {
         val read = models.listFiles().orEmpty().associate { it.nameWithoutExtension to BayMesh.read(it.readBytes())!! }
         assertEquals(listOf("bay", "blocks", "buildings", "trees"), read.getValue("bay").map { it.name })
-        assertEquals(142_216 * BayMesh.FLOATS_PER_VERTEX, read.getValue("bay")[0].vertices.size)
-        assertEquals(301_512, read.getValue("bay")[0].indices.size)
+        assertEquals(149_442 * BayMesh.FLOATS_PER_VERTEX, read.getValue("bay")[0].vertices.size)
+        assertEquals(312_096, read.getValue("bay")[0].indices.size)
         for ((file, meshes) in read - "bay") assertEquals(listOf(file), meshes.map { it.name })
         assertTrue(BayFrame.complete(read.values.flatten()))
         assertFalse(BayFrame.complete((read - "hydrus").values.flatten()))
