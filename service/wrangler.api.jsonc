@@ -15,8 +15,7 @@
   // location and approximate. Loose locally, so a test run from one address
   // isn't limited.
   "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1201", "simple": { "limit": 1000, "period": 60 } }],
-  // Monthly totals of what riders chose to share (src/api/sharing.ts). Staging and
-  // production have no database, so `/v1/sharing` keeps nothing there.
+  // Monthly totals of what riders chose to share (src/api/sharing.ts).
   "d1_databases": [
     {
       "binding": "SHARING",
@@ -39,6 +38,14 @@
       "workers_dev": true,
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
       "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1202", "simple": { "limit": 200, "period": 60 } }],
+      "d1_databases": [
+        {
+          "binding": "SHARING",
+          "database_name": "whenboat-sharing-staging",
+          "database_id": "71e68059-aaf5-4837-94ba-009091a42ffe",
+          "migrations_dir": "migrations-sharing",
+        },
+      ],
       // `/vessels` asks the ingest Worker's vehicle-positions poller for positions
       // (src/ingest/vessel-poller.ts), then reads what it stored. None locally:
       // `/vessels` then only reads the bucket.
@@ -74,11 +81,25 @@
       "routes": [{ "pattern": "api.whenboat.com", "custom_domain": true }],
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-production" }],
       "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1203", "simple": { "limit": 200, "period": 60 } }],
+      "d1_databases": [
+        {
+          "binding": "SHARING",
+          "database_name": "whenboat-sharing",
+          "database_id": "22810693-5920-4017-b239-eb3bd8993813",
+          "migrations_dir": "migrations-sharing",
+        },
+      ],
       "durable_objects": {
         "bindings": [{ "name": "VESSELS", "class_name": "VesselPoller", "script_name": "whenboat-ingest-production" }],
       },
       "analytics_engine_datasets": [{ "binding": "TELEMETRY", "dataset": "whenboat_telemetry_production" }],
-      "vars": { "ENVIRONMENT": "production", "REGIONS": "sfbay", "TELEMETRY_GEO_PRECISION": "city" },
+      // Service alerts only: live delays and cancellations stay out of the answers.
+      "vars": {
+        "ENVIRONMENT": "production",
+        "REGIONS": "sfbay",
+        "TELEMETRY_GEO_PRECISION": "city",
+        "REALTIME_TRIPS": "false",
+      },
     },
   },
 }

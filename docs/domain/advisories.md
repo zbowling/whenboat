@@ -67,6 +67,9 @@ kinds of item, both in the existing `Alert` + `routes` + `terminals` shape:
 - The endpoint answers 200 whether or not realtime is configured, and
   whether or not a timetable snapshot exists. Without realtime,
   `observedAt` is null and the list holds only advisories.
+- An operator alert's `description` ends with `Data provided by 511.org`, and
+  its `url` is `https://511.org` when the alert has none. The feed fills an
+  empty description with a lone `*`, `#` or `.`, which is dropped.
 - The list covers the whole region. Clients filter it locally, so the
   service never learns which route anyone looks at.
 - Advisories whose every active period has ended are dropped at serve time.

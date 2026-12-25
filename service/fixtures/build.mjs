@@ -5141,7 +5141,7 @@ const advisories = {
   ],
   serve: {
     description:
-      "Service read path for GET /v1/regions/{r}/alerts. Inputs: now, the stored advisories document (regions/{r}/advisories.json, or null when missing) and the realtime document's alerts. Output: operator alerts first (as stored, plus source 'operator'), then advisories by id, each projected to Alert + routes + terminals + source 'whenboat' + updatedAt with instants in the region offset; createdAt is not served. Advisories whose every period has end ≤ now are dropped. An invalid advisory is dropped (and logged): among other rules, a header with leading or trailing whitespace, a url that isn't https:// followed by a host (checked on the stored text), and any text holding an unpaired surrogate. A document that is not an object, has schema ≠ 1 or the wrong region gives 503 (never an empty 200). The stored object is given as JSON (`stored`, null when missing) or, where JSON can't carry it portably, as raw text (`storedText`).",
+      "Service read path for GET /v1/regions/{r}/alerts. Inputs: now, the stored advisories document (regions/{r}/advisories.json, or null when missing) and the realtime document's alerts. Output: operator alerts first (as stored, plus source 'operator', a description that ends with 'Data provided by 511.org' and drops one with no letter or digit, and a link to 511.org when they have none), then advisories by id, each projected to Alert + routes + terminals + source 'whenboat' + updatedAt with instants in the region offset; createdAt is not served. Advisories whose every period has end ≤ now are dropped. An invalid advisory is dropped (and logged): among other rules, a header with leading or trailing whitespace, a url that isn't https:// followed by a host (checked on the stored text), and any text holding an unpaired surrogate. A document that is not an object, has schema ≠ 1 or the wrong region gives 503 (never an empty 200). The stored object is given as JSON (`stored`, null when missing) or, where JSON can't carry it portably, as raw text (`storedText`).",
     cases: [
       {
         id: "projects-sorts-and-drops-ended",
@@ -5173,6 +5173,8 @@ const advisories = {
         region: "sfbay",
         realtimeAlerts: [
           { id: "8820", header: OP_RAMP.header, description: null, url: null, effect: "ACCESSIBILITY_ISSUE", activePeriods: [], routes: [], terminals: [JLWS.id] },
+          { id: "8821", header: "The shuttle is suspended until further notice.", description: "*", url: null, effect: "REDUCED_SERVICE", activePeriods: [], routes: [SHUTTLE], terminals: [] },
+          { id: "8822", header: "No ferries on New Year's Day.", description: "Weekday times on the eve.", url: "https://sanfranciscobayferry.com/holidays", effect: "OTHER_EFFECT", activePeriods: [], routes: [SHUTTLE], terminals: [] },
         ],
         stored: {
           schema: 1,
@@ -5181,7 +5183,12 @@ const advisories = {
             { id: "wb-holiday-week", routes: [], terminals: [], effect: "OTHER_EFFECT", header: HOLIDAY.header, description: null, url: null, activePeriods: HOLIDAY.activePeriods, createdAt: "2026-11-30T16:45:00-08:00", updatedAt: "2026-11-30T16:45:00-08:00" },
           ],
         },
-        expect: { status: 200, alerts: [{ ...OP_RAMP, source: "operator" }, { ...HOLIDAY }] },
+        expect: { status: 200, alerts: [
+          { ...OP_RAMP, source: "operator", description: "Data provided by 511.org", url: "https://511.org" },
+          { id: "8821", source: "operator", header: "The shuttle is suspended until further notice.", description: "Data provided by 511.org", url: "https://511.org", effect: "REDUCED_SERVICE", activePeriods: [], routes: [SHUTTLE], terminals: [] },
+          { id: "8822", source: "operator", header: "No ferries on New Year's Day.", description: "Weekday times on the eve.\n\nData provided by 511.org", url: "https://sanfranciscobayferry.com/holidays", effect: "OTHER_EFFECT", activePeriods: [], routes: [SHUTTLE], terminals: [] },
+          { ...HOLIDAY },
+        ] },
       },
       { id: "missing-document-means-none", now: at(MON, "10:00"), region: "sfbay", realtimeAlerts: [], stored: null, expect: { status: 200, alerts: [] } },
       {

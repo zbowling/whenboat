@@ -65,8 +65,7 @@
         {
           "binding": "DB",
           "database_name": "whenboat-push",
-          // Replaced by the id `wrangler d1 create whenboat-push` prints.
-          "database_id": "00000000-0000-4000-8000-000000000002",
+          "database_id": "3dd97a30-85e6-4a54-81cd-b77875da009c",
           "migrations_dir": "migrations",
         },
       ],
@@ -75,7 +74,7 @@
         "consumers": [{ "queue": "whenboat-push", "max_batch_size": 5, "max_batch_timeout": 1, "max_retries": 3 }],
       },
       "ratelimits": [{ "name": "PUSH_LIMIT", "namespace_id": "1303", "simple": { "limit": 20, "period": 60 } }],
-      "vars": { "ENVIRONMENT": "production", "REGIONS": "sfbay", "PUSH_ENABLED": "false" },
+      "vars": { "ENVIRONMENT": "production", "REGIONS": "sfbay", "PUSH_ENABLED": "true" },
     },
   },
 }

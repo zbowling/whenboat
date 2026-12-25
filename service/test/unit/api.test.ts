@@ -212,6 +212,17 @@ describe("every documented 200 matches the contract", () => {
     ]);
   });
 
+  it("with live trips off, only /alerts reads the realtime document", async () => {
+    const d = deps({ env: { ENVIRONMENT: "development", REGIONS: "sfbay", REALTIME_TRIPS: "false" } });
+    const live = (await get("/v1/regions/sfbay/realtime", d)).body as RealtimeDoc;
+    expect([live.status, live.trips, live.alerts]).toEqual(["none", [], []]);
+    const manifest = (await get("/v1/regions/sfbay/manifest", d)).body as Manifest;
+    expect(manifest.realtime.supported).toBe(false);
+    const feed = (await get("/v1/regions/sfbay/alerts", d)).body as AlertsResponse;
+    expect(feed.observedAt).not.toBeNull();
+    expect(feed.alerts).toHaveLength(3);
+  });
+
   it("realtime recomputes status at request time; alerts endpoint carries alerts only", async () => {
     const later = await get("/v1/regions/sfbay/realtime", deps({ now: () => MON_1650 + 11 * 60_000 }));
     expect((later.body as RealtimeDoc).status).toBe("stale");
