@@ -254,8 +254,9 @@ used only to hold back data sharing and route alerts.
   data. The resumed immersive view uses the same Live boats request and
   cadence as the tab. It sends no selection or pose to WhenBoat.
 - **SDKs:** none for analytics, ads or attribution. Firebase Crashlytics is
-  in the iPhone, iPad, Mac and Android phone apps, and doesn't start until
-  the rider shares crash reports, which no build offers yet
+  in the iPhone, iPad, Mac and Android phone apps, and sends nothing until
+  the rider shares crash reports, which no build offers yet. It starts then,
+  or on Android with Route alerts, which start Firebase
   ([../flows/sharing.md](../flows/sharing.md#send-crash-reports)).
 - **Push:** Apple's push service on Apple devices, called by WhenBoat's own
   Worker. On Android phones Firebase Cloud Messaging and the Play services
