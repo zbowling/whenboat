@@ -411,8 +411,8 @@ test("connections: desktop", async ({ page }) => {
 
 // The bundled real timetable: the API is down, so the board answers from it.
 for (const [date, name] of [
-  ["2026-12-08", "connections-tuesday"],
-  ["2026-12-11", "connections-friday"],
+  ["2027-01-05", "connections-tuesday"],
+  ["2027-01-08", "connections-friday"],
 ] as const)
   test(`connections: the real timetable on ${name.slice(12)}`, async ({ page }) => {
     await page.setViewportSize(MOBILE);
