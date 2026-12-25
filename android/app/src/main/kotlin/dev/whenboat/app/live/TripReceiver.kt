@@ -22,9 +22,9 @@ class TripReceiver : BroadcastReceiver() {
                 async(context) { trips.stop() }
             }
 
-            // Everything it shows is in the intent.
+            // Everything it shows is in the intent. It may have been set before the question was switched off.
             TripChecks.ACTION_SHOW -> {
-                context.graph.tripChecks.show(intent)
+                if (context.graph.features.tripCheck) context.graph.tripChecks.show(intent)
             }
 
             TripChecks.ACTION_MADE -> {

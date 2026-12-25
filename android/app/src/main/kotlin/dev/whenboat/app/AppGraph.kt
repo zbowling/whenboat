@@ -541,6 +541,8 @@ class AppGraph(
     private val cache = root?.let { File(it, "cache") } ?: app.cacheDir
 
     private val packStore = AppPackStore(app::asset, File(cache, "app-pack"))
+
+    // Read as the graph is built, not on first use: a few kilobytes, and nothing is worded before it is in place.
     private val pack = packStore.load()
 
     /** What the app pack in use switches off or tunes, until the process ends (docs/domain/content-packs.md). */

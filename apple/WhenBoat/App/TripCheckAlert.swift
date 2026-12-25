@@ -45,6 +45,11 @@ final class TripCheckAlert {
     func follow(_ model: AppModel) {
         // A pinned clock's boat never leaves.
         guard model.config.fixedNow == nil else { return }
+        // Switched off (docs/domain/content-packs.md): one that an earlier start scheduled goes too.
+        guard AppContent.settings.tripCheck else {
+            cancel()
+            return
+        }
         let m = model.liveMoment
         guard let trip = LiveActivities.running.first(where: { $0.content.state.follow.trip != nil }) else {
             change { [weak self] in
@@ -72,7 +77,7 @@ final class TripCheckAlert {
             stopped: state.follow.trip?.stopped, timeZone: board.timeZone, parking: lot)
         let lang = model.lang
         change { [weak self] in
-            let check = AppContent.settings.tripCheck ? await TripCheck.make(facts, now: m.now, style: m.style, lang: lang) : nil
+            let check = await TripCheck.make(facts, now: m.now, style: m.style, lang: lang)
             await self?.plan(check.map { Planned(check: $0, from: a.fromId, to: a.toId) }, zone: facts.timeZone, offset: m.offset)
         }
     }
@@ -99,6 +104,11 @@ final class TripCheckAlert {
     /// Reset: nothing is asked, whether the boat has left or not.
     func clear() {
         dismiss()
+        cancel()
+    }
+
+    /// Takes the pending request back, whether the boat has left or not.
+    private func cancel() {
         change { [weak self] in
             self?.planned = nil
             UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.identifier])
