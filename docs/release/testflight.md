@@ -50,6 +50,7 @@ them for Beta App Review.
 | 1.2.0 (9), (10) | 2026-12-20, 2026-12-21 | All three products, for the Team group only. |
 | 1.2.0 (11) | 2026-12-21 | All three products from `main` at `edebe3e`. Uploaded for the Team group, with What to Test notes. Not submitted for Beta App Review. |
 | 1.2.0 (12) | 2026-12-21 | All three products from `main` at `8ce0f63c`. Uploaded for the Team group, with What to Test notes for each app. Android `versionCode` 12 (from `ab41f6c8`) is on both apps' closed testing track. |
+| 1.3.0 (17) | 2026-12-24 | All three products from `main` at `0e6b7ca1`, with What to Test notes for each app. The Mac app and Woodstock are in Public beta and submitted for Beta App Review (`WAITING_FOR_REVIEW`). WhenBoat for iPhone and iPad is for the Team group only: its upload has provisioning profiles and a signature list that only their owner can read. Android `versionCode` 17 was sent to both apps' closed testing track. |
 
 What each build added: [../state.md](../state.md#build-and-beta-history).
 Update both tables when a build ships.
