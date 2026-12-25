@@ -56,11 +56,14 @@ Before any user-visible change, read [docs/product.md](docs/product.md)
    day and opt-in only: off until the rider turns it on. The apps stay
    account-free; whenboat.com's private-beta email list (D1) is separate
    and never joined with app data
-   ([docs/marketing/beta-signup.md](docs/marketing/beta-signup.md)). The one
-   exception is Route alerts, off until the rider turns it on: an Apple
+   ([docs/marketing/beta-signup.md](docs/marketing/beta-signup.md)). The two
+   exceptions are off until the rider turns them on. Route alerts: an Apple
    device's push token and route ids on WhenBoat's server, or an Android
    phone's topics at Google
-   ([docs/domain/route-alerts.md](docs/domain/route-alerts.md)). See
+   ([docs/domain/route-alerts.md](docs/domain/route-alerts.md)). Helping
+   improve WhenBoat, never offered to a rider the store says is under 18:
+   crash reports to Google, and feature counts and a rough distance with no
+   ID ([docs/flows/sharing.md](docs/flows/sharing.md)). See
    [docs/privacy/](docs/privacy/).
 6. **Synthetic data is labelled.** `schedule.synthetic: true` always shows
    a visible "Demo" marker. Production never serves synthetic data.
