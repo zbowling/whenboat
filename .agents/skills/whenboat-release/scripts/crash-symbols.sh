@@ -61,7 +61,7 @@ check_app_id() { # <id> <android|ios> <where it was read>
 }
 
 apple() {
-  local archive=$1 app info platform id tool want got
+  local archive=$1 app info platform id tool dsyms d want got total
   archive=$(cd "$archive" 2>/dev/null && pwd) || die "no archive at $1"
   app="$archive/Products/$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:ApplicationPath' "$archive/Info.plist")"
   if [ -f "$app/Contents/Info.plist" ]; then info="$app/Contents/Info.plist"; platform=mac
@@ -71,20 +71,28 @@ apple() {
   check_app_id "$id" ios "$info (WBFirebaseApp)"
   tool="$(dirname "$archive")/DerivedData/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols"
   [ -x "$tool" ] || die "no upload-symbols at $tool"
-  # One symbol file per architecture of the app, its widgets and the watch app.
-  want=$(find "$archive/dSYMs" -name '*.dSYM' -prune -exec dwarfdump --uuid {} + | grep -c '^UUID: ') || true
-  [ "$want" -gt 0 ] || die "no dSYMs in $archive"
-  if [ "$DRY" = 1 ]; then echo "$(basename "$archive"): $want symbol files for $id ($platform), not sent (--dry)"; return; fi
-
-  try "$tool" -ai "$id" -p "$platform" "$archive/dSYMs" || die "sending the symbols of $(basename "$archive") failed"
-  # It can pass over a file and still exit 0, so count what it says. A file it
-  # sent before from this machine, it reports as already uploaded.
-  got=$(grep -c 'Successfully submitted symbols for architecture' "$TMP/log") || true
-  if [ "$got" -lt "$want" ] && ! grep -q 'Already uploaded this dSYM' "$TMP/log"; then
-    tail -20 "$TMP/log" >&2
-    die "$(basename "$archive"): Google took $got of $want symbol files"
-  fi
-  echo "$(basename "$archive"): $want symbol files at Firebase for $id"
+  # The app, its widgets and the watch app each have a dSYM, with one symbol
+  # file per architecture.
+  dsyms=()
+  while IFS= read -r d; do dsyms+=("$d"); done < <(find "$archive/dSYMs" -name '*.dSYM' -prune)
+  [ ${#dsyms[@]} -gt 0 ] || die "no dSYMs in $archive"
+  total=0
+  for d in "${dsyms[@]}"; do
+    want=$(dwarfdump --uuid "$d" | grep -c '^UUID: ') || true
+    [ "$want" -gt 0 ] || die "$(basename "$d") has no symbols"
+    total=$((total + want))
+    [ "$DRY" = 0 ] || continue
+    try "$tool" -ai "$id" -p "$platform" "$d" || die "sending $(basename "$d") failed"
+    # The tool can pass over a file and still exit 0, so count what it says. A
+    # dSYM it sent before from this machine, it reports as already uploaded.
+    got=$(grep -c 'Successfully submitted symbols for architecture' "$TMP/log") || true
+    if [ "$got" -lt "$want" ] && ! grep -q 'Already uploaded this dSYM' "$TMP/log"; then
+      tail -20 "$TMP/log" >&2
+      die "$(basename "$d"): Google took $got of $want symbol files"
+    fi
+  done
+  if [ "$DRY" = 1 ]; then echo "$(basename "$archive"): $total symbol files for $id ($platform), not sent (--dry)"
+  else echo "$(basename "$archive"): $total symbol files at Firebase for $id"; fi
 }
 
 android() {
