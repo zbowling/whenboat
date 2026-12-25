@@ -1,10 +1,12 @@
 // Workers entrypoint for whenboat-api. Bindings: DATA (R2, read-only use),
 // TELEMETRY (Analytics Engine, optional), VESSELS (the ingest Worker's
 // vehicle-positions poller, optional: `/vessels` asks it for positions),
+// SHARING (D1, optional: monthly totals of what riders chose to share),
 // API_LIMIT (Workers rate limiting, optional: each client's uncached work,
 // keyed by its IP address, which is never stored or logged). No secrets.
 
 import { R2Store } from "../lib/store/r2.ts";
+import { D1Totals } from "../lib/store/totals.ts";
 import { handle, type ApiEnv } from "./app.ts";
 import { admission, type Limiter } from "./limit.ts";
 
@@ -17,6 +19,7 @@ interface VesselPollerRpc extends Rpc.DurableObjectBranded {
 export interface Env extends ApiEnv {
   DATA: R2Bucket;
   TELEMETRY?: AnalyticsEngineDataset;
+  SHARING?: D1Database;
   VESSELS?: DurableObjectNamespace<VesselPollerRpc>;
   API_LIMIT?: Limiter;
 }
@@ -32,6 +35,7 @@ export default {
       store: new R2Store(env.DATA),
       cache: caches.default,
       telemetry: env.TELEMETRY ?? null,
+      sharing: env.SHARING ? new D1Totals(env.SHARING) : null,
       env,
       now: Date.now,
       waitUntil: (p) => {

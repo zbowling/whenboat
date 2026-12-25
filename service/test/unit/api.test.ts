@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { handle, type ApiDeps, type CacheLike } from "../../src/api/app.ts";
+import { DISTANCES, FEATURES, type SharedTotal } from "../../src/api/sharing.ts";
 import type { TelemetrySink } from "../../src/api/telemetry.ts";
 import { keys } from "../../src/lib/publish/layout.ts";
 import { recordFailure } from "../../src/lib/publish/status.ts";
@@ -23,7 +24,7 @@ import type {
 import { sfbay } from "../../src/regions/sfbay.ts";
 import { encodeFeed, type FixtureFeed } from "../shared/gtfsrt-encode.ts";
 import { anyString } from "../shared/matchers.ts";
-import { assertMatches, CONTRACT_CACHE, documentedStatuses } from "./contract.ts";
+import { assertMatches, assertRequest, CONTRACT_CACHE, documentedStatuses } from "./contract.ts";
 import { loadFeed, SERVICE_ROOT } from "./feeds.ts";
 import { at, fake511, MON_1650, seededStore, snapshotOf } from "./helpers.ts";
 
@@ -591,6 +592,98 @@ describe("telemetry", () => {
     await post(batch(), deps(), { "CF-Connecting-IP": "203.0.113.9" });
     await post(batch({ schema: 3 }), deps(), { "CF-Connecting-IP": "203.0.113.9" });
     for (const s of spies) expect(s).not.toHaveBeenCalled();
+  });
+});
+
+describe("sharing", () => {
+  const feature = (over: Record<string, unknown> = {}) => ({
+    schema: 1,
+    kind: "feature",
+    feature: "on-my-way",
+    platform: "ios",
+    appVersion: "1.3.0",
+    ...over,
+  });
+  const distance = (over: Record<string, unknown> = {}) => ({
+    schema: 1,
+    kind: "distance",
+    region: "sfbay",
+    terminal: "alameda-seaplane",
+    miles: "1-2",
+    ...over,
+  });
+  const sharing = (over: Partial<ApiDeps> = {}) => {
+    const added: [string, SharedTotal][] = [];
+    return { added, d: deps({ sharing: { add: (m, t) => Promise.resolve(void added.push([m, t])) }, ...over }) };
+  };
+  const post = (body: unknown, d: ApiDeps, headers: Record<string, string> = {}) =>
+    handle(
+      new Request(`${BASE}/v1/sharing`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: typeof body === "string" ? body : JSON.stringify(body),
+      }),
+      d,
+    );
+
+  it("adds one to the month's total, with nothing about the request", async () => {
+    const { added, d } = sharing();
+    expect((await post(feature(), d, { "CF-Connecting-IP": "203.0.113.9" })).status).toBe(204);
+    expect((await post(distance(), d)).status).toBe(204);
+    const month = new Date(NOW).toISOString().slice(0, 7);
+    expect(added).toEqual([
+      [month, { kind: "feature", subject: "on-my-way", distance: "", platform: "ios", appVersion: "1.3.0" }],
+      [month, { kind: "distance", subject: "sfbay/alameda-seaplane", distance: "1-2", platform: "", appVersion: "" }],
+    ]);
+  });
+
+  it("refuses anything the contract doesn't name", async () => {
+    const cases: [unknown, number][] = [
+      [feature({ schema: 2 }), 400],
+      [feature({ kind: "route" }), 400],
+      [feature({ feature: "sf-ferry-building" }), 400],
+      [feature({ platform: "web" }), 400],
+      [feature({ appVersion: "a rider" }), 400],
+      [feature({ terminal: "alameda-seaplane" }), 400],
+      [distance({ terminal: "nowhere" }), 400],
+      [distance({ region: "atlantis" }), 400],
+      [distance({ miles: "1.4" }), 400],
+      [distance({ lat: 37.8 }), 400],
+      [distance({ platform: "ios" }), 400],
+      [[feature()], 400],
+      ["{not json", 400],
+      [JSON.stringify(feature()) + " ".repeat(512), 413],
+    ];
+    for (const [body, status] of cases) {
+      const { added, d } = sharing();
+      const r = await post(body, d);
+      expect(r.status, JSON.stringify(body).slice(0, 80)).toBe(status);
+      expect(added).toEqual([]);
+      if (status === 400) assertMatches("/v1/sharing", "post", 400, await r.json());
+    }
+  });
+
+  it("keeps nothing without a database, and answers 405 and 429 like the rest", async () => {
+    expect((await post(feature(), deps())).status).toBe(204);
+    const get405 = await get("/v1/sharing");
+    expect([get405.status, get405.res.headers.get("Allow")]).toEqual([405, "POST, OPTIONS"]);
+    const { added, d } = sharing({ admit: () => Promise.resolve(false) });
+    expect((await post(feature(), d)).status).toBe(429);
+    expect(added).toEqual([]);
+  });
+
+  it("names the same features and ranges as the apps and the contract", () => {
+    const cases = JSON.parse(readFileSync(join(SERVICE_ROOT, "fixtures/sharing/cases.json"), "utf8")) as {
+      config: { features: string[] };
+      miles: { range: string }[];
+    };
+    expect(FEATURES).toEqual(cases.config.features);
+    expect(DISTANCES).toEqual([...new Set(cases.miles.map((m) => m.range))]);
+    for (const feature_ of FEATURES) assertRequest("/v1/sharing", feature({ feature: feature_ }));
+    for (const miles of DISTANCES) assertRequest("/v1/sharing", distance({ miles }));
+    expect(() => {
+      assertRequest("/v1/sharing", distance({ lat: 37.8 }));
+    }).toThrow();
   });
 });
 

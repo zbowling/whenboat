@@ -26,11 +26,40 @@ const ask = (id, note, saved, over, expect) => ({
 });
 const step = (id, note, saved, action, after, sets = SETS) => ({ id, note, state: saved, action, sets, after });
 
+const FEATURES = [
+  "on-my-way",
+  "reminders",
+  "route-alerts",
+  "widget",
+  "live-boats",
+  "timetable",
+  "directions",
+  "location",
+];
+// Whole meters in a straight line, on both sides of each edge.
+const MILES = [
+  [0, "0-0.5"],
+  [804, "0-0.5"],
+  [805, "0.5-1"],
+  [1609, "0.5-1"],
+  [1610, "1-2"],
+  [3218, "1-2"],
+  [3219, "2-5"],
+  [8046, "2-5"],
+  [8047, "5-10"],
+  [16093, "5-10"],
+  [16094, "10-20"],
+  [32186, "10-20"],
+  [32187, "20+"],
+  [500000, "20+"],
+];
+
 export function sharingFixtures() {
   return {
     description:
-      "Helping improve WhenBoat (docs/flows/sharing.md). state: what is saved. choice: notSet | recommended | nothing | custom; version: the recommended set the rider said yes to (0: none); kinds: the switches turned on by hand, read only for custom; closed: how often the full screen was left without a choice; offered: the newest set the rider has been asked about. sets: the kinds each version of the recommended set adds, oldest first, so version 1 is sets[0]. send(state, group, sets) → kinds that may be sent, in the sets' order: none unless the age group allows sharing (age/cases.json `allows`). ask(state, group, sets, setUp, ordinary, onTrip) → full (the screen with the three choices) | more (the one question about a newer set) | none. setUp: the rider has a trip; ordinary: opened by its icon, not from a widget, a reminder, an alert or a link; onTrip: On my way is running. apply(state, action, sets) → the state after it. Actions: recommended, nothing, custom with its kinds, close (the full screen left without a choice), add and decline (the one question), minor (the store says the rider is under 18).",
-    config: { sets: SETS, screenShowsAtMost: 2 },
+      "Helping improve WhenBoat (docs/flows/sharing.md). state: what is saved. choice: notSet | recommended | nothing | custom; version: the recommended set the rider said yes to (0: none); kinds: the switches turned on by hand, read only for custom; closed: how often the full screen was left without a choice; offered: the newest set the rider has been asked about. sets: the kinds each version of the recommended set adds, oldest first, so version 1 is sets[0]. send(state, group, sets) → kinds that may be sent, in the sets' order: none unless the age group allows sharing (age/cases.json `allows`). ask(state, group, sets, setUp, ordinary, onTrip) → full (the screen with the three choices) | more (the one question about a newer set) | none. setUp: the rider has a trip; ordinary: opened by its icon, not from a widget, a reminder, an alert or a link; onTrip: On my way is running. apply(state, action, sets) → the state after it. Actions: recommended, nothing, custom with its kinds, close (the full screen left without a choice), add and decline (the one question), minor (the store says the rider is under 18). miles(meters) → the only distance that is ever sent: a range in miles, from its first number up to its second. features: what a feature count can name.",
+    config: { sets: SETS, screenShowsAtMost: 2, features: FEATURES },
+    miles: MILES.map(([meters, range]) => ({ meters, range })),
     send: [
       send("not-set-sends-nothing", "", NOT_SET, "adult", SETS, []),
       send("nothing-sends-nothing", "", NOTHING, "adult", SETS, []),

@@ -12,6 +12,7 @@ import { putJSON } from "../../src/lib/store/types.ts";
 import { parseInstant } from "../../src/lib/time.ts";
 import { zipFeed } from "../shared/zip.ts";
 import { feed } from "./feeds.ts";
+import sharedTotals from "../../migrations-sharing/0001_shared_totals.sql?raw";
 
 const NOW = parseInstant("2026-11-30T09:00:00-08:00");
 const store = () => new R2Store(env.DATA);
@@ -145,6 +146,29 @@ describe("whenboat-api in workerd", () => {
     });
     expect(t.status).toBe(204);
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("sharing totals in D1", () => {
+  it("one row a month for each thing counted", async () => {
+    const sql = sharedTotals.replace(/--.*$/gm, "").replace(/\s+/g, " ");
+    await env.SHARING.exec(sql.trim());
+    const post = (body: object) =>
+      api("/v1/sharing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ schema: 1, ...body }),
+      });
+    const widget = { kind: "feature", feature: "widget", platform: "android", appVersion: "1.3.0" };
+    const near = { kind: "distance", region: "sfbay", terminal: "oakland", miles: "0-0.5" };
+    for (const body of [widget, widget, near]) expect((await post(body)).status).toBe(204);
+    const { results } = await env.SHARING.prepare(
+      "SELECT subject, distance, platform, total FROM shared_totals ORDER BY kind",
+    ).all();
+    expect(results).toEqual([
+      { subject: "sfbay/oakland", distance: "0-0.5", platform: "", total: 1 },
+      { subject: "widget", distance: "", platform: "android", total: 2 },
+    ]);
   });
 });
 
