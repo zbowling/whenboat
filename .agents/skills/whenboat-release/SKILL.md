@@ -63,6 +63,11 @@ SKIP_BUILD=1 $S/mac-direct.sh --publish <scratch>/release-N N <scratch>/mac-N
 # 6. afterwards: testflight.md status, state.md, CHANGELOG.md, then a parity pass (runbook section 8)
 ```
 
+Every upload above sends the build's crash symbols to Firebase first
+(`crash-symbols.sh`; the same yes covers them). A bundle uploaded in Play
+Console by hand needs it run by hand:
+[runbook](../../../docs/release/ship-a-build.md#symbols-for-crash-reports).
+
 ## Store screenshots (per language)
 
 Runbook section 7 has the story, the sizes and what to check. Output goes

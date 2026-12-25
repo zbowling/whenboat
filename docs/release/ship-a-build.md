@@ -210,19 +210,33 @@ version, because it has no Mac app.
 
 ### Symbols for crash reports
 
-Only for a build with crash reports on ([flows/sharing.md](../flows/sharing.md#send-crash-reports)).
-Without these, Crashlytics shows Android traces with R8's short names and
-Apple traces as addresses. Both upload to Google, so they need the owner's
-yes.
+Without its symbols, a build's crash reports
+([flows/sharing.md](../flows/sharing.md#send-crash-reports)) show Android
+traces with R8's short names and Apple traces as addresses.
+[`crash-symbols.sh`](../../.agents/skills/whenboat-release/scripts/crash-symbols.sh)
+sends them to Firebase, and whatever ships a build runs it first:
 
-- **Android**, per app, from the build's worktree. The resource file holds
-  the id the mapping is filed under, which is the same for every build of a
-  `versionCode`:
-  `firebase crashlytics:mappingfile:upload --app=<Firebase app id> --resource-file=android/app/build/generated/res/resValues/<flavor>/release/values/gradleResValues.xml <mapping.txt>`
-- **Apple**, per app, with `upload-symbols` from the Firebase package's
-  `Crashlytics` folder and the archive's `dSYMs`:
-  `upload-symbols -gsp <GoogleService-Info.plist> -p ios <archive>/dSYMs`
-  (`-p mac` for the Mac).
+| Build | Sent by |
+|---|---|
+| WhenBoat iOS (watch app inside), WhenBoat macOS, Woodstock iOS | `apple-upload.sh --upload`, all three before the first upload |
+| WhenBoat and Woodstock for Android | `play-upload.mjs`, before it opens the Play edit |
+| The Mac DMG | `mac-direct.sh --publish` |
+| A GitHub Release | the same scripts, in [`release.yml`](ci-release.md) |
+
+It goes with the build: the owner's yes to an upload covers its symbols.
+Checks and dry runs (no `--upload`, `--validate`, `--dry`) read the symbols
+and send none. It needs no account and no key, only the Firebase app id
+that is in every copy of the app.
+
+If sending fails three times, the script stops before the store has seen the
+build, so the same command can run again. `SKIP_CRASH_SYMBOLS=1` ships
+without them. To send them by hand, afterwards or for a bundle uploaded in
+Play Console:
+
+```bash
+$S/crash-symbols.sh apple <scratch>/apple-N/WhenBoat-iOS.xcarchive   # each archive
+$S/crash-symbols.sh android <scratch>/release-N whenboat <scratch>/android-N/whenboat-N.aab   # and woodstock
+```
 
 ## 7. Screenshots
 

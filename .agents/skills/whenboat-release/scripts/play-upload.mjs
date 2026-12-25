@@ -2,6 +2,7 @@
 // Upload a signed bundle to Google Play through the Play Developer API
 // (androidpublisher v3), with no dependencies: a service-account JWT for the
 // token, then edits.insert, bundles.upload, tracks.update and edits.commit.
+// Before that it sends the bundle's crash symbols to Firebase (crash-symbols.sh).
 //
 //   node play-upload.mjs <whenboat|woodstock> <aab> [options]
 //   node play-upload.mjs <whenboat|woodstock> --promote <from-track> --version-code <n> --track <to> [--rollout <f>] [--dry]
@@ -10,7 +11,8 @@
 //   --status <s>       draft | completed (default completed)
 //   --mapping <file>   R8 mapping.txt to attach to the version
 //   --notes <dir>      release-notes folder (default docs/release/store-listing/play)
-//   --validate         do everything, then validate and discard the edit
+//   --validate         do everything, then validate and discard the edit; crash
+//                      symbols are checked, not sent
 //   --notes-file <f>   plain-text en-US notes instead of --notes (cut to 500 characters)
 //   --version-code <n> the versionCode the bundle must have, instead of build.gradle.kts's
 //                      (a CI release build passes it with -Pwhenboat.versionCode)
@@ -42,6 +44,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 function loadReleaseEnv() {
   let file = process.env.RELEASE_ENV;
@@ -193,6 +196,14 @@ async function call(tok, method, url, { json, file, type, ms } = {}) {
   return j;
 }
 
+function crashSymbols(app, aab, dry) {
+  try {
+    execFileSync(fileURLToPath(new URL('crash-symbols.sh', import.meta.url)), [...(dry ? ['--dry'] : []), 'android', repoRoot(), app, path.resolve(aab)], { stdio: 'inherit' });
+  } catch {
+    die('crash symbols failed (above); nothing was sent to Play');
+  }
+}
+
 // A track with no release yet answers 404; any other failure is thrown.
 function readTrack(tok, editUrl, track) {
   return call(tok, 'GET', `${editUrl}/tracks/${track}`).catch((err) => {
@@ -226,6 +237,8 @@ async function main() {
   if (!keyFile) die('PLAY_SERVICE_ACCOUNT_JSON is not set (see release.env.example)');
   if (!fs.existsSync(keyFile)) die('the file named by PLAY_SERVICE_ACCOUNT_JSON does not exist');
   const tok = await accessToken(keyFile);
+  // Before the edit: if Google's crash service fails, Play hasn't seen the bundle and this can run again.
+  crashSymbols(app, aab, o.validate);
 
   const app_ = `${BASE}/androidpublisher/v3/applications/${pkg}`;
   const edit = await call(tok, 'POST', `${app_}/edits`, { json: {} });
