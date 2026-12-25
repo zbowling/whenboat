@@ -593,7 +593,8 @@ request and updated on every push:
   set to the API preview.
 
 `preview-cleanup.yml` deletes both when the pull request closes, merged or
-not. Production Workers, production data and whenboat.com are never
+not. A pull request that closes with merge conflicts starts no
+workflow: run `preview-cleanup` by hand with its number. Production Workers, production data and whenboat.com are never
 touched; `test/unit/config.test.ts` in `service/` checks the bucket and
 the Worker names. The first preview creates the `whenboat-api-staging`
 Worker if it doesn't exist.
