@@ -2,7 +2,8 @@ import Foundation
 
 /// The boats on the tabletop Bay and the view of them: the rules of the web
 /// board's 3D view (web/src/lib/client/live-model.ts, live-motion.ts). A boat
-/// is drawn only where it reported, or gliding between two reports. Times are
+/// is drawn only where it reported, beside the dock it is at (`BayBerths`), or
+/// gliding between two of those. Times are
 /// seconds on any steady clock.
 public struct BayScene: Sendable {
     /// A model to draw: scaled, then turned by `turn` radians around Y, then moved.
@@ -24,6 +25,8 @@ public struct BayScene: Sendable {
         var lat: Double
         var lon: Double
         var bearing: Double
+        /// The longest it is drawn there: a channel's or a berth's.
+        var fit = BayScene.channelFit
     }
 
     /// The layers of the land model that appear on the way in, and the zoom each appears at.
@@ -34,6 +37,10 @@ public struct BayScene: Sendable {
     static let trueLength = 0.00114
     /// The longest a boat is drawn in its channel: two thirds of the way between the water shuttle's docks.
     static let channelFit = 0.0045
+    /// The longest a boat is drawn beside a float: 65 m, clear of the next float at the Ferry Building.
+    static let berthFit = 0.0018
+    /// The ring's height, over land and docks. The water is at 0.
+    static let ringHeight = 0.00165
     static let moveTime = 0.6
     /// Landings used on event days only. They give riders their bearings, and add no stop to the feed.
     static let eventDocks = [(id: "oracle-park", lat: 37.7785, lon: -122.3866), (id: "pier-48", lat: 37.7751, lon: -122.3865)]
@@ -58,6 +65,8 @@ public struct BayScene: Sendable {
     private var origins: [String: (fix: Fix, start: Double)] = [:]
     /// The way each boat points (`BayCourse`).
     private var headings: [String: Double] = [:]
+    /// The berth each boat at a dock lies in.
+    private var berths: [String: BayBerths.Berth] = [:]
     /// The time the scene was last moved on to.
     private var time = 0.0
     private var move: (from: BayCamera, to: BayCamera, start: Double)?
@@ -86,7 +95,11 @@ public struct BayScene: Sendable {
         let drawn = last.mapValues { fix($0) }
         let going = origins
         settle()
-        for b in shown { headings[b.id] = BayCourse.of(b, last: last[b.id], held: headings[b.id], terminals: terminals) }
+        berths = BayBerths.moor(shown, held: berths)
+        for b in shown {
+            let way = berths[b.id].map { BayBerths.floats[$0.float].way }
+            headings[b.id] = BayCourse.of(b, last: last[b.id], held: headings[b.id], terminals: terminals, way: way)
+        }
         if !paused, let time {
             for b in shown {
                 guard let from = last[b.id] else { continue }
@@ -123,11 +136,12 @@ public struct BayScene: Sendable {
     public mutating func focus(at time: Double?) {
         guard let boat = boats.first(where: { $0.id == picked }) else { return }
         var to = move?.to ?? camera
-        let at = fix(boat)
-        to.look(at: BayPoint(lat: at.lat, lon: at.lon))
         // Close enough to tell boats in neighboring berths apart.
         // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
         if to.zoom < 1.7 || (atHome && !near.isEmpty) { to.zoom = spacing(boat) < 2.5 * Self.trueLength ? BayCamera.maxZoom : 24 }
+        // At that zoom: a boat's place in its berth depends on how long it is drawn.
+        let at = fix(boat, in: to)
+        to.look(at: BayPoint(lat: at.lat, lon: at.lon))
         opens = false
         go(to, at: time)
     }
@@ -230,12 +244,18 @@ public struct BayScene: Sendable {
         let elapsed = end.timeIntervalSince(start)
         guard elapsed > 0, elapsed <= 60, from.state == "underway" || to.state == "underway" else { return false }
         let metres = hypot((to.lon - from.lon) * 87_840, (to.lat - from.lat) * 111_240)
-        return metres >= 3 && metres <= 1200
+        // Coming to a dock or leaving it moves the boat to or from its berth, however short the step.
+        return (metres >= 3 || from.state != to.state) && metres <= 1200
     }
 
     /// Where a boat is drawn: between its last two reports while it glides, never past the last one.
-    func fix(_ boat: Vessel) -> Fix {
-        let end = Fix(lat: boat.lat, lon: boat.lon, bearing: headings[boat.id] ?? 90)
+    func fix(_ boat: Vessel) -> Fix { fix(boat, in: camera) }
+
+    private func fix(_ boat: Vessel, in camera: BayCamera) -> Fix {
+        let berth = berths[boat.id]
+        let fit = berth == nil ? Self.channelFit : Self.berthFit
+        let at = berth.map { BayBerths.place($0, length: length(boat, fit: fit, in: camera) * 1000) } ?? (lat: boat.lat, lon: boat.lon)
+        let end = Fix(lat: at.lat, lon: at.lon, bearing: headings[boat.id] ?? 90, fit: fit)
         guard let (from, start) = origins[boat.id] else { return end }
         // At a steady speed: easing in and out at every report would look like stopping.
         let t = min(1, max(0, (time - start) / Self.glideTime))
@@ -243,7 +263,9 @@ public struct BayScene: Sendable {
         // It has turned by a fifth of the way, as a boat follows its bow.
         let turned = (end.bearing - a).remainder(dividingBy: 360) * Self.ease(min(1, t * 5))
         let bearing = (a + turned + 360).truncatingRemainder(dividingBy: 360)
-        return Fix(lat: from.lat + (end.lat - from.lat) * t, lon: from.lon + (end.lon - from.lon) * t, bearing: bearing)
+        return Fix(
+            lat: from.lat + (end.lat - from.lat) * t, lon: from.lon + (end.lon - from.lon) * t, bearing: bearing,
+            fit: from.fit + (end.fit - from.fit) * t)
     }
 
     /// The land model's meshes to draw at this zoom.
@@ -251,20 +273,27 @@ public struct BayScene: Sendable {
 
     /// How long a boat is drawn, in metres. Boats are symbols: big enough to see and tap from afar, and close in
     /// no longer than fits the channel, so a boat at one dock never reaches the other shore.
-    private func length(_ boat: Vessel) -> Double {
+    private func length(_ boat: Vessel, fit: Double, in camera: BayCamera) -> Double {
         let symbol = max(18, 27 / pow(camera.zoom, 0.2))
-        let full = min(0.088, min(120, max(symbol, Self.channelFit * camera.scale)) / camera.scale)
+        let full = min(0.088, min(120, max(symbol, fit * camera.scale)) / camera.scale)
         // Close neighbors shrink towards their own reports: to 12 points from afar, and to true size close in, side by side.
         let least = max(Self.trueLength, 12 / camera.scale)
         return max(least, min(full, spacing(boat))) * (boat.id == picked ? 1.14 : 1)
     }
 
+    /// Where a boat is drawn at true size: its berth, or its report.
+    private func spot(_ boat: Vessel) -> BayPoint {
+        guard let berth = berths[boat.id] else { return BayPoint(lat: boat.lat, lon: boat.lon) }
+        let at = BayBerths.place(berth, length: Self.trueLength * 1000)
+        return BayPoint(lat: at.lat, lon: at.lon)
+    }
+
     /// How far the nearest other boat is, in the table's metres.
     private func spacing(_ boat: Vessel) -> Double {
-        let here = BayPoint(lat: boat.lat, lon: boat.lon)
+        let here = spot(boat)
         return boats.filter { $0.id != boat.id }
             .map { other in
-                let there = BayPoint(lat: other.lat, lon: other.lon)
+                let there = spot(other)
                 return hypot(here.x - there.x, here.z - there.z)
             }
             .min() ?? .infinity
@@ -274,17 +303,19 @@ public struct BayScene: Sendable {
     public func instances() -> [Instance] {
         var out: [Instance] = []
         for boat in boats {
-            let size = length(boat)
             let fix = fix(boat)
+            let size = length(boat, fit: fix.fit, in: camera)
             if boat.id == picked {
-                out.append(
-                    Instance(
-                        model: "selection", position: BayPoint(lat: fix.lat, lon: fix.lon, height: 0.00165), scale: size * 1.32 / 0.056,
-                        turn: 0))
+                // The ring goes up toward the eye, so that it circles the boat on screen and no dock covers it.
+                let up = Self.ringHeight / camera.back.y
+                var ring = BayPoint(lat: fix.lat, lon: fix.lon, height: Self.ringHeight)
+                ring.x += camera.back.x * up
+                ring.z += camera.back.z * up
+                out.append(Instance(model: "selection", position: ring, scale: size * 1.32 / 0.056, turn: 0))
             }
             out.append(
                 Instance(
-                    model: boat.hull, position: BayPoint(lat: fix.lat, lon: fix.lon, height: 0.00165 + size * 0.036), scale: size,
+                    model: boat.hull, position: BayPoint(lat: fix.lat, lon: fix.lon, height: size * 0.036), scale: size,
                     turn: -fix.bearing * .pi / 180))
         }
         return out
@@ -294,9 +325,9 @@ public struct BayScene: Sendable {
     public func boat(x: Double, y: Double) -> String? {
         boats
             .map { boat -> (id: String, distance: Double, reach: Double) in
-                let size = length(boat)
                 let fix = fix(boat)
-                let p = camera.project(BayPoint(lat: fix.lat, lon: fix.lon, height: 0.00165 + size * 0.036))
+                let size = length(boat, fit: fix.fit, in: camera)
+                let p = camera.project(BayPoint(lat: fix.lat, lon: fix.lon, height: size * 0.036))
                 return (boat.id, hypot(p.x - x, p.y - y), max(22, size * camera.scale / 2))
             }
             .filter { $0.distance < $0.reach }

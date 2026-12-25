@@ -12,7 +12,18 @@ import {
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { between, boatLength, course, type Fix, GLIDE_MS, glides, TRUE_LENGTH } from "./live-motion";
+import { type Berth, FLOATS, moor, place as beside } from "./live-berths";
+import {
+  BERTH_FIT,
+  between,
+  boatLength,
+  CHANNEL_FIT,
+  course,
+  type Fix,
+  GLIDE_MS,
+  glides,
+  TRUE_LENGTH,
+} from "./live-motion";
 import { h } from "./dom";
 import { ui } from "./i18n";
 import type { BayModel } from "./live-map";
@@ -20,6 +31,9 @@ import type { LiveTerminal, Vessel } from "./live-boats";
 
 /** A place on the table, in the models' metres. */
 const onTable = (lat: number, lon: number) => new Vector3((lon + 122.35) * 2.44, 0, (37.89 - lat) * 3.09);
+
+/** The ring's height, over land and docks. The water is at 0. */
+const RING_HEIGHT = 0.00165;
 
 /** The closest the map opens on the rider and their dock: about 3 km across on a phone. */
 const CLOSEST_OPENING = 16;
@@ -338,8 +352,31 @@ export async function createModel(
   const origins = new Map<string, { fix: Fix; start: number }>();
   /** The way each boat points. */
   const headings = new Map<string, number>();
+  /** The berth each boat at a dock lies in. */
+  let berths = new Map<string, Berth>();
+  /** CSS pixels per metre of the table. */
+  const pixels = () => (camera.zoom * (canvas.clientHeight - footer)) / (camera.top - camera.bottom);
+  const lengthOf = (b: Vessel, fit: number) =>
+    boatLength(camera.zoom, pixels(), spacing(b), fit) * (b.id === picked() ? 1.14 : 1);
+  /** Where a boat is drawn at true size: its berth, or its report. */
+  const spot = (b: Vessel) => {
+    const berth = berths.get(b.id);
+    return berth ? beside(berth, TRUE_LENGTH * 1000) : b;
+  };
+  /** How far the nearest other boat is, in the table's metres. */
+  const spacing = (b: Vessel) => {
+    const here = spot(b);
+    return Math.min(
+      ...boats
+        .filter((other) => other.id !== b.id)
+        .map(spot)
+        .map((there) => Math.hypot((here.lon - there.lon) * 2.44, (here.lat - there.lat) * 3.09)),
+    );
+  };
   const fix = (b: Vessel): Fix => {
-    const to = { lat: b.lat, lon: b.lon, bearing: headings.get(b.id) ?? 90 };
+    const berth = berths.get(b.id);
+    const { lat, lon } = berth ? beside(berth, lengthOf(b, BERTH_FIT) * 1000) : b;
+    const to = { lat, lon, bearing: headings.get(b.id) ?? 90, fit: berth ? BERTH_FIT : CHANNEL_FIT };
     const from = origins.get(b.id);
     return from ? between(from.fix, to, (time - from.start) / GLIDE_MS) : to;
   };
@@ -378,16 +415,17 @@ export async function createModel(
     for (const { node, minZoom } of details) if (node) node.visible = camera.zoom >= minZoom;
     closer.disabled = camera.zoom >= controls.maxZoom;
     farther.disabled = camera.zoom <= controls.minZoom;
-    // CSS pixels per metre of the table.
-    const scale = (camera.zoom * (canvas.clientHeight - footer)) / (camera.top - camera.bottom);
+    const eye = camera.position.clone().sub(controls.target);
     for (const marker of fleet.children) {
       const ring = marker.name === "selection";
-      const highlighted = marker.userData.id === picked();
-      const size = boatLength(camera.zoom, scale, marker.userData.spacing as number) * (highlighted ? 1.14 : 1);
-      marker.scale.setScalar(ring ? (size * 1.32) / 0.056 : size);
       const boat = marker.userData.boat as Vessel;
       const pose = fix(boat);
-      marker.position.set((pose.lon + 122.35) * 2.44, 0.00165 + (ring ? 0 : size * 0.036), (37.89 - pose.lat) * 3.09);
+      const size = lengthOf(boat, pose.fit);
+      marker.scale.setScalar(ring ? (size * 1.32) / 0.056 : size);
+      marker.position.copy(onTable(pose.lat, pose.lon));
+      // The ring goes up toward the eye, so that it circles the boat on screen and no dock covers it.
+      if (ring) marker.position.addScaledVector(eye, RING_HEIGHT / eye.y);
+      else marker.position.y = size * 0.036;
       if (!ring) marker.rotation.y = (-pose.bearing * Math.PI) / 180;
     }
     renderer.render(scene, camera);
@@ -471,11 +509,7 @@ export async function createModel(
     if (!marker) return;
     marker.name = key;
     marker.userData.id = boat.id;
-    marker.userData.spacing = Math.min(
-      ...boats
-        .filter((other) => other.id !== boat.id)
-        .map((other) => Math.hypot((boat.lon - other.lon) * 2.44, (boat.lat - other.lat) * 3.09)),
-    );
+    marker.userData.spacing = spacing(boat);
     marker.userData.boat = boat;
     fleet.add(marker);
   }
@@ -493,12 +527,14 @@ export async function createModel(
     // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
     const opened = atHome && near.length > 0;
     leaveHome();
-    const delta = marker.position.clone().sub(controls.target);
-    camera.position.add(delta);
-    controls.target.copy(marker.position);
     // Close enough to tell boats in neighboring berths apart.
     if (camera.zoom < 1.7 || opened)
       camera.zoom = (marker.userData.spacing as number) < 2.5 * TRUE_LENGTH ? controls.maxZoom : 24;
+    // At this zoom: a boat's place in its berth depends on how long it is drawn.
+    const at = fix(marker.userData.boat as Vessel);
+    const to = onTable(at.lat, at.lon);
+    camera.position.add(to.clone().sub(controls.target));
+    controls.target.copy(to);
     camera.updateProjectionMatrix();
     controls.update();
     draw();
@@ -612,9 +648,12 @@ export async function createModel(
       time = performance.now();
       const previous = new Map(boats.map((b) => [b.id, { report: b, drawn: fix(b), origin: origins.get(b.id) }]));
       finish();
+      berths = moor(next, berths);
       for (const b of next) {
         const prior = previous.get(b.id);
-        headings.set(b.id, course(b, prior?.report, headings.get(b.id), ts));
+        const berth = berths.get(b.id);
+        const way = berth && FLOATS[berth.float]?.way;
+        headings.set(b.id, course(b, prior?.report, headings.get(b.id), ts, way));
         if (!prior || paused || !visible || reduced.matches || !waveMotion()) continue;
         // One with no newer report finishes the glide it is on, on time.
         if (prior.report.observedAt === b.observedAt) {

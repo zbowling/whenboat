@@ -251,7 +251,8 @@ it. Switching to Spanish updated the zoom buttons and the Oracle Park
 caption. The model fit above the expanded phone sheet.
 With Woodstock selected, zoom
 reached 96× and Whole bay restored the overview. At 390 px the selected
-boat covered part of the shoreline. Boats sharing a berth can overlap.
+boat covered part of the shoreline. At the Ferry Building the gate roofs
+cover part of a docked boat.
 Check touch gestures on a phone and the WebGL fallback in mobile Safari.
 
 The native Live boats rows were checked on 2026-12-20 against a local

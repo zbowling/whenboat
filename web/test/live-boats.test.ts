@@ -166,8 +166,8 @@ describe("3D live reports", () => {
   const from = boat("Argo", { state: "underway", bearing: 350 });
   const to = { ...from, lon: -122.396, lat: 37.802, bearing: 10, observedAt: "2026-12-19T21:50:15-08:00" };
   it("moves steadily to the report, turning through north early and never overshooting", () => {
-    const start = { lat: from.lat, lon: from.lon, bearing: 350 };
-    const end = { lat: to.lat, lon: to.lon, bearing: 10 };
+    const start = { lat: from.lat, lon: from.lon, bearing: 350, fit: 0.0045 };
+    const end = { lat: to.lat, lon: to.lon, bearing: 10, fit: 0.0018 };
     expect(glides(from, to)).toBe(true);
     expect(between(start, end, 0)).toEqual(start);
     expect(between(start, end, 0.1).bearing).toBeCloseTo(0);

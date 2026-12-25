@@ -5,7 +5,7 @@ import Testing
 
 /// The tabletop Bay's rules, with the numbers `BaySceneTest` (Android) also checks.
 @Suite struct BayTests {
-    private func boat(
+    func boat(
         _ id: String, lat: Double = 37.89, lon: Double = -122.35, bearing: Double? = 0, state: String = "underway", at second: Int = 0
     ) -> Vessel {
         Vessel(
@@ -13,7 +13,7 @@ import Testing
             observedAt: "2026-12-20T16:29:\(second < 10 ? "0" : "")\(second)-08:00")
     }
 
-    private func scene(_ boats: [Vessel] = [], terminals: [LiveTerminal] = [], width: Double = 400, height: Double = 500) -> BayScene {
+    func scene(_ boats: [Vessel] = [], terminals: [LiveTerminal] = [], width: Double = 400, height: Double = 500) -> BayScene {
         var s = BayScene()
         s.camera.width = width
         s.camera.height = height
@@ -21,7 +21,7 @@ import Testing
         return s
     }
 
-    private func close(_ a: Double, _ b: Double, _ within: Double = 1e-9) -> Bool { abs(a - b) <= within }
+    func close(_ a: Double, _ b: Double, _ within: Double = 1e-9) -> Bool { abs(a - b) <= within }
 
     // MARK: Camera
 
@@ -269,7 +269,7 @@ import Testing
     }
 
     @Test func aBoatAtOneDockNeverReachesTheOtherShore() {
-        var s = scene([boat("Woodstock", lat: 37.79417, lon: -122.27773)])
+        var s = scene([boat("Woodstock", lat: 37.79306, lon: -122.27809)])
         let alameda = BayPoint(lat: 37.79195, lon: -122.27845)
         let oakland = BayPoint(lat: 37.79417, lon: -122.27773)
         let channel = hypot(alameda.x - oakland.x, alameda.z - oakland.z)
@@ -279,6 +279,12 @@ import Testing
         }
         s.camera.zoom = 48
         #expect(close(s.instances()[0].scale, 0.0045))
+        // Beside its float it is shorter.
+        var docked = s
+        var there = boat("Woodstock", lat: 37.79407, lon: -122.27781, state: "docked")
+        there.at = "jack-london-water-shuttle"
+        docked.update(terminals: [], boats: [there], at: nil)
+        #expect(close(docked.instances()[0].scale, 0.0018))
         // From afar it keeps a size to see and tap.
         for zoom in [1.0, 4, 8, 12] {
             s.camera.zoom = zoom

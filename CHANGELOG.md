@@ -265,6 +265,9 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- Live boats in 3D: a boat at a dock lies in the water beside it. Boats
+  used to stand on the ramps, or hover above the water. Two boats at one dock
+  take a side each. On iPhone, iPad, Mac, Android and the web board.
 - The web board's Live boats, in a tab left open while whenboat.app was
   updated, loads its map again instead of staying on a plain chart with no
   land or water.

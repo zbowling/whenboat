@@ -24,9 +24,10 @@ enum BayCourse {
         "weta-alameda": 94,
     ]
 
-    /// The reported bearing; else the berth it is at; else the way it moved between its last two
+    /// The float it lies beside (`way`); else the reported bearing; else the berth it is at; else the way it moved between its last two
     /// reports, or last pointed; else the nearest berth's; else east.
-    static func of(_ boat: Vessel, last: Vessel?, held: Double?, terminals: [LiveTerminal]) -> Double {
+    static func of(_ boat: Vessel, last: Vessel?, held: Double?, terminals: [LiveTerminal], way: Double? = nil) -> Double {
+        if let way { return along(way, held) }
         if let b = boat.bearing, b.isFinite { return b }
         if boat.state != "underway", let berth = boat.at.flatMap({ berths[$0] }) { return along(berth, held) }
         if let last, let way = moved(from: last, to: boat) { return way }

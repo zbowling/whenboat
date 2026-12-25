@@ -37,16 +37,18 @@ internal object BayCourse {
         )
 
     /**
-     * The reported bearing; else the berth it is at; else the way it moved between its last two
-     * reports, or last pointed; else the nearest berth's; else east.
+     * The float it lies beside ([way]); else the reported bearing; else the berth it is at; else the
+     * way it moved between its last two reports, or last pointed; else the nearest berth's; else east.
      */
     fun of(
         boat: Vessel,
         last: Vessel?,
         held: Double?,
         terminals: List<LiveTerminal>,
+        way: Double? = null,
     ): Double =
-        boat.bearing?.takeIf { it.isFinite() }
+        way?.let { along(it, held) }
+            ?: boat.bearing?.takeIf { it.isFinite() }
             ?: berths[boat.at]?.takeIf { boat.state != "underway" }?.let { along(it, held) }
             ?: last?.let { moved(it, boat) }
             ?: held
@@ -71,7 +73,7 @@ internal object BayCourse {
         return (atan2((to.lon - from.lon) * 87_840, (to.lat - from.lat) * 111_240) * 180 / PI + 360) % 360
     }
 
-    private fun metres(
+    fun metres(
         lat: Double,
         lon: Double,
     ) = hypot(lon * 87_840, lat * 111_240)
