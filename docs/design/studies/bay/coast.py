@@ -189,7 +189,7 @@ outlines = outlines.difference(sh.box(*islands[0][0]))
 for area in (roads, city, green):
     sh.prepare(area)
 # The Presidio and Golden Gate Park get denser groves at street zoom.
-parks = green.intersection(sh.box(-.396,-.376,-.245,-.245))
+parks = green.intersection(sh.box(-.396,-.391,-.245,-.245))
 groves = woods.union(parks).buffer(-.003).difference(roads.buffer(.004)).difference(plazas)
 sh.prepare(groves)
 rng = np.random.default_rng(17)
@@ -270,7 +270,7 @@ def surface(p):
     # Keep the trees beside the Golden Gate Bridge below its deck.
     small = sh.contains_xy(gate, *trees[:,:2].T)
     clear = sh.distance(sh.points(trees[:,:2]), decks) > .0035
-    trees = trees[~small].tolist() + [[*spot, .35] for spot in trees[small & clear].tolist()]
+    trees = [[*spot, .6] for spot in trees[~small].tolist()] + [[*spot, .35] for spot in trees[small & clear].tolist()]
     trees += [[*spot, .32] for spot in candidates[wooded & (candidates[:,2] > .0026) & open_road].tolist()]
     return {"points": xyz.tolist(), "zone": zone.tolist(), "edges": edges,
             "top": top.tolist(), "lakes": lakes, "trees": trees}
