@@ -464,6 +464,7 @@ async function withAis(d: Data, r: RegionConfig, doc: VesselsDoc, days: Map<stri
     days: days.values(),
     terminals: doc.terminals,
     colors: cfg.colors,
+    fleet: r.vessels?.fleet,
     now: d.deps.now(),
     format: (ms) => formatInstant(ms, r.timeZone),
   });

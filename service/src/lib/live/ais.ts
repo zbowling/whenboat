@@ -4,6 +4,7 @@
 // ingest Worker's poller fetches the reports (poll.ts) and `/vessels` reads them.
 
 import type { DayFile, DayTrip } from "../types.ts";
+import { factsOf, type BoatFacts } from "./boats.ts";
 import {
   DOCK_METERS,
   MAX_AGE_SECONDS,
@@ -166,6 +167,8 @@ export interface AisInput {
   days: Iterable<DayFile>;
   terminals: LiveTerminal[];
   colors: RouteColors;
+  /** What is known of each boat (region config `vessels.fleet`). */
+  fleet?: Record<string, BoatFacts>;
   now: number;
   format: (ms: number) => string;
 }
@@ -193,9 +196,10 @@ export function aisVessels(input: AisInput): Vessel[] {
       : undefined;
     const fit = on.get(r.mmsi);
     const next = fit?.trip.stops[fit.to];
+    const name = input.boats[r.mmsi]?.name ?? "";
     return {
       id: `ais:${String(r.mmsi)}`,
-      name: input.boats[r.mmsi]?.name ?? "",
+      name,
       operator: input.operator,
       lat: Math.round(r.lat * 1e5) / 1e5,
       lon: Math.round(r.lon * 1e5) / 1e5,
@@ -205,7 +209,7 @@ export function aisVessels(input: AisInput): Vessel[] {
       at: dock?.id ?? null,
       trip: fit ? tripView(fit.trip, next?.stopId, next?.stopSequence, routes.get(fit.trip.routeId)) : null,
       nextSailing: null,
-      facts: null,
+      facts: factsOf(name, input.fleet ?? {}),
       observedAt: input.format(r.at * 1000),
     };
   });
