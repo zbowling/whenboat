@@ -29,7 +29,7 @@ public enum SharingAction: Equatable, Sendable {
 
 /// The rider's choice to help improve WhenBoat, as saved on the device. Nothing is shared until they choose.
 /// Kinds are kept as text, so a kind only a newer build knows is ignored rather than losing the choice.
-public struct SharingChoice: Codable, Equatable, Sendable {
+public struct SharingChoice: Codable, Hashable, Sendable {
     public enum Choice: String, Codable, Sendable { case notSet, recommended, nothing, custom }
 
     /// Whether this build asks at all: the question, its Settings section and
@@ -85,7 +85,7 @@ public struct SharingChoice: Codable, Equatable, Sendable {
 
     /// The choice after the rider did something about it.
     /// Flow: docs/flows/sharing.md#save-the-choice
-    public func applying(_ action: SharingAction, sets: [[String]] = Self.sets) -> SharingChoice {
+    public func applying(_ action: SharingAction, sets: [[String]] = Self.sets) -> Self {
         switch action {
         case .recommended, .add: return .init(choice: .recommended, version: sets.count, offered: sets.count)
         case .nothing: return .init(choice: .nothing)
