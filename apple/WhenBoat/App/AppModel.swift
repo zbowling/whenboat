@@ -589,12 +589,6 @@ extension AppModel {
         }
     }
 
-    /// `Getting there` shows, in Settings and as the main screen's mode row,
-    /// exactly while an estimate can be made: the wish, the grant and Precise
-    /// Location (docs/design/mode-picker.md "When it shows"). Never on the Mac
-    /// or the watch, where location never runs.
-    var choosesGettingThere: Bool { locationOn && location.permission == .granted(precise: true) }
-
     /// `railSlowest` for `state` with location on and the pair in the travel
     /// table: the window covers every way the mode row offers, margin
     /// included. Nil without the row (Woodstock, the Mac, no precise grant).

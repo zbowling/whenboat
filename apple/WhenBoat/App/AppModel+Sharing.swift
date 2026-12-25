@@ -88,7 +88,8 @@ struct SharingCover: ViewModifier {
     func body(content: Content) -> some View {
         let asking = model.sharingAsk == .full
         content
-            .allowsHitTesting(!asking)
+            // Also the Mac's tabs, which sit in the title bar, above the question.
+            .disabled(asking)
             .accessibilityHidden(asking)
             .overlay { if asking { SharingView().environment(model) } }
             .onChange(of: phase) { _, now in if now == .background { model.leftSharing() } }
