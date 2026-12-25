@@ -37,6 +37,7 @@ import { UNTIMED_RULE, untimedFixtures } from "./untimed.mjs";
 // The engine's string catalog (docs/localization.md) and its three generated copies.
 import { buildStrings } from "./strings.mjs";
 import { l10nFixtures } from "./l10n.mjs";
+import { liveBerthFixtures } from "./live-berths.mjs";
 import { liveMapFixtures } from "./live-map.mjs";
 // The track continuum, the stable rail (docs/design/track-continuum.md).
 import { continuumFixtures } from "./track-continuum.mjs";
@@ -10174,6 +10175,7 @@ emit("siri/cases.json", siri);
 emit("l10n/cases.json", l10nFixtures());
 emit("directions/cases.json", directionsFixtures());
 emit("live-map/cases.json", liveMapFixtures());
+emit("live-map/berths.json", liveBerthFixtures());
 emit("flag/cases.json", tooFarFlagFixtures({ at, MON, TUE }));
 emit("parking/cases.json", parkingFixtures());
 emit("trip-check/cases.json", tripCheckFixtures());

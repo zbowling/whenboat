@@ -68,8 +68,18 @@ less and neighbors in a yard lie side by side at the closest zoom.
 `boatLength` in `live-motion.ts` has the rule, and `BayScene` in the
 apps. A pick from the whole bay zooms to 24×.
 
-A boat points along its reported bearing. The feed has none for a stopped
-boat. At a dock it lies along the berth: the long side of the terminal's
+The docks are drawn larger than scale, so a boat at its reported place
+would stand on the ramp. A boat at a dock lies beside its float instead, on
+the water, at most 65 m long, and glides in and out of the berth. Two
+boats at one dock take a side each. `berths.json` in
+`service/fixtures/live-map/` has every float and the rules, and
+`live-berths.ts` and `BayBerths` in the apps follow it. After moving or
+resizing a dock in `models.py`, measure its float again and update
+`service/fixtures/live-berths.mjs`. A boat reported more than 150 m from
+its terminal's berths stays where it reported.
+
+A boat points along its reported bearing, or along the float it lies
+beside. The feed has none for a stopped boat. At a dock it lies along the berth: the long side of the terminal's
 float in OpenStreetMap, in degrees from north (`BERTHS` in `live-motion.ts`,
 `BayCourse` in the apps). Elsewhere it keeps the way it last moved. Turning
 the map never turns a boat.

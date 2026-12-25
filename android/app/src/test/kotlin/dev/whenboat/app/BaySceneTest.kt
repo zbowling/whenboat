@@ -3,6 +3,8 @@ package dev.whenboat.app
 import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselTrip
+import dev.whenboat.app.ui.bay.BayBerth
+import dev.whenboat.app.ui.bay.BayBerths
 import dev.whenboat.app.ui.bay.BayCamera
 import dev.whenboat.app.ui.bay.BayCourse
 import dev.whenboat.app.ui.bay.BayFrame
@@ -337,7 +339,7 @@ class BaySceneTest {
 
     @Test
     fun aBoatAtOneDockNeverReachesTheOtherShore() {
-        val s = scene(boat("Woodstock", lat = 37.79417, lon = -122.27773))
+        val s = scene(boat("Woodstock", lat = 37.79306, lon = -122.27809))
         val alameda = BayPoint.at(37.79195, -122.27845)
         val oakland = BayPoint.at(37.79417, -122.27773)
         val channel = hypot(alameda.x - oakland.x, alameda.z - oakland.z)
@@ -347,6 +349,11 @@ class BaySceneTest {
         }
         s.camera = s.camera.copy(zoom = 48.0)
         assertEquals(0.0045, s.instances()[0].scale, 1e-9)
+        // Beside its float it is shorter.
+        val dock = "jack-london-water-shuttle"
+        val docked = scene(boat("Woodstock", lat = 37.79407, lon = -122.27781, state = "docked").copy(at = dock))
+        docked.camera = s.camera
+        assertEquals(0.0018, docked.instances()[0].scale, 1e-9)
         // From afar it keeps a size to see and tap.
         for (zoom in listOf(1.0, 4.0, 8.0, 12.0)) {
             s.camera = s.camera.copy(zoom = zoom)
@@ -355,6 +362,48 @@ class BaySceneTest {
         // A large window's boat stops growing.
         s.camera = s.camera.copy(width = 1400.0, height = 1000.0, zoom = 96.0)
         assertEquals(120 / s.camera.scale, s.instances()[0].scale, 1e-9)
+    }
+
+    @Test
+    fun aBoatAtADockLiesOnTheWaterBesideItsFloat() {
+        val there = boat("Intintoli", lat = 38.10139, lon = -122.26899, state = "docked").copy(at = "mare-island")
+        val s = scene(there)
+        s.camera = s.camera.copy(zoom = 96.0)
+        val i = s.instances()[0]
+        val (lat, lon) = BayBerths.place(BayBerth(float = 8, side = -1, row = 0), i.scale * 1000)
+        val at = BayPoint.at(lat, lon)
+        assertEquals(at.x, i.position.x, 1e-9)
+        assertEquals(at.z, i.position.z, 1e-9)
+        assertEquals(i.scale * 0.036, i.position.y, 1e-9)
+        // Along the float's 142 degrees, whatever it reported.
+        assertEquals(142.0, s.fix(there).bearing % 180, 1e-9)
+        // The picked one's ring still circles it on screen.
+        s.pick("Intintoli")
+        val (ring, hull) = s.instances().map { it.position }
+        val a = s.camera.project(ring)
+        val b = s.camera.project(hull.copy(y = 0.0))
+        assertEquals(b.x, a.x, 1e-6)
+        assertEquals(b.y, a.y, 1e-6)
+    }
+
+    @Test
+    fun twoBoatsAtOneDockLieApart() {
+        val gate = "sf-ferry-building"
+        val s =
+            scene(
+                boat("Argo", lat = 37.79487, lon = -122.39104, state = "docked").copy(at = gate),
+                boat("Vela", lat = 37.79487, lon = -122.39104, state = "docked").copy(at = gate),
+            )
+        s.camera = s.camera.copy(zoom = 96.0)
+        val (a, b) = s.instances()
+        assertTrue(hypot(a.position.x - b.position.x, a.position.z - b.position.z) > 0.3 * a.scale)
+    }
+
+    @Test
+    fun aBoatGlidesIntoItsBerthHoweverShortTheStep() {
+        val coming = boat("Argo", lat = 38.10139, lon = -122.26899)
+        assertTrue(BayScene.glides(coming, boat("Argo", lat = 38.10139, lon = -122.26899, state = "docked", second = 15)))
+        assertFalse(BayScene.glides(coming, boat("Argo", lat = 38.10139, lon = -122.26899, second = 15)))
     }
 
     @Test
