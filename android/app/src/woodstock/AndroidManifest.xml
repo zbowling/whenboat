@@ -61,7 +61,7 @@
             android:name=".live.TripService"
             tools:node="remove" />
 
-        <!-- Route alerts, as in src/whenboat's manifest: nothing contacts Google until the rider turns them on. -->
+        <!-- Route alerts and crash reports, as in src/whenboat's manifest: Firebase does nothing by itself. -->
         <service
             android:name=".push.RouteAlertService"
             android:exported="false">
@@ -69,6 +69,12 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_sessions_enabled"
+            android:value="false" />
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"
             android:value="false" />

@@ -32,6 +32,10 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     exactVersion: 2.10.1
+  # Crash reports a rider chose to share (docs/flows/sharing.md): Crashlytics alone.
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    exactVersion: 13.3.0
 
 targets:
   WhenBoat:
@@ -52,6 +56,8 @@ targets:
         product: WhenBoatKit
       - package: WhenBoatKit
         product: WhenBoatUI
+      - package: Firebase
+        product: FirebaseCrashlytics
       # Widgets on iPhone, iPad and the Mac (desktop + Notification Center).
       - target: WhenBoatWidgets
       - target: WhenBoatWatch
@@ -68,6 +74,13 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         WBAPIBase: $(WB_API_BASE)
         WBSiteBase: $(WB_SITE_BASE)
+        # Crash reports (docs/flows/sharing.md): Crashlytics sends nothing by itself.
+        WBFirebaseProject: $(WB_FIREBASE_PROJECT)
+        WBFirebaseSender: $(WB_FIREBASE_SENDER)
+        WBFirebaseKey: $(WB_FIREBASE_KEY)
+        WBFirebaseApp: $(WB_FIREBASE_APP)
+        FirebaseCrashlyticsCollectionEnabled: false
+        FirebaseSessionsEnabled: false
         # Not in WhenBoatDirect: its Developer ID profile has no push.
         WBPushBase: $(WB_PUSH_BASE)
         WBAppGroup: $(WB_APP_GROUP)
@@ -137,6 +150,8 @@ targets:
         product: WhenBoatUI
       - package: Sparkle
         product: Sparkle
+      - package: Firebase
+        product: FirebaseCrashlytics
       - target: WhenBoatWidgets
     info:
       path: WhenBoatDirect/Info.plist
@@ -148,6 +163,13 @@ targets:
         LSUIElement: true
         WBAPIBase: $(WB_API_BASE)
         WBSiteBase: $(WB_SITE_BASE)
+        # Crash reports (docs/flows/sharing.md): Crashlytics sends nothing by itself.
+        WBFirebaseProject: $(WB_FIREBASE_PROJECT)
+        WBFirebaseSender: $(WB_FIREBASE_SENDER)
+        WBFirebaseKey: $(WB_FIREBASE_KEY)
+        WBFirebaseApp: $(WB_FIREBASE_APP)
+        FirebaseCrashlyticsCollectionEnabled: false
+        FirebaseSessionsEnabled: false
         WBAppGroup: $(WB_APP_GROUP)
         CFBundleURLTypes:
           - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
@@ -328,6 +350,7 @@ targets:
       - path: WhenBoat/Services/HornPreview.swift
       - path: WhenBoat/Services/TapFeedback.swift
       - path: WhenBoat/Services/CoreLocationProvider.swift
+      - path: WhenBoat/Services/CrashReporter.swift
       - path: WhenBoat/App/AppModel+Trip.swift
       - path: WhenBoat/App/AppModel+Live.swift
       - path: WhenBoat/App/AppModel+Pick.swift
@@ -370,6 +393,8 @@ targets:
         product: WhenBoatKit
       - package: WhenBoatKit
         product: WhenBoatUI
+      - package: Firebase
+        product: FirebaseCrashlytics
       - target: WoodstockWidgets
     info:
       path: Woodstock/Resources/Info.plist
@@ -381,6 +406,13 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         WBAPIBase: $(WB_API_BASE)
         WBSiteBase: $(WB_SITE_BASE)
+        # Crash reports (docs/flows/sharing.md): Crashlytics sends nothing by itself.
+        WBFirebaseProject: $(WB_FIREBASE_PROJECT)
+        WBFirebaseSender: $(WB_FIREBASE_SENDER)
+        WBFirebaseKey: $(WB_FIREBASE_KEY)
+        WBFirebaseApp: $(WB_FIREBASE_APP)
+        FirebaseCrashlyticsCollectionEnabled: false
+        FirebaseSessionsEnabled: false
         WBPushBase: $(WB_PUSH_BASE)
         WBAppGroup: $(WB_APP_GROUP)
         WBVariant: woodstock
@@ -405,6 +437,7 @@ targets:
         PRODUCT_NAME: Woodstock
         PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).woodstock
         WB_APP_GROUP: group.$(WB_BUNDLE_PREFIX).woodstock
+        WB_FIREBASE_APP: $(WB_FIREBASE_APP_WOODSTOCK)
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WOODSTOCK
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"

@@ -43,17 +43,19 @@ Each product lists its exact dependencies in its lockfile:
 `android/gradle/libs.versions.toml` (with Gradle lockfiles),
 `apple/WhenBoatKit/Package.swift`, which has no external packages, and
 `apple/WhenBoat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`
-(Sparkle, for the Mac direct download only).
+(Firebase Crashlytics, and Sparkle for the Mac direct download only).
 
 | Product | Runtime components shipped to users | License |
 |---|---|---|
-| Apple apps (App Store) | Apple system frameworks only | Apple SDK terms |
+| Apple apps (App Store) | Apple system frameworks | Apple SDK terms |
+| iPhone, iPad and Mac apps: crash reports | [Firebase Crashlytics](https://github.com/firebase/firebase-ios-sdk) 13.3.0 and the libraries it needs: Firebase Core, Installations and Sessions, GoogleUtilities, GoogleDataTransport, Promises and nanopb | Apache-2.0; nanopb: zlib; the notices of the code Crashlytics includes are in its repository |
 | WhenBoat for Mac, direct download (`WhenBoatDirect`, [docs/release/mac-direct.md](docs/release/mac-direct.md)) | Apple system frameworks, and [Sparkle](https://github.com/sparkle-project/Sparkle) 2.10.1 (`Sparkle.framework` with its XPC services), whose LICENSE file holds its MIT license and the external licenses of the code it includes | MIT, and those in Sparkle's LICENSE |
 | Android app | AndroidX (Compose UI, Foundation and Material 3, Activity, Lifecycle, WorkManager, DataStore, core), the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization. No Glance: the widget is RemoteViews. See `android/gradle/libs.versions.toml` for the exact list | Apache-2.0 |
 | Android app: the Live boats map | [MapLibre Native for Android](https://github.com/maplibre/maplibre-native) (`org.maplibre.gl:android-sdk-opengl`) and its dependencies | BSD-2-Clause (MapLibre Native); its bundled components' licenses ship in the library |
 | Android phone apps: the rating card | [Google Play In-App Review](https://developer.android.com/guide/playcore/in-app-review) (`com.google.android.play:review` 2.0.2) and the Google Play libraries it uses (`core-common`, `play-services-basement`, `play-services-tasks`) | [Play Core Software Development Kit Terms of Service](https://developer.android.com/guide/playcore/license); [Android SDK License](https://developer.android.com/studio/terms.html) for the Play services libraries |
 | Android phone apps: the age range | [Google Play Age Signals](https://developer.android.com/google/play/age-signals/overview) (`com.google.android.play:age-signals` 0.0.6) and the same Google Play libraries | [Android SDK License](https://developer.android.com/studio/terms.html) |
 | Android app on phones: route alerts | [Firebase Cloud Messaging](https://github.com/firebase/firebase-android-sdk) and the Firebase libraries it needs; Google Play services libraries (`play-services-base`, `-basement`, `-tasks`, `-cloud-messaging`, `-stats`) | Firebase: Apache-2.0; Play services: [Android Software Development Kit License](https://developer.android.com/studio/terms.html) |
+| Android app on phones: crash reports | [Firebase Crashlytics](https://github.com/firebase/firebase-android-sdk) 21.0.1 and the Firebase libraries it needs | Apache-2.0 |
 | Quest debug, immersive Bay | Meta Spatial SDK 0.15.0 (core, VR, toolkit and Compose) | [Meta Platform Technologies SDK License Agreement](https://developer.oculus.com/licenses/oculussdk/) |
 | Web, 3D Bay | [Three.js](https://threejs.org/), including OrbitControls and GLTFLoader | [MIT](web/public/three-license.txt) |
 | Web: departure board (whenboat.app) | Astro-built static HTML/CSS and first-party scripts (the board and its leave-time engine), and for the Live boats map, loaded only when that tab opens: [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) and [PMTiles](https://github.com/protomaps/PMTiles) | MapLibre GL JS: BSD-3-Clause; PMTiles: BSD-3-Clause |

@@ -11,6 +11,7 @@ import WidgetKit
 final class SharingPrompt {
     /// Off once it was answered or left, or when the app was opened from a widget, an alert or a link.
     var open = true
+    @ObservationIgnored fileprivate var crashes: CrashReportRule?
 }
 
 /// Helping improve WhenBoat (docs/flows/sharing.md): the question and the choice.
@@ -60,10 +61,19 @@ extension AppModel {
         Task { await shared.used(feature, today: today, sends: sends) }
     }
 
-    /// The main view showed: the widget and location count as used while they are on.
+    /// The choice or the age group, as the app opens and whenever it changes.
+    func followCrashReports() {
+        guard SharingChoice.available, !config.demo else { return }
+        var rule = sharing.crashes ?? CrashReportRule(saved: settings.sharing)
+        if let earlier = rule.follow(settings.sharing, age.group) { CrashReporter.start(earlier) }
+        sharing.crashes = rule
+    }
+
+    /// The main view showed: the widget, location and route alerts count as used while they are on.
     func countWhatIsOn() {
         guard sharingOffered else { return }
         if location.enabled, location.permission == .granted(precise: true) { used(.location) }
+        if let alerts = routeAlerts?.state, alerts.on, !alerts.picked.isEmpty { used(.routeAlerts) }
         #if canImport(WidgetKit)
         Task {
             if let widgets = try? await WidgetCenter.shared.currentConfigurations(), !widgets.isEmpty { used(.widget) }

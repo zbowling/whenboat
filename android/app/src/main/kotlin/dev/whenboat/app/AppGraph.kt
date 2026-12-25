@@ -77,7 +77,10 @@ import dev.whenboat.app.settings.following
 import dev.whenboat.app.settings.locationSwitchOn
 import dev.whenboat.app.settings.shownGettingThere
 import dev.whenboat.app.settings.tripFromCommutes
+import dev.whenboat.app.sharing.CrashReports
+import dev.whenboat.app.sharing.CrashService
 import dev.whenboat.app.sharing.SharedCounts
+import dev.whenboat.app.sharing.crashService
 import dev.whenboat.app.telemetry.TelemetryReporter
 import dev.whenboat.app.trips.TripStore
 import dev.whenboat.app.trips.timing
@@ -112,6 +115,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -220,6 +224,8 @@ class AppGraph(
     private val liveLocationUpdates: LocationUpdates? = null,
     /** Google's side of route alerts (tests pass a fake); Firebase on phones by default. */
     private val pushTopicsOverride: PushTopics? = null,
+    /** Google's side of crash reports (tests pass a fake); Crashlytics on phones by default. */
+    private val crashServiceOverride: CrashService? = null,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + StorageErrors)
 
@@ -782,6 +788,10 @@ class AppGraph(
      */
     suspend fun start() {
         ready()
+        if (sharingAvailable) {
+            val crashes = CrashReports(crashServiceOverride ?: crashService(app))
+            scope.launch { crashes.follow(liveSettings.data.map { it.sharing }, age.group) }
+        }
         if (!telemetryAvailable) clearRouteCounts()
         installBundledTimetable()
         rearmAll()

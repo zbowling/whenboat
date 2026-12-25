@@ -125,8 +125,9 @@ class HerePrivacyTest {
     }
 
     /**
-     * Route alerts are opt-in (docs/domain/route-alerts.md): Firebase's startup provider is removed and automatic
-     * registration is off, so an app whose rider never turned them on contacts nobody. Only src/phone names Firebase.
+     * Route alerts (docs/domain/route-alerts.md) and crash reports (docs/flows/sharing.md) are opt-in: Firebase's
+     * startup provider is removed, and registering, sending crashes and recording app starts by itself are off, so an
+     * app whose rider never turned them on contacts nobody. Only src/phone names Firebase.
      */
     @Test
     fun firebaseStartsOnlyWhenAsked() {
@@ -136,17 +137,16 @@ class HerePrivacyTest {
                 Regex("""FirebaseInitProvider"\s+android:authorities="[^"]+"\s+tools:node="remove"""").containsMatchIn(manifest),
                 flavor,
             )
-            assertTrue(
-                Regex("""firebase_messaging_auto_init_enabled"\s+android:value="false"""").containsMatchIn(manifest),
-                flavor,
-            )
+            listOf("firebase_messaging_auto_init_enabled", "firebase_crashlytics_collection_enabled", "firebase_sessions_enabled").forEach {
+                assertTrue(Regex("""$it"\s+android:value="false"""").containsMatchIn(manifest), "$flavor $it")
+            }
         }
 
         fun users(library: String) =
             kotlin(
                 src,
             ).filter { Regex("^import com\\.google\\.$library\\.", RegexOption.MULTILINE).containsMatchIn(it.readText()) }.map { it.name }
-        assertEquals(listOf("PushService.kt"), users("firebase"))
+        assertEquals(listOf("Crashlytics.kt", "Firebase.kt", "PushService.kt"), users("firebase").sorted())
         // Play's age range (docs/flows/age.md) answers with Play services' task and error types.
         assertEquals(listOf("PushService.kt", "StoreAge.kt"), users("android\\.gms").sorted())
         assertTrue("analytics" !in File(System.getProperty("user.dir"), "build.gradle.kts").readText().lowercase())

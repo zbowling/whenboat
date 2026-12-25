@@ -447,8 +447,7 @@ class AppViewModel(
         // The widget's text sizes follow the system font size when it is drawn: coming back
         // from Settings → Font size, redraw it now rather than at its next change.
         WidgetUpdater.updateAll(getApplication())
-        if (WidgetUpdater.placed(getApplication())) used(SharedFeature.Widget)
-        if (g.locationInUse(p)) used(SharedFeature.Location)
+        countWhatIsOn(p)
         if (p.settingsNow().tripModel && mainTab.value != TAB_LIVE) {
             trips.onShow(p)
             // The rider may have opened Live boats while the trips were loading.
@@ -482,6 +481,13 @@ class AppViewModel(
                 answerShown = mainTab.map { it != TAB_LIVE },
             ).run()
         }
+    }
+
+    /** The app came forward: the widget, location and route alerts count as used while they are on. */
+    private suspend fun countWhatIsOn(p: Profile) {
+        if (WidgetUpdater.placed(getApplication())) used(SharedFeature.Widget)
+        if (g.locationInUse(p)) used(SharedFeature.Location)
+        if (g.routeAlerts.inUse()) used(SharedFeature.RouteAlerts)
     }
 
     /** The app went to the background: like Apple, it comes back to the commute, not a pair browsed earlier. */

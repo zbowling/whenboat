@@ -104,6 +104,9 @@ class RouteAlerts(
 
     val available: Boolean get() = topics.available
 
+    /** On, with a route picked, on a device that can get them. */
+    suspend fun inUse(): Boolean = topics.available && store.load().let { it.on && it.pairs.isNotEmpty() }
+
     private val syncing = Mutex()
     private val receiving = Mutex()
 

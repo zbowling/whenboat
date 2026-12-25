@@ -208,6 +208,22 @@ version, because it has no Mac app.
 5. **Testers** join the testing Google Group, then opt in through the
    track's opt-in link. The group's address stays out of the repo.
 
+### Symbols for crash reports
+
+Only for a build with crash reports on ([flows/sharing.md](../flows/sharing.md#send-crash-reports)).
+Without these, Crashlytics shows Android traces with R8's short names and
+Apple traces as addresses. Both upload to Google, so they need the owner's
+yes.
+
+- **Android**, per app, from the build's worktree. The resource file holds
+  the id the mapping is filed under, which is the same for every build of a
+  `versionCode`:
+  `firebase crashlytics:mappingfile:upload --app=<Firebase app id> --resource-file=android/app/build/generated/res/resValues/<flavor>/release/values/gradleResValues.xml <mapping.txt>`
+- **Apple**, per app, with `upload-symbols` from the Firebase package's
+  `Crashlytics` folder and the archive's `dSYMs`:
+  `upload-symbols -gsp <GoogleService-Info.plist> -p ios <archive>/dSYMs`
+  (`-p mac` for the Mac).
+
 ## 7. Screenshots
 
 The store screenshots come from scripts, one set per language:

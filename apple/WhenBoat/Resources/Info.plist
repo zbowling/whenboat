@@ -35,6 +35,10 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<false/>
+	<key>FirebaseSessionsEnabled</key>
+	<false/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSApplicationCategoryType</key>
@@ -81,6 +85,14 @@
 	<string>$(WB_API_BASE)</string>
 	<key>WBAppGroup</key>
 	<string>$(WB_APP_GROUP)</string>
+	<key>WBFirebaseApp</key>
+	<string>$(WB_FIREBASE_APP)</string>
+	<key>WBFirebaseKey</key>
+	<string>$(WB_FIREBASE_KEY)</string>
+	<key>WBFirebaseProject</key>
+	<string>$(WB_FIREBASE_PROJECT)</string>
+	<key>WBFirebaseSender</key>
+	<string>$(WB_FIREBASE_SENDER)</string>
 	<key>WBPushBase</key>
 	<string>$(WB_PUSH_BASE)</string>
 	<key>WBSiteBase</key>

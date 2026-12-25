@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   WhenBoat on phones: route alerts over Firebase Cloud Messaging
-  (docs/domain/route-alerts.md), which the Horizon OS build doesn't have.
-  Woodstock's manifest holds the same four entries. Firebase's startup provider
-  is removed and automatic registration is off, so nothing contacts Google
-  until the rider turns route alerts on.
+  (docs/domain/route-alerts.md) and crash reports over Crashlytics
+  (docs/flows/sharing.md), which the Horizon OS build doesn't have.
+  Woodstock's manifest holds the same entries. Firebase's startup provider is
+  removed and everything it would do by itself is off: registering for pushes,
+  sending crash reports and recording app starts.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -17,6 +18,12 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_sessions_enabled"
+            android:value="false" />
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"
             android:value="false" />
