@@ -33,8 +33,7 @@ private const val MM_PER_METER = 1_000L
 @Suppress("MagicNumber") // Each number of miles is in the range beside it.
 private val SHARED_MILES =
     listOf(
-        MM_PER_MILE / 2 to "0-0.5",
-        MM_PER_MILE to "0.5-1",
+        MM_PER_MILE to "0-1",
         MM_PER_MILE * 2 to "1-2",
         MM_PER_MILE * 5 to "2-5",
         MM_PER_MILE * 10 to "5-10",

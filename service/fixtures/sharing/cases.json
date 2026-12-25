@@ -23,19 +23,15 @@
   "miles": [
     {
       "meters": 0,
-      "range": "0-0.5"
-    },
-    {
-      "meters": 804,
-      "range": "0-0.5"
+      "range": "0-1"
     },
     {
       "meters": 805,
-      "range": "0.5-1"
+      "range": "0-1"
     },
     {
       "meters": 1609,
-      "range": "0.5-1"
+      "range": "0-1"
     },
     {
       "meters": 1610,

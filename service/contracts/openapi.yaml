@@ -1319,4 +1319,4 @@ components:
             terminal: { $ref: "#/components/schemas/Slug" }
             miles:
               description: Miles in a straight line to the terminal, worked out on the device.
-              enum: ["0-0.5", "0.5-1", "1-2", "2-5", "5-10", "10-20", "20+"]
+              enum: ["0-1", "1-2", "2-5", "5-10", "10-20", "20+"]

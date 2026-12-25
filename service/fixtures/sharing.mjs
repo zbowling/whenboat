@@ -38,10 +38,9 @@ const FEATURES = [
 ];
 // Whole meters in a straight line, on both sides of each edge.
 const MILES = [
-  [0, "0-0.5"],
-  [804, "0-0.5"],
-  [805, "0.5-1"],
-  [1609, "0.5-1"],
+  [0, "0-1"],
+  [805, "0-1"],
+  [1609, "0-1"],
   [1610, "1-2"],
   [3218, "1-2"],
   [3219, "2-5"],

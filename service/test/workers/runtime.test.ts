@@ -160,13 +160,13 @@ describe("sharing totals in D1", () => {
         body: JSON.stringify({ schema: 1, ...body }),
       });
     const widget = { kind: "feature", feature: "widget", platform: "android", appVersion: "1.3.0" };
-    const near = { kind: "distance", region: "sfbay", terminal: "oakland", miles: "0-0.5" };
+    const near = { kind: "distance", region: "sfbay", terminal: "oakland", miles: "0-1" };
     for (const body of [widget, widget, near]) expect((await post(body)).status).toBe(204);
     const { results } = await env.SHARING.prepare(
       "SELECT subject, distance, platform, total FROM shared_totals ORDER BY kind",
     ).all();
     expect(results).toEqual([
-      { subject: "sfbay/oakland", distance: "0-0.5", platform: "", total: 1 },
+      { subject: "sfbay/oakland", distance: "0-1", platform: "", total: 1 },
       { subject: "widget", distance: "", platform: "android", total: 2 },
     ]);
   });
