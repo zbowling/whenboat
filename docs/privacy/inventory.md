@@ -32,6 +32,7 @@ a permission, a surface outside the app or a dependency.
 | `GET /api/beta/unsubscribe`, `POST /api/beta/unsubscribe` (whenboat.com only) | From a beta email's unsubscribe link (GET shows a confirm page; its button POSTs) or a mail app's RFC 8058 one-click POST to the same address | The person's random unsubscribe token (in the query or the form); sets `unsubscribed_at`. |
 | `PUT` and `DELETE https://push.whenboat.com/v1/subscriptions` (iPhone, iPad and the App Store Mac app; WhenBoat and Woodstock) | Only once the rider turns on [Route alerts](../domain/route-alerts.md), off by default: when the push token, the routes or their ids change, and every 30 days. `DELETE` when it is turned off, on Reset, or with no route left. | **Yes: the device's push token** and the route ids picked, with the app's name, APNs' environment and the region. Stored in D1 (`whenboat-push`, below). |
 | Firebase Cloud Messaging and Firebase Installations, Google's servers (Android phones; WhenBoat and Woodstock) | Only once the rider turns on Route alerts: registering, one topic subscription per route, and refreshing them. Turning it off unsubscribes and deletes the registration and the installation. | **Yes, held by Google:** a Firebase installation id, a registration token and the topics (route ids). None of it reaches WhenBoat. |
+| Firebase Crashlytics, Google's servers (WhenBoat and Woodstock on iPhone, iPad and Android phones, and WhenBoat on the Mac) | **Never yet**: every build's sharing flag is off. With it on, only after the rider shares crash reports ([../flows/sharing.md](../flows/sharing.md#send-crash-reports)): crashes kept from earlier runs, when the app opens, and with them Crashlytics' own settings request. Nothing when there is no crash. | **Held by Google:** the stack trace, the state of the app and the device, its model and system version, and a random ID for the install. No route, place or minutes. App starts aren't recorded. |
 | Links to privacy, terms, licenses, support and operator pages | User taps | The browser handles them. |
 
 ### Agents: the CLI and the MCP server
@@ -251,13 +252,17 @@ used only to hold back data sharing and route alerts.
   `com.oculus.permission.HAND_TRACKING` for input. The app stores no hand
   data. The resumed immersive view uses the same Live boats request and
   cadence as the tab. It sends no selection or pose to WhenBoat.
-- **SDKs:** none for analytics, ads, crash reporting or attribution.
+- **SDKs:** none for analytics, ads or attribution. Firebase Crashlytics is
+  in the iPhone, iPad, Mac and Android phone apps, and doesn't start until
+  the rider shares crash reports, which no build offers yet
+  ([../flows/sharing.md](../flows/sharing.md#send-crash-reports)).
 - **Push:** Apple's push service on Apple devices, called by WhenBoat's own
   Worker. On Android phones Firebase Cloud Messaging and the Play services
-  libraries it needs, which don't start until Route alerts is on (no
-  automatic start, Analytics not included). The Meta Horizon OS build has
+  libraries it needs, which don't start until Route alerts is on or crash
+  reports are shared (no automatic start, Analytics not included). The Meta Horizon OS build has
   neither.
-- **Libraries:** Apple frameworks only. On Android: AndroidX (Compose UI,
+- **Libraries:** On Apple devices, Apple frameworks and Firebase Crashlytics
+  with the libraries it needs. On Android: AndroidX (Compose UI,
   Foundation and Material 3, Activity, Lifecycle, WorkManager, DataStore,
   core), the Kotlin standard library, kotlinx.coroutines and
   kotlinx.serialization; the widget is RemoteViews (no Glance). The phone

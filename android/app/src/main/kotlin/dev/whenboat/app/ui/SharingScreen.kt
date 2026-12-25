@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.R
 import dev.whenboat.app.Variant
 import dev.whenboat.app.ui.theme.MAX_COLUMN
@@ -44,8 +45,15 @@ import dev.whenboat.core.engine.SharedKind
 import dev.whenboat.core.engine.SharingAction
 import dev.whenboat.core.engine.SharingChoice
 
-/** What this product can share: the distance is an On my way trip's. */
-private val offeredKinds = SharedKind.entries.filter { it != SharedKind.Distance || Variant.onMyWay }
+/** What this product can share: the distance is an On my way trip's, and the Horizon OS build has no crash reports. */
+private val offeredKinds =
+    SharedKind.entries.filter {
+        when (it) {
+            SharedKind.Crashes -> !BuildConfig.HORIZON_OS
+            SharedKind.Features -> true
+            SharedKind.Distance -> Variant.onMyWay
+        }
+    }
 
 @get:StringRes
 private val SharedKind.title
@@ -154,7 +162,11 @@ private fun Offer() {
             Text(stringResource(kind.line), style = WB.type.note, color = WB.colors.ink2)
         }
     }
-    Text(stringResource(R.string.sharing_id), Modifier.padding(top = 20.dp), style = WB.type.note, color = WB.colors.ink)
+    if (SharedKind.Crashes in
+        offeredKinds
+    ) {
+        Text(stringResource(R.string.sharing_id), Modifier.padding(top = 20.dp), style = WB.type.note, color = WB.colors.ink)
+    }
     val age = "${stringResource(R.string.sharing_age)} ${stringResource(R.string.sharing_change)}"
     Text(age, Modifier.padding(top = 12.dp), style = WB.type.note, color = WB.colors.ink2)
 }
@@ -188,7 +200,16 @@ internal fun SharingSection(
     if (custom) {
         KindSwitches(choice.kinds) { onChoose(SharingAction.Custom(it)) }
     } else {
-        Text(stringResource(R.string.sharing_id), Modifier.padding(vertical = 4.dp), style = WB.type.zoneNote, color = WB.colors.ink2)
+        if (SharedKind.Crashes in
+            offeredKinds
+        ) {
+            Text(
+                stringResource(R.string.sharing_id),
+                Modifier.padding(vertical = 4.dp),
+                style = WB.type.zoneNote,
+                color = WB.colors.ink2,
+            )
+        }
     }
     Text(stringResource(R.string.sharing_age), Modifier.padding(vertical = 4.dp), style = WB.type.zoneNote, color = WB.colors.ink2)
 }

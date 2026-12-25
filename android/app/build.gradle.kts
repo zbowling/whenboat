@@ -1,6 +1,7 @@
 // WhenBoat Android app. AGP 9 built-in Kotlin compiles the Kotlin sources;
 // the Compose and serialization compiler plugins are applied explicitly.
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -12,6 +13,15 @@ plugins {
 
 // Configurable values live in android/gradle.properties (dev defaults).
 fun prop(name: String): String = providers.gradleProperty(name).get()
+
+/**
+ * What Crashlytics files a build's R8 mapping under (docs/release/ship-a-build.md).
+ * Its Gradle plugin would make a new one per build; this is the same for the same version.
+ */
+fun mappingId(
+    app: String,
+    versionCode: Int?,
+): String = MessageDigest.getInstance("MD5").digest("$app:$versionCode".toByteArray()).joinToString("") { "%02x".format(it) }
 
 val keystoreProperties =
     Properties().apply {
@@ -61,7 +71,10 @@ android {
         // values. While any is empty the build has no route alerts and no setting for them.
         buildConfigField("String", "FIREBASE_PROJECT", "\"${prop("whenboat.firebase.project")}\"")
         buildConfigField("String", "FIREBASE_SENDER", "\"${prop("whenboat.firebase.sender")}\"")
-        buildConfigField("String", "FIREBASE_KEY", "\"${prop("whenboat.firebase.apiKey")}\"")
+        val firebaseKey = prop("whenboat.firebase.apiKey")
+        // Firebase fails in the app over a key of the wrong shape: fail here instead.
+        require(firebaseKey.isEmpty() || Regex("A[A-Za-z0-9_-]{38}").matches(firebaseKey)) { "whenboat.firebase.apiKey is mistyped" }
+        buildConfigField("String", "FIREBASE_KEY", "\"$firebaseKey\"")
         buildConfigField("String", "FIREBASE_APP", "\"${prop("whenboat.firebase.app")}\"")
         // Helping improve WhenBoat (sharing/): off, so no question, no section and nothing sent. See gradle.properties.
         buildConfigField("boolean", "SHARING_AVAILABLE", prop("whenboat.sharingAvailable").toBooleanStrict().toString())
@@ -91,11 +104,13 @@ android {
             dimension = "variant"
             isDefault = true
             // applicationId: defaultConfig's whenboat.applicationId (com.whenboat.app), unchanged.
+            resValue("string", "com.google.firebase.crashlytics.mapping_file_id", mappingId("whenboat", defaultConfig.versionCode))
         }
         create("woodstock") {
             dimension = "variant"
             applicationId = prop("woodstock.applicationId")
             buildConfigField("String", "FIREBASE_APP", "\"${prop("woodstock.firebase.app")}\"")
+            resValue("string", "com.google.firebase.crashlytics.mapping_file_id", mappingId("woodstock", defaultConfig.versionCode))
         }
         // WhenBoat for Meta Horizon OS (docs/design/horizon-os.md): the WhenBoat
         // product as a 2D panel app on Quest headsets and Meta VR Glasses. It
@@ -144,6 +159,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
 
     compileOptions {
@@ -323,6 +339,10 @@ dependencies {
     // Route alerts, on phones only.
     "whenboatImplementation"(libs.firebase.messaging)
     "woodstockImplementation"(libs.firebase.messaging)
+
+    // Crash reports a rider chose to share, on phones only.
+    "whenboatImplementation"(libs.firebase.crashlytics)
+    "woodstockImplementation"(libs.firebase.crashlytics)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

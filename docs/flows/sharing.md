@@ -16,19 +16,21 @@ flowchart TD
   C -->|the recommended set, and a newer one exists| M[One question about the new kind]
   C -->|yes| S[Only the chosen kinds may be sent]
   S --> W[A used feature once a day, a rough distance at On my way]
+  S --> K[A crash, the next time the app opens]
 ```
 
 | Kind | What it is |
 |---|---|
-| Crash reports | What went wrong, the device model and system version |
+| Crash reports | What went wrong, the device model and system version, and a random ID for the install |
 | Feature counts | Which features get used, with no ID |
 | Rough distance | The terminal and a distance range when `On my way` is tapped, with no ID |
 
-No build asks yet, and nothing sends crash reports. Android has the screen and
-its Settings section behind `whenboat.sharingAvailable`, Apple behind
-`SharingChoice.available`; both are off. No kind has been added since the first set, so the one question
-about a new kind has no screen. Woodstock, the Mac and the Quest app have
-no `On my way`, so they don't offer rough distance. On the Mac the question
+No build asks yet. Android has the screen and its Settings section behind
+`whenboat.sharingAvailable`, Apple behind `SharingChoice.available`; both are
+off. No kind has been added since the first set, so the one question about a
+new kind has no screen. Woodstock, the Mac and the Quest app have no
+`On my way`, so they don't offer rough distance, and the Quest app doesn't
+offer crash reports. On the Mac the question
 is in the main window only; a rider who uses just the menu bar finds the
 choice in Settings.
 
@@ -104,4 +106,34 @@ Not on: Web. The board sends no usage data and has no such choice.
 - Apple: `used` in [SharedCounts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SharedCounts.swift); `range` in [SharingRule.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SharingRule.swift)
 - Android: `used` in [SharedCounts.kt](../../android/app/src/main/kotlin/dev/whenboat/app/sharing/SharedCounts.kt); `sharedMiles` in [SharingRule.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/SharingRule.kt)
 - Service: `parseShared` in [sharing.ts](../../service/src/api/sharing.ts)
+<!-- /code -->
+
+### Send crash reports
+
+[Crashlytics](https://firebase.google.com/docs/crashlytics) catches a crash
+and keeps it on the device. Its own collection is off for good, so it sends
+nothing until the app says so, once per run:
+
+- **It starts** the first time the choice and the age group both allow crash
+  reports, never before. Until the store has answered, it waits.
+- **Crashes from earlier runs are sent** if the rider had already said yes
+  when the app started. A crash is sent the next time the app opens. With
+  none to send, Google isn't contacted.
+- **They are deleted** if the yes is new: they are from before it.
+- **After a no**, nothing more is sent. A crash in what is left of that run
+  stays on the device, and is deleted before a later yes counts.
+
+A report has the stack trace, the state of the app and the device, and a
+random ID that Crashlytics makes for the install. The app adds nothing: no
+route, place, minutes or user ID. Sending one also asks Google for
+Crashlytics' settings, with the same ID, the device model and the system
+version. App starts aren't recorded. Android needs
+no Google Play services for any of this. A build without its Firebase
+settings has no crash reports, and the demo sends none.
+Not on: Web. The board sends no usage data and has no such choice.
+Not on: Quest. That build has none of Google's libraries.
+
+<!-- code -->
+- Apple: `follow` in [CrashReportRule.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/CrashReportRule.swift)
+- Android: `follow` in [CrashReports.kt](../../android/app/src/main/kotlin/dev/whenboat/app/sharing/CrashReports.kt)
 <!-- /code -->

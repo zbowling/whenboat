@@ -158,6 +158,7 @@ class RouteAlertsTest {
             a.turnOn(remembered(pair))
             assertEquals(1, asked, "the background sync is queued")
             assertEquals(listOf(pair), a.state.value.pairs)
+            assertTrue(a.inUse())
             assertTrue(a.sync())
             assertEquals(routes.map { "staging-route-sfbay-$it" }.toSet(), topics.held)
             assertEquals("start", topics.calls.first())
@@ -338,6 +339,7 @@ class RouteAlertsTest {
             val a = alerts(none)
             a.turnOn(remembered(pair))
             assertFalse(a.state.value.on)
+            assertFalse(a.inUse())
             assertTrue(a.sync())
             assertEquals(emptyList(), none.calls)
             // The checked-in build has no Firebase settings.

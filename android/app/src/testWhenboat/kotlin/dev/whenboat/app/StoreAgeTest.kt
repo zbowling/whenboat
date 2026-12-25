@@ -26,10 +26,13 @@ import kotlin.test.assertNull
 class StoreAgeTest {
     private val play = FakeAgeSignalsManager()
 
+    /** What the library throws when it is opened. */
+    private var broken: Exception? = null
+
     private fun answer(): AgeAnswer? {
         var got: AgeAnswer? = null
         runTest {
-            val asked = async { StoreAge.ask(play, Robolectric.buildActivity(Activity::class.java).get()) }
+            val asked = async { StoreAge.ask(Robolectric.buildActivity(Activity::class.java).get()) { broken?.let { throw it } ?: play } }
             while (!asked.isCompleted) {
                 testScheduler.runCurrent()
                 ShadowLooper.idleMainLooper()
@@ -74,6 +77,12 @@ class StoreAgeTest {
     @Test
     fun aFailureIsNoAnswer() {
         play.setNextApplicableAgeFeaturesException(AgeSignalsException(AgeSignalsErrorCode.NETWORK_ERROR))
+        assertEquals(AgeAnswer.Unavailable, answer())
+    }
+
+    @Test
+    fun aPhoneWithoutPlayIsNoAnswer() {
+        broken = SecurityException("no Play Store")
         assertEquals(AgeAnswer.Unavailable, answer())
     }
 }

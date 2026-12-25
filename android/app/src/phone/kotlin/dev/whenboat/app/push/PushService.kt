@@ -1,20 +1,17 @@
 // Route alerts over Firebase Cloud Messaging (docs/domain/route-alerts.md).
-// Firebase never starts by itself: its startup provider is removed in the
-// manifest and automatic registration is off, so Google is first contacted
-// when the rider turns route alerts on. No Analytics.
+// Automatic registration is off in the manifest, so Google is first contacted
+// when the rider turns route alerts on. Without Google Play services, or with
+// one that is disabled or too old, route alerts aren't offered.
 package dev.whenboat.app.push
 
 import android.content.Context
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailabilityLight
 import com.google.android.gms.tasks.Task
-import com.google.firebase.FirebaseApp
-import com.google.firebase.FirebaseOptions
 import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.graph
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -28,33 +25,16 @@ fun pushTopics(context: Context): PushTopics = FirebaseTopics(context.applicatio
 private class FirebaseTopics(
     private val context: Context,
 ) : PushTopics {
-    private val options: FirebaseOptions? by lazy {
-        val values = listOf(BuildConfig.FIREBASE_PROJECT, BuildConfig.FIREBASE_SENDER, BuildConfig.FIREBASE_APP, BuildConfig.FIREBASE_KEY)
-        if (values.any { it.isEmpty() }) return@lazy null
-        FirebaseOptions
-            .Builder()
-            .setProjectId(BuildConfig.FIREBASE_PROJECT)
-            .setGcmSenderId(BuildConfig.FIREBASE_SENDER)
-            .setApplicationId(BuildConfig.FIREBASE_APP)
-            .setApiKey(BuildConfig.FIREBASE_KEY)
-            .build()
-    }
-
     override val available: Boolean
         get() =
-            options != null &&
+            Firebase.configured &&
                 GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
 
     /** While alerts are on, Firebase refreshes the registration by itself ([RouteAlertService.onRegistered]). */
     override fun start() {
-        app()
+        Firebase.start(context)
         FirebaseMessaging.getInstance().isAutoInitEnabled = true
     }
-
-    @Synchronized
-    private fun app(): FirebaseApp =
-        FirebaseApp.getApps(context).firstOrNull()
-            ?: FirebaseApp.initializeApp(context, options ?: throw IOException("no Firebase settings"))
 
     override suspend fun subscribe(topic: String) {
         FirebaseMessaging.getInstance().subscribeToTopic(topic).done()

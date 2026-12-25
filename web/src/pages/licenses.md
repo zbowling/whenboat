@@ -59,7 +59,7 @@ The WhenBoat apps don't keep a separate list: Settings links to this page (**Lic
 
 **Woodstock by WhenBoat** (the Oakland Alameda Water Shuttle app for iPhone, iPad and Android) is built from the same code as the WhenBoat apps, and its Settings link to this page in the same way. It ships the same timetable, travel-time table and horn. Its icon is the same ferry mark, in yellow on a wave. Everything below about the apps for iPhone and iPad, and about the Android apps, applies to Woodstock on that platform.
 
-**The apps for iPhone, iPad, Mac and Apple Watch** use only Apple's own system frameworks and the system's Helvetica font. They contain no third-party code and no bundled fonts.
+**The apps for iPhone, iPad, Mac and Apple Watch** use Apple's own system frameworks and the system's Helvetica font, with no bundled fonts. The apps for iPhone, iPad and Mac also include [Firebase Crashlytics](https://github.com/firebase/firebase-ios-sdk) and the Google libraries it uses (Apache License 2.0) and [nanopb](https://github.com/nanopb/nanopb) (zlib License), for crash reports. The app for Apple Watch contains no third-party code.
 
 **The Android apps** (WhenBoat and Woodstock) include these open-source components:
 
@@ -69,6 +69,7 @@ The WhenBoat apps don't keep a separate list: Settings links to this page (**Lic
 - [Google Play In-App Review](https://developer.android.com/guide/playcore/in-app-review), for the Play Store's rating card (Play Core Software Development Kit Terms of Service).
 - [Google Play Age Signals](https://developer.android.com/google/play/age-signals/overview), for the Play Store's age range (Android Software Development Kit License).
 - [Firebase Cloud Messaging](https://github.com/firebase/firebase-android-sdk) and the Firebase libraries it uses (Apache License 2.0), with Google Play services libraries ([Android Software Development Kit License](https://developer.android.com/studio/terms.html)), for Route alerts.
+- [Firebase Crashlytics](https://github.com/firebase/firebase-android-sdk) and the Firebase libraries it uses (Apache License 2.0), for crash reports.
 - The [Arimo](https://github.com/googlefonts/arimo) font, for all of the apps' text (Copyright 2020 The Arimo Project Authors), under the [SIL Open Font License 1.1](https://openfontlicense.org/). The license text also ships inside each app.
 
 The Apache License 2.0 is at [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0).
