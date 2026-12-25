@@ -102,6 +102,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.R
 import dev.whenboat.app.bay.BayAction
 import dev.whenboat.app.data.LiveBoatsScope
+import dev.whenboat.app.data.LiveOperator
 import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselsDoc
@@ -246,6 +247,14 @@ data class RouteGroup(
     val name: String,
     /** `#RRGGBB`, or null. */
     val color: String?,
+    /** Its operator's name when the list has boats of several, else null. */
+    val operator: String?,
+    val boats: List<Vessel>,
+)
+
+/** Boats on no route: all of them, or one operator's. */
+data class IdleGroup(
+    val operator: String?,
     val boats: List<Vessel>,
 )
 
@@ -256,16 +265,23 @@ private fun Vessel.route(): Triple<String, String, String?>? =
 
 /**
  * Boats by route (routes by name), then the boats on no route: the way riders look for a boat.
+ * With boats of several operators, each group names its own.
  * Flow: docs/flows/live-boats.md#group-boats-by-route
  */
-fun byRoute(vessels: List<Vessel>): Pair<List<RouteGroup>, List<Vessel>> {
+fun byRoute(
+    vessels: List<Vessel>,
+    operators: List<LiveOperator> = emptyList(),
+): Pair<List<RouteGroup>, List<IdleGroup>> {
+    val operatorOf = { v: Vessel -> if (operators.size > 1) operators.firstOrNull { it.id == v.operator }?.name else null }
     val groups =
         vessels
             .mapNotNull { v -> v.route()?.let { it to v } }
             .groupBy({ it.first }, { it.second })
-            .map { (route, boats) -> RouteGroup(route.first, route.second, route.third, boats) }
+            .map { (route, boats) -> RouteGroup(route.first, route.second, route.third, operatorOf(boats.first()), boats) }
             .sortedBy { it.name }
-    return groups to vessels.filter { it.route() == null }
+    val idle = vessels.filter { it.route() == null }.groupBy(operatorOf)
+    // In the operators' order, so the groups keep their places as boats come and go.
+    return groups to (operators.map { it.name } + null).mapNotNull { name -> idle[name]?.let { IdleGroup(name, it) } }
 }
 
 private fun dockedLine(
@@ -394,16 +410,16 @@ fun LiveBoatsScreen(
             if (d?.status != "live" || one) {
                 emptyList()
             } else {
-                val (routes, idle) = byRoute(d.vessels)
+                val (routes, idle) = byRoute(d.vessels, d.operators)
                 buildList {
                     add(null)
                     for (r in routes) {
                         if (routeHeads) add(null)
                         addAll(r.boats.map { it.id })
                     }
-                    if (idle.isNotEmpty()) {
+                    for (g in idle) {
                         if (routeHeads) add(null)
-                        addAll(idle.map { it.id })
+                        addAll(g.boats.map { it.id })
                     }
                 }
             }
@@ -711,16 +727,16 @@ fun LiveBoatsScreen(
                     }
                 }
                 if (d?.status == "live") {
-                    val (routes, idle) = byRoute(d.vessels)
+                    val (routes, idle) = byRoute(d.vessels, d.operators)
                     for (r in if (one) emptyList() else routes) {
-                        if (routeHeads) item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})", routeColor(r.color)) }
+                        if (routeHeads) item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})", r.operator, routeColor(r.color)) }
                         items(r.boats, key = { "a:" + it.id }) {
                             BoatRow(it, line(it), it.id == picked, pick, unpick)
                         }
                     }
-                    if (idle.isNotEmpty() && !one) {
-                        if (routeHeads) item { GroupTitle(stringResource(R.string.live_not_in_service, idle.size)) }
-                        items(idle, key = { "i:" + it.id }) {
+                    for (g in if (one) emptyList() else idle) {
+                        if (routeHeads) item { GroupTitle(stringResource(R.string.live_not_in_service, g.boats.size), g.operator) }
+                        items(g.boats, key = { "i:" + it.id }) {
                             BoatRow(it, line(it), it.id == picked, pick, unpick)
                         }
                     }
@@ -768,18 +784,20 @@ private fun routeColor(hex: String?): Color? = hex?.let { runCatching { Color(an
 @Composable
 private fun GroupTitle(
     text: String,
+    /** Whose boats these are, when the list has several operators' boats. */
+    operator: String?,
     color: Color? = null,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp),
-    ) {
-        // The route's color, as its boats have on the map.
-        if (color != null) {
-            Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(color))
-            Spacer(Modifier.size(8.dp))
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // The route's color, as its boats have on the map.
+            if (color != null) {
+                Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(color))
+                Spacer(Modifier.size(8.dp))
+            }
+            GroupText(text)
         }
-        GroupText(text)
+        if (operator != null) Text(operator, style = WB.type.footnote, color = WB.colors.ink2)
     }
 }
 

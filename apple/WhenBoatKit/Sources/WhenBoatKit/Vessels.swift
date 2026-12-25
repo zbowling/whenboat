@@ -31,6 +31,8 @@ public struct VesselTrip: Codable, Sendable, Equatable {
 public struct Vessel: Codable, Sendable, Equatable, Identifiable {
     public var id: String
     public var name: String
+    /// Its operator's id in `VesselsDoc.operators`.
+    public var `operator`: String?
     public var hull: String {
         let name = self.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         switch name.hasPrefix("mv ") ? String(name.dropFirst(3)) : name {
@@ -94,7 +96,25 @@ public struct RouteGroup: Sendable, Equatable, Identifiable {
     public var name: String
     /// `#RRGGBB`, or nil.
     public var color: String?
+    /// Its operator's name when the list has boats of several, else nil.
+    public var `operator`: String?
     public var boats: [Vessel]
+}
+
+/// Boats on no route: all of them, or one operator's.
+public struct IdleGroup: Sendable, Equatable {
+    public var `operator`: String?
+    public var boats: [Vessel]
+}
+
+public struct LiveOperator: Codable, Sendable, Equatable {
+    public var id: String
+    public var name: String
+
+    public init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
 }
 
 public enum LiveBoatsList {
@@ -102,8 +122,10 @@ public enum LiveBoatsList {
     public static let viewKey = "WBLiveBoatsView"
 
     /// Boats by route (routes by name), then the boats on no route: the way riders look for a boat.
+    /// With boats of several operators, each group names its own.
     /// Flow: docs/flows/live-boats.md#group-boats-by-route
-    public static func byRoute(_ vessels: [Vessel]) -> (routes: [RouteGroup], idle: [Vessel]) {
+    public static func byRoute(_ vessels: [Vessel], operators: [LiveOperator] = []) -> (routes: [RouteGroup], idle: [IdleGroup]) {
+        let operatorOf = { (v: Vessel) in operators.count > 1 ? operators.first { $0.id == v.operator }?.name : nil }
         var groups: [String: RouteGroup] = [:]
         var order: [String] = []
         var idle: [Vessel] = []
@@ -113,13 +135,18 @@ public enum LiveBoatsList {
                 continue
             }
             if groups[r.id] == nil {
-                groups[r.id] = RouteGroup(id: r.id, name: r.name, color: r.color, boats: [])
+                groups[r.id] = RouteGroup(id: r.id, name: r.name, color: r.color, operator: operatorOf(v), boats: [])
                 order.append(r.id)
             }
             groups[r.id]?.boats.append(v)
         }
         let routes = order.compactMap { groups[$0] }.sorted { $0.name < $1.name }
-        return (routes, idle)
+        // In the operators' order, so the groups keep their places as boats come and go.
+        let rest = (operators.map { Optional($0.name) } + [nil]).compactMap { name -> IdleGroup? in
+            let boats = idle.filter { operatorOf($0) == name }
+            return boats.isEmpty ? nil : IdleGroup(operator: name, boats: boats)
+        }
+        return (routes, rest)
     }
 }
 
@@ -159,6 +186,8 @@ public struct VesselsDoc: Codable, Sendable, Equatable {
     public var status: String
     public var observedAt: String?
     public var attribution: String?
+    /// The operators whose boats are in `vessels`.
+    public var operators: [LiveOperator] = []
     public var terminals: [LiveTerminal]
     public var vessels: [Vessel]
 
@@ -178,6 +207,7 @@ public struct VesselsDoc: Codable, Sendable, Equatable {
         status = try c.decode(String.self, forKey: .status)
         observedAt = try c.decodeIfPresent(String.self, forKey: .observedAt)
         attribution = try c.decodeIfPresent(String.self, forKey: .attribution)
+        operators = try c.decodeIfPresent([LiveOperator].self, forKey: .operators) ?? []
         terminals = try c.decodeIfPresent([LiveTerminal].self, forKey: .terminals) ?? []
         vessels = try c.decodeIfPresent([Vessel].self, forKey: .vessels) ?? []
     }

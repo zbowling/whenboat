@@ -50,10 +50,11 @@ body[data-tab="live"] {
 /* In view while the list scrolls, under the handle on a phone. */
 .live-status {
   position: sticky;
-  top: 28px;
+  top: 32px;
   z-index: 1;
-  margin: 0;
-  padding: 4px 0 8px;
+  /* To the panel's edges, so no row shows beside it. */
+  margin: 0 calc(-1 * var(--live-inset));
+  padding: 4px var(--live-inset) 8px;
   background: var(--bg);
   color: var(--ink2);
   font-size: var(--t-next);
@@ -147,7 +148,8 @@ body[data-tab="live"] {
   flex-direction: column;
   max-height: 42%;
   --live-inset: var(--gutter);
-  padding: 4px var(--live-inset) 12px;
+  /* None at the top: rows would show there, above what stays in view. */
+  padding: 0 var(--live-inset) 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 18px 18px 0 0;
@@ -176,7 +178,7 @@ body[data-tab="live"] {
   z-index: 1;
   align-self: center;
   width: 100%;
-  min-height: 28px;
+  min-height: 32px;
   border: 0;
   background: var(--bg);
   cursor: pointer;
@@ -201,7 +203,7 @@ body[data-tab="live"] {
     width: min(400px, 40vw);
     max-height: none;
     --live-inset: 20px;
-    padding: 16px var(--live-inset);
+    padding: 0 var(--live-inset) 16px;
     border-radius: 16px;
     box-shadow: 0 2px 18px color-mix(in srgb, var(--ink) 18%, transparent);
   }
@@ -212,6 +214,7 @@ body[data-tab="live"] {
 
   .live-status {
     top: 0;
+    padding-top: 16px;
   }
 }
 
@@ -373,6 +376,13 @@ body[data-tab="live"] {
 
 .live-group ~ .live-group {
   margin-top: 20px;
+}
+
+/* Whose boats these are, when the list has several operators' boats. */
+.live-operator {
+  margin: -2px 0 4px;
+  color: var(--ink2);
+  font-size: var(--t-foot);
 }
 
 .live-boats ul,

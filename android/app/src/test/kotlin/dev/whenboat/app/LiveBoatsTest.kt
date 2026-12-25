@@ -1,6 +1,7 @@
 package dev.whenboat.app
 
 import dev.whenboat.app.data.LiveBoatsScope
+import dev.whenboat.app.data.LiveOperator
 import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.NextSailing
 import dev.whenboat.app.data.Vessel
@@ -116,7 +117,25 @@ class LiveBoatsTest {
             listOf("Alameda – San Francisco" to listOf("Pisces"), "Richmond – San Francisco" to listOf("Zalophus")),
             routes.map { r -> r.name to r.boats.map { it.name } },
         )
-        assertEquals(listOf("Argo"), idle.map { it.name })
+        assertEquals(listOf(listOf("Argo")), idle.map { g -> g.boats.map { it.name } })
+    }
+
+    @Test
+    fun namesEachGroupsOperatorOnlyWhenThereAreSeveral() {
+        val bay = LiveOperator("bay", "San Francisco Bay Ferry")
+        val gate = LiveOperator("gate", "Golden Gate Ferry")
+        val boats =
+            listOf(
+                boat("Sonoma").copy(operator = "gate"),
+                boat("Marin", trip = VesselTrip(routeId = "r1", routeName = "Sausalito – San Francisco", to = "sf")).copy(operator = "gate"),
+                boat("Argo").copy(operator = "bay"),
+            )
+        val (routes, idle) = byRoute(boats, listOf(bay, gate))
+        assertEquals(listOf(gate.name), routes.map { it.operator })
+        assertEquals(listOf(bay.name to listOf("Argo"), gate.name to listOf("Sonoma")), idle.map { g -> g.operator to g.boats.map { it.name } })
+        val (alone, rest) = byRoute(boats, listOf(gate))
+        assertEquals(listOf(null), alone.map { it.operator })
+        assertEquals(listOf(null to listOf("Sonoma", "Argo")), rest.map { g -> g.operator to g.boats.map { it.name } })
     }
 
     @Test

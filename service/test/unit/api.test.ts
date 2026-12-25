@@ -666,6 +666,7 @@ describe("/vessels reads what the ingest Worker's poller stored", () => {
   interface Doc {
     status: string;
     attribution: string | null;
+    operators: { id: string; name: string }[];
     observedAt: string | null;
     terminals: unknown[];
     vessels: { name: string }[];
@@ -703,10 +704,15 @@ describe("/vessels reads what the ingest Worker's poller stored", () => {
       const alone = await vessels();
       expect(alone).toMatchObject({ status: "live", attribution: sfbay.vessels!.ais!.attribution });
       expect(names(alone)).toEqual(["Marin"]);
+      expect(alone.operators.map((o) => o.id)).toEqual(["goldengateferry"]);
       await putJSON(seeded, keys.vehicles("sfbay"), { schema: 1, fetchedAt: NOW - 5_000, feed: feed(10) });
       const both = await vessels();
       assertMatches("/v1/regions/{region}/vessels", "get", 200, both);
       expect(names(both)).toEqual(["Marin", "Pyxis"]);
+      expect(both.operators).toEqual([
+        { id: "sfbayferry", name: "San Francisco Bay Ferry" },
+        { id: "goldengateferry", name: "Golden Gate Ferry" },
+      ]);
       expect(both.attribution).toBe(`${sfbay.vessels!.attribution} ${sfbay.vessels!.ais!.attribution}`);
       expect(Date.parse(both.observedAt!)).toBe(Math.floor(NOW / 1000 - 10) * 1000);
       // An old fetch of theirs takes nothing from the operator's boats.

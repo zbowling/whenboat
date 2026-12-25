@@ -15,6 +15,8 @@ shipped alongside.
   broadcasts. Those come minutes apart, so a boat last seen 2 minutes ago or
   more says so: `seen 4 min ago`. On iPhone, iPad, Mac, Android and the web
   board.
+- Live boats names the ferry operator under each route when boats of more than
+  one are out. On iPhone, iPad, Mac, Android and the web board.
 - Live boats says how many people and bikes a boat carries. Pick a boat to see
   it large on the water, with its speed, its class, the year it began service
   and what its name means, as far as they are known. Woodstock shows the same

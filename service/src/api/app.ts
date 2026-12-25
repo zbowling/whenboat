@@ -540,7 +540,11 @@ async function positions(
 
 async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
   const { doc, days } = await positions(d, r, d.deps.demandVessels);
-  return json(await withAis(d, r, doc, days), CACHE.vessels);
+  const body = await withAis(d, r, doc, days);
+  const operators = r.sources
+    .filter((s) => body.vessels.some((v) => v.operator === s.id))
+    .map(({ id, name }) => ({ id, name }));
+  return json({ ...body, operators }, CACHE.vessels);
 }
 
 /** The likely boat of each sailing (lib/live/boats.ts, docs/flows/likely-boat.md). */

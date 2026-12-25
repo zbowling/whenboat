@@ -922,7 +922,7 @@ components:
 
     Vessels:
       type: object
-      required: [apiVersion, region, status, fetchedAt, observedAt, attribution, terminals, vessels]
+      required: [apiVersion, region, status, fetchedAt, observedAt, attribution, operators, terminals, vessels]
       properties:
         apiVersion: { const: 1 }
         region: { type: string }
@@ -930,6 +930,15 @@ components:
         fetchedAt: { type: [string, "null"], format: date-time }
         observedAt: { type: [string, "null"], format: date-time }
         attribution: { type: [string, "null"] }
+        operators:
+          type: array
+          description: "The operators whose boats are in `vessels` (`operator` there is the `id`)."
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string }
+              name: { type: string }
         terminals:
           type: array
           items:

@@ -197,8 +197,22 @@ struct RouteHeading: View {
     let title: Text
     /// `#RRGGBB`, or nil.
     var color: String?
+    /// Whose boats these are, when the list has several operators' boats.
+    var `operator`: String?
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            name
+            if let name = self.operator {
+                Text(verbatim: name).font(.wbFootnote).foregroundStyle(WB.ink2)
+            }
+        }
+        .padding(.horizontal, WB.Metric.narrowGutter)
+        .padding(.top, 22)
+        .padding(.bottom, 4)
+    }
+
+    private var name: some View {
         HStack(spacing: 8) {
             if let hex = color, hex.count == 7, let rgb = Int(hex.dropFirst(), radix: 16) {
                 RoundedRectangle(cornerRadius: 3).fill(routeColor(rgb)).frame(width: 12, height: 12)
@@ -208,9 +222,6 @@ struct RouteHeading: View {
         }
         .wbLabelStyle()
         .accessibilityAddTraits(.isHeader)
-        .padding(.horizontal, WB.Metric.narrowGutter)
-        .padding(.top, 22)
-        .padding(.bottom, 4)
     }
 }
 
@@ -344,6 +355,7 @@ struct MapIconButton: View {
 /// The boats in the panel, under their routes when there is more than one route.
 struct BoatList: View {
     let boats: [Vessel]
+    let operators: [LiveOperator]
     /// Under route headings.
     let grouped: Bool
     /// One boat runs the route: it is the panel's title, not a row.
@@ -356,14 +368,14 @@ struct BoatList: View {
 
     var body: some View {
         if grouped {
-            let (routes, idle) = LiveBoatsList.byRoute(boats)
+            let (routes, idle) = LiveBoatsList.byRoute(boats, operators: operators)
             ForEach(routes) { r in
-                RouteHeading(title: Text(verbatim: "\(r.name) (\(r.boats.count))"), color: r.color)
+                RouteHeading(title: Text(verbatim: "\(r.name) (\(r.boats.count))"), color: r.color, operator: r.operator)
                 ForEach(r.boats) { row($0) }
             }
-            if !idle.isEmpty {
-                RouteHeading(title: Text("Not in service (\(idle.count))"))
-                ForEach(idle) { row($0) }
+            ForEach(idle, id: \.operator) { group in
+                RouteHeading(title: Text("Not in service (\(group.boats.count))"), operator: group.operator)
+                ForEach(group.boats) { row($0) }
             }
         } else if !one {
             ForEach(boats) { row($0) }

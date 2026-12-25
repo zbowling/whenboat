@@ -100,8 +100,27 @@ import Testing
         let (routes, rest) = LiveBoatsList.byRoute([on, waiting, idle])
         #expect(routes.map(\.name) == ["Alameda – San Francisco", "Richmond – San Francisco"])
         #expect(routes.map { $0.boats.map(\.name) } == [["Pisces"], ["Zalophus"]])
-        #expect(rest.map(\.name) == ["Argo"])
+        #expect(rest.map { $0.boats.map(\.name) } == [["Argo"]])
         #expect(line(waiting) == .waiting(at: "Alameda Main St", time: "5:20", to: "SF Ferry Building"))
+    }
+
+    @Test func namesEachGroupsOperatorOnlyWhenThereAreSeveral() {
+        let bay = LiveOperator(id: "bay", name: "San Francisco Bay Ferry")
+        let gate = LiveOperator(id: "gate", name: "Golden Gate Ferry")
+        var sonoma = boat("docked", at: nil, trip: nil)
+        (sonoma.name, sonoma.operator) = ("Sonoma", "gate")
+        var marin = boat("underway", at: nil, trip: trip())
+        (marin.name, marin.operator) = ("Marin", "gate")
+        marin.trip?.routeId = "r1"
+        var argo = boat("docked", at: nil, trip: nil)
+        (argo.name, argo.operator) = ("Argo", "bay")
+        let both = LiveBoatsList.byRoute([sonoma, marin, argo], operators: [bay, gate])
+        #expect(both.routes.map(\.operator) == [gate.name])
+        #expect(both.idle.map(\.operator) == [bay.name, gate.name])
+        #expect(both.idle.map { $0.boats.map(\.name) } == [["Argo"], ["Sonoma"]])
+        let one = LiveBoatsList.byRoute([sonoma, marin, argo], operators: [gate])
+        #expect(one.routes.map(\.operator) == [nil])
+        #expect(one.idle.map { $0.boats.map(\.name) } == [["Sonoma", "Argo"]])
     }
 
     @Test func aScopeKeepsItsDocksItsBoatAndBoatsOnItsRoute() {
