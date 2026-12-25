@@ -33,7 +33,7 @@ import type { LiveTerminal, Vessel } from "./live-boats";
 const onTable = (lat: number, lon: number) => new Vector3((lon + 122.35) * 2.44, 0, (37.89 - lat) * 3.09);
 
 /** The ring's height, over land and docks. The water is at 0. */
-const RING_HEIGHT = 0.00165;
+const RING_HEIGHT = 0.00045;
 
 /** The closest the map opens on the rider and their dock: about 3 km across on a phone. */
 const CLOSEST_OPENING = 16;
@@ -291,7 +291,7 @@ export async function createModel(
     for (const id of new Set(priority)) {
       const t = places.find((t) => t.id === id);
       if (!t) continue;
-      const point = new Vector3((t.lon + 122.35) * 2.44, 0.002, (37.89 - t.lat) * 3.09).project(camera);
+      const point = new Vector3((t.lon + 122.35) * 2.44, 0.0008, (37.89 - t.lat) * 3.09).project(camera);
       const x = ((point.x + 1) * w) / 2,
         y = ((1 - point.y) * height) / 2;
       if (x < sidebar || x > w || y < 0 || y > height - cover) continue;

@@ -392,7 +392,7 @@ internal class BayScene(
         const val MOVE_TIME = 0.6
 
         /** The ring's height, over land and docks. The water is at 0. */
-        private const val RING_HEIGHT = 0.00165
+        private const val RING_HEIGHT = 0.00045
 
         /** The layers of the land model that appear on the way in, and the zoom each appears at. */
         private val DETAILS = mapOf("blocks" to 3.0, "buildings" to 5.0, "trees" to 8.0)

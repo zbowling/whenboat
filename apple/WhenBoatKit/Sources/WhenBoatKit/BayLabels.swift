@@ -60,7 +60,7 @@ extension BayScene {
         let trip = selected?.trip
         let stops = [selected?.at, trip?.to, trip?.from, trip?.nextStop].compactMap { $0 }
         for place in places(stops, events) {
-            let p = camera.project(BayPoint(lat: place.lat, lon: place.lon, height: 0.002))
+            let p = camera.project(BayPoint(lat: place.lat, lon: place.lon, height: 0.0008))
             guard p.x >= camera.sidebar, p.x <= right, p.y >= 0, p.y <= camera.height - cover else { continue }
             let width = measure(place.text) + 14
             guard let rect = spot(place, p, width, avoid) else { continue }

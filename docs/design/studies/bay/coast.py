@@ -94,13 +94,31 @@ if not np.isfinite(dem).all() or dem.min() < -100 or dem.max() > 1000:
     raise ValueError("Check Bay elevation coverage and units")
 elevations = gaussian_filter(dem[0], sigma=1.7)
 
+# Small islands and the towns under steep hills keep the shape of the source
+# tiles. Each has its bounds, its
+# relief in metres of land to metres on the table, the distance between
+# samples and the width of its shore. Yerba Buena stands taller so that the
+# hill holds the bridge tunnel, whose deck is raised for the ferries.
+islands = [
+    ((-.052,-.2585,-.0215,-.2325), 2.5, .0021, .0012),
+    ((-.186,-.202,-.170,-.189), 2, .0011, .0006),
+    ((-.236,-.117,-.165,-.054), 1.65, .0045, .003),
+    ((-.294,-.085,-.215,-.035), 1.65, .0035, .002),
+    ((-.336,-.125,-.300,-.056), 1.65, .0035, .002),
+]
+approaches = sh.MultiLineString([[(-.0425,-.2537),(-.0400,-.2509)], [(-.0357,-.2461),(-.031,-.241)]])
+portals = [(-.03992,-.25082), (-.03579,-.24627)]
+tunnel = sh.LineString([(-.0395,-.2504),(-.0363,-.2468)])
+fine, fine_transform = merge(sys.argv[3:], bounds=(LON-.35/X, LAT-.265/Y, LON-.018/X, LAT-.02/Y))
+fine = gaussian_filter(fine[0], sigma=.8)
+
 # Keep the miniature streets and the ends of both bridges level.
 plazas = sh.union_all([sh.box(*bounds) for bounds in [
-    (-.403,.16,-.372,.18), (-.272,-.056,-.249,-.041),
-    (-.209,-.071,-.204,-.065), (-.072,-.232,-.031,-.175),
-    (-.22,-.394,-.081,-.25), (-.334,-.123,-.3,-.057),
+    (-.403,.16,-.372,.18), (-.2625,-.056,-.255,-.050),
+    (-.2105,-.0725,-.2022,-.0635), (-.072,-.232,-.031,-.175),
+    (-.22,-.394,-.081,-.25), (-.3165,-.112,-.3,-.088),
     (-.134,-.895,-.008,-.79), (.253,-.593,.366,-.45), (-.345,-.196,-.308,-.170),
-    (-.317,-.267,-.293,-.243), (-.048,-.259,-.025,-.231),
+    (-.317,-.267,-.293,-.243),
     (-.097,-.722,-.052,-.687), (.169,.617,.246,.684),
     (-.048,.039,.007,.087), (.05,-.5,.338,-.203),
     (-.321,.154,-.30,.17), (-.15,.127,-.125,.14), (.292,.49,.312,.55),
@@ -110,17 +128,48 @@ def heights(xy):
     x, y = xy.T
     col, row = ~transform * (LON+x/X, LAT+y/Y)
     metres = map_coordinates(elevations, [row-.5, col-.5], order=1, mode="nearest")
-    fade = np.clip((sh.distance(sh.points(xy), plazas)-.010)/.020, 0, 1)
-    return np.maximum(metres-30, 0) * fade * 1.65/36000
+    away = sh.distance(sh.points(xy), plazas)
+    z = np.maximum(metres-10, 0) * np.clip((away-.010)/.020, 0, 1) * 1.65
+    col, row = ~fine_transform * (LON+x/X, LAT+y/Y)
+    metres = map_coordinates(fine, [row-.5, col-.5], order=1, mode="nearest")
+    for bounds, relief, _, _ in islands:
+        inside = sh.contains_xy(sh.box(*bounds), x, y)
+        z[inside] = (np.maximum(metres, 0) * np.clip(away/.006, 0, 1) * relief)[inside]
+    z = z/36000
+    # Cut the approaches to the Yerba Buena tunnel down to the bridge deck and
+    # keep the hill closed over the tunnel. Its portals stand between the two.
+    spots = sh.points(xy)
+    axis = sh.LineString([(-.0425,-.2537), (-.031,-.241)])
+    corridor = sh.distance(spots, axis) < .0028
+    along = sh.line_locate_point(axis, spots)
+    west, east = (sh.line_locate_point(axis, sh.Point(p)) for p in portals)
+    over = (along > west) & (along < east)
+    z[corridor & over] = np.maximum(z[corridor & over], .0059)
+    z[corridor & ~over] = np.minimum(z[corridor & ~over], .0030)
+    return z
 
 # Offset neighboring samples so the slopes have no visible square grid.
 spacing = .011
 ys, xs = np.mgrid[SOUTH+spacing/2:NORTH:spacing, -W+spacing/2:W:spacing]
 sites = np.column_stack((xs.ravel(), ys.ravel()))
 sites += np.random.default_rng(42).uniform(-.003, .003, sites.shape)
+for bounds, relief, gap, _ in islands:
+    west, south, east, north = bounds
+    ys, xs = np.mgrid[south:north:gap, west:east:gap]
+    close = np.column_stack((xs.ravel(), ys.ravel()))
+    close += np.random.default_rng(7).uniform(-gap*.27, gap*.27, close.shape)
+    if relief == 2.5:
+        # Follow the tunnel and the cuts on either side of it closely.
+        lines = [tunnel, *approaches.geoms]
+        rows = [line.offset_curve(side).segmentize(.0012) for line in lines for side in (-.0026,-.0013,0,.0013,.0026)]
+        close = np.vstack((close[sh.distance(sh.points(close), sh.union_all(lines)) > .0036],
+                           *(np.asarray(row.coords) for row in rows)))
+    sites = np.vstack((sites[~sh.contains_xy(sh.box(*bounds), *sites.T)], close))
 # Road outlines share the terrain mesh so they follow every slope without
 # flicker. Keep them off the water and out of the hand-built bridge decks.
 outlines = sh.union_all([area.boundary for area in (roads, city, green)], grid_size=.00001)
+# The bridge model draws the freeway across Yerba Buena.
+outlines = outlines.difference(sh.box(*islands[0][0]))
 for area in (roads, city, green):
     sh.prepare(area)
 # The Presidio and Golden Gate Park get denser groves at street zoom.
@@ -169,7 +218,10 @@ def surface(p):
     z[:len(edge)] *= boundary
     inland = sh.points(xy[len(edge):])
     shore = sh.difference(p.exterior, rim.boundary.buffer(.0001))
-    z[len(edge):] *= np.minimum(1, sh.distance(inland, shore)/.010)
+    width = np.full(len(inland), .010)
+    for bounds, _, _, bank in islands:
+        width[sh.contains_xy(sh.box(*bounds), *xy[len(edge):].T)] = bank
+    z[len(edge):] *= np.minimum(1, sh.distance(inland, shore)/width)
 
     # Give each inland reservoir one water level just below its banks.
     lakes = []
@@ -183,12 +235,25 @@ def surface(p):
     mid = xy[top].mean(axis=1).T
     zone = np.select([sh.contains_xy(region, *mid) for region in (roads, green, city)],
                      [3, 1, 2], 0)
+    # The freeway runs under Yerba Buena, so the hill keeps its grass.
+    hill = sh.contains_xy(sh.box(*islands[0][0]), *mid)
+    zone[hill & (zone != 0)] = 0
+    # Alcatraz is bare rock where it is steep.
+    rock = sh.contains_xy(sh.box(*islands[1][0]), *mid)
+    a,b,c = xyz[top].transpose(1,0,2)
+    slope = np.cross(b-a, c-a)
+    zone[rock & (slope[:,2] < .93*np.linalg.norm(slope, axis=1))] = 4
     # Plant small groups at actual terrain vertices away from roads and docks.
     candidates = xyz[len(edge)+len(coords):]
     trees = candidates[sh.contains_xy(groves, *candidates[:,:2].T)]
     trees = trees[rng.random(len(trees)) < np.where(sh.contains_xy(parks, *trees[:,:2].T), .52, .14)]
+    # Yerba Buena is wooded above its shore, with trees to its own scale.
+    wooded = sh.contains_xy(sh.box(*islands[0][0]), *candidates[:,:2].T)
+    open_road = sh.distance(sh.points(candidates[:,:2]), approaches) > .0034
+    trees = trees[~sh.contains_xy(sh.box(*islands[0][0]), *trees[:,:2].T)].tolist()
+    trees += [[*spot, .32] for spot in candidates[wooded & (candidates[:,2] > .0026) & open_road].tolist()]
     return {"points": xyz.tolist(), "zone": zone.tolist(), "edges": edges,
-            "top": top.tolist(), "lakes": lakes, "trees": trees.tolist()}
+            "top": top.tolist(), "lakes": lakes, "trees": trees}
 
 with open(sys.argv[2], "rb") as stream:
     archive = Reader(MmapSource(stream))

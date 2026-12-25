@@ -164,6 +164,12 @@ shipped alongside.
   roofs and shelters where they stand, and are drawn larger so the ramps are
   less steep. San Francisco Bay Ferry's maintenance docks are on it too. On
   iPhone, iPad, Mac, Android and the web board.
+- The land on the 3D Bay has its real shape. Its shore is a low bank instead
+  of a cliff, with docks, marinas and boats at the water, and Angel Island,
+  Belvedere, Tiburon and Sausalito have their hills. Yerba Buena Island is a
+  wooded hill that the Bay Bridge crosses in a tunnel, and Alcatraz has its
+  cellhouse, lighthouse and water tower in proportion. On iPhone, iPad, Mac,
+  Android and the web board.
 - Woodstock's timetable leaves out the `Leave` column when no shuttle in it
   has a time to leave, as when you're at the dock. On iPhone, iPad and
   Android.
