@@ -1,6 +1,11 @@
 # Shared helpers for the release scripts. Source it; don't run it.
 # shellcheck shell=bash
 
+# Files Xcode writes into an app while signing take the shell's umask. With a
+# private one (077) App Store Connect refuses the Mac app, so set the usual
+# one. out_dir keeps the output folder itself private.
+umask 022
+
 die() { echo "error: $*" >&2; exit 1; }
 say() { echo "== $*"; }
 
