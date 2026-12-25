@@ -367,6 +367,24 @@ export function projectAdvisory(a: StoredAdvisory, timeZone: string): FeedAlert 
   };
 }
 
+const FEED_CREDIT = "Data provided by 511.org";
+const FEED_LINK = "https://511.org";
+
+/**
+ * An operator alert as `/alerts` lists it: its description ends with where it
+ * came from, and it links there when it has no link of its own. The feed fills
+ * an empty description with a lone `*`, `#` or `.`, which is dropped.
+ */
+function projectOperatorAlert(a: RealtimeAlert): FeedAlert {
+  const words = a.description && /[\p{L}\p{N}]/u.test(a.description) ? a.description : null;
+  return {
+    ...a,
+    description: words ? `${words}\n\n${FEED_CREDIT}` : FEED_CREDIT,
+    url: a.url ?? FEED_LINK,
+    source: "operator",
+  };
+}
+
 /**
  * The `/alerts` list: operator alerts first, in realtime-document order, then
  * advisories that haven't ended, by id. Advisories that start later are kept
@@ -383,5 +401,5 @@ export function alertsFeed(
     .filter((a) => !advisoryEnded(a, now))
     .sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))
     .map((a) => projectAdvisory(a, timeZone));
-  return [...realtime.map((a): FeedAlert => ({ ...a, source: "operator" })), ...own];
+  return [...realtime.map(projectOperatorAlert), ...own];
 }

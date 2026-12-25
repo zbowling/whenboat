@@ -65,6 +65,8 @@ export interface ApiEnv {
   ENVIRONMENT?: string;
   REGIONS?: string;
   TELEMETRY_GEO_PRECISION?: string;
+  /** "false": live trip updates stay out of every answer, and only `/alerts` reads the realtime document. */
+  REALTIME_TRIPS?: string;
 }
 
 export interface ApiDeps {
@@ -166,6 +168,10 @@ function realtimeView(doc: RealtimeDoc | null, region: string, now: number): Rea
   return view;
 }
 
+/** The realtime document behind trip answers, or null where this deployment leaves live trips out. */
+const liveTrips = (d: Data, region: string): Promise<RealtimeDoc | null> =>
+  d.deps.env.REALTIME_TRIPS === "false" ? Promise.resolve(null) : d.json<RealtimeDoc>(keys.realtime(region));
+
 async function health(d: Data): Promise<Payload> {
   const now = d.deps.now();
   const entries: Health["regions"] = [];
@@ -173,7 +179,7 @@ async function health(d: Data): Promise<Payload> {
   for (const r of enabledRegions(d.deps.env.REGIONS, d.deps.env.ENVIRONMENT)) {
     const p = await d.pointer(r.id);
     const ingest = await d.json<IngestStatus>(keys.ingestStatus(r.id));
-    const rt = await d.json<RealtimeDoc>(keys.realtime(r.id));
+    const rt = await liveTrips(d, r.id);
     const today = localDate(now, r.timeZone);
     const end = p?.current.coverage?.end ?? null;
     const realtime = rt ? statusAt(rt, now) : "none";
@@ -215,7 +221,7 @@ async function manifest(d: Data, r: RegionConfig): Promise<Payload> {
   const p = await d.requirePointer(r.id);
   const meta = await d.json<VersionMeta>(keys.versionMeta(r.id, p.current.version));
   if (!meta) throw unavailable(`version ${p.current.version} is incomplete`);
-  const rt = await d.json<RealtimeDoc>(keys.realtime(r.id));
+  const rt = await liveTrips(d, r.id);
   const view = realtimeView(rt, r.id, d.deps.now());
   const body: Manifest = {
     apiVersion: 1,
@@ -415,7 +421,7 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
   );
   // Realtime belongs to an operator: buildBoard ignores the document for a
   // pair served only by operators without any, and marks carried-forward dates.
-  const rt = await d.json<RealtimeDoc>(keys.realtime(r.id));
+  const rt = await liveTrips(d, r.id);
   const board = buildBoard({
     region: r.id,
     timeZone: r.timeZone,
@@ -666,8 +672,7 @@ function route(url: URL, d: Data): Route | null {
     return {
       key: `${base}/realtime`,
       cacheable: true,
-      run: async () =>
-        json(realtimeView(await d.json<RealtimeDoc>(keys.realtime(r.id)), r.id, deps.now()), CACHE.realtime),
+      run: async () => json(realtimeView(await liveTrips(d, r.id), r.id, deps.now()), CACHE.realtime),
     };
   }
   if (rest.length === 1 && a === "vessels") {

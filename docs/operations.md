@@ -143,7 +143,7 @@ done
 npx wrangler deploy -c wrangler.push.jsonc --env staging
 ```
 
-`APNS_KEY_SANDBOX` is the text of the `.p8` file, and `FCM_SERVICE_ACCOUNT` the service account's JSON. Production is the same with `whenboat-push`, `--env production` and the `APNS_…_PRODUCTION` pair.
+`APNS_KEY_SANDBOX` is the text of the `.p8` file, and `FCM_SERVICE_ACCOUNT` the service account's JSON. Production is the same with `whenboat-push`, `--env production` and the `APNS_…_PRODUCTION` pair, and has `PUSH_ENABLED` on. The first check of a new database only notes which alerts are up, so a first deploy pushes nothing.
 
 The apps show the Route alerts switch only when their build knows where to register:
 
@@ -155,6 +155,17 @@ Before a store build turns them on, update the privacy manifests (`PrivacyInfo.x
 - **Stop all sending:** set `PUSH_ENABLED` to `"false"` and deploy. The Worker keeps up with the feed, so turning it back on sends no backlog.
 - **`held N pushes from one check`** in the log: more than 10 alerts appeared at once, which is usually a feed fault. They go out by themselves once a check finds 10 or fewer.
 - **`InvalidProviderToken`:** the key, its id or the team id is wrong, or the key is for the other APNs environment.
+
+## Sharing totals
+
+`POST /v1/sharing` ([flows/sharing.md](flows/sharing.md#send-what-was-shared)) adds to monthly totals in the API Worker's `SHARING` database. Apply the migrations before deploying an API that needs them, from `service/`:
+
+```bash
+npx wrangler d1 migrations apply SHARING --remote -c wrangler.api.jsonc --env staging   # then --env production
+npx wrangler d1 execute SHARING --remote -c wrangler.api.jsonc --env production --command "SELECT * FROM shared_totals"
+```
+
+To keep nothing, remove the `SHARING` binding from the environment and deploy: the route still answers, and stores nothing.
 
 ## Admin API
 
