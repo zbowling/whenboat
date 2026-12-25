@@ -210,6 +210,16 @@ import Testing
         #expect(!back.moving && back.fix(back.boats[0]).lat == 37.892)
     }
 
+    @Test func aDockedBoatLiesTheSameWayWhicheverLoadsFirst() {
+        var there = boat("Woodstock", lat: 37.79377, lon: -122.27797, bearing: nil, state: "docked")
+        there.at = "jack-london-water-shuttle"
+        var late = BayScene()
+        late.camera = scene().camera
+        late.update(terminals: [], boats: [there], at: nil)
+        late.use(Self.pack)
+        #expect(late.instances() == scene([there]).instances())
+    }
+
     @Test func turningMotionOffStopsWhatIsMoving() {
         var s = scene([boat("Karl")])
         s.pick("Karl")

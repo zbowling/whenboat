@@ -139,6 +139,8 @@ internal class BayScene(
         this.pack = pack
         settle()
         berths = emptyMap()
+        // Ways worked out without the docks would turn a boat around at its berth.
+        headings.clear()
         moor(boats, emptyMap())
     }
 
