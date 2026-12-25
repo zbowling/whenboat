@@ -99,6 +99,9 @@ Helvetica, so bundle **Arimo** (Apache-2.0, Helvetica/Arial metrics) in
 Those strings render as one 40 pt bold line inside the panel, still with
 the lead removed.
 
+On Apple the buttons of `Help improve WhenBoat?` are capped at AX3: above
+it a long word (`recommended`) breaks inside its button.
+
 ## Space and shape
 
 - 8 pt grid. Page gutter 24, or 16 at widths ≤ 360.
