@@ -5,7 +5,7 @@ import WhenBoatKit
 // shuttle connection rules, from the app or a newer download.
 
 extension AppModel {
-    private nonisolated static let contentStore = RegionStore(
+    nonisolated private static let contentStore = RegionStore(
         bundled: { name in Bundle.main.resourceURL.flatMap { try? Data(contentsOf: $0.appendingPathComponent(name)) } },
         saved: .cachesDirectory.appendingPathComponent("region"))
 
