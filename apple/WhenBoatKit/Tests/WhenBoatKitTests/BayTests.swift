@@ -442,7 +442,7 @@ extension BayTests {
     @Test func everyModelReads() throws {
         let land = try #require(BayMesh.read(Data(contentsOf: models.appendingPathComponent("bay.glb"))))
         #expect(land.map(\.name) == ["bay", "blocks", "buildings", "trees"])
-        #expect(land[0].vertices.count == 142_216 * BayMesh.floatsPerVertex && land[0].indices.count == 301_512)
+        #expect(land[0].vertices.count == 149_442 * BayMesh.floatsPerVertex && land[0].indices.count == 312_096)
         for hull in [
             "breeze", "delnorte", "dorado", "ferry", "gemini", "hydrus", "intintoli", "karl",
             "mendocino", "napa", "peralta", "pyxis", "spaulding", "woodstock", "selection",

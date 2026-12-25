@@ -319,6 +319,12 @@ land. Its towers, Coit Tower, the Palace of Fine Arts, the Painted Ladies,
 Sutro Tower and the Conservatory of Flowers stand at their mapped places,
 drawn larger than scale to be found from across the table.
 
+The port's cranes stand on the wharf at the berths where USGS aerial
+photographs show them, about 2.4 times the map's scale. Their booms reach
+out over the water, and a few stand raised. USS Hornet lies along the north
+side of Pier 3 with its bow to the shore, 1.5 times the map's scale. Its
+flight deck follows the same photographs.
+
 Level land lies 0.3 mm above the water, a low bank. `WATER` in `models.py`
 sets the water's height. Floats, piles and marinas are built from it, and
 the export moves it to 0, where the boats lie. The ring and label heights

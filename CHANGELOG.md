@@ -190,8 +190,12 @@ shipped alongside.
   are joined up to its masts, the Conservatory of Flowers is a long, low
   glasshouse, and the Painted Ladies have bay windows, gables, steps and
   their own colors, facing Alamo Square. Golden Gate Park lies where it
-  should. The airport towers, the port's cranes and the clock towers in
-  Oakland and Berkeley are closer to scale.
+  should. The airport towers and the clock towers in Oakland and Berkeley are
+  closer to scale.
+- The 3D Bay's Port of Oakland has white container cranes along the wharf,
+  with booms out over the water, and yards of stacked containers. USS Hornet
+  lies on the right side of its pier with its bow to the shore, and has an
+  angled flight deck, an island with its mast and radars, and aircraft.
 - Woodstock's timetable leaves out the `Leave` column when no shuttle in it
   has a time to leave, as when you're at the dock. On iPhone, iPad and
   Android.

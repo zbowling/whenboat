@@ -838,24 +838,99 @@ def san_francisco(ground):
     tree(-120.3,-280.56,1.48)
     ferry_building()
 
-def crane(x,y):
-    # A pair of A-frames straddles each container lane.
-    paint="e58a51"
+CRANE=.066  # mm a metre, about 2.4 times the map's scale
+
+def crane(x, raised=False):
+    # A ship-to-shore crane on the wharf, in metres: x runs along the quay, y
+    # inland from the water's edge. The boom reaches out over the water, or
+    # stands up when no ship is alongside.
+    paint,shade="f1f4f3","c3cfd4"
     start=len(verts)
+    def beam(a,b,w,c=paint):
+        rod([v*CRANE for v in a],[v*CRANE for v in b],w*CRANE*.71,c,4)
+    def cab(x,y,z,w,d,h,c):
+        block(x*CRANE,y*CRANE,z*CRANE,w*CRANE,d*CRANE,h*CRANE,c)
+    front,back,hinge=4,34,(1,45)
     for k in (-1,1):
-        for v in (-1,1):
-            rod((x+1.4*k,y+2*v,1.5),(x+1.4*k,y+.74*v,8),.195,paint)
-            rod((x+1.4*k,y+.74*v,8),(x+1.4*k,y,11.65),.125,ice)
-        rod((x+1.4*k,y-5.5,8),(x+1.4*k,y+4.4,8),.23,paint)
-        rod((x+1.4*k,y-5.5,8),(x+1.4*k,y,11.65),.077,cream)
-        rod((x+1.4*k,y+4.4,8),(x+1.4*k,y,11.65),.077,cream)
-    for z in [7.9,11.65]:
-        rod((x-1.4,y,z),(x+1.4,y,z),.21,paint)
-    block(x,y+2.9,8.15,2.5,1.8,1.2,cream)
-    block(x,y-3.28,7.55,2.66,1,.55,navy)
-    rod((x,y-3.28,7.55),(x,y-3.28,5.44),.07,slate)
-    block(x,y-3.28,5.25,1.85,.66,.29,gold)
-    shrink(start,x,y-2,1.5,.62)
+        for y in (front,back):
+            cab(9*k,y,0,5,3.4,2.6,slate)
+            beam((9*k,y,2),(9*k,y,46),2.6)
+        # Each side is braced from the portal up to the waterside leg's head.
+        beam((9*k,front,14),(9*k,back,14),2.4)
+        beam((9*k,back,15),(9*k,front,43),1.6,shade)
+        beam((9*k,front,45),(3.4*k,front+4,76),2)
+        beam((3.4*k,front+4,76),(9*k,back,46),1.3)
+        beam((3.6*k,hinge[0],hinge[1]),(3.6*k,56,45),2.6)
+    for y in (front,back):
+        beam((-9,y,14),(9,y,14),2.4)
+        beam((-9,y,43),(9,y,43),2.4)
+    beam((-4.4,front+4,76),(4.4,front+4,76),2.4)
+    cab(0,45,46.4,11,15,7.5,paint)
+    cab(0,45,53.9,11.8,15.8,.9,shade)
+    # The boom turns about its hinge at the water's edge.
+    lift=1.31 if raised else 0
+    def out(d,up=0):
+        return (hinge[0]-d*math.cos(lift)+up*math.sin(lift),hinge[1]+d*math.sin(lift)+up*math.cos(lift))
+    for k in (-1,1):
+        beam((3.6*k,*out(0)),(3.6*k,*out(60)),2.4)
+        for d in () if raised else (27,53):
+            beam((3.4*k,front+4,76),(3.6*k,*out(d,1)),.9,shade)
+        if raised:
+            beam((3.4*k,front+4,76),(3.6*k,*out(34,1)),.9,shade)
+    for d in (15,30,45,59):
+        beam((-3.6,*out(d)),(3.6,*out(d)),1.8,terra if d==59 else paint)
+    # The trolley carries the operator's cab and a container.
+    y=24 if raised else -26
+    cab(0,y,41.6,8,6,2.2,slate)
+    if not raised:
+        cab(4.6,y+4,38,2.6,3,3.4,glass)
+        for k in (-1,1):
+            beam((3*k,y,42),(3*k,y,29.6),.5,slate)
+        cab(0,y,28.6,12.4,2.8,1.1,gold)
+        cab(0,y,25.8,12.2,2.7,2.8,blue)
+    for i in range(start,len(verts)):
+        u,v,h=verts[i]
+        verts[i]=(u+x*.001,v+.0003,h+.00154)
+
+def container_yard(length, depth, left=1.2):
+    # Rows of stacks lie along the quay, up to five high, with lanes between.
+    rng=random.Random(length)
+    paints=[terra,teal,ice,ochre,blue,"a63d3a","d9dfe0","39664f"]
+    def stack(x,y,z,h,c):
+        # Nothing sees the underside.
+        low,high=[[((x+u*.4)*.001,(y+v*.09)*.001,t*.001) for u,v in
+                   [(-1,-1),(1,-1),(1,1),(-1,1)]] for t in (z,z+h)]
+        poly(high,c)
+        for i in range(4):
+            poly([low[i-1],low[i],high[i],high[i-1]],c)
+    y=4.1
+    while y+.7<depth:
+        for i in range(int((length-left-.6)/.9)):
+            if rng.random()<.2 or i%9==8:continue
+            tall=rng.choice((1,2,3,3,4))
+            for row in range(4):
+                tiers=max(1,tall-rng.randint(0,2))
+                low=rng.randint(1,tiers)
+                stack(left+.4+i*.9,y+row*.195,1.54,low*.18,rng.choice(paints))
+                if tiers>low:
+                    stack(left+.4+i*.9,y+row*.195,1.54+low*.18,(tiers-low)*.18,rng.choice(paints))
+        y+=1.4
+
+def quay(a, b, depth, cranes):
+    # A container berth from a to b, with the water on its right.
+    start=len(verts)
+    length=math.dist(a,b)
+    def slab(x,y,w,d,z,c):
+        poly([(u*.001,v*.001,z*.001) for u,v in [(x,y),(x+w,y),(x+w,y+d),(x,y+d)]],c)
+    slab(0,.1,length,depth-.1,1.53,"ccd2d1")
+    block(length/2,.07,.9,length,.26,.64,concrete)
+    for y in (.56,2.54):
+        slab(0,y-.04,length,.08,1.545,"8f9ca2")
+    for x,raised in cranes:
+        crane(x,raised)
+    with detail("buildings"):
+        container_yard(length,depth)
+    turn(start,*a,math.atan2(b[1]-a[1],b[0]-a[0]))
 
 DECK=WATER+.16  # the top of a float
 # Docks are drawn a third larger than scale, like the boats, so that they read
@@ -992,26 +1067,110 @@ def alameda_point():
     block(128,-358,1.51,10.6,6.8,.06,"8bc87f")
     for i in range(4):
         tree(125+2.25*i,-355.6,2.56)
+    # Pier 3 lies along the carrier's starboard side.
     start=len(verts)
-    block(-.7,-3.2,0,20,1.48,1.56,"cebfa4")
-    def deck(z,width,length):
-        return [(u*.001*length,v*.001*width,z*.001) for u,v in
-                [(-.98,-.66),(-.89,-1),(.69,-1),(.98,-.61),(1,.49),
-                 (.61,.96),(-.19,1.2),(-.64,.96),(-.97,.7)]]
-    loft(deck(0,1.28,6.55),deck(1.9,1.81,7.61),steel)
-    loft(deck(1.9,2.07,7.94),deck(2.23,2.07,7.94),slate)
-    for i in range(8):
-        block(-6.2+1.78*i,.34,2.23,1.12,.11,.05,cream)
-    block(-.74,-1.42,2.23,3.15,1.02,1.3,concrete)
-    block(-.25,-1.42,3.53,1.75,1.16,.37,glass)
-    block(-.25,-1.42,3.9,1.84,1.24,.18,ice)
-    rod((-.7,-1.4,4),(-.7,-1.4,5.49),.095,slate)
-    block(-.7,-1.4,5.34,.28,1.09,.43,steel)
-    for x in (-5.4,-3.15,3.47):
-        block(x,1.1,2.29,.34,1.48,.16,ice)
-        block(x,1.1,2.39,1.62,.32,.22,white)
-        block(x-.64,1.1,2.61,.31,.13,.32,terra)
-    turn(start,114,-361.52,math.pi-.038)
+    block(-6.95,0,0,13.9,2.1,1.56,"d6d0c2")
+    for i in range(7):
+        block(-12.9+i*1.9,1.08,1.2,.2,.1,.3,slate)
+    # The visitors' gangways climb to the hangar deck beside the island.
+    for x in (-8.1,-5.6):
+        rod((x-.7,.62,1.6),(x,.62,2.02),.045,ice,4)
+        rod((x,.62,2.02),(x,1.75,2.02),.045,ice,4)
+        block(x,.62,1.56,.09,.09,.44,steel)
+    turn(start,121.1,-364.25,-.055)
+    start=len(verts)
+    hornet()
+    turn(start,113.75,-361.72,-.064)
+
+def hornet():
+    # USS Hornet (CV-12) in metres: x runs to the bow, y to port, z up from the
+    # water. Drawn 1.5 times the map's scale, and taller like the skyline.
+    start=len(verts)
+    hull,shadow,deck="93a2ab","75858f","5b6972"
+    def ship(points):
+        return [tuple(v*.001 for v in p) for p in points]
+    def section(x,rake,keel,knuckle,top):
+        # Straight at the waterline, flaring out to the flight deck.
+        side=[(x,keel,-4),(x+rake*.35,knuckle,8),(x+rake,top,15.6)]
+        return ship(side+[(a,-b,c) for a,b,c in side[::-1]])
+    ribs=[section(*r) for r in [
+        (-131,-3,9,12.5,14),(-112,0,14,15,15.5),(-60,0,15.5,16,17),(48,0,15.5,16,17),
+        (88,3,10,13.5,16.5),(110,11,4.5,9,15.5),(121,14,.5,2.6,13.5)]]
+    for a,b in zip(ribs,ribs[1:]):
+        loft(a,b,hull)
+    # The flight deck: square ends, an angled landing deck to port that stops
+    # short of the bow, and the starboard elevator behind the island.
+    outline=[(-136,-15.4),(-62,-18),(-61,-26),(-39,-26),(-38,-18.5),(-10,-19),(34,-19),
+             (46,-17),(132,-16),(136,-13),(136,12),(132,14.5),(74,14.5),(66,17),(28.6,17),
+             (28.6,27.5),(-18,29.5),(-52,25),(-92,20.5),(-136,15.4)]
+    def plate(points,z,h,c):
+        # Fan from the middle, since the outline isn't convex.
+        low,high=ship([(x,y,z) for x,y in points]),ship([(x,y,z+h) for x,y in points])
+        for i in range(len(points)):
+            poly([low[i-1],low[i],high[i],high[i-1]],shadow)
+        faces=[(0,1,18,19),(1,4,17,18),(4,5,16,17),(5,6,14,15,16),(6,7,13,14),(7,8,11,12,13),(8,9,10,11),(1,2,3,4)]
+        for f in faces:
+            poly([high[i] for i in f],c)
+            poly([low[i] for i in f[::-1]],shadow)
+    plate(outline,15.4,2.2,deck)
+    # The sponson under the angled deck slopes back into the hull.
+    loft(ship([(-60,15,8),(-60,16,8),(-92,20,15.4),(-92,15,15.4)]),
+         ship([(16,15,8),(16,16,8),(28,27,15.4),(28,15,15.4)]),shadow)
+    def paint(points,c,z=17.75):
+        poly(ship([(x,y,z) for x,y in points]),c)
+    def line(a,b,w,c="e9eeee",z=17.9):
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        n=w/2/math.hypot(dx,dy)
+        paint([(a[0]+dy*n,a[1]-dx*n),(b[0]+dy*n,b[1]-dx*n),(b[0]-dy*n,b[1]+dx*n),(a[0]-dy*n,a[1]+dx*n)],c,z)
+    paint([(16,-7),(50,-7),(50,16.5),(16,16.5)],"a4584f")
+    line((-134,-9.5),(12,7.5),1.5)
+    line((-134,10.5),(27,26),1.5)
+    for i in range(6):
+        t=i/6
+        line((-130+150*t,1+16*t),(-130+150*(t+.09),1+16*(t+.09)),1.3)
+    for y in (-8,8):
+        line((62,y*.9),(132,y),1)
+    # The island stands to starboard: stepped decks, a bridge with windows,
+    # the raked funnel, then the lattice mast and its radars.
+    def house(x,z,w,d,h,c,y=-14):
+        block(x,y,z,w,d,h,c)
+    house(8,17.6,44,10,6.5,hull)
+    house(9,24.1,34,9,5,"a3b0b8")
+    house(17,29.1,17,8.4,3.2,hull)
+    house(17.4,32.3,17.6,9,2.4,glass)
+    house(17,34.7,18.6,9.8,1.2,"c2ccd1")
+    house(15,35.9,9,6,5,hull)
+    loft(ship([(x,y,29.1) for x,y in [(-7,-17.6),(6,-17.6),(6,-10.4),(-7,-10.4)]]),
+         ship([(x,y,43) for x,y in [(-10,-16.8),(1,-16.8),(1,-11.2),(-10,-11.2)]]),hull)
+    house(-4.5,43,11.6,6.2,1.6,slate)
+    for y in (-16,-12):
+        rod((10,y,36),(8,-14,56),.7,slate,4)
+    rod((3,-14,42),(8,-14,56),.7,slate,4)
+    rod((8,-14,52),(8,-14,70),.75,slate,4)
+    house(8,55,9,8,1.1,slate)
+    house(8,62.5,2,13,1,slate)
+    house(1,46.5,1.4,13,5.5,"6d7f8b")
+    rod((17,-14,40.9),(17,-14,49),.6,slate,4)
+    rod((17.4,-14,49),(18.6,-14,49.8),3.4,"6d7f8b",8)
+    # Two jets on the bow and a yellow helicopter.
+    for x,y,a in [(108,-6,.5),(94,7,-.35),(-20,-9,.2)]:
+        first=len(verts)
+        rod((-7,0,19.8),(4,0,19.8),1.5,white,5)
+        rod((4,0,19.8),(8,0,19.4),.7,ice,5)
+        poly(ship([(-5,-7,20),(-2,-7,20),(2.6,0,20),(-2,7,20),(-5,7,20),(-3.6,0,20)]),white)
+        poly(ship([(-8,0,20),(-3.6,0,20),(-6.6,0,25),(-8.4,0,25)]),blue)
+        poly(ship([(-8,0,20),(-8.4,0,25),(-6.6,0,25),(-3.6,0,20)]),blue)
+        cs,sn=math.cos(a),math.sin(a)
+        for i in range(first,len(verts)):
+            u,v,h=verts[i]
+            verts[i]=(x*.001+u*cs-v*sn,y*.001+u*sn+v*cs,h)
+    rod((64,0,20.4),(72,2,20.4),2.4,gold,6)
+    rod((56,-2,21.4),(65,0,21),.8,gold,4)
+    for a,b in [((62,-6),(74,8)),((75,-5),(61,7))]:
+        line(a,b,1.2,slate,23.6)
+    for i in range(start,len(verts)):
+        u,v,h=verts[i]
+        verts[i]=(u*.0417,v*.0417,WATER*.001+h*.066)
 
 def harbor_bay():
     # A blue covered gangway beside the shoreline path, and its float.
@@ -1114,14 +1273,10 @@ def east_bay():
     harbor_bay()
     tube_portals()
     estuary_bridges()
-    for x in (108,117,126):
-        crane(x,-292.4)
-    with detail("buildings"):
-        for j in range(2):
-            for i in range(10):
-                if i%4==3:continue
-                block(104+2.9*i,-287+j*1.2,1.5,2.52,1,1.1+((i+j)%2)*.85,
-                      [terra,teal,ice,ochre,blue][(i*3+j)%5])
+    # The Outer and Inner Harbor berths, with cranes where they stand.
+    quay((60.9,-282),(98.7,-294.3),10.5,[(3.4,True),(13.4,False),(16.4,False),(33.2,False),(36.2,True)])
+    quay((102.8,-293.7),(123.2,-296),5.9,[(6.5,False),(9.5,False),(18.4,True)])
+    quay((123.2,-296),(133,-295.4),7.2,[(4.2,False)])
     # Tribune Tower, with its clock and stepped crown above Franklin Street.
     x,y = 193.8,-268.6
     start=len(verts)
