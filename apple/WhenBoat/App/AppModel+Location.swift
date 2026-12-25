@@ -9,6 +9,12 @@ import WhenBoatKit
 // restored, logged or handed to widgets, the watch, the Mac menu bar, App
 // Intents, Siri, Shortcuts or the Live Activity, which plan with typed minutes.
 extension AppModel {
+    /// `Getting there` shows, in Settings and as the main screen's mode row,
+    /// exactly while an estimate can be made: the wish, the grant and Precise
+    /// Location (docs/design/mode-picker.md "When it shows"). Never on the Mac
+    /// or the watch, where location never runs.
+    var choosesGettingThere: Bool { locationOn && location.permission == .granted(precise: true) }
+
     /// The controller, made on first use (the first recompute, once the
     /// settings are in): the switch as stored, and what it reports back.
     func makeLocation() -> HereController {
