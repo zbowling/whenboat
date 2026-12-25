@@ -34,7 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** `Help improve WhenBoat?`: the full screen, its switches and the Settings section (docs/flows/sharing.md). */
 @RunWith(AndroidJUnit4::class)
@@ -107,9 +107,9 @@ class SharingScreenTest {
         assertEquals<List<SharingAction>>(listOf(SharingAction.Custom(emptyList())), chosen)
     }
 
-    /** The build doesn't ask yet, so Settings has no such section. */
-    @Test fun offInThisBuild() {
-        assertFalse(BuildConfig.SHARING_AVAILABLE)
+    /** This build asks: the question comes, and the demo's Settings has no section for it. */
+    @Test fun onInThisBuild() {
+        assertTrue(BuildConfig.SHARING_AVAILABLE)
         show {
             SettingsScreen(
                 settings = Demo.settings,

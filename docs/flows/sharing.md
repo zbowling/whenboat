@@ -25,9 +25,9 @@ flowchart TD
 | Feature counts | Which features get used, with no ID |
 | Rough distance | The terminal and a distance range when `On my way` is tapped, with no ID |
 
-No build asks yet. Android has the screen and its Settings section behind
-`whenboat.sharingAvailable`, Apple behind `SharingChoice.available`; both are
-off. No kind has been added since the first set, so the one question about a
+`whenboat.sharingAvailable` (Android) and `SharingChoice.available` (Apple)
+switch all of it off for a build. A launch with a set clock or screen (tests
+and screenshots on Apple) isn't asked. No kind has been added since the first set, so the one question about a
 new kind has no screen. Woodstock, the Mac and the Quest app have no
 `On my way`, so they don't offer rough distance, and the Quest app doesn't
 offer crash reports. On the Mac the question

@@ -453,29 +453,22 @@ display label, pinned by a fixture) would replace this app-side naming. Once app
 
 ## Apple: App Privacy ("nutrition label")
 
-v1 sends no route counts
-([../privacy/telemetry.md](../privacy/telemetry.md#status-not-in-v1)), so
-the label is **Data Not Collected**.
+From 1.3.0, everything below is off until the rider turns it on. Builds
+before it send nothing, and the label on the store describes the version on
+the store: change it when the first version with these is released. For every
+row, *Used for tracking* is **No** and *Linked to the user* is **No**.
 
-| Question | Answer |
-|---|---|
-| Do you or your third-party partners collect data? | **No** → the label shows **Data Not Collected**. The apps only download the public timetable; Cloudflare sees request metadata (IP, user agent) as the host and nothing is collected from the app. |
-| Used for tracking? | **No** |
+| Comes with | Data type | Purpose | WhenBoat | Woodstock |
+|---|---|---|---|---|
+| Route alerts, and a crash report's install ID | Identifiers: Device ID | App Functionality | Yes | Yes |
+| Route alerts (the routes picked) | Other Data: Other Data Types | App Functionality | Yes | Yes |
+| Crash reports | Diagnostics: Crash Data | App Functionality | Yes | Yes |
+| Crash reports (device model, system version) | Diagnostics: Other Diagnostic Data | App Functionality | Yes | Yes |
+| Feature counts | Usage Data: Product Interaction | Analytics | Yes | Yes |
+| Rough distance | Location: Coarse Location | Analytics | Yes | No |
 
-Both stores' "no data" answers assume Workers Logs stays off; if the owner
-enables request logs ([checklist.md](checklist.md#policy-decisions), Log
-retention), revisit them.
-
-If a later version adds the opt-in route counts, change the answers before
-that build is submitted: **Yes**, *Product Interaction* and *Coarse
-Location* (IP-derived, server-side), not linked to the user, not tracking,
-purpose *Analytics*
-([../privacy/telemetry.md](../privacy/telemetry.md#disclosures-it-would-create-owner-must-confirm-before-it-ships)).
-
-Route alerts ([../domain/route-alerts.md](../domain/route-alerts.md)) also
-change the answers before the first build that shows its switch: while it is
-on, WhenBoat's server keeps the push token and route ids. Nothing is used for
-tracking, and the purpose is app functionality.
+Both stores' answers assume Workers Logs stays off
+([checklist.md](checklist.md#policy-decisions), Log retention).
 
 - Privacy manifest: `apple/WhenBoat/Resources/PrivacyInfo.xcprivacy`, with
   copies in each extension.
@@ -553,20 +546,22 @@ same answers for Woodstock by WhenBoat.
 
 | Section | Answer |
 |---|---|
-| Does your app collect or share any of the required user data types? | **No.** v1 sends no route counts and no other user data; it only downloads the public timetable. The listing shows **No data collected** and **No data shared with third parties**. Cloudflare processes request metadata as the host (a service provider). |
+| Does your app collect or share any of the required user data types? | **Yes**, from 1.3.0: the rows below. Update the form before a build with them reaches any track, closed testing included. |
 | Encrypted in transit | Yes (HTTPS in production) |
-| Users can request deletion | Nothing is collected. Reset in Settings, or uninstalling, clears the data on the device. |
+| Users can request deletion | Yes. Turning Route alerts off deletes what is kept for them, and riders can write to hello@whenboat.com. |
 | Independent security review | No |
 
-If a later version adds the opt-in route counts, update Data safety before
-that build is submitted: **App activity → App interactions** and
-**Location → Approximate location** (IP-derived, server-side), collected,
-not shared, optional (off unless the rider turns it on), purpose
-Analytics.
+Every row is collected, not shared, not processed ephemerally, and optional.
 
-The first build with Route alerts' switch needs new answers too: while it is
-on, Google holds a Firebase installation id, a registration token and the
-route topics. It is optional, and the purpose is app functionality.
+| Comes with | Data type | Purpose | WhenBoat | Woodstock |
+|---|---|---|---|---|
+| Route alerts | Device or other IDs | App functionality | Yes | Yes |
+| Route alerts (the routes picked) | App activity: Other actions | App functionality | Yes | Yes |
+| Crash reports | App info and performance: Crash logs | Analytics | Yes | Yes |
+| Crash reports (device model, system version) | App info and performance: Diagnostics | Analytics | Yes | Yes |
+| Crash reports (install ID) | Device or other IDs | Analytics | Yes | Yes |
+| Feature counts | App activity: App interactions | Analytics | Yes | Yes |
+| Rough distance | Location: Approximate location | Analytics | Yes | No |
 
 - Permissions to justify:
   - `POST_NOTIFICATIONS`
@@ -750,19 +745,19 @@ The timetable is the public GTFS feed that San Francisco Bay Ferry publishes. A 
 
 ### Privacy answers: the same as WhenBoat
 
-Woodstock collects and sends exactly what WhenBoat does: in v1, nothing
-(no route counts; the same build flag is off,
-[../privacy/inventory.md](../privacy/inventory.md#woodstock-by-whenboat)).
-Use WhenBoat's answers unchanged:
+Woodstock sends what WhenBoat does, less the rough distance: nothing until the
+rider turns it on
+([../privacy/inventory.md](../privacy/inventory.md#woodstock-by-whenboat)).
+Use WhenBoat's answers, with these differences:
 
 - **App Store privacy label:** as [Apple: App Privacy](#apple-app-privacy-nutrition-label):
-  **Data Not Collected**, checked against build 3 the same way. Age
+  its Woodstock column. Age
   rating as [WhenBoat's](#apple-age-rating): 4+. Privacy manifests: `apple/Woodstock/Resources/PrivacyInfo.xcprivacy`
-  and `apple/WoodstockWidgets/PrivacyInfo.xcprivacy`, identical to
-  WhenBoat's apart from their comment line. EULA, export compliance and
+  and `apple/WoodstockWidgets/PrivacyInfo.xcprivacy`, as
+  WhenBoat's, without Coarse Location. EULA, export compliance and
   required-reason APIs as WhenBoat.
 - **Play Data safety:** as [Google Play: Data safety](#google-play-data-safety):
-  no data collected, no data shared.
+  its Woodstock column.
   Permissions to justify: WhenBoat's list **without**
   `POST_PROMOTED_NOTIFICATIONS` (no live countdown in Woodstock) and
   `FOREGROUND_SERVICE_LOCATION` (no On my way; its manifest removes it). Its

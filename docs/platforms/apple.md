@@ -2441,8 +2441,10 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
   launch).
 - The privacy manifests (`PrivacyInfo.xcprivacy`, one per app and widget
   extension: WhenBoat, its widgets, the watch app and its complications,
-  Woodstock and its widgets) collect nothing: `NSPrivacyCollectedDataTypes`
-  is empty, and `NSPrivacyTracking` is false with no tracking domains. They
+  Woodstock and its widgets): the two apps' `NSPrivacyCollectedDataTypes`
+  lists what Route alerts and `Help improve WhenBoat` send once a rider turns
+  them on, the widgets' and the watch's is empty, and `NSPrivacyTracking` is
+  false with no tracking domains. They
   declare the UserDefaults required-reason APIs (CA92.1, 1C8F.1). A version
   that turns route counts on declares them again: Product Interaction and
   Coarse Location, not linked, not tracking, for analytics.
