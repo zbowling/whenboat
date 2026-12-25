@@ -423,9 +423,10 @@ import Testing
         s.update(terminals: [LiveTerminal(id: "pier-48", shortName: "Pier 48 Ferry", lat: 37.7751, lon: -122.3865)], boats: [], at: nil)
         #expect(labels(s).map(\.text) == ["Pier 48 Ferry", "Oracle Park"])
     }
+}
 
-    // MARK: Models
-
+// The model files.
+extension BayTests {
     private var models: URL {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { root.deleteLastPathComponent() }
