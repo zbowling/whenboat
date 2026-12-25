@@ -140,24 +140,20 @@ def road(a,b,width=3.1):
 
 BRIDGE=5  # the road deck of the Bay Bridge
 
-def suspension(a,b,gate=False):
+def suspension(a,b):
     x,y=a
     dx,dy=b[0]-x,b[1]-y
     length=math.hypot(dx,dy)
     start=len(verts)
-    c="d8492d" if gate else steel
-    wire="e7542f" if gate else "c9dfe9"
-    top=23 if gate else 16
-    z=6.8 if gate else BRIDGE
-    w=2.05 if gate else 1.8
+    c,wire=steel,"c9dfe9"
+    top,z,w=12.5,BRIDGE,1.8
     road((0,0,z),(length,0,z),w*2)
-    if not gate:
-        block(length/2,0,z-1.8,length,2*w,.43,steel)
-        for i in range(36):
-            for k in (-1,1):
-                rod((i*length/36,k*w,z-1.45),((i+.5)*length/36,k*w,z-.52),.083,ice,4)
-                rod(((i+.5)*length/36,k*w,z-.52),((i+1)*length/36,k*w,z-1.45),.083,ice,4)
-    spans=1 if gate else 2
+    block(length/2,0,z-1.8,length,2*w,.43,steel)
+    for i in range(36):
+        for k in (-1,1):
+            rod((i*length/36,k*w,z-1.45),((i+.5)*length/36,k*w,z-.52),.083,ice,4)
+            rod(((i+.5)*length/36,k*w,z-.52),((i+1)*length/36,k*w,z-1.45),.083,ice,4)
+    spans=2
     for j in range(spans):
         seg=length/spans
         l=j*seg
@@ -171,11 +167,10 @@ def suspension(a,b,gate=False):
                 block(t,k*w,top+.22,.36,.36,.29,cream)
             for f in (.36,.67,.94):
                 block(t,0,z+(top-z)*f,.74,2*w,.54,c)
-            if not gate:
-                for f in (.33,.66):
-                    low=z+(top-z)*f
-                    for k in (-1,1):
-                        rod((t,k*w,low),(t,-k*w,low+.32*(top-z)),.105,c,4)
+            for f in (.33,.66):
+                low=z+(top-z)*f
+                for k in (-1,1):
+                    rod((t,k*w,low),(t,-k*w,low+.32*(top-z)),.105,c,4)
         for k in (-1,1):
             def cable(t):
                 # The parabolic main cable and its two backstays meet at the towers.
@@ -187,12 +182,132 @@ def suspension(a,b,gate=False):
                 for i in range(n):
                     p=cable(ta+(tb-ta)*i/n)
                     q=cable(ta+(tb-ta)*(i+1)/n)
-                    rod(p,q,.165 if gate else .128,wire,5)
+                    rod(p,q,.128,wire,5)
                     if i%2==1: rod((p[0],p[1],z),p,.069,wire,4)
     for i in range(spans+1):
         t=i*length/spans
-        taper(t,0,0,2.8,2*w+1.6,2,2*w+.4,z-(.65 if gate else 1.8),concrete)
+        taper(t,0,0,2.8,2*w+1.6,2,2*w+.4,z-1.8,concrete)
     turn(start,x,y,math.atan2(dy,dx))
+
+def causeway(path,width):
+    """One deck through several bends, mitred so its edges stay joined."""
+    sides=[]
+    for i,(x,y,z) in enumerate(path):
+        before,after=path[max(i-1,0)],path[min(i+1,len(path)-1)]
+        a,b=math.atan2(y-before[1],x-before[0]),math.atan2(after[1]-y,after[0]-x)
+        if i==0: a=b
+        if i==len(path)-1: b=a
+        half=math.remainder(b-a,math.tau)/2
+        t,reach=a+half,1/math.cos(half)
+        sides.append((x,y,z,-math.sin(t)*reach,math.cos(t)*reach))
+    def at(p,k,dz): return (p[0]+p[3]*k,p[1]+p[4]*k,p[2]+dz)
+    for p,q in zip(sides,sides[1:]):
+        def cross(e): return [Vector(at(e,k*width/2,dz))*.001 for k,dz in [(-1,-.45),(1,-.45),(1,0),(-1,0)]]
+        loft(cross(p),cross(q),slate)
+        for k in (-1,1): rod(at(p,k*width/2,0),at(q,k*width/2,0),.1,ice,4)
+        rod(at(p,0,0),at(q,0,0),.065,cream,4)
+
+GATE=4.7  # the road deck of the Golden Gate Bridge
+orange,cable_red="cf4a30","dc5638"
+
+def golden_gate(ground):
+    """The mapped line, spans and towers. Heights follow the hills' 1.65, with taller towers."""
+    def lie(x,y): return ground.ray_cast((x*.001,y*.001,.1),(0,0,-1))[0].z*1000
+    south,north=(-310.6,-244.3),(-316.2,-189.8)
+    dx,dy=north[0]-south[0],north[1]-south[1]
+    length=math.hypot(dx,dy)
+    angle=math.atan2(dy,dx)
+    top,w=14,1.05
+    towers=[length*.174,length*.826]
+    start=len(verts)
+    road((0,0,GATE),(length,0,GATE),w*2-.1)
+    # The stiffening truss under the deck.
+    for k in (-1,1):
+        rod((0,k*w,GATE-.62),(length,k*w,GATE-.62),.06,orange,4)
+        rod((0,k*w,GATE-.08),(length,k*w,GATE-.08),.075,orange,4)
+        for i in range(56):
+            low,high=((i+.5*j)*length/56 for j in (0,1))
+            rod((low,k*w,GATE-.6),(high,k*w,GATE-.1),.035,orange,4)
+            rod((high,k*w,GATE-.1),(low+length/56,k*w,GATE-.6),.035,orange,4)
+    for t in towers:
+        taper(t,0,0,2.1,3.7,1.9,3.4,1.75,concrete,8)
+        # Each leg steps in at the cross struts on the way up.
+        levels=[1.75,GATE+.1,GATE+3,GATE+5.4,GATE+7.5,top]
+        for i,(lo,hi) in enumerate(zip(levels,levels[1:])):
+            a,b=.92-.1*i,.6-.055*i
+            for k in (-1,1):
+                block(t,k*(w+.12),lo,a,b,hi-lo,orange)
+                block(t,k*(w+.12),lo,a*.62,b+.09,hi-lo-.12,cable_red)
+            if i:
+                block(t,0,hi-.62+.06*i,.5-.04*i,2*w,.62-.06*i,orange)
+                block(t,0,hi-.8+.06*i,.36-.03*i,2*w-.55,.2,cable_red)
+        for k in (-1,1):
+            block(t,k*(w+.12),top,.34,.3,.16,cream)
+        rod((t,-w,2),(t,w,GATE-.7),.09,orange,4)
+        rod((t,w,2),(t,-w,GATE-.7),.09,orange,4)
+    ends=(0,*towers,length)
+    for k in (-1,1):
+        def cable(x):
+            if towers[0]<=x<=towers[1]:
+                rise=((x-length/2)/(towers[1]-length/2))**2
+                return GATE+.32+(top-GATE-.4)*rise
+            t=x/towers[0] if x<towers[0] else (length-x)/towers[0]
+            return GATE+.2+(top-GATE-.28)*(t-.32*t*(1-t))
+        for (a,b),n in zip(zip(ends,ends[1:]),(8,30,8)):
+            for i in range(n):
+                p,q=a+(b-a)*i/n,a+(b-a)*(i+1)/n
+                rod((p,k*w,cable(p)),(q,k*w,cable(q)),.095,cable_red,5)
+                if i: rod((p,k*w,GATE),(p,k*w,cable(p)),.03,cable_red,3)
+        # The cables pass the end pylons and go down to the anchorages.
+        rod((0,k*w,GATE+.2),(-4.9,k*w,GATE-.75),.095,cable_red,5)
+        rod((length,k*w,GATE+.2),(length+2.9,k*w,GATE-.75),.095,cable_red,5)
+    # Concrete pylons stand at both ends and on the far side of Fort Point.
+    for t in (0,-2.75,length):
+        for k in (-1,1):
+            taper(t,k*(w+.1),1.2,.85,.72,.62,.5,GATE+.15,concrete)
+        block(t,0,1.2,.5,2*w,GATE-1.9,concrete)
+    # The steel arch over the fort.
+    last=None
+    for i in range(11):
+        t=i/10
+        p=(-.3-2.15*t,GATE-2.3+1.6*(1-(2*t-1)**2))
+        for k in (-1,1):
+            if last: rod((last[0],k*.8,last[1]),(p[0],k*.8,p[1]),.075,orange,4)
+            rod((p[0],k*.8,p[1]),(p[0],k*.8,GATE-.5),.035,orange,3)
+        last=p
+    road((-2.75,0,GATE),(0,0,GATE),w*2-.1)
+    turn(start,*south,angle)
+    # Fort Point, a brick square around a yard.
+    start=len(verts)
+    for x,y,a,b in [(0,.62,1.75,.36),(0,-.62,1.75,.36),(-.7,0,.36,.9),(.7,0,.36,.9)]:
+        block(x,y,1.45,a,b,.72,"a65a45")
+        block(x,y,2.17,a+.05,b+.05,.06,"c9b9a4")
+    turn(start,-310.15,-245.65,angle)
+    # The approaches follow the freeway onto the bluffs.
+    at=(-2.75*math.cos(angle)+south[0],-2.75*math.sin(angle)+south[1])
+    for path in ([(*at,GATE),(-310.1,-249.3,4.6),(-309.4,-251.7,4.4),(-308.3,-253.9),(-306.7,-255.9),(-305.7,-256.9)],
+                 [(*north,GATE),(-316.5,-186.9,GATE),(-316.7,-184,GATE),(-317.2,-181.5,GATE),(-318.4,-179.3,GATE),
+                  (-319.6,-178.1),(-320.6,-177.3),(-321.3,-176.7)]):
+        ground_level=[p for p in path if len(p)==2]
+        path=[p if len(p)==3 else (*p,lie(*p)+(.2,.12,-.12)[ground_level.index(p)]) for p in path]
+        causeway(path,w*2-.1)
+        for p,q in zip(path,path[1:]):
+            n=max(1,round(math.dist(p[:2],q[:2])/1.4))
+            for j in range(1,n+1):
+                x,y,z=(p[m]+(q[m]-p[m])*j/n for m in range(3))
+                if z-.7>lie(x,y): block(x,y,1.2,.42,.42,z-1.6,orange)
+    # The anchorages, under the deck where the cables end.
+    for x,y in [(-310.1,-249.2),(-316.5,-186.9)]:
+        start=len(verts)
+        block(0,0,1.2,1.7,2.7,GATE-1.8,concrete)
+        turn(start,x,y,angle)
+    # The old toll plaza's booths across the road.
+    start=len(verts)
+    x,y=-305,-257.6
+    z=lie(x,y)
+    block(0,0,z+.42,.5,2.7,.12,terra)
+    for i in range(5): block(0,-1.1+i*.55,z-.1,.32,.12,.55,cream)
+    turn(start,x,y,-.86)
 
 def grass(height, zone):
     if zone == 3:
@@ -271,16 +386,8 @@ def alcatraz(ground):
     block(-173.3,-194.6,1.1,1.9,.42,.44,"b9b4a6")
 
 
-def bridges():
-    for i in range(8):
-        tree(-308+i*2.31,-262+2*math.sin(i),3.7+i%3)
-    for i in range(5):
-        tree(-337+i*2.22,-189,3.6+i%2)
-    house(-306,-253,4.25,2.49,1.9,cream,terra)
-    block(-311,-248,1.52,4.86,3.52,2.1,"ae624d")
-    road((-308,-258,1.8),(-311,-248,6.8),4.1)
-    suspension((-311,-248),(-316.4,-188),True)
-    road((-316.4,-188,6.8),(-320,-172,1.8),4.1)
+def bridges(ground):
+    golden_gate(ground)
     # West span to Yerba Buena Island. The eastern skyway curves into Oakland.
     road((-109,-330,1.8),(-94,-315,BRIDGE),3.6)
     suspension((-94,-315),(-41,-252))
@@ -323,6 +430,9 @@ def tree(x,y,h=2.8):
     rod((x,y,1.5),(x,y,1.5+h*.7),.16,"86694c")
     taper(x,y,1.5+h*.35,h*.58,h*.58,h*.45,h*.45,h*.41,pine,7)
     taper(x,y,1.5+h*.76,h*.45,h*.45,.25,.25,h*.32,leaf,7)
+
+def conifer(x,y,z,h):
+    taper(x,y,z-.1,h*.62,h*.62,.05,.05,h,pine if int(x*7)%2 else "458e69",6)
 
 @detail("buildings")
 def house(x,y,w,d,h,base,roof):
@@ -647,7 +757,39 @@ def embarcadero_piers():
     turn(start,-113.99,-282.05,math.atan2(dy,dx))
 
 
-def san_francisco():
+def coit_tower(ground):
+    """A slim fluted shaft with an open arcade at the top, on Telegraph Hill."""
+    def lie(x,y): return ground.ray_cast((x*.001,y*.001,.1),(0,0,-1))[0].z*1000
+    x,y=-136.24,-270.76
+    foot=len(verts)
+    z=min(lie(x+i,y+j) for i in (-.7,0,.7) for j in (-.7,0,.7))-.1
+    high=lie(x,y)
+    shade="d8cdb4"
+    block(x,y,z,1.75,1.5,high-z+.3,cream)
+    block(x,y,high+.3,1.4,1.2,.22,cream)
+    z=high+.5
+    taper(x,y,z,.84,.84,.74,.74,3.2,shade,16)
+    for i in range(12):
+        t=i*math.tau/12
+        rod((x+.42*math.cos(t),y+.42*math.sin(t),z),(x+.37*math.cos(t),y+.37*math.sin(t),z+3.2),.066,cream,4)
+    taper(x,y,z+3.2,.9,.9,.9,.9,.09,cream,16)
+    taper(x,y,z+3.29,.58,.58,.58,.58,.62,slate,12)
+    for i in range(8):
+        t=(i+.5)*math.tau/8
+        start=len(verts)
+        block(0,0,z+3.29,.16,.15,.62,cream)
+        turn(start,x+.37*math.cos(t),y+.37*math.sin(t),t)
+    taper(x,y,z+3.83,.94,.94,.94,.94,.16,cream,16)
+    taper(x,y,z+3.99,.66,.66,.62,.62,.2,cream,16)
+    shrink(foot,x,y,high,1.35)
+    with detail("trees"):
+        for i in range(60):
+            t=i*2.4
+            d=1.5+2.3*i/60
+            u,v=x+d*math.cos(t),y+d*math.sin(t)
+            if clear_of_roofs(u,v,.35): conifer(u,v,lie(u,v),.6+.3*(i%3)/2)
+
+def san_francisco(ground):
     ballpark()
     oyster_point()
     embarcadero_piers()
@@ -681,12 +823,7 @@ def san_francisco():
         taper(x,y,z+1.58,d+.18,d+.18,d+.15,d+.15,.36,ice,16)
     taper(x,y,40.3,5,5,4.63,4.63,.65,ice,16)
     scale_tower(start,x,y,.47,.61)
-    # Telegraph Hill and Coit Tower.
-    for i in range(9):
-        t=i*math.tau/9
-        tree(-143+4.1*math.cos(t),-270+3.5*math.sin(t))
-    taper(-143,-270,1.5,3.33,3.33,2.73,2.73,9.8,cream,10)
-    taper(-143,-270,11.3,3.4,3.4,3.5,3.5,.85,white,10)
+    coit_tower(ground)
     tree(-118.75,-282.8,1.48)
     tree(-120.3,-280.56,1.48)
     ferry_building()
@@ -1201,6 +1338,14 @@ def north_bridges():
     suspension((304,515),(302,539))
     road((302,539,6),(302,545,1.75))
 
+def shrink(start,x,y,z,k,angle=0):
+    # Scale a finished model about its base.
+    cs,sn=k*math.cos(angle),k*math.sin(angle)
+    for i in range(start,len(verts)):
+        u,v,h=verts[i]
+        u,v=u-x*.001,v-y*.001
+        verts[i]=(x*.001+u*cs-v*sn,y*.001+u*sn+v*cs,z*.001+(h-z*.001)*k)
+
 def landmarks(ground):
     # Local dimensions in millimetres, with the base on the sloping mesh.
     def base(x,y):
@@ -1234,8 +1379,9 @@ def landmarks(ground):
 
     with detail("blocks"):
         # Palace of Fine Arts rotunda and colonnade.
-        x,y = -255,-280
+        x,y = -240.9,-269.7
         z = base(x,y)
+        start = len(verts)
         taper(x,y,z-.4,11,11,11,11,.85,cream,12)
         for i in range(8):
             a = i*math.tau/8
@@ -1248,20 +1394,23 @@ def landmarks(ground):
             for j in range(3):
                 block(x+i*(6+j*2.3),y,z-.3,.8,.8,3.7,cream)
             block(x+i*8.35,y,z+3.4,5.9,1.36,.54,"d89059")
+        shrink(start,x,y,z,.32,-.74)
 
         oakland_venues()
 
     with detail("buildings"):
         # Painted Ladies, stepped along Alamo Square.
         for i,c in enumerate(["eb9f86","e6bf6e","8ac4b5","8eafce","ca96a5","a6c47e"]):
-            x,y = -202,-359+3.25*i
+            x,y = -202,-353.9+1.07*i
             z = base(x,y)
+            start = len(verts)
             block(x,y,z-.55,4.2,2.94,4.9,c)
             taper(x,y,z+4.35,4.5,3.17,4.5,.09,1.65,slate)
             block(x+2.19,y,z+.22,.86,1.96,3.98,cream)
             for h in (1,2.8):
                 block(x+2.65,y,z+h,.11,1.42,.88,glass)
             taper(x+2.22,y,z+4.2,1.48,2.29,1.48,.1,1.27,terra)
+            shrink(start,x,y,z,.33)
 
         # The white glasshouse in Golden Gate Park.
         x,y = -269,-355
@@ -1555,8 +1704,8 @@ def table():
     landmarks(ground)
     alcatraz(ground)
     north_bridges()
-    bridges()
-    san_francisco()
+    bridges(ground)
+    san_francisco(ground)
     east_bay()
     richmond()
     mare_island()
