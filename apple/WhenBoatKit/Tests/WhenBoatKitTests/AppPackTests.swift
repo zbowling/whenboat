@@ -88,7 +88,7 @@ import Testing
         #expect(await !update(nil))
         #expect(store.load() == nil)
         #expect(await update(try (script as NSData).compressed(using: .zlib) as Data))
-        #expect(store.load()?.rules == String(decoding: script, as: UTF8.self))
+        #expect(store.load()?.rules == String(bytes: script, encoding: .utf8))
         // The system emptied part of the cache.
         try FileManager.default.removeItem(at: saved.appendingPathComponent(sha256))
         #expect(store.load() == nil)
