@@ -54,9 +54,13 @@ class TripAppTest {
         assertTrue(done(), "timed out")
     }
 
+    /** As if the settings file held [text]. The app's startup may have read the file already, so it goes through the store. */
     private fun stored(text: String) {
-        File(app.filesDir, "datastore").mkdirs()
-        File(app.filesDir, "datastore/settings.json").writeText(text)
+        runBlocking {
+            val settings = SettingsSerializer.readFrom(text.byteInputStream())
+            app.graph.live.settings
+                .update { settings }
+        }
     }
 
     private fun viewModel(): AppViewModel {

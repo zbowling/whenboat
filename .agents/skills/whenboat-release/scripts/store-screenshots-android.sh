@@ -606,8 +606,15 @@ travel_row_shown() {
 # The main screen shows the gear (its content description is the Settings string).
 on_main() { dump; $UI has "$XML" "$(str settings)"; }
 wait_main() { # [timeout s]
-  local i
-  for ((i = 0; i < ${1:-60}; i += 2)); do on_main && return 0; sleep 2; done
+  local i xy
+  for ((i = 0; i < ${1:-60}; i += 2)); do
+    on_main && return 0
+    # "Help improve WhenBoat?" comes once, after the first run.
+    dump
+    # shellcheck disable=SC2086
+    xy=$($UI find "$XML" "$(str sharing_nothing)" 2>/dev/null) && A shell input tap $xy
+    sleep 2
+  done
   tap_text "$(str settings)" 1 main-screen
 }
 # to_main: back out of a sheet or Settings (never past the main screen).

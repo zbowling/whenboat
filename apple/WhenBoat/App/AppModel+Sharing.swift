@@ -31,7 +31,7 @@ extension AppModel {
     /// The question to show over the answer.
     var sharingAsk: SharingAsk {
         guard sharingOffered, sharing.open else { return .none }
-        return settings.sharing.ask(age.group, setUp: setupStage == .none, ordinary: true, onTrip: !lockScreenTrips.isEmpty)
+        return settings.sharing.ask(age.group, setUp: setupStage == .none, ordinary: !config.staged, onTrip: !lockScreenTrips.isEmpty)
     }
 
     func chooseSharing(_ action: SharingAction) {

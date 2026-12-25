@@ -78,6 +78,10 @@ struct AppConfig: Sendable {
         )
     }()
 
+    /// Launched with a clock or a screen of its own (`-WBFixedNow`, `-WBOpen`), as tests and
+    /// screenshots are: not an ordinary launch, so nothing is asked over the screen.
+    var staged: Bool { fixedNow != nil || clockOffset != nil || openSheet != nil }
+
     var clock: WBClock {
         if let fixedNow { return .fixed(fixedNow) }
         if let clockOffset {

@@ -421,7 +421,7 @@ its flows).
 - No telemetry in v1: `Telemetry.available` (WhenBoatKit) is the one
   build-time flag and is `false`, so no
   `POST /v1/telemetry`, no once-a-day markers, no route counts switch or
-  copy, and every `PrivacyInfo.xcprivacy` collects nothing. If it is ever
+  copy, and `PrivacyInfo.xcprivacy` has nothing for it. If it is ever
   turned on, it is opt-in only (`UserSettings.shareRouteCounts`, off by
   default; earlier builds' `telemetryEnabled` is never read).
   [docs/platforms/apple.md](../docs/platforms/apple.md#privacy-and-backups).

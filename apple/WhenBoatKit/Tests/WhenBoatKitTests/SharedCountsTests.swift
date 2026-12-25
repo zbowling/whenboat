@@ -39,11 +39,10 @@ struct SharedCountsTests {
         #expect(service.log.count == 1)
     }
 
-    /// The flag this build ships with: nothing is sent whatever is saved.
-    @Test func offInThisBuild() async throws {
-        #expect(SharingChoice.available == false)
+    /// A build that doesn't ask sends nothing, whatever is saved.
+    @Test func aBuildThatDoesNotAskSendsNothing() async throws {
         let service = FakeService()
-        try await counts(service, available: SharingChoice.available) { c in
+        try await counts(service, available: false) { c in
             await c.used(.onMyWay, today: "2026-12-07", sends: Self.all)
             await c.leftFor(region: "sfbay", terminal: "alameda-seaplane", meters: 2_000, sends: Self.all)
         }

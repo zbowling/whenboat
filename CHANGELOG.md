@@ -58,6 +58,11 @@ shipped alongside.
   pick your routes, and get a notification when a ferry operator or WhenBoat
   posts a notice about one. Off until you turn it on
   ([docs/domain/route-alerts.md](docs/domain/route-alerts.md)).
+- `Help improve WhenBoat?`: a one-time question about sharing crash reports,
+  feature counts and a rough distance to the terminal. Share the recommended
+  set, share nothing or choose for yourself. Nothing is sent until you choose
+  to, and you can change it in Settings. For riders 18 and over, on iPhone,
+  iPad, Mac and Android ([docs/flows/sharing.md](docs/flows/sharing.md)).
 - An admin API for WhenBoat advisories, behind a private token: preview, post
   and take one down, and see how many notifications Apple and Google accepted
   ([docs/operations.md](docs/operations.md#admin-api)).

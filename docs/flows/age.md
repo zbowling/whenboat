@@ -28,7 +28,6 @@ flowchart TD
 | Unknown: the store has no age to give | Offered, off until turned on | Offered, off until turned on |
 | Unanswered: not asked yet, or the store couldn't be reached | Waits for an answer | Offered, off until turned on |
 
-No build shares anything yet: that column is the rule it must follow.
 
 Fixtures: `service/fixtures/age/`. What is asked and kept:
 [privacy/inventory.md](../privacy/inventory.md#the-stores-age-range).
