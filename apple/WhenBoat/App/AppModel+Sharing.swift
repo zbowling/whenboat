@@ -1,6 +1,10 @@
 import SwiftUI
 import WhenBoatKit
 
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
+
 /// Whether `Help improve WhenBoat?` may still show since the app started. In memory only.
 @MainActor
 @Observable
@@ -43,6 +47,36 @@ extension AppModel {
     func sharingAgeKnown(_ group: AgeGroup) {
         guard group == .child || group == .teen else { return }
         settings.sharing = settings.sharing.applying(.minor)
+    }
+}
+
+/// What the rider chose to share, sent. The demo sends nothing.
+extension AppModel {
+    /// The rider used `feature`: counted once a day if they share feature counts.
+    func used(_ feature: SharedFeature) {
+        guard sharingOffered, let board = state?.board else { return }
+        let sends = settings.sharing.sends(age.group)
+        let today = WBTime.localDate(config.clock.now(), board.timeZone)
+        Task { await shared.used(feature, today: today, sends: sends) }
+    }
+
+    /// The main view showed: the widget and location count as used while they are on.
+    func countWhatIsOn() {
+        guard sharingOffered else { return }
+        if location.enabled, location.permission == .granted(precise: true) { used(.location) }
+        #if canImport(WidgetKit)
+        Task {
+            if let widgets = try? await WidgetCenter.shared.currentConfigurations(), !widgets.isEmpty { used(.widget) }
+        }
+        #endif
+    }
+
+    /// On my way started for a boat of `board`: the feature and, from a fresh fix only, the rough distance.
+    func leftFor(_ board: DepartureBoard) {
+        used(.onMyWay)
+        guard sharingOffered, sharedKinds.contains(.distance), let meters = location.straightMeters(to: board.from.id) else { return }
+        let sends = settings.sharing.sends(age.group)
+        Task { await shared.leftFor(region: board.region, terminal: board.from.id, meters: meters, sends: sends) }
     }
 }
 

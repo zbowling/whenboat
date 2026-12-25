@@ -41,6 +41,15 @@ struct SharingRuleTests {
         #expect(SharingChoice.sets.joined().sorted() == SharedKind.allCases.map(\.rawValue).sorted())
     }
 
+    @Test func whatACountCanSay() throws {
+        let config = try #require(Self.doc["config"] as? [String: Any])
+        #expect(config["features"] as? [String] == SharedFeature.allCases.map(\.rawValue))
+        for c in try #require(Self.doc["miles"] as? [[String: Any]]) {
+            let meters = try #require(c["meters"] as? Int)
+            #expect(SharedMiles.range(meters: Int64(meters)) == c["range"] as? String, "\(meters) m")
+        }
+    }
+
     @Test(arguments: Fixtures.ids(doc["send"]))
     func send(_ id: String) throws {
         let c = Fixtures.find(Self.doc["send"], id)

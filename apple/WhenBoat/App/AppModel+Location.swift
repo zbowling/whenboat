@@ -48,6 +48,7 @@ extension AppModel {
         if visible { location.show() } else { location.hide() }
         tripVisible(visible)
         directionsVisible(visible)
+        if visible { countWhatIsOn() }
     }
 
     /// Pull to refresh: a new fix when the switch is on, and the timetable.

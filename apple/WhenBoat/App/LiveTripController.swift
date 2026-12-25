@@ -151,6 +151,7 @@ final class LiveTripController {
         guard await evaluate(key: key, follow: follow, force: true, tripMode: session?.mode, panelSailing: panel ? sailingId : nil) else {
             return await refuse()
         }
+        model.leftFor(board)
         if let demo {
             // Debug: a scripted trip in place of OS location (`Demo location`).
             if let face = LiveActivities.activity(key)?.content.state.face {
