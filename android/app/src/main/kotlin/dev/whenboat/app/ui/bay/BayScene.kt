@@ -87,6 +87,9 @@ internal class BayScene(
     /** The berth each boat at a dock lies in. */
     private var berths: Map<String, BayBerth> = emptyMap()
 
+    /** The reports before the ones on show: a boat with no bearing points the way it moved since. */
+    private var previous: Map<String, Vessel> = emptyMap()
+
     /** The time the scene was last moved on to. */
     private var now = 0.0
     private var move: Move? = null
@@ -115,6 +118,7 @@ internal class BayScene(
             val going = origins
             settle()
             moor(shown, last)
+            previous = last
             if (!paused && time != null) {
                 origins =
                     buildMap {
@@ -141,7 +145,7 @@ internal class BayScene(
         berths = emptyMap()
         // Ways worked out without the docks would turn a boat around at its berth.
         headings.clear()
-        moor(boats, emptyMap())
+        moor(boats, previous)
     }
 
     /** Gives each boat its berth and its way, from their last reports. */

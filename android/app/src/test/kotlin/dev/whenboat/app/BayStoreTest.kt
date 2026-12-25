@@ -132,6 +132,22 @@ class BayStoreTest {
     }
 
     @Test
+    fun anOlderDownloadThatEndsLastLeavesTheNewerOne() {
+        val late = Server(2, files("bay", "piers"))
+        val newer = Server(3, files("bay", "hills"))
+        val current = store.load()!!.pack
+        val kept =
+            runBlocking {
+                store.update(current) { path ->
+                    if (path.endsWith(".deflate")) assertTrue(store.update(current) { newer.get(it) })
+                    late.get(path)
+                }
+            }
+        assertFalse(kept)
+        assertEquals(3, store.load()!!.pack.revision)
+    }
+
+    @Test
     fun aDownloadThatLostAFileIsFetchedAgain() {
         val next = files("bay", "piers")
         assertTrue(update(Server(2, next)))

@@ -11,7 +11,7 @@ export const contentFileKey = (sha256: string) => `content/files/${sha256}.defla
 const MAX_FILE_BYTES = 32 * 1024 * 1024;
 /** Models a pack can't do without: any unknown boat's, and the ring under the picked one. */
 const FALLBACK = "ferry";
-const NEEDED = [FALLBACK, "selection"];
+const RING = "selection";
 
 export interface BayFile {
   sha256: string;
@@ -76,9 +76,11 @@ export function readBayPack(index: unknown): BayPack | null {
     isText(land) &&
     isObject(files) &&
     Object.entries(files).every(([name, f]) => isFile(name, f)) &&
-    [land, ...NEEDED].every((name) => Object.hasOwn(files, name)) &&
+    land !== FALLBACK &&
+    land !== RING &&
+    [land, FALLBACK, RING].every((name) => Object.hasOwn(files, name)) &&
     isTable(layers, isNumber) &&
-    isTable(boats, isText) &&
+    isTable(boats, (v) => isText(v) && v !== land && v !== RING) &&
     isTable(headings, isNumber) &&
     isList(docks, isDock) &&
     isList(places, (p) => isObject(p) && isText(p.id) && isText(p.name) && isPlace(p));

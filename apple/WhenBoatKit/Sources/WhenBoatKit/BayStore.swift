@@ -37,6 +37,9 @@ public struct BayStore: Sendable {
         return shipped.flatMap { models($0, $0) }
     }
 
+    /// The copy in the app: for demo mode, and for when a download can't be drawn.
+    public func loadBundled() -> BayModels? { Self.pack(in: bundle).flatMap { models($0, $0) } }
+
     /// Downloads the published pack when it is newer than `current`, for the next `load`. Returns whether it did.
     /// Flow: docs/flows/live-boats.md#check-for-newer-3d-models
     @discardableResult
@@ -57,7 +60,8 @@ public struct BayStore: Sendable {
                 try bytes.write(to: path(sha256), options: .atomic)
             }
             // The index goes last, once every file reads as the model it should be.
-            guard models(pack, shipped) != nil else { return false }
+            // Another download may have kept a newer pack meanwhile.
+            guard models(pack, shipped) != nil, Self.pack(in: saved)?.revision ?? 0 <= pack.revision else { return false }
             try index.write(to: saved.appendingPathComponent(Self.index), options: .atomic)
         } catch { return false }
         prune(keeping: pack)
@@ -86,7 +90,7 @@ public struct BayStore: Sendable {
 
     /// A file's bytes: the app's own when it has them, else a download that is still whole.
     private func data(_ file: BayPack.File, _ shipped: BayPack?) -> Data? {
-        if let name = shipped?.files.first(where: { $0.value.sha256 == file.sha256 })?.key {
+        if let name = shipped?.files.first(where: { $0.value == file })?.key {
             return try? Data(contentsOf: bundle.appendingPathComponent("\(name).glb"))
         }
         return (try? Data(contentsOf: path(file.sha256))).flatMap { Self.matches($0, file) ? $0 : nil }

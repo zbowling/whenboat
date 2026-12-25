@@ -718,13 +718,16 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
       });
     }
     const files = fileRoute(url.pathname);
-    if (files)
-      return await serveFile(files, request, url, {
+    if (files) {
+      if (files.prefix === "content/") P.strictQuery(url, []);
+      const res = await serveFile(files, request, url, {
         store: deps.store,
         cache: deps.cache,
         waitUntil: deps.waitUntil,
         admit: () => admit(deps),
       });
+      return finalize(request, res);
+    }
     const d = new Data(deps);
     const r = route(url, d);
     if (!r) throw notFound(`no such resource: ${url.pathname}`);

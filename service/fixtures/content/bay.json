@@ -1036,6 +1036,310 @@
       "expect": null
     },
     {
+      "id": "land-that-is-a-boat",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "ferry",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "land-that-is-the-ring",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "selection",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "boat-that-is-the-land",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "bay"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "boat-that-is-the-ring",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "selection"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "dock-with-a-far-side",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -9223372036854776000
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
       "id": "layer-text",
       "note": "",
       "pack": {

@@ -12,7 +12,7 @@ import { Resvg } from "@resvg/resvg-js";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { writePack } from "./bay/pack.mjs";
+import { packedModels, writePack } from "./bay/pack.mjs";
 
 const brand = dirname(fileURLToPath(import.meta.url));
 const root = join(brand, "..", "..");
@@ -420,11 +420,10 @@ console.log("Woodstock icons synced to apple/Woodstock/, android/app/src/woodsto
 // The web board, the iPhone, iPad and Android apps and Quest use the same Blender exports.
 const fleet = ["breeze", "delnorte", "dorado", "ferry", "gemini", "hydrus", "intintoli", "karl", "mendocino", "napa", "peralta", "pyxis", "spaulding", "woodstock"];
 const androidModels = (flavor) => join(root, "android", "app", "src", flavor, "assets", "bay");
-for (const model of [...fleet, "bay", "dot", "selection"]) {
-  const file = model + ".glb";
+// Bundled for Quest only: the phone and tablet apps draw no dot.
+copy(join(brand, "bay", "dot.glb"), join(androidModels("questDebug"), "dot.glb"));
+for (const file of packedModels()) {
   copy(join(brand, "bay", file), join(androidModels("questDebug"), file));
-  // Bundled for Quest only: the phone and tablet apps draw no dot.
-  if (model === "dot") continue;
   copy(join(brand, "bay", file), join(androidModels("phone"), file));
   copy(join(brand, "bay", file), join(root, "apple", "WhenBoat", "Resources", "Bay", file));
 }

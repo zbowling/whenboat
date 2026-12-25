@@ -20,6 +20,7 @@ import dev.whenboat.app.ui.bay.labels
 import dev.whenboat.core.engine.LiveOpening
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -272,6 +273,22 @@ class BaySceneTest {
                 use(this@BaySceneTest.pack)
             }
         assertEquals(scene(there).instances(), late.instances())
+    }
+
+    @Test
+    fun aBoatUnderwayKeepsTheWayItMovedWhenTheModelsLoad() {
+        val from = boat("Karl", bearing = null)
+        val to = boat("Karl", lat = 37.892, bearing = null, second = 15)
+        val late =
+            BayScene().apply {
+                camera = view
+                update(emptyList(), listOf(from), null)
+                update(emptyList(), listOf(to), null)
+                use(this@BaySceneTest.pack)
+            }
+        val early = scene(from).apply { update(emptyList(), listOf(to), null) }
+        assertEquals(early.instances(), late.instances())
+        assertNotEquals(scene(to).instances(), late.instances())
     }
 
     @Test

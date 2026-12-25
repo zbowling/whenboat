@@ -97,10 +97,15 @@ struct RiderPlace: Equatable {
 
     func load() async {
         guard renderer == nil, !failed else { return }
-        guard let store = Self.store,
-            let models = await Task.detached(priority: .userInitiated, operation: { store.load() }).value,
-            let drawn = try? await BayRenderer.load(models)
-        else {
+        guard let store = Self.store else {
+            failed = true
+            return
+        }
+        // Demo mode draws the app's own copy, and so does a device that can't draw the download.
+        var loaded: (models: BayModels, renderer: BayRenderer)?
+        if api != nil { loaded = await Self.draw { store.load() } }
+        if loaded == nil { loaded = await Self.draw { store.loadBundled() } }
+        guard let (models, drawn) = loaded else {
             failed = true
             return
         }
@@ -112,6 +117,13 @@ struct RiderPlace: Equatable {
             let pack = models.pack
             Task.detached(priority: .background) { await store.update(from: api, current: pack) }
         }
+    }
+
+    private static func draw(_ read: @escaping @Sendable () -> BayModels?) async -> (models: BayModels, renderer: BayRenderer)? {
+        guard let models = await Task.detached(priority: .userInitiated, operation: read).value,
+            let renderer = try? await BayRenderer.load(models)
+        else { return nil }
+        return (models, renderer)
     }
 }
 
