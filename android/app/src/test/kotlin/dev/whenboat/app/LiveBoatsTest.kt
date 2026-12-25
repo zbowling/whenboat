@@ -127,12 +127,21 @@ class LiveBoatsTest {
         val boats =
             listOf(
                 boat("Sonoma").copy(operator = "gate"),
-                boat("Marin", trip = VesselTrip(routeId = "r1", routeName = "Sausalito – San Francisco", to = "sf")).copy(operator = "gate"),
+                boat(
+                    "Marin",
+                    trip = VesselTrip(routeId = "r1", routeName = "Sausalito – San Francisco", to = "sf"),
+                ).copy(operator = "gate"),
                 boat("Argo").copy(operator = "bay"),
             )
         val (routes, idle) = byRoute(boats, listOf(bay, gate))
         assertEquals(listOf(gate.name), routes.map { it.operator })
-        assertEquals(listOf(bay.name to listOf("Argo"), gate.name to listOf("Sonoma")), idle.map { g -> g.operator to g.boats.map { it.name } })
+        assertEquals(
+            listOf(bay.name to listOf("Argo"), gate.name to listOf("Sonoma")),
+            idle.map { g ->
+                g.operator to
+                    g.boats.map { it.name }
+            },
+        )
         val (alone, rest) = byRoute(boats, listOf(gate))
         assertEquals(listOf(null), alone.map { it.operator })
         assertEquals(listOf(null to listOf("Sonoma", "Argo")), rest.map { g -> g.operator to g.boats.map { it.name } })
