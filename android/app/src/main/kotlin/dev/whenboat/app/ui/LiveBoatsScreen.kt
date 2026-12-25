@@ -729,7 +729,11 @@ fun LiveBoatsScreen(
                 if (d?.status == "live") {
                     val (routes, idle) = byRoute(d.vessels, d.operators)
                     for (r in if (one) emptyList() else routes) {
-                        if (routeHeads) item(key = "r:" + r.id) { GroupTitle("${r.name} (${r.boats.size})", r.operator, routeColor(r.color)) }
+                        if (routeHeads) {
+                            item(
+                                key = "r:" + r.id,
+                            ) { GroupTitle("${r.name} (${r.boats.size})", r.operator, routeColor(r.color)) }
+                        }
                         items(r.boats, key = { "a:" + it.id }) {
                             BoatRow(it, line(it), it.id == picked, pick, unpick)
                         }
