@@ -355,7 +355,8 @@ struct MapIconButton: View {
 /// The boats in the panel, under their routes when there is more than one route.
 struct BoatList: View {
     let boats: [Vessel]
-    let operators: [LiveOperator]
+    /// Names the operators.
+    let doc: VesselsDoc?
     /// Under route headings.
     let grouped: Bool
     /// One boat runs the route: it is the panel's title, not a row.
@@ -368,7 +369,7 @@ struct BoatList: View {
 
     var body: some View {
         if grouped {
-            let (routes, idle) = LiveBoatsList.byRoute(boats, operators: operators)
+            let (routes, idle) = LiveBoatsList.byRoute(boats, operators: doc?.operators ?? [])
             ForEach(routes) { r in
                 RouteHeading(title: Text(verbatim: "\(r.name) (\(r.boats.count))"), color: r.color, operator: r.operator)
                 ForEach(r.boats) { row($0) }

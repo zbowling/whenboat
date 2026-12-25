@@ -578,9 +578,7 @@ extension LiveBoatsView {
     }
 
     private var list: some View {
-        BoatList(
-            boats: reported, operators: doc?.operators ?? [], grouped: scope == nil, one: one, picked: picked, line: line,
-            unpick: unpick, pick: pick)
+        BoatList(boats: reported, doc: doc, grouped: scope == nil, one: one, picked: picked, line: line, unpick: unpick, pick: pick)
     }
 
     /// A boat picked in the panel, centred on the map.
