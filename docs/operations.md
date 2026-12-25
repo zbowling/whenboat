@@ -145,9 +145,10 @@ npm run content -- publish --env production --yes
 
 It writes the files first and the index last, so a reader never sees an index
 without its files. It publishes every pack, skips one that hasn't changed, and
-refuses a change whose revision isn't above the published one. Apps see the new
-index within about 10 minutes (the server and the device each keep it for 5)
-and use it the next time they start.
+refuses a change whose revision isn't above the published one. The server and
+the device each keep an index for 5 minutes. An app looks for a new one after
+its next timetable sync (the Bay pack: when the 3D map opens) and uses it the
+next time it starts.
 
 To go back, restore the old contents, raise `revision` above the published one,
 run `make assets` (Bay pack) or `npm run content -- build` (the others), and

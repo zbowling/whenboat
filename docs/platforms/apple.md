@@ -2057,8 +2057,9 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   under `Your timing` while the stepper still shows it) all come from the
   engine.
 - **The table.** `RegionContent.travel()` reads the region pack's travel table,
-  `sfbay-travel.deflate` in the app bundle or a newer download, lazily and only
-  when the switch is on. It checks the SHA-256, size, region and `apiVersion`,
+  `sfbay-travel.deflate` in the app bundle or a newer download, lazily when
+  the switch is on. With the switch off, the driver defaults read it once per
+  launch. It checks the SHA-256, size, region and `apiVersion`,
   and refuses a synthetic table. The bundled files go in
   `WhenBoat/Resources/Travel/` (the WhenBoat target takes the folder with
   the rest of `WhenBoat/`; Woodstock lists it, `optional: true`), copied
