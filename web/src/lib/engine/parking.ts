@@ -203,7 +203,7 @@ function liveCount(doc: ParkingDoc, lot: string, spaceType: string, now: number)
 /** The rule that holds on `date`, or null: then the price is unknown, never free. */
 function ruleOn(lot: ParkingLot, date: string, now: number, fetchedAt: number, today: string): ParkingRule | null {
   if (now - fetchedAt > COPY_MAX_MS || daysBetween(lot.source.checked, today) > CHECKED_MAX_DAYS) return null;
-  const rule = lot.rules.find((r) => r.from <= date && (r.until === null || date < r.until));
+  const rule = lot.rules.find((r) => r.from <= date && (!r.until || date < r.until));
   return rule && !rule.unknownOn.includes(date) ? rule : null;
 }
 

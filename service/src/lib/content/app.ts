@@ -1,11 +1,14 @@
 // The app pack's index (docs/domain/content-packs.md): words and settings that
-// replace the ones built into the apps. The apps' readers follow the same
+// replace the ones built into the apps, and rules as a script. The apps' readers follow the same
 // rules (`AppPack` in Swift and Kotlin; service/fixtures/content/app.json).
 import { areFiles, isObject, isRevision, isText, type ContentPack } from "./pack.ts";
 
 /** A breaking change to the index has a new number, and so a new address. */
 export const APP_FORMAT = 1;
 export const APP_INDEX_KEY = `content/app/${APP_FORMAT}.json`;
+
+/** The rules the apps can run as a script (web/src/lib/rules), if the pack has one. */
+export const RULES_FILE = "rules";
 
 export interface AppPack extends ContentPack {
   /** Templates by language and key, as in the string catalogs. */

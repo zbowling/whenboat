@@ -47,8 +47,10 @@ final class TripCheckAlert {
         guard model.config.fixedNow == nil else { return }
         let m = model.liveMoment
         guard let trip = LiveActivities.running.first(where: { $0.content.state.follow.trip != nil }) else {
-            planned = nil
-            change { await Self.withdraw(before: m.now.addingTimeInterval(m.offset)) }
+            change { [weak self] in
+                self?.planned = nil
+                await Self.withdraw(before: m.now.addingTimeInterval(m.offset))
+            }
             return
         }
         let a = trip.attributes
@@ -65,30 +67,30 @@ final class TripCheckAlert {
             Parking.tripLot(
                 model.settings, saved: $0, terminal: a.fromId, scheduled: boat.scheduled, marginMinutes: a.marginMinutes)
         }
-        let check = TripCheck.make(
-            .init(
-                scheduled: boat.scheduled, departure: state.face.departure, cancelled: !boat.usable,
-                stopped: state.follow.trip?.stopped, timeZone: board.timeZone, parking: lot),
-            now: m.now, style: m.style, lang: model.lang)
-        guard let check, AppContent.settings.tripCheck else {
+        let facts = TripCheck.Trip(
+            scheduled: boat.scheduled, departure: state.face.departure, cancelled: !boat.usable,
+            stopped: state.follow.trip?.stopped, timeZone: board.timeZone, parking: lot)
+        let lang = model.lang
+        change { [weak self] in
+            let check = AppContent.settings.tripCheck ? await TripCheck.make(facts, now: m.now, style: m.style, lang: lang) : nil
+            await self?.plan(check.map { Planned(check: $0, from: a.fromId, to: a.toId) }, zone: facts.timeZone, offset: m.offset)
+        }
+    }
+
+    /// Schedules `next` unless it already is; nil takes the pending one back.
+    private func plan(_ next: Planned?, zone: String, offset: TimeInterval) async {
+        guard let next else {
             planned = nil
-            change { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.identifier]) }
+            center.removePendingNotificationRequests(withIdentifiers: [Self.identifier])
             return
         }
-        let next = Planned(check: check, from: a.fromId, to: a.toId)
         guard next != planned else { return }
+        // Not scheduled (no permission yet, or the system refused): the next look tries again.
+        planned = nil
+        guard ReminderScheduler.allows(await center.notificationSettings().authorizationStatus),
+            (try? await center.add(Self.request(next.check, from: next.from, to: next.to, zone: zone, offset: offset))) != nil
+        else { return }
         planned = next
-        let zone = board.timeZone
-        change { [weak self] in
-            let center = UNUserNotificationCenter.current()
-            if ReminderScheduler.allows(await center.notificationSettings().authorizationStatus),
-                (try? await center.add(Self.request(next.check, from: next.from, to: next.to, zone: zone, offset: m.offset))) != nil
-            {
-                return
-            }
-            // Not scheduled (no permission yet, or the system refused): the next look tries again.
-            if let self, self.planned == next { self.planned = nil }
-        }
     }
 
     /// A new trip: the last one's question goes.
@@ -96,9 +98,11 @@ final class TripCheckAlert {
 
     /// Reset: nothing is asked, whether the boat has left or not.
     func clear() {
-        planned = nil
         dismiss()
-        change { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.identifier]) }
+        change { [weak self] in
+            self?.planned = nil
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.identifier])
+        }
     }
 
     private func change(_ work: @escaping @MainActor () async -> Void) {
@@ -129,7 +133,7 @@ final class TripCheckAlert {
         content.threadIdentifier = identifier
         let at = check.at.addingTimeInterval(offset)
         content.userInfo = [
-            "from": from, "to": to, "departure": at.timeIntervalSince1970 - Double(TripCheck.delayMinutes * 60),
+            "from": from, "to": to, "departure": check.departure.addingTimeInterval(offset).timeIntervalSince1970,
         ]
         return UNNotificationRequest(identifier: identifier, content: content, trigger: ReminderScheduler.trigger(at: at, zone: zone))
     }

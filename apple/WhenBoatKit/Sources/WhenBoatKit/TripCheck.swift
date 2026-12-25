@@ -9,8 +9,19 @@ public struct TripCheck: Hashable, Sendable {
     /// Minutes after the boat leaves: everyone is aboard or has missed it.
     public static let delayMinutes = 5
 
+    /// What the rule decides, with the keys of the strings that say it.
+    struct Ruling: Equatable, Sendable {
+        /// Minutes after the departure the trip plans for; nil: nothing is asked.
+        var afterMinutes: Int?
+        var title = ""
+        /// The parking reminder, or nil.
+        var body: String?
+
+        static let nothing = Self()
+    }
+
     /// The lot at the terminal of a rider who drives there.
-    public struct Lot: Sendable {
+    public struct Lot: Sendable, Encodable {
         public var doc: ParkingDoc
         public var terminal: String
         /// When the rider reaches the lot.
@@ -26,7 +37,7 @@ public struct TripCheck: Hashable, Sendable {
         }
     }
 
-    public struct Trip: Sendable {
+    public struct Trip: Sendable, Encodable {
         /// The timetable's departure of the boat the trip follows: it names the boat.
         public var scheduled: Date
         /// The departure the trip plans for.
@@ -49,24 +60,37 @@ public struct TripCheck: Hashable, Sendable {
         }
     }
 
+    /// The departure the trip plans for.
+    public var departure: Date
     /// When to show it.
     public var at: Date
     public var title: String
     /// The parking reminder, or nil.
     public var body: String?
 
-    /// The notification to schedule for a running trip, or nil: the boat won't
-    /// sail, or the trip already said the rider can't reach the day's last boat.
+    /// Whether to ask, when, and whether to remind the rider to pay. Nothing is
+    /// asked when the boat won't sail, or the trip already said the rider can't
+    /// reach the day's last boat.
     ///
     /// Flow: docs/flows/trip-check.md#decide-whether-to-ask
-    public static func make(_ trip: Trip, now: Date, style: ClockStyle, lang: String = "en") -> Self? {
-        guard !trip.cancelled, trip.stopped != .lastBoat else { return nil }
+    static func rule(_ trip: Trip, now: Date) -> Ruling {
+        guard !trip.cancelled, trip.stopped != .lastBoat else { return .nothing }
         let pay = trip.parking.map { Parking.costs($0.doc, terminal: $0.terminal, at: $0.at, now: now, fetchedAt: $0.fetchedAt) } ?? false
+        return Ruling(afterMinutes: delayMinutes, title: "tripCheck.title", body: pay ? "tripCheck.payParking" : nil)
+    }
+
+    /// The notification to schedule for a running trip, or nil: nothing to ask.
+    /// A downloaded rule decides when there is one, and the built-in one whenever that fails.
+    public static func make(
+        _ trip: Trip, now: Date, style: ClockStyle, lang: String = "en", rules: RuleScript? = AppContent.rules
+    ) async -> Self? {
+        let ruling = await rules?.tripCheck(trip, now: now, lang: lang) ?? rule(trip, now: now)
+        guard let minutes = ruling.afterMinutes else { return nil }
         let time = WBTime.clock(trip.scheduled, trip.timeZone, style)
         return Self(
-            at: trip.departure.addingTimeInterval(Double(delayMinutes * 60)),
-            title: L10n.tr(lang, "tripCheck.title", ["ferry": L10n.vehicle(lang, .ferry, .theTime, time: time)]),
-            body: pay ? L10n.tr(lang, "tripCheck.payParking") : nil)
+            departure: trip.departure, at: trip.departure.addingTimeInterval(Double(minutes * 60)),
+            title: L10n.tr(lang, ruling.title, ["ferry": L10n.vehicle(lang, .ferry, .theTime, time: time)]),
+            body: ruling.body.map { L10n.tr(lang, $0) })
     }
 
     /// The two answers. The system holds them apart from the notification

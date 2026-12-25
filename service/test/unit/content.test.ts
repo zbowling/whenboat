@@ -130,7 +130,7 @@ describe("content/app.json", () => {
 
 describe("the committed app pack", () => {
   it("matches the string catalogs and the apps' copies", async () => {
-    const text = appIndex();
+    const text = await appIndex();
     // Paths outside service/ that this reads: "apple/WhenBoat/Resources/Content/app.json",
     // "android/app/src/main/assets/content/app.json".
     for (const path of indexes("app")) expect(readFileSync(path, "utf8"), path).toBe(text);

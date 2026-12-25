@@ -362,7 +362,8 @@ paths:
       tags: [content]
       summary: The app pack's index
       description: |
-        Words and settings that replace the ones built into the apps. The
+        Words and settings that replace the ones built into the apps, and
+        rules as a script. The
         apps bundle a copy and use this one when `revision` is higher. The
         number in the path is the index's `format`. 404 until one is
         published. A client ignores fields it doesn't know and keeps the copy
@@ -737,6 +738,7 @@ components:
         revision: { type: integer, minimum: 1, description: Higher replaces lower. }
         files:
           type: object
+          description: "`rules`, if there is one: rules the apps run as a script, with the built-in ones behind them."
           additionalProperties: { $ref: "#/components/schemas/PackFile" }
         text:
           type: object

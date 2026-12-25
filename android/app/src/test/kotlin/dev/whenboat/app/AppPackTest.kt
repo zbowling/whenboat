@@ -16,7 +16,11 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.security.MessageDigest
+import java.util.zip.Deflater
+import java.util.zip.DeflaterOutputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -100,5 +104,28 @@ class AppPackTest {
             assertFalse(update(shipped.revision))
             assertTrue(update(shipped.revision + 1))
             assertEquals(FeatureSettings(parking = false), store.load()?.settings)
+            assertNull(store.load()?.rules)
+        }
+
+    @Test
+    fun aPackBringsItsRules() =
+        runBlocking {
+            val script = File("../../service/content/rules.js").readBytes()
+            val sha256 = MessageDigest.getInstance("SHA-256").digest(script).joinToString("") { "%02x".format(it) }
+            val index = """{"format":1,"revision":9,"files":{"rules":{"sha256":"$sha256","bytes":${script.size}}}}"""
+            val store = AppPackStore({ null }, File(folder.root, "saved"))
+            val none = AppPack(1, emptyMap(), emptyMap(), FeatureSettings())
+
+            suspend fun update(file: ByteArray?) =
+                store.update(none) { if (it.startsWith("/v1/content/app/")) index.toByteArray() else file }
+            assertFalse(update(null))
+            assertNull(store.load())
+            val packed = ByteArrayOutputStream()
+            DeflaterOutputStream(packed, Deflater(9, true)).use { it.write(script) }
+            assertTrue(update(packed.toByteArray()))
+            assertEquals(script.decodeToString(), store.load()?.rules)
+            // The system emptied part of the cache.
+            assertTrue(File(folder.root, "saved/$sha256").delete())
+            assertNull(store.load())
         }
 }

@@ -9,6 +9,7 @@ on:
     paths:
       - "web/**"
       - "service/fixtures/**"
+      - "service/content/rules.js"
       - "docs/privacy/inventory.md"
       - "docs/screenshots/ios/widget-small-render.png"
       - "docs/screenshots/ios/widget-small-dark-render.png"
@@ -31,6 +32,7 @@ on:
     paths:
       - "web/**"
       - "service/fixtures/**"
+      - "service/content/rules.js"
       - "docs/privacy/inventory.md"
       - "docs/screenshots/ios/widget-small-render.png"
       - "docs/screenshots/ios/widget-small-dark-render.png"

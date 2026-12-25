@@ -345,3 +345,41 @@ export function appFixtures() {
     ],
   };
 }
+
+const ASK = { ask: true, afterMinutes: 5, title: "tripCheck.title", body: "tripCheck.payParking" };
+
+/** What the apps take from a script's answers (docs/domain/content-packs.md, "The rules"). */
+export function rulesFixtures() {
+  const taken = (id, answer, note = "", expect = answer) => ({ id, note, answer, expect });
+  const refused = (id, change, note = "") => ({ id, note, answer: change && { ...ASK, ...change }, expect: null });
+  return {
+    description:
+      "The answers a downloaded rule may give (docs/domain/content-packs.md#the-rules). tripCheck: `answer` is what the script gave; `expect` is the decision used, or null: the built-in rule decides. A string key is one of the catalog's, and its template takes no more than the app gives it: `ferry` in a title, nothing in a body. The scripts' decisions themselves are pinned by trip-check/cases.json.",
+    tripCheck: [
+      taken("asks", ASK),
+      taken("without-a-reminder", { ...ASK, body: null }),
+      taken("at-the-departure", { ...ASK, afterMinutes: 0 }),
+      taken("an-hour-later", { ...ASK, afterMinutes: 60 }),
+      taken(
+        "other-words",
+        { ...ASK, title: "tripCheck.payParking", body: "tripCheck.made" },
+        "Any string the app can fill.",
+      ),
+      taken("asks-nothing", { ask: false }),
+      taken("newer-fields", { ...ASK, mood: "calm" }, "Left out.", ASK),
+      refused("nothing", null),
+      refused("no-ask", { ask: undefined }),
+      refused("ask-text", { ask: "true" }),
+      refused("before-the-boat", { afterMinutes: -1 }),
+      refused("too-late", { afterMinutes: 61 }),
+      refused("part-minutes", { afterMinutes: 2.5 }),
+      refused("minutes-text", { afterMinutes: "5" }),
+      refused("no-minutes", { afterMinutes: undefined }),
+      refused("no-title", { title: null }),
+      refused("words-for-a-title", { title: "Did you make it?" }, "Words come from the catalog."),
+      refused("title-needs-more", { title: "boardingGate" }, "The app gives no gate."),
+      refused("body-needs-more", { body: "tripCheck.title" }, "The app gives a body nothing."),
+      refused("unknown-body", { body: "tripCheck.nova" }),
+    ],
+  };
+}

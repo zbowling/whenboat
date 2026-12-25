@@ -11,6 +11,8 @@ public struct AppPack: ContentPack {
     /// Templates by language and key, as in the engine's catalog.
     var text: [String: [String: String]]
     public var settings: FeatureSettings
+    /// The rules' script, from the pack's file of that name; nil when it has none.
+    var rules: String?
 
     /// The pack an index describes, or nil when any of it is wrong. Fields it doesn't know are ignored.
     /// Flow: docs/flows/app-content.md#use-the-newest-app-pack
@@ -92,28 +94,37 @@ public struct FeatureSettings: Hashable, Sendable {
 
 /// The app pack on the device (`ContentStore`).
 public struct AppPackStore: Sendable {
-    private static let index = "app.json"
+    static let index = "app.json"
     private let store: ContentStore<AppPack>
 
-    /// `bundled` gives the app's copy of the index; `saved` is the folder downloads are kept in.
-    init(bundled: @escaping @Sendable () -> Data?, saved: URL) {
+    /// `bundled` gives a file of the app's copy, the index or `rules`; `saved` is the folder downloads are kept in.
+    init(bundled: @escaping @Sendable (String) -> Data?, saved: URL) {
         store = ContentStore(
             index: Self.index, address: "app/\(AppPack.format).json", read: AppPack.read,
-            bundled: { $0 == Self.index ? bundled() : nil }, saved: saved)
+            bundled: bundled, saved: saved)
     }
 
     /// The newer of the two copies; nil when there is none.
     /// Flow: docs/flows/app-content.md#use-the-newest-app-pack
-    func load() -> AppPack? { store.load { pack, _ in pack } }
+    func load() -> AppPack? { store.load(Self.open) }
 
     /// The copy in the app, for demo mode.
-    func loadBundled() -> AppPack? { store.loadBundled { pack, _ in pack } }
+    func loadBundled() -> AppPack? { store.loadBundled(Self.open) }
+
+    /// The pack with its script read.
+    private static func open(_ pack: AppPack, _ data: (PackFile) -> Data?) -> AppPack? {
+        guard let file = pack.files["rules"] else { return pack }
+        guard let script = data(file).flatMap({ String(data: $0, encoding: .utf8) }) else { return nil }
+        var pack = pack
+        pack.rules = script
+        return pack
+    }
 
     /// Downloads the published pack when it is newer than `current`, for the next start. Returns whether it did.
     /// Flow: docs/flows/app-content.md#check-for-a-newer-app-pack
     @discardableResult
     public func update(from base: URL, current: AppPack, fetch: ContentFetch = fetchContent) async -> Bool {
-        await store.update(from: base, current: current, fetch: fetch) { _, _ in true }
+        await store.update(from: base, current: current, fetch: fetch) { Self.open($0, $1) != nil }
     }
 }
 
@@ -121,15 +132,20 @@ public struct AppPackStore: Sendable {
 /// The watch has no copy and uses the words and settings built into it.
 public enum AppContent {
     public static let store = AppPackStore(
-        bundled: {
+        bundled: { name in
             for bundle in [Bundle.main, BundledTimetable.containingApp(of: .main)] {
-                if let index = bundle?.url(forResource: "app", withExtension: "json") { return try? Data(contentsOf: index) }
+                let url =
+                    name == AppPackStore.index
+                    ? bundle?.url(forResource: "app", withExtension: "json") : bundle?.url(forResource: name, withExtension: "js")
+                if let url { return try? Data(contentsOf: url) }
             }
             return nil
         },
         saved: folder)
     public static let pack: AppPack? = UserDefaults.standard.bool(forKey: "WBDemo") ? store.loadBundled() : store.load()
     public static let settings = pack?.settings ?? FeatureSettings()
+    /// The rules that came as a script; nil when the pack has none.
+    public static let rules = pack?.rules.map { RuleScript($0) }
 
     /// In the App Group, where the widgets read it too.
     private static var folder: URL {

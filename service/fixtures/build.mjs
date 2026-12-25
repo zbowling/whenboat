@@ -43,7 +43,7 @@ import { pushFixtures } from "./push.mjs";
 import { buildStrings } from "./strings.mjs";
 import { l10nFixtures } from "./l10n.mjs";
 import { liveBerthFixtures } from "./live-berths.mjs";
-import { appFixtures, contentFixtures, regionFixtures } from "./content.mjs";
+import { appFixtures, contentFixtures, regionFixtures, rulesFixtures } from "./content.mjs";
 import { liveMapFixtures } from "./live-map.mjs";
 // The track continuum, the stable rail (docs/design/track-continuum.md).
 import { continuumFixtures } from "./track-continuum.mjs";
@@ -10192,6 +10192,7 @@ emit("live-map/berths.json", liveBerthFixtures());
 emit("content/bay.json", contentFixtures());
 emit("content/region.json", regionFixtures());
 emit("content/app.json", appFixtures());
+emit("content/rules.json", rulesFixtures());
 emit("flag/cases.json", tooFarFlagFixtures({ at, MON, TUE }));
 emit("parking/cases.json", parkingFixtures());
 emit("trip-check/cases.json", tripCheckFixtures());

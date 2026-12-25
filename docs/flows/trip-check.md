@@ -38,12 +38,13 @@ The question names the boat by its timetable time and is due 5 minutes after
 the departure the trip plans for. When the trip moves to a later boat, so does
 the question. Nothing is asked about a boat that is cancelled, skips the
 terminal or is gone from the timetable before it leaves, or when the trip has already said the rider can't reach the day's
-last boat.
+last boat. An app pack can bring
+[a newer version of this decision](app-content.md#ask-a-downloaded-rule).
 
 <!-- code -->
-- Web: `tripCheck` in [trip-check.ts](../../web/src/lib/engine/trip-check.ts)
-- Apple: `make` in [TripCheck.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripCheck.swift)
-- Android: `tripCheck` in [TripCheck.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TripCheck.kt)
+- Web: `tripCheckRule` in [trip-check.ts](../../web/src/lib/engine/trip-check.ts)
+- Apple: `rule` in [TripCheck.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripCheck.swift)
+- Android: `tripCheckRule` in [TripCheck.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TripCheck.kt)
 <!-- /code -->
 
 ### Add the parking reminder

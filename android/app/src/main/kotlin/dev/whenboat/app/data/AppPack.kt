@@ -19,6 +19,8 @@ data class AppPack(
     /** Templates by language and key, as in the engine's catalog. */
     val text: Map<String, Map<String, String>>,
     val settings: FeatureSettings,
+    /** The rules' script, from the pack's file of that name; null when it has none. */
+    val rules: String? = null,
 ) : ContentPack {
     @Serializable
     private data class Index(
@@ -57,7 +59,7 @@ data class AppPack(
 
 /** The app pack on the device ([ContentStore]). */
 class AppPackStore(
-    /** A file of the app's assets by path: `content/app.json`. */
+    /** A file of the app's assets by path: `content/app.json`, `content/rules.js`. */
     asset: (String) -> ByteArray?,
     /** The folder downloads are kept in. */
     saved: File,
@@ -67,7 +69,7 @@ class AppPackStore(
             index = INDEX,
             address = "app/${AppPack.FORMAT}.json",
             read = AppPack::read,
-            bundled = { if (it == INDEX) asset("content/$INDEX") else null },
+            bundled = { asset(if (it == INDEX) "content/$INDEX" else "content/$it.js") },
             saved = saved,
         )
 
@@ -76,7 +78,7 @@ class AppPackStore(
      *
      * Flow: docs/flows/app-content.md#use-the-newest-app-pack
      */
-    fun load(): AppPack? = store.load { pack, _ -> pack }
+    fun load(): AppPack? = store.load(::open)
 
     /**
      * Downloads the published pack when it is newer than [current], for the next start. [fetch] gives the body of
@@ -87,7 +89,16 @@ class AppPackStore(
     suspend fun update(
         current: AppPack,
         fetch: suspend (String) -> ByteArray?,
-    ): Boolean = store.update(current, fetch) { _, _ -> true }
+    ): Boolean = store.update(current, fetch) { pack, bytes -> open(pack, bytes) != null }
+
+    /** The pack with its script read. */
+    private fun open(
+        pack: AppPack,
+        bytes: (PackFile) -> ByteArray?,
+    ): AppPack? {
+        val file = pack.files["rules"] ?: return pack
+        return bytes(file)?.let { pack.copy(rules = it.decodeToString()) }
+    }
 
     private companion object {
         const val INDEX = "app.json"

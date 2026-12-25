@@ -150,7 +150,7 @@
     <string name="licenses_more">Nguồn dữ liệu và thông báo khác</string>
     <string name="licenses_more_explain">Lịch phà, bảng thời gian di chuyển, còi tàu và biểu tượng, tại whenboat.com.</string>
     <string name="license_apache_title">Apache License 2.0</string>
-    <string name="license_apache_covers">Các thư viện AndroidX (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core và các thư viện AndroidX mà chúng dùng), thư viện chuẩn Kotlin, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf, Firebase Cloud Messaging và JSpecify.</string>
+    <string name="license_apache_covers">Các thư viện AndroidX (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core và các thư viện AndroidX mà chúng dùng), thư viện chuẩn Kotlin, kotlinx.coroutines, kotlinx.serialization, Okio, Guava, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf, Firebase Cloud Messaging và JSpecify.</string>
     <string name="license_ofl_title">SIL Open Font License 1.1</string>
     <string name="license_ofl_covers">Phông chữ Arimo, dùng cho toàn bộ chữ trong ứng dụng. Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo).</string>
     <string name="license_bsd2_title">BSD 2-Clause License</string>

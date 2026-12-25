@@ -24,6 +24,8 @@ and run `make assets` at the root. The docks, headings and boat models in
 - `npm test` — vitest: engine golden fixtures (`../service/fixtures`) +
   client modules.
 - `npm run build` — static site in `dist/`. `npm run size` reports JS/CSS.
+- `npm run rules` — bundles `src/lib/rules` into `service/content/rules.js`, the
+  rules the apps can download; run it after a change to one of them.
 - `npm run test:e2e` — Playwright; builds with a fake API host and serves
   `dist/` through `wrangler dev` (real `_headers`/404). API is mocked.
   Two projects: `e2e` (Chromium, every spec) and `webkit` (mobile WebKit,

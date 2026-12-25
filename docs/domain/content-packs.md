@@ -7,9 +7,10 @@ download, so they can change without an app release. There are three:
   them.
 - The **region pack**: a region's travel times and shuttle connections.
 - The **app pack**: words and settings that replace the ones built into the
-  apps.
+  apps, and rules as a script.
 
-Pinned by `service/fixtures/content/bay.json`, `region.json` and `app.json`. The
+Pinned by `service/fixtures/content/bay.json`, `region.json`, `app.json` and
+`rules.json`. The
 contracts are `BayPack`, `RegionPack` and `AppPack` in
 `service/contracts/openapi.yaml`.
 
@@ -79,6 +80,7 @@ The index, `app.json`:
 |---|---|
 | `format` | `1` |
 | `revision` | A whole number, raised with every change |
+| `files` | `rules`, if there is one: the [rules](#the-rules) as a script |
 | `text` | Templates by language, then by key, as in the [string catalogs](../localization.md#engine-strings-one-catalog-three-engines) |
 | `settings` | Switches and numbers by name |
 
@@ -107,6 +109,34 @@ answers out with the values built into it, and every surface has to agree.
 The watch has no app pack, so new words reach it with an app update.
 
 Steps and code: [app-content.md](../flows/app-content.md).
+
+## The rules
+
+Some of the engine's decisions can come as a script, which the phone runs with
+the JavaScript engine it already has: JavaScriptCore on iPhone, iPad and Mac,
+and the WebView's sandbox, a process of its own, on Android.
+
+| Rule | Decides | An answer |
+|---|---|---|
+| `tripCheck` | [The question after a trip](../flows/trip-check.md) | `{"ask": true, "afterMinutes": 5, "title": "tripCheck.title", "body": null}`, or `{"ask": false}` |
+
+1. **One JSON object in, one out.** A rule gets every fact it needs, times as
+   milliseconds since 1970. A field that is null may be left out. It has no
+   clock, no network and no storage.
+2. **It decides, and the app does the rest.** The answer names strings by their
+   catalog keys and counts minutes. The app checks both: a string must be one
+   it can fill, and the question comes 0 to 60 minutes after the departure.
+3. **The built-in rule is always there.** It decides when the pack has no
+   script, on a phone without the engine, and when the script fails, takes too
+   long or gives an answer the app can't use. After a failure the script isn't
+   asked again until the app's next start.
+4. **It comes from the reference engine.** The script is built from
+   `web/src/lib/rules`, so the web, the script and the rules built into the apps
+   pass the same fixtures.
+5. **No answer depends on one.** "Leave here in", the rows and the leave alerts
+   are the same on every surface, and the widgets and the watch run no script.
+
+Android asks again only when something other than the time has changed.
 
 ## When the apps look
 
@@ -148,6 +178,12 @@ The app pack:
    list their keys under `text` in `service/content/app.source.json`. For a
    setting, add it under `settings`.
 2. Raise `revision`, and run `npm run content -- build` from `service/`.
+
+For a rule, change it in every engine as usual, starting from the fixtures. Then
+run `npm run rules` in `web/`, set `rules` to `true` in the source, raise
+`revision` and build. The apps then bundle the script too: run
+`make apple-project`. For a new rule, export it from `web/src/lib/rules` and give
+its answers cases in `rules.json`. The apps ask only for rules they know.
 
 A key can leave the list, and a setting the source, once no app without the
 change is in use.

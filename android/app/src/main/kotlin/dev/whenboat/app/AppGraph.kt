@@ -27,6 +27,7 @@ import dev.whenboat.app.data.NoAdvisories
 import dev.whenboat.app.data.ParkingStore
 import dev.whenboat.app.data.RegionContent
 import dev.whenboat.app.data.RegionStore
+import dev.whenboat.app.data.SandboxRules
 import dev.whenboat.app.data.SyncOutcome
 import dev.whenboat.app.data.SyncWorker
 import dev.whenboat.app.data.TimetableCache
@@ -102,6 +103,7 @@ import dev.whenboat.core.engine.FeatureSettings
 import dev.whenboat.core.engine.FlagAction
 import dev.whenboat.core.engine.FlagAnswer
 import dev.whenboat.core.engine.RoutePair
+import dev.whenboat.core.engine.RuleScript
 import dev.whenboat.core.engine.SharedFeature
 import dev.whenboat.core.engine.TerminalWay
 import dev.whenboat.core.engine.TripEntry
@@ -543,6 +545,9 @@ class AppGraph(
 
     /** What the app pack in use switches off or tunes, until the process ends (docs/domain/content-packs.md). */
     val features = pack?.settings ?: FeatureSettings()
+
+    /** The rules that came as a script; null when the pack has none. */
+    val rules: RuleScript? = pack?.rules?.let { SandboxRules(app, it) }
 
     val offersLikelyBoats = Variant.current.likelyBoats && features.likelyBoat
     val offersParking = Variant.current.parking && features.parking
