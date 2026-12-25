@@ -105,7 +105,16 @@ islands = [
     ((-.236,-.117,-.165,-.054), 1.65, .0045, .003),
     ((-.294,-.085,-.215,-.035), 1.65, .0035, .002),
     ((-.336,-.125,-.300,-.056), 1.65, .0035, .002),
+    # The bluffs that carry the Golden Gate Bridge, and Telegraph Hill.
+    ((-.326,-.272,-.288,-.238), 1.65, .0018, .0008),
+    ((-.346,-.206,-.306,-.160), 1.65, .0022, .0008),
+    ((-.150,-.285,-.124,-.259), 1.65, .0014, .0006),
 ]
+gate = sh.union_all([sh.box(*islands[i][0]) for i in (5, 6)])
+telegraph = sh.box(*islands[7][0])
+# The Golden Gate Bridge's deck where it runs just above the ground.
+decks = sh.MultiLineString([[(-.3107,-.2484),(-.3088,-.2532)],
+                            [(-.3162,-.1899),(-.3165,-.1869),(-.3172,-.1813),(-.3191,-.1783)]])
 approaches = sh.MultiLineString([[(-.0425,-.2537),(-.0400,-.2509)], [(-.0357,-.2461),(-.031,-.241)]])
 portals = [(-.03992,-.25082), (-.03579,-.24627)]
 tunnel = sh.LineString([(-.0395,-.2504),(-.0363,-.2468)])
@@ -117,12 +126,11 @@ plazas = sh.union_all([sh.box(*bounds) for bounds in [
     (-.403,.16,-.372,.18), (-.2625,-.056,-.255,-.050),
     (-.2105,-.0725,-.2022,-.0635), (-.072,-.232,-.031,-.175),
     (-.22,-.394,-.081,-.25), (-.3165,-.112,-.3,-.088),
-    (-.134,-.895,-.008,-.79), (.253,-.593,.366,-.45), (-.345,-.196,-.308,-.170),
-    (-.317,-.267,-.293,-.243),
+    (-.134,-.895,-.008,-.79), (.253,-.593,.366,-.45),
     (-.097,-.722,-.052,-.687), (.169,.617,.246,.684),
     (-.048,.039,.007,.087), (.05,-.5,.338,-.203),
     (-.321,.154,-.30,.17), (-.15,.127,-.125,.14), (.292,.49,.312,.55),
-]])
+]]).difference(telegraph)
 
 def heights(xy):
     x, y = xy.T
@@ -133,9 +141,17 @@ def heights(xy):
     col, row = ~fine_transform * (LON+x/X, LAT+y/Y)
     metres = map_coordinates(fine, [row-.5, col-.5], order=1, mode="nearest")
     for bounds, relief, _, _ in islands:
-        inside = sh.contains_xy(sh.box(*bounds), x, y)
-        z[inside] = (np.maximum(metres, 0) * np.clip(away/.006, 0, 1) * relief)[inside]
+        box = sh.box(*bounds)
+        inside = sh.contains_xy(box, x, y)
+        near = np.maximum(metres, 0) * np.clip(away/.006, 0, 1) * relief
+        if box.intersects(gate):
+            # These bluffs run on into the hills around them.
+            t = np.clip(sh.distance(sh.points(xy), box.exterior)/.006, 0, 1)
+            near = near*t + z*(1-t)
+        z[inside] = near[inside]
     z = z/36000
+    under = sh.distance(sh.points(xy), decks) < .0017
+    z[under] = np.minimum(z[under], .0024)
     # Cut the approaches to the Yerba Buena tunnel down to the bridge deck and
     # keep the hill closed over the tunnel. Its portals stand between the two.
     spots = sh.points(xy)
@@ -250,7 +266,11 @@ def surface(p):
     # Yerba Buena is wooded above its shore, with trees to its own scale.
     wooded = sh.contains_xy(sh.box(*islands[0][0]), *candidates[:,:2].T)
     open_road = sh.distance(sh.points(candidates[:,:2]), approaches) > .0034
-    trees = trees[~sh.contains_xy(sh.box(*islands[0][0]), *trees[:,:2].T)].tolist()
+    trees = trees[~sh.contains_xy(sh.box(*islands[0][0]), *trees[:,:2].T)]
+    # Keep the trees beside the Golden Gate Bridge below its deck.
+    small = sh.contains_xy(gate, *trees[:,:2].T)
+    clear = sh.distance(sh.points(trees[:,:2]), decks) > .0035
+    trees = trees[~small].tolist() + [[*spot, .35] for spot in trees[small & clear].tolist()]
     trees += [[*spot, .32] for spot in candidates[wooded & (candidates[:,2] > .0026) & open_road].tolist()]
     return {"points": xyz.tolist(), "zone": zone.tolist(), "edges": edges,
             "top": top.tolist(), "lakes": lakes, "trees": trees}

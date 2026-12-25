@@ -170,6 +170,10 @@ shipped alongside.
   wooded hill that the Bay Bridge crosses in a tunnel, and Alcatraz has its
   cellhouse, lighthouse and water tower in proportion. On iPhone, iPad, Mac,
   Android and the web board.
+- The 3D Bay's Golden Gate Bridge has its real spans and stepped towers, and
+  its road meets the bluffs at both ends, over Fort Point. Coit Tower is a
+  slim fluted tower on Telegraph Hill. The Palace of Fine Arts stands by its
+  lagoon, and it and the Painted Ladies are closer to scale.
 - Woodstock's timetable leaves out the `Leave` column when no shuttle in it
   has a time to leave, as when you're at the dock. On iPhone, iPad and
   Android.

@@ -312,6 +312,12 @@ take closer samples of the tiles and keep their relief down to the shore.
 Alcatraz is exaggerated 2× and Yerba Buena 2.5×, which lets the hill hold
 the bridge tunnel. Alcatraz's buildings follow its mapped footprints.
 
+The bluffs at both ends of the Golden Gate Bridge and Telegraph Hill take
+closer samples too. The bridge follows its mapped line and tower positions,
+and its deck stands at the bluffs' height, so the approaches run onto the
+land. Its towers, Coit Tower, the Palace of Fine Arts and the Painted Ladies
+are drawn larger than scale to be found from across the table.
+
 Level land lies 0.3 mm above the water, a low bank. `WATER` in `models.py`
 sets the water's height. Floats, piles and marinas are built from it, and
 the export moves it to 0, where the boats lie. The ring and label heights
