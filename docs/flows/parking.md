@@ -8,8 +8,8 @@ they get there. It never changes an answer, a row or a leave alert. After an
 `On my way` trip on a paid day, [one notification](trip-check.md) says to pay.
 
 **State:** the web board and the iPhone, iPad, Mac and Android apps show it.
-The service answers `/parking` in development and staging only, so riders
-don't see it.
+The service has no counts and no usual levels, so the line gives the price or
+the size.
 
 ```mermaid
 flowchart TD

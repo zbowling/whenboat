@@ -226,12 +226,12 @@ describe("a provider's counts", () => {
 describe("the region's lots", () => {
   const lots = sfbay.parking!.lots;
 
-  it("are served in development and staging only, whatever a deployment doesn't say", () => {
+  it("are served in every deployment that names itself", () => {
     const served = (env?: string) => regionById("sfbay", env)?.parking !== undefined;
     expect([served("development"), served("staging"), served("production"), served(undefined)]).toEqual([
       true,
       true,
-      false,
+      true,
       false,
     ]);
   });
@@ -330,9 +330,19 @@ describe("GET /parking", () => {
     expect(usualLevels(stored, { production: true })).toEqual({ synthetic: false, profiles: [] });
   });
 
-  it("answers 404 in production, and the manifest names it only where it is served", async () => {
+  it("serves the lots in production with no counts and no usual levels", async () => {
+    const { res, body } = await get(deps(new MemoryStore(), "production"));
+    expect(res.status).toBe(200);
+    assertMatches("/v1/regions/{region}/parking", "get", 200, body);
+    const doc = body as ParkingDoc;
+    expect(doc.lots.map((l) => l.id)).toEqual(["alameda-seaplane", "harbor-bay", "main-street-alameda"]);
+    expect(doc.live).toMatchObject({ status: "off", synthetic: false, readings: [] });
+    expect(doc.usual).toEqual({ synthetic: false, profiles: [] });
+  });
+
+  it("answers 404 where parking is off, and the manifest names it only where it is served", async () => {
     const { store } = await seededStore();
-    const off = await get(deps(store, "production"));
+    const off = await get(deps(store, "unlisted"));
     expect(off.res.status).toBe(404);
     assertMatches("/v1/regions/{region}/parking", "get", 404, off.body);
     const link = async (env: string) => ((await get(deps(store, env), "manifest")).body as Manifest).links.parking;
@@ -341,9 +351,10 @@ describe("GET /parking", () => {
     const pointer = (await getJSON<{ current: { synthetic: boolean } }>(store, keys.pointer("sfbay")))!.value;
     pointer.current.synthetic = false;
     await putJSON(store, keys.pointer("sfbay"), pointer);
-    const production = await get(deps(store, "production"), "manifest");
-    expect(production.res.status).toBe(200);
-    expect((production.body as Manifest).links).not.toHaveProperty("parking");
+    expect(await link("production")).toBe("/v1/regions/sfbay/parking");
+    const unlisted = await get(deps(store, "unlisted"), "manifest");
+    expect(unlisted.res.status).toBe(200);
+    expect((unlisted.body as Manifest).links).not.toHaveProperty("parking");
   });
 
   it("drops synthetic counts from a production store, even one record", () => {

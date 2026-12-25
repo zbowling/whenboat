@@ -8,7 +8,7 @@ import type { RegionConfig } from "./types.ts";
 const ALAMEDA_PARKING: LotConfig["source"] = {
   name: "City of Alameda",
   url: "https://www.alamedaca.gov/RESIDENTS/Auto-Parking-in-Alameda/Ferry-Terminal-Transit-Parking",
-  checked: "2026-12-23",
+  checked: "2026-12-25",
 };
 /**
  * Seaplane Lagoon and Harbor Bay share one price. The page doesn't mention
@@ -84,7 +84,7 @@ export const sfbay: RegionConfig = {
     },
   },
   parking: {
-    enabledIn: ["development", "staging"],
+    enabledIn: ["development", "staging", "production"],
     lots: [
       {
         id: "alameda-seaplane",

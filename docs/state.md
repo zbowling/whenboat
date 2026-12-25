@@ -69,14 +69,15 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   On 2026-12-22, in nine samples of the live positions from 7:30 AM to
   7:30 PM, a run still had the same boat at the next sample 63 of 66 times, and 21
   of 23 runs had one boat in every sample. Other days are UNVERIFIED.
-- **Terminal parking: service, engines, web board and apps, off in production.**
-  `/parking` serves the three Alameda lots' spaces and prices in development
-  and staging. The web board and the iPhone, iPad, Mac and Android apps show it
-  there. No source of live counts is connected, and the only usual levels (the
-  fill bar, the hour chart and the timetable's lot line) are synthetic. On an iPhone simulator the app
-  has asked a stub `/parking` and followed its 200, 304, 404 and 500. A deployed
-  `/parking`, and the line on a Mac's screen, an iPhone or an Android device,
-  are UNVERIFIED ([domain/parking.md](domain/parking.md)).
+- **Terminal parking: prices, spaces and how to pay** at the three Alameda
+  lots, on the web board and the iPhone, iPad, Mac and Android apps
+  ([domain/parking.md](domain/parking.md)). On in every deployment's config
+  since 2026-12-25; an API Worker deployed from an older commit answers
+  `/parking` with a 404, and the line stays hidden. The apps have the line
+  from 1.3.0. No source of live counts or usual levels is connected, so
+  nothing says how full a lot is: the fill bar, the hour chart and the
+  timetable's lot line have only shown synthetic levels. The line on a Mac's
+  screen, a real iPhone or a real Android device is UNVERIFIED.
 - **Gates.** The answer, the rows and the countdown name the gate a boat
   leaves from at the San Francisco Ferry Building
   ([domain/leave-time.md](domain/leave-time.md#the-gate)). Live on the web
@@ -87,7 +88,7 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   seen there on a boat due in from Vallejo, 2026-12-24.
 - **The question after an On my way trip: iPhone, iPad and Android.** `Did you
   make the 7:30 ferry?` 5 minutes after the boat leaves, with a reminder to
-  pay for parking while `/parking` is on
+  pay for parking on a day it costs
   ([flows/trip-check.md](flows/trip-check.md)). The notification on a device
   is UNVERIFIED.
 - **Known: the terminal list lags an import.** `/terminals` is cached for an
