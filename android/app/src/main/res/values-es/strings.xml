@@ -128,7 +128,7 @@
     <string name="sharing_custom">Elegir qué compartir</string>
     <string name="sharing_crashes_detail">Qué salió mal, el modelo de tu dispositivo y la versión del sistema, y un ID aleatorio de esta instalación. Se envía a Crashlytics, de Google.</string>
     <string name="sharing_features_detail">Qué funciones se usan, como Voy en camino. Sin ID.</string>
-    <string name="sharing_distance_detail">Tu terminal y más o menos a qué distancia estás cuando tocas Voy en camino. Tu teléfono lo calcula y tu ubicación se queda ahí. Sin ID.</string>
+    <string name="sharing_distance_detail">Tu terminal y más o menos a qué distancia estás cuando tocas Voy en camino. Tu dispositivo lo calcula y tu ubicación se queda ahí. Sin ID.</string>
     <string name="sharing_done">Listo</string>
     <string name="sharing_section">Ayuda a mejorar WhenBoat</string>
     <string name="timetable">Horario</string>

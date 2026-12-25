@@ -227,7 +227,7 @@ private extension SharedKind {
             "Which features get used. No ID."
             #endif
         case .distance:
-            "Your terminal and about how far away you are when you tap On my way. Your phone works it out, and your location stays there. No ID."
+            "Your terminal and about how far away you are when you tap On my way. Your device works it out, and your location stays there. No ID."
         }
     }
 }

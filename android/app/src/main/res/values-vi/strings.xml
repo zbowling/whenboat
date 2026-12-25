@@ -128,7 +128,7 @@
     <string name="sharing_custom">Chọn nội dung chia sẻ</string>
     <string name="sharing_crashes_detail">Lỗi gì đã xảy ra, kiểu thiết bị và phiên bản hệ thống của bạn, cùng một mã ngẫu nhiên cho lần cài đặt này. Gửi đến Crashlytics của Google.</string>
     <string name="sharing_features_detail">Những tính năng nào được dùng, chẳng hạn Tôi đang đến. Không có mã.</string>
-    <string name="sharing_distance_detail">Bến phà của bạn và bạn cách đó khoảng bao xa khi nhấn Tôi đang đến. Điện thoại của bạn tự tính, và vị trí của bạn ở lại trên máy. Không có mã.</string>
+    <string name="sharing_distance_detail">Bến phà của bạn và bạn cách đó khoảng bao xa khi nhấn Tôi đang đến. Thiết bị của bạn tự tính, và vị trí của bạn ở lại trên thiết bị. Không có mã.</string>
     <string name="sharing_done">Xong</string>
     <string name="sharing_section">Giúp cải thiện WhenBoat</string>
     <string name="timetable">Lịch phà</string>

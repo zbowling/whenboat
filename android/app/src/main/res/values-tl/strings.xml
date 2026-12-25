@@ -128,7 +128,7 @@
     <string name="sharing_custom">Piliin ang ibabahagi</string>
     <string name="sharing_crashes_detail">Kung ano ang nagkaproblema, ang modelo ng device mo at bersyon ng system, at isang random na ID para sa install na ito. Ipinapadala sa Crashlytics ng Google.</string>
     <string name="sharing_features_detail">Kung aling mga feature ang ginagamit, tulad ng Papunta na ako. Walang ID.</string>
-    <string name="sharing_distance_detail">Ang terminal mo at kung gaano ka humigit-kumulang kalayo kapag tinap mo ang Papunta na ako. Ang telepono mo ang nagkukuwenta nito, at doon lang nananatili ang lokasyon mo. Walang ID.</string>
+    <string name="sharing_distance_detail">Ang terminal mo at kung gaano ka humigit-kumulang kalayo kapag tinap mo ang Papunta na ako. Ang device mo ang nagkukuwenta nito, at doon lang nananatili ang lokasyon mo. Walang ID.</string>
     <string name="sharing_done">Tapos na</string>
     <string name="sharing_section">Tumulong na pahusayin ang WhenBoat</string>
     <string name="timetable">Iskedyul</string>

@@ -128,7 +128,7 @@
     <string name="sharing_custom">选择分享内容</string>
     <string name="sharing_crashes_detail">出了什么问题、你的设备型号和系统版本，以及此次安装的随机标识符。发送到 Google 的 Crashlytics。</string>
     <string name="sharing_features_detail">哪些功能有人使用，例如“我在路上”。不含标识符。</string>
-    <string name="sharing_distance_detail">你的码头，以及你点按“我在路上”时大约离它多远。由你的手机计算，你的位置只留在手机上。不含标识符。</string>
+    <string name="sharing_distance_detail">你的码头，以及你点按“我在路上”时大约离它多远。由你的设备计算，你的位置只留在设备上。不含标识符。</string>
     <string name="sharing_done">完成</string>
     <string name="sharing_section">帮助改进 WhenBoat</string>
     <string name="timetable">时刻表</string>

@@ -6963,42 +6963,42 @@
         }
       }
     },
-    "Your terminal and about how far away you are when you tap On my way. Your phone works it out, and your location stays there. No ID." : {
+    "Your terminal and about how far away you are when you tap On my way. Your device works it out, and your location stays there. No ID." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu terminal y más o menos a qué distancia estás cuando tocas Voy en camino. Tu teléfono lo calcula y tu ubicación se queda ahí. Sin ID."
+            "value" : "Tu terminal y más o menos a qué distancia estás cuando tocas Voy en camino. Tu dispositivo lo calcula y tu ubicación se queda ahí. Sin ID."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ang terminal mo at kung gaano ka humigit-kumulang kalayo kapag tinap mo ang Papunta na ako. Ang telepono mo ang nagkukuwenta nito, at doon lang nananatili ang lokasyon mo. Walang ID."
+            "value" : "Ang terminal mo at kung gaano ka humigit-kumulang kalayo kapag tinap mo ang Papunta na ako. Ang device mo ang nagkukuwenta nito, at doon lang nananatili ang lokasyon mo. Walang ID."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ang terminal mo at kung gaano ka humigit-kumulang kalayo kapag tinap mo ang Papunta na ako. Ang telepono mo ang nagkukuwenta nito, at doon lang nananatili ang lokasyon mo. Walang ID."
+            "value" : "Ang terminal mo at kung gaano ka humigit-kumulang kalayo kapag tinap mo ang Papunta na ako. Ang device mo ang nagkukuwenta nito, at doon lang nananatili ang lokasyon mo. Walang ID."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bến phà của bạn và bạn cách đó khoảng bao xa khi nhấn Tôi đang đến. Điện thoại của bạn tự tính, và vị trí của bạn ở lại trên máy. Không có mã."
+            "value" : "Bến phà của bạn và bạn cách đó khoảng bao xa khi nhấn Tôi đang đến. Thiết bị của bạn tự tính, và vị trí của bạn ở lại trên thiết bị. Không có mã."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的码头，以及你点按“我在路上”时大约离它多远。由你的手机计算，你的位置只留在手机上。不含标识符。"
+            "value" : "你的码头，以及你点按“我在路上”时大约离它多远。由你的设备计算，你的位置只留在设备上。不含标识符。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的碼頭，以及你點一下「我在路上」時大約離它多遠。由你的手機計算，你的位置只留在手機上。不含識別碼。"
+            "value" : "你的碼頭，以及你點一下「我在路上」時大約離它多遠。由你的裝置計算，你的位置只留在裝置上。不含識別碼。"
           }
         }
       }
