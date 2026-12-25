@@ -224,7 +224,7 @@ extension AppModel {
         reviewMoment = nil
         guard ReviewAsk.isDue(reviews.load(), moment: moment, now: now, version: config.appVersion, settings: AppContent.settings)
         else { return false }
-        reviews.update { $0.asked(now: now, version: config.appVersion, settings: AppContent.settings) }
+        reviews.update { $0.asked(now: now, version: config.appVersion) }
         return true
     }
 
