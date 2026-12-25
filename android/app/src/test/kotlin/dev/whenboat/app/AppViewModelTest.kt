@@ -27,6 +27,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.IOException
+import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.ProxySelector
 import java.net.SocketAddress
@@ -169,15 +171,15 @@ class AppViewModelTest {
     /** The app may have been open for minutes: the tapped notice's banner needs the newest list. */
     @Test
     fun aRouteAlertFetchesTheAdvisories() {
-        val vm = viewModel()
-        val pair = assertNotNull(defaultPair(app.graph.current.timetable.snapshot.value))
         val asked = CopyOnWriteArrayList<String>()
         val before = ProxySelector.getDefault()
+        // A closed port refuses at once. The service's own address can hang until the timeout.
+        val nowhere = Proxy(Proxy.Type.HTTP, InetSocketAddress(InetAddress.getLoopbackAddress(), 1))
         ProxySelector.setDefault(
             object : ProxySelector() {
                 override fun select(uri: URI): List<Proxy> {
                     asked += uri.path
-                    return listOf(Proxy.NO_PROXY)
+                    return listOf(nowhere)
                 }
 
                 override fun connectFailed(
@@ -188,6 +190,8 @@ class AppViewModelTest {
             },
         )
         try {
+            val vm = viewModel()
+            val pair = assertNotNull(defaultPair(app.graph.current.timetable.snapshot.value))
             // The screen asked a moment ago, before the notice.
             // Not `runBlocking`: the screen's own request may hold the list, and it needs this thread to finish.
             val first =
