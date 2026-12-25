@@ -4,7 +4,7 @@
 // geography, and nothing is logged.
 
 import { readBounded, TooLargeError } from "../lib/bytes.ts";
-import { regionById } from "../regions/index.ts";
+import type { RegionConfig } from "../regions/index.ts";
 import { badRequest, CORS_HEADERS, HttpError } from "./http.ts";
 
 export const MAX_BODY_BYTES = 512;
@@ -41,10 +41,9 @@ export interface SharedTotals {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Terminals of a region this deployment serves, by slug. */
-function serves(region: unknown, terminal: unknown, enabled: string[]): boolean {
-  if (typeof region !== "string" || typeof terminal !== "string" || !enabled.includes(region)) return false;
-  const sources = regionById(region)?.sources ?? [];
+/** Terminals of the regions this deployment serves, by slug. */
+function serves(region: unknown, terminal: unknown, regions: RegionConfig[]): boolean {
+  const sources = regions.find((r) => r.id === region)?.sources ?? [];
   return sources.some((s) => Object.values(s.terminals).some((t) => t.slug === terminal));
 }
 
@@ -52,7 +51,7 @@ function serves(region: unknown, terminal: unknown, enabled: string[]): boolean 
  * Validates against the contract's SharedCount schema (additionalProperties: false).
  * Flow: docs/flows/sharing.md#send-what-was-shared
  */
-export function parseShared(raw: unknown, regions: string[]): SharedTotal {
+export function parseShared(raw: unknown, regions: RegionConfig[]): SharedTotal {
   if (!isObject(raw)) throw badRequest("body must be a JSON object");
   const one = (key: string, allowed: string[]): string => {
     const v = raw[key];
@@ -89,7 +88,7 @@ export function parseShared(raw: unknown, regions: string[]): SharedTotal {
 
 export async function handleSharing(
   request: Request,
-  opts: { totals: SharedTotals | null; regions: string[]; now: number; admit: () => Promise<void> },
+  opts: { totals: SharedTotals | null; regions: RegionConfig[]; now: number; admit: () => Promise<void> },
 ): Promise<Response> {
   const type = (request.headers.get("Content-Type") ?? "").replace(/;.*$/, "").trim().toLowerCase();
   if (type !== "application/json") throw badRequest("Content-Type must be application/json");

@@ -53,6 +53,21 @@ class SharedCountsTest {
         }
 
     @Test
+    fun aNoWhileItIsMarkedSendsNothing() =
+        runTest {
+            var asked = 0
+            val c =
+                SharedCounts(
+                    store = SharedCounts.store(tmp.root.resolve("shared.json"), backgroundScope),
+                    post = { sent.add(it) },
+                    appVersion = "1.3.0",
+                    sends = { if (asked++ == 0) listOf("features") else emptyList() },
+                )
+            c.used(SharedFeature.Widget, "2026-12-07")
+            assertEquals(emptyList(), sent)
+        }
+
+    @Test
     fun onlyTheChosenKindsAreSent() =
         runTest {
             val c = counts(backgroundScope)

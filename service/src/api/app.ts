@@ -707,7 +707,7 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
       if (request.method !== "POST") throw new HttpError(405, "bad_request", "use POST");
       return await handleSharing(request, {
         totals: deps.sharing ?? null,
-        regions: enabledRegions(deps.env.REGIONS).map((r) => r.id),
+        regions: enabledRegions(deps.env.REGIONS, deps.env.ENVIRONMENT),
         now: deps.now(),
         admit: () => admit(deps),
       });

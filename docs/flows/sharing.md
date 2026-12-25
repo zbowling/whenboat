@@ -115,7 +115,9 @@ and keeps it on the device. Its own collection is off for good, so it sends
 nothing until the app says so, once per run:
 
 - **It starts** the first time the choice and the age group both allow crash
-  reports, never before. Until the store has answered, it waits.
+  reports. Until the store has answered, it waits. On Android, turning route
+  alerts on starts Firebase and Crashlytics with it: without a yes, a crash
+  then stays on the phone like any from before a yes.
 - **Crashes from earlier runs are sent** if the rider had already said yes
   when the app started. A crash is sent the next time the app opens. With
   none to send, Google isn't contacted.

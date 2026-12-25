@@ -66,7 +66,9 @@ class SharedCounts(
         feature: SharedFeature,
         today: String,
     ) {
-        if (SharedKind.Features.wire in sends() && mark(feature.wire, today)) {
+        if (SharedKind.Features.wire !in sends() || !mark(feature.wire, today)) return
+        // The rider may have said no while that was written.
+        if (SharedKind.Features.wire in sends()) {
             post(Json.encodeToString(FeatureCount.serializer(), FeatureCount(feature.wire, appVersion.substringBefore('-'))))
         }
     }

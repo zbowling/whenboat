@@ -90,6 +90,10 @@ class SharingPromptTest {
         test {
             val first = prompt()
             first.opened(ordinary = true)
+            // Left from another page, before the question showed.
+            first.left()
+            assertEquals(0, saved.closed)
+            first.onScreen = true
             first.left()
             assertEquals(SharingAsk.None, first.ask.value)
             // The app going to the background again isn't a second time.
@@ -99,6 +103,7 @@ class SharingPromptTest {
             val second = prompt()
             second.opened(ordinary = true)
             assertEquals(SharingAsk.Full, second.ask.value)
+            second.onScreen = true
             second.left()
 
             val third = prompt()
