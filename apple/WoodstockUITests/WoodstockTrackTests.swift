@@ -81,7 +81,7 @@ final class WoodstockTrackTests: XCTestCase {
     /// Settings → Display: `Wave motion` and its disclosure, as in WhenBoat.
     func testWaveMotionSetting() throws {
         let app = launch("17:04:00", ["-WBOpen", "settings"])
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "the Settings sheet")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "the Settings tab")
         let toggle = app.switches["Wave motion"]
         for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
         XCTAssertTrue(toggle.exists, "the Wave motion switch")
