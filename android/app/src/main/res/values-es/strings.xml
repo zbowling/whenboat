@@ -150,7 +150,7 @@
     <string name="licenses_more">Fuentes de datos y otros avisos</string>
     <string name="licenses_more_explain">El horario, la tabla de tiempos de viaje, la bocina y el logotipo, en whenboat.com.</string>
     <string name="license_apache_title">Apache License 2.0</string>
-    <string name="license_apache_covers">Bibliotecas de AndroidX (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core y las bibliotecas de AndroidX que usan), la biblioteca estándar de Kotlin, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf, Firebase Cloud Messaging y JSpecify.</string>
+    <string name="license_apache_covers">Bibliotecas de AndroidX (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core y las bibliotecas de AndroidX que usan), la biblioteca estándar de Kotlin, kotlinx.coroutines, kotlinx.serialization, Okio, Guava, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf, Firebase Cloud Messaging y JSpecify.</string>
     <string name="license_ofl_title">SIL Open Font License 1.1</string>
     <string name="license_ofl_covers">La fuente Arimo, usada en todo el texto de la app. Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo).</string>
     <string name="license_bsd2_title">BSD 2-Clause License</string>

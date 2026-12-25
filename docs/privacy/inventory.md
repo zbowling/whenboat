@@ -267,7 +267,7 @@ used only to hold back data sharing and route alerts.
 - **Libraries:** On Apple devices, Apple frameworks and Firebase Crashlytics
   with the libraries it needs. On Android: AndroidX (Compose UI,
   Foundation and Material 3, Activity, Lifecycle, WorkManager, DataStore,
-  core), the Kotlin standard library, kotlinx.coroutines and
+  JavaScriptEngine, core), Guava, the Kotlin standard library, kotlinx.coroutines and
   kotlinx.serialization; the widget is RemoteViews (no Glance). The phone
   apps also have Google Play's in-app review library
   (`com.google.android.play:review`), which asks the Play Store app on the
@@ -299,8 +299,9 @@ used only to hold back data sharing and route alerts.
   that.
 - **Region and app packs:** after a timetable sync, WhenBoat and Woodstock on
   iPhone, iPad, Mac and Android ask WhenBoat's API for newer travel times,
-  shuttle connections, words and settings (`/v1/content/`) and keep them in a
-  cache folder.
+  shuttle connections, words, settings and rules (`/v1/content/`) and keep them
+  in a cache folder. A rule is a script that runs on the device. It can't reach
+  the network or anything stored, and only the app sees its answer.
   The request names only the region, and every rider's app sends it, with
   location on or off. The position is still compared with the travel times on
   the device.

@@ -150,7 +150,7 @@
     <string name="licenses_more">Mga pinagmulan ng data at iba pang abiso</string>
     <string name="licenses_more_explain">Ang iskedyul, ang talaan ng oras ng biyahe, ang busina at ang marka, sa whenboat.com.</string>
     <string name="license_apache_title">Apache License 2.0</string>
-    <string name="license_apache_covers">Mga AndroidX library (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core at ang mga AndroidX library na ginagamit nila), ang Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf, Firebase Cloud Messaging at JSpecify.</string>
+    <string name="license_apache_covers">Mga AndroidX library (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core at ang mga AndroidX library na ginagamit nila), ang Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, Okio, Guava, JetBrains Java Annotations, OkHttp, Gson, Timber, MapLibre GeoJSON, MapLibre Turf, Firebase Cloud Messaging at JSpecify.</string>
     <string name="license_ofl_title">SIL Open Font License 1.1</string>
     <string name="license_ofl_covers">Ang font na Arimo, na ginagamit sa lahat ng teksto ng app. Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo).</string>
     <string name="license_bsd2_title">BSD 2-Clause License</string>

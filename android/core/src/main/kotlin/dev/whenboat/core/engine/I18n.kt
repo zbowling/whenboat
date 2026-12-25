@@ -49,6 +49,13 @@ private fun fits(
         forms.all { "@$it.one" in table && "@$it.other" in table }
 }
 
+/** Whether [tr] can fill the template [key] with no more than [values]. */
+internal fun fits(
+    key: String,
+    lang: String,
+    values: Set<String> = emptySet(),
+): Boolean = words[lang]?.get(key)?.let { t -> PLACEHOLDER.findAll(t).all { it.groupValues[1] in values } } == true
+
 /** True when the catalog has [lang] (`en`, `es`, `zh-Hant`, `zh-Hans`, `tl`, `vi`). */
 fun isEngineLanguage(lang: String): Boolean = lang in engineCatalog
 

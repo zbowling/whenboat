@@ -17,8 +17,8 @@ shipped alongside.
   Data Saver on. On iPhone, iPad, Mac and Android.
 - Travel times to the terminals and the shuttle connections in the timetable
   can also improve without an app update, in the same way. So can the wording of
-  answers, and the meaning of a new boat's name. On iPhone, iPad, Mac and
-  Android.
+  answers, the meaning of a new boat's name, and when WhenBoat asks whether you
+  made your ferry. On iPhone, iPad, Mac and Android.
 - Driving to a ferry in Alameda? WhenBoat shows what parking costs that day,
   how many spaces the lot has and how to pay: Seaplane Lagoon, Harbor Bay and
   Main Street. On iPhone, iPad, Mac, Android and the web board.

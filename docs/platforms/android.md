@@ -1744,7 +1744,7 @@ does too, [commute-model.md](../domain/commute-model.md)).
 Settings → `Open-source licenses` (WhenBoat and Woodstock) opens a full-screen
 reader, `LicensesDialog` (`ui/LicenseEntry.kt`), not the website: the Apache
 License 2.0 (AndroidX, Kotlin, kotlinx.coroutines, kotlinx.serialization,
-Okio, Guava ListenableFuture, JetBrains Java Annotations, JSpecify) and the
+Okio, Guava, JetBrains Java Annotations, JSpecify) and the
 SIL Open Font License 1.1 (Arimo, with its copyright line), each with its
 full text read from the APK (`assets/licenses/apache-2.0.txt`,
 `assets/licenses/arimo-OFL.txt`), so it works offline. `Data sources and

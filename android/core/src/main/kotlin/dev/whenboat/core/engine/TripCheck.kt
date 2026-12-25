@@ -9,7 +9,7 @@ import java.time.Duration
 import java.time.Instant
 
 /** Minutes after the boat leaves: everyone is aboard or has missed it. */
-const val TRIP_CHECK_DELAY_MINUTES = 5L
+const val TRIP_CHECK_DELAY_MINUTES = 5
 
 /** The lot at the terminal of a rider who drives there. */
 data class TripParking(
@@ -46,25 +46,49 @@ data class TripCheck(
     val missed: String,
 )
 
+/** What the rule decides, with the keys of the strings that say it. */
+sealed interface TripCheckRuling {
+    data object Nothing : TripCheckRuling
+
+    data class Ask(
+        /** Minutes after the departure the trip plans for. */
+        val afterMinutes: Int,
+        val title: String,
+        /** The parking reminder, or null. */
+        val body: String?,
+    ) : TripCheckRuling
+}
+
 /**
- * The notification to schedule for a running trip, or null: the boat won't
- * sail, or the trip already said the rider can't reach the day's last boat.
+ * Whether to ask, when, and whether to remind the rider to pay. Nothing is
+ * asked when the boat won't sail, or the trip already said the rider can't
+ * reach the day's last boat.
  *
  * Flow: docs/flows/trip-check.md#decide-whether-to-ask
  */
+fun tripCheckRule(
+    trip: TripCheckInput,
+    now: Instant,
+): TripCheckRuling {
+    if (trip.cancelled || trip.stopped == TripStopped.LastBoat) return TripCheckRuling.Nothing
+    val pay = trip.parking?.let { parkingCosts(it.doc, it.terminal, it.at, now, it.fetchedAt) } == true
+    return TripCheckRuling.Ask(TRIP_CHECK_DELAY_MINUTES, "tripCheck.title", if (pay) "tripCheck.payParking" else null)
+}
+
+/** The notification to schedule for a running trip, or null: nothing to ask. */
 fun tripCheck(
     trip: TripCheckInput,
     now: Instant,
     clock: ClockFormat,
     lang: String = ENGLISH,
+    ruling: TripCheckRuling = tripCheckRule(trip, now),
 ): TripCheck? {
-    if (trip.cancelled || trip.stopped == TripStopped.LastBoat) return null
-    val pay = trip.parking?.let { parkingCosts(it.doc, it.terminal, it.at, now, it.fetchedAt) } == true
+    if (ruling !is TripCheckRuling.Ask) return null
     val time = clockTime(trip.scheduled, trip.timeZone, clock)
     return TripCheck(
-        at = trip.departure + Duration.ofMinutes(TRIP_CHECK_DELAY_MINUTES),
-        title = tr(lang, "tripCheck.title", "ferry" to vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME, time)),
-        body = if (pay) tr(lang, "tripCheck.payParking") else null,
+        at = trip.departure + Duration.ofMinutes(ruling.afterMinutes.toLong()),
+        title = tr(lang, ruling.title, "ferry" to vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME, time)),
+        body = ruling.body?.let { tr(lang, it) },
         made = tr(lang, "tripCheck.made"),
         missed = tr(lang, "tripCheck.missed"),
     )

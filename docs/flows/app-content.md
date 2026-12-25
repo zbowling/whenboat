@@ -13,11 +13,12 @@ flowchart LR
   D[Downloaded pack] --> N
   N --> W[Words over the built-in ones]
   N --> S[Settings over the built-in ones]
+  N --> R[Rules as a script, with the built-in ones behind them]
   A[WhenBoat's API] -->|after a sync, for the next start| D
 ```
 
 Rules: [content-packs.md](../domain/content-packs.md#the-app-pack). Fixtures:
-`service/fixtures/content/app.json`.
+`service/fixtures/content/app.json` and `rules.json`.
 
 ## Steps
 
@@ -55,6 +56,19 @@ Not on: Web. The board has no settings from a pack.
 <!-- code -->
 - Apple: `init` in [AppPack.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/AppPack.swift)
 - Android: `with` in [FeatureSettings.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/FeatureSettings.kt)
+<!-- /code -->
+
+### Ask a downloaded rule
+
+When the pack has a script, the app asks it for a decision it knows how to use,
+today the question after a trip. The built-in rule decides when the script
+fails, takes too long or gives an answer the app can't use.
+[Rules](../domain/content-packs.md#the-rules).
+Not on: Web. The board ships its rules with each deploy.
+
+<!-- code -->
+- Apple: `answer` in [RuleScript.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/RuleScript.swift)
+- Android: `answer` in [SandboxRules.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/SandboxRules.kt)
 <!-- /code -->
 
 ### Check for a newer app pack

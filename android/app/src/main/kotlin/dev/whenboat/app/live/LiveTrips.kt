@@ -75,6 +75,7 @@ import dev.whenboat.core.engine.liveContent
 import dev.whenboat.core.engine.paceBand
 import dev.whenboat.core.engine.travelBand
 import dev.whenboat.core.engine.tripCheck
+import dev.whenboat.core.engine.tripCheckRule
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.TravelTable
 import kotlinx.coroutines.Job
@@ -667,7 +668,13 @@ class LiveTrips(
                 timeZone = board.timeZone,
                 parking = graph.tripParking(p, s, board.from.id, boat.scheduled, settings.marginMinutes),
             )
-        val check = if (graph.features.tripCheck) tripCheck(input, now, settings.clock, settings.lang) else null
+        val check =
+            if (graph.features.tripCheck) {
+                val ruling = graph.rules?.tripCheck(input, now, settings.lang) ?: tripCheckRule(input, now)
+                tripCheck(input, now, settings.clock, settings.lang, ruling)
+            } else {
+                null
+            }
         graph.tripChecks.plan(check, now, board.from.id, board.to.id)
     }
 

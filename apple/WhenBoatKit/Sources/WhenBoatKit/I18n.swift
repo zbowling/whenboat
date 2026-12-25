@@ -44,6 +44,11 @@ public enum L10n {
         return (Set(found.map { String($0.output.1) }), Set(found.compactMap { $0.output.2.map(String.init) }))
     }
 
+    /// Whether `tr` can fill the template `key` with no more than `values`.
+    static func fits(_ key: String, _ lang: String, values: Set<String> = []) -> Bool {
+        words[lang]?[key].flatMap(parts)?.names.isSubset(of: values) ?? false
+    }
+
     /// Each language's name in its own words (`Español`).
     public static func name(_ lang: String) -> String { engineLanguageNames[lang] ?? lang }
 

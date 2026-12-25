@@ -132,7 +132,7 @@ npm run advisory -- remove <id> --env production --yes                      # de
 ## Publishing a content pack
 
 The apps download the 3D map's models and tables, the travel times, the
-shuttle connections, words and settings from the API's bucket
+shuttle connections, words, settings and rules from the API's bucket
 ([content-packs.md](domain/content-packs.md)). The API has to be deployed with
 the `/v1/content/` routes first. From `service/`:
 

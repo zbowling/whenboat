@@ -1,9 +1,9 @@
 // The content packs as they are committed (web/brand/bay, service/content)
 // and as they are published (docs/domain/content-packs.md).
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
-import { APP_INDEX_KEY, readAppPack, type AppPack } from "../../src/lib/content/app.ts";
+import { APP_INDEX_KEY, readAppPack, RULES_FILE, type AppPack } from "../../src/lib/content/app.ts";
 import { BAY_INDEX_KEY, readBayPack, type BayPack } from "../../src/lib/content/bay.ts";
 import { contentFileKey, isNewer, neededFiles, type ContentPack } from "../../src/lib/content/pack.ts";
 import { readRegionPack, regionIndexKey, TRAVEL_FILE, type RegionPack } from "../../src/lib/content/region.ts";
@@ -22,6 +22,11 @@ export const indexes = (name: string): [string, ...string[]] => [
   join(ROOT, `apple/WhenBoat/Resources/Content/${name}.json`),
   join(ROOT, `android/app/src/main/assets/content/${name}.json`),
 ];
+/** The rules' script (web's `npm run rules`), and the copy each app bundles while the pack names it. */
+const RULES = join(SERVICE_ROOT, "content/rules.js");
+const rulesCopies = indexes("app")
+  .slice(1)
+  .map((index) => join(dirname(index), "rules.js"));
 const readSource = (path: string) =>
   JSON.parse(readFileSync(join(SERVICE_ROOT, path), "utf8")) as Record<string, unknown>;
 
@@ -90,9 +95,7 @@ export const readApp = (): Promise<Release<AppPack>> =>
       raise: 'raise "revision" in service/content/app.source.json above it and run npm run content -- build',
     },
     indexes("app")[0],
-    (name) => {
-      throw new Error(`the app pack has no file "${name}"`);
-    },
+    () => readFileSync(RULES),
   );
 
 /** The index that a region's tables and travel table give. */
@@ -105,11 +108,17 @@ export async function regionIndex(region: string): Promise<string> {
   return JSON.stringify(index) + "\n";
 }
 
-/** The index that content/app.source.json gives: each string it lists, in every language's words. */
-export function appIndex(): string {
-  const { text: keys, ...rest } = readSource("content/app.source.json");
+/** The index that content/app.source.json gives: each string it lists, in every language's words, and the rules' script. */
+export async function appIndex(): Promise<string> {
+  const { text: keys, rules, ...rest } = readSource("content/app.source.json");
   if (!Array.isArray(keys) || !keys.every((k) => typeof k === "string"))
     throw new Error("content/app.source.json: text is a list of string keys");
+  if (typeof rules !== "boolean") throw new Error("content/app.source.json: rules is true or false");
+  const files: AppPack["files"] = {};
+  if (rules) {
+    const script = readFileSync(RULES);
+    files[RULES_FILE] = { sha256: await sha256Hex(script), bytes: script.length };
+  }
   const text: AppPack["text"] = {};
   for (const file of readdirSync(join(SERVICE_ROOT, "fixtures/strings")).sort()) {
     const { language, strings } = readSource(`fixtures/strings/${file}`) as {
@@ -124,14 +133,23 @@ export function appIndex(): string {
       }),
     );
   }
-  const index = { ...rest, files: {}, text: keys.length ? text : {} };
+  const index = { ...rest, files, text: keys.length ? text : {} };
   if (!readAppPack(index)) throw new Error("content/app.source.json is not a valid pack");
   return JSON.stringify(index) + "\n";
 }
 
 export const writeRegion = async (region: string) =>
   writeIndex(region, await regionIndex(region), `service/content/${region}.tables.json`);
-export const writeApp = () => writeIndex("app", appIndex(), "service/content/app.source.json");
+export async function writeApp(): Promise<string[]> {
+  const index = await appIndex();
+  const paths = writeIndex("app", index, "service/content/app.source.json");
+  const rules = RULES_FILE in (JSON.parse(index) as AppPack).files;
+  for (const copy of rulesCopies) {
+    if (rules) copyFileSync(RULES, copy);
+    else rmSync(copy, { force: true });
+  }
+  return rules ? [...paths, ...rulesCopies] : paths;
+}
 
 /** Writes an index and its copies. Contents that changed need a higher revision. */
 function writeIndex(name: string, text: string, source: string): string[] {

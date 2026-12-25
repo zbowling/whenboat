@@ -1,0 +1,248 @@
+{
+  "description": "The answers a downloaded rule may give (docs/domain/content-packs.md#the-rules). tripCheck: `answer` is what the script gave; `expect` is the decision used, or null: the built-in rule decides. A string key is one of the catalog's, and its template takes no more than the app gives it: `ferry` in a title, nothing in a body. The scripts' decisions themselves are pinned by trip-check/cases.json.",
+  "tripCheck": [
+    {
+      "id": "asks",
+      "note": "",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      },
+      "expect": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      }
+    },
+    {
+      "id": "without-a-reminder",
+      "note": "",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": "tripCheck.title",
+        "body": null
+      },
+      "expect": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": "tripCheck.title",
+        "body": null
+      }
+    },
+    {
+      "id": "at-the-departure",
+      "note": "",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 0,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      },
+      "expect": {
+        "ask": true,
+        "afterMinutes": 0,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      }
+    },
+    {
+      "id": "an-hour-later",
+      "note": "",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 60,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      },
+      "expect": {
+        "ask": true,
+        "afterMinutes": 60,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      }
+    },
+    {
+      "id": "other-words",
+      "note": "Any string the app can fill.",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": "tripCheck.payParking",
+        "body": "tripCheck.made"
+      },
+      "expect": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": "tripCheck.payParking",
+        "body": "tripCheck.made"
+      }
+    },
+    {
+      "id": "asks-nothing",
+      "note": "",
+      "answer": {
+        "ask": false
+      },
+      "expect": {
+        "ask": false
+      }
+    },
+    {
+      "id": "newer-fields",
+      "note": "Left out.",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking",
+        "mood": "calm"
+      },
+      "expect": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      }
+    },
+    {
+      "id": "nothing",
+      "note": "",
+      "answer": null,
+      "expect": null
+    },
+    {
+      "id": "no-ask",
+      "note": "",
+      "answer": {
+        "afterMinutes": 5,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      },
+      "expect": null
+    },
+    {
+      "id": "ask-text",
+      "note": "",
+      "answer": {
+        "ask": "true",
+        "afterMinutes": 5,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      },
+      "expect": null
+    },
+    {
+      "id": "before-the-boat",
+      "note": "",
+      "answer": {
+        "ask": true,
+        "afterMinutes": -1,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      },
+      "expect": null
+    },
+    {
+      "id": "too-late",
+      "note": "",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 61,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      },
+      "expect": null
+    },
+    {
+      "id": "part-minutes",
+      "note": "",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 2.5,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      },
+      "expect": null
+    },
+    {
+      "id": "minutes-text",
+      "note": "",
+      "answer": {
+        "ask": true,
+        "afterMinutes": "5",
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      },
+      "expect": null
+    },
+    {
+      "id": "no-minutes",
+      "note": "",
+      "answer": {
+        "ask": true,
+        "title": "tripCheck.title",
+        "body": "tripCheck.payParking"
+      },
+      "expect": null
+    },
+    {
+      "id": "no-title",
+      "note": "",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": null,
+        "body": "tripCheck.payParking"
+      },
+      "expect": null
+    },
+    {
+      "id": "words-for-a-title",
+      "note": "Words come from the catalog.",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": "Did you make it?",
+        "body": "tripCheck.payParking"
+      },
+      "expect": null
+    },
+    {
+      "id": "title-needs-more",
+      "note": "The app gives no gate.",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": "boardingGate",
+        "body": "tripCheck.payParking"
+      },
+      "expect": null
+    },
+    {
+      "id": "body-needs-more",
+      "note": "The app gives a body nothing.",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": "tripCheck.title",
+        "body": "tripCheck.title"
+      },
+      "expect": null
+    },
+    {
+      "id": "unknown-body",
+      "note": "",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": "tripCheck.title",
+        "body": "tripCheck.nova"
+      },
+      "expect": null
+    }
+  ]
+}

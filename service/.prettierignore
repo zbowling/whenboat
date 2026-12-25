@@ -15,3 +15,5 @@ contracts/openapi.yaml
 travel/*-travel.json
 content/sfbay.json
 content/app.json
+# Written by web's `npm run rules`.
+content/rules.js

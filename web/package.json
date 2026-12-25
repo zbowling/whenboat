@@ -30,6 +30,7 @@
     "test:site": "playwright test -c site/playwright.config.ts --project=site",
     "screenshots:site": "playwright test -c site/playwright.config.ts --project=site-screenshots",
     "size": "node scripts/size.mjs",
+    "rules": "node scripts/rules.mjs",
     "deploy:staging": "astro build && wrangler deploy --env staging",
     "deploy:production": "astro build && wrangler deploy --env production",
     "deploy:mcp:staging": "wrangler deploy -c wrangler.mcp.jsonc --env staging",

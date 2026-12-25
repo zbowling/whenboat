@@ -29,7 +29,8 @@ const { positionals, values } = parseArgs({
 });
 
 try {
-  if (positionals[0] === "build") for (const path of [...(await writeRegion(REGION)), ...writeApp()]) console.log(path);
+  if (positionals[0] === "build")
+    for (const path of [...(await writeRegion(REGION)), ...(await writeApp())]) console.log(path);
   const releases = [await readBayFolder(), await readRegion(REGION), await readApp()];
   if (positionals[0] === "build" || positionals[0] === "check") {
     for (const { key, pack, files } of releases)
