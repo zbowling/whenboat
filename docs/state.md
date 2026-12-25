@@ -1,6 +1,6 @@
 # Current state of WhenBoat
 
-> **As of 2026-12-24: `main` is 1.3.0, build 18, since `7145d39b`; version
+> **As of 2026-12-25: `main` is 1.3.0, build 19, since `7d84797f`; version
 > 1.2.0 is on the App Store** (WhenBoat for iPhone and iPad, and
 > Woodstock; the native Mac app is at 1.1.0, see below).
 > Source: the App Store's public lookup and the App Store Connect API,

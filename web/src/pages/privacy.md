@@ -80,7 +80,7 @@ The web board and the apps download from the WhenBoat API (`api.whenboat.com`), 
 - the timetable version and coverage (manifest),
 - the list of terminals,
 - timetable files for upcoming days,
-- parking prices and spaces at some terminals (WhenBoat only; the same list for everyone, whether or not you drive),
+- parking prices and spaces at some terminals (WhenBoat only, and never in the background; the same list for everyone, whether or not you drive),
 - live updates, when available for your region, and service notices for your region (the same list for everyone; your device picks the ones for your route).
 
 The apps also refresh this data in the background so the answer is current when you look: on iPhone, iPad and Apple Watch the system decides when, typically a few times a day; on Android the system schedules it a few times a day. These background requests are the same as the ones above.
