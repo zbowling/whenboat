@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only folder a rider's shared pictures are handed out from (ui/share/ShareBoat.kt). -->
+<paths>
+    <cache-path
+        name="shared"
+        path="shared/" />
+</paths>

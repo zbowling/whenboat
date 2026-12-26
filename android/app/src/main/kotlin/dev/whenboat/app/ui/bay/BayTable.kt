@@ -9,6 +9,7 @@ package dev.whenboat.app.ui.bay
 
 import android.app.ActivityManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.opengl.GLSurfaceView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -79,6 +80,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.whenboat.app.R
 import dev.whenboat.app.data.VesselsDoc
 import dev.whenboat.app.ui.WhenBoatIcons
+import dev.whenboat.app.ui.share.BayPictures
 import dev.whenboat.app.ui.theme.Arimo
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.LiveOpening
@@ -187,6 +189,19 @@ class BayStage internal constructor(
 
     /** Whether a boat is on the table: the list also has boats past its edge. */
     fun shows(id: String) = scene.boats.any { it.id == id }
+
+    /** What draws a shared card's scene; null until a renderer can, and the card shows the boat's portrait. */
+    internal var pictures: BayPictures? = null
+
+    /** The boat where it is, for a shared card; null without 3D or for a boat off the table. */
+    internal suspend fun picture(
+        boat: String,
+        width: Int,
+        height: Int,
+    ): Bitmap? =
+        models?.let { models ->
+            pictures?.let { draw -> scene.shot(boat, models.land)?.let { draw.draw(scene, models, it, width, height) } }
+        }
 
     /** Moves everything on to the present. */
     internal fun tick() = change { tick(elapsedMillis() / 1000.0) }

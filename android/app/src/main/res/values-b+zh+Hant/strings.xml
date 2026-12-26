@@ -376,6 +376,15 @@
     <string name="live_next_update">%1$d 秒後更新</string>
     <string name="live_updating">更新中…</string>
     <string name="live_unselect">取消選取船隻</string>
+    <string name="share_button">分享</string>
+    <string name="share_title">分享 %1$s</string>
+    <string name="share_what">分享內容</string>
+    <string name="share_arrival">我何時抵達</string>
+    <string name="share_boat">船在哪裡</string>
+    <string name="share_copy">複製連結</string>
+    <string name="share_copied">已複製連結。</string>
+    <string name="share_drawing">正在繪製圖片…</string>
+    <string name="share_failed">無法繪製圖片。你仍可分享連結。</string>
     <string name="live_unavailable">目前無法取得船隻位置。</string>
     <string name="live_off">此地區沒有船隻位置資料。</string>
     <string name="live_waiting">停靠%1$s · 此處下一班 %2$s 開往%3$s</string>
