@@ -37,7 +37,8 @@
   // Secrets, per environment (`wrangler secret put NAME -c wrangler.push.jsonc --env <env>`):
   //   APNS_TEAM_ID, APNS_KEY_SANDBOX + APNS_KEY_ID_SANDBOX,
   //   APNS_KEY_PRODUCTION + APNS_KEY_ID_PRODUCTION, FCM_SERVICE_ACCOUNT,
-  //   ADMIN_TOKEN_SHA256 (the admin API; off without it).
+  //   ADMIN_TOKEN_SHA256 (the admin API; off without a key), and
+  //   ADMIN_TOKEN_SHA256_<NAME> for each other client, such as DASHBOARD.
   "env": {
     "staging": {
       "name": "whenboat-push-staging",
@@ -63,7 +64,8 @@
           { "queue": "whenboat-push-staging", "max_batch_size": 5, "max_batch_timeout": 1, "max_retries": 3 },
         ],
       },
-      "ratelimits": [{ "name": "PUSH_LIMIT", "namespace_id": "1302", "simple": { "limit": 20, "period": 60 } }],
+      // More than production's: the staging dashboard counts as one address (src/api/limit.ts OWN_ZONES).
+      "ratelimits": [{ "name": "PUSH_LIMIT", "namespace_id": "1302", "simple": { "limit": 60, "period": 60 } }],
       // Feature counts by day: Analytics SQL, and the dataset the API Worker writes.
       "analytics": { "binding": "ANALYTICS" },
       "vars": {

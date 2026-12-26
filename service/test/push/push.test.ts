@@ -6,12 +6,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import devicesSchema from "../../migrations/0001_push.sql?raw";
 import totalsSchema from "../../migrations-sharing/0001_shared_totals.sql?raw";
 import pushesSchema from "../../migrations/0002_pushes.sql?raw";
+import flagsSchema from "../../migrations/0003_flag_changes.sql?raw";
 import type { Env } from "../../src/push/index.ts";
 import { handleAdmin } from "../../src/push/admin.ts";
 import { handleSubscriptions } from "../../src/push/app.ts";
 import { consume, runCheck, type Outgoing, type PushDeps, type PushEnv } from "../../src/push/run.ts";
 import { PushStore } from "../../src/push/store.ts";
 import type { AdvisoryDocument } from "../../src/lib/advisories.ts";
+import { APP_INDEX_KEY, readAppPack } from "../../src/lib/content/app.ts";
 import { sha256Hex } from "../../src/lib/hash.ts";
 import { base64url } from "../../src/lib/push/jwt.ts";
 import { keys } from "../../src/lib/publish/layout.ts";
@@ -163,9 +165,9 @@ const follow = (n: number, routes: string[], over: Record<string, unknown> = {})
 const count = async (table: string) => env.DB.prepare(`SELECT count(*) AS n FROM ${table}`).first<number>("n");
 
 beforeEach(async () => {
-  for (const t of ["device_routes", "devices", "sent", "meta", "pushes"])
+  for (const t of ["device_routes", "devices", "sent", "meta", "pushes", "flag_changes"])
     await env.DB.exec(`DROP TABLE IF EXISTS ${t}`);
-  const sql = `${devicesSchema}\n${pushesSchema}`.replace(/--.*$/gm, "");
+  const sql = `${devicesSchema}\n${pushesSchema}\n${flagsSchema}`.replace(/--.*$/gm, "");
   for (const s of sql.split(";")) if (s.trim()) await env.DB.prepare(s).run();
 });
 
@@ -725,7 +727,167 @@ describe("the admin API", () => {
     });
   });
 
+  const FLAG = "/admin/v1/flags/parking";
+  const index = async (w: World) => (await getJSON<Record<string, unknown>>(w.objects, APP_INDEX_KEY))?.value;
+  interface FlagsAnswer {
+    revision: number | null;
+    flags: { name: string; value: unknown; setBy: string }[];
+    changes: unknown[];
+  }
+  const listed = async (w: World) => (await call(w, "GET", "/admin/v1/flags")).json<FlagsAnswer>();
+  const parking = async (w: World) => {
+    const f = (await listed(w)).flags.find((x) => x.name === "parking");
+    return [f?.value, f?.setBy];
+  };
+
+  it("lists every flag with the apps' own values before anything is published", async () => {
+    const w = await admin();
+    const { revision, flags, changes } = await listed(w);
+    expect([revision, changes]).toEqual([null, []]);
+    expect(flags.map((f) => [f.name, f.value, f.setBy])).toEqual([
+      ["bay3d", true, "app"],
+      ["likelyBoat", true, "app"],
+      ["parking", true, "app"],
+      ["tripCheck", true, "app"],
+      ["rating", true, "app"],
+      ["ratingDays", 5, "app"],
+      ["ratingAlerts", 3, "app"],
+    ]);
+  });
+
+  it("a switch is published for the apps, noted with the key's name, and taken off again", async () => {
+    const w = await admin();
+    expect(await (await call(w, "PUT", `${FLAG}?preview=true`, { value: false })).json()).toMatchObject({
+      preview: true,
+      changed: true,
+      flag: { value: false, setBy: "admin" },
+    });
+    expect(await index(w)).toBeUndefined();
+
+    expect(await (await call(w, "PUT", FLAG, { value: false })).json()).toMatchObject({
+      preview: false,
+      changed: true,
+    });
+    expect(await index(w)).toMatchObject({ revision: 1_000_001, settings: { parking: false } });
+    expect(readAppPack(await index(w))).toMatchObject({ revision: 1_000_001 });
+    expect(await (await call(w, "PUT", FLAG, { value: false })).json()).toMatchObject({ changed: false });
+
+    expect((await call(w, "PUT", FLAG, { value: null })).status).toBe(200);
+    expect(await index(w)).toMatchObject({ revision: 1_000_002, settings: {} });
+    expect(await parking(w)).toEqual([true, "app"]);
+    const change = { at: `${MONDAY}T16:00:00.000Z`, name: "parking", by: "operator" };
+    expect((await listed(w)).changes).toEqual([
+      { ...change, from: false, to: null },
+      { ...change, from: null, to: false },
+    ]);
+  });
+
+  it("a switch goes over the published pack's own value", async () => {
+    const w = await admin();
+    const pack = { format: 1, revision: 3, files: {}, text: {}, settings: { parking: false, ratingDays: 9 } };
+    await putJSON(w.objects, APP_INDEX_KEY, pack);
+    expect(await parking(w)).toEqual([false, "pack"]);
+    await call(w, "PUT", FLAG, { value: true });
+    expect(await parking(w)).toEqual([true, "admin"]);
+    expect(await index(w)).toMatchObject({ settings: { parking: true, ratingDays: 9 } });
+    await call(w, "PUT", FLAG, { value: null });
+    expect(await parking(w)).toEqual([false, "pack"]);
+  });
+
+  it("two switches at once are both kept", async () => {
+    const w = await admin();
+    const both = await Promise.all(
+      ["parking", "rating"].map((n) => call(w, "PUT", `/admin/v1/flags/${n}`, { value: false })),
+    );
+    expect(both.map((r) => r.status)).toEqual([200, 200]);
+    expect(await index(w)).toMatchObject({ settings: { parking: false, rating: false } });
+  });
+
+  it("a fault in the log of changes doesn't fail the switch", async () => {
+    const w = await admin();
+    await env.DB.exec("DROP TABLE flag_changes");
+    expect((await call(w, "PUT", FLAG, { value: false })).status).toBe(200);
+    expect(await index(w)).toMatchObject({ settings: { parking: false } });
+    expect(w.logs.join()).toContain("flag change not recorded");
+  });
+
+  it("an unusable published pack is refused, never replaced", async () => {
+    const w = await admin();
+    await putJSON(w.objects, APP_INDEX_KEY, { format: 9 });
+    expect((await call(w, "PUT", FLAG, { value: false })).status).toBe(503);
+    expect(await index(w)).toEqual({ format: 9 });
+  });
+
+  it("each client's key works alone and gives its name", async () => {
+    const w = await admin({
+      ADMIN_TOKEN_SHA256: undefined,
+      ADMIN_TOKEN_SHA256_DASHBOARD: await sha256Hex("dashboard-key"),
+      ADMIN_TOKEN_SHA256_OLD: "",
+    });
+    expect((await call(w, "PUT", FLAG, { value: false })).status).toBe(401);
+    expect((await call(w, "PUT", FLAG, { value: false }, "Bearer dashboard-key")).status).toBe(200);
+    expect(await w.deps.store.flagChanges(5)).toMatchObject([{ by: "dashboard" }]);
+  });
+
+  it("says how a region is doing", async () => {
+    const w = await admin();
+    await handleSubscriptions(follow(1, ["R1", "R2"]), w.deps);
+    await putJSON(w.objects, keys.pointer("sfbay"), {
+      current: {
+        version: "v1",
+        publishedAt: `${MONDAY}T10:00:00Z`,
+        coverage: { start: MONDAY, end: "2027-03-14" },
+        operators: [{ id: "nobody", coverage: { start: MONDAY, end: "2027-03-14" } }],
+      },
+    });
+    await putJSON(w.objects, keys.ingestStatus("sfbay"), {
+      schema: 1,
+      consecutiveFailures: 2,
+      firstFailureAt: `${MONDAY}T09:00:00Z`,
+      lastFailureAt: `${MONDAY}T10:00:00Z`,
+      lastError: "no feed",
+    });
+    await w.objects.delete([keys.realtime("sfbay")]);
+    await call(w, "PUT", FLAG, { value: false });
+    expect(await (await call(w, "GET", `${PATH}/status`)).json()).toEqual({
+      region: "sfbay",
+      environment: "staging",
+      timeZone: "America/Los_Angeles",
+      timetable: {
+        version: "v1",
+        publishedAt: `${MONDAY}T02:00:00-08:00`,
+        coverageEnd: "2027-03-14",
+        operators: [{ id: "nobody", name: "nobody", coverageEnd: "2027-03-14" }],
+      },
+      ingest: { consecutiveFailures: 2, lastFailureAt: `${MONDAY}T02:00:00-08:00`, lastError: "no feed" },
+      liveTimes: null,
+      routeAlerts: { sendingOn: true, appleDevices: { whenboat: 1, woodstock: 0 } },
+      packs: [
+        { name: "bay", revision: null },
+        { name: "region", revision: null },
+        { name: "app", revision: 1_000_001 },
+      ],
+    });
+  });
+
+  it("the status of a region with nothing published or live", async () => {
+    const w = await admin();
+    await w.objects.delete([keys.pointer("sfbay"), keys.realtime("sfbay")]);
+    expect(await (await call(w, "GET", `${PATH}/status`)).json()).toMatchObject({
+      timetable: null,
+      ingest: { consecutiveFailures: 0, lastFailureAt: null, lastError: null },
+      liveTimes: null,
+    });
+  });
+
   const refused: [string, string, string, unknown, number][] = [
+    ["an unknown flag", "PUT", "/admin/v1/flags/nope", { value: false }, 404],
+    ["a number for a switch", "PUT", FLAG, { value: 1 }, 400],
+    ["a number past its limit", "PUT", "/admin/v1/flags/ratingDays", { value: 61 }, 400],
+    ["a flag without a value", "PUT", FLAG, {}, 400],
+    ["a flag with another field", "PUT", FLAG, { value: false, for: "ios" }, 400],
+    ["a mistyped preview of a flag", "PUT", `${FLAG}?preview=1`, { value: false }, 400],
+    ["a deleted flag", "DELETE", FLAG, undefined, 405],
     ["no scope", "PUT", ONE, { ...post, routes: [] }, 400],
     ["a scope and every route at once", "PUT", ONE, { ...post, regionWide: true }, 400],
     ["a route that isn't published", "PUT", ONE, { ...post, routes: ["gone"] }, 400],

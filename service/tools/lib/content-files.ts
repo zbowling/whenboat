@@ -5,9 +5,11 @@ import { dirname, join } from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { APP_INDEX_KEY, readAppPack, RULES_FILE, type AppPack } from "../../src/lib/content/app.ts";
 import { BAY_INDEX_KEY, readBayPack, type BayPack } from "../../src/lib/content/bay.ts";
-import { contentFileKey, isNewer, neededFiles, type ContentPack } from "../../src/lib/content/pack.ts";
+import { baseOf, keepSwitches } from "../../src/lib/content/flags.ts";
+import { contentFileKey, isNewer, neededFiles, type ContentPack, type Fields } from "../../src/lib/content/pack.ts";
 import { readRegionPack, regionIndexKey, TRAVEL_FILE, type RegionPack } from "../../src/lib/content/region.ts";
 import { sha256Hex } from "../../src/lib/hash.ts";
+import { stableStringify } from "../../src/lib/json.ts";
 import type { ObjectStore } from "../../src/lib/store/types.ts";
 import { SERVICE_ROOT } from "./paths.ts";
 import { travelFileName } from "./travel-files.ts";
@@ -39,6 +41,8 @@ export interface Release<P extends ContentPack = ContentPack> {
   read: (index: unknown) => P | null;
   /** The files' bytes, by hash. */
   files: Map<string, Uint8Array>;
+  /** The index to publish over the live one, when that isn't the committed one as it is. */
+  over?: (committed: Fields, live: Fields) => Fields;
   /** What to do when its revision isn't above the published one. */
   raise: string;
 }
@@ -87,8 +91,9 @@ export const readRegion = (region: string): Promise<Release<RegionPack>> =>
     () => travelJson(region),
   );
 
-export const readApp = (): Promise<Release<AppPack>> =>
-  release(
+/** The app pack. Publishing it keeps the switches set through the admin API. */
+export const readApp = async (): Promise<Release<AppPack>> => ({
+  ...(await release(
     {
       key: APP_INDEX_KEY,
       read: readAppPack,
@@ -96,7 +101,9 @@ export const readApp = (): Promise<Release<AppPack>> =>
     },
     indexes("app")[0],
     () => readFileSync(RULES),
-  );
+  )),
+  over: keepSwitches,
+});
 
 /** The index that a region's tables and travel table give. */
 export async function regionIndex(region: string): Promise<string> {
@@ -177,20 +184,35 @@ export interface Published {
   written: string[];
 }
 
+/** Whether a publish would change anything but the revision it is published under. */
+const sameContents = (live: Fields, next: Fields) =>
+  baseOf(live).revision === baseOf(next).revision &&
+  stableStringify({ ...live, revision: 0 }) === stableStringify({ ...next, revision: 0 });
+
 /**
  * Publishes a pack: the files the bucket doesn't have, then the index that
  * names them, so a reader never sees an index without its files.
  */
 export async function publishPack(store: ObjectStore, release: Release, { dry = false } = {}): Promise<Published> {
-  const { key: indexKey, index, pack, files } = release;
+  const { key: indexKey, pack, files } = release;
+  let { index } = release;
+  let after = pack.revision;
   const live = await store.get(indexKey);
   let before: number | null = null;
   if (live) {
-    const current = release.read(JSON.parse(new TextDecoder().decode(live.body)));
+    const json = (bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(bytes)) as Fields;
+    const current = release.read(json(live.body));
     if (!current) throw new Error(`the published ${indexKey} can't be read`);
     before = current.revision;
-    if ((await sha256Hex(live.body)) === (await sha256Hex(index))) return { before, after: before, written: [] };
-    if (!isNewer(before, pack.revision)) throw new Error(`revision ${before} is published: ${release.raise}`);
+    const committed = json(index);
+    const next = release.over?.(committed, json(live.body)) ?? committed;
+    if (sameContents(json(live.body), next)) return { before, after: before, written: [] };
+    const published = release.over ? baseOf(json(live.body)).revision : before;
+    if (!isNewer(published, pack.revision)) throw new Error(`revision ${published} is published: ${release.raise}`);
+    if (next !== committed) {
+      index = new TextEncoder().encode(JSON.stringify(next) + "\n");
+      after = Number(next.revision);
+    }
   }
   const held = new Set<string>();
   for (const sha256 of files.keys()) if (await store.head(contentFileKey(sha256))) held.add(sha256);
@@ -202,5 +224,5 @@ export async function publishPack(store: ObjectStore, release: Release, { dry = 
   }
   if (!dry) await store.put(indexKey, index);
   written.push(indexKey);
-  return { before, after: pack.revision, written };
+  return { before, after, written };
 }

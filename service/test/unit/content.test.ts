@@ -5,9 +5,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { readAppPack } from "../../src/lib/content/app.ts";
+import { APP_INDEX_KEY, readAppPack, type AppPack } from "../../src/lib/content/app.ts";
 import { BAY_INDEX_KEY, modelFor, readBayPack, type BayPack } from "../../src/lib/content/bay.ts";
-import { contentFileKey, isNewer, neededFiles } from "../../src/lib/content/pack.ts";
+import { FLAGS, flagStates, keepSwitches, withSwitch } from "../../src/lib/content/flags.ts";
+import { contentFileKey, isNewer, neededFiles, type Fields } from "../../src/lib/content/pack.ts";
 import { readRegionPack, type ConnectionRule } from "../../src/lib/content/region.ts";
 import { sha256Hex } from "../../src/lib/hash.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
@@ -204,5 +205,61 @@ describe("publishing a pack", () => {
     const second = await publishPack(store, await release(2, changed));
     expect(second).toMatchObject({ before: 1, after: 2 });
     expect(second.written).toEqual([contentFileKey(await sha256Hex(changed.bay)), BAY_INDEX_KEY]);
+  });
+
+  const app = (revision: number, settings: Fields): Release<AppPack> => {
+    const index = { format: 1, revision, settings, files: {}, text: {} };
+    const pack = readAppPack(index);
+    if (!pack) throw new Error("the test's pack doesn't read");
+    return {
+      key: APP_INDEX_KEY,
+      index: new TextEncoder().encode(JSON.stringify(index)),
+      pack,
+      read: readAppPack,
+      files: new Map(),
+      over: keepSwitches,
+      raise: "raise the revision",
+    };
+  };
+
+  it("keeps the switches set through the admin API", async () => {
+    const store = new MemoryStore();
+    const live = async () => JSON.parse(new TextDecoder().decode((await store.get(APP_INDEX_KEY))?.body)) as Fields;
+    await publishPack(store, app(1, {}));
+    const switched = withSwitch(await live(), "parking", false);
+    await store.put(APP_INDEX_KEY, JSON.stringify(switched));
+
+    // The committed pack hasn't changed: nothing to do, and the switch stays.
+    expect((await publishPack(store, app(1, {}))).written).toEqual([]);
+    await expect(publishPack(store, app(1, { ratingDays: 9 }))).rejects.toThrow("raise");
+
+    expect(await publishPack(store, app(2, { ratingDays: 9, parking: true }))).toMatchObject({
+      before: 1_000_001,
+      after: 1_000_002,
+    });
+    expect(await live()).toMatchObject({ revision: 1_000_002, settings: { ratingDays: 9, parking: false } });
+    expect(withSwitch(await live(), "parking", null)).toMatchObject({
+      revision: 1_000_003,
+      settings: { ratingDays: 9, parking: true },
+    });
+  });
+
+  it("publishes the committed index as it is while no switch was ever set", async () => {
+    const store = new MemoryStore();
+    await publishPack(store, app(1, {}));
+    const next = app(2, { ratingDays: 9 });
+    await publishPack(store, next);
+    expect((await store.get(APP_INDEX_KEY))?.body).toEqual(next.index);
+  });
+});
+
+describe("the feature flags", () => {
+  const { settings } = JSON.parse(readFileSync(join(SERVICE_ROOT, "fixtures/content/app.json"), "utf8")) as {
+    settings: { id: string; values: Fields; expect: Fields }[];
+  };
+  it.each(settings)("read as the apps read them: $id", ({ values, expect: want }) => {
+    const states = flagStates({ revision: 1, settings: values });
+    expect(Object.fromEntries(states.map((f) => [f.name, f.value]))).toEqual(want);
+    expect(states).toHaveLength(FLAGS.length);
   });
 });

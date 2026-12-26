@@ -58,6 +58,18 @@ Not on: Web. The board has no settings from a pack.
 - Android: `with` in [FeatureSettings.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/FeatureSettings.kt)
 <!-- /code -->
 
+### Switch a setting
+
+An operator sets a switch through the admin API. The API lays it over the
+published pack's settings and publishes the index again, under a higher
+revision. Two switches set at once are both kept.
+[Rules](../domain/content-packs.md#switching-a-setting).
+Not on: Web, Apple, Android. The apps only read the result.
+
+<!-- code -->
+- Service: `putFlag` in [admin-flags.ts](../../service/src/push/admin-flags.ts)
+<!-- /code -->
+
 ### Ask a downloaded rule
 
 When the pack has a script, the app asks it for a decision it knows how to use,

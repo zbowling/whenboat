@@ -85,6 +85,26 @@ answers out with the values built into it, and every surface has to agree.
 
 The watch has no app pack, so new words reach it with an app update.
 
+### Switching a setting
+
+The [admin API](../operations.md#admin-api) can set a **switch** for a setting,
+without a commit. The switch is laid over the published pack's own value and
+written into the published index, so the apps read it like any other setting.
+Taking it off brings back the pack's value, or the built-in one.
+
+- `switches` holds them, and `base` the revision and settings of the pack they
+  are laid over. Apps ignore both.
+- A switch publishes the index under a revision above 1,000,000. Committed
+  packs count up from 1, so an app update never bundles a higher one and drops
+  a switch.
+- Publishing a committed pack keeps the switches. Its revision is compared with
+  the one in `base`.
+- With no app pack published, a switch publishes the committed one.
+- A switch reaches a phone after its next timetable sync and shows at the next
+  start. It isn't an instant stop.
+
+Steps and code: [app-content.md](../flows/app-content.md#switch-a-setting).
+
 Steps and code: [app-content.md](../flows/app-content.md).
 
 ## The rules
@@ -154,7 +174,8 @@ The app pack:
 1. For words, change them in `service/fixtures/strings/` and run
    `make fixtures`, so the next builds and the web board have them too. Then
    list their keys under `text` in `service/content/app.source.json`. For a
-   setting, add it under `settings`.
+   setting every build should start from, add it under `settings`. To turn a
+   feature off or on, [switch it](#switching-a-setting) instead.
 2. Raise `revision`, and run `npm run content -- build` from `service/`.
 
 For a rule, change it in every engine as usual, starting from the fixtures. Then

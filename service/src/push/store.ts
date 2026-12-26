@@ -1,5 +1,6 @@
 // The push Worker's D1 reads and writes (migrations/).
 
+import type { FlagValue } from "../lib/content/flags.ts";
 import type { AlertSource } from "../lib/types.ts";
 import type { AppName, PushJob } from "../lib/push/message.ts";
 import type { SentAlert } from "../lib/push/plan.ts";
@@ -39,6 +40,16 @@ export interface PushRecord extends Required<PushCounts> {
   header: string;
   routes: string[];
   sound: boolean;
+}
+
+/** A feature flag's switch set, changed or taken off (null) through the admin API. */
+export interface FlagChange {
+  at: number;
+  name: string;
+  from: FlagValue | null;
+  to: FlagValue | null;
+  /** The name of the key that made it. */
+  by: string;
 }
 
 export const MAX_QUEUE_ATTEMPTS = 3;
@@ -111,6 +122,14 @@ export class PushStore {
       .bind(region, JSON.stringify(routes), JSON.stringify(except))
       .first<number>("n");
     return n ?? 0;
+  }
+
+  /** How many Apple devices follow a route, by app. */
+  async deviceCounts(): Promise<Record<AppName, number>> {
+    const { results } = await this.db
+      .prepare("SELECT app, count(*) AS n FROM devices GROUP BY app")
+      .all<{ app: AppName; n: number }>();
+    return { whenboat: 0, woodstock: 0, ...Object.fromEntries(results.map((r) => [r.app, r.n])) };
   }
 
   /** Drops devices last registered before `devicesBefore` and alerts last in the feed before `alertsBefore`. */
@@ -278,6 +297,28 @@ export class PushStore {
       .bind(region, limit)
       .all<Omit<PushRecord, "routes" | "sound"> & { routes: string; sound: number }>();
     return results.map((r) => ({ ...r, routes: JSON.parse(r.routes) as string[], sound: r.sound === 1 }));
+  }
+
+  // ---- Feature flags ----
+
+  async recordFlagChange(c: FlagChange): Promise<void> {
+    await this.db
+      .prepare("INSERT INTO flag_changes (at, name, before, after, by) VALUES (?1, ?2, ?3, ?4, ?5)")
+      .bind(c.at, c.name, JSON.stringify(c.from), JSON.stringify(c.to), c.by)
+      .run();
+  }
+
+  /** Newest first. */
+  async flagChanges(limit: number): Promise<FlagChange[]> {
+    const { results } = await this.db
+      .prepare("SELECT at, name, before, after, by FROM flag_changes ORDER BY id DESC LIMIT ?1")
+      .bind(limit)
+      .all<{ at: number; name: string; before: string; after: string; by: string }>();
+    return results.map(({ before, after, ...c }) => ({
+      ...c,
+      from: JSON.parse(before) as FlagValue | null,
+      to: JSON.parse(after) as FlagValue | null,
+    }));
   }
 
   // ---- Small cached values ----

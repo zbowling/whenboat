@@ -155,10 +155,10 @@ To go back, restore the old contents, raise `revision` above the published one,
 run `make assets` (Bay pack) or `npm run content -- build` (the others), and
 publish.
 
-To switch a feature off in the apps, set it to `false` under `settings` in
-`service/content/app.source.json`
-([the names](domain/content-packs.md#the-app-pack)), raise `revision`, build and
-publish.
+To switch a feature off in the apps, use the [admin API](#admin-api) or the
+[dashboard](platforms/admin.md). Publishing a pack keeps the switches set there
+([how](domain/content-packs.md#switching-a-setting)). Don't switch one while a
+publish is running: the publish would undo it.
 
 ## Route alert pushes
 
@@ -202,7 +202,7 @@ To stop counting, remove the `SHARING` and `USAGE` bindings from the environment
 
 ## Admin API
 
-`whenboat-push` also takes requests from an operator with a private token: post, preview and remove advisories, see recent pushes, and read usage counts. The contract is [`service/contracts/admin.yaml`](../service/contracts/admin.yaml). There is no website for it.
+`whenboat-push` also takes requests from an operator with a private key: post, preview and remove advisories, switch features, see recent pushes and how the service is doing, and read usage counts. The contract is [`service/contracts/admin.yaml`](../service/contracts/admin.yaml). The [dashboard](platforms/admin.md) is one client of it.
 
 | Request, under `/admin/v1/regions/sfbay` | What it does |
 |---|---|
@@ -211,6 +211,13 @@ To stop counting, remove the `SHARING` and `USAGE` bindings from the environment
 | `DELETE /advisories/{id}` | Takes it down. A notification already sent stays sent |
 | `GET /advisories` | Everything stored, ended ones included |
 | `GET /pushes` | The last 50 pushes, with how many Apple and Google accepted or refused |
+| `GET /status` | What is published and until when, whether the imports and live times work, and how many Apple devices follow a route |
+
+| Request, under `/admin/v1` | What it does |
+|---|---|
+| `GET /flags` | Every feature flag, what set its value, and the last 20 changes |
+| `PUT /flags/{name}?preview=true` | Checks a change and says what the value would be. Changes nothing |
+| `PUT /flags/{name}` | `{"value": false}` switches it in the apps, and `{"value": null}` takes the switch off ([how](domain/content-packs.md#switching-a-setting)) |
 
 Two more are not under a region, because feature counts have none ([flows/sharing.md](flows/sharing.md#read-the-counts)):
 
@@ -233,29 +240,31 @@ Run it again without `?preview=true` to post. `end` is required, and `null` mean
 
 A post reaches phones within about a minute, or in the morning when it starts overnight. Deleting it inside that minute usually stops the push.
 
-### The token
+### Keys
 
-- **What it opens.** Anyone holding it can send a notification to every rider with Route alerts on. It can't read device tokens, change the timetable or reach the rest of the account.
-- **Stored.** The Worker holds only the token's SHA-256, as the secret `ADMIN_TOKEN_SHA256`, so nothing on Cloudflare can be used as the token. The token itself stays in the operator's keychain or password manager.
-- **Checked.** On every request, from the `Authorization: Bearer` header only, never from the URL. A missing and a wrong token get the same 401. Each address gets 20 requests a minute, wrong ones included. The token is never logged.
-- **Set or replace.** The old token stops working as soon as the new secret is live. Use a different token for each environment. From `service/`:
+Each client has its own key, so one can be replaced or turned off without the others, and the list of flag changes says which one made each.
+
+- **What one opens.** All of the admin API. Anyone holding a key can send a notification to every rider with Route alerts on, and switch features in every app. It can't read device tokens, change the timetable or reach the rest of the account.
+- **Stored.** The Worker holds only each key's SHA-256, so nothing on it can be used as a key. The operator's is the secret `ADMIN_TOKEN_SHA256`, and the key itself stays in a keychain or password manager. Another client's is `ADMIN_TOKEN_SHA256_<NAME>`: `ADMIN_TOKEN_SHA256_DASHBOARD` is the key named `dashboard`.
+- **Checked.** On every request, from the `Authorization: Bearer` header only, never from the URL. A missing and a wrong key get the same 401. Each address gets 20 requests a minute (60 on staging), wrong ones included; WhenBoat's own Workers in production aren't counted. A key is never logged.
+- **Set or replace.** The old key stops working as soon as the new secret is live. Use a different one for each environment. From `service/`:
 
 ```sh
-env=staging
-token=$(openssl rand -hex 32)
-printf 'add-generic-password -U -a whenboat -s "whenboat-admin-%s" -w %s\n' "$env" "$token" | security -i
-printf %s "$token" | shasum -a 256 | cut -d' ' -f1 |
-  npx wrangler secret put ADMIN_TOKEN_SHA256 -c wrangler.push.jsonc --env "$env"
-unset token
+env=staging client=dashboard     # client= for the operator's own
+key=$(openssl rand -hex 32)
+printf 'add-generic-password -U -a whenboat -s "whenboat-admin-%s" -w %s\n' "$env${client:+-$client}" "$key" | security -i
+printf %s "$key" | shasum -a 256 | cut -d' ' -f1 |
+  npx wrangler secret put "ADMIN_TOKEN_SHA256${client:+_$(printf %s "$client" | tr a-z A-Z)}" -c wrangler.push.jsonc --env "$env"
+unset key
 ```
 
-- **Turn it off.** `npx wrangler secret delete ADMIN_TOKEN_SHA256 -c wrangler.push.jsonc --env <env>`. Every admin path then answers 404. Do this first if a token may have leaked, then check `GET /pushes` with a new one.
+- **Turn one off.** `npx wrangler secret delete <its secret> -c wrangler.push.jsonc --env <env>`. With no key left, every admin path answers 404. Do this first if a key may have leaked, then check `GET /pushes` and `GET /flags` with another.
 
 Agents never call it on staging or production.
 
 ## Rotate credentials
 
-- **Admin API token:** [The token](#the-token).
+- **Admin API keys:** [Keys](#keys). The dashboard's goes in its Worker too ([admin.md](platforms/admin.md#set-it-up)).
 
 - **511 token:** get a new token at 511.org → `npx wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env production` (staging: `API_KEY_511_NONPROD … --env staging`, with a different token) → applies on the next cron tick → stop using the old one. After 511 refused the old key (`keyRejected` in the budget file, below), the new one is tried on the next tick: the poller keeps only a fingerprint of the refused key and any other key clears the stop. The budget file `state/realtime-511.json` lives in each environment's bucket and is per provider, not per token; delete it if the new token has a fresh quota and you want the window reset. It also holds the newest header seen per feed, for the regression and duplicate checks. Deleting it is still safe: `realtime.json` records, per feed, the newest header it reflects (`feedHeaders`), and an older feed is never published.
 - **R2 S3 credentials:** create a new bucket-scoped token → update the four GitHub secrets → run the ingest workflow manually and check it succeeds → delete the old token in the dashboard. The workflow hands these secrets only to its "Check configuration" and "Import and publish" steps and installs dependencies with `npm ci --omit=dev --ignore-scripts`, so no package install script sees them.

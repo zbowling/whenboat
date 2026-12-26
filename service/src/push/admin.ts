@@ -1,7 +1,8 @@
-// The admin API (contracts/admin.yaml): post, preview and remove WhenBoat
-// advisories, see what was pushed, and read usage counts (usage.ts). One bearer token opens all of it. Only
-// the token's SHA-256 is stored here, so nothing on the server can be used as
-// the token. No CORS: a web page on another site can't call it.
+// The admin API (contracts/admin.yaml): WhenBoat's advisories, the feature
+// flags, what was pushed, how the service is doing and usage counts (usage.ts).
+// A bearer token opens all of it, and each client has its own. Only a token's
+// SHA-256 is stored here, so nothing on the server can be used as one. No CORS:
+// a web page on another site can't call it.
 
 import { errorResponse, badRequest, HttpError, notFound, rateLimited, unavailable } from "../api/http.ts";
 import {
@@ -25,6 +26,8 @@ import { getJSON, putJSON } from "../lib/store/types.ts";
 import { formatInstant } from "../lib/time.ts";
 import { parseWhen } from "../lib/when.ts";
 import { regionById, type RegionConfig } from "../regions/index.ts";
+import { listFlags, putFlag } from "./admin-flags.ts";
+import { regionStatus } from "./admin-status.ts";
 import { onlyFields, readBody, type Body } from "./app.ts";
 import { routeIndex, sendingOn, type PushDeps } from "./run.ts";
 import { handleUsage } from "./usage.ts";
@@ -39,10 +42,23 @@ const MAX_WRITES = 3;
 const json = (value: unknown) =>
   Response.json(value, { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 
-/** Compares digests, so how long it takes says nothing about the token. */
-async function authorized(request: Request, digest: string): Promise<boolean> {
+const KEY = /^ADMIN_TOKEN_SHA256(?:_([A-Z0-9_]+))?$/;
+
+/** The keys that are set, as name and digest. */
+function adminKeys(env: PushDeps["env"]): [name: string, digest: string][] {
+  return Object.entries(env).flatMap(([k, v]): [string, string][] => {
+    const m = KEY.exec(k);
+    const digest = typeof v === "string" ? v.trim().toLowerCase() : "";
+    return m && /^[0-9a-f]{64}$/.test(digest) ? [[m[1]?.toLowerCase() ?? "operator", digest]] : [];
+  });
+}
+
+/** The name of the key a request carries. Compares digests, so how long it takes says nothing about a token. */
+async function keyName(request: Request, known: [name: string, digest: string][]): Promise<string | null> {
   const token = /^Bearer +(\S+)$/i.exec(request.headers.get("Authorization") ?? "")?.[1];
-  return token !== undefined && (await sha256Hex(token)) === digest;
+  if (token === undefined) return null;
+  const digest = await sha256Hex(token);
+  return known.find(([, d]) => d === digest)?.[0] ?? null;
 }
 
 interface Stored {
@@ -234,7 +250,28 @@ async function listPushes(deps: Deps, region: RegionConfig): Promise<Response> {
   });
 }
 
-const PATH = /^\/admin\/v1\/regions\/([^/]+)\/(?:(pushes)|advisories(?:\/([^/]+))?)$/;
+const REGION_PATH = /^\/admin\/v1\/regions\/([^/]+)\/(?:(pushes|status)|advisories(?:\/([^/]+))?)$/;
+const FLAGS_PATH = /^\/admin\/v1\/flags(?:\/([^/]+))?$/;
+
+function allow(request: Request, methods: string[]): void {
+  if (!methods.includes(request.method))
+    throw new HttpError(405, "bad_request", `use ${methods.join(" or ")}`, { Allow: methods.join(", ") });
+}
+
+/** Whether a write is only tried out. A mistyped option must never turn a preview into a write. */
+function previewOption(request: Request, url: URL): boolean {
+  const options = [...url.searchParams].map(([k, v]) => `${k}=${v}`);
+  const preview = options.length === 1 && options[0] === "preview=true" && request.method === "PUT";
+  if (options.length > 0 && !preview) throw badRequest("the only option is preview=true, on PUT");
+  return preview;
+}
+
+async function flags(request: Request, url: URL, name: string | undefined, deps: Deps, by: string): Promise<Response> {
+  allow(request, name === undefined ? ["GET"] : ["PUT"]);
+  const preview = previewOption(request, url);
+  if (name === undefined) return json(await listFlags(deps));
+  return json(await putFlag(deps, name, await readBody(request), preview, by));
+}
 
 /**
  * One request to the admin API. Every refusal before the token is checked
@@ -243,29 +280,28 @@ const PATH = /^\/admin\/v1\/regions\/([^/]+)\/(?:(pushes)|advisories(?:\/([^/]+)
  */
 export async function handleAdmin(request: Request, deps: Deps, admit?: () => Promise<boolean>): Promise<Response> {
   try {
-    const digest = deps.env.ADMIN_TOKEN_SHA256?.trim().toLowerCase() ?? "";
-    if (!/^[0-9a-f]{64}$/.test(digest)) throw notFound("no such path");
+    const known = adminKeys(deps.env);
+    if (known.length === 0) throw notFound("no such path");
     if (admit && !(await admit())) throw rateLimited();
-    if (!(await authorized(request, digest)))
+    const by = await keyName(request, known);
+    if (by === null)
       throw new HttpError(401, "unauthorized", "a valid admin token is required", { "WWW-Authenticate": "Bearer" });
 
     const url = new URL(request.url);
     const usage = await handleUsage(url, request.method, deps);
     if (usage) return usage;
-    const [, regionId, pushes, id] = PATH.exec(url.pathname) ?? [];
+    const flagsPath = FLAGS_PATH.exec(url.pathname);
+    if (flagsPath) return await flags(request, url, flagsPath[1], deps, by);
+
+    const [, regionId, list, id] = REGION_PATH.exec(url.pathname) ?? [];
     if (regionId === undefined) throw notFound("no such path");
     const region = regionById(regionId, deps.env.ENVIRONMENT);
     if (!region) throw notFound("unknown region");
-    const allow = id === undefined ? ["GET"] : ["PUT", "DELETE"];
-    if (!allow.includes(request.method))
-      throw new HttpError(405, "bad_request", `use ${allow.join(" or ")}`, { Allow: allow.join(", ") });
+    allow(request, id === undefined ? ["GET"] : ["PUT", "DELETE"]);
+    const preview = previewOption(request, url);
 
-    // A mistyped option must never turn a preview into a post.
-    const options = [...url.searchParams].map(([k, v]) => `${k}=${v}`);
-    const preview = options.length === 1 && options[0] === "preview=true" && request.method === "PUT";
-    if (options.length > 0 && !preview) throw badRequest("the only option is preview=true, on PUT");
-
-    if (pushes) return await listPushes(deps, region);
+    if (list === "status") return json(await regionStatus(deps, region));
+    if (list === "pushes") return await listPushes(deps, region);
     if (id === undefined) return await listAdvisories(deps, region);
     if (request.method === "DELETE") return await removeAdvisory(deps, region, id);
     return await putAdvisory(deps, region, id, await readBody(request), preview);
