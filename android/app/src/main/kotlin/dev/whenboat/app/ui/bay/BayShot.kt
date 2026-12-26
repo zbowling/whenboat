@@ -91,11 +91,12 @@ internal data class BayShot(
         private const val SKYLINE_LAT = 37.7935
         private const val SKYLINE_LON = -122.4
 
-        /** A boat out on the Bay is drawn as large as this. */
-        private const val LARGEST = 3 * BayScene.CHANNEL_FIT
+        /** How long a boat off the docks is drawn, in the 3D table's metres: it grows as it leaves them. */
+        const val UNDER_WAY = 0.0045
+        private const val LARGEST = 3 * UNDER_WAY
 
         /** Closer than this, a dock's pilings fill the picture. */
-        private const val NEAREST = 0.0095
+        private const val NEAREST = 0.0025
 
         /** Lower than this is the water. */
         private const val WATER = 0.0002
@@ -127,11 +128,8 @@ internal data class BayShot(
             }
         }
 
-        /** How long the boat is drawn. [shore]: how far the nearest dock is. [fit]: its length on the map. */
-        fun length(
-            shore: Double,
-            fit: Double,
-        ) = max(fit, min(LARGEST, shore * 0.6))
+        /** How long a boat off the docks is drawn. [shore]: how far the nearest dock is. */
+        fun length(shore: Double) = max(UNDER_WAY, min(LARGEST, shore * 0.6))
 
         /** The best of the [stands], by its cost and what is in the way there. */
         fun best(

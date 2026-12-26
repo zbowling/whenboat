@@ -40,7 +40,7 @@ import Testing
 
     @Test func aBoatOnTheBayIsLargeAndAboveTheWords() throws {
         let shot = try #require(Self.shot(lat: 37.80665, lon: -122.38737, bearing: 155))
-        #expect(shot.boat.scale > BayScene.channelFit)
+        #expect(shot.boat.scale > BayShot.underWay)
         let p = shot.project(shot.boat.position, aspect: 0.8)
         #expect(abs(p.x) < 0.01 && p.y > 0 && p.y < 0.2)
         #expect(abs(p.depth - shot.distance) < shot.boat.scale)
@@ -52,7 +52,7 @@ import Testing
     /// Low from most sides, Vallejo's dock hides a boat there.
     @Test func aBoatAtVallejoIsSeenFromTheWater() throws {
         let shot = try #require(Self.shot(lat: 38.10005, lon: -122.26286, bearing: nil, at: "vallejo"))
-        #expect(shot.boat.scale == BayScene.berthFit)
+        #expect(shot.boat.scale == Self.pack.hull(of: "Lyra").length / 1000)
         #expect(shot.back.y < 0.6)
     }
 
