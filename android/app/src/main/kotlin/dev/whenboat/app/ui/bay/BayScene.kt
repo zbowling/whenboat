@@ -430,7 +430,7 @@ internal class BayScene(
         val berth = berths[boat.id]
         val (lat, lon) = spot(boat)
         val spot = BayPoint.at(lat, lon)
-        // At a dock it is its real size, so that it fits its berth.
+        // At a dock it is the size it has on the map, so that it fits its berth.
         val length = if (berth == null) BayShot.length(BayShot.shore(spot, terminals)) else hull(boat).length / 1000
         val bearing = headings[boat.id] ?: 90.0
         val drawn = Instance(pack.model(boat.name), spot.copy(y = length * 0.036), length, -bearing * PI / 180)

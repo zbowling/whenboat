@@ -173,7 +173,7 @@ extension BayScene {
         let at = berth.map { BayBerths.place($0, hull: size, in: pack.docks) } ?? (lat: boat.lat, lon: boat.lon)
         let spot = BayPoint(lat: at.lat, lon: at.lon)
         let shore = terminals.map { BayPoint(lat: $0.lat, lon: $0.lon) - spot }.map { hypot($0.x, $0.z) }.min() ?? .infinity
-        // At a dock it is its real size, so that it fits its berth.
+        // At a dock it is the size it has on the map, so that it fits its berth.
         let length = berth == nil ? BayShot.length(shore: shore) : size.length / 1000
         let bearing = headings[id] ?? 90
         let hull = Instance(
