@@ -1,17 +1,100 @@
 openapi: 3.1.0
 info:
   title: WhenBoat admin API
-  version: 1.0.0
+  version: 1.1.0
   description: >
     Post, preview and remove WhenBoat advisories (docs/domain/advisories.md),
-    see what was pushed (docs/domain/route-alerts.md), and read usage counts
-    (docs/flows/sharing.md). Served by the whenboat-push Worker, and only where a token is set. How to use it and how
-    to set the token: docs/operations.md "Admin API".
+    switch feature flags (docs/domain/content-packs.md), see what was pushed
+    (docs/domain/route-alerts.md) and how the service is doing, and read usage
+    counts (docs/flows/sharing.md). Served by the whenboat-push Worker, and only
+    where a key is set. Each client has its own key. How to use it and how to
+    set one: docs/operations.md "Admin API".
 servers:
   - url: https://push.whenboat.com
 security:
   - token: []
 paths:
+  /admin/v1/flags:
+    get:
+      summary: Every feature flag, and the last 20 changes
+      responses:
+        "200":
+          description: What an app that has the published app pack uses.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [revision, flags, changes]
+                properties:
+                  revision:
+                    type: [integer, "null"]
+                    description: The published app pack's. Null while none is published.
+                  flags: { type: array, items: { $ref: "#/components/schemas/Flag" } }
+                  changes:
+                    type: array
+                    maxItems: 20
+                    description: Newest first.
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [at, name, from, to, by]
+                      properties:
+                        at: { type: string, format: date-time }
+                        name: { type: string }
+                        from: { $ref: "#/components/schemas/Switch" }
+                        to: { $ref: "#/components/schemas/Switch" }
+                        by: { type: string, description: "The name of the key, such as `dashboard`." }
+        default: { $ref: "#/components/responses/Error" }
+  /admin/v1/flags/{name}:
+    parameters:
+      - { name: name, in: path, required: true, schema: { type: string } }
+    put:
+      summary: Set a flag's switch, or take it off
+      description: >
+        Published at once. An app uses it from the next time it starts after
+        its next timetable update.
+      parameters:
+        - name: preview
+          in: query
+          description: Check it and say what it would change, without publishing. Any other value is refused.
+          schema: { type: string, enum: ["true"] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [value]
+              properties:
+                value: { $ref: "#/components/schemas/Switch" }
+      responses:
+        "200":
+          description: Published, or previewed.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [preview, changed, revision, flag]
+                properties:
+                  preview: { type: boolean }
+                  changed: { type: boolean, description: False when the switch already says this. }
+                  revision: { type: [integer, "null"] }
+                  flag: { $ref: "#/components/schemas/Flag" }
+        default: { $ref: "#/components/responses/Error" }
+  /admin/v1/regions/{region}/status:
+    parameters: [{ $ref: "#/components/parameters/Region" }]
+    get:
+      summary: What is published, and whether the imports, live times and pushes are working
+      responses:
+        "200":
+          description: The region's status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RegionStatus" }
+        default: { $ref: "#/components/responses/Error" }
   /admin/v1/regions/{region}/advisories:
     parameters: [{ $ref: "#/components/parameters/Region" }]
     get:
@@ -183,6 +266,85 @@ components:
       required: true
       schema: { type: string }
   schemas:
+    Switch:
+      description: On or off, or a whole number within the flag's limits. Null is no switch.
+      type: [boolean, integer, "null"]
+    Flag:
+      type: object
+      additionalProperties: false
+      required: [name, title, what, builtIn, value, setBy]
+      properties:
+        name: { type: string }
+        title: { type: string }
+        what: { type: string }
+        builtIn: { type: [boolean, integer], description: The value in the apps. }
+        min: { type: integer }
+        max: { type: integer }
+        value: { type: [boolean, integer] }
+        setBy:
+          type: string
+          enum: [app, pack, admin]
+          description: Where the value comes from. The app itself, the pack as committed, or a switch.
+    RegionStatus:
+      type: object
+      additionalProperties: false
+      required: [region, environment, timeZone, timetable, ingest, liveTimes, routeAlerts, packs]
+      properties:
+        region: { type: string }
+        environment: { type: string }
+        timeZone: { type: string }
+        timetable:
+          type: [object, "null"]
+          description: Null while nothing is published.
+          required: [version, publishedAt, coverageEnd, operators]
+          properties:
+            version: { type: string }
+            publishedAt: { type: string, format: date-time }
+            coverageEnd: { type: [string, "null"], format: date }
+            operators:
+              type: array
+              items:
+                type: object
+                required: [id, name, coverageEnd]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  coverageEnd: { type: string, format: date }
+        ingest:
+          type: object
+          required: [consecutiveFailures, lastFailureAt, lastError]
+          properties:
+            consecutiveFailures: { type: integer, description: 0 when the last import worked. }
+            lastFailureAt: { type: [string, "null"], format: date-time }
+            lastError: { type: [string, "null"] }
+        liveTimes:
+          type: [object, "null"]
+          description: Null where no live feed is read.
+          required: [status, observedAt]
+          properties:
+            status: { type: string }
+            observedAt: { type: [string, "null"], format: date-time }
+        routeAlerts:
+          type: object
+          required: [sendingOn, appleDevices]
+          properties:
+            sendingOn: { type: boolean }
+            appleDevices:
+              type: object
+              description: Devices that follow a route, by app. Android phones can't be counted.
+              required: [whenboat, woodstock]
+              properties:
+                whenboat: { type: integer }
+                woodstock: { type: integer }
+        packs:
+          type: array
+          description: The content packs, with the published revision.
+          items:
+            type: object
+            required: [name, revision]
+            properties:
+              name: { type: string, enum: [bay, region, app] }
+              revision: { type: [integer, "null"] }
     Status: { type: string, enum: [active, upcoming, ended] }
     UsageGroup: { type: string, enum: [feature, platform, version] }
     Feature:
@@ -313,7 +475,7 @@ components:
   responses:
     Error:
       description: >
-        Refused, with a reason. 401 without the token, 404 where no token is
+        Refused, with a reason. 401 without a key, 404 where no key is
         set, 429 after 20 requests in a minute from one address.
       content:
         application/json:

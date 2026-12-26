@@ -35,8 +35,10 @@ export interface PushEnv {
   APNS_KEY_ID_PRODUCTION?: string;
   /** The Firebase service account's JSON. */
   FCM_SERVICE_ACCOUNT?: string;
-  /** SHA-256 of the admin API's token, in hex. Without it there is no admin API (admin.ts). */
+  /** SHA-256 of the operator's admin API key, in hex. Without any key there is no admin API (admin.ts). */
   ADMIN_TOKEN_SHA256?: string;
+  /** The same for another client's key: `ADMIN_TOKEN_SHA256_DASHBOARD` is the key named `dashboard`. */
+  [key: `ADMIN_TOKEN_SHA256_${string}`]: string | undefined;
 }
 
 export type QueueMessage =
