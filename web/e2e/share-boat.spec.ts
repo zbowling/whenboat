@@ -132,7 +132,8 @@ test("an arrival that passes while the sheet is open is no longer offered", asyn
   await row.locator(".live-share").click();
   const picture = page.locator("#share-picture");
   await expect(picture).toHaveAttribute("alt", /^Due in San Francisco/, { timeout: 20_000 });
-  await page.clock.runFor(18 * 60_000);
+  // A jump, so that the map does not draw every frame of it.
+  await page.clock.fastForward(18 * 60_000);
   await expect(page.locator("#share-kinds")).toBeHidden();
   await expect(picture).toHaveAttribute("alt", /^Look who’s out on the Bay/, { timeout: 20_000 });
 });
