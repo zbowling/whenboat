@@ -43,8 +43,9 @@ or production also need the owner's Cloudflare login.
     configuration. If that changes, this page will say so first, with how
     long the logs are kept." **Open:** the [log retention](#policy-decisions)
     item below.
-  - `/terms`, 511: "Realtime from 511 is not enabled in this release."
-    **Open:** the [511.org realtime](#data-sources-and-names) item below.
+  - `/terms`, 511: service alerts credited to 511.org, and no live
+    predictions. **Open:** the [511.org realtime](#data-sources-and-names)
+    item below.
   - `/licenses`, the horn, the logo and the travel-time method: the
     Pixabay and logo lines state the source without a bracket. **Open:** the
     logo and travel-table items below.
@@ -113,30 +114,29 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
   - **To turn it off:** revert the commit on `main`. It takes effect at
     the next nightly import or a dispatch, with no deploy. Riders' saved
     Golden Gate routes are cleared and don't come back.
-- [ ] **511.org realtime.** Off in production. Turning it on is your call.
-  Staging polls 511 with the token in its
-  `API_KEY_511_NONPROD` secret (no client reads staging). Production polls
-  only with `API_KEY_511`, which isn't set. Before production polls, either
-  give it a different token from staging's, or stop staging (delete its
-  `API_KEY_511_NONPROD`) or lower staging's `REALTIME_MAX_CALLS_PER_HOUR`
+- [ ] **511.org realtime.** Production shows the service alerts only; delays
+  and cancellations are off (`REALTIME_TRIPS` is `"false"`), and turning them
+  on is your call. Production polls with `API_KEY_511`. Before staging polls
+  too (`API_KEY_511_NONPROD`), give it a different token, or lower staging's `REALTIME_MAX_CALLS_PER_HOUR`
   so the two caps add up to 60 or less: both polling on one token at
   40 calls/hour each is 80 calls/hour, over 511's 60 per token
   ([../data-pipeline.md](../data-pipeline.md#budget-arithmetic)). SF Bay
   Ferry's 511 operator ID is `SB` (511's own operator lists, checked
-  2026-12-08). Realtime stays off until you turn it on.
+  2026-12-08).
   **Before enabling it**, every surface that shows a 511-derived value (an
   estimate, a cancellation or skip, an operator alert) needs the line
-  "data provided by 511.org", linked to 511.org, next to it. No surface
-  shows it, because none shows 511 data; it is an engine string
+  "data provided by 511.org", linked to 511.org, next to it. The alerts
+  carry the words, and their link is 511.org unless the alert has its own;
+  `/terms` always links it. For estimates it is an engine string
   on every platform ([../data-pipeline.md](../data-pipeline.md#511-requests)).
   **Before enabling it**, rename the apps' `live estimates` footnote: the
   answer panel draws boat progress, and the word `live` must never sit
   under a moving boat (motion spec §10.3, owner question 9; a WhenBoatKit
   source check, `TrackSourceChecks`, holds this line and that word together).
 - [ ] **Swiftly.** Swiftly is used only for live boat positions (`/vessels`,
-  `SWIFTLY_API_KEY` on the ingest Worker); live operator alerts reach
-  riders only once 511 is on. Until then the only advisories are the ones you
-  write with `npm run advisory` ([../domain/advisories.md](../domain/advisories.md)).
+  `SWIFTLY_API_KEY` on the ingest Worker); operator alerts come
+  from 511. You write WhenBoat's own with `npm run advisory`
+  ([../domain/advisories.md](../domain/advisories.md)).
 - [x] **Open Waters.** Golden Gate Ferry's boats in `/vessels` need
   `OPENWATERS_TOKEN` on the ingest Worker, per environment
   (`wrangler secret put OPENWATERS_TOKEN -c wrangler.ingest.jsonc --env <env>`).
@@ -517,7 +517,7 @@ Not owner inputs, but they block a release:
 
 | Secret | Where |
 |---|---|
-| `API_KEY_511` | `whenboat-ingest` production Worker (only once you turn 511 on) |
+| `API_KEY_511` | `whenboat-ingest` production Worker |
 | `API_KEY_511_NONPROD` | `whenboat-ingest` staging and other environments (511's quota is per token) |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`, `R2_BUCKET` | GitHub Actions, for the import job if the fallback is used. Use a bucket-scoped token. |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub environment `production`, for `web-deploy.yml` ([Automatic deploys](#automatic-deploys)) |

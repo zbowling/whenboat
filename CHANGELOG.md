@@ -99,6 +99,10 @@ shipped alongside.
 - With location on, Live boats opens on you and your closest dock, in 3D and
   2D (Woodstock: you and both docks). `Whole bay` shows everything. On
   iPhone, iPad, Android and the web board.
+- San Francisco Bay Ferry's own service alerts, from 511.org: a notice above
+  the answer when your route has one, such as a suspended water shuttle. On
+  iPhone, iPad, the Mac window, Android and the web board. With Route alerts
+  on, short-term ones also arrive as a notification.
 - Route alerts on iPhone, iPad, Mac and Android: turn them on in Settings,
   pick your routes, and get a notification when a ferry operator or WhenBoat
   posts a notice about one. Off until you turn it on

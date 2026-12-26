@@ -2,7 +2,7 @@
 layout: ../layouts/Legal.astro
 title: Support
 description: How to get help with WhenBoat and how to report a wrong sailing.
-lastUpdated: "December 8, 2026"
+lastUpdated: "December 26, 2026"
 ---
 
 ## Get help
@@ -25,6 +25,8 @@ Every board is built from a specific timetable version, so with these details we
 In this release, WhenBoat shows **timetable times only**, and the footnote under the times names where they come from: "San Francisco Bay Ferry timetable", "Golden Gate Ferry timetable" for Larkspur, Sausalito, Tiburon and Angel Island, "Angel Island Tiburon Ferry timetable" between Tiburon (21 Main Street) and Angel Island, or "Treasure Island Ferry timetable" for Treasure Island. Live predictions from 511 SF Bay are not used in this release. A missing live update never means a boat is on time.
 
 ## Service alerts
+
+San Francisco Bay Ferry's own alerts for your route, such as a suspended water shuttle, show in a notice above the answer. They come from 511.org and can arrive late or not at all. An alert doesn't change the times: the timetable keeps listing the boats it is about.
 
 For cancellations, weather and holiday changes, check the operator directly: [San Francisco Bay Ferry](https://sanfranciscobayferry.com/); for Larkspur, Sausalito, Tiburon and Angel Island, [Golden Gate Ferry](https://www.goldengate.org/ferry/); for Tiburon (21 Main Street) to Angel Island, [Angel Island Tiburon Ferry](https://angelislandferry.com/schedule); and for Treasure Island, [Treasure Island Ferry](https://www.tisf.com/ferry). Operator notices always override WhenBoat.
 

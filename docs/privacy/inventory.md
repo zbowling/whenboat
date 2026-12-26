@@ -330,8 +330,9 @@ used only to hold back data sharing and route alerts.
 - **Upstream data:** San Francisco Bay Ferry GTFS and Golden Gate Ferry GTFS
   (ferry routes only), each fetched from the operator's own feed; Angel
   Island Tiburon Ferry and Treasure Island Ferry schedules, transcribed
-  from their pages (neither publishes GTFS). Sources: `NOTICE`. 511.org
-  GTFS-Realtime is off in production; turning it on is the owner's call.
+  from their pages (neither publishes GTFS). Sources: `NOTICE`. The
+  ingest Worker fetches San Francisco Bay Ferry's service alerts from
+  511.org, on a timer and with its own key.
   Swiftly vehicle positions (`/vessels`): one poller in the ingest Worker
   fetches them with its own key, at most every 10 s while someone is on the
   Live boats tab and for up to 60 s after the last request. The same poller
