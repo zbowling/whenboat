@@ -178,6 +178,8 @@ test("a wrapped line: it breaks between parts, and no line ends or starts with a
   await expect(youText(page)).toHaveText("You · 0.7 mi away · 30 min walk");
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Page.setFontSizes", { fontSizes: { standard: 28, fixed: 22 } });
+  // Let the line finish coming in: its parts are measured one after another.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
   const box = (await youText(page).boundingBox())!;
   const parts = youText(page).locator(".you-part");
   await expect(parts).toHaveCount(3);
