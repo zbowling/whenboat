@@ -52,7 +52,7 @@ android {
         applicationId = prop("whenboat.applicationId")
         minSdk = 29
         targetSdk = 36
-        versionCode = 19
+        versionCode = 20
         // CI release builds may pass -Pwhenboat.versionCode=N (.github/workflows/release.yml);
         // the line above stays the checked-in number the bump commit sets.
         providers.gradleProperty("whenboat.versionCode").orNull?.let { versionCode = it.toInt() }
