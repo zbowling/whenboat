@@ -254,6 +254,9 @@ shipped alongside.
   bridge. The Posey Tube's Alameda end has its two red-roofed towers. After
   dark the Bay Bridge has a brighter road, lit piers and a red light on each
   tower leg. On iPhone, iPad, Mac, Android and the web board.
+- Ferry landings in the 3D Bay have rubber fenders, a yellow edge, and rails
+  that open at a small boarding ramp. On iPhone, iPad, Mac, Android and the
+  web board.
 - The 3D Bay's Golden Gate Bridge has its real spans and stepped towers, and
   its road meets the bluffs at both ends, over Fort Point. Coit Tower is a
   slim fluted tower on Telegraph Hill. The Palace of Fine Arts stands by its

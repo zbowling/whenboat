@@ -1105,6 +1105,7 @@ def dock(at, angle, length, width, path, canopy=None, roof=white, pile=white, pi
     first=start=len(verts)
     block(0,0,-.1,length,width,DECK,slate)
     block(0,0,DECK-.1,length+.03,width+.03,.1,"d5dcda")
+    with detail("buildings"): block(0,0,DECK,length*.92,width*.74,.004,"bcc6c6")
     for k in (-1,1):
         for i in range(piles):
             x=(length-.16)*(i/(piles-1)-.5)
@@ -1112,13 +1113,24 @@ def dock(at, angle, length, width, path, canopy=None, roof=white, pile=white, pi
             rod((x,y,-.1),(x,y,DECK+.42),.024,pile,6)
             taper(x,y,DECK+.42,.06,.06,.01,.01,.07,white,6)
             lamp("dock",x,y,DECK+.54)
-        if pens:
-            with detail("buildings"):
-                y=k*(width/2-.03)
-                rod((-length*.4,y,DECK+.24),(length*.4,y,DECK+.24),.015,white,3)
-                for i in range(5):
-                    x=length*(i-2)*.2
-                    rod((x,y,DECK),(x,y,DECK+.24),.015,white,3)
+        with detail("buildings"):
+            # Rubber fenders, a yellow edge and mooring cleats.
+            n=max(3,round(length/.2))
+            for i in range(n):
+                block(length*((i+.5)/n-.5),k*(width/2+.018),DECK-.13,.045,.016,.12,"2b3742")
+            block(0,k*(width/2-.012),DECK,length*.96,.024,.005,"f0c43c")
+            for x in (-length*.44,length*.44): block(x,k*(width/2-.05),DECK,.07,.022,.03,"2b3742")
+            if pens:
+                # The rails open in the middle, where a small ramp leads up to the boat.
+                y,gap=k*(width/2-.045),min(.13,length*.16)
+                for u in (-1,1):
+                    for h in (.12,.24): rod((u*gap,y,DECK+h),(u*length*.4,y,DECK+h),.011,white,3)
+                    for i in range(3):
+                        x=u*(gap+(length*.4-gap)*i/2)
+                        rod((x,y,DECK),(x,y,DECK+.26),.015,white,3)
+                    rod((u*gap,y,DECK+.24),(u*gap,k*width*.2,DECK+.12),.011,white,3)
+                def cross(x): return [(x*.001,k*v*.001,(DECK+h)*.001) for v,h in [(width*.16,0),(width/2-.01,0),(width/2-.01,.085)]]
+                loft(cross(-gap*.8*k),cross(gap*.8*k),"8f9ba0")
     if canopy:
         for x in (-length*.36,0,length*.36):
             for k in (-1,1):
@@ -1373,7 +1385,7 @@ def approaches(span,width,high=1.99):
 def fender(x,y,reach,k,c=concrete):
     # A low wall that curves around a pier and points along the channel.
     curve=[(x-k*.1,y),(x-k*.16,y+reach*.45),(x-k*.06,y+reach*.8),(x+k*.16,y+reach)]
-    for a,b in zip(curve,curve[1:]): rod((*a,.3),(*b,.3),.075,c,4)
+    for a,b in zip(curve,curve[1:]): rod((*a,WATER+.12),(*b,WATER+.12),.1,c,4)
 
 def bascule(span,width,paint,house,roof):
     """Two leaves that meet at mid-channel. Each side truss rises in an arc at the shore and dips to the middle."""
