@@ -41,8 +41,8 @@ the same format and the same reader, so every start of the app tests the format.
 | Pack | Holds | Looked for |
 |---|---|---|
 | Bay | 3D models, docks, boat models by name | When the 3D map has loaded |
-| Region | Travel table, shuttle connections | After a timetable sync |
-| App | Words, settings, rules as a script | After a timetable sync |
+| Region | Travel table, shuttle connections | After a timetable sync (Android: only one that worked) |
+| App | Words, settings, rules as a script | After a timetable sync (Android: only one that worked) |
 
 Things that must agree are in one pack, under one revision. Packs don't depend
 on each other, so each has its own revision and any mix of them works.
