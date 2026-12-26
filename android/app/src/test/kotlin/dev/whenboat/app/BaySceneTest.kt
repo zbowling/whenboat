@@ -585,8 +585,8 @@ class BaySceneTest {
                     BayMesh.read(it.readBytes())!!
             }
         assertEquals(listOf("bay", "blocks", "buildings", "trees"), read.getValue("bay").map { it.name })
-        assertEquals(149_442 * BayMesh.FLOATS_PER_VERTEX, read.getValue("bay")[0].vertices.size)
-        assertEquals(312_096, read.getValue("bay")[0].indices.size)
+        assertEquals(150_582 * BayMesh.FLOATS_PER_VERTEX, read.getValue("bay")[0].vertices.size)
+        assertEquals(313_980, read.getValue("bay")[0].indices.size)
         for ((file, meshes) in read - "bay") assertEquals(listOf(file), meshes.map { it.name })
         assertEquals(pack.files.keys, read.keys - "dot")
     }

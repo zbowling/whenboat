@@ -587,6 +587,32 @@ def floodlight(x,y,z,angle):
     turn(start,x,y,angle)
 
 
+def event_landings():
+    # Oracle Park: a platform on the promenade with a gangway to a float on
+    # each side, behind the breakwater of the marina next door.
+    start=len(verts)
+    block(0,0,1.38,.34,.52,.13,concrete)
+    for x in (-.12,.12):
+        rod((x,-.2,-.1),(x,-.2,1.4),.04,concrete,5)
+    with detail("buildings"):
+        for x in (-.15,.15):
+            rod((x,-.24,1.51),(x,-.24,1.8),.016,white,3)
+        rod((-.15,-.24,1.8),(.15,-.24,1.8),.016,white,3)
+    turn(start,-91.68,-345.52,.4)
+    dock((-90.56,-345.45),.1,.66,.32,[(-91.5,-345.52),(-90.78,-345.46)])
+    dock((-92.68,-346.12),.4,.66,.32,[(-91.86,-345.68),(-92.46,-346.02)])
+    start=len(verts)
+    block(0,0,-.1,5.2,.14,1.55,concrete)
+    turn(start,-88.8,-344.82,.072)
+    # The plaza's palms, behind center field.
+    with detail("trees"):
+        for x,y in [(-92.2,-344.35),(-91.85,-344.3),(-92.3,-344.8),(-91.95,-344.75),(-92.05,-345.15)]:
+            rod((x,y,1.5),(x,y,2.05),.025,"86694c",5)
+            taper(x,y,1.98,.34,.34,.05,.05,.16,leaf,7)
+    # Pier 48: one long float in the slip south of the pier. The gangway runs
+    # out from the seawall in line with it.
+    dock((-89.12,-355.35),.13,1.2,.42,[(-90.32,-355.5),(-89.62,-355.42)],piles=3)
+
 def ballpark():
     # Oracle Park. The long brick wall follows the edge of McCovey Cove.
     start=len(verts)
@@ -627,18 +653,9 @@ def ballpark():
     block(0,0,3.3,.3,2.04,.1,cream)
     turn(j,2.41,.92,.59)
     turn(start,-96.31,-344.21,0)
-    # The two event landings sit on opposite sides of the cove.
-    for x,y in [(-93.5,-344.5),(-91.7,-355.2)]:
-        block(x+2.22,y,1.35,5,.84,.29,cream)
-        block(x+4.24,y,1.31,1.26,3.21,.41,slate)
-        for k in (-1,1):block(x+4.24,y+1.41*k,1.72,.29,.29,.56,white)
+    event_landings()
     road((-109,-354,2.32),(-103,-360,2.32),1.37)
     for i in range(5):tree(-101+i*1.72,-357+i*.77,2.36)
-    # The covered walkway outside the center field gate.
-    with detail("blocks"):
-        for i in range(4):
-            block(-92.56+i*.75,-344.5,1.61,.09,.63,.44,steel)
-        taper(-91.45,-344.5,2.05,2.71,.94,2.71,.12,.26,teal)
     # Chase Center has a broad glazed entrance and overlapping silver bands.
     start=len(verts)
     taper(0,0,1.47,4.48,4.22,4.82,4.61,.67,glass,32)
