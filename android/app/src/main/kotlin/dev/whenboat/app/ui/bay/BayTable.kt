@@ -358,7 +358,13 @@ private fun tap(
     pick: (String?) -> Unit,
 ) {
     val (x, y) = at.x.toDouble() to at.y.toDouble()
-    val hit = stage.callouts.firstOrNull { c -> c.rect?.let { x in it.x - 4..it.right + 4 && y in it.y - 6..it.bottom + 6 } == true }
+
+    // On a callout, or else within a few dp of one.
+    fun on(by: Double) =
+        stage.callouts.firstOrNull { c ->
+            c.rect?.let { x in it.x - by..it.right + by && y in it.y - by * 1.5..it.bottom + by * 1.5 } == true
+        }
+    val hit = on(0.0) ?: on(4.0)
     when {
         hit == null -> pick(stage.scene.boatAt(x, y))
         hit.boats.size == 1 -> pick(hit.boats[0])

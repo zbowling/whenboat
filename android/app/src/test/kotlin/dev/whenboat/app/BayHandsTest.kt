@@ -122,6 +122,15 @@ class BayHandsTest {
     }
 
     @Test
+    fun aTapOnACalloutBeatsOneBesideAnother() {
+        val boat = ScreenPoint(200.0, 250.0)
+        val karl = BayCallout("Karl", BayRect(20.0, 440.0, 50.0, 18.0), boat, boat, dot = false, boats = listOf("karl"))
+        stage.callouts = listOf(karl, karl.copy(text = "Argo", rect = BayRect(73.0, 440.0, 50.0, 18.0), boats = listOf("argo")))
+        touch { click(Offset(73.5f, 450f)) }
+        assertEquals(listOf<String?>("argo"), picked)
+    }
+
+    @Test
     fun aTapOnOpenWaterPicksNone() {
         touch { click(Offset(40f, 460f)) }
         assertEquals(listOf<String?>(null), picked)

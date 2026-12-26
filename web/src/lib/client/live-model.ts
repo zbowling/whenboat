@@ -199,10 +199,12 @@ export async function createModel(
       const x = ((1 + p.x) * w) / 2,
         y = ((1 - p.y) * height) / 2;
       if (x < sidebar || x > w || y < 0 || y > height - cover) continue;
-      const docked = berths.has(boat.id);
-      const same = docked && groups.find((g) => g.docked && g.at === boat.at && Math.hypot(g.x - x, g.y - y) < 26);
+      const berth = berths.get(boat.id);
+      const docked = berth !== undefined;
+      const at = berth ? (FLOATS[berth.float]?.at ?? null) : null;
+      const same = docked && groups.find((g) => g.at === at && Math.hypot(g.x - x, g.y - y) < 26);
       if (same) same.boats.push(boat);
-      else groups.push({ x, y, at: boat.at, docked, dot: marker.scale.x * pixels() < 9, boats: [boat] });
+      else groups.push({ x, y, at, docked, dot: marker.scale.x * pixels() < 9, boats: [boat] });
     }
     // Boats under way first: the ones at docks stay put.
     groups.sort((a, b) => Number(a.docked) - Number(b.docked));
@@ -672,7 +674,10 @@ export async function createModel(
     if (dragged) return;
     const r = canvas.getBoundingClientRect();
     const [x, y] = [e.clientX - r.left, e.clientY - r.top];
-    const callout = callouts.find((c) => x > c.x - 4 && x < c.right + 4 && y > c.y - 6 && y < c.bottom + 6);
+    // On a callout, or else within a few pixels of one.
+    const on = (by: number) =>
+      callouts.find((c) => x > c.x - by && x < c.right + by && y > c.y - by * 1.5 && y < c.bottom + by * 1.5);
+    const callout = on(0) ?? on(4);
     if (callout && callout.ids.length > 1) {
       closeUp(callout.ids);
       return;

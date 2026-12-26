@@ -443,6 +443,12 @@ import Testing
         s.pick("Karl")
         s.camera.zoom = 1
         #expect(callouts(s).map(\.text) == ["2"])
+        // Two stopped by neighboring docks, with no terminal reported, don't share one.
+        s = scene([
+            boat("Argo", lat: 37.792309, lon: -122.278663, state: "stopped"),
+            boat("Lyra", lat: 37.793768, lon: -122.277968, state: "stopped"),
+        ])
+        #expect(callouts(s).allSatisfy { $0.boats.count == 1 } && callouts(s).count == 2)
     }
 
     @Test func eventLandingsAreNamedCloseInUnlessTheFeedHasThem() {

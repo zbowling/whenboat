@@ -74,11 +74,11 @@ extension BayScene {
             guard boat.id != picked, length <= Self.calloutUnder, p.x >= camera.sidebar, p.x <= right, p.y >= camera.header,
                 p.y <= camera.height - cover
             else { continue }
-            let berthed = isBerthed(boat)
-            if berthed, let i = groups.firstIndex(where: { $0.berthed && $0.at == boat.at && hypot($0.x - p.x, $0.y - p.y) < 26 }) {
+            let at = dock(of: boat)
+            if at != nil, let i = groups.firstIndex(where: { $0.at == at && hypot($0.x - p.x, $0.y - p.y) < 26 }) {
                 groups[i].boats.append(boat)
             } else {
-                groups.append(Group(x: p.x, y: p.y, at: boat.at, berthed: berthed, dot: length < 9, boats: [boat]))
+                groups.append(Group(x: p.x, y: p.y, at: at, berthed: at != nil, dot: length < 9, boats: [boat]))
             }
         }
         // Boats under way first: the ones at docks stay put.
