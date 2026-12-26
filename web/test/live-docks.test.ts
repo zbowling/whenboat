@@ -127,7 +127,7 @@ describe("every boat in every berth", () => {
     for (const model of models) {
       const x = hulls.get(model)!.map((p) => p[0]);
       expect(sizeOf(model).beam, model).toBeCloseTo(Math.max(...x) - Math.min(...x), 2);
-      expect(sizeOf(model).beam * sizeOf(model).length, model).toBeLessThanOrEqual(0.34);
+      expect(sizeOf(model).beam * sizeOf(model).length, model).toBeLessThanOrEqual(0.46);
     }
   });
 

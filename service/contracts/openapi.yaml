@@ -772,7 +772,7 @@ components:
           additionalProperties: { type: string }
         hulls:
           type: object
-          description: Each boat model's real size. One not listed is 41 m long.
+          description: Each boat model's size in life. One not listed is 41 m long.
           additionalProperties:
             type: object
             required: [metres, beam]

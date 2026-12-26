@@ -351,10 +351,10 @@ Landing → Jack London Square`.
   switched to its return trip, `due` at that trip's departure time, up to a
   minute before it reached the dock. On iPhone, iPad, Mac, Android and the web
   board.
-- Live boats in 3D: boats at a dock are their real size and lie flat against it.
-  They could run into the dock, the shore or each other, or lie across it.
-  Boats in open water are their real size too, once you zoom in. On iPhone,
-  iPad, Mac, Android and the web board.
+- Live boats in 3D: boats at a dock are drawn to the dock's scale and lie flat
+  against it. They could run into the dock, the shore or each other, or lie
+  across it. You can zoom in much closer, and picking a boat at a dock brings
+  it up close. On iPhone, iPad, Mac, Android and the web board.
 - Live boats: a ferry under repair at Bay Ship & Yacht, the shipyard next to
   the Main Street Alameda terminal, is docked there, not at Main Street. On
   iPhone, iPad, Mac, Android and the web board.

@@ -82,8 +82,8 @@ public struct BayPack: ContentPack, Equatable {
         return model.flatMap { files[$0] == nil ? nil : $0 } ?? Self.fallback
     }
 
-    /// A boat's real size in table millimetres (36 m each).
+    /// How large a boat is drawn, in table millimetres (36 m each).
     func hull(of name: String) -> BayBerths.Hull {
-        hulls[model(for: name)].map { BayBerths.Hull(length: $0.metres / 36, beam: $0.beam) } ?? BayBerths.usual
+        hulls[model(for: name)].map { BayBerths.Hull(length: $0.metres / 36 * BayBerths.scale, beam: $0.beam) } ?? BayBerths.usual
     }
 }

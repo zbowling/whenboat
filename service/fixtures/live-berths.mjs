@@ -17,7 +17,7 @@ const moving = (name, speedKnots, lat, lon) => ({ name, state: "underway", at: n
 export function liveBerthFixtures() {
   return {
     description:
-      "The 3D Bay's docks are drawn larger than scale, so a boat at one lies beside its float, at its real size, not at its reported place. A float's `way` is its long side in degrees from north, pointing off shore when `end` is true (the ramp comes in at the other end). `half` (half its width) and `length` are in table millimetres. `sides` are the free ones: 1 is right of `way`, -1 left. `rows` is how many boats deep each of them can hold; without it, 3. `reach` is how far the boat's middle lies along `way` from the float's, at least, so that roofs and pilings hide less of it. place(float, side, row, length, beam): the middle of a boat `length` mm long whose beam is `beam` of that. It lies 0.17 mm off the float, clear of its pilings. Each row further out (1, 2) is 0.34 mm, the widest hull, and 0.17 mm more. At an `end` float a boat longer than the float reaches off shore, not ashore. moor(boats, held): each boat's berth, or null for its reported place. A docked boat takes a berth of its terminal at most 150 m from its report. One under way at 8 knots or less, or with no speed, takes any berth at most 40 m away: the shuttle crosses a 250 m channel slowly. A stopped one takes any at most 90 m away. Distances are to the place there of a boat 1.14 mm (41 m) long with a beam of 0.3. A boat keeps the berth it holds while that is in reach. The rest choose in order of name: the nearest free berth beside a float, then in row 1, then row 2. `float` is an index into the floats given.",
+      "The 3D Bay's docks and boats are drawn 1.35 times larger than the map, so a boat at a dock lies beside its float, not at its reported place. A float's `way` is its long side in degrees from north, pointing off shore when `end` is true (the ramp comes in at the other end). `half` (half its width) and `length` are in table millimetres. `sides` are the free ones: 1 is right of `way`, -1 left. `rows` is how many boats deep each of them can hold; without it, 3. `reach` is how far the boat's middle lies along `way` from the float's, at least, so that roofs and pilings hide less of it. place(float, side, row, length, beam): the middle of a boat `length` mm long whose beam is `beam` of that. It lies 0.17 mm off the float, clear of its pilings. Each row further out (1, 2) is 0.46 mm, the widest hull, and 0.17 mm more. At an `end` float a boat longer than the float reaches off shore, not ashore. moor(boats, held): each boat's berth, or null for its reported place. A docked boat takes a berth of its terminal at most 150 m from its report. One under way at 8 knots or less, or with no speed, takes any berth at most 40 m away: the shuttle crosses a 250 m channel slowly. A stopped one takes any at most 90 m away. Distances are to the place there of a boat 1.54 mm (41 m, at 1.35 times the map) long with a beam of 0.3. A boat keeps the berth it holds while that is in reach. The rest choose in order of name: the nearest free berth beside a float, then in row 1, then row 2. `float` is an index into the floats given.",
     place: {
       floats: [PIER, QUAY],
       cases: [
@@ -28,8 +28,8 @@ export function liveBerthFixtures() {
         { id: "a-slim-hull-lies-closer", float: 0, side: 1, row: 0, length: 1, beam: 0.2, expect: { lat: 37.9, lon: -122.399766 } },
         // 0.3 + 0.17 + 0.45 = 0.92 mm east, and (3 - 1.5) / 2 = 0.75 mm north.
         { id: "a-long-boat-reaches-off-shore", float: 0, side: 1, row: 0, length: 3, beam: 0.3, expect: { lat: 37.900243, lon: -122.399623 } },
-        // 0.62 + 0.34 + 0.17 = 1.13 mm east.
-        { id: "outside-another", float: 0, side: 1, row: 1, length: 1, beam: 0.3, expect: { lat: 37.9, lon: -122.399537 } },
+        // 0.62 + 0.46 + 0.17 = 1.25 mm east.
+        { id: "outside-another", float: 0, side: 1, row: 1, length: 1, beam: 0.3, expect: { lat: 37.9, lon: -122.399488 } },
         // Right of east is south: 0.2 + 0.17 + 0.45 = 0.82 mm. The quay's reach is 0.5 mm east.
         { id: "along-a-quay", float: 1, side: 1, row: 0, length: 3, beam: 0.3, expect: { lat: 37.949735, lon: -122.449795 } },
       ],
@@ -90,13 +90,13 @@ export function liveBerthFixtures() {
         },
         // The boat is at the pier, but reports the quay.
         { id: "only-its-own-terminal", boats: [docked("Argo", "quay", 37.9, -122.4)], expect: { Argo: null } },
-        // 33 m north of the berth and 18 m east of it.
+        // 33 m north of the berth and 21 m east of it.
         {
           id: "coming-alongside",
           boats: [moving("Argo", 5, 37.9003, -122.40005)],
           expect: { Argo: { float: 0, side: -1, row: 0 } },
         },
-        // 67 m north of the berth and 18 m east of it.
+        // 66 m north of the berth and 21 m east of it.
         { id: "crossing-slowly", boats: [moving("Argo", 5, 37.9006, -122.40005)], expect: { Argo: null } },
         {
           id: "stopped-off-the-dock",

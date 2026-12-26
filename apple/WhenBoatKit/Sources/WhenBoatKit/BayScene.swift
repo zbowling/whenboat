@@ -25,7 +25,7 @@ public struct BayScene: Sendable {
         var lat: Double
         var lon: Double
         var bearing: Double
-        /// How far from its real size it is drawn as a symbol: 0 in a berth, 1 in open water.
+        /// How far from its own size it is drawn as a symbol: 0 in a berth, 1 in open water.
         var symbol = 1.0
     }
 
@@ -33,6 +33,8 @@ public struct BayScene: Sendable {
     static let glideTime = 15.0
     /// The shortest a boat in open water is drawn, in points: long enough to see which way it points.
     private static let symbolLength = 18.0
+    /// About how long a boat at a dock is once picked, in points.
+    static let pickedLength = 110.0
     /// Close together from afar, boats shrink to this.
     private static let crowdedLength = 12.0
     /// The ring's height, over land and docks. The water is at 0.
@@ -153,10 +155,12 @@ public struct BayScene: Sendable {
     public mutating func focus(at time: Double?) {
         guard let boat = boats.first(where: { $0.id == picked }) else { return }
         var to = move?.to ?? camera
-        // Close enough to tell boats in neighboring berths apart, and to see one at a dock.
+        // A boat at a dock or beside another fills a good part of the map.
         // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
         if to.zoom < 1.7 || (atHome && !near.isEmpty) {
-            to.zoom = spacing(boat) < 0.003 || berths[boat.id] != nil ? BayCamera.maxZoom : 24
+            let close = spacing(boat) < 0.003 || berths[boat.id] != nil
+            let filled = to.zoom * Self.pickedLength / (hull(boat).length / 1000 * to.scale)
+            to.zoom = close ? max(24, min(BayCamera.maxZoom, filled)) : 24
         }
         let at = fix(boat)
         to.look(at: BayPoint(lat: at.lat, lon: at.lon))
@@ -307,8 +311,8 @@ public struct BayScene: Sendable {
     /// The land model's meshes to draw at this zoom.
     public func shows(land name: String) -> Bool { camera.zoom >= (pack?.layers[name] ?? 0) }
 
-    /// How long a boat is drawn, in metres: its real length, or in open water long enough to see. Close neighbors
-    /// shrink towards their own reports. Beside a float (`symbol` 0) a boat is always its real size, so it never
+    /// How long a boat is drawn, in metres: its own length, or in open water long enough to see. Close neighbors
+    /// shrink towards their own reports. Beside a float (`symbol` 0) a boat is always its own size, so it never
     /// reaches into a dock, the shore or the next boat.
     private func length(_ boat: Vessel, symbol: Double) -> Double {
         let real = hull(boat).length / 1000

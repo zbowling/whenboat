@@ -200,7 +200,7 @@ class BaySceneTest {
 
     @Test
     fun limits() {
-        assertEquals(128.0, view.zoomBy(1000.0).zoom, 0.0)
+        assertEquals(1536.0, view.zoomBy(10_000.0).zoom, 0.0)
         assertEquals(0.75, view.zoomBy(0.00001).zoom, 0.0)
         assertEquals(BayCamera.MAX_TILT, view.tiltBy(9.0).tilt, 0.0)
         assertEquals(0.0, view.tiltBy(-9.0).tilt, 0.0)
@@ -351,15 +351,15 @@ class BaySceneTest {
     }
 
     @Test
-    fun aDockedBoatIsItsRealSizeAtEveryZoom() {
-        // Argo is 41 m long and Woodstock 13.7 m; the table is 36 km to the metre.
+    fun aDockedBoatIsItsOwnSizeAtEveryZoom() {
+        // Argo is 41 m long and Woodstock 13.7 m; the table is 36 km to the metre, and boats are 1.35 times that.
         val argo = boat("Argo", lat = 38.10139, lon = -122.26899, state = "docked").copy(at = "mare-island") to 41.0
         val shuttle = boat("Woodstock", lat = 37.79407, lon = -122.27781, state = "docked").copy(at = "jack-london-water-shuttle") to 13.7
         for ((there, metres) in listOf(argo, shuttle)) {
             val s = scene(there)
-            for (zoom in listOf(1.0, 4.0, 24.0, 128.0)) {
+            for (zoom in listOf(1.0, 4.0, 24.0, 128.0, 1536.0)) {
                 s.camera = s.camera.copy(zoom = zoom)
-                assertEquals("${there.name} $zoom", metres / 36_000, s.instances()[0].scale, 1e-9)
+                assertEquals("${there.name} $zoom", metres * 1.35 / 36_000, s.instances()[0].scale, 1e-9)
             }
         }
     }
@@ -371,7 +371,7 @@ class BaySceneTest {
         for (s in listOf(docked, scene(boat("Argo"), boat("Karl", lat = 37.89018)))) {
             s.pick("Argo")
             s.focus(null)
-            assertEquals(128.0, s.camera.zoom, 0.0)
+            assertEquals(110.0, s.drawn(s.boats[0]).second, 0.01)
         }
     }
 
@@ -390,16 +390,16 @@ class BaySceneTest {
     }
 
     @Test
-    fun aBoatInOpenWaterIsBigEnoughToSeeAndRealCloseIn() {
+    fun aBoatInOpenWaterIsBigEnoughToSeeAndItsOwnSizeCloseIn() {
         val s = scene(boat("Argo", lat = 37.79306, lon = -122.27809))
         val alameda = BayPoint.at(37.79195, -122.27845)
         val oakland = BayPoint.at(37.79417, -122.27773)
         val channel = hypot(alameda.x - oakland.x, alameda.z - oakland.z)
-        for (zoom in listOf(10.0, 16.0, 24.0, 48.0, 128.0)) {
+        for (zoom in listOf(10.0, 16.0, 24.0, 48.0, 128.0, 1536.0)) {
             s.camera = s.camera.copy(zoom = zoom)
             assertTrue("$zoom", s.instances()[0].scale < channel)
         }
-        assertEquals(41.0 / 36_000, s.instances()[0].scale, 1e-9)
+        assertEquals(41 * 1.35 / 36_000, s.instances()[0].scale, 1e-9)
         for (zoom in listOf(1.0, 4.0, 8.0, 12.0)) {
             s.camera = s.camera.copy(zoom = zoom)
             assertEquals("$zoom", 18.0, s.instances()[0].scale * s.camera.scale, 1e-9)

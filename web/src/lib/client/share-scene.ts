@@ -61,7 +61,7 @@ export async function drawScene(
   const spot = onTable(at.lat, at.lon);
   if (Math.abs(spot.x) > 0.56 || Math.abs(spot.z) > 0.8) return null;
   const heading = course(boat, undefined, undefined, terminals, berth && FLOATS[berth.float]?.way);
-  // At a dock it is its real size, so that it fits its berth.
+  // At a dock it is its own size, so that it fits its berth.
   const shore = berth ? 0 : Math.min(...terminals.map((t) => onTable(t.lat, t.lon).distanceTo(spot)));
   const shot = boatShot({ lat: at.lat, lon: at.lon, heading, shore, fit: berth ? real.length / 1000 : UNDER_WAY });
 

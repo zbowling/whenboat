@@ -58,17 +58,17 @@ import Testing
 
 // How the scene draws a boat at its berth.
 extension BayTests {
-    @Test func aDockedBoatIsItsRealSizeAtEveryZoom() {
-        // Argo is 41 m long and Woodstock 13.7 m; the table is 36 km to the metre.
+    @Test func aDockedBoatIsItsOwnSizeAtEveryZoom() {
+        // Argo is 41 m long and Woodstock 13.7 m; the table is 36 km to the metre, and boats are 1.35 times that.
         for (name, at, lat, lon, metres) in [
             ("Argo", "mare-island", 38.10139, -122.26899, 41.0), ("Woodstock", "jack-london-water-shuttle", 37.79407, -122.27781, 13.7),
         ] {
             var there = boat(name, lat: lat, lon: lon, state: "docked")
             there.at = at
             var s = scene([there])
-            for zoom in [1.0, 4, 24, 128] {
+            for zoom in [1.0, 4, 24, 128, 1536] {
                 s.camera.zoom = zoom
-                #expect(close(s.instances()[0].scale, metres / 36_000))
+                #expect(close(s.instances()[0].scale, metres * 1.35 / 36_000))
             }
         }
     }
@@ -92,12 +92,12 @@ extension BayTests {
         var s = scene([there])
         s.pick("Argo")
         s.focus(at: nil)
-        #expect(s.camera.zoom == 128)
+        #expect(abs(s.drawn(s.boats[0]).length - 110) < 0.01)
         // Boats side by side in open water too.
         s = scene([boat("Argo"), boat("Karl", lat: 37.89018)])
         s.pick("Argo")
         s.focus(at: nil)
-        #expect(s.camera.zoom == 128)
+        #expect(abs(s.drawn(s.boats[0]).length - 110) < 0.01)
     }
 
     @Test func aBoatAtADockLiesOnTheWaterBesideItsFloat() {

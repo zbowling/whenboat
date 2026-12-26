@@ -1,5 +1,5 @@
 {
-  "description": "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. model(boat name) → the model that draws it, and hull(boat name) its real size: `length` in the table's millimetres (36 m each) and `beam` as a share of that; 41 m long and 0.3 wide when the pack doesn't say. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
+  "description": "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. model(boat name) → the model that draws it, and hull(boat name) the size it is drawn, 1.35 times the map's scale as the docks are: `length` in the table's millimetres (36 m each) and `beam` as a share of that; 1.54 mm (41 m) long and 0.3 wide when the pack doesn't say. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
   "read": [
     {
       "id": "whole",
@@ -2779,35 +2779,35 @@
       {
         "name": "Pisces",
         "model": "gemini",
-        "length": 1,
+        "length": 1.35,
         "beam": 0.25,
-        "note": "36 m long."
+        "note": "36 m long, drawn 1.35 times that."
       },
       {
         "name": "  mv PISCES ",
         "model": "gemini",
-        "length": 1,
+        "length": 1.35,
         "beam": 0.25,
         "note": ""
       },
       {
         "name": "Vela",
         "model": "ferry",
-        "length": 1.14,
+        "length": 1.54,
         "beam": 0.3,
         "note": "Its model isn't in the pack."
       },
       {
         "name": "Unknown",
         "model": "ferry",
-        "length": 1.14,
+        "length": 1.54,
         "beam": 0.3,
         "note": ""
       },
       {
         "name": "",
         "model": "ferry",
-        "length": 1.14,
+        "length": 1.54,
         "beam": 0.3,
         "note": ""
       }

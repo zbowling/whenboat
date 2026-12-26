@@ -104,8 +104,8 @@ import Testing
         var c = BayCamera()
         c.width = 400
         c.height = 500
-        c.zoom(by: 1000)
-        #expect(c.zoom == 128)
+        c.zoom(by: 10_000)
+        #expect(c.zoom == 1536)
         c.zoom(by: 0.00001)
         #expect(c.zoom == 0.75)
         c.tilt(by: 9)
@@ -279,16 +279,16 @@ import Testing
         #expect(course(boat("Karl", lat: 37.796, lon: -122.28, bearing: nil, state: "stopped")) == 26)
     }
 
-    @Test func aBoatInOpenWaterIsBigEnoughToSeeAndRealCloseIn() {
+    @Test func aBoatInOpenWaterIsBigEnoughToSeeAndItsOwnSizeCloseIn() {
         var s = scene([boat("Argo", lat: 37.79306, lon: -122.27809)])
         let alameda = BayPoint(lat: 37.79195, lon: -122.27845)
         let oakland = BayPoint(lat: 37.79417, lon: -122.27773)
         let channel = hypot(alameda.x - oakland.x, alameda.z - oakland.z)
-        for zoom in [10.0, 16, 24, 48, 128] {
+        for zoom in [10.0, 16, 24, 48, 128, 1536] {
             s.camera.zoom = zoom
             #expect(s.instances()[0].scale < channel)
         }
-        #expect(close(s.instances()[0].scale, 41.0 / 36_000))
+        #expect(close(s.instances()[0].scale, 41 * 1.35 / 36_000))
         for zoom in [1.0, 4, 8, 12] {
             s.camera.zoom = zoom
             #expect(close(s.instances()[0].scale * s.camera.scale, 18))

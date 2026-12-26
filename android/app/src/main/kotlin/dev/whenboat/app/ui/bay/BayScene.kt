@@ -37,7 +37,7 @@ internal class BayScene(
         val lat: Double,
         val lon: Double,
         val bearing: Double,
-        /** How far from its real size it is drawn as a symbol: 0 in a berth, 1 in open water. */
+        /** How far from its own size it is drawn as a symbol: 0 in a berth, 1 in open water. */
         val symbol: Double = 1.0,
     )
 
@@ -183,10 +183,11 @@ internal class BayScene(
         val view = move?.to ?: camera
         // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
         val far = view.zoom < 1.7 || (atHome && near.isNotEmpty())
-        // Close enough to tell boats in neighboring berths apart, and to see one at a dock.
         opens = false
-        val close = if (spacing(boat) < 0.003 || berthed(boat)) BayCamera.MAX_ZOOM else 24.0
-        val to = if (far) view.copy(zoom = close) else view
+        // A boat at a dock or beside another fills a good part of the map.
+        val close = spacing(boat) < 0.003 || berthed(boat)
+        val filled = view.zoom * PICKED_LENGTH / (hull(boat).length / 1000 * view.scale)
+        val to = if (far) view.copy(zoom = if (close) filled.coerceIn(24.0, BayCamera.MAX_ZOOM) else 24.0) else view
         val at = fix(boat)
         go(to.lookAt(BayPoint.at(at.lat, at.lon)), time)
     }
@@ -345,7 +346,7 @@ internal class BayScene(
             .keys
 
     /**
-     * How long a boat is drawn, in metres: its real length, or in open water long enough to see. Close
+     * How long a boat is drawn, in metres: its own length, or in open water long enough to see. Close
      * neighbors shrink towards their own reports. Beside a float ([symbol] 0) a boat is always its real
      * size, so it never reaches into a dock, the shore or the next boat.
      */
@@ -430,6 +431,9 @@ internal class BayScene(
 
         /** The shortest a boat in open water is drawn, in dp: long enough to see which way it points. */
         private const val SYMBOL_LENGTH = 18.0
+
+        /** About how long a boat at a dock is once picked, in dp. */
+        const val PICKED_LENGTH = 110.0
 
         /** Close together from afar, boats shrink to this. */
         private const val CROWDED_LENGTH = 12.0

@@ -59,18 +59,21 @@ internal data class BayBerth(
  * Where a boat lies at each dock on the tabletop Bay (service/fixtures/live-map/berths.json; the web
  * board's live-berths.ts and Apple's `BayBerths` have the same rules). The floats come with the models
  * ([BayPack.docks]). The docks are drawn larger than scale, so a boat at one lies beside its float
- * at its real size, not at its reported place.
+ * at its own size, not at its reported place.
  */
 @Suppress("MagicNumber") // Millimetres in a degree, and metres.
 internal object BayBerths {
     /** Between a float and a hull: its pilings stand there. */
     private const val GAP = 0.17
 
+    /** How much larger than the map the docks and the boats are drawn. */
+    const val SCALE = 1.35
+
     /** The widest hull, in millimetres. */
-    private const val WIDEST = 0.34
+    private const val WIDEST = 0.46
 
     /** The boat a berth is measured to, and one whose size isn't known: 41 m long. */
-    val USUAL = BayHull(length = 1.14, beam = 0.3)
+    val USUAL = BayHull(length = 1.54, beam = 0.3)
 
     /** The middle of a boat in a berth, as latitude and longitude. */
     fun place(
