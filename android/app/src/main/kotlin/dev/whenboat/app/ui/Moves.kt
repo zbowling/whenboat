@@ -69,8 +69,12 @@ private const val OUT_TO = 0.96f
 internal const val PRESS = 0.96f
 internal const val PRESS_ROUND = 0.88f
 
+private const val SETTLE_START = 0.2f
+private const val SETTLE_RISE = 0.8f
+private const val SETTLE_END = 0.2f
+
 /** Quick at first, then it settles. */
-internal val Settle = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+internal val Settle = CubicBezierEasing(SETTLE_START, SETTLE_RISE, SETTLE_END, 1f)
 
 /** A little past its place, then back. */
 internal fun <T> springy(): AnimationSpec<T> = spring(dampingRatio = 0.6f, stiffness = 500f)
