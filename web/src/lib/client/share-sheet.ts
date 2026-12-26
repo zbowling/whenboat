@@ -12,6 +12,8 @@ export interface ShareSheetDeps {
   timeZone: () => string;
   portrait: (name: string) => string;
   now: () => number;
+  /** The sheet closed on the boat with this id. */
+  closed: (id: string) => void;
 }
 
 /**
@@ -45,6 +47,7 @@ export function createShareSheet(deps: ShareSheetDeps) {
   let scene: Promise<HTMLCanvasElement | null> = Promise.resolve(null);
   let file: File | null = null;
   let shown = "";
+  let id = "";
   /** Goes up with each picture asked for: a slower, older one is dropped. */
   let turn = 0;
 
@@ -67,6 +70,8 @@ export function createShareSheet(deps: ShareSheetDeps) {
     const mine = turn;
     const words = card(boat);
     setText(said, ui("share.drawing"));
+    // Until the picture is there to go with the words.
+    send.disabled = true;
     try {
       const blob = await paintCard(words, await scene, deps.portrait(boat.name));
       if (mine !== turn) return;
@@ -82,6 +87,7 @@ export function createShareSheet(deps: ShareSheetDeps) {
     } catch {
       if (mine === turn) setText(said, ui("share.failed"));
     }
+    if (mine === turn) send.disabled = false;
   }
 
   async function copy(url: string) {
@@ -123,6 +129,7 @@ export function createShareSheet(deps: ShareSheetDeps) {
   dlg.addEventListener("close", () => {
     forget();
     boat = null;
+    deps.closed(id);
   });
 
   return {
@@ -130,6 +137,7 @@ export function createShareSheet(deps: ShareSheetDeps) {
       const names = new Map(terminals.map((t) => [t.id, t.shortName]));
       const b = shareable(v, (id) => (id ? (names.get(id) ?? null) : null), deps.now());
       boat = b;
+      id = v.id;
       setText($("share-title"), ui("share.title", { boat: v.name }));
       for (const k of kinds) k.checked = k.value === (b.arrival ? "arrival" : "boat");
       show($("share-kinds"), b.arrival !== null);
@@ -138,7 +146,6 @@ export function createShareSheet(deps: ShareSheetDeps) {
         // No 3D on this device: the boat's portrait instead.
         .catch(() => null);
       dlg.showModal();
-      send.focus();
       void draw();
     },
   };

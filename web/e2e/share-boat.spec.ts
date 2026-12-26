@@ -97,8 +97,11 @@ test("an arrival is shared as a picture and a link", async ({ page }) => {
   await expect(picture).toHaveAttribute("alt", "Look who’s out on the Bay, Vela, Mon Dec 7 · 4:48 PM", {
     timeout: 20_000,
   });
+  // A report behind the sheet rebuilds the row: closing puts the focus on its new button.
+  await page.clock.runFor(16_000);
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(row).toHaveClass(/picked/);
+  await expect(row.locator(".live-share")).toBeFocused();
   expect(problems).toEqual([]);
 });
 
@@ -120,6 +123,24 @@ test("a docked boat has no arrival to share, and copies its link where there is 
   await page.locator("#share-send").click();
   await expect(page.locator("#share-said")).toHaveText("Link copied.");
   await expect(page).toHaveTitle(/\/boat\/dorado$/);
+});
+
+test("Share waits for the picture", async ({ page }) => {
+  await stubShare(page);
+  const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
+  await page.route("**/*.glb", async (route) => {
+    await held;
+    await route.abort();
+  });
+  await open(page);
+  const row = page.locator('[data-vessel="Vela"]');
+  await row.click();
+  await row.locator(".live-share").click();
+  await expect(page.locator("#share-send")).toBeDisabled();
+  release(undefined);
+  // No scene: the portrait goes instead.
+  await expect(page.locator("#share-picture")).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("#share-send")).toBeEnabled();
 });
 
 const LINK = `/boat/vela?to=sf-ferry-building&due=${MON}T1705`;

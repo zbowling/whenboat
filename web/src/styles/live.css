@@ -216,11 +216,6 @@ body[data-tab="live"] {
     top: 0;
     padding-top: 16px;
   }
-
-  .live-shared:not([hidden]) {
-    top: 0;
-    padding-top: 16px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -803,6 +798,13 @@ ul.live-boats {
   margin: 0 calc(-1 * var(--live-inset));
   padding: 0 var(--live-inset) 12px;
   background: var(--bg);
+}
+
+@media (min-width: 720px) {
+  .live-shared:not([hidden]) {
+    top: 0;
+    padding-top: 16px;
+  }
 }
 
 .live-shared:not([hidden]) + .live-status {
