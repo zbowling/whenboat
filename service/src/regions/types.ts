@@ -4,6 +4,7 @@
 
 import type { AisBoat } from "../lib/live/ais.ts";
 import type { BoatFacts } from "../lib/live/boats.ts";
+import type { EventVenueConfig } from "../lib/events/types.ts";
 import type { RouteColors } from "../lib/live/vessels.ts";
 import type { ParkingConfig } from "../lib/parking/types.ts";
 import type { Transcription } from "../lib/transcription.ts";
@@ -233,6 +234,8 @@ export interface RegionConfig {
   };
   /** Parking at the terminals (docs/domain/parking.md). Absent where a deployment doesn't serve it. */
   parking?: ParkingConfig;
+  /** Venues operators run event boats to (docs/domain/event-boats.md). */
+  events?: readonly EventVenueConfig[];
   /** Retired terminal slug → slug that replaces it (surfaced as `retired[].replacedBy`). */
   replacements: Record<string, string>;
   /**

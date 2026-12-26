@@ -101,6 +101,7 @@ describe("every documented 200 matches the contract", () => {
     ["/v1/regions/{region}/realtime", "/v1/regions/sfbay/realtime", "realtime / alerts"],
     ["/v1/regions/{region}/alerts", "/v1/regions/sfbay/alerts", "realtime / alerts"],
     ["/v1/regions/{region}/parking", "/v1/regions/sfbay/parking", "parking"],
+    ["/v1/regions/{region}/events", "/v1/regions/sfbay/events", "events"],
   ];
   for (const [template, path, cacheKind] of cases) {
     it(template, async () => {
@@ -739,6 +740,7 @@ describe("the API never fetches upstream", () => {
       "/v1/regions/sfbay/vessels",
       "/v1/regions/sfbay/boats",
       "/v1/regions/sfbay/parking",
+      "/v1/regions/sfbay/events",
       "/v1/regions/sfbay/days/2031-01-01",
     ])
       await get(p);
@@ -1249,6 +1251,7 @@ describe("rate limit on uncached work", () => {
       ["/v1/regions/{region}/vessels", "/v1/regions/sfbay/vessels"],
       ["/v1/regions/{region}/boats", "/v1/regions/sfbay/boats"],
       ["/v1/regions/{region}/parking", "/v1/regions/sfbay/parking"],
+      ["/v1/regions/{region}/events", "/v1/regions/sfbay/events"],
       ["/health", "/health"],
     ] as const) {
       const r = await get(path, d);

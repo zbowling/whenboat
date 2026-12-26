@@ -12,6 +12,7 @@
 //     it, which keeps the dates up to the new feed's start.
 
 import type { RegionConfig, SourceConfig } from "../../regions/types.ts";
+import { collectEvents } from "../events/dates.ts";
 import type { FetchState } from "../gtfs/fetch.ts";
 import { IMPORTER_VERSION, importFeeds, type Snapshot, type SourceInput } from "../gtfs/import.ts";
 import { ImportError } from "../gtfs/issues.ts";
@@ -162,6 +163,14 @@ export async function runStaticImport(
 ): Promise<StaticImportResult> {
   const held: string[] = [];
   const result = await run(store, region, opts, held);
+  if (region.events && !opts.synthetic) {
+    const state = (await getJSON<StaticFetchState>(store, keys.staticFetchState(region.id)))?.value;
+    const copyOf = async (source: string) => {
+      const good = state?.sources[source]?.good;
+      return good ? loadCopy(store, region.id, source, good) : null;
+    };
+    await collectEvents(store, region.id, region.events, copyOf, opts.log ?? (() => undefined));
+  }
   return held.length > 0 ? { ...result, held } : result;
 }
 

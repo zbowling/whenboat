@@ -115,6 +115,53 @@ export const sfbay: RegionConfig = {
       },
     ],
   },
+  events: [
+    {
+      id: "chase-center",
+      name: "Chase Center",
+      dock: { id: "pier-48", name: "Pier 48" },
+      source: "sfbayferry",
+      // On an 8 PM date the feed also takes out services ending in `_no_late_games` (checked 2026-12-26).
+      skippedBy: ["_no_games", "_no_late_games"],
+      // Tip-off times of the Warriors' home games on the dates the feed marks, entered 2026-12-26. The
+      // feed marks weekdays only, so weekend and holiday games are missing.
+      starts: {
+        "2026-12-30": "19:00",
+        "2027-01-06": "19:00",
+        "2027-01-07": "19:00",
+        "2027-01-12": "20:00",
+        "2027-01-13": "19:00",
+        "2027-01-21": "19:00",
+        "2027-01-22": "19:00",
+        "2027-02-01": "19:00",
+        "2027-02-17": "19:00",
+        "2027-02-25": "19:00",
+      },
+      // The page gives the boats of a 7 PM game only.
+      outbound: {
+        "19:00": [
+          { terminal: "main-street-alameda", departs: "17:25", arrives: "18:05" },
+          { terminal: "oakland", departs: "17:45", arrives: "18:05" },
+        ],
+      },
+      back: {
+        minutesAfterEnd: 30,
+        latest: "23:30",
+        // On 2026-12-25 the boat left Pier 48 at about 22:34 after a 19:30 start: a game of 154 min.
+        lastsMinutes: [135, 165],
+        stops: [
+          { terminal: "main-street-alameda", minutes: 20 },
+          { terminal: "oakland", minutes: 40 },
+        ],
+      },
+      // From a saved copy of the page, read on this date, that described the 2026 Valkyries games.
+      page: {
+        name: "San Francisco Bay Ferry",
+        url: "https://sanfranciscobayferry.com/chase-center-ferry-warriors",
+        checked: "2026-12-26",
+      },
+    },
+  ],
   sources: [
     {
       id: "sfbayferry",

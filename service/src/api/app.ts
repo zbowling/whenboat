@@ -18,6 +18,8 @@ import {
   type VesselsDoc,
 } from "../lib/live/vessels.ts";
 import { likelyBoats, type BoatsDoc, type Sightings } from "../lib/live/boats.ts";
+import { boatEvents } from "../lib/events/serve.ts";
+import type { EventsDoc, StoredEvents } from "../lib/events/types.ts";
 import { liveParking } from "../lib/parking/records.ts";
 import type { ParkingDoc, StoredParking, StoredUsual } from "../lib/parking/types.ts";
 import { usualLevels } from "../lib/parking/usual.ts";
@@ -340,6 +342,21 @@ async function parking(d: Data, r: RegionConfig): Promise<Payload> {
     usual: usualLevels(await d.json<StoredUsual>(keys.parkingUsual(r.id)), { production }),
   };
   return json(body, CACHE.parking);
+}
+
+/** The event boats of today and later; needs no snapshot. */
+async function events(d: Data, r: RegionConfig): Promise<Payload> {
+  if (!r.events) throw notFound(`no event boats for "${r.id}"`);
+  const body: EventsDoc = {
+    apiVersion: 1,
+    region: r.id,
+    timeZone: r.timeZone,
+    events: boatEvents(r.events, await d.json<StoredEvents>(keys.events(r.id)), {
+      now: d.deps.now(),
+      timeZone: r.timeZone,
+    }),
+  };
+  return json(body, CACHE.events);
 }
 
 async function terminals(d: Data, r: RegionConfig): Promise<Payload> {
@@ -689,6 +706,10 @@ function route(url: URL, d: Data): Route | null {
   if (rest.length === 1 && a === "parking") {
     P.strictQuery(url, []);
     return { key: `${base}/parking`, cacheable: true, run: () => parking(d, r) };
+  }
+  if (rest.length === 1 && a === "events") {
+    P.strictQuery(url, []);
+    return { key: `${base}/events`, cacheable: true, run: () => events(d, r) };
   }
   if (rest.length === 1 && a === "alerts") {
     P.strictQuery(url, []);

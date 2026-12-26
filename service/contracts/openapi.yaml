@@ -478,6 +478,30 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
+  /v1/regions/{region}/events:
+    get:
+      tags: [realtime]
+      summary: Event boats
+      description: |
+        Boats an operator runs to and from a game or a concert, which its
+        timetable doesn't have, for today and later. Outbound times are the
+        usual ones for that start time; the ticket has the final word. The
+        return leaves a set time after the event ends, so it has a likely
+        range and a latest time, never one departure. An event absent here is
+        unknown, not cancelled. Answers 404 where a region has none.
+      parameters: [{ $ref: "#/components/parameters/Region" }]
+      responses:
+        "200":
+          description: OK
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Events" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
   /v1/regions/{region}/alerts:
     get:
       tags: [realtime]
@@ -649,6 +673,7 @@ components:
         day alias: `public, max-age=300`;
         departures: `public, max-age=60`;
         parking: `public, max-age=60`;
+        events: `public, max-age=300`;
         realtime / alerts: `public, max-age=30`.
       schema: { type: string }
 
@@ -1349,6 +1374,75 @@ components:
             name: { type: string }
             url: { type: string, format: uri }
             checked: { type: string, format: date }
+
+    Events:
+      type: object
+      required: [apiVersion, region, timeZone, events]
+      additionalProperties: false
+      properties:
+        apiVersion: { const: 1 }
+        region: { type: string }
+        timeZone: { type: string }
+        events:
+          type: array
+          description: By date.
+          items:
+            type: object
+            required: [id, date, venue, dock, operator, startsAt, outbound, return, source]
+            additionalProperties: false
+            properties:
+              id: { type: string }
+              date: { type: string, format: date }
+              venue:
+                type: object
+                required: [id, name]
+                properties: { id: { type: string }, name: { type: string } }
+              dock:
+                type: object
+                description: Where the boats call. Not one of the region's terminals.
+                required: [id, name]
+                properties: { id: { type: string }, name: { type: string } }
+              operator: { type: string }
+              startsAt: { type: [string, "null"], format: date-time, description: Null when it isn't known. }
+              outbound:
+                type: array
+                description: The usual boats for that start time. Empty when they aren't known.
+                items:
+                  type: object
+                  required: [terminal, departs, arrives]
+                  properties:
+                    terminal: { $ref: "#/components/schemas/Slug" }
+                    departs: { type: string, format: date-time }
+                    arrives: { type: string, format: date-time }
+              return:
+                type: object
+                required: [minutesAfterEnd, likely, latest, stops]
+                properties:
+                  minutesAfterEnd: { type: integer, description: The boat leaves this long after the event ends. }
+                  likely:
+                    type: [object, "null"]
+                    description: "WhenBoat's estimate of when it leaves. Null when the start time isn't known."
+                    required: [from, to]
+                    properties:
+                      from: { type: string, format: date-time }
+                      to: { type: string, format: date-time }
+                  latest: { type: string, format: date-time, description: It leaves no later than this. }
+                  stops:
+                    type: array
+                    items:
+                      type: object
+                      required: [terminal, minutes]
+                      properties:
+                        terminal: { $ref: "#/components/schemas/Slug" }
+                        minutes: { type: integer, description: After leaving the dock. }
+              source:
+                type: object
+                description: Where the boat times and the return rule were read.
+                required: [name, url, checked]
+                properties:
+                  name: { type: string }
+                  url: { type: string, format: uri }
+                  checked: { type: string, format: date }
 
     ParkingReading:
       type: object

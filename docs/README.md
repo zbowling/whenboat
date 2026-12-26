@@ -63,6 +63,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    - [Siri, Shortcuts and Spotlight](domain/siri.md): every spoken answer
      from the engine, the one-terminal phrase, cancelling an alert by voice,
      terminals in Spotlight, Woodstock's next shuttle.
+   - [Event boats](domain/event-boats.md): boats to and from games and concerts,
+     where their dates and times come from
    - [Terminal parking](domain/parking.md): lot rules, how records and live
      counts are checked, what each source may say. Off in production.
    - [Likely boat](flows/likely-boat.md): how the timetable guesses which
