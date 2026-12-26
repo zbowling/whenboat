@@ -1,0 +1,531 @@
+// How the 3D Bay is drawn: the light of the hour, the mist that hides the table's edge, and the lamps and lit
+// windows after dark. It works for any camera: call `dress` on each loaded model, add `backdrop` to the scene, and
+// `render` with the time.
+import {
+  AdditiveBlending,
+  BufferGeometry,
+  Color,
+  DataTexture,
+  DepthTexture,
+  DoubleSide,
+  Float32BufferAttribute,
+  GLSL3,
+  type Group,
+  LessEqualCompare,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Mesh,
+  type Camera,
+  type Object3D,
+  Points,
+  RepeatWrapping,
+  type Scene,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+  Vector4,
+  type WebGLRenderer,
+  WebGLRenderTarget,
+} from "three";
+import boatLamps from "../../../brand/bay/boat-lamps.json";
+import landLamps from "../../../brand/bay/lamps.json";
+import { glow, lamps as kinds } from "../../../brand/bay/look.json";
+import { type BayLight, lightAt, rgb, type Rgb } from "./bay-light";
+import { STEEPEST, WAVES, waveTile } from "./bay-waves";
+
+const PAINTS = 20;
+const SHADOW_SIZE = 2048;
+/** The tallest thing on the table and what its shadow needs above and below the view. */
+const TALLEST = 0.04;
+
+/** The mist, by a place on the water (`at`) and by the direction to the eye. */
+const MIST = `
+uniform vec3 mistDense, mistThin, high, cloudLit;
+/** How much of the sky is cloud, and how far the wind has moved it. */
+uniform float cloudy;
+uniform vec2 drift;
+const float CLOUD_HEIGHT = 0.07;
+float hash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float clouds(vec2 p) {
+  const mat2 turned = mat2(1.6, 1.2, -1.2, 1.6);
+  vec2 q = turned * p, r = turned * q;
+  return 0.55 * noise(q * 0.5) + 0.29 * noise(r * 0.5 + 7.3) + 0.16 * noise(turned * r * 0.5 + 19.1);
+}
+/** How much of the map the mist hides, from 0 to all of it at the table's edge. */
+float cover(vec2 at) {
+  vec2 q = abs(at - vec2(0, 0.0475)) - vec2(0.56, 0.8475) + 0.1;
+  float inside = 0.1 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
+  if (inside > 0.2) return 0.0;
+  return 1.0 - smoothstep(0.1, 1.0, inside / (0.04 + 0.16 * clouds(at * 13.0)));
+}
+/** How thick the cloud layer is over a place, from 0 to 1. */
+float cloud(vec2 at) {
+  float n = clouds(at * 7.0 + drift);
+  float edge = 0.86 - 0.62 * cloudy;
+  return smoothstep(edge, edge + 0.22, n);
+}
+/** What shows where there is no map: mist down to the water, and the sky with its clouds above it. */
+vec3 beyond(vec3 eye, vec3 toEye) {
+  float down = toEye.y;
+  if (down <= 0.0) {
+    vec3 sky = mix(mistThin, high, smoothstep(0.0, 0.4, -down));
+    vec2 up = eye.xz - toEye.xz * (CLOUD_HEIGHT * 1.6 - eye.y) / max(-down, 0.02);
+    return mix(sky, cloudLit, 0.8 * cloud(up * 0.8) * smoothstep(0.02, 0.16, -down));
+  }
+  vec2 at = eye.xz - toEye.xz * eye.y / down;
+  float n = smoothstep(0.2, 0.8, clouds(at * 5.0));
+  return mix(mistThin, mix(mistDense, mistThin, n), smoothstep(0.02, 0.2, down));
+}
+vec3 display(vec3 c) {
+  c = clamp(c, 0.0, 1.0);
+  return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308))));
+}
+`;
+
+const TO_EYE = `
+vec3 toEyeFrom(vec3 p) {
+  return isOrthographic ? vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]) : normalize(cameraPosition - p);
+}
+`;
+
+const BACKDROP_VERTEX = `
+out vec3 near, far;
+void main() {
+  gl_Position = vec4(position.xy, 1.0, 1.0);
+  mat4 back = inverse(projectionMatrix * viewMatrix);
+  vec4 a = back * vec4(position.xy, -1, 1), b = back * vec4(position.xy, 1, 1);
+  near = a.xyz / a.w;
+  far = b.xyz / b.w;
+}
+`;
+const BACKDROP_FRAGMENT = `
+in vec3 near, far;
+out vec4 color;
+${MIST}
+void main() {
+  color = vec4(display(beyond(near, normalize(near - far))), 1);
+}
+`;
+
+const MODEL_VERTEX = `
+uniform vec4 paints[${String(PAINTS)}];
+in vec3 color;
+uniform vec4 sunX, sunY, sunZ;
+out vec3 at, facing, albedo, sunlit;
+flat out float glowing;
+void main() {
+  vec4 p = modelMatrix * vec4(position, 1);
+  at = p.xyz;
+  facing = mat3(modelMatrix) * normal;
+  sunlit = vec3(dot(sunX, p), dot(sunY, p), dot(sunZ, p));
+  albedo = color;
+  glowing = 0.0;
+  for (int i = 0; i < ${String(PAINTS)}; i++) if (paints[i].w > 0.0 && distance(paints[i].rgb, color) < 0.004) glowing = paints[i].w;
+  gl_Position = projectionMatrix * viewMatrix * p;
+}
+`;
+const MODEL_FRAGMENT = `
+uniform vec3 toward, key, sky, ground;
+uniform float lamps, above;
+/** 0 for the land, 1 for a boat, 2 for the ring. */
+uniform float own;
+uniform highp sampler2DShadow shadows;
+/** Half a texel of the shadow map, in its own 0 to 1. */
+uniform float texel;
+uniform sampler2D waves;
+/** Seconds, for the ripples. */
+uniform float ripple;
+in vec3 at, facing, albedo, sunlit;
+flat in float glowing;
+out vec4 color;
+${MIST}
+${TO_EYE}
+/** Lights scattered over a surface, one in some of its cells: windows on a wall, round street lamps on the ground. */
+vec3 scatter(vec2 p, float share, bool round_) {
+  vec2 cell = floor(p), f = fract(p) - 0.5;
+  float lit = step(1.0 - share, hash(cell)) * (0.35 + 0.65 * hash(cell + 31.7));
+  if (round_) {
+    float r = length(f - 0.5 * (vec2(hash(cell + 5.3), hash(cell + 9.1)) - 0.5));
+    lit *= 0.4 * (1.0 - smoothstep(0.0, 0.25, r)) + 1.0 - smoothstep(0.08, 0.2, r);
+  } else lit *= 1.0 - smoothstep(0.2, 0.36, max(abs(f.x), abs(f.y)));
+  return lit * mix(vec3(1.0, 0.5, 0.16), vec3(1.0, 0.8, 0.56), hash(cell + 77.1));
+}
+/** The cells grow with distance, so no light is smaller than a pixel. */
+vec3 scattered(vec2 p, float size, float share, bool round_) {
+  float pixel = max(length(dFdx(p)), length(dFdy(p)));
+  float far = max(0.0, log2(pixel * (round_ ? 4.5 : 2.5) / size)), whole = floor(far);
+  float s = size * exp2(whole);
+  return mix(scatter(p / s, share, round_), scatter(p / s / 2.0, share, round_), far - whole);
+}
+/** How much of the sun reaches this place past what stands in its way. */
+float sun(float slope) {
+  vec2 out_ = abs(sunlit.xy - 0.5);
+  float edge = max(out_.x, out_.y);
+  if (edge > 0.5) return 1.0;
+  vec3 p = vec3(sunlit.xy, sunlit.z - texel * (0.8 + 2.6 * slope));
+  float open = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec2 step_ = vec2(i & 1, i >> 1) * 2.0 - 1.0;
+    open += texture(shadows, vec3(p.xy + step_ * texel * 1.2, p.z));
+  }
+  return mix(open / 4.0, 1.0, smoothstep(0.42, 0.5, edge));
+}
+/** The slope of the water, east and south, and how much of its steepness is too fine to see. */
+vec3 swell(vec2 p, float size) {
+  float beat = ripple / size * 0.0004;
+  vec3 a = texture(waves, p / size + vec2(0.6, 0.25) * beat).xyz;
+  vec3 b = texture(waves, (mat2(0.8, 0.6, -0.6, 0.8) * p) / size * 1.7 - vec2(0.35, 0.5) * beat).xyz;
+  vec2 sa = a.xy * 2.0 - 1.0, sb = mat2(0.8, -0.6, 0.6, 0.8) * (b.xy * 2.0 - 1.0);
+  return vec3((sa + sb) * ${STEEPEST.toFixed(2)}, max(0.0, a.z + b.z - dot(sa, sa) - dot(sb, sb)) * ${(STEEPEST * STEEPEST).toFixed(2)});
+}
+/** Water: the sky and its clouds mirrored in the ripples, the sun's glint, and the deep color under them. */
+vec3 water(vec3 v, float open) {
+  // The ripples keep their size on screen from afar, as the boats do, and stay true to life close in.
+  float pixel = max(length(dFdx(at.xz)), length(dFdy(at.xz)));
+  float far = max(0.0, log2(pixel * 110.0 / 0.004)), whole = floor(far), size = 0.004 * exp2(whole);
+  vec3 s = mix(swell(at.xz, size), swell(at.xz, size * 2.0), far - whole);
+  // Gusts leave calmer and rougher patches.
+  float gust = 0.35 + 0.9 * smoothstep(0.25, 0.75, clouds(at.xz * 16.0 + drift * 3.0));
+  float calm = gust / (1.0 + 0.45 * far);
+  vec3 n = normalize(vec3(-s.x * calm, 1.0, -s.y * calm));
+  float nv = max(dot(n, v), 0.03);
+  float mirror = 0.02 + 0.98 * pow(1.0 - nv, 5.0) * 0.8;
+  vec3 r = reflect(-v, n);
+  r.y = max(r.y, 0.04);
+  vec3 c = albedo * (key * (0.2 + 0.8 * open) * max(dot(n, toward), 0.0) + sky * (0.8 + 0.2 * open)) / 3.14159265;
+  // Shallow light in the faces of the waves that lean toward the sun.
+  c *= 1.0 + 0.8 * (dot(n, toward) - toward.y);
+  // Low sun colors all of the water with the sky, even straight down.
+  c = mix(c, mix(mistThin, mistDense, clouds(at.xz * vec2(9.0, 26.0))), 0.7 * lamps * (1.0 - lamps));
+  c = mix(c, beyond(at, -normalize(r)), mirror);
+  vec3 h = normalize(toward + v);
+  float a2 = clamp(0.0016 + 0.5 * s.z * calm * calm, 0.0016, 0.09), nh = max(dot(n, h), 0.0);
+  float d = nh * nh * (a2 - 1.0) + 1.0;
+  float glint = a2 / (3.14159265 * d * d) * (0.02 + 0.98 * pow(1.0 - max(dot(v, h), 0.0), 5.0)) * 0.25 / max(nv, 0.1);
+  return c + key * open * min(glint, 1.5);
+}
+void main() {
+  vec3 v = toEyeFrom(at), n = normalize(facing), h = normalize(toward + v);
+  if (dot(n, v) < 0.0) n = -n;
+  float hidden = own > 0.5 ? 0.0 : cover(at.xz);
+  float nl = clamp(dot(n, toward), 0.0, 1.0), nv = clamp(dot(n, v), 0.0, 1.0), nh = clamp(dot(n, h), 0.0, 1.0);
+  float open = own > 1.5 ? 1.0 : sun(min(sqrt(1.0 - nl * nl) / max(nl, 0.05), 12.0));
+  if (cloudy > 0.0) open *= 1.0 - 0.45 * cloud(at.xz + toward.xz * (CLOUD_HEIGHT - at.y) / toward.y);
+  const float a2 = 0.0625;
+  float fresnel = 0.04 + 0.96 * pow(1.0 - clamp(dot(v, h), 0.0, 1.0), 5.0);
+  float d = nh * nh * (a2 - 1.0) + 1.0;
+  float shade = 0.5 / max(nl * sqrt(a2 + (1.0 - a2) * nv * nv) + nv * sqrt(a2 + (1.0 - a2) * nl * nl), 1e-6);
+  vec3 light = key * open * nl * (1.0 - fresnel) + mix(ground, sky, 0.5 * n.y + 0.5);
+  // A boat's own deck lights keep it easy to find.
+  if (own > 0.5) light += lamps * vec3(1.0, 0.9, 0.74) * (0.9 + 0.5 * n.y);
+  vec3 shine = key * open * nl * fresnel * shade * a2 / (d * d);
+  vec3 c = (albedo * light + shine) / 3.14159265;
+  int kind = int(glowing + 0.5);
+  if (lamps > 0.0 && kind > 0 && kind < 6) {
+    vec3 lit = vec3(0);
+    // The pale city ground darkens more than the hills, so its lights stand out. They gather in places.
+    float busy = smoothstep(0.25, 0.75, noise(at.xz * 34.0));
+    if (kind == 3 || kind == 5) c *= 1.0 - 0.6 * lamps;
+    if (kind == 1) lit = vec3(1.0, 0.66, 0.3) * (own > 0.5 ? 0.95 : 0.6);
+    else if (kind == 2 && abs(n.y) < 0.3) lit = scattered(vec2(dot(at.xz, normalize(vec2(-n.z, n.x))), at.y), 0.00026, 0.42, false);
+    else if (kind == 3) lit = scattered(at.xz, 0.0011, 0.25 + 0.55 * busy, true) * 1.6 + vec3(0.05, 0.022, 0.007) * (0.4 + busy);
+    else if (kind == 4) lit = albedo * vec3(1.0, 0.78, 0.55) * 0.75;
+    else if (kind == 5) lit = scattered(at.xz, 0.0016, 0.4, true) * 0.8;
+    c += lit * lamps * lamps;
+  }
+  if (kind == 6 && own < 0.5) c = water(v, open);
+  if (own > 1.5) c = albedo;
+  // The clouds pass over the land, but never over a boat. They part as the view comes closer.
+  if (own < 0.5 && above > 0.0) {
+    float reach = (CLOUD_HEIGHT - at.y) / max(v.y, 0.05);
+    if (reach > 0.0 && isOrthographic) c = mix(c, cloudLit, above * cloud(at.xz + v.xz * reach));
+  }
+  color = vec4(display(mix(c, beyond(at, v), hidden)), 1);
+}
+`;
+
+/** The view from the sun: only depth. */
+const SHADOW_VERTEX = `
+uniform vec4 sunX, sunY, sunZ;
+void main() {
+  vec4 p = modelMatrix * vec4(position, 1);
+  gl_Position = vec4(dot(sunX, p) * 2.0 - 1.0, dot(sunY, p) * 2.0 - 1.0, dot(sunZ, p) * 2.0 - 1.0, 1);
+}
+`;
+const SHADOW_FRAGMENT = `
+void main() {}
+`;
+
+const LAMP_VERTEX = `
+uniform float lamps, tall, mirrored, least;
+in vec4 tint;
+in float size;
+out vec4 glow;
+${MIST}
+${TO_EYE}
+void main() {
+  vec3 p = (modelMatrix * vec4(position, 1)).xyz;
+  float wide = size * length(modelMatrix[0].xyz);
+  vec3 v = toEyeFrom(p);
+  // A light on the water is the lamp upside down, drawn where the eye meets the surface.
+  if (mirrored > 0.5) {
+    p.y = -p.y;
+    p += v * ((0.0001 - p.y) / max(v.y, 0.05));
+  } else p += v * wide * 0.5;
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1);
+  float pixels = wide * projectionMatrix[1][1] * tall / (2.0 * gl_Position.w) * (mirrored > 0.5 ? 3.0 : 1.0);
+  gl_PointSize = clamp(pixels, least, least * 40.0);
+  float far = clamp(pixels / least, 0.0, 1.0);
+  glow = vec4(tint.rgb, tint.a * lamps * (mirrored > 0.5 ? 0.75 * far * far : 0.7 + 0.3 * far) * (1.0 - 0.9 * cover(p.xz)));
+}
+`;
+const LAMP_FRAGMENT = `
+uniform float mirrored, ripple;
+in vec4 glow;
+out vec4 color;
+void main() {
+  vec2 p = gl_PointCoord * 2.0 - 1.0;
+  float broken = 1.0;
+  if (mirrored > 0.5) {
+    // The ripples shake the streak and break it up, more toward the eye.
+    float reach = 0.5 + 0.5 * p.y;
+    p.x = p.x * (6.0 - 2.5 * reach) + reach * (sin(p.y * 17.0 + ripple * 2.1) + 0.6 * sin(p.y * 31.0 - ripple * 3.3)) * 0.45;
+    broken = 0.55 + 0.45 * sin(p.y * 23.0 + ripple * 2.7);
+  }
+  float r = length(p);
+  if (r > 1.0) discard;
+  float halo = (1.0 - r) * (1.0 - r);
+  float core = mirrored > 0.5 ? 0.0 : 1.0 - smoothstep(0.1, 0.24, r);
+  color = vec4(mix(glow.rgb, vec3(1), core * 0.6) * (halo * 0.55 + core) * broken * glow.a, 1);
+}
+`;
+
+/** The ripples as a texture. */
+function tile() {
+  const t = new DataTexture(waveTile(), WAVES, WAVES);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.anisotropy = 8;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+
+const vector = (c: Rgb) => new Vector3(...c);
+
+type Lamps = Partial<Record<string, number[]>>;
+
+/** How much of the sky is cloud when nobody has said. */
+const CLOUDY = 0.4;
+
+export interface BayShot {
+  ms: number;
+  center: Vector3;
+  reach: number;
+  /** Seconds the water has been moving; it stands still at one value. */
+  ripple?: number;
+  sky?: number;
+  above?: number;
+}
+
+export class BayLook {
+  /** Fills what the map leaves empty. */
+  readonly backdrop: Mesh;
+  /** The light last drawn with. */
+  now: BayLight = lightAt(0);
+  private readonly shared = {
+    toward: { value: new Vector3() },
+    key: { value: new Vector3() },
+    sky: { value: new Vector3() },
+    ground: { value: new Vector3() },
+    mistDense: { value: new Vector3() },
+    mistThin: { value: new Vector3() },
+    high: { value: new Vector3() },
+    lamps: { value: 0 },
+    cloudLit: { value: new Vector3() },
+    cloudy: { value: 0 },
+    above: { value: 0 },
+    drift: { value: new Vector2() },
+    ripple: { value: 0 },
+    waves: { value: tile() },
+    sunX: { value: new Vector4() },
+    sunY: { value: new Vector4() },
+    sunZ: { value: new Vector4() },
+    texel: { value: 0.5 / SHADOW_SIZE },
+    tall: { value: 1 },
+    least: { value: 3 },
+  };
+  private readonly shade = new WebGLRenderTarget(SHADOW_SIZE, SHADOW_SIZE);
+  private readonly caster = new ShaderMaterial({
+    glslVersion: GLSL3,
+    vertexShader: SHADOW_VERTEX,
+    fragmentShader: SHADOW_FRAGMENT,
+    uniforms: this.shared,
+    side: DoubleSide,
+    colorWrite: false,
+  });
+  private readonly land = this.model(0);
+  private readonly boat = this.model(1);
+  private readonly ring = this.model(2);
+  private readonly lit = this.lamp(0);
+  private readonly mirrored = this.lamp(1);
+
+  constructor() {
+    this.shade.depthTexture = new DepthTexture(SHADOW_SIZE, SHADOW_SIZE);
+    this.shade.depthTexture.compareFunction = LessEqualCompare;
+    this.shade.depthTexture.magFilter = this.shade.depthTexture.minFilter = LinearFilter;
+    for (const m of [this.land, this.boat, this.ring]) m.uniforms.shadows = { value: this.shade.depthTexture };
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+    const material = new ShaderMaterial({
+      glslVersion: GLSL3,
+      vertexShader: BACKDROP_VERTEX,
+      fragmentShader: BACKDROP_FRAGMENT,
+      uniforms: this.shared,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.backdrop = new Mesh(geometry, material);
+    this.backdrop.frustumCulled = false;
+    this.backdrop.renderOrder = -1;
+  }
+
+  private model(own: number) {
+    const paints = Array.from({ length: PAINTS }, (_, i) => {
+      const paint = glow[i];
+      return paint ? new Vector4(...rgb(paint.paint), paint.kind) : new Vector4();
+    });
+    return new ShaderMaterial({
+      glslVersion: GLSL3,
+      vertexShader: MODEL_VERTEX,
+      fragmentShader: MODEL_FRAGMENT,
+      uniforms: { ...this.shared, own: { value: own }, paints: { value: paints } },
+      side: DoubleSide,
+    });
+  }
+
+  private lamp(mirrored: number) {
+    return new ShaderMaterial({
+      glslVersion: GLSL3,
+      vertexShader: LAMP_VERTEX,
+      fragmentShader: LAMP_FRAGMENT,
+      uniforms: { ...this.shared, mirrored: { value: mirrored } },
+      blending: AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+    });
+  }
+
+  /** Gives a loaded model its paint and its lamps. `name` is the model's file: `bay`, `selection` or a boat's. */
+  dress(name: string, model: Group) {
+    const paint = name === "bay" ? this.land : name === "selection" ? this.ring : this.boat;
+    model.traverse((node: Object3D) => {
+      if (node instanceof Mesh) node.material = paint;
+    });
+    const boats: Partial<Record<string, Lamps>> = boatLamps;
+    const found: Lamps | undefined = name === "bay" ? landLamps : boats[name];
+    if (!found) return;
+    const at: number[] = [],
+      tint: number[] = [],
+      size: number[] = [];
+    for (const [kind, { color, size: wide, power }] of Object.entries(kinds)) {
+      const places = found[kind] ?? [];
+      const by = name === "bay" ? 0.001 : 1;
+      const { r, g, b } = new Color().setHex(parseInt(color, 16), "");
+      for (let i = 0; i < places.length; i += 3) {
+        at.push(...places.slice(i, i + 3).map((v) => v * by));
+        tint.push(r, g, b, power);
+        size.push(wide * by);
+      }
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(at, 3));
+    geometry.setAttribute("tint", new Float32BufferAttribute(tint, 4));
+    geometry.setAttribute("size", new Float32BufferAttribute(size, 1));
+    for (const material of [this.mirrored, this.lit]) {
+      const points = new Points(geometry, material);
+      points.name = "lamps";
+      points.frustumCulled = false;
+      points.renderOrder = 1;
+      model.add(points);
+    }
+  }
+
+  /**
+   * Draws the scene at a time. Shadows fall within `reach` of `center`, a place on the water in view: the smaller,
+   * the sharper. `sky` is how much of it is cloud, and `above` how solid the clouds between a high camera and the map are.
+   */
+  render(renderer: WebGLRenderer, scene: Scene, camera: Camera, view: BayShot) {
+    this.light(view, renderer);
+    const unseen: Object3D[] = [this.backdrop];
+    scene.traverse((o) => {
+      if (o.name === "lamps" || o.name === "selection") unseen.push(o);
+    });
+    const seen = unseen.map((o) => o.visible);
+    for (const o of unseen) o.visible = false;
+    scene.overrideMaterial = this.caster;
+    renderer.setRenderTarget(this.shade);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    scene.overrideMaterial = null;
+    unseen.forEach((o, i) => (o.visible = seen[i] ?? true));
+    renderer.render(scene, camera);
+  }
+
+  /** The sun's view: axes across it, over a square that is a whole number of texels from the table's middle. */
+  private aim({ center, reach }: BayShot, toward: Vector3) {
+    const across = new Vector3(0, 1, 0).cross(toward).normalize();
+    const up = toward.clone().cross(across);
+    // A step at a time, so shadows hold still while the view zooms or pans.
+    const half = 2 ** (Math.ceil(Math.log2(reach) * 2) / 2);
+    const texel = (2 * half) / SHADOW_SIZE;
+    const row = (axis: Vector3) => {
+      const middle = Math.round(axis.dot(center) / texel) * texel;
+      return new Vector4(axis.x / (2 * half), axis.y / (2 * half), axis.z / (2 * half), 0.5 - middle / (2 * half));
+    };
+    const deep = half + TALLEST * 4;
+    this.shared.sunX.value = row(across);
+    this.shared.sunY.value = row(up);
+    this.shared.sunZ.value = new Vector4(
+      -toward.x / (2 * deep),
+      -toward.y / (2 * deep),
+      -toward.z / (2 * deep),
+      0.5 + toward.dot(center) / (2 * deep),
+    );
+  }
+
+  private light(view: BayShot, renderer: WebGLRenderer) {
+    const { ms, ripple = 0, sky = CLOUDY, above = 0 } = view;
+    const l = (this.now = lightAt(ms));
+    const u = this.shared;
+    u.toward.value = vector(l.toward);
+    u.key.value = vector(l.key);
+    u.sky.value = vector(l.sky);
+    u.ground.value = vector(l.ground);
+    u.mistDense.value = vector(l.mist[0]);
+    u.mistThin.value = vector(l.mist[1]);
+    u.high.value = vector(l.high);
+    u.lamps.value = l.lamps;
+    // Clouds take their color from the sun and the sky, and glow a little over the city at night.
+    u.cloudLit.value = vector(l.key).multiplyScalar(0.13).addScaledVector(vector(l.sky), 0.36);
+    u.cloudy.value = sky;
+    u.above.value = above;
+    // The sea breeze, on the table's scale.
+    const blown = (ms / 1000) * 0.00035;
+    u.ripple.value = ripple;
+    u.drift.value.set(-(blown % 512), (blown * 0.4) % 512);
+    this.aim(view, u.toward.value);
+    u.tall.value = renderer.getDrawingBufferSize(new Vector2()).y;
+    u.least.value = 2.5 * renderer.getPixelRatio();
+  }
+}

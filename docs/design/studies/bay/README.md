@@ -119,6 +119,29 @@ A 2D view the rider had left, or one from a link, wins over this opening.
 A pick from the opening view zooms in as from the whole bay in 3D and keeps
 its zoom in 2D.
 
+### Light, water and clouds on the web
+
+The web map is lit for the hour over the Bay, wherever the viewer is.
+`bay-light.ts` works out the sun's height from the board's clock, and
+`service/fixtures/live-map/sun.json` checks it against published rise, set
+and twilight times. `look.json` in `web/brand/bay/` has the colors at six
+heights of the sun, the paints that shine after dark and the kinds of lamp.
+`bay-look.ts` draws them:
+
+- **Shadows** follow the sun, from one 2048-pixel shadow map around the view.
+  The drawn sun stays higher than the real one so that low light still
+  reaches the ground, and after sunset the light comes from one fixed side.
+- **Water** reflects the sky and glints in the sun. Its ripples are a small
+  tile made in `bay-waves.ts`. They move only while a boat glides or the
+  view moves, so still water costs no drawing. Reduced motion and Wave
+  motion off keep them still.
+- **Clouds** drift with the clock over the whole bay, never over a boat, and
+  are gone from 6×. They are an illustration, not the weather.
+- **Mist** hides the edge of the table. A boat near the edge stays clear.
+- **Lamps** are points placed by `models.py` and `boats.py`, which write
+  `lamps.json` and `boat-lamps.json`. Windows and street lights are drawn
+  by the paint they stand on.
+
 At 9× and closer, the web map labels the [Oracle Park landing](https://www.sfbayferry.com/terminal/oracle-park-ferry-terminal/)
 and [Pier 48](https://www.sfbayferry.com/chase-center-ferry-service/) for special
 events. The floats there follow aerial photographs. These labels give riders

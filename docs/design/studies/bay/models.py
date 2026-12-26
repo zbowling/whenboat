@@ -15,6 +15,7 @@ output.mkdir(exist_ok=True, parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 verts, layers = [], {}
 layer = None
+lamps = {}
 WATER = 1.2
 
 @contextmanager
@@ -106,6 +107,18 @@ def block(x,y,z,w,d,h,c):
 def rod(a,b,r,c,n=6):
     post(Vector(a)*.001,Vector(b)*.001,r*.001,c,n)
 
+def lamp(kind,x,y,z):
+    # A light that comes on after dark. It is a loose vertex, so it moves with what it stands on.
+    lamps.setdefault(kind,[]).append(len(verts))
+    verts.append((x*.001,y*.001,z*.001))
+
+def string(kind,a,b,gap,ends=False):
+    # Lights at even steps along a line.
+    n=max(1,round(math.dist(a,b)/gap))
+    for i in range(n+1 if ends else n):
+        t=i/n if ends else (i+.5)/n
+        lamp(kind,*(p+(q-p)*t for p,q in zip(a,b)))
+
 def turn(start,x,y,angle):
     cs,sn=math.cos(angle),math.sin(angle)
     for i in range(start,len(verts)):
@@ -144,6 +157,7 @@ def road(a,b,width=3.1):
     for k in (-1,1):
         rod((0,k*width/2,z),(length,k*width/2,h),.135,ice,4)
     rod((0,0,z),(length,0,h),.065,cream,4)
+    for k in (-1,1): string("deck",(0,k*width/2,z+.35),(length,k*width/2,h+.35),2.2)
     turn(start,x,y,math.atan2(v-y,u-x))
 
 BRIDGE=5  # the road deck of the Bay Bridge
@@ -173,6 +187,7 @@ def suspension(a,b):
                 taper(t,k*w,2.6,1.35,1.11,.79,.72,top-2.6,c)
                 block(t,k*w,top-.32,.93,.84,.54,c)
                 block(t,k*w,top+.22,.36,.36,.29,cream)
+            lamp("beacon",t,0,top+.9)
             for f in (.36,.67,.94):
                 block(t,0,z+(top-z)*f,.74,2*w,.54,c)
             for f in (.33,.66):
@@ -191,6 +206,7 @@ def suspension(a,b):
                     p=cable(ta+(tb-ta)*i/n)
                     q=cable(ta+(tb-ta)*(i+1)/n)
                     rod(p,q,.128,wire,5)
+                    string("cable",p,q,.8)
                     if i%2==1: rod((p[0],p[1],z),p,.069,wire,4)
     for i in range(spans+1):
         t=i*length/spans
@@ -214,6 +230,7 @@ def causeway(path,width):
         loft(cross(p),cross(q),slate)
         for k in (-1,1): rod(at(p,k*width/2,0),at(q,k*width/2,0),.1,ice,4)
         rod(at(p,0,0),at(q,0,0),.065,cream,4)
+        for k in (-1,1): string("deck",at(p,k*width/2,.35),at(q,k*width/2,.35),2.2)
 
 GATE=4.7  # the road deck of the Golden Gate Bridge
 orange,cable_red="cf4a30","dc5638"
@@ -251,6 +268,7 @@ def golden_gate(ground):
                 block(t,0,hi-.8+.06*i,.36-.03*i,2*w-.55,.2,cable_red)
         for k in (-1,1):
             block(t,k*(w+.12),top,.34,.3,.16,cream)
+        lamp("beacon",t,0,top+.45)
         rod((t,-w,2),(t,w,GATE-.7),.09,orange,4)
         rod((t,w,2),(t,-w,GATE-.7),.09,orange,4)
     ends=(0,*towers,length)
@@ -383,6 +401,7 @@ def alcatraz(ground):
     taper(x,y,z+1.72,.36,.36,.36,.36,.05,slate,8)
     taper(x,y,z+1.77,.2,.2,.2,.2,.16,glass,8)
     taper(x,y,z+1.93,.25,.25,.03,.03,.1,slate,8)
+    lamp("lighthouse",x,y,z+1.85)
     x,y=-181.45,-190.95
     z=base(x,y)-.05
     for i in (-1,1):
@@ -413,6 +432,7 @@ def bridges(ground):
     block(x,y,0,3.4,3.4,1.75,concrete)
     for k in (-1,1):
         rod((x+k*1.45,y-k*1.7,1.95),(x+k*.21,y-k*.24,13),.5,ice)
+    lamp("beacon",x,y,13.6)
     for end in (a,path[2]):
         for k in (-1,1):
             last=(x,y,12.85)
@@ -420,6 +440,7 @@ def bridges(ground):
                 t=i/9
                 p=(x+(end[0]-x)*t+k*1.31*t,y+(end[1]-y)*t-k*1.6*t,BRIDGE+.1+(12.75-BRIDGE)*(1-t)**1.72)
                 rod(last,p,.131,ice,5)
+                string("cable",last,p,.8)
                 if i%2:rod(p,(p[0],p[1],BRIDGE-.05),.071,ice,4)
                 last=p
 
@@ -479,6 +500,7 @@ def ferry_building():
             return (u*math.cos(a)-v*math.sin(a),u*math.sin(a)+v*math.cos(a),z)
         rod(clock(0,.93,7.43),clock(0,.99,7.43),.76,navy,16)
         rod(clock(0,.99,7.43),clock(0,1.02,7.43),.64,white,16)
+        lamp("clock",*clock(0,1.3,7.43))
         rod(clock(0,1.05,7.43),clock(.32,1.05,7.64),.065,navy)
         rod(clock(0,1.05,7.43),clock(-.18,1.05,7.85),.065,navy)
     for z in [5.83,8.58,10.44]:block(0,0,z,2.28,2.28,.34,cream)
@@ -584,6 +606,7 @@ def floodlight(x,y,z,angle):
     block(0,0,z+1,.13,.81,.33,slate)
     for k in range(5):
         block(.074,.15*(k-2),z+1.04,.04,.115,.24,white)
+    lamp("flood",.12,0,z+1.16)
     turn(start,x,y,angle)
 
 
@@ -808,6 +831,9 @@ def coit_tower(ground):
         turn(start,x+.37*math.cos(t),y+.37*math.sin(t),t)
     taper(x,y,z+3.83,.94,.94,.94,.94,.16,cream,16)
     taper(x,y,z+3.99,.66,.66,.62,.62,.2,cream,16)
+    for i in range(4):
+        t=i*math.tau/4
+        lamp("walk",x+.55*math.cos(t),y+.55*math.sin(t),z+3.6)
     shrink(foot,x,y,high,1.35)
     with detail("trees"):
         for i in range(60):
@@ -991,6 +1017,7 @@ def walkway(path, width=.26, cover=None, truss=True, sides=None, deck=concrete):
                 t=.06+(length-.12)*i/max(1,round(length/.7))
                 for k in (-1,1):
                     rod((t,k*w*.75,-.1),(t,k*w*.75,z-.07),.04,deck,5)
+        string("walk",(0,0,z+.3),(length,0,h+.3),.6)
         with detail("buildings"):
             top=.52 if cover else .34
             n=max(2,round(length/.3))
@@ -1018,6 +1045,7 @@ def dock(at, angle, length, width, path, canopy=None, roof=white, pile=white, pi
             y=k*(width/2+.06)
             rod((x,y,-.1),(x,y,DECK+.55),.05,pile,6)
             taper(x,y,DECK+.55,.12,.12,.02,.02,.13,white,6)
+            lamp("dock",x,y,DECK+.74)
         if pens:
             with detail("buildings"):
                 y=k*(width/2-.03)
@@ -1553,6 +1581,8 @@ def landmarks(ground):
             rod(leg((i+1)%3,lo),leg(i,hi-.38),.035,white,3)
         u,v,h = leg(i,10.8)
         block(u,v,h-.1,.5,.5,.2,terra)
+        lamp("beacon",u,v,h+3.7-.35*i)
+        for f in (2.6,5.2,7.8): lamp("beacon",*leg(i,f,.15))
         for n,(lo,hi) in enumerate([(0,.9),(.9,1.8),(1.8,2.7),(2.7,3.6-.35*i)]):
             rod((u,v,h+lo),(u,v,h+hi),.12-.02*n,white if n%2==0 else terra,6)
     block(x,y,z-.2,.9,.7,.62,cream)
@@ -1714,6 +1744,7 @@ def airports():
                     paint(f*length,offset/2,1.558,.72,abs(offset),"b1bbbe")
             for j in range(5,int(length)-4,4):
                 paint(j,0,z+.014,1.7,.124,white)
+            for k in (-1,1): string("runway",(0,k*w/2,z+.1),(length,k*w/2,z+.1),3,True)
             for x in (1.5,length-1.5):
                 for j in (-3,-2,-1,1,2,3):
                     paint(x,j*w/8,z+.014,1.84,w*.064,white)
@@ -1966,6 +1997,10 @@ def table():
     richmond()
     mare_island()
     vallejo()
+    # The lights, in the exported model's axes and in millimetres, with the water at 0.
+    lines = {kind: [round(v,2) for i in ids for v in (verts[i][0]*1000,verts[i][2]*1000-WATER,-verts[i][1]*1000)]
+             for kind, ids in sorted(lamps.items())}
+    (output/"lamps.json").write_text(json.dumps(lines,separators=(",",":"))+"\n")
     export("bay", WATER)
 
 table()

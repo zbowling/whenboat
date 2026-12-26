@@ -763,7 +763,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     three.disabled = true;
     three.setAttribute("aria-busy", "true");
     import("./live-model")
-      .then((m) => m.createModel(model, sheet, insets, hull, pick, () => picked, fallback, deps.waveMotion))
+      .then((m) => m.createModel(model, sheet, insets, hull, pick, () => picked, fallback, deps.waveMotion, now))
       .then((result) => {
         table = result;
         if (!requested) return;

@@ -7,6 +7,7 @@ waterline and x out from the centreline. The export scales a boat to one unit
 long, bow to +Y. Length and beam are the operator's; the rest is estimated
 from photographs, so it is right to about a quarter of a metre.
 """
+import json
 import math
 import sys
 from pathlib import Path
@@ -37,11 +38,17 @@ class Boat:
     def __init__(self, length):
         self.length = length
         self.parts = []  # Each part is one attached piece: a list of (points, color).
+        self.lamps = {}
 
     def part(self, faces):
         if not faces:
             raise ValueError("An empty part")
         self.parts.append([([Vector(p) for p in points], color) for points, color in faces])
+
+    def lamp(self, kind, x, y, z):
+        """A light that comes on after dark, in the exported model's axes: bow to -z, and one unit long."""
+        k = 1 / self.length
+        self.lamps.setdefault(kind, []).extend(round(v, 4) for v in (x * k, z * k, .5 - y * k))
 
     def loft(self, a, b, color, caps=True):
         faces = [([a[i - 1], a[i], b[i], b[i - 1]], color) for i in range(len(a))]
@@ -340,6 +347,10 @@ class Catamaran(Boat):
             right = [(half + grow, y0 - tail)] + [((half + grow) * u, y1 + push + v) for u, v in curve]
             return [(x, y, height) for x, y in right] + [(-x, y, height) for x, y in right[::-1]]
         self.loft(ring(0, 0, z, 0), ring(0, 0, glass[0], 0), sill, False)
+        # Red to port and green to starboard, on the wings, and a white light over the stern.
+        self.lamp("port", -half - .35, y1 - round_ - .5, top + .1)
+        self.lamp("starboard", half + .35, y1 - round_ - .5, top + .1)
+        self.lamp("stern", 0, 1, z)
         a, b = ring(-.03, 0, glass[0], 0), ring(-.03 + max(0, lean) * .3, lean, glass[1], 0)
         self.loft(a, b, GLASS, False)
         for p, q in zip(a, b):
@@ -359,6 +370,7 @@ class Catamaran(Boat):
         self.box((-.75, .75), (y - rake - .08, y - rake + .08), (top - .1, top + .06), WHITE)
         for x in (-.6, 0, .6):
             self.tube((x, y - rake, top), (x, y - rake, top + .28), .09, WHITE, 5, True)
+        self.lamp("mast", 0, y - rake, top + .4)
         for i in range(radars):
             t = .3 + .2 * i
             foot = at(t)
@@ -751,6 +763,10 @@ def woodstock():
     tongue = [(-.8, 3.5), (.45, 3.54), (1.3, 3.44), (half + .1, 3.2), (half + .1, 3.1), (1.3, 3.34), (.45, 3.42), (-.8, 3.38)]
     b.loft([(x, 11.1, z) for x, z in tongue][::-1], [(x, 12.3, z) for x, z in tongue][::-1], ROOF)
     b.tube((.5, 11.9, 3.5), (.5, 11.9, 4.0), .04, WHITE)
+    b.lamp("mast", .5, 11.9, 4.1)
+    b.lamp("port", -half - .15, 12.2, 2.9)
+    b.lamp("starboard", half + .15, 12.2, 2.9)
+    b.lamp("stern", 0, .1, 2.9)
     return b
 
 
@@ -950,5 +966,10 @@ if __name__ == "__main__":
     names = sys.argv[sys.argv.index("--") + 2:] or FLEET
     output.mkdir(exist_ok=True, parents=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    lights = output / "boat-lamps.json"
+    lamps = json.loads(lights.read_text()) if lights.exists() else {}
     for name in names:
-        FLEET[name]().export(name, output)
+        boat = FLEET[name]()
+        boat.export(name, output)
+        lamps[name] = boat.lamps
+    lights.write_text(json.dumps(dict(sorted(lamps.items())), separators=(",", ":")) + "\n")

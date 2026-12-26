@@ -46,6 +46,7 @@ import { liveBerthFixtures } from "./live-berths.mjs";
 import { appFixtures, contentFixtures, regionFixtures, rulesFixtures } from "./content.mjs";
 import { liveMapFixtures } from "./live-map.mjs";
 import { boatShareFixtures } from "./boat-share.mjs";
+import { liveSunFixtures } from "./live-sun.mjs";
 // The track continuum, the stable rail (docs/design/track-continuum.md).
 import { continuumFixtures } from "./track-continuum.mjs";
 
@@ -10191,6 +10192,7 @@ emit("directions/cases.json", directionsFixtures());
 emit("live-map/cases.json", liveMapFixtures());
 emit("boat-share/cases.json", boatShareFixtures());
 emit("live-map/berths.json", liveBerthFixtures());
+emit("live-map/sun.json", liveSunFixtures());
 emit("content/bay.json", contentFixtures());
 emit("content/region.json", regionFixtures());
 emit("content/app.json", appFixtures());
