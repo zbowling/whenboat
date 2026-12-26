@@ -117,8 +117,8 @@ fun parseBoatLink(
     url: String,
     origins: List<String>,
 ): BoatLink? {
-    val base = origins.map { "$it/boat/" }.firstOrNull { url.startsWith(it) } ?: return null
-    val address = url.removePrefix(base).substringBefore('#')
+    val base = origins.map { "$it/boat/" }.firstOrNull { url.startsWith(it) }
+    val address = base?.let { url.removePrefix(it).substringBefore('#') }.orEmpty()
     val boat = address.substringBefore('?').removeSuffix("/").lowercase()
     if (!SLUG.matches(boat)) return null
     val query = address.substringAfter('?', "").split('&')
@@ -152,9 +152,10 @@ fun sharedTrip(
     val date = sharedDate(due) ?: return null
     val (_, hour, minute) = DUE.matchEntire(due)!!.destructured
     val at = zonedInstant(date, hour.toInt(), minute.toInt(), timeZone)
-    if (now >= at && localDate(now, timeZone) != date) {
-        return tr(lang, "share.tripOver", "date" to absoluteDate(date, lang))
+    val time = fullTime(at, timeZone, clock, lang)
+    return when {
+        now < at -> tr(lang, "share.dueAt", "place" to place, "time" to time)
+        localDate(now, timeZone) == date -> tr(lang, "share.wasDue", "place" to place, "time" to time)
+        else -> tr(lang, "share.tripOver", "date" to absoluteDate(date, lang))
     }
-    val key = if (now < at) "share.dueAt" else "share.wasDue"
-    return tr(lang, key, "place" to place, "time" to fullTime(at, timeZone, clock, lang))
 }
