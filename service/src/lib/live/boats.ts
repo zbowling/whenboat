@@ -5,6 +5,7 @@
 
 import type { DayFile, DayTrip } from "../types.ts";
 import { recordEvents, type EventDock } from "./events.ts";
+import { recordStops } from "./arriving.ts";
 import { num, type LiveTerminal, type VehicleFeed, type Vessel } from "./vessels.ts";
 
 /** One boat seen on one sailing. */
@@ -24,6 +25,8 @@ export interface Sightings {
   boats: Record<string, { date: string; tripId: string; at: number }>;
   /** Per boat, the last special event dock it was seen at. Absent until there is one. */
   events?: Record<string, { dock: string; at: number }>;
+  /** Per boat, where it last lay still, and the time of its newest report since. Absent until there is one. */
+  stops?: Record<string, { lat: number; lon: number; at: number }>;
 }
 
 export interface Capacity {
@@ -114,13 +117,15 @@ export function recordSightings(
     }
   }
   const events = recordEvents(prev?.events, feed, places.eventDocks, places.yards);
-  if (!changed && !events) return null;
+  const stops = recordStops(prev?.stops, feed);
+  if (!changed && !events && !stops) return null;
   const kept = Object.keys(dates).sort().slice(-DATES_KEPT);
   return {
     schema: 1,
     dates: Object.fromEntries(kept.map((d) => [d, dates[d] ?? {}])),
     boats: Object.fromEntries(Object.entries(boats).filter(([, b]) => kept.includes(b.date))),
     ...((events ?? prev?.events) && { events: events ?? prev?.events }),
+    ...((stops ?? prev?.stops) && { stops: stops ?? prev?.stops }),
   };
 }
 

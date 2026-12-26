@@ -15,7 +15,8 @@ flowchart LR
   P --> J[Join each boat to its sailing]
   P --> W[Work it out where the boat reports none]
   W --> G
-  J --> G[Group by route]
+  J --> K[Keep the sailing until the boat docks]
+  K --> G[Group by route]
   G --> L[One line per boat]
   G --> F[Facts of the picked boat]
 ```
@@ -44,6 +45,23 @@ Not on: Web, Apple, Android. The service sends each boat with its sailing.
 
 <!-- code -->
 - Service: `buildVessels` in [vessels.ts](../../service/src/lib/live/vessels.ts)
+<!-- /code -->
+
+### Keep the sailing until the boat docks
+
+The feed can name a boat's return trip up to a minute before the boat has
+docked. A boat under way to the first stop of the sailing it reports is still
+coming in when it last lay still at another dock. It then keeps the sailing
+before that one in its run (the day file's `block`), until it is nearly still.
+The poller records where each boat last lay still, and forgets it after a gap
+of 3 minutes between reports. With no record, the boat is taken to be coming
+in until the reported sailing is due to leave. This applies only when the
+sailing before ends at that dock, is no more than 20 minutes past its arrival
+and is reported by no other boat.
+Not on: Web, Apple, Android. The service sends each boat with its sailing.
+
+<!-- code -->
+- Service: `recordStops`, `arrivingOn` in [arriving.ts](../../service/src/lib/live/arriving.ts); `buildVessels` in [vessels.ts](../../service/src/lib/live/vessels.ts)
 <!-- /code -->
 
 ### Work out the sailing of a boat that reports none

@@ -4,6 +4,7 @@
 // ingest Worker's poller fetches the feed (poll.ts) and `/vessels` reads it.
 
 import type { DayFile, DayTrip } from "../types.ts";
+import { arrivingOn } from "./arriving.ts";
 import { factsOf, type BoatFacts, type Sightings } from "./boats.ts";
 import { markEvents, type EventDock, type EventService } from "./events.ts";
 
@@ -156,7 +157,8 @@ export function meters(aLat: number, aLon: number, bLat: number, bLon: number): 
   return 2 * r * Math.asin(Math.sqrt(h));
 }
 
-function nearest(lat: number, lon: number, terminals: LiveTerminal[]): { id: string; m: number } | null {
+/** The closest terminal, and how far it is in metres. */
+export function nearest(lat: number, lon: number, terminals: LiveTerminal[]): { id: string; m: number } | null {
   let best: { id: string; m: number } | null = null;
   for (const t of terminals) {
     const m = meters(lat, lon, t.lat, t.lon);
@@ -280,7 +282,7 @@ export interface BuildInput {
   fleet?: Record<string, BoatFacts>;
   /** Docks used for special events only (region config `vessels.eventDocks`). */
   eventDocks?: readonly EventDock[];
-  /** The poller's record, for the event docks boats have left. */
+  /** The poller's record, for the docks boats have left. */
   sightings?: Sightings | null;
   now: number;
   fetchedAt: number;
@@ -304,8 +306,15 @@ export function feedDates(feed: VehicleFeed): string[] {
  * maintenance yard) get none: which one runs the sailing is unknown.
  * Flow: docs/flows/live-boats.md#name-the-sailing-a-docked-boat-waits-for
  */
-export function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: Map<string, RouteInfo>, now: number) {
-  const claimed = new Set(vessels.flatMap((v) => (v.trip ? [v.trip.tripId] : [])));
+export function matchNextSailings(
+  vessels: Vessel[],
+  trips: DayTrip[],
+  routes: Map<string, RouteInfo>,
+  now: number,
+  /** Sailings already spoken for, though no boat's `trip` shows them yet. */
+  taken: Iterable<string> = [],
+) {
+  const claimed = new Set([...taken, ...vessels.flatMap((v) => (v.trip ? [v.trip.tripId] : []))]);
   const waiting = new Map<string, Vessel[]>();
   for (const v of vessels)
     if (!v.trip && v.state === "docked" && v.at) waiting.set(v.at, [...(waiting.get(v.at) ?? []), v]);
@@ -341,6 +350,7 @@ export function matchNextSailings(vessels: Vessel[], trips: DayTrip[], routes: M
 
 /**
  * Flow: docs/flows/live-boats.md#join-each-boat-to-its-sailing
+ * Flow: docs/flows/live-boats.md#keep-the-sailing-until-the-boat-docks
  * Flow: docs/flows/live-boats.md#say-what-the-boat-is
  */
 export function buildVessels(input: BuildInput): VesselsDoc {
@@ -348,6 +358,13 @@ export function buildVessels(input: BuildInput): VesselsDoc {
   const byTrip = new Map<string, DayTrip>();
   for (const [date, day] of input.days) for (const t of day.trips) byTrip.set(`${date}|${t.tripId}`, t);
   const routes = routeInfo(input.days.values(), terminals, input.colors);
+
+  // The operator's own sailings, not through trips: the ones a boat of this feed could run.
+  const sailingsOf = (day: DayFile | undefined) =>
+    day ? day.trips.filter((t) => !isThrough(t) && operatorOf(t, day) === input.operator) : [];
+  const reported = new Set((feed.entity ?? []).flatMap((e) => e.vehicle?.trip?.tripId ?? []));
+  /** Sailings the feed names for boats still coming in from the one before. */
+  const upNext = new Set<string>();
 
   const vessels: Vessel[] = [];
   let newest: number | null = null;
@@ -370,18 +387,37 @@ export function buildVessels(input: BuildInput): VesselsDoc {
     const at = still && near && near.m <= DOCK_METERS ? near.id : null;
 
     const date = gtfsDate(v.trip?.startDate);
+    const id = v.vehicle?.id ?? e.id ?? `${lat},${lon}`;
     const dayTrip = v.trip?.tripId && date ? byTrip.get(`${date}|${v.trip.tripId}`) : undefined;
     let trip = dayTrip ? tripView(dayTrip, v.stopId, v.currentStopSequence, routes.get(dayTrip.routeId)) : null;
     // Feeds often keep a boat's first stop for a while after it leaves: a boat
     // underway, away from that terminal and not reporting that it is coming in
     // to it or stopped there is heading for the next one.
-    const origin = terminals.find((t) => t.id === dayTrip?.stops[0]?.terminal);
+    const first = dayTrip?.stops[0];
+    const atFirst =
+      !still && !!first && trip?.nextStop === first.terminal && trip.nextStopScheduled === first.departure;
+    const origin = terminals.find((t) => t.id === first?.terminal);
     const leftOrigin =
       !still &&
       status !== "INCOMING_AT" &&
       status !== "STOPPED_AT" &&
       (!origin || meters(lat, lon, origin.lat, origin.lon) > DOCK_METERS);
-    if (dayTrip && trip && leftOrigin && trip.nextStop === dayTrip.stops[0]?.terminal && dayTrip.stops[1]) {
+    // They also name the next sailing before the boat has docked from the one before.
+    const arriving =
+      dayTrip && date && atFirst
+        ? arrivingOn({
+            trip: dayTrip,
+            sailings: sailingsOf(input.days.get(date)),
+            stop: input.sightings?.stops?.[id],
+            terminals,
+            now,
+          })
+        : null;
+    if (dayTrip && arriving && !reported.has(arriving.tripId)) {
+      const end = arriving.stops.at(-1);
+      trip = tripView(arriving, end?.stopId, end?.stopSequence, routes.get(arriving.routeId));
+      upNext.add(dayTrip.tripId);
+    } else if (dayTrip && trip && atFirst && leftOrigin && dayTrip.stops[1]) {
       const second = dayTrip.stops[1];
       trip = {
         ...trip,
@@ -392,7 +428,6 @@ export function buildVessels(input: BuildInput): VesselsDoc {
     }
 
     const bearing = num(v.position?.bearing);
-    const id = v.vehicle?.id ?? e.id ?? `${lat},${lon}`;
     const name = v.vehicle?.label ?? id;
     vessels.push({
       id,
@@ -411,11 +446,7 @@ export function buildVessels(input: BuildInput): VesselsDoc {
       observedAt: input.format(ts * 1000),
     });
   }
-  // The operator's own sailings, not through trips: the next sailing a boat of this feed could run.
-  const sailings = [...input.days.values()].flatMap((day) =>
-    day.trips.filter((t) => !isThrough(t) && operatorOf(t, day) === input.operator),
-  );
-  matchNextSailings(vessels, sailings, routes, now);
+  matchNextSailings(vessels, [...input.days.values()].flatMap(sailingsOf), routes, now, upNext);
   markEvents(vessels, {
     docks: input.eventDocks ?? [],
     yards: new Set(terminals.filter((t) => t.kind === "yard").map((t) => t.id)),
