@@ -28,6 +28,29 @@ export const LIGHT = {
     below: 0x24406e,
     fill: 1.15,
   },
+  // Woodstock's own two: brighter on the boat, which is the one yellow thing in the picture.
+  noon: {
+    sky: [["#7cc4f4", 0], ["#b5dffb", 0.6], ["#e2f3fe", 1]],
+    haze: "#e2f3fe",
+    sea: "#2b93cf",
+    sun: 0xfff3dd,
+    sunPower: 2.6,
+    from: [-0.7, 0.8, 0.9],
+    above: 0xf1faff,
+    below: 0xd8e4f0,
+    fill: 2.1,
+  },
+  dusk: {
+    sky: [["#0b1626", 0], ["#14305a", 0.6], ["#4a6396", 0.85], ["#e79f7c", 1]],
+    haze: "#e79f7c",
+    sea: "#12345f",
+    sun: 0xffd9a8,
+    sunPower: 2.6,
+    from: [0.9, 0.5, 0.8],
+    above: 0xd3d8ea,
+    below: 0x7d8aa8,
+    fill: 1.7,
+  },
 };
 
 /** `from` and `to` are level: the camera's height, then where it looks (x, z). `across` is the view's width in degrees. */
@@ -60,6 +83,35 @@ const desktop = { w: 2880, h: 1800, horizon: 0.29 };
 const heading = (text, color = INK) => ({ text, color, x: 130, y: 130, size: 164, width: 2700 });
 const onDesk = (shot) => ({ shot: `ipad/${shot}.png`, frame: "tablet", x: 164, y: 930, width: 1720 });
 const WINDOW = { frame: "window", x: 400, y: 600, width: 2080, crop: [401, 249, 2078, 1302] };
+
+// Woodstock by WhenBoat: the shuttle's own boat, on the estuary between its two docks.
+const NAVY = "#0B1626";
+const CREAM = "#F3EEE3";
+const estuary = (from, to, boat, across = 50) => ({
+  from: [from[0], 0.0005, from[1]],
+  to,
+  across,
+  focus: [boat[0], boat[1]],
+  shadow: 0.006,
+  near: 0.0002,
+  boats: [{ model: "woodstock", x: boat[0], y: 0, z: boat[1], turn: boat[2], size: 0.0012 }],
+});
+const ESTUARY = {
+  west: estuary([0.1765, 0.2997], [0.16, 0.2992], [0.1741, 0.29965, 0.4]),
+  westAway: estuary([0.1775, 0.3], [0.16, 0.2985], [0.1748, 0.29945, 0.95]),
+  east: estuary([0.1725, 0.2997], [0.19, 0.2997], [0.175, 0.2997, 0.4]),
+  westHome: estuary([0.1765, 0.2997], [0.16, 0.2992], [0.174, 0.29975, 2.75]),
+  westFar: estuary([0.1765, 0.2997], [0.16, 0.2992], [0.1723, 0.29955, 0.4]),
+  westLeft: estuary([0.1765, 0.2997], [0.16, 0.2992], [0.1722, 0.30012, 0.4]),
+  westMiddle: estuary([0.1765, 0.2997], [0.16, 0.2992], [0.1732, 0.29965, 0.4]),
+  awayFar: estuary([0.1775, 0.3], [0.16, 0.2985], [0.1735, 0.2994, 2.75]),
+  eastFar: estuary([0.1725, 0.2997], [0.19, 0.2997], [0.1767, 0.2997, 0.4]),
+  oakland: estuary([0.1738, 0.3012], [0.1765, 0.2965], [0.1751, 0.2991, 1.25]),
+};
+const shuttle = (x, y, size, color) => ({ ...operators(x, y, size, [["Oakland–Alameda Water Shuttle"]], color) });
+const aboard = (shot, y = 1390) => ({ ...inHand(shot, y), shot: `woodstock/iphone/${shot}.png` });
+const onDeck = (shot) => ({ ...onDesk(shot), shot: `woodstock/ipad/${shot}.png`, y: 1200 });
+const quay = { ...phone, horizon: 0.345 };
 
 export const PIECES = {
   "iphone-1-leave": {
@@ -181,5 +233,94 @@ export const PIECES = {
     view: { ...VIEWS.wide, across: 60 },
     words: [{ text: "Know when\nto leave for\nyour SF ferry.", color: INK, x: 56, y: 46, size: 66, width: 560 }, operators(59, 256, 17, PAIRS), credit(16, 478, 12, INK)],
     devices: [{ shot: "android/01-answer.png", frame: "phone", x: 640, y: 40, width: 290, island: false }],
+  },
+  "woodstock-iphone-1-leave": {
+    ...quay,
+    light: "dusk",
+    view: ESTUARY.west,
+    words: [title("Know when\nto head to\nthe dock.", CREAM), shuttle(96, 672, 58, CREAM)],
+    devices: [aboard("01-towards-oakland")],
+  },
+  "woodstock-iphone-2-live-boats": {
+    ...quay,
+    light: "noon",
+    view: ESTUARY.oakland,
+    words: [title("See where\nthe yellow\nboat is.", NAVY)],
+    devices: [aboard("05-live-boats")],
+  },
+  "woodstock-iphone-3-timetable": {
+    ...quay,
+    light: "noon",
+    view: ESTUARY.east,
+    words: [title("Miss one?\nThe next is\nright there.", NAVY)],
+    devices: [aboard("03-timetable")],
+  },
+  "woodstock-iphone-4-horn": {
+    ...quay,
+    light: "dusk",
+    view: ESTUARY.westAway,
+    words: [title("A boat horn\nbefore you\nneed to go.", CREAM)],
+    devices: [aboard("02-reminder")],
+  },
+  "woodstock-iphone-5-widgets": {
+    ...quay,
+    light: "noon",
+    view: ESTUARY.west,
+    words: [title("On your\nHome Screen,\ntoo.", NAVY)],
+    devices: [aboard("06-widgets")],
+  },
+  "woodstock-iphone-6-offline": {
+    ...quay,
+    light: "dusk",
+    view: ESTUARY.westHome,
+    words: [title("Works offline.\nNo account.\nNo ads.", CREAM)],
+    devices: [aboard("04-dark")],
+  },
+  "woodstock-ipad-1-leave": {
+    ...tablet,
+    light: "dusk",
+    view: ESTUARY.westFar,
+    words: [heading("Know when to\nhead to the dock.", CREAM), shuttle(138, 480, 66, CREAM)],
+    devices: [onDeck("01-towards-oakland")],
+  },
+  "woodstock-ipad-2-horn": {
+    ...tablet,
+    light: "noon",
+    view: ESTUARY.eastFar,
+    words: [heading("A boat horn before\nyou need to go.", NAVY)],
+    devices: [onDeck("02-reminder")],
+  },
+  "woodstock-ipad-3-offline": {
+    ...tablet,
+    light: "dusk",
+    view: ESTUARY.awayFar,
+    words: [heading("Works offline.\nNo account. No ads.", CREAM)],
+    devices: [onDeck("03-dark")],
+  },
+  "woodstock-search": {
+    w: 3840,
+    h: 2560,
+    horizon: 0.69,
+    light: "dusk",
+    view: ESTUARY.westLeft,
+    words: [{ text: "Know when\nto head to\nthe dock.", color: CREAM, x: 846, y: 766, size: 176, width: 1300 }, shuttle(852, 1310, 64, CREAM), credit(3420, 2480, 40)],
+    devices: [{ shot: "woodstock/iphone/01-towards-oakland.png", frame: "phone", x: 2090, y: 240, width: 960 }],
+  },
+  "woodstock-header": {
+    w: 3840,
+    h: 1646,
+    horizon: 0.3,
+    light: "dusk",
+    view: ESTUARY.westMiddle,
+    words: [credit(3420, 1566, 40)],
+  },
+  "woodstock-play-feature": {
+    w: 1024,
+    h: 500,
+    horizon: 0.7,
+    light: "dusk",
+    view: ESTUARY.westLeft,
+    words: [{ text: "Know when\nto head to\nthe dock.", color: CREAM, x: 56, y: 32, size: 64, width: 560 }, shuttle(59, 230, 25, CREAM), credit(16, 478, 12)],
+    devices: [{ shot: "woodstock/android/01-towards-oakland.png", frame: "phone", x: 660, y: 40, width: 290, island: false }],
   },
 };

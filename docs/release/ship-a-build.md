@@ -255,6 +255,9 @@ frames under a headline, with the app's 3D bay behind them. `pieces.mjs`
 lists every picture: seven for iPhone, three for iPad, two for Mac, the App
 Store search result (3840 × 2560) and product page header (3840 × 1646),
 and Google Play's feature graphic. The words are English only.
+The `woodstock-` pictures are Woodstock's: six for iPhone, three for iPad,
+the search result, the header and the feature graphic, with the shuttle's
+own 3D model on the estuary.
 
 ```bash
 cd web && npm ci
@@ -264,6 +267,8 @@ node brand/store/shoot.mjs <shots dir> <out dir> [piece name prefix ...]
 The shots dir has `iphone/`, `ipad/`, `mac/`, `watch/` and `android/`, with
 the file names the scripts give (`iphone/01-answer.png`).
 `iphone/07-live-boats.png`, the Live boats tab in 3D, is taken by hand.
+Woodstock's are under `woodstock/`. Its `iphone/05-live-boats.png` and
+`iphone/06-widgets.png` are taken by hand too.
 
 Apple's sizes and safe areas:
 [creative assets](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/).

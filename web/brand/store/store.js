@@ -64,21 +64,22 @@ async function bay({ view, light, horizon }) {
   sun.target.position.set(x, 0, z);
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
-  sun.shadow.bias = -0.0002;
+  sun.shadow.bias = view.near ? -0.00001 : -0.0002;
   const r = view.shadow ?? 0.14;
   Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.01, far: 5 });
   scene.add(land, sea, sun, sun.target, new HemisphereLight(look.above, look.below, look.fill));
   for (const at of view.boats ?? []) {
-    const boat = await load("ferry");
-    paint(boat);
+    const boat = await load(at.model ?? "ferry");
+    if (at.model) boat.traverse((node) => (node.castShadow = true));
+    else paint(boat);
     boat.scale.setScalar(at.size);
-    boat.position.set(at.x, 0.0003, at.z);
+    boat.position.set(at.x, at.y ?? 0.0003, at.z);
     boat.rotation.y = at.turn;
     scene.add(boat);
   }
   // The camera is level, so towers stand straight; `horizon` slides the picture up or down instead.
   const across = (view.across * Math.PI) / 360;
-  const camera = new PerspectiveCamera((Math.atan((Math.tan(across) * h) / w) * 360) / Math.PI, w / h, 0.002, 50);
+  const camera = new PerspectiveCamera((Math.atan((Math.tan(across) * h) / w) * 360) / Math.PI, w / h, view.near ?? 0.002, 50);
   camera.position.set(...view.from);
   camera.lookAt(view.to[0], view.from[1], view.to[1]);
   camera.setViewOffset(w, h, 0, (0.5 - horizon) * h, w, h);
