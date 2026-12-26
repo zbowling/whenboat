@@ -205,7 +205,8 @@ vec3 water(vec3 v, float open) {
   // Shallow light in the faces of the waves that lean toward the sun.
   c *= 1.0 + 0.8 * (dot(n, toward) - toward.y);
   // Low sun colors all of the water with the sky, even straight down.
-  c = mix(c, mix(mistThin, mistDense, clouds(at.xz * vec2(9.0, 26.0))), 0.7 * lamps * (1.0 - lamps));
+  if (lamps > 0.0 && lamps < 1.0)
+    c = mix(c, mix(mistThin, mistDense, clouds(at.xz * vec2(9.0, 26.0))), 0.7 * lamps * (1.0 - lamps));
   c = mix(c, beyond(at, -normalize(r)), mirror);
   vec3 h = normalize(toward + v);
   float a2 = clamp(0.0016 + 0.5 * s.z * calm * calm, 0.0016, 0.09), nh = max(dot(n, h), 0.0);
@@ -249,7 +250,8 @@ void main() {
     float reach = (CLOUD_HEIGHT - at.y) / max(v.y, 0.05);
     if (reach > 0.0 && isOrthographic) c = mix(c, cloudLit, above * cloud(at.xz + v.xz * reach));
   }
-  color = vec4(display(mix(c, beyond(at, v), hidden)), 1);
+  if (hidden > 0.0) c = mix(c, beyond(at, v), hidden);
+  color = vec4(display(c), 1);
 }
 `;
 
@@ -382,6 +384,8 @@ export class BayLook {
     least: { value: 3 },
   };
   private readonly shade = new WebGLRenderTarget(SHADOW_SIZE, SHADOW_SIZE);
+  /** Where everything stood when the shadows were last drawn. */
+  private places: number[] = [];
   private readonly caster = new ShaderMaterial({
     glslVersion: GLSL3,
     vertexShader: SHADOW_VERTEX,
@@ -481,6 +485,37 @@ export class BayLook {
    */
   render(renderer: WebGLRenderer, scene: Scene, camera: Camera, view: BayShot) {
     this.light(view, renderer);
+    if (this.cast(scene, view)) this.shadow(renderer, scene, camera);
+    renderer.render(scene, camera);
+  }
+
+  /** Whether the shadows need drawing again: the sun, the view or something on the map moved by a texel. */
+  private cast(scene: Scene, view: BayShot): boolean {
+    const rows = this.aim(view, this.shared.toward.value);
+    const old = [this.shared.sunX.value, this.shared.sunY.value, this.shared.sunZ.value];
+    const texel = 1 / SHADOW_SIZE;
+    const { center, reach } = view;
+    const swung = rows.some((row, i) => {
+      const { x, y, z, w } = row.clone().sub(old[i] ?? row);
+      return Math.abs(x * center.x + y * center.y + z * center.z + w) + Math.hypot(x, y, z) * reach > 0.9 * texel;
+    });
+    scene.updateMatrixWorld();
+    const places: number[] = [];
+    scene.traverseVisible((o) => {
+      if (o instanceof Mesh && o !== this.backdrop && o.parent?.name !== "selection")
+        places.push(...o.matrixWorld.elements);
+    });
+    const width = 1 / Math.hypot(rows[0].x, rows[0].y, rows[0].z);
+    const moved =
+      places.length !== this.places.length ||
+      places.some((v, i) => Math.abs(v - (this.places[i] ?? Infinity)) > width * texel);
+    if (!swung && !moved) return false;
+    this.places = places;
+    [this.shared.sunX.value, this.shared.sunY.value, this.shared.sunZ.value] = rows;
+    return true;
+  }
+
+  private shadow(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
     const unseen: Object3D[] = [this.backdrop];
     scene.traverse((o) => {
       if (o.name === "lamps" || o.name === "selection") unseen.push(o);
@@ -493,11 +528,10 @@ export class BayLook {
     renderer.setRenderTarget(null);
     scene.overrideMaterial = null;
     unseen.forEach((o, i) => (o.visible = seen[i] ?? true));
-    renderer.render(scene, camera);
   }
 
   /** The sun's view: axes across it, over a square that is a whole number of texels from the table's middle. */
-  private aim({ center, reach }: BayShot, toward: Vector3) {
+  private aim({ center, reach }: BayShot, toward: Vector3): [Vector4, Vector4, Vector4] {
     const across = new Vector3(0, 1, 0).cross(toward).normalize();
     const up = toward.clone().cross(across);
     // A step at a time, so shadows hold still while the view zooms or pans.
@@ -508,14 +542,13 @@ export class BayLook {
       return new Vector4(axis.x / (2 * half), axis.y / (2 * half), axis.z / (2 * half), 0.5 - middle / (2 * half));
     };
     const deep = half + TALLEST * 4;
-    this.shared.sunX.value = row(across);
-    this.shared.sunY.value = row(up);
-    this.shared.sunZ.value = new Vector4(
+    const down = new Vector4(
       -toward.x / (2 * deep),
       -toward.y / (2 * deep),
       -toward.z / (2 * deep),
       0.5 + toward.dot(center) / (2 * deep),
     );
+    return [row(across), row(up), down];
   }
 
   private light(view: BayShot, renderer: WebGLRenderer) {
@@ -538,7 +571,6 @@ export class BayLook {
     const blown = (ms / 1000) * 0.00035;
     u.ripple.value = ripple;
     u.drift.value.set(-(blown % 512), (blown * 0.4) % 512);
-    this.aim(view, u.toward.value);
     u.tall.value = renderer.getDrawingBufferSize(new Vector2()).y;
     u.least.value = 2.5 * renderer.getPixelRatio();
   }
