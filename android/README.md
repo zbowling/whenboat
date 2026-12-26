@@ -124,9 +124,9 @@ The countdown is promoted to a Live Update (status-bar chip) only on Android
 | `whenboat.webHost` | `whenboat.com` | Privacy/Terms/Licenses/Support pages |
 
 `whenboat.app` is the web departure board and `whenboat.com` the site and
-legal pages; neither redirects to the other. The app claims no https app
-links: the manifest has no `autoVerify` filter, which needs a host serving the
-paths and `/.well-known/assetlinks.json` with the release signing certificate
+legal pages; neither redirects to the other. The app claims
+one kind of https link, a shared boat's (`https://whenboat.app/boat/…`), which
+Android checks against `web/public/.well-known/assetlinks.json`
 (`../docs/platforms/android.md`, "Deep links").
 
 Release signing reads an untracked `android/keystore.properties`

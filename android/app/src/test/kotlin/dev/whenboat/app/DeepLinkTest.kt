@@ -9,7 +9,6 @@ import dev.whenboat.app.ui.DeepLink
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -41,15 +40,13 @@ class DeepLinkTest {
     }
 
     /**
-     * No https link is claimed: no WhenBoat host serves
-     * `https://whenboat.com/board`, `/sailing/` or an `assetlinks.json`, so
-     * `autoVerify` would fail on every install. The merged manifest, as
-     * Android reads it, has no https filter, and an https address handed
-     * to the exported activity in an explicit intent isn't read as a route,
-     * whatever its host. Its own scheme still opens it.
+     * A shared boat's page is the one https address claimed. The merged
+     * manifest, as Android reads it, takes no other, and one handed to the
+     * exported activity in an explicit intent isn't read as a route,
+     * whatever its host.
      */
     @Test
-    fun noHttpsLinkIsClaimedOrParsed() {
+    fun onlyASharedBoatsHttpsLinkIsClaimed() {
         val app = ApplicationProvider.getApplicationContext<Context>()
 
         fun opens(link: String): Boolean {
@@ -58,23 +55,21 @@ class DeepLinkTest {
         }
         assertTrue(opens("whenboat://board?from=oakland&to=sf-ferry-building"))
         assertTrue(opens("whenboat://sailing/x"))
+        assertTrue(opens("https://whenboat.app/boat/vela?to=sf-ferry-building&due=2026-12-07T1125"))
         val id = "sfbay:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
         for (link in listOf(
             "https://whenboat.com/board?from=oakland&to=sf-ferry-building",
             "https://whenboat.com/sailing/${Uri.encode(id)}",
+            "https://whenboat.app/",
+            "https://whenboat.app/boats",
+            "https://whenboat.com/boat/vela",
+            "http://whenboat.app/boat/vela",
             "https://whenboat.app/?from=oakland&to=sf-ferry-building",
             "https://whenboat.app/board?from=oakland&to=sf-ferry-building",
             "https://example.com/board?from=oakland&to=sf-ferry-building",
         )) {
             assertFalse(opens(link), "$link opens the app")
             assertNull(DeepLink.parse(Uri.parse(link)), link)
-        }
-        // And the source manifests declare no verified filter (nothing to fail verification).
-        val src = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "app/src") }.first { it.isDirectory }
-        for (manifest in listOf("main", "woodstock").map { File(src, "$it/AndroidManifest.xml") }) {
-            val xml = manifest.readText().replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
-            assertFalse("autoVerify" in xml, "${manifest.path} asks for link verification")
-            assertFalse("android:scheme=\"https\"" in xml, "${manifest.path} claims an https link")
         }
     }
 

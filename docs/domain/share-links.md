@@ -17,9 +17,9 @@
 > **Boat links are built**: `/boat/<boat>`
 > ([flow](../flows/share-a-boat.md#open-the-link)). They are the one path in
 > `web/public/.well-known/apple-app-site-association`, and WhenBoat on iPhone
-> and iPad claims them (`applinks:whenboat.app`). There is no
-> `assetlinks.json` yet, so Android claims none. This page is about links
-> to a route or a sailing.
+> and iPad claims them (`applinks:whenboat.app`). `assetlinks.json` beside it
+> lets WhenBoat on Android claim the same path. This page is about links to a
+> route or a sailing.
 
 The need: share a link to a ferry, and let the person who opens it use
 WhenBoat without a full app install, as App Clips allow.
@@ -118,9 +118,8 @@ boats in that direction, whichever comes.
   `site/e2e/clock.spec.ts`.
 - **whenboat.app hosting.** Workers Static Assets with no Worker script,
   `not_found_handling: "404-page"`, `html_handling: "auto-trailing-slash"`,
-  Workers Logs off. No `og:*`, `twitter:*` or `apple-itunes-app` tags. No
-  `/.well-known/apple-app-site-association` and no
-  `/.well-known/assetlinks.json` (both 404). Apple's CDN has no entry for
+  Workers Logs off. No `og:*`, `twitter:*` or `apple-itunes-app` tags. The files in
+  `/.well-known/` name shared boats' links alone. Apple's CDN has no entry for
   whenboat.app or whenboat.com. `/apps` links the App Store, and says
   Google Play is "not yet available". The staging board is served on workers.dev
   (`env.staging`, `workers_dev: true`).
@@ -132,11 +131,8 @@ boats in that direction, whichever comes.
   ([platforms/apple.md](../platforms/apple.md#owner-inputs)).
   `Base.xcconfig` has `WB_SITE_BASE = https://whenboat.com`, no link-host
   setting, and a stale comment ("whenboat.app redirects to .com").
-- **Android.** The app claims and reads no https link (an earlier claim of
-  `https://${webHost}/board` and `/sailing/` failed verification, and was
-  removed with the https branch of `DeepLink.parse` in `ui/Navigation.kt`)
-  until this page's [App Links](#app-links-recommended) are
-  built, with `assetlinks.json` published first. Woodstock uses
+- **Android.** The app claims and reads one kind of https link, a shared
+  boat's. The rest wait for this page's [App Links](#app-links-recommended). Woodstock uses
   `woodstock://` in explicit intents only and claims no scheme or host.
   `:core` is pure JVM (`core/build.gradle.kts`): no `android.net.Uri`.
 - **Specs.** [privacy/inventory.md](../privacy/inventory.md) says shared web
@@ -1297,9 +1293,9 @@ only.
 each with `delegate_permission/common.handle_all_urls` and its **Play app
 signing** SHA-256.
 
-- With Play App Signing, the local keystore fingerprint usually doesn't
-  match, so the values come from Play Console. That's an owner step, and no
-  Play app exists yet.
+- With Play App Signing, the local keystore fingerprint doesn't match.
+  Play Console and the Play Developer API (`generatedApks`,
+  `certificateSha256Hash`) give the right one.
 - Never publish placeholders or the debug fingerprint.
 
 `_headers` additions (checked with `wrangler dev` 4.171.0: the AASA returns 200 with `application/json`, `assetlinks.json` is

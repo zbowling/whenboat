@@ -74,11 +74,17 @@
                 <data android:host="board" />
                 <data android:host="sailing" />
             </intent-filter>
-            <!-- No https (App Links) filter: no WhenBoat host serves /board, /sailing/ or
-                 /.well-known/assetlinks.json, so verification would fail and the claim would
-                 only add a chooser on Android 10 and 11. Verified links need the board host,
-                 its real paths and assetlinks.json first (docs/domain/share-links.md,
-                 "App Links"); service/test/unit/config.test.ts refuses an autoVerify filter. -->
+            <!-- A shared boat: https://whenboat.app/boat/{boat} (docs/flows/share-a-boat.md). Android checks
+                 the claim against web/public/.well-known/assetlinks.json, which names the key Google
+                 Play signs with, so other builds leave the link to the browser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="whenboat.app" />
+                <data android:pathPrefix="/boat/" />
+            </intent-filter>
             <!-- "Evening commute", "Morning commute", "Remind me for the next boat",
                  plus the assistant's OPEN_APP_FEATURE capability. -->
             <meta-data

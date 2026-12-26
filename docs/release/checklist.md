@@ -232,15 +232,10 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
   says so) and `POST_PROMOTED_NOTIFICATIONS` (Android 16 Live Updates, the
   leave countdown). Woodstock declares the exact-alarm use too, but not
   `POST_PROMOTED_NOTIFICATIONS`: its manifest removes it.
-- [ ] **Verified app links (App Links), when share links ship.** v1 claims
-  none: the manifest has no `autoVerify` filter, because no host serves
-  `/.well-known/assetlinks.json` or the paths it used to claim. To bring
-  them back ([share-links.md](../domain/share-links.md#app-links-recommended)):
-  decide the link host (whenboat.app is recommended), publish its
-  `assetlinks.json` with the upload and app-signing certificate
-  fingerprints, then add the filter. `service/test/unit/config.test.ts`
-  refuses the filter until that file is in the web sources. Woodstock
-  claims no links, so it needs no entry there.
+- [ ] **App Links on a device:** with a build from Google Play installed,
+  `adb shell pm get-app-links com.whenboat.app` says `verified` for
+  whenboat.app, and a tapped `https://whenboat.app/boat/…` opens Live boats.
+  Woodstock claims no links.
 
 ## Cloudflare: account, zones and routes
 
@@ -339,8 +334,7 @@ Record each result in [../testing.md](../testing.md).
   (`npm run advisory -- … --env staging|production`), which writes to
   remote R2 under your login. Only `--env local` and the directory store
   have been exercised.
-- [ ] **Release builds against `https://api.whenboat.com`**. (Android
-  claims no App Links in v1.)
+- [ ] **Release builds against `https://api.whenboat.com`**.
 
 ## Policy decisions
 

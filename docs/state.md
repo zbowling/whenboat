@@ -362,7 +362,6 @@ Feature ideas (not commitments): [ideas.md](ideas.md).
   open ([design/track-continuum.md](design/track-continuum.md#owner-questions-b-to-j)).
 - Bike timing's B1 to B11 and Siri phase 1's open questions
   ([domain/siri.md](domain/siri.md)).
-- Which host Android's verified app links use.
 - Too far from here: whether a drive should say too far where the table
   has no car route at all (Angel Island), which today it can't tell from a
   toll bridge; and whether `Bus or another way` should lose the

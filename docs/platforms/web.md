@@ -1484,14 +1484,12 @@ holds all of them:
   each redirected to its apex if wanted (a Redirect Rule, status 301,
   preserving path and query). Don't create a whenboat.app → whenboat.com
   redirect.
-- **Other clients:** Android claims no verified app links in v1 (its
-  manifest's `/board` and `/sailing/{id}` claim on whenboat.com is gone:
-  no host serves those paths or `assetlinks.json`;
-  `whenboat.webHost` in `android/gradle.properties` is only the legal
-  pages' host). The Apple apps claim no universal links;
-  the comment in `apple/Config/Base.xcconfig` still describes the
-  withdrawn redirect. Share links from the web board use whenboat.app,
-  which no app claims, so they open the board in the browser.
+- **Other clients:** the iPhone, iPad and Android apps claim one kind of
+  whenboat.app link, a shared boat's (`/boat/…`,
+  [flow](../flows/share-a-boat.md#open-the-link)), through the files in
+  `web/public/.well-known/`. Links to a route open the board in the browser.
+  `whenboat.webHost` in `android/gradle.properties` is only the legal pages'
+  host.
 
 ## Tests
 
