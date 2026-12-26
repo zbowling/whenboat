@@ -5,7 +5,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { layers, places as eventPlaces } from "../../../brand/bay/tables.json";
 import { BayLook } from "./bay-look";
 import { type Berth, FLOATS, moor, place as beside, sizeOf } from "./live-berths";
-import { between, boatLength, course, type Fix, GLIDE_MS, glides } from "./live-motion";
+import { between, boatLength, course, type Fix, GLIDE_MS, glides, PICKED } from "./live-motion";
 import { h } from "./dom";
 import { ui } from "./i18n";
 import type { BayModel } from "./live-map";
@@ -108,7 +108,7 @@ export async function createModel(
   controls.listenToKeyEvents(canvas);
   controls.maxPolarAngle = Math.PI * 0.46;
   controls.minZoom = 0.75;
-  controls.maxZoom = 128;
+  controls.maxZoom = 1536;
   controls.zoomToCursor = true;
   controls.mouseButtons.LEFT = MOUSE.PAN;
   controls.mouseButtons.RIGHT = MOUSE.ROTATE;
@@ -430,7 +430,7 @@ export async function createModel(
   /** CSS pixels per metre of the table. */
   const pixels = () => (camera.zoom * (canvas.clientHeight - footer)) / (camera.top - camera.bottom);
   const sizeOfBoat = (b: Vessel) => sizeOf(hull(b.name));
-  const realLength = (b: Vessel) => sizeOfBoat(b).length / 1000;
+  const ownLength = (b: Vessel) => sizeOfBoat(b).length / 1000;
   /** Where a boat lies: its berth, or its report. */
   const spot = (b: Vessel) => {
     const berth = berths.get(b.id);
@@ -505,7 +505,7 @@ export async function createModel(
       const ring = marker.name === "selection";
       const boat = marker.userData.boat as Vessel;
       const pose = fix(boat);
-      const size = boatLength(pixels(), spacing(boat), realLength(boat), pose.symbol);
+      const size = boatLength(pixels(), spacing(boat), ownLength(boat), pose.symbol);
       // The ring stays wide enough to see around a boat that isn't.
       marker.scale.setScalar(ring ? Math.max(size * 1.32, 30 / pixels()) / 0.056 : size);
       marker.position.copy(onTable(pose.lat, pose.lon));
@@ -629,9 +629,12 @@ export async function createModel(
     const opened = atHome && near.length > 0;
     leaveHome();
     const boat = marker.userData.boat as Vessel;
-    // Close enough to tell boats in neighboring berths apart, and to see one at a dock.
-    if (camera.zoom < 1.7 || opened)
-      camera.zoom = (marker.userData.spacing as number) < 0.003 || berths.has(boat.id) ? controls.maxZoom : 24;
+    // A boat at a dock or beside another fills a good part of the map.
+    if (camera.zoom < 1.7 || opened) {
+      const close = (marker.userData.spacing as number) < 0.003 || berths.has(boat.id);
+      const filled = (camera.zoom * PICKED) / (ownLength(boat) * pixels());
+      camera.zoom = close ? Math.max(24, Math.min(controls.maxZoom, filled)) : 24;
+    }
     const at = fix(boat);
     const to = onTable(at.lat, at.lon);
     camera.position.add(to.clone().sub(controls.target));

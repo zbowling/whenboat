@@ -64,8 +64,9 @@ internal data class BayPack(
     /** The model that draws a boat. */
     fun model(name: String): String = boats[name.trim().lowercase().removePrefix("mv ")]?.takeIf { it in files } ?: FALLBACK
 
-    /** A boat's real size in table millimetres. */
-    fun hull(name: String): BayHull = hulls[model(name)]?.let { BayHull(it.metres / TABLE_MM, it.beam) } ?: BayBerths.USUAL
+    /** How large a boat is drawn, in table millimetres. */
+    fun hull(name: String): BayHull =
+        hulls[model(name)]?.let { BayHull(it.metres / TABLE_MM * BayBerths.SCALE, it.beam) } ?: BayBerths.USUAL
 
     companion object {
         /** The metres in one of the table's millimetres. */

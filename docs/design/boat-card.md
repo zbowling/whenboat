@@ -26,7 +26,7 @@ above the water. It takes the best place by these, most important first:
 4. The camera is low, so the horizon shows.
 
 A boat out on the Bay is drawn larger than on the map, up to three times. At
-a dock it is its real size, so that it fits its berth.
+a dock it is the size it has on the map, so that it fits its berth.
 
 ## The link's preview
 

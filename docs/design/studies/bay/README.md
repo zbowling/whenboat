@@ -44,7 +44,7 @@ model request returns the board to its original map.
 Start with four place names. Select a boat on the map or in the floating
 list. The closer view labels its reported stops first. Whole bay restores
 the tabletop without changing the 2D map link. Drag to pan, Shift-drag to orbit and
-scroll or use the + and − buttons to zoom up to 128×. With the map
+scroll or use the + and − buttons to zoom up to 1536×. With the map
 focused, arrow keys pan and Shift + arrow keys orbit. Touch supports
 dragging and pinching. The overview keeps bridges, ridges and prominent
 landmarks. City blocks appear at 3×, small buildings and streets at 5×
@@ -58,16 +58,17 @@ Motion never passes the last report.
 A first fix, a gap over a minute or a jump over 1.2 km places the boat
 immediately. Reduced motion and Wave motion off also skip the glide.
 The 2D maps and list always show the latest report directly.
-Boats are drawn at their real size, from `hulls` in `tables.json`: 13.7 m for
-the water shuttle to 51.5 m for the largest. In open water a boat is never
+Boats are drawn 1.35 times larger than the map, as the docks are, so the two
+fit each other. Their lengths are `hulls` in `tables.json`: 13.7 m for the
+water shuttle to 51.5 m for the largest. In open water a boat is never
 shorter than 18 points, or 12 when others are close, so it can be seen and
-tapped from afar. At a dock it is its real size at every zoom, so it never
+tapped from afar. At a dock it is its own size at every zoom, so it never
 reaches into the dock, the shore or the next boat. `boatLength` in
 `live-motion.ts` has the rule, and `BayScene` in the apps. The ring around the
 picked boat is at least 30 points across.
 
-A pick from the whole bay zooms to 24×, and to 128× for a boat at a dock or
-close beside another.
+A pick from the whole bay zooms to 24×. A boat at a dock or close beside
+another is brought in until it is about 110 points long.
 
 A boat drawn under 30 points long has a callout: a blue label with its name and
 a line to the boat. Boats at one dock that would share a spot have one callout
@@ -76,7 +77,7 @@ beside the names, the buttons and the boats is left out, and its dot stays. A
 tap on a name picks the boat, and a tap on a number zooms in on that dock. The
 list names the same boats to screen readers.
 
-The docks are drawn larger than scale, so a boat at its reported place
+The docks and boats are drawn larger than scale, so a boat at its reported place
 would stand on the ramp. A boat at a dock lies beside its float instead, on
 the water, and glides in and out of the berth. Two
 boats at one dock take a side each, and more lie outside them where there is

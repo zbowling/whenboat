@@ -7,7 +7,7 @@ export interface Fix {
   lat: number;
   lon: number;
   bearing: number;
-  /** How far from its real size it is drawn as a symbol: 0 in a berth, 1 in open water. */
+  /** How far from its own size it is drawn as a symbol: 0 in a berth, 1 in open water. */
   symbol: number;
 }
 
@@ -57,18 +57,20 @@ export function course(
 
 /** The shortest a boat in open water is drawn, in CSS pixels: long enough to see which way it points. */
 const SYMBOL = 18;
+/** About how long a boat at a dock is once picked, in CSS pixels. */
+export const PICKED = 110;
 /** Close together from afar, boats shrink to this. */
 const CROWDED = 12;
 
 /**
- * How long a boat is drawn in 3D, in the table's metres, at `scale` CSS pixels a metre: its real length
- * (`real`), or in open water long enough to see. `spacing` is how far the nearest other boat is: close
- * neighbors shrink toward their own reports. Beside a float (`symbol` 0) a boat is always its real size,
+ * How long a boat is drawn in 3D, in the table's metres, at `scale` CSS pixels a metre: its own length
+ * (`own`), or in open water long enough to see. `spacing` is how far the nearest other boat is: close
+ * neighbors shrink toward their own reports. Beside a float (`symbol` 0) a boat is always its own size,
  * so it never reaches into a dock, the shore or the next boat.
  */
-export function boatLength(scale: number, spacing: number, real: number, symbol = 1): number {
-  const seen = Math.max(real, CROWDED / scale, Math.min(SYMBOL / scale, spacing));
-  return real + (seen - real) * symbol;
+export function boatLength(scale: number, spacing: number, own: number, symbol = 1): number {
+  const seen = Math.max(own, CROWDED / scale, Math.min(SYMBOL / scale, spacing));
+  return own + (seen - own) * symbol;
 }
 
 /** Whether a boat moves between two reports on screen: a short step in at most a minute, one of them under way. */

@@ -516,11 +516,11 @@ def ferry_building():
     block(1.23,-.1,1.53,11.3,2.04,.09,"efdfc3")
     with detail("blocks"):
         # From north to south: gates B, E, F and G.
-        for x,y in [(-2.96,2.56),(3.71,2.86),(5.1,2.84),(6.5,2.85)]:
-            # Gates E, F and G stand close: slimmer floats leave room for a boat on each side.
+        for x,y in [(-2.96,2.56),(3.46,2.86),(5.1,2.84),(6.74,2.85)]:
+            # Gates E, F and G stand close: slimmer floats, a little apart, leave room for a boat on each side.
             dock((x,y),math.pi/2,1.14,.44 if x<0 else .27,[(x,.9),(x,y-.42)],canopy="arch",piles=3,cover=white)
             gatehouse(x,.86,math.pi/2)
-        for x in (4.4,5.8):
+        for x in (4.28,5.92):
             for u in (-.3,0,.3):
                 rod((x+u,.72,1.6),(x+u,.72,1.96),.025,white,4)
             block(x,.7,1.96,.74,.24,.04,"a5cddd")
@@ -1423,8 +1423,8 @@ def seaplane_lagoon():
 def maintenance_docks():
     # One spine and three cross floats, where the fleet ties up.
     first=start=len(verts)
-    block(0,0,0,.2,3.0,DECK,concrete)
-    for y in (-1,0,1):
+    block(0,-.15,0,.2,3.3,DECK,concrete)
+    for y in (-1.3,-.15,1):
         block(0,y,0,2.45,.2,DECK+.01,concrete)
         for x in (-1.15,-.62,.62,1.15):
             rod((x,y+.13,-.1),(x,y+.13,DECK+.6),.045,white,8)

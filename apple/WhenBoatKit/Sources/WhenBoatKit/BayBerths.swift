@@ -4,7 +4,7 @@ import Foundation
 /// (service/fixtures/live-map/berths.json; the web board's live-berths.ts and
 /// Android's `BayBerths` have the same rules). The floats come with the models
 /// (`BayPack.docks`). The docks are drawn larger than scale, so a boat at one
-/// lies beside its float at its real size, not at its reported place.
+/// lies beside its float at its own size, not at its reported place.
 enum BayBerths {
     /// A float in the water. `half` its width, its `length` and `reach` are in table millimetres (36 m each).
     struct Float: Sendable, Equatable, Decodable {
@@ -46,10 +46,12 @@ enum BayBerths {
 
     /// Between a float and a hull: its pilings stand there.
     private static let gap = 0.17
+    /// How much larger than the map the docks and the boats are drawn.
+    static let scale = 1.35
     /// The widest hull, in millimetres.
-    private static let widest = 0.34
+    private static let widest = 0.46
     /// The boat a berth is measured to, and one whose size isn't known: 41 m long.
-    static let usual = Hull(length: 1.14, beam: 0.3)
+    static let usual = Hull(length: 1.54, beam: 0.3)
 
     /// The middle of a boat in a berth.
     static func place(_ berth: Berth, hull: Hull, in floats: [Float]) -> (lat: Double, lon: Double) {

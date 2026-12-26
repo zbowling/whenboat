@@ -1,7 +1,7 @@
 // Where a boat lies at each dock on the 3D Bay (service/fixtures/live-map/berths.json;
 // Apple's and Android's `BayBerths` have the same rules, and the floats come with
-// the models: docs/domain/content-packs.md). The docks are drawn larger than scale, so
-// a boat at one lies beside its float at its real size, not at its reported place.
+// the models: docs/domain/content-packs.md). The docks are drawn larger than scale, and
+// the boats with them, so a boat at one lies beside its float, not at its reported place.
 import { docks, hulls } from "../../../brand/bay/tables.json";
 import type { Vessel } from "./live-boats";
 
@@ -40,14 +40,18 @@ export const FLOATS: readonly Float[] = docks;
 
 /** Between a float and a hull: its pilings stand there. */
 const GAP = 0.17;
+/** How much larger than the map the docks and the boats are drawn. */
+const SCALE = 1.35;
 /** The widest hull, in millimetres. */
-const WIDEST = 0.34;
+const WIDEST = 0.46;
 const ROWS = [0, 1, 2];
 /** The boat a berth is measured to: 41 m long. */
-const USUAL: Hull = { length: 1.14, beam: 0.3 };
-const sizes = new Map(Object.entries(hulls).map(([model, h]) => [model, { length: h.metres / 36, beam: h.beam }]));
+const USUAL: Hull = { length: 1.54, beam: 0.3 };
+const sizes = new Map(
+  Object.entries(hulls).map(([model, h]) => [model, { length: (h.metres / 36) * SCALE, beam: h.beam }]),
+);
 
-/** The real size of the boats a model draws. */
+/** The size of the boats a model draws, on the docks' scale. */
 export const sizeOf = (model: string): Hull => sizes.get(model) ?? USUAL;
 
 /** The middle of a boat in a berth. */
