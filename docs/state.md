@@ -1,10 +1,10 @@
 # Current state of WhenBoat
 
-> **As of 2026-12-25: `main` is 1.3.0, build 20, since `faf789c1`; version
-> 1.2.0 is on the App Store** (WhenBoat for iPhone and iPad, and
-> Woodstock; the native Mac app is at 1.1.0, see below).
+> **As of 2026-12-25: `main` is 1.3.0, build 20, since `faf789c1`. On the
+> App Store: WhenBoat 1.2.1 for iPhone and iPad, WhenBoat 1.2.0 for the Mac,
+> and Woodstock 1.2.0.**
 > Source: the App Store's public lookup and the App Store Connect API,
-> 2026-12-24. The TestFlight and Google Play facts below were last checked
+> 2026-12-25. The TestFlight and Google Play facts below were last checked
 > on 2026-12-25. This page says what is built, shipped and deployed, and what isn't. It is a snapshot: when you ship,
 > deploy or merge something a rider can see, update the row and the date.
 > Facts checked outside the repo name their source and date; the ones
@@ -16,9 +16,9 @@
 
 | Product | Platforms | How riders get it | Status |
 |---|---|---|---|
-| **WhenBoat** | iPhone, iPad, Mac (window + menu bar), Apple Watch | The App Store since 2026-12-08 (<https://apps.apple.com/app/whenboat/id6843750387>; on that day the listing showed the iPad app on Mac, "Not verified for macOS"), and the TestFlight public beta ([release/testflight.md](release/testflight.md)) | 1.2.0 on the App Store for iPhone and iPad since 2026-12-23; the native Mac app's 1.1.0 is ready for sale. TestFlight: 1.3.0 (20) for Team on iPhone, iPad and Mac; in the Public beta, 1.3.0 (20) on iPhone and iPad and 1.3.0 (17) on the Mac, with the Mac's 1.3.0 (19) waiting for Beta App Review. Source: the App Store Connect API, 2026-12-24 for the App Store and 2026-12-25 for TestFlight |
+| **WhenBoat** | iPhone, iPad, Mac (window + menu bar), Apple Watch | The App Store since 2026-12-08 (<https://apps.apple.com/app/whenboat/id6843750387>; on that day the listing showed the iPad app on Mac, "Not verified for macOS"), and the TestFlight public beta ([release/testflight.md](release/testflight.md)) | 1.2.1 on the App Store for iPhone and iPad since 2026-12-25; the native Mac app's 1.2.0 is ready for sale, and its 1.2.1 is waiting for App Review. TestFlight: 1.3.0 (20) for Team on iPhone, iPad and Mac; in the Public beta, 1.3.0 (20) on iPhone and iPad and 1.3.0 (17) on the Mac, with the Mac's 1.3.0 (19) waiting for Beta App Review. Source: the App Store's public lookup and the App Store Connect API, 2026-12-25 |
 | **WhenBoat for Mac, direct download** | Mac | A notarized DMG from `downloads.whenboat.com`, updated by Sparkle ([release/mac-direct.md](release/mac-direct.md)) | 1.2.0 (11), published 2026-12-21 after 1.2.0 (9) the same day (UTC): <https://downloads.whenboat.com/mac/WhenBoat.dmg> and the GitHub Releases `v1.2.0-11` and `v1.2.0-9`. No update has been installed through Sparkle yet |
-| **Woodstock by WhenBoat** | iPhone, iPad | The App Store since 2026-12-08 (<https://apps.apple.com/app/woodstock-by-whenboat/id6843750368>), and the TestFlight public beta | 1.2.0 on the App Store since 2026-12-23. TestFlight: 1.3.0 (20) for Team and in the Public beta. Source: the App Store Connect API, 2026-12-24 for the App Store and 2026-12-25 for TestFlight |
+| **Woodstock by WhenBoat** | iPhone, iPad | The App Store since 2026-12-08 (<https://apps.apple.com/app/woodstock-by-whenboat/id6843750368>), and the TestFlight public beta | 1.2.0 on the App Store since 2026-12-23. TestFlight: 1.3.0 (20) for Team and in the Public beta. Source: the App Store's public lookup and the App Store Connect API, 2026-12-25 |
 | **WhenBoat** and **Woodstock** for Android | Android 10+ phones | Google Play, and its closed testing | Both apps: 1.3.0 (`versionCode` 20) on the closed testing track, 1.2.0 (`versionCode` 15) on the production track. Source: the Play Developer API, 2026-12-25. Bundles with `versionCode` 3 were built on 2026-12-07 from a release branch whose bump never reached `main` |
 | **WhenBoat** for Meta Horizon OS | Quest headsets, Meta VR Glasses (2D panel) | Not distributed: debug APK from CI or `:app:assembleQuestDebug` | Runs on Meta Spatial Simulator 210 (checked 2026-12-12); not run on a headset or glasses yet ([design/horizon-os.md](design/horizon-os.md)) |
 | Store releases (App Store, Play) | — | — | WhenBoat and Woodstock went live on the App Store on 2026-12-08 (both listings load; the build each one carries isn't recorded here). How: [release/ship-a-build.md](release/ship-a-build.md). Google Play: both listings load (checked 2026-12-12). Store links: whenboat.com's `web/site/lib/stores.ts` (words in `web/site/i18n/strings/<lang>.ts`, `stores`) shows Apple's and Google's badges for both apps ([marketing/site.md](marketing/site.md#store-links)); the board's `web/src/data/store-links.json` has both links |
