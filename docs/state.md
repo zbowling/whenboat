@@ -53,9 +53,12 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   worksheet). The travel table holds their terminals (`treasure-island`,
   `tiburon-21-main`, and Treasure Island Ferry's Gate B as
   `sf-ferry-building@treasureislandferry`).
-- **Realtime (511 GTFS-RT): off in production.** Turning it on is the
-  owner's call, and it needs a token and the "data provided by 511.org"
-  line on every surface that would show 511 data. The poller is checked
+- **Realtime (511 GTFS-RT): service alerts only in production.** San
+  Francisco Bay Ferry's alerts reach every client's banner and Route alerts,
+  each credited to 511.org. Switched on 2026-12-26; UNVERIFIED: a push of one
+  on a phone. An alert doesn't change the timetable's rows.
+  Delays and cancellations are off (`REALTIME_TRIPS`), and turning them on is
+  the owner's call. The poller is checked
   against 511's spec and live feeds (2026-12-08): per-feed schedule, a
   refused key or feed stops instead of retrying, alerts placed only on
   published routes ([data-pipeline.md](data-pipeline.md#511-requests)).
@@ -63,7 +66,7 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   is off until the rider turns it on ([domain/route-alerts.md](domain/route-alerts.md)).
   `whenboat-push` has run in production since 2026-12-25 with sending on, last
   deployed from `1c04bdba` that day. It
-  carries WhenBoat advisories only while 511 is off. Pushes have reached an
+  carries the operator's short-term alerts and WhenBoat advisories. Pushes have reached an
   Android emulator and an iPhone simulator from staging. Source:
   `wrangler deploy`, the Worker's log and requests to push.whenboat.com,
   2026-12-25. UNVERIFIED: a push on a real phone, and one sent by production.

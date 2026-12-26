@@ -2,7 +2,7 @@
 layout: ../layouts/Legal.astro
 title: Terms
 description: Terms for the WhenBoat website, the WhenBoat and Woodstock by WhenBoat apps and the public API, including data licenses and the Android end-user license.
-lastUpdated: "December 8, 2026"
+lastUpdated: "December 26, 2026"
 ---
 
 These terms cover the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps, Woodstock by WhenBoat (the Oakland Alameda Water Shuttle app for iPhone, iPad and Android, built from the same code), and the WhenBoat public API. In these terms "WhenBoat" includes Woodstock by WhenBoat. They are offered by Zac Bowling ("we"). By using WhenBoat you agree to them.
@@ -46,7 +46,7 @@ Upstream terms apply to the data WhenBoat redistributes:
 - **San Francisco Bay Ferry timetable (GTFS)**: reported by the [Mobility Database](https://mobilitydatabase.org/) as licensed under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/) (ODC-By). Attribution: "Timetable data from San Francisco Bay Ferry."
 - **Golden Gate Ferry timetable (GTFS)**: published by the Golden Gate Bridge, Highway and Transportation District. WhenBoat uses only its ferry routes and credits it: "Timetable data from Golden Gate Ferry."
 - **Angel Island Tiburon Ferry and Treasure Island Ferry schedules**: copied by hand from the schedules each operator posts on its website (`https://angelislandferry.com/schedule` and `https://www.tisf.com/ferry`; neither publishes a timetable feed), without changing any times. Attribution: "Timetable data from Angel Island Tiburon Ferry." and "Timetable data from Treasure Island Ferry."
-- **511 SF Bay realtime data**: redistribution requires MTC's written authorization. Realtime from 511 is **not enabled in this release**.
+- **San Francisco Bay Ferry service alerts**: from 511 SF Bay. Attribution: "Data provided by [511.org](https://511.org)." WhenBoat doesn't use 511's live predictions.
 
 ## Android end-user license
 
