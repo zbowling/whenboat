@@ -174,7 +174,7 @@ extension BayScene {
         let length = BayShot.length(shore: shore, fit: berth == nil ? Self.channelFit : Self.berthFit)
         let bearing = headings[id] ?? 90
         let hull = Instance(
-            model: pack.model(for: boat.name) ?? BayPack.fallback, position: BayPoint(spot.x, length * 0.036, spot.z), scale: length,
+            model: pack.model(for: boat.name), position: BayPoint(spot.x, length * 0.036, spot.z), scale: length,
             turn: -bearing * .pi / 180)
         return BayShot.of(hull, lat: at.lat, lon: at.lon, bearing: bearing, land: land)
     }

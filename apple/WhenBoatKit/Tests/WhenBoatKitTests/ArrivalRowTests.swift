@@ -131,7 +131,8 @@ struct ArrivalRowTests {
     /// notifications or the menu bar's title, and Woodstock leaves them out by
     /// layout (a 7-minute ride). The Live Activity is the one other surface:
     /// it draws the engine's `Arrives 5:45` (`LiveContent`'s `arrival`, only
-    /// when reachable; docs/domain/live-activity.md), never a row's.
+    /// when reachable; docs/domain/live-activity.md), never a row's. The sheet that shares a boat
+    /// names the stop that boat is due at (docs/flows/share-a-boat.md), never a row's arrival either.
     @Test func onlyTheMainRowsAndTheTimetableShowArrivals() throws {
         let word = try NSRegularExpression(pattern: #"departedRow|departed\(|spokenArrival|\.arrival\b|showsArrivals|Labels\.arrival"#)
         var mentioning: [String] = []
@@ -146,7 +147,7 @@ struct ArrivalRowTests {
         #expect(
             mentioning == [
                 "WhenBoat/App/AppModel+Boats.swift", "WhenBoat/Views/ClockRows.swift", "WhenBoat/Views/ClockScreen.swift",
-                "WhenBoat/Views/TimetableView.swift", "Shared/Widgets/CatchLiveActivity.swift",
+                "WhenBoat/Views/ShareBoatView.swift", "WhenBoat/Views/TimetableView.swift", "Shared/Widgets/CatchLiveActivity.swift",
             ])
         let live = HereSourceChecks.code(try HereSourceChecks.read("Shared/Widgets/CatchLiveActivity.swift"))
         #expect(!live.contains("departedRow") && !live.contains("showsArrivals") && !live.contains("Labels.arrival"))
