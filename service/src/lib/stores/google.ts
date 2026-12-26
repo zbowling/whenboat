@@ -71,7 +71,8 @@ export async function readGoogle(
         `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${androidPackage}/tracks/${track}/releases`,
         { headers },
       );
-      if (res.status === 404) continue;
+      // A track with no releases answers 204 with no body.
+      if (res.status === 404 || res.status === 204) continue;
       if (!res.ok) throw new Error(`Google Play's releases answered ${res.status}`);
       const body: unknown = await res.json();
       for (const r of (body as { releases?: Listed[] }).releases ?? [])
