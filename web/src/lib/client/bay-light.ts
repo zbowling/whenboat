@@ -81,3 +81,26 @@ export function lightAt(ms: number): BayLight {
     lamps: x.lamps + (y.lamps - x.lamps) * t,
   };
 }
+
+/** How closed the cloud layer is, from 0 to 1, for how much of the sky is cloud. */
+export const overcast = (sky: number) => {
+  const t = Math.min(1, Math.max(0, (sky - 0.6) / 0.4));
+  return t * t * (3 - 2 * t);
+};
+
+/** The light under a cloud layer that is `gray` closed: a weak sun, and an even gray sky. */
+export function clouded(l: BayLight, gray: number): BayLight {
+  if (gray <= 0) return l;
+  const even = (c: Rgb, by: number): Rgb => {
+    const y = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) * by;
+    return mix(c, [y * 0.96, y, y * 1.05], gray);
+  };
+  return {
+    ...l,
+    key: even(l.key, 0.22),
+    sky: even(l.sky, 1.02),
+    ground: even(l.ground, 0.95),
+    mist: [even(l.mist[0], 0.9), even(l.mist[1], 0.78)],
+    high: mix(l.high, even(l.mist[1], 0.62), gray),
+  };
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import sun from "../../service/fixtures/live-map/sun.json";
 import { light as steps } from "../brand/bay/look.json";
-import { lightAt, rgb, sunAt } from "../src/lib/client/bay-light";
+import { clouded, lightAt, overcast, rgb, sunAt } from "../src/lib/client/bay-light";
 import { STEEPEST, WAVES, waveTile } from "../src/lib/client/bay-waves";
 
 describe("the light on the 3D Bay", () => {
@@ -21,6 +21,19 @@ describe("the light on the 3D Bay", () => {
     expect(noon.lamps).toBe(0);
     expect(night.high).toEqual(rgb(first?.high ?? ""));
     expect(night.lamps).toBe(1);
+  });
+
+  it("grays the light only under mostly cloudy skies", () => {
+    const noon = lightAt(Date.parse("2026-12-26T20:10:00Z"));
+    // 0.4 is the sky drawn when no report says.
+    for (const sky of [0, 0.4, 0.45]) expect(clouded(noon, overcast(sky))).toEqual(noon);
+    expect(overcast(0.75)).toBeGreaterThan(0);
+    expect(overcast(0.75)).toBeLessThan(0.5);
+    expect(overcast(1)).toBe(1);
+    const gray = clouded(noon, 1);
+    expect(gray.key[0]).toBeLessThan(noon.key[0] / 3);
+    expect(gray.toward).toEqual(noon.toward);
+    expect(gray.lamps).toBe(noon.lamps);
   });
 
   it("keeps the light above the horizon all day, one unit long", () => {

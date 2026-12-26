@@ -15,6 +15,8 @@ export const keys = {
   vehicles: (region: string) => `regions/${region}/live/vehicles.json`,
   /** The last AIS reports the same poller fetched, for `vessels.ais`; read by `/vessels`. */
   ais: (region: string) => `regions/${region}/live/ais.json`,
+  /** The cloud cover the same poller last fetched, for `vessels.sky` (lib/live/sky.ts); read by `/vessels`. */
+  sky: (region: string) => `regions/${region}/live/sky.json`,
   /** Which boat reported which sailing, today and the service date before (lib/live/boats.ts); read by `/boats`. */
   sightings: (region: string) => `regions/${region}/live/sightings.json`,
   /** The last parking counts a provider gave (lib/parking/provider.ts); read by `/parking`. */

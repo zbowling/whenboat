@@ -94,6 +94,13 @@ export const sfbay: RegionConfig = {
         366969970: { name: "Sonoma", routes: CENTRAL_BAY },
       },
     },
+    // San Francisco International Airport, on the Bay's shore: https://api.weather.gov/stations/KSFO.
+    // It reports hourly, and more often when the weather changes.
+    sky: {
+      station: "KSFO",
+      attribution: "Cloud cover at San Francisco International Airport from the National Weather Service.",
+      pollSeconds: 900,
+    },
   },
   parking: {
     enabledIn: ["development", "staging", "production"],

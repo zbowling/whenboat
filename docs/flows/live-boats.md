@@ -12,6 +12,7 @@ flowchart LR
   R[Tap the answer's likely boat] --> T
   L --> F[Pick that boat]
   A --> P[One poller asks the operator's feed]
+  P --> S[Show the sky as it is]
   P --> J[Join each boat to its sailing]
   P --> W[Work it out where the boat reports none]
   W --> G
@@ -146,6 +147,22 @@ Not on: Web. The board ships its models with each deploy.
 <!-- code -->
 - Apple: `read` in [BayPack.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayPack.swift); `load` in [BayStore.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayStore.swift)
 - Android: `read` in [BayPack.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayPack.kt); `load` in [BayStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayStore.kt)
+<!-- /code -->
+
+### Show the sky as it is
+
+The 3D map's clouds and light follow the cloud cover last reported at San
+Francisco International Airport. The poller asks the National Weather Service
+at most every 15 minutes, beside the boats and never holding them up. Under a
+closed sky the sun is weak, the water gray and the clouds thin, so the map
+stays readable, and the boats keep their colors. With no report from the last
+2 hours the map draws a few clouds. The sky changes no answer.
+[Rules](../api.md#endpoints).
+Not on: Apple, Android. Their 3D maps draw no clouds.
+
+<!-- code -->
+- Web: `drawNow` in [live-model.ts](../../web/src/lib/client/live-model.ts)
+- Service: `pollSky` in [poll.ts](../../service/src/lib/live/poll.ts); `skyNow` in [sky.ts](../../service/src/lib/live/sky.ts)
 <!-- /code -->
 
 ### Check for newer 3D models

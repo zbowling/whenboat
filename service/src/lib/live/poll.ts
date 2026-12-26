@@ -8,6 +8,7 @@ import { getJSON, putJSON, type ObjectStore } from "../store/types.ts";
 import type { RegionConfig } from "../../regions/types.ts";
 import { parseReports, type StoredAis } from "./ais.ts";
 import { recordSightings, type Sightings } from "./boats.ts";
+import { parseSky } from "./sky.ts";
 import type { StoredVehicles, VehicleFeed } from "./vessels.ts";
 
 export type VehiclePoll =
@@ -29,7 +30,7 @@ export function isFeed(v: unknown): v is VehicleFeed {
 /** After a refused key (401/403) the poller waits this long. */
 export const REFUSED_BACKOFF_MS = 10 * 60 * 1000;
 
-/** Open Waters asks every client to say what it is and where to find it. */
+/** Open Waters and the National Weather Service ask every client to say what it is and where to find it. */
 const USER_AGENT = "WhenBoat/1.0 (+https://whenboat.com)";
 
 /**
@@ -65,6 +66,35 @@ export async function pollAis(opts: {
     return { status: "failed", detail: e instanceof Error ? e.message : String(e), nextMs: next };
   }
   return { status: "stored", nextMs: next };
+}
+
+/**
+ * The cloud cover at `vessels.sky`'s station, for the 3D map.
+ * Flow: docs/flows/live-boats.md#show-the-sky-as-it-is
+ */
+export async function pollSky(opts: {
+  store: ObjectStore;
+  region: RegionConfig;
+  fetch?: typeof fetch;
+}): Promise<VehiclePoll> {
+  const cfg = opts.region.vessels?.sky;
+  if (!cfg) throw new Error(`${opts.region.id}: no vessels.sky config`);
+  const nextMs = cfg.pollSeconds * 1000;
+  const url = `https://api.weather.gov/stations/${encodeURIComponent(cfg.station)}/observations/latest`;
+  try {
+    const res = await (opts.fetch ?? fetch)(url, {
+      headers: { Accept: "application/geo+json", "User-Agent": USER_AGENT },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return { status: "failed", detail: `HTTP ${String(res.status)}`, nextMs };
+    const sky = parseSky(await res.json());
+    // Only a report this can read replaces the stored one.
+    if (!sky) return { status: "failed", detail: "no cloud cover in the report", nextMs };
+    await putJSON(opts.store, keys.sky(opts.region.id), sky);
+  } catch (e) {
+    return { status: "failed", detail: e instanceof Error ? e.message : String(e), nextMs };
+  }
+  return { status: "stored", nextMs };
 }
 
 /** Flow: docs/flows/live-boats.md#ask-the-feed-once-for-everyone */

@@ -8,6 +8,7 @@ import { buildBoard } from "../lib/board.ts";
 import { etagFor } from "../lib/hash.ts";
 import { keys } from "../lib/publish/layout.ts";
 import { aisVessels, type StoredAis } from "../lib/live/ais.ts";
+import { skyNow, type StoredSky } from "../lib/live/sky.ts";
 import {
   buildVessels,
   byInterest,
@@ -565,7 +566,13 @@ async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
   const operators = r.sources
     .filter((s) => body.vessels.some((v) => v.operator === s.id))
     .map(({ id, name }) => ({ id, name }));
-  return json({ ...body, operators }, CACHE.vessels);
+  const cfg = r.vessels?.sky;
+  const sky =
+    cfg &&
+    skyNow(await d.json<StoredSky>(keys.sky(r.id)), cfg.attribution, d.deps.now(), (ms) =>
+      formatInstant(ms, r.timeZone),
+    );
+  return json({ ...body, operators, ...(sky && { sky }) }, CACHE.vessels);
 }
 
 /** The likely boat of each sailing (lib/live/boats.ts, docs/flows/likely-boat.md). */

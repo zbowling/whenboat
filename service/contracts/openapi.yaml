@@ -415,7 +415,9 @@ paths:
         fetched. `unavailable`: the last fetch is more than 300 s old or the
         feed's newest report is; `vessels`
         is then empty. Reports older than 900 s are left out. `terminals`
-        gives every terminal's position for drawing a map.
+        gives every terminal's position for drawing a map. `sky` is the cloud
+        cover a map may draw: it is left out when no station has reported in
+        the last 2 hours, and never bears on a boat or a sailing.
       parameters: [{ $ref: "#/components/parameters/Region" }]
       responses:
         "200":
@@ -1161,6 +1163,14 @@ components:
         fetchedAt: { type: [string, "null"], format: date-time }
         observedAt: { type: [string, "null"], format: date-time }
         attribution: { type: [string, "null"] }
+        sky:
+          type: object
+          description: "The sky over the region, from one weather station. Absent when there is no recent report."
+          required: [clouds, observedAt, attribution]
+          properties:
+            clouds: { type: number, minimum: 0, maximum: 1, description: "The share of the sky that is cloud." }
+            observedAt: { type: string, format: date-time }
+            attribution: { type: string, description: "Shown where the sky is drawn." }
         operators:
           type: array
           description: "The operators whose boats are in `vessels` (`operator` there is the `id`)."
