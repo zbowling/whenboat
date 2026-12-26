@@ -1,0 +1,190 @@
+/* Small moves (docs/design/motion-accessibility.md, "Small moves"): the ones
+   CSS can do alone. moves.ts plays the rest. All of it is inside the one
+   query, so with reduced motion everything changes at once. */
+
+/* A copy of what just went away, fading where it was (moves.ts). */
+.clock-col > .ghost {
+  position: absolute;
+  inset: 0 auto auto 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.headline .num {
+  position: relative;
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Buttons give under a finger and spring back. */
+  .btn-primary,
+  .swap,
+  .mode svg,
+  .icon-btn,
+  .textbtn:not(.inline) {
+    transition: scale 220ms cubic-bezier(0.34, 1.6, 0.64, 1);
+  }
+
+  .btn-primary:active,
+  .textbtn:not(.inline):active {
+    scale: 0.96;
+  }
+
+  .swap:active,
+  .mode:active svg,
+  .icon-btn:active {
+    scale: 0.88;
+  }
+
+  .headline .figure:has(> .num[data-was]) {
+    clip-path: inset(-0.04em -1em 0);
+  }
+
+  /* The countdown rolls: the old number drops out as the new one drops in. */
+  .headline .num[data-was] {
+    animation: num-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .headline .num[data-was]::after {
+    content: attr(data-was) / "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    opacity: 0;
+    white-space: nowrap;
+    -webkit-text-fill-color: currentcolor;
+    animation: num-out 200ms ease-in;
+  }
+
+  /* A reminder just set: the bell rings. */
+  .bell.ring {
+    transform-origin: 50% 15%;
+    animation: bell-ring 700ms ease-in-out;
+  }
+
+  /* The tab that opens fades in; the map is only faded, never moved. */
+  [data-tabbed] .board,
+  [data-tabbed] .live-boats {
+    animation: fade-in 180ms ease-out;
+  }
+
+  /* Sheets rise in and sink away, with the page dimming behind them. */
+  dialog.sheet {
+    transition:
+      opacity 180ms ease-in,
+      translate 180ms ease-in,
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+    opacity: 0;
+    translate: 0 24px;
+  }
+
+  dialog.sheet[open] {
+    transition:
+      opacity 200ms ease-out,
+      translate 340ms cubic-bezier(0.2, 0.9, 0.25, 1),
+      overlay 340ms allow-discrete,
+      display 340ms allow-discrete;
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  @starting-style {
+    dialog.sheet[open] {
+      opacity: 0;
+      translate: 0 40px;
+    }
+  }
+
+  dialog.sheet::backdrop {
+    transition:
+      opacity 180ms ease-in,
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+    opacity: 0;
+  }
+
+  dialog.sheet[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    dialog.sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* The parking details unfold, and the chevron turns. */
+  .parking-chev {
+    transition: rotate 220ms ease-out;
+  }
+
+  .parking[open] .parking-facts {
+    animation: unfold 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    .parking {
+      interpolate-size: allow-keywords;
+    }
+
+    .parking::details-content {
+      height: 0;
+      overflow: clip;
+      transition:
+        height 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        content-visibility 260ms allow-discrete;
+    }
+
+    .parking[open]::details-content {
+      height: auto;
+    }
+  }
+}
+
+/* Only the new number's own ink fades in: the old one, inside it, keeps its color. */
+@keyframes num-in {
+  from {
+    -webkit-text-fill-color: transparent;
+    transform: translateY(-0.4em);
+  }
+}
+
+@keyframes num-out {
+  from {
+    opacity: 1;
+    transform: translateY(0.4em);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(0.9em);
+  }
+}
+
+@keyframes bell-ring {
+  15% {
+    rotate: 16deg;
+  }
+  35% {
+    rotate: -13deg;
+  }
+  55% {
+    rotate: 8deg;
+  }
+  75% {
+    rotate: -4deg;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
