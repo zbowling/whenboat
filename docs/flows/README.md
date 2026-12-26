@@ -24,6 +24,7 @@ then the fixtures, then the code. Stop when you know enough.
 | [Advisories](advisories.md) | Choosing and dismissing the banner |
 | [Route alerts](route-alerts.md) | Opt-in notifications about the routes a rider picked |
 | [Live boats](live-boats.md) | From the operator's feed to one line per boat |
+| [Share a boat](share-a-boat.md) | The picture and link a rider sends from Live boats, and what the link says later |
 | [The likely boat](likely-boat.md) | Guessing which boat runs each sailing in the timetable |
 | [Parking](parking.md) | The price or the live count at the terminal's lot |
 | [Voice](voice.md) | What Siri and Shortcuts say |

@@ -1,0 +1,734 @@
+---
+import Base from "../layouts/Base.astro";
+import SettingsDialog from "./SettingsDialog.astro";
+import ReminderSheet from "./ReminderSheet.astro";
+import NoticesSheet from "./NoticesSheet.astro";
+import LocationSheet from "./LocationSheet.astro";
+import { loadTerminals } from "../lib/build/terminals";
+import { bundledOperators } from "../lib/build/operators";
+import { GETTING_THERE, type GettingThere } from "../lib/engine/pace";
+import "../styles/board.css";
+import "../styles/sheet.css";
+import "../styles/live.css";
+import { enText } from "../lib/client/ui-strings";
+import { advisoryLabels } from "../lib/engine/advisory";
+import ShareSheet from "./ShareSheet.astro";
+
+interface Props {
+  /** A boat's page (`/boat/vela`): what its link preview says and shows. */
+  boat?: { title: string; description: string; image: string };
+}
+const { boat } = Astro.props;
+
+const { terminals } = await loadTerminals();
+// Before a manifest is known: the operators of the timetable built into this site.
+const operators = bundledOperators();
+const choose = enText("board.chooseTerminal");
+// The mode row's glyphs (docs/design/mode-picker.md): Android's WhenBoatIcons
+// line icons (Walk, Bike, Car, Sliders), the same paths and stroke
+// widths on the 24 grid, as Apple's SF Symbols. A new `Getting there` choice
+// fails `astro check` here until it has a glyph.
+const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
+  walk: {
+    width: 1.7,
+    paths: [
+      "M14.2 4.2a1.7 1.7 0 1 1-3.4 0a1.7 1.7 0 1 1 3.4 0Z",
+      "M12 8.5l-1.6 6.2 3 2.8 1 4",
+      "M10.4 14.7l-2.2 6.3",
+      "M12 8.5l-3.2 2.4v3",
+      "M12 8.5l2.2 2.8 3 .9",
+    ],
+  },
+  bike: {
+    width: 1.6,
+    paths: [
+      "M9.6 16a3.6 3.6 0 1 1-7.2 0a3.6 3.6 0 1 1 7.2 0Z",
+      "M21.6 16a3.6 3.6 0 1 1-7.2 0a3.6 3.6 0 1 1 7.2 0Z",
+      "M6 16l3.6-6.8h6.6L18 16",
+      "M6 16h5.6l4.6-6.8",
+      "M11.6 16L9 7.2",
+      "M7.6 7.2h3",
+      "M16.2 9.2l-.8-2.6h2.2",
+    ],
+  },
+  drive: {
+    width: 1.6,
+    paths: ["M4.5 12.5l1.8-5h11.4l1.8 5", "M3.5 12.5h17v4.5h-17Z", "M6 17v2.5M18 17v2.5", "M6.8 14.8h1.2M16 14.8h1.2"],
+  },
+  other: {
+    width: 1.6,
+    paths: [
+      "M3 6h9.8M17.2 6H21",
+      "M17.2 6a2.2 2.2 0 1 1-4.4 0a2.2 2.2 0 1 1 4.4 0Z",
+      "M3 12h3.3M10.7 12H21",
+      "M10.7 12a2.2 2.2 0 1 1-4.4 0a2.2 2.2 0 1 1 4.4 0Z",
+      "M3 18h8.3M15.7 18H21",
+      "M15.7 18a2.2 2.2 0 1 1-4.4 0a2.2 2.2 0 1 1 4.4 0Z",
+    ],
+  },
+};
+---
+
+<Base
+  title={boat?.title ?? enText("page.title")}
+  description={boat?.description ?? enText("page.description")}
+  image={boat?.image}
+  noscriptCss
+  i18n={{ title: boat ? undefined : "page.title", description: boat ? undefined : "page.description" }}
+>
+  <!-- The rider's theme before the first paint (src/lib/client/theme.ts). -->
+  <script is:inline src="/theme.js" slot="head"></script>
+  <button
+    slot="header-actions"
+    type="button"
+    class="icon-btn"
+    id="open-settings"
+    aria-label={enText("board.settings")}
+    data-i18n-aria-label="board.settings"
+    aria-haspopup="dialog"
+    data-needs-js
+  >
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <!-- An eight-tooth outline gear, like Apple's gearshape. Rays around a
+           circle read as a sun (a theme toggle), so the teeth stay closed. -->
+      <path d="M10.32 5L10.61 2.7A9.4 9.4 0 0 1 13.39 2.7L13.68 5A7.2 7.2 0 0 1 15.76 5.86L17.59 4.44A9.4 9.4 0 0 1 19.56 6.41L18.14 8.24A7.2 7.2 0 0 1 19 10.32L21.3 10.61A9.4 9.4 0 0 1 21.3 13.39L19 13.68A7.2 7.2 0 0 1 18.14 15.76L19.56 17.59A9.4 9.4 0 0 1 17.59 19.56L15.76 18.14A7.2 7.2 0 0 1 13.68 19L13.39 21.3A9.4 9.4 0 0 1 10.61 21.3L10.32 19A7.2 7.2 0 0 1 8.24 18.14L6.41 19.56A9.4 9.4 0 0 1 4.44 17.59L5.86 15.76A7.2 7.2 0 0 1 5 13.68L2.7 13.39A9.4 9.4 0 0 1 2.7 10.61L5 10.32A7.2 7.2 0 0 1 5.86 8.24L4.44 6.41A9.4 9.4 0 0 1 6.41 4.44L8.24 5.86A7.2 7.2 0 0 1 10.32 5Z"></path>
+      <circle cx="12" cy="12" r="3"></circle>
+    </svg>
+  </button>
+
+  <div class="tabs" role="tablist" aria-label={enText("tabs.label")} data-i18n-aria-label="tabs.label" data-needs-js>
+    <button
+      type="button"
+      role="tab"
+      id="tab-next"
+      data-tab="next"
+      aria-selected="true"
+      aria-controls="board"
+      data-i18n="tabs.next"
+    >
+      {enText("tabs.next")}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="tab-live"
+      data-tab="live"
+      aria-selected="false"
+      aria-controls="live-boats"
+      tabindex="-1"
+      data-i18n="tabs.live"
+    >
+      {enText("tabs.live")}
+    </button>
+  </div>
+
+  <div class="board" id="board" data-state="loading" role="tabpanel" aria-labelledby="tab-next">
+    <div class="clock-col">
+      <div class="route-block" data-needs-js>
+        <div class="route" role="group" aria-label={enText("board.route")} data-i18n-aria-label="board.route">
+          <!-- The journey line (docs/domain/commute-model.md "The journey
+               line"): the engine's `You · 0.6 mi away · 15 min walk` above
+               FROM, with a dimmed You dot and a dotted leg into the FROM dot
+               (no leg with no minutes). Filled by main.ts only with a fresh
+               fix away from both ends; its dot, leg and words are hidden from
+               assistive tech: the FROM picker is described by #you-heard, the
+               engine's spoken form. The directions link (#directions) ends
+               the line while it shows, and is the one thing on it focus
+               reaches. -->
+          <p class="you" id="you" hidden>
+            <span class="you-mark" aria-hidden="true">
+              <span class="you-dot"></span>
+              <span class="you-leg"></span>
+            </span>
+            <span class="you-text" id="you-text"></span>
+          </p>
+          <span id="you-heard" hidden></span>
+          <!-- The directions link's hint (aria-describedby), heard after its name. -->
+          <span id="directions-hint" hidden></span>
+          <!-- The mode row (docs/design/mode-picker.md): one tap sets Settings'
+               `Getting there`, between the journey line and FROM: the leg it
+               chooses. With location off, walk, bike and drive are greyed and
+               open the location sheet; `Custom time` still works (main.ts
+               `drawModes`). Four glyphs, named by the engine's labels; one
+               tab stop, the arrow keys move focus and never choose. -->
+          <div
+            class="modes"
+            id="modes"
+            role="toolbar"
+            aria-label={enText("settings.gettingThere")}
+            data-i18n-aria-label="settings.gettingThere"
+            hidden
+          >
+            {GETTING_THERE.map((g) => (
+              <button
+                type="button"
+                class="mode"
+                data-mode={g.id}
+                aria-pressed={g.default ? "true" : "false"}
+                tabindex={g.default ? 0 : -1}
+              >
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width={GLYPHS[g.id].width}
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  {GLYPHS[g.id].paths.map((d) => (
+                    <path d={d} />
+                  ))}
+                </svg>
+                <span class="vh" data-i18n={`engine:gettingThere.${g.id}.label`}>
+                  {g.label}
+                </span>
+              </button>
+            ))}
+          </div>
+          <span class="line" aria-hidden="true">
+            <span class="dot from"></span>
+            <span class="dash"></span>
+            <span class="dot to"></span>
+            <!-- After TO the trip goes on: three dots fading out, static (no
+                 motion), decorative, naming nothing. -->
+            <span class="after">
+              <span></span>
+              <span></span>
+              <span></span>
+            </span>
+          </span>
+          <div class="stops">
+            <div class="stop" id="from-stop">
+              <!-- No whitespace between the caption, the dot and "From": a line
+                   may break only after the dot, never before it. -->
+              <p class="lbl">
+                <span id="caption-text"></span>
+                <span class="sep" aria-hidden="true">
+                  {"\u00a0· "}
+                </span>
+                <label for="from" data-i18n="board.from">
+                  {enText("board.from")}
+                </label>
+              </p>
+              <!-- The last word and the chevron never part (main.ts splits the name). -->
+              <div class="from-value" id="from-value">
+                <span class="name placeholder" id="from-name" aria-hidden="true">
+                  <span class="nm" id="from-name-text">
+                    Choose a
+                  </span>{" "}
+                  <span class="nw">
+                    <span id="from-name-last">terminal</span>
+                    <svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                      <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+                    </svg>
+                  </span>
+                </span>
+                <select id="from" name="from" autocomplete="off">
+                  <option value="" disabled selected>
+                    {choose}
+                  </option>
+                  {terminals.map((t) => (
+                    <option value={t.id} data-short={t.shortName}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+                <!-- Directions to the FROM terminal (docs/design/directions.md):
+                   one quiet glyph opening Apple Maps or Google Maps in a new
+                   tab, the `href` the engine's link (no script on the click).
+                   main.ts draws it here, after the FROM name, or at the end of
+                   the journey line while that shows; hidden with no point in
+                   the travel table (the static `href` is never shown). No
+                   Referer, no opener. -->
+                <a
+                  class="dir"
+                  id="directions"
+                  href="#from"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-describedby="directions-hint"
+                  hidden
+                >
+                  <svg
+                    class="dir-glyph"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M10.6 2.9a2 2 0 0 1 2.8 0l7.7 7.7a2 2 0 0 1 0 2.8l-7.7 7.7a2 2 0 0 1-2.8 0l-7.7-7.7a2 2 0 0 1 0-2.8Z"></path>
+                    <path d="M9.2 15v-2.4a2 2 0 0 1 2-2h4.3"></path>
+                    <path d="M13.4 8.4l2.2 2.2-2.2 2.2"></path>
+                  </svg>
+                </a>
+              </div>
+            </div>
+            <div class="stop">
+              <p class="lbl">
+                <label for="to" data-i18n="board.to">
+                  {enText("board.to")}
+                </label>
+              </p>
+              <!-- The last word and the chevron never part (main.ts splits the name). -->
+              <span class="name placeholder" id="to-name" aria-hidden="true">
+                <span class="nm" id="to-name-text">
+                  Choose a
+                </span>{" "}
+                <span class="nw">
+                  <span id="to-name-last">terminal</span>
+                  <svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+                  </svg>
+                </span>
+              </span>
+              <select id="to" name="to" autocomplete="off">
+                <option value="" disabled selected>
+                  {choose}
+                </option>
+                {terminals.map((t) => (
+                  <option value={t.id} data-short={t.shortName}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="swap"
+            id="flip"
+            aria-label={enText("board.flip")}
+            data-i18n-aria-label="board.flip"
+            disabled
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5"></path>
+            </svg>
+          </button>
+        </div>
+        <!-- The ask (docs/domain/commute-model.md, "The web board"): one
+             card, once per browser, on a first visit with no shared link. It
+             sits under the route and never covers the answer; it never takes
+             focus on load and nothing is announced on load. Either button
+             closes it for good. Shown by main.ts, never without the
+             Geolocation API. -->
+        <section class="ask" id="ask" aria-label={enText("ask.label")} data-i18n-aria-label="ask.label" hidden>
+          <h2 class="ask-h" data-i18n="ask.title">
+            {enText("ask.title")}
+          </h2>
+          <p data-i18n="ask.body">{enText("ask.body")}</p>
+          <p class="ask-promise" data-i18n="ask.promise">
+            {enText("ask.promise")}
+          </p>
+          <div class="ask-actions">
+            <button type="button" class="btn-primary" id="ask-use" aria-describedby="ask-use-hint" data-i18n="ask.use">
+              {enText("ask.use")}
+            </button>
+            <button type="button" class="textbtn quiet" id="ask-not-now" data-i18n="ask.notNow">
+              {enText("ask.notNow")}
+            </button>
+            <span class="vh" id="ask-use-hint" data-i18n="ask.useHint">
+              {enText("ask.useHint")}
+            </span>
+          </div>
+        </section>
+        <!-- The quiet action, where there is no card: the one tap that may
+             ask. And what came of a tap, in a polite status line that is
+             never `hidden` (an empty live region stays in the accessibility
+             tree). -->
+        <button type="button" class="textbtn quiet route-action" id="use-location" hidden data-i18n="ask.use">
+          {enText("ask.use")}
+        </button>
+        <!-- Under a trip the board picked itself, a few times: the stops are
+             the one-tap way to change it. Hidden from assistive tech: the
+             stops' own names already say it. -->
+        <p class="route-note" id="trip-hint" aria-hidden="true" hidden data-i18n="board.tripHint">
+          {enText("board.tripHint")}
+        </p>
+        <p class="route-note" id="loc-note" role="status"></p>
+        <!-- Once, for a rider whose saved commutes moved (Settings says what changed). -->
+        <p class="route-note moved-note" id="moved-note" hidden>
+          <span data-i18n="board.movedNote">{enText("board.movedNote")}</span>{" "}
+          <button
+            type="button"
+            class="textbtn inline"
+            id="moved-open"
+            aria-haspopup="dialog"
+            data-i18n="board.movedOpen"
+          >
+            {enText("board.movedOpen")}
+          </button>
+        </p>
+      </div>
+
+      <!-- One advisory banner (WhenBoat advisory or operator alert) for the
+           viewed route, directly above the answer panel. Filled by main.ts. -->
+      <section
+        class="advisory"
+        id="advisory"
+        aria-label={advisoryLabels("en").listTitle}
+        data-i18n-aria-label="engine:advisory.listTitle"
+        hidden
+        data-needs-js
+      ></section>
+
+      <section class="answer" id="answer" aria-labelledby="headline" data-needs-js>
+        <div class="answer-text">
+          <h1 class="headline" id="headline" tabindex="-1">
+            <span class="hl-line">Getting the timetable…</span>
+          </h1>
+          <p class="detail" id="detail"></p>
+          <p class="next" id="next"></p>
+          <ul class="notes" id="notes"></ul>
+          <div class="status" id="status" hidden>
+            <p id="status-text"></p>
+            <button type="button" class="textbtn" id="retry" data-i18n="answer.retry">
+              {enText("answer.retry")}
+            </button>
+          </div>
+          <!-- The boat likely to run the panel's ferry (docs/flows/likely-boat.md): opens Live boats on it.
+               Its words are the engine's; hidden while no boat is known. -->
+          <button type="button" class="textbtn" id="panel-boat" hidden>
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3l7 17-7-4-7 4Z"></path>
+            </svg>
+            <span id="panel-boat-text"></span>
+          </button>
+          <div class="answer-actions">
+            <button type="button" class="textbtn remind" id="remind-answer" aria-haspopup="dialog" hidden></button>
+            <button
+              type="button"
+              class="textbtn"
+              id="back-to-next"
+              aria-label={enText("answer.backToNext")}
+              data-i18n-aria-label="answer.backToNext"
+              hidden
+            >
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M8.5 4.5 3.5 9.5l5 5"></path>
+                <path d="M4 9.5h10.5a5.5 5.5 0 0 1 0 11H9"></path>
+              </svg>
+              <span data-i18n="answer.nextFerry">{enText("answer.nextFerry")}</span>
+            </button>
+            <p class="armed-line" id="armed-line" tabindex="-1" hidden></p>
+          </div>
+        </div>
+        <!-- The track, the stable rail (track-foot.ts draws it): the drawing is aria-hidden; each boat
+             and the buoy is an element in a group labelled by the engine, never a progress bar. -->
+        <div class="sea" id="sea"></div>
+      </section>
+
+      <!-- Parking at the FROM terminal's lot (docs/flows/parking.md): one line
+           for a rider who drives there, its details on a tap. The words are
+           the engine's (client/parking.ts); hidden where no lot is listed or
+           the service doesn't serve parking. -->
+      <details class="parking" id="parking" hidden data-needs-js>
+        <summary>
+          <span class="vh" data-parking="spoken"></span>
+          <span class="parking-line" aria-hidden="true">
+            <span class="parking-title" data-parking="title"></span>
+            <span class="parking-demo" data-parking="demo" hidden></span>
+            <span class="fill" data-parking="fill" hidden></span>
+            <span class="parking-detail" data-parking="detail"></span>
+          </span>
+          <svg
+            class="parking-chev"
+            viewBox="0 0 12 12"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+          </svg>
+        </summary>
+        <dl class="parking-facts" data-parking="facts"></dl>
+      </details>
+
+      <noscript>
+        <div class="noscript">
+          <p>
+            <strong>The live board needs JavaScript.</strong> WhenBoat works out when to leave in your browser, from a
+            timetable it downloads, so nothing can be shown with scripting turned off.
+          </p>
+          <p>
+            Check the official schedules instead:{" "}
+            {operators.map((op, i) => (
+              <>
+                {i > 0 ? (i === operators.length - 1 ? " and " : ", ") : ""}
+                <a href={op.url}>{op.name}</a>
+              </>
+            ))}
+            .
+          </p>
+        </div>
+      </noscript>
+
+      <div class="notice alert-banner" id="alert-banner" role="alert" hidden>
+        <svg class="info" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+          <circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"></circle>
+          <path d="M10 9v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+          <circle cx="10" cy="6.2" r="1.1" fill="currentColor"></circle>
+        </svg>
+        <div class="notice-body">
+          <p class="alert-title" id="alert-title"></p>
+          <p id="alert-body"></p>
+          <p id="alert-sound" hidden></p>
+          <ul class="alert-alts" id="alert-alts"></ul>
+        </div>
+        <button
+          type="button"
+          class="icon-btn dismiss"
+          id="alert-dismiss"
+          aria-label={enText("alert.dismiss")}
+          data-i18n-aria-label="alert.dismiss"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+
+      <section class="upcoming" aria-labelledby="upcoming-title" data-needs-js>
+        <h2 class="vh" id="upcoming-title" data-i18n="upcoming.title">
+          {enText("upcoming.title")}
+        </h2>
+        <table class="rows" id="rows"></table>
+        <a class="more" href="#timetable" id="more" data-i18n="upcoming.more">
+          {enText("upcoming.more")}
+        </a>
+      </section>
+
+      <!-- One footnote line, as in the design; the status line only when
+           something is degraded; the attribution lives in the site footer.
+           The status line is never `hidden`: an empty live region stays in
+           the accessibility tree, so its first sentence is announced. -->
+      <div class="foot" id="foot">
+        <!-- No whitespace between the parts: each joins with a no-break
+             space before its "·", so no wrapped line starts with one. After
+             the operator's words ("Demo timetable" for demo data), #here-foot holds
+             the engine's OpenStreetMap attribution (a link) and demo markers
+             while an estimate from where you are is shown. Screen readers
+             hear #foot-heard, the engine's spoken segments ("12 to 30
+             minutes' walk from here, plus 5 minutes' margin. San Francisco
+             Bay Ferry timetable"); #foot-shown is what the
+             line shows, aria-hidden but for the attribution link. -->
+        <p data-needs-js>
+          <span class="vh" id="foot-heard"></span>
+          <span id="foot-shown">
+            <span id="assume" aria-hidden="true"></span>
+            <span id="here-foot" hidden></span>
+          </span>
+        </p>
+        <p class="status-line" id="net" role="status" data-needs-js></p>
+        <p data-needs-js>
+          <button type="button" class="textbtn" id="share" disabled data-i18n="foot.share">
+            {enText("foot.share")}
+          </button>{" "}
+          <span id="share-status" role="status"></span>
+        </p>
+      </div>
+    </div>
+
+    <section class="table-col" id="timetable" aria-labelledby="tt-title" tabindex="-1" data-needs-js>
+      <h2 id="tt-title" data-i18n="tt.title">
+        {enText("tt.title")}
+      </h2>
+      <p class="tt-sub" id="tt-sub"></p>
+      <!-- The same advisory banner, above the list, where the timetable sits
+           below the answer (under 720 px). Filled by main.ts. -->
+      <div class="advisory tt-advisory" id="tt-advisory" hidden></div>
+      <!-- The engine's connections note (docs/domain/connections.md), once,
+           before the first day, when a listed day has a connection line. -->
+      <p class="tt-conn-note" id="tt-conn-note" hidden></p>
+      <!-- From 720 px the days scroll here, in place, the next boat centred
+           (tt-scroll.ts sets the group, named by #tt-sub, and the tab stop
+           there); the frame carries the top and bottom fades. -->
+      <div class="tt-frame" id="tt-frame">
+        <div class="tt-days" id="tt-days"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="live-boats" id="live-boats" role="tabpanel" aria-labelledby="tab-live" hidden>
+    <h2 class="vh" data-i18n="live.title">
+      {enText("live.title")}
+    </h2>
+    <!-- The map fills the window below the header; the list floats over it (a sidebar, or a sheet on a phone). -->
+    <div class="live-map" id="live-map"></div>
+    <div class="live-model" id="live-model" hidden></div>
+    <div class="live-controls">
+      <div id="live-views" hidden>
+        <button type="button" aria-pressed="true" id="view-flat">
+          2D
+        </button>
+        <button type="button" aria-pressed="false" id="view-bay">
+          3D
+        </button>
+      </div>
+      <button
+        type="button"
+        class="live-reset"
+        id="live-reset"
+        aria-label={enText("live.reset")}
+        data-i18n-aria-label="live.reset"
+        hidden
+      >
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3.5 6.2L9 4l6 2.4 5.5-2.2v13.6L15 20l-6-2.4-5.5 2.2Z"></path>
+          <path d="M9 4v13.6M15 6.4V20"></path>
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="live-reset"
+        id="live-locate"
+        aria-label={enText("live.locate")}
+        data-i18n-aria-label="live.locate"
+        hidden
+      >
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M16 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0Z"></path>
+          <path d="M12 11v10"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="live-panel" id="live-panel" data-open="false">
+      <button
+        type="button"
+        class="live-handle"
+        id="live-handle"
+        aria-controls="live-panel"
+        aria-expanded="false"
+        data-i18n-aria-label="live.list"
+        aria-label={enText("live.list")}
+      >
+        <span aria-hidden="true"></span>
+      </button>
+      <!-- What a shared link says (docs/flows/share-a-boat.md), and the way to the app; hidden without one. -->
+      <div class="live-shared" id="live-shared" hidden>
+        <p id="live-trip" role="status"></p>
+        <a class="btn-primary" id="live-get" href="/apps" data-i18n="share.get">
+          {enText("share.get")}
+        </a>
+      </div>
+      <p class="live-status" id="live-status">
+        <span class="live-beacon" id="live-beacon" aria-hidden="true"></span>
+        <span class="live-ago" id="live-ago"></span>
+        <span class="live-next" id="live-next"></span>
+      </p>
+      <p class="vh" id="live-heard" role="status"></p>
+      <!-- The boat the answer led here isn't in the live report (the engine's words); empty otherwise. -->
+      <p class="live-missing" id="live-missing" role="status"></p>
+      <div class="live-list" id="live-list"></div>
+      <p class="live-note" data-i18n="live.note">
+        {enText("live.note")}
+      </p>
+      <p class="live-credit" id="live-credit" hidden></p>
+    </div>
+  </section>
+
+  <p class="vh" id="live" aria-live="polite"></p>
+  <audio id="horn" preload="none">
+    <source src="/sounds/horn.m4a" type="audio/mp4" />
+    <source src="/sounds/horn.wav" type="audio/wav" />
+    <track kind="captions" src="/captions/horn.vtt" srclang="en" label="Sound description" />
+  </audio>
+
+  <p slot="footer-note" class="source" id="source">
+    {operators.map((op) => (
+      <>
+        <a href={op.url} rel="noreferrer">
+          {op.credit}
+        </a>
+        {". "}
+      </>
+    ))}
+    <span data-i18n="site.checkOperator">{enText("site.checkOperator")}</span>
+  </p>
+
+  <SettingsDialog />
+  <ReminderSheet />
+  <NoticesSheet />
+  <LocationSheet />
+  <ShareSheet />
+
+  <script>
+    import { boot } from "../lib/client/main";
+    boot();
+  </script>
+</Base>

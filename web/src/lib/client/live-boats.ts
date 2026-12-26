@@ -5,7 +5,7 @@
 
 import { boats as models } from "../../../brand/bay/tables.json";
 import { API_BASE, REGION } from "../config";
-import { afterGate } from "../engine/i18n";
+import { afterGate, tr } from "../engine/i18n";
 import { boatFacts, type BoatFacts, type BoatFactsLabel, type BoatLabel, findBoat } from "../engine/labels";
 import { clockTime } from "../engine/time";
 import { apiUrl, getJSON } from "./api";
@@ -14,6 +14,9 @@ import { ui, uiLang } from "./i18n";
 import { keepLetter } from "./model";
 import type { BayMap, BayModel, MapView, Place } from "./live-map";
 import { type LiveOpening, liveOpening } from "./live-opening";
+import { type BoatLink, boatSlug, sharedTrip } from "../engine/boat-share";
+import { createShareSheet } from "./share-sheet";
+import stores from "../../data/store-links.json";
 import { recoverPage } from "./page-version";
 import { dragSheet, onBrowse, onMapMoved, SHARE, type SheetStop } from "./live-sheet";
 
@@ -311,10 +314,22 @@ export type SelectTab = ((tab: "next" | "live", opts?: { quiet?: boolean }) => v
   redraw: () => void;
   /** Opens Live boats on the answer's likely boat. */
   find: (boat: SoughtBoat) => void;
+  /** Opens Live boats on the boat of a shared link. */
+  openLink: (link: BoatLink) => void;
 };
 
 /** A boat the answer leads to: its name, and what to say when it isn't reporting. */
 export type SoughtBoat = Pick<BoatLabel, "name" | "silent">;
+
+/** The boat a link names, however its report spells it. */
+const findSlug = (vessels: readonly Vessel[], slug: string) => vessels.find((v) => boatSlug(v.name) === slug);
+
+/** The app store of the device the page is open on, or the page that lists them all. */
+export function storeLink(agent: string): string {
+  if (agent.includes("Android")) return stores.googlePlay.url;
+  if (/iPhone|iPad|Macintosh/.test(agent)) return stores.appStore.url;
+  return "/apps";
+}
 
 export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-tab]")];
@@ -323,7 +338,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       () => {
         // No tabs on this page.
       },
-      { redraw: () => undefined, find: () => undefined },
+      { redraw: () => undefined, find: () => undefined, openLink: () => undefined },
     );
   const panel = $("live-boats");
   const board = $("board");
@@ -547,10 +562,12 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     row.focus({ preventScroll: true });
   };
   /** The boat the answer led here, until the rider picks one or leaves. `missed`: a report since the tap didn't have it. */
-  let sought: { boat: SoughtBoat; since: number; missed: boolean } | null = null;
+  let sought: { boat: SoughtBoat; since: number; missed: boolean; slug?: string } | null = null;
+  const lookFor = (s: { boat: SoughtBoat; slug?: string }, vessels: readonly Vessel[]) =>
+    s.slug === undefined ? findBoat(vessels, s.boat.name) : findSlug(vessels, s.slug);
   const missing = $("live-missing");
   const drawMissing = () => {
-    const gone = sought?.missed === true && doc?.status === "live" && !findBoat(doc.vessels, sought.boat.name);
+    const gone = sought?.missed === true && doc?.status === "live" && !lookFor(sought, doc.vessels);
     setText(missing, gone && sought ? sought.boat.silent : "");
   };
   /**
@@ -561,7 +578,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
    */
   const seek = () => {
     if (sought && !sought.missed && open && doc?.status === "live" && fetchedAt >= sought.since) {
-      const v = findBoat(doc.vessels, sought.boat.name);
+      const v = lookFor(sought, doc.vessels);
       if (v) {
         sought = null;
         pick(v.id);
@@ -569,6 +586,30 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       } else sought.missed = true;
     }
     drawMissing();
+  };
+  /** The link this page was opened from. */
+  let link: BoatLink | null = null;
+  /** What the link says now, over the list, with the way to the app. */
+  const drawShared = () => {
+    show($("live-shared"), link !== null);
+    if (!link) return;
+    const place = doc?.terminals.find((t) => t.id === link?.to)?.shortName;
+    const line =
+      link.due !== null && place !== undefined
+        ? sharedTrip(link.due, place, now(), deps.timeZone(), deps.clock(), uiLang())
+        : null;
+    setText($("live-trip"), line ?? "");
+  };
+  $("live-get", HTMLAnchorElement).href = storeLink(navigator.userAgent);
+  const sharing = createShareSheet({ clock: deps.clock, timeZone: deps.timeZone, portrait, now });
+  /** `Share` on a boat's row. */
+  const share = (target: EventTarget | null): boolean => {
+    const button = (target as Element | null)?.closest(".live-share");
+    if (!button) return false;
+    const id = button.closest<HTMLElement>("[data-vessel]")?.dataset.vessel;
+    const v = doc?.vessels.find((x) => x.id === id);
+    if (v && doc) sharing.open(v, doc.vessels, doc.terminals);
+    return true;
   };
   // A boat picked in the list is centred on the map; its row again, or the row's ✕, unselects it.
   const choose = (target: EventTarget | null): boolean => {
@@ -593,9 +634,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     return true;
   };
   list.addEventListener("click", (e) => {
-    choose(e.target);
+    if (!share(e.target)) choose(e.target);
   });
   list.addEventListener("keydown", (e) => {
+    // A button's own click follows.
+    if ((e.target as Element).closest(".live-share")) return;
     if ((e.key === "Enter" || e.key === " ") && choose(e.target)) e.preventDefault();
   });
   panel.addEventListener("keydown", (e) => {
@@ -886,14 +929,17 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     const active = list.contains(document.activeElement) ? document.activeElement : null;
     const focused = active?.closest<HTMLElement>("[data-vessel]")?.dataset.vessel ?? null;
     const onCross = active?.classList.contains("live-unselect") === true;
+    const onShare = active?.classList.contains("live-share") === true;
     queueMicrotask(() => {
       // Not from the boat the answer led here, which this report may have picked.
       if (focused === null || list.contains(document.activeElement)) return;
       const row = list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(focused)}"]`);
       const cross = onCross && focused === picked ? row?.querySelector<HTMLElement>(".live-unselect") : null;
-      (cross ?? row)?.focus({ preventScroll: true });
+      const again = onShare && focused === picked ? row?.querySelector<HTMLElement>(".live-share") : null;
+      (cross ?? again ?? row)?.focus({ preventScroll: true });
     });
     drawPin();
+    drawShared();
     show(views, !failed && (doc?.status === "live" || Boolean(table)));
     if (open && requested && model.hidden && !three.disabled && doc?.status === "live") loadModel();
     if (picked && !doc?.vessels.some((v) => v.id === picked)) picked = null;
@@ -937,6 +983,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
             ),
             h("span", { class: "live-speed" }, speed),
             h("button", { type: "button", class: "live-unselect", "aria-label": ui("live.unselect") }, "✕"),
+            h("button", { type: "button", class: "live-share btn-primary" }, ui("share.button")),
             facts && factsView(facts, v.name),
           ),
         );
@@ -972,6 +1019,18 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
         // The tab has the keyboard until the boat's row takes it.
         select("live", true);
         sought = { boat, since: now(), missed: false };
+      },
+      openLink: (from: BoatLink) => {
+        link = from;
+        const name = from.boat.replace(/-/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase());
+        sought = {
+          boat: { name, silent: tr(uiLang(), "boat.silent", { name }) },
+          since: now(),
+          missed: false,
+          slug: from.boat,
+        };
+        drawShared();
+        select("live");
       },
     },
   );

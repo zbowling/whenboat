@@ -1,0 +1,24 @@
+---
+// A shared boat's page: the board, opened on that boat in Live boats
+// (docs/flows/share-a-boat.md). One page a boat, so a chat app's preview, which
+// runs no script, names and shows it.
+import Board from "../../components/Board.astro";
+import { boats } from "../../../brand/bay/tables.json";
+import { boatSlug } from "../../lib/engine/boat-share";
+
+export const getStaticPaths = () =>
+  Object.entries(boats).map(([name, hull]) => ({
+    params: { boat: boatSlug(name) },
+    props: { name: name.replace(/\b[a-z]/g, (c) => c.toUpperCase()), hull },
+  }));
+
+const { name, hull } = Astro.props;
+---
+
+<Board
+  boat={{
+    title: `Where is the ${name} now?`,
+    description: "See the ferry on a live 3D map of San Francisco Bay, and when to leave for your next boat.",
+    image: `/boats/${hull}.jpg`,
+  }}
+/>

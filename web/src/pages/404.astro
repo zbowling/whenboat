@@ -25,6 +25,9 @@ import "../styles/prose.css";
   <script>
     import { startPage } from "../lib/client/i18n";
     import { openStorage } from "../lib/client/storage";
+    import { parseBoatLink } from "../lib/engine/boat-share";
     startPage(openStorage());
+    // A boat newer than this build has no page of its own: Live boats lists it.
+    if (parseBoatLink(location.href, [location.origin])) location.replace("/#live-boats");
   </script>
 </Base>

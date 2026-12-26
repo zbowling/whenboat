@@ -1,0 +1,65 @@
+---
+// Sharing a boat from Live boats: the picture, what it says, and the ways to
+// send it (docs/flows/share-a-boat.md). Filled by src/lib/client/share-sheet.ts.
+import { enText } from "../lib/client/ui-strings";
+---
+
+<dialog id="share-sheet" class="sheet share-sheet" aria-labelledby="share-title">
+  <div class="sheet-body">
+    <div class="sheet-head">
+      <h2 id="share-title" data-i18n="share.button">
+        {enText("share.button")}
+      </h2>
+      <button
+        type="button"
+        class="icon-btn"
+        data-close
+        aria-label={enText("share.close")}
+        data-i18n-aria-label="share.close"
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6 6 18"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="share-picture">
+      <img id="share-picture" alt="" hidden />
+      <p id="share-said" role="status"></p>
+    </div>
+    <fieldset class="inline seg" id="share-kinds">
+      <legend class="vh" data-i18n="share.what">
+        {enText("share.what")}
+      </legend>
+      <div class="seg-opts">
+        <label class="choice">
+          <input type="radio" name="share-kind" value="arrival" />
+          <span data-i18n="share.arrival">{enText("share.arrival")}</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="share-kind" value="boat" />
+          <span data-i18n="share.boat">{enText("share.boat")}</span>
+        </label>
+      </div>
+    </fieldset>
+    <div class="sheet-actions">
+      <button type="button" class="btn-primary" id="share-send" data-i18n="share.button">
+        {enText("share.button")}
+      </button>
+      <button type="button" class="textbtn" id="share-copy" data-i18n="share.copy">
+        {enText("share.copy")}
+      </button>
+      <a class="textbtn" id="share-save" href="#share-sheet" data-i18n="share.save" hidden>
+        {enText("share.save")}
+      </a>
+    </div>
+  </div>
+</dialog>

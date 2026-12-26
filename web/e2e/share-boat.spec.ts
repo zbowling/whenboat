@@ -1,0 +1,156 @@
+// Sharing a boat from Live boats, and the page its link opens (docs/flows/share-a-boat.md).
+import { expect, type Page, test } from "@playwright/test";
+import { openBoard } from "./support/board";
+import { MON, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
+
+const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+const at = `${MON}T16:48:00-08:00`;
+const terminals = [
+  { id: "sf-ferry-building", shortName: "San Francisco", lat: 37.79476, lon: -122.3922 },
+  { id: "vallejo", shortName: "Vallejo", lat: 38.10012, lon: -122.26263 },
+];
+const trip = {
+  routeId: "v",
+  routeName: "Vallejo – San Francisco",
+  from: "vallejo",
+  to: "sf-ferry-building",
+  scheduledDeparture: `${MON}T16:00:00-08:00`,
+  nextStop: "sf-ferry-building",
+  nextStopScheduled: `${MON}T17:05:00-08:00`,
+};
+const vela = {
+  id: "Vela",
+  name: "Vela",
+  lat: 37.80665,
+  lon: -122.38737,
+  bearing: 155,
+  speedKnots: 27,
+  state: "underway",
+  at: null,
+  trip,
+  nextSailing: null,
+  observedAt: at,
+};
+const dorado = {
+  ...vela,
+  id: "Dorado",
+  name: "Dorado",
+  lat: 37.79432,
+  lon: -122.39086,
+  bearing: null,
+  state: "docked",
+  at: "sf-ferry-building",
+  trip: null,
+};
+
+/** The device's share sheet, which keeps what it was given. */
+const stubShare = (page: Page) =>
+  page.addInitScript(() => {
+    const given: unknown[] = [];
+    Object.assign(window, { given });
+    Object.assign(navigator, {
+      canShare: () => true,
+      share: (d: ShareData) => {
+        given.push({ text: d.text, url: d.url, files: d.files?.map((f) => [f.name, f.type, f.size > 20_000]) });
+        return Promise.resolve();
+      },
+    });
+  });
+const given = (page: Page) => page.evaluate(() => (window as unknown as { given: unknown[] }).given);
+
+async function open(page: Page, path = "/?x#live-boats", when = at) {
+  const opened = await openBoard(page, { at: when, mock: { world } });
+  // After the board's own mocks, so this answers first.
+  await page.route("**/vessels", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { status: "live", observedAt: when, terminals, vessels: [vela, dorado], attribution: "Demo" },
+    }),
+  );
+  await page.goto(path);
+  await expect(page.locator("#board")).toHaveAttribute("data-state", /ready|empty/);
+  // The tab may open before the timetable is known: it looks again in a second.
+  await page.clock.runFor(1_100);
+  return opened;
+}
+
+test("an arrival is shared as a picture and a link", async ({ page }) => {
+  await stubShare(page);
+  const { problems } = await open(page);
+  const row = page.locator('[data-vessel="Vela"]');
+  await expect(row.locator(".live-share")).toBeHidden();
+  await row.click();
+  await row.locator(".live-share").click();
+  const sheet = page.getByRole("dialog", { name: "Share Vela" });
+  const picture = sheet.locator("#share-picture");
+  await expect(picture).toBeVisible({ timeout: 20_000 });
+  await expect(picture).toHaveAttribute("alt", "Due in San Francisco, 5:05 PM, Vela · Mon Dec 7");
+  await sheet.getByRole("button", { name: "Share", exact: true }).click();
+  const origin = new URL(page.url()).origin;
+  expect(await given(page)).toEqual([
+    {
+      text: `I’m due in San Francisco at 5:05 PM on the Vela. See where it is now: ${origin}/boat/vela?to=sf-ferry-building&due=${MON}T1705`,
+      files: [["whenboat-vela.jpg", "image/jpeg", true]],
+    },
+  ]);
+  await sheet.getByLabel("Where it is").check();
+  await expect(picture).toHaveAttribute("alt", "Look who’s out on the Bay, Vela, Mon Dec 7 · 4:48 PM", {
+    timeout: 20_000,
+  });
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(row).toHaveClass(/picked/);
+  expect(problems).toEqual([]);
+});
+
+test("a docked boat has no arrival to share, and copies its link where there is no share sheet", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(navigator, { share: undefined, canShare: undefined });
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: (s: string) => ((document.title = s), Promise.resolve()) },
+    });
+  });
+  await open(page);
+  const row = page.locator('[data-vessel="Dorado"]');
+  await row.click();
+  await row.locator(".live-share").click();
+  await expect(page.locator("#share-kinds")).toBeHidden();
+  await expect(page.locator("#share-picture")).toHaveAttribute("alt", /^Docked at San Francisco, Dorado/, {
+    timeout: 20_000,
+  });
+  await page.locator("#share-send").click();
+  await expect(page.locator("#share-said")).toHaveText("Link copied.");
+  await expect(page).toHaveTitle(/\/boat\/dorado$/);
+});
+
+const LINK = `/boat/vela?to=sf-ferry-building&due=${MON}T1705`;
+for (const [name, when, says] of [
+  ["while it is ahead", at, "Due in San Francisco at 5:05 PM"],
+  ["once it has passed", `${MON}T17:30:00-08:00`, "Was due in San Francisco at 5:05 PM"],
+  ["the next day", "2026-12-08T09:00:00-08:00", "That trip was Mon Dec 7"],
+] as const)
+  test(`a shared arrival ${name}`, async ({ page }) => {
+    const { problems } = await open(page, LINK, when);
+    await expect(page.locator("#tab-live")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#live-trip")).toHaveText(says);
+    await expect(page.locator('[data-vessel="Vela"]')).toHaveClass(/picked/);
+    await expect(page.locator("#live-get")).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+test("a boat that isn't reporting says so", async ({ page }) => {
+  await open(page, "/boat/mare-island");
+  await expect(page.locator("#live-missing")).toHaveText("The Mare Island isn't reporting where it is right now.");
+});
+
+test("a boat with no page opens Live boats", async ({ page }) => {
+  await open(page);
+  await page.goto("/boat/encinal");
+  await expect(page).toHaveURL(/\/#live-boats/);
+});
+
+test("a boat's page has its own link preview", async ({ request }) => {
+  const html = await (await request.get("/boat/vela")).text();
+  expect(html).toContain('property="og:title" content="Where is the Vela now?"');
+  expect(html).toContain('/boats/pyxis.jpg"');
+  expect((await request.get("/boats/pyxis.jpg")).headers()["content-type"]).toBe("image/jpeg");
+});

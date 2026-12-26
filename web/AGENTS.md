@@ -66,7 +66,8 @@ and run `make assets` at the root. The docks, headings and boat models in
   the answer, rows or alert. Engine behavior is pinned by the golden
   fixtures; formatting-only edits are fine, semantic edits are not.
 - Never invent data. Expired / unverified / offline states must stay honest.
-- Preferences live only in localStorage. URLs carry `from`/`to` only.
+- Preferences live only in localStorage. URLs carry `from`/`to`, or a
+  boat with `to`/`due` (docs/flows/share-a-boat.md), and nothing else.
   Saved terminal ids are read through `retired[].replacedBy`
   (`resolveId` in `main.ts`) everywhere, `planFor`, the armed alert's
   own terminals and an open reminder sheet's (re-read before each

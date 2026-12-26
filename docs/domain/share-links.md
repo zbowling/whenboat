@@ -14,6 +14,10 @@
 > opening a link, and the web board for everyone without the app still
 > apply; read every App Clip part below as future work.
 
+> **Boat links are built** on the web: `/boat/<boat>`
+> ([flow](../flows/share-a-boat.md#open-the-link)). This page is about links
+> to a route or a sailing.
+
 The need: share a link to a ferry, and let the person who opens it use
 WhenBoat without a full app install, as App Clips allow.
 

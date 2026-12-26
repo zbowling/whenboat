@@ -36,6 +36,7 @@
     "test:admin": "playwright test -c admin/playwright.config.ts",
     "size": "node scripts/size.mjs",
     "rules": "node scripts/rules.mjs",
+    "boat-previews": "node scripts/boat-previews.mjs",
     "deploy:staging": "astro build && wrangler deploy --env staging",
     "deploy:production": "astro build && wrangler deploy --env production",
     "deploy:admin:staging": "npm run build:admin && wrangler deploy -c wrangler.admin.jsonc --env staging",
