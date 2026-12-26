@@ -1085,10 +1085,10 @@ def dock(at, angle, length, width, path, canopy=None, roof=white, pile=white, pi
     for k in (-1,1):
         for i in range(piles):
             x=(length-.16)*(i/(piles-1)-.5)
-            y=k*(width/2+.06)
-            rod((x,y,-.1),(x,y,DECK+.55),.05,pile,6)
-            taper(x,y,DECK+.55,.12,.12,.02,.02,.13,white,6)
-            lamp("dock",x,y,DECK+.74)
+            y=k*(width/2+.04)
+            rod((x,y,-.1),(x,y,DECK+.42),.024,pile,6)
+            taper(x,y,DECK+.42,.06,.06,.01,.01,.07,white,6)
+            lamp("dock",x,y,DECK+.54)
         if pens:
             with detail("buildings"):
                 y=k*(width/2-.03)
