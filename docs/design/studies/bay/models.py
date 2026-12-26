@@ -36,9 +36,10 @@ def poly(points, color):
     verts.extend(points)
     layers.setdefault(layer, []).append((range(i, len(verts)), color))
 
-def loft(a, b, color):
-    poly(a[::-1], color)
-    poly(b, color)
+def loft(a, b, color, capped=True):
+    if capped:
+        poly(a[::-1], color)
+        poly(b, color)
     for i in range(len(a)):
         poly([a[i-1], a[i], b[i], b[i-1]], color)
 
@@ -47,12 +48,12 @@ def box(x,y,z,w,d,h,color):
         return [(x+i*w/2,y+j*d/2,alt) for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]]
     loft(ring(z-h/2),ring(z+h/2),color)
 
-def post(a,b,r,c,n=8):
+def post(a,b,r,c,n=8,capped=True):
     axis=(Vector(b)-Vector(a)).normalized()
     x=axis.orthogonal().normalized()*r
     y=axis.cross(x)
     points=[x*math.cos(i*math.tau/n)+y*math.sin(i*math.tau/n) for i in range(n)]
-    loft([Vector(a)+v for v in points],[Vector(b)+v for v in points],c)
+    loft([Vector(a)+v for v in points],[Vector(b)+v for v in points],c,capped)
 
 def part(name, polygons, water=0):
     points, faces = [], []
@@ -104,8 +105,12 @@ def export(name, water=0):
 def block(x,y,z,w,d,h,c):
     box(x*.001,y*.001,(z+h/2)*.001,w*.001,d*.001,h*.001,c)
 
-def rod(a,b,r,c,n=6):
-    post(Vector(a)*.001,Vector(b)*.001,r*.001,c,n)
+def rod(a,b,r,c,n=6,capped=True):
+    post(Vector(a)*.001,Vector(b)*.001,r*.001,c,n,capped)
+
+def wire(a,b,r,c,n=3):
+    # A thin member whose ends are inside what it joins.
+    rod(a,b,r,c,n,False)
 
 def lamp(kind,x,y,z):
     # A light that comes on after dark. It is a loose vertex, so it moves with what it stands on.
@@ -162,55 +167,65 @@ def road(a,b,width=3.1):
 
 BRIDGE=5  # the road deck of the Bay Bridge
 
+def truss(xs,half,high,low,c,r=.07):
+    """Two braced sides along x. `high` and `low` give the heights of their edges."""
+    for k in (-1,1):
+        for i,(p,q) in enumerate(zip(xs,xs[1:])):
+            a,b,d,e=(p,k*half,high(p)),(q,k*half,high(q)),(p,k*half,low(p)),(q,k*half,low(q))
+            wire(a,b,r*1.25,c,4)
+            wire(d,e,r*1.25,c,4)
+            wire(*((d,b) if i%2 else (a,e)),r*.8,c,4)
+            if i: wire(a,d,r*.7,c,4)
+
+def suspended(cable,x0,x1,n,half,z,r,c,gap=.8):
+    """Two cables from x0 to x1, with a hanger down to the deck at every step."""
+    for k in (-1,1):
+        for i in range(n):
+            u,v=x0+(x1-x0)*i/n,x0+(x1-x0)*(i+1)/n
+            a,b=(u,k*half,cable(u)),(v,k*half,cable(v))
+            wire(a,b,r,c,5)
+            string("cable",a,b,gap)
+            if i: wire((u,k*half,z),a,r*.36,c)
+
 def suspension(a,b):
+    """The Bay Bridge's west span: two suspension bridges end to end, with one road over the other."""
     x,y=a
     dx,dy=b[0]-x,b[1]-y
     length=math.hypot(dx,dy)
     start=len(verts)
-    c,wire=steel,"c9dfe9"
-    top,z,w=12.5,BRIDGE,1.8
+    paint,silver="8ea6b4","c9dfe9"
+    top,z,w=12.8,BRIDGE,1.75
+    under=z-1.6
     road((0,0,z),(length,0,z),w*2)
-    block(length/2,0,z-1.8,length,2*w,.43,steel)
-    for i in range(36):
-        for k in (-1,1):
-            rod((i*length/36,k*w,z-1.45),((i+.5)*length/36,k*w,z-.52),.083,ice,4)
-            rod(((i+.5)*length/36,k*w,z-.52),((i+1)*length/36,k*w,z-1.45),.083,ice,4)
-    spans=2
-    for j in range(spans):
-        seg=length/spans
-        l=j*seg
-        towers=[l+seg*t for t in (.225,.775)]
+    block(length/2,0,under-.12,length,2*w,.24,slate)
+    panels=48
+    truss([i*length/panels for i in range(panels+1)],w,lambda _:z-.3,lambda _:under,paint)
+    seg=length/2
+    for j in range(2):
+        towers=[seg*(j+t) for t in (.225,.775)]
         for t in towers:
-            block(t,0,0,2.4,2*w+1.65,1.75,concrete)
-            block(t,0,1.75,1.65,2*w+1.2,1,c)
             for k in (-1,1):
-                taper(t,k*w,2.6,1.35,1.11,.79,.72,top-2.6,c)
-                block(t,k*w,top-.32,.93,.84,.54,c)
-                block(t,k*w,top+.22,.36,.36,.29,cream)
-            lamp("beacon",t,0,top+.9)
-            for f in (.36,.67,.94):
-                block(t,0,z+(top-z)*f,.74,2*w,.54,c)
-            for f in (.33,.66):
-                low=z+(top-z)*f
-                for k in (-1,1):
-                    rod((t,k*w,low),(t,-k*w,low+.32*(top-z)),.105,c,4)
-        for k in (-1,1):
-            def cable(t):
-                # The parabolic main cable and its two backstays meet at the towers.
-                if t < .225: rise=t/.225
-                elif t > .775: rise=(1-t)/.225
-                else: rise=((t-.5)/.275)**2
-                return (l+seg*t,k*w,z+.1+(top-z-.25)*rise+(.75*(1-rise) if .225<=t<=.775 else 0))
-            for ta,tb,n in [(0,.225,4),(.225,.775,16),(.775,1,4)]:
-                for i in range(n):
-                    p=cable(ta+(tb-ta)*i/n)
-                    q=cable(ta+(tb-ta)*(i+1)/n)
-                    rod(p,q,.128,wire,5)
-                    string("cable",p,q,.8)
-                    if i%2==1: rod((p[0],p[1],z),p,.069,wire,4)
-    for i in range(spans+1):
-        t=i*length/spans
-        taper(t,0,0,2.8,2*w+1.6,2,2*w+.4,z-1.8,concrete)
+                block(t,k*w,0,1.9,1.35,1.5,concrete)
+                taper(t,k*w,1.5,.98,.74,.6,.5,top-1.5,paint)
+                block(t,k*w,top,.4,.4,.3,cream)
+            lamp("beacon",t,0,top+.6)
+            # A braced panel stands under the roads and four above them.
+            levels=[1.7,under-.35,z+1.5,z+3.6,z+5.6,top-.25]
+            for i,(lo,hi) in enumerate(zip(levels,levels[1:])):
+                block(t,0,hi-.2,.46,2*w,.4,paint)
+                if i==1: continue
+                for k in (-1,1): rod((t,k*w,lo),(t,-k*w,hi),.12,paint,4)
+        def cable(u):
+            t=u/seg-j
+            if t<.225: rise=t/.225
+            elif t>.775: rise=(1-t)/.225
+            else: return z+.55+(top-z-.7)*((t-.5)/.275)**2
+            return z+.1+(top-z-.25)*(rise-.22*rise*(1-rise))
+        for u,v,n in [(seg*j,towers[0],8),(*towers,20),(towers[1],seg*(j+1),8)]:
+            suspended(cable,u,v,n,w,z,.11,silver)
+    # The anchorage between the two bridges, and the piers at the ends.
+    taper(seg,0,0,3.4,2*w+1.5,2.5,2*w+.5,under-.12,concrete)
+    for t in (0,length): taper(t,0,0,1.6,2*w+.9,1.2,2*w+.2,under-.12,concrete)
     turn(start,x,y,math.atan2(dy,dx))
 
 def causeway(path,width):
@@ -352,6 +367,19 @@ def grass(height, zone):
             return bytes(round(x+(y-x)*t) for x,y in zip(bytes.fromhex(low),bytes.fromhex(high))).hex()
     return stops[-1][1]
 
+def beside(path,shift):
+    """The path moved sideways, with its bends still joined."""
+    moved=[]
+    for i,(x,y,z) in enumerate(path):
+        before,after=path[max(i-1,0)],path[min(i+1,len(path)-1)]
+        a,b=math.atan2(y-before[1],x-before[0]),math.atan2(after[1]-y,after[0]-x)
+        if i==0: a=b
+        if i==len(path)-1: b=a
+        turned=math.remainder(b-a,math.tau)/2
+        reach=shift/math.cos(turned)
+        moved.append((x-math.sin(a+turned)*reach,y+math.cos(a+turned)*reach,z))
+    return moved
+
 def yerba_buena():
     # The bridge crosses the island through its summit. A stone wall with one
     # arch frames both decks where the road meets the hill at either end.
@@ -419,30 +447,44 @@ def bridges(ground):
     road((-109,-330,1.8),(-94,-315,BRIDGE),3.6)
     suspension((-94,-315),(-41,-252))
     yerba_buena()
-    a=(-31,-241,BRIDGE)
-    path=[a,(-26,-236,BRIDGE),(-10,-223,4.9),(-5,-220.6,4.8),(0,-219.1,4.7),
+    path=[(-31,-241,BRIDGE),(-26,-236,BRIDGE),(-10,-223,4.9),(-5,-220.6,4.8),(0,-219.1,4.7),
           (8,-217.5,4.5),(20,-215.6,4.1),(32,-213.6,3.8),(44,-211.6,3.5),(54,-210,3.1),(61,-209,1.8)]
-    for i,(p,q) in enumerate(zip(path,path[1:])):
-        road(p,q,4.2)
-        if i>=2:
-            block(p[0],p[1],0,1.15,2.35,p[2]-.55,concrete)
-            block(p[0],p[1],p[2]-1.3,1.5,4,.72,ice)
-    # The east span has one split white tower and asymmetric cable runs.
-    x,y=-24,-234.35
-    block(x,y,0,3.4,3.4,1.75,concrete)
-    for k in (-1,1):
-        rod((x+k*1.45,y-k*1.7,1.95),(x+k*.21,y-k*.24,13),.5,ice)
-    lamp("beacon",x,y,13.6)
-    for end in (a,path[2]):
+    # Two roads side by side, with the tower in the gap between them.
+    side,wide=1.32,1.86
+    for k in (-1,1): causeway(beside(path,k*side),wide)
+    walked=0
+    for p,q in zip(path[2:],path[3:]):
+        gap=math.dist(p[:2],q[:2])
+        while walked<gap:
+            x,y,z=(u+(v-u)*walked/gap for u,v in zip(p,q))
+            start=len(verts)
+            for k in (-1,1):
+                taper(0,k*side,0,1.05,1.3,.72,.8,z-.8,concrete)
+                block(0,k*side,z-.8,1.5,wide*.8,.36,ice)
+            turn(start,x,y,math.atan2(q[1]-p[1],q[0]-p[0]))
+            walked+=4.4
+        walked-=gap
+    # The east span's one white tower is four legs tied together. Its cables spread to the outer edges.
+    x,y=-24,-234.375
+    top,edge,turned=13.4,side+wide/2,math.atan2(13,16)
+    start=len(verts)
+    taper(0,0,0,3,3,2.5,2.5,1.7,concrete,8)
+    for u in (-1,1):
+        for v in (-1,1): taper(u*.25,v*.23,1.7,.42,.38,.26,.24,top-1.7,white)
+    for i in range(11): block(0,0,2.6+i*.98,.42,.38,.17,ice)
+    block(0,0,top-.12,.9,.84,.34,white)
+    lamp("beacon",0,0,top+.7)
+    for far in (-9.67,19.1):
         for k in (-1,1):
-            last=(x,y,12.85)
-            for i in range(1,10):
-                t=i/9
-                p=(x+(end[0]-x)*t+k*1.31*t,y+(end[1]-y)*t-k*1.6*t,BRIDGE+.1+(12.75-BRIDGE)*(1-t)**1.72)
-                rod(last,p,.131,ice,5)
+            last=(0,k*.2,top)
+            for i in range(1,17):
+                t=i/16
+                p=(far*t,k*(.2+(edge-.2)*t**.8),BRIDGE+.12+(top-BRIDGE-.12)*(1-t)**1.75)
+                wire(last,p,.12,white,5)
                 string("cable",last,p,.8)
-                if i%2:rod(p,(p[0],p[1],BRIDGE-.05),.071,ice,4)
+                if i<16: wire(p,(p[0],k*edge,BRIDGE-.05),.04,white)
                 last=p
+    turn(start,x,y,turned)
 
 # Index the mapped roofs once. Leave space for the widest part of each crown.
 roof_bounds = []
@@ -1531,27 +1573,120 @@ def richmond():
     dock((-22.95,58.75),0,1.06,.42,[(-22.75,59.95),(-22.75,58.85)],piles=3)
 
 def north_bridges():
-    # The Richmond–San Rafael deck dips between two cantilever spans.
-    path = [(-315,163,1.7),(-287,156,4),(-268,149,5),(-248,141,4),
-            (-217,138.5,3),(-182,135.5,5),(-158,133.5,4),(-139,131,1.75)]
+    # The Richmond–San Rafael Bridge has a road over a road, on a truss that
+    # swells over the piers of its two channel spans and dips between them.
+    path=[(-315,163,1.7),(-287,156,4),(-268,149,5),(-248,141,4),
+          (-217,138.5,3),(-182,135.5,5),(-158,133.5,4),(-139,131,1.75)]
+    paint="b9ccd3"
+    half=1.3
+    for a,b in zip(path,path[1:]): road(a,b,half*2+.1)
+    def height(x):
+        for a,b in zip(path,path[1:]):
+            if x<=b[0]: return a[2]+(b[2]-a[2])*(x-a[0])/(b[0]-a[0])
+        return path[-1][2]
+    channels=[(-268,149,-.366),(-182,135.5,-.0845)]
+    def pier(z,wide=1):
+        for k in (-1,1): taper(0,k*half*.8,0,.75*wide,.62*wide,.5*wide,.42*wide,z-.25,concrete)
+        block(0,0,z-.3,.62*wide,half*2+.2,.3,concrete)
     for a,b in zip(path,path[1:]):
-        road(a,b,2.8)
-        for t in (.25,.75):
-            x,y,z = [u+t*(v-u) for u,v in zip(a,b)]
-            block(x,y,0,.95,2.9,z-.45,concrete)
-    for x,y,angle in [(-269,149,-.36),(-183,135.5,-.085)]:
-        start = len(verts)
-        for side in (-1.35,1.35):
-            truss = [(-17,4.6),(-9,10),(0,6),(9,10),(17,4.6)]
-            for (a,z),(b,h) in zip(truss,truss[1:]):
-                rod((a,side,z),(b,side,h),.25,steel,4)
-                rod((a,side,z),((a+b)/2,side,4.8),.17,ice,4)
-                rod(((a+b)/2,side,4.8),(b,side,h),.17,ice,4)
+        reach,way=math.dist(a[:2],b[:2]),math.atan2(b[1]-a[1],b[0]-a[0])
+        n=round(reach/3.6)
+        for i in range(n):
+            t,u=i/n,(i+1)/n
+            at=[p+(q-p)*t for p,q in zip(a,b)]
+            to=a[2]+(b[2]-a[2])*u
+            middle=(at[0]+(b[0]-a[0])/n/2,at[1]+(b[1]-a[1])/n/2)
+            if any(math.dist(middle,c[:2])<16.4 for c in channels): continue
+            start=len(verts)
+            deep=min(at[2],to)>2.6
+            step=reach/n
+            if deep:
+                line=lambda v,h0=at[2],h1=to: h0+(h1-h0)*v/step
+                truss([step*m/3 for m in range(4)],half,lambda v:line(v)-.3,lambda v:line(v)-1.15,paint,.09)
+                road_under(0,step,lambda v:line(v)-1.15,half)
+            if all(math.dist(at[:2],c[:2])>18.5 for c in channels): pier(at[2]-(1.2 if deep else .65))
+            turn(start,at[0],at[1],way)
+    for x,y,angle in channels:
+        start=len(verts)
+        deck=lambda u:height(x+u*math.cos(angle))
+        def swell(u):
+            # Nothing at the ends, all of it over the piers, and some at midspan.
+            u=abs(u)
+            return ((17-u)/8.5)**1.5 if u>8.5 else .28+.72*(u/8.5)**2
+        high=lambda u:deck(u)+1.15+4.6*swell(u)
+        low=lambda u:deck(u)-1.15-1.05*max(0,1-abs(abs(u)-8.5)/4.5)**1.5
+        xs=[-17+i*34/24 for i in range(25)]
+        truss(xs,half,high,low,paint,.15)
+        for i,u in enumerate(xs):
+            if not i%2: rod((u,-half,high(u)),(u,half,high(u)),.07,paint,4)
+        road_under(-17,17,lambda u:deck(u)-1.15,half)
+        for u in (-17,-8.5,8.5,17):
+            first=len(verts)
+            pier(low(u),1.5 if abs(u)<9 else 1.1)
+            for v in range(first,len(verts)): verts[v]=(verts[v][0]+u*.001,*verts[v][1:])
+            if abs(u)<9: lamp("beacon",u,0,high(u)+.35)
         turn(start,x,y,angle)
-    # Carquinez Strait, between Crockett and Vallejo.
-    road((304,509,1.75),(304,515,BRIDGE))
-    suspension((304,515),(302,539))
-    road((302,539,BRIDGE),(302,545,1.75))
+    carquinez()
+
+def road_under(a,b,height,half):
+    """The lower road of a double deck."""
+    n=max(1,round((b-a)/3))
+    for i in range(n):
+        u,v=a+(b-a)*i/n,a+(b-a)*(i+1)/n
+        loft(*([(t*.001,k*half*.001,(height(t)+dz)*.001) for k,dz in [(-1,-.12),(1,-.12),(1,.1),(-1,.1)]]
+               for t in (u,v)),slate)
+
+def carquinez():
+    """Two bridges between Crockett and Vallejo: a suspension bridge west of a cantilever truss."""
+    foot,head=(304,509,1.75),(302,545,1.75)
+    south,north=(304,515),(302,539)
+    dx,dy=north[0]-south[0],north[1]-south[1]
+    length,angle=math.hypot(dx,dy),math.atan2(dy,dx)
+    w,z=1,BRIDGE
+    for side in (-1.75,1.75):
+        a,b=[(x+side*math.sin(angle),y-side*math.cos(angle),z) for x,y in (south,north)]
+        near=.55*side*math.sin(angle)
+        causeway([(foot[0]+near,*foot[1:]),a,b,(head[0]+near,*head[1:])],w*2)
+        start=len(verts)
+        if side<0:
+            # Slim concrete towers, uneven side spans and a shallow deck.
+            top=12.6
+            towers=[length*t for t in (.139,.829)]
+            block(length/2,0,z-.62,length,w*1.7,.2,ice)
+            for t in towers:
+                block(t,0,0,1.7,2*w+1.5,1.4,concrete)
+                for k in (-1,1): taper(t,k*(w+.12),1.4,.7,.52,.42,.34,top-1.4,cream)
+                for h in (z-1.1,top-3.4,top-.6): block(t,0,h,.36,2*w,.42,cream)
+                lamp("beacon",t,0,top+.5)
+            def cable(u):
+                if towers[0]<=u<=towers[1]:
+                    t=(u-length*.484)/(length*.345)
+                    return z+.5+(top-z-.55)*t*t
+                t=u/towers[0] if u<towers[0] else (length-u)/(length-towers[1])
+                return z+.1+(top-z-.15)*t
+            for u,v,n in [(0,towers[0],3),(*towers,20),(towers[1],length,4)]:
+                suspended(cable,u,v,n,w,z,.085,white)
+        else:
+            # Two long spans meet at a double pier in the strait.
+            piers=[length*t for t in (.149,.478,.522,.851)]
+            def swell(u):
+                if u<piers[0]: return (u/piers[0])**1.4
+                if u>piers[3]: return ((length-u)/(length-piers[3]))**1.4
+                if piers[1]<=u<=piers[2]: return 1
+                a,b=piers[:2] if u<piers[1] else piers[2:]
+                return .24+.76*(2*(u-a)/(b-a)-1)**2
+            high=lambda u:z+.6+3.7*swell(u)
+            low=lambda u:z-.75-1.1*max(0,1-min(abs(u-t) for t in piers)/3)**1.4
+            xs=[]
+            for u,v,n in zip((0,*piers),(*piers,length),(4,8,1,8,4)): xs+=[u+(v-u)*i/n for i in range(n)]
+            truss([*xs,length],w+.06,high,low,"a9bcc4",.1)
+            for i,u in enumerate(xs):
+                if i%2==0: rod((u,-w,high(u)),(u,w,high(u)),.06,"a9bcc4",4)
+            for u in piers:
+                taper(u,0,0,1.1,2*w+.9,.75,2*w+.3,low(u),concrete)
+                lamp("beacon",u,0,high(u)+.3)
+        for t in (0,length): taper(t,0,0,.9,2*w+.2,.7,2*w-.2,z-.5,concrete)
+        turn(start,*a[:2],angle)
 
 def landmarks(ground):
     # Local dimensions in millimetres, with the base on the sloping mesh.
