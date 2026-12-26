@@ -376,6 +376,15 @@
     <string name="live_next_update">Lần tới sau %1$d giây</string>
     <string name="live_updating">Đang cập nhật…</string>
     <string name="live_unselect">Bỏ chọn phà</string>
+    <string name="share_button">Chia sẻ</string>
+    <string name="share_title">Chia sẻ %1$s</string>
+    <string name="share_what">Nội dung chia sẻ</string>
+    <string name="share_arrival">Khi nào tôi đến</string>
+    <string name="share_boat">Tàu ở đâu</string>
+    <string name="share_copy">Sao chép liên kết</string>
+    <string name="share_copied">Đã sao chép liên kết.</string>
+    <string name="share_drawing">Đang vẽ ảnh…</string>
+    <string name="share_failed">Không vẽ được ảnh. Bạn vẫn có thể chia sẻ liên kết.</string>
     <string name="live_unavailable">Hiện không có vị trí phà.</string>
     <string name="live_off">Khu vực này không có vị trí phà.</string>
     <string name="live_waiting">Ở %1$s · chuyến kế tiếp từ đây %2$s đi %3$s</string>

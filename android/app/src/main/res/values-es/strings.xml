@@ -384,6 +384,15 @@
     <string name="live_next_update">Próxima en %1$d s</string>
     <string name="live_updating">Actualizando…</string>
     <string name="live_unselect">Dejar de seleccionar el barco</string>
+    <string name="share_button">Compartir</string>
+    <string name="share_title">Compartir %1$s</string>
+    <string name="share_what">Qué compartir</string>
+    <string name="share_arrival">Cuándo llego</string>
+    <string name="share_boat">Dónde está</string>
+    <string name="share_copy">Copiar enlace</string>
+    <string name="share_copied">Enlace copiado.</string>
+    <string name="share_drawing">Dibujando la imagen…</string>
+    <string name="share_failed">No se pudo dibujar la imagen. Aún puedes compartir el enlace.</string>
     <string name="live_unavailable">Las posiciones de los barcos no están disponibles ahora.</string>
     <string name="live_off">No hay posiciones de barcos para esta región.</string>
     <string name="live_waiting">En %1$s · próxima salida desde aquí %2$s hacia %3$s</string>

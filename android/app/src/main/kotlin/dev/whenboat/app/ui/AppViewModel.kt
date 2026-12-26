@@ -32,6 +32,7 @@ import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.AgeGroup
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.BoatLabel
+import dev.whenboat.core.engine.BoatLink
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.GettingThere
@@ -42,7 +43,10 @@ import dev.whenboat.core.engine.SharingAction
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.addDays
+import dev.whenboat.core.engine.boatLabel
+import dev.whenboat.core.engine.boatSlug
 import dev.whenboat.core.engine.chooseDirection
+import dev.whenboat.core.engine.findBoat
 import dev.whenboat.core.engine.routeAlertWay
 import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.CoroutineScope
@@ -104,7 +108,31 @@ const val TAB_SETTINGS = 2
 data class SoughtBoat(
     val boat: BoatLabel,
     val missed: Boolean = false,
-)
+    /** The boat's name as a shared link has it: any report whose name reads the same is it. */
+    val slug: String? = null,
+) {
+    /** Where it is in a live report's names; null when it isn't reporting. */
+    fun among(names: List<String>): Int? =
+        if (slug == null) findBoat(names, boat.name) else names.indexOfFirst { boatSlug(it) == slug }.takeIf { it >= 0 }
+}
+
+/**
+ * Live boats, on the answer's likely boat (`LiveBoatsScreen` picks it).
+ *
+ * Flow: docs/flows/live-boats.md#find-the-boat-from-the-answer
+ */
+fun AppViewModel.findBoat(boat: BoatLabel) {
+    selectTab(TAB_LIVE)
+    soughtBoat.value = SoughtBoat(boat)
+}
+
+/** Live boats, on the boat of a shared link. */
+private fun AppViewModel.openShared(link: BoatLink) {
+    val name = link.boat.split('-').joinToString(" ") { word -> word.replaceFirstChar { it.uppercase() } }
+    selectTab(TAB_LIVE)
+    soughtBoat.value = SoughtBoat(boatLabel(name, null, null, currentEngineLanguage(getApplication())), slug = link.boat)
+    sharedLink.value = link
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("TooManyFunctions") // One entry point per screen action, as the screens call them.
@@ -192,15 +220,8 @@ class AppViewModel(
     /** The boat the answer led to, until Live boats has found it or the rider leaves the tab. */
     val soughtBoat = MutableStateFlow<SoughtBoat?>(null)
 
-    /**
-     * Live boats, on the answer's likely boat (`LiveBoatsScreen` picks it).
-     *
-     * Flow: docs/flows/live-boats.md#find-the-boat-from-the-answer
-     */
-    fun findBoat(boat: BoatLabel) {
-        selectTab(TAB_LIVE)
-        soughtBoat.value = SoughtBoat(boat)
-    }
+    /** The shared link the app was opened from, until the rider leaves Live boats. */
+    val sharedLink = MutableStateFlow<BoatLink?>(null)
 
     private var showJob: Job? = null
 
@@ -224,6 +245,7 @@ class AppViewModel(
         val from = mainTab.value
         if (from == tab) return
         soughtBoat.value = null
+        sharedLink.value = null
         mainTab.value = tab
         // Between the answer and Settings nothing is hidden or shown again.
         if (from != TAB_LIVE && tab != TAB_LIVE) return
@@ -704,6 +726,7 @@ class AppViewModel(
                 is DeepLink.Sailing -> openSailing(link.id)
                 is DeepLink.Commute -> showCommute(link.direction)
                 is DeepLink.Remind -> remind(link.sailingId)
+                is DeepLink.Boat -> openShared(link.link)
             }
         }
     }

@@ -109,13 +109,18 @@ import dev.whenboat.app.data.VesselsDoc
 import dev.whenboat.app.ui.bay.BayChoice
 import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.ui.bay.BayTable
+import dev.whenboat.app.ui.share.BoatPicture
+import dev.whenboat.app.ui.share.ShareBoatSheet
+import dev.whenboat.app.ui.share.ShareButton
+import dev.whenboat.app.ui.share.shareable
+import dev.whenboat.app.ui.share.sharedTripLine
 import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.core.engine.BoatLink
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.LiveOpening
 import dev.whenboat.core.engine.afterGate
 import dev.whenboat.core.engine.boatFacts
 import dev.whenboat.core.engine.clockTime
-import dev.whenboat.core.engine.findBoat
 import dev.whenboat.core.engine.liveOpening
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.delay
@@ -361,6 +366,8 @@ fun LiveBoatsScreen(
     /** The boat the answer led here. [onSought] gets null once it is found or the rider picks a boat themselves. */
     sought: SoughtBoat? = null,
     onSought: (SoughtBoat?) -> Unit = {},
+    /** The shared link the app was opened from: what became of its trip is over the list. */
+    link: BoatLink? = null,
 ) {
     val routeHeads = only == null
     var doc by remember { mutableStateOf<VesselsDoc?>(null) }
@@ -417,6 +424,19 @@ fun LiveBoatsScreen(
     var stop by rememberSaveable { mutableStateOf(SheetStop.Part) }
     var focus by remember { mutableStateOf<BoatFocus?>(null) }
     var picked by remember { mutableStateOf<String?>(null) }
+    // The boat being shared, as it was reported when the rider tapped `Share`.
+    var sharing by remember { mutableStateOf<Vessel?>(null) }
+    val share: (Vessel) -> Unit = { sharing = it }
+    sharing?.let { v ->
+        ShareBoatSheet(
+            remember(v) { shareable(v, name, now()) },
+            timeZone,
+            clock,
+            reduceMotion,
+            scene = { bay?.picture(v.id, BoatPicture.WIDTH, BoatPicture.HEIGHT) },
+            onClose = { sharing = null },
+        )
+    }
     val listState = rememberLazyListState()
     // One route with at most one boat out: the panel is that boat, and a list only when another joins it.
     val one = only != null && (d?.vessels.orEmpty().size < 2 || d?.status != "live")
@@ -627,7 +647,7 @@ fun LiveBoatsScreen(
         }
         // The boat the answer led here, picked in the first live report. One that isn't there is said to be
         // missing, and never moves the map later.
-        val found = if (d?.status == "live") sought?.let { s -> findBoat(d.vessels.map { it.name }, s.boat.name) } else null
+        val found = if (d?.status == "live") sought?.let { s -> s.among(d.vessels.map { it.name }) } else null
         LaunchedEffect(d, sought) {
             if (d?.status != "live" || sought == null || sought.missed) return@LaunchedEffect
             val boat = found?.let { d.vessels[it] }
@@ -641,6 +661,7 @@ fun LiveBoatsScreen(
             // A sidebar's list goes to it too: the rider hasn't seen its row, as they have in a pick of their own.
             scope.launch { listState.animateScrollToItem(order.indexOf(boat.id).coerceAtLeast(0)) }
         }
+        val trip = link?.let { sharedTripLine(it, name, now, timeZone, clock) }
         val silent = sought?.takeIf { it.missed && found == null && d?.status == "live" }?.boat?.silent
         val shape = if (sidebar) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER)
         Column(
@@ -674,6 +695,7 @@ fun LiveBoatsScreen(
                         picked = false,
                         pick,
                         onUnpick = null,
+                        onShare = null,
                         Modifier.padding(top = gap),
                     )
                 } else {
@@ -694,9 +716,9 @@ fun LiveBoatsScreen(
                     one = one,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
-                if (silent != null) {
+                for (said in listOfNotNull(trip, silent)) {
                     Text(
-                        silent,
+                        said,
                         style = type.next,
                         color = colors.ink,
                         modifier =
@@ -754,19 +776,19 @@ fun LiveBoatsScreen(
                             ) { GroupTitle("${r.name} (${r.boats.size})", r.operator, routeColor(r.color)) }
                         }
                         items(r.boats, key = { "a:" + it.id }) {
-                            BoatRow(it, line(it), it.id == picked, pick, unpick)
+                            BoatRow(it, line(it), it.id == picked, pick, unpick, share)
                         }
                     }
                     for (g in if (one) emptyList() else events) {
                         if (routeHeads) item { GroupTitle(stringResource(R.string.live_special_events, g.boats.size), g.operator) }
                         items(g.boats, key = { "e:" + it.id }) {
-                            BoatRow(it, line(it), it.id == picked, pick, unpick)
+                            BoatRow(it, line(it), it.id == picked, pick, unpick, share)
                         }
                     }
                     for (g in if (one) emptyList() else idle) {
                         if (routeHeads) item { GroupTitle(stringResource(R.string.live_not_in_service, g.boats.size), g.operator) }
                         items(g.boats, key = { "i:" + it.id }) {
-                            BoatRow(it, line(it), it.id == picked, pick, unpick)
+                            BoatRow(it, line(it), it.id == picked, pick, unpick, share)
                         }
                     }
                     if (d.vessels.isEmpty()) item { Note(stringResource(if (one) R.string.live_none_one else R.string.live_none)) }
@@ -779,6 +801,7 @@ fun LiveBoatsScreen(
                             boat.facts?.let { boatFacts(it, rememberEngineLanguage()) }?.takeUnless { it.isEmpty }?.let { facts ->
                                 BoatOnWater(boat.name, facts, Modifier.padding(vertical = 8.dp))
                             }
+                            ShareButton({ share(boat) }, Modifier.align(Alignment.CenterHorizontally))
                         }
                         d?.attribution?.let { Note(it) }
                     }
@@ -853,6 +876,8 @@ private fun BoatRow(
     onPick: (Vessel) -> Unit,
     /** Null for a boat on its own: it is the panel's title, never marked, with nothing ruled off under it. */
     onUnpick: (() -> Unit)?,
+    /** Null where the button isn't on the row. */
+    onShare: ((Vessel) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val colors = WB.colors
@@ -921,6 +946,7 @@ private fun BoatRow(
             }
         }
         if (picked && facts != null) BoatOnWater(v.name, facts, Modifier.padding(bottom = 12.dp))
+        if (picked && onShare != null) ShareButton({ onShare(v) }, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
         if (onUnpick != null) HorizontalDivider(color = colors.rule, modifier = Modifier.padding(horizontal = 16.dp))
     }
 }

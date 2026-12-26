@@ -237,8 +237,9 @@ advisory banner").
   monotonic one).
 - No per-second ticking: recompute at `nextTextChange`/`glanceNextChange` only
   (both already include the next terminal-local midnight). Countdowns outside
-  the app are system chronometers. The one exception is the Live boats status
-  line (`LiveBoatsStatus`), while that tab is on screen.
+  the app are system chronometers. The exceptions, while the Live boats tab is
+  on screen, are its status line (`LiveBoatsStatus`) and what a shared link
+  says of its trip (`sharedTripLine`).
 - The route caption is `:core directionCaption` (or `BROWSING_CAPTION`); the
   commute editor shows `validateCommute` messages and can't save until empty.
 - The commute heads-up is retired: it runs only for a migrated
@@ -480,8 +481,13 @@ advisory banner").
   by its pair as named now (`TimetableSnapshot.boardFor`).
 - Woodstock's `Full timetable` lists the boat you're on (no arrival, with
   its connection line); its main screen doesn't.
-- No https app link is claimed or parsed (no `autoVerify`, which needs a
-  host publishing `assetlinks.json`; `DeepLinkTest`, service `config.test.ts`).
+- Sharing a boat (`ui/share/`, [share-a-boat.md](../docs/flows/share-a-boat.md)):
+  the picture is `BoatPicture`'s, over the 3D scene `BayStage.picture` draws,
+  or the boat's portrait without one. It is handed over from
+  `cacheDir/shared` through the `FileProvider`, which gives out nothing else.
+- No https app link is claimed (no `autoVerify`, which needs a host
+  publishing `assetlinks.json`; `DeepLinkTest`, service `config.test.ts`).
+  A shared boat's link is the only one that is read.
 - Third-party license texts live in `assets/licenses/` and are listed in
   `LICENSES` (`ui/LicenseEntry.kt`): a new license needs its text there, a
   row in `../THIRD_PARTY_NOTICES.md` and `/licenses`. Don't add packaging
