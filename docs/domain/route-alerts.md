@@ -53,6 +53,12 @@ minute, and compares it with what it has already handled.
    a terminal it names. An alert that names nothing is about every route. One
    that names only unpublished routes is about none.
 3. **New.** An alert never seen before is pushed to all its routes.
+   **News isn't pushed.** An operator alert is news (a survey, a fare offer)
+   when its effect is not one that sounds and no period active now has both a
+   start and an end at most 24 hours apart. It shows in the banner only, and
+   isn't remembered, so one that turns into a closure goes to all its routes.
+   The effect alone can't tell, because the feed labels some closures
+   `OTHER_EFFECT`. WhenBoat's own advisories are always pushed.
 4. **Edited.** A changed header is pushed again and replaces the earlier
    notification. A changed description pushes nothing, because the
    notification doesn't show it.

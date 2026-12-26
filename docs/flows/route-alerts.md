@@ -71,12 +71,13 @@ Not on: Web, Apple, Android. The server decides what to push.
 ### Spot a new alert
 
 A new alert goes to all its routes, an edited headline replaces the first
-notification, and a wider alert goes only to the added routes.
+notification, and a wider alert goes only to the added routes. The
+operator's long-running news stays in the banner.
 [Rules](../domain/route-alerts.md#which-alerts).
 Not on: Web, Apple, Android. The server decides what to push.
 
 <!-- code -->
-- Service: `planPushes` in [plan.ts](../../service/src/lib/push/plan.ts)
+- Service: `isNews`, `planPushes` in [plan.ts](../../service/src/lib/push/plan.ts)
 <!-- /code -->
 
 ### Send it
