@@ -1,5 +1,5 @@
 {
-  "description": "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. model(boat name) → the model that draws it. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
+  "description": "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. model(boat name) → the model that draws it, and hull(boat name) its real size: `length` in the table's millimetres (36 m each) and `beam` as a share of that; 41 m long and 0.3 wide when the pack doesn't say. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
   "read": [
     {
       "id": "whole",
@@ -31,6 +31,12 @@
         },
         "boats": {
           "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -72,6 +78,9 @@
         "layers": {
           "trees": 8
         },
+        "hulls": [
+          "gemini"
+        ],
         "docks": 1,
         "headings": {
           "pier": 90
@@ -111,6 +120,12 @@
         },
         "boats": {
           "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -155,6 +170,9 @@
         "layers": {
           "trees": 8
         },
+        "hulls": [
+          "gemini"
+        ],
         "docks": 1,
         "headings": {
           "pier": 90
@@ -200,9 +218,103 @@
           "selection"
         ],
         "layers": {},
+        "hulls": [],
         "docks": 0,
         "headings": {},
         "places": []
+      }
+    },
+    {
+      "id": "dock-one-boat-deep",
+      "note": "One boat fits on its left, and two abreast on its right.",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4,
+            "rows": [
+              1,
+              2
+            ]
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": {
+        "revision": 7,
+        "land": "bay",
+        "models": [
+          "bay",
+          "ferry",
+          "gemini",
+          "selection"
+        ],
+        "layers": {
+          "trees": 8
+        },
+        "hulls": [
+          "gemini"
+        ],
+        "docks": 1,
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          "oracle-park"
+        ]
       }
     },
     {
@@ -235,6 +347,12 @@
         },
         "boats": {
           "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -296,6 +414,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -355,6 +479,12 @@
         },
         "boats": {
           "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -417,6 +547,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -478,6 +614,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -520,6 +662,12 @@
         },
         "boats": {
           "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -582,6 +730,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -639,6 +793,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -695,6 +855,12 @@
         },
         "boats": {
           "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -757,6 +923,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -817,6 +989,12 @@
         },
         "boats": {
           "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -879,6 +1057,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -939,6 +1123,12 @@
         },
         "boats": {
           "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -1005,6 +1195,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -1065,6 +1261,12 @@
         },
         "boats": {
           "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -1127,6 +1329,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -1187,6 +1395,12 @@
         },
         "boats": {
           "pisces": "bay"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -1249,6 +1463,12 @@
         "boats": {
           "pisces": "selection"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -1310,6 +1530,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -1369,6 +1595,12 @@
         },
         "boats": {
           "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -1431,6 +1663,12 @@
         "boats": [
           "pisces"
         ],
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -1492,6 +1730,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -1551,6 +1795,12 @@
         },
         "boats": {
           "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -1613,6 +1863,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -1670,6 +1926,12 @@
         },
         "boats": {
           "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -1732,6 +1994,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -1793,6 +2061,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -1801,6 +2075,486 @@
             "way": 90,
             "half": 0.3,
             "length": 0,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "dock-with-rows-for-one-side",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4,
+            "rows": [
+              2
+            ]
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "dock-with-no-rows",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4,
+            "rows": [
+              0,
+              1
+            ]
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "dock-four-deep",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4,
+            "rows": [
+              1,
+              4
+            ]
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "dock-with-half-a-row",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4,
+            "rows": [
+              1,
+              1.5
+            ]
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "hull-without-a-beam",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "hull-with-no-length",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 0,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "id": "hull-text",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": "36 m"
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
             "sides": [
               -1,
               1
@@ -1853,6 +2607,12 @@
         },
         "boats": {
           "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
         },
         "docks": [
           {
@@ -1915,6 +2675,12 @@
         "boats": {
           "pisces": "gemini"
         },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
         "docks": [
           {
             "at": "pier",
@@ -1975,6 +2741,12 @@
         "pisces": "gemini",
         "vela": "pyxis"
       },
+      "hulls": {
+        "gemini": {
+          "metres": 36,
+          "beam": 0.25
+        }
+      },
       "docks": [
         {
           "at": "pier",
@@ -2007,26 +2779,36 @@
       {
         "name": "Pisces",
         "model": "gemini",
-        "note": ""
+        "length": 1,
+        "beam": 0.25,
+        "note": "36 m long."
       },
       {
         "name": "  mv PISCES ",
         "model": "gemini",
+        "length": 1,
+        "beam": 0.25,
         "note": ""
       },
       {
         "name": "Vela",
         "model": "ferry",
+        "length": 1.14,
+        "beam": 0.3,
         "note": "Its model isn't in the pack."
       },
       {
         "name": "Unknown",
         "model": "ferry",
+        "length": 1.14,
+        "beam": 0.3,
         "note": ""
       },
       {
         "name": "",
         "model": "ferry",
+        "length": 1.14,
+        "beam": 0.3,
         "note": ""
       }
     ]

@@ -23,13 +23,20 @@ import Testing
         #expect(got.revision == expect["revision"] as? Int && got.land == expect["land"] as? String)
         #expect(got.files.keys.sorted() == expect["models"] as? [String])
         #expect(got.layers == expect["layers"] as? [String: Double] && got.headings == expect["headings"] as? [String: Double])
+        #expect(got.hulls.keys.sorted() == expect["hulls"] as? [String])
         #expect(got.docks.count == expect["docks"] as? Int && got.places.map(\.id) == expect["places"] as? [String])
     }
 
     @Test func aBoatsModel() throws {
         let c = Self.doc["model"] as! [String: Any]
         let pack = try #require(try Self.pack(c["pack"]))
-        for boat in c["cases"] as! [[String: Any]] { #expect(pack.model(for: boat["name"] as! String) == boat["model"] as? String) }
+        for boat in c["cases"] as! [[String: Any]] {
+            let name = boat["name"] as! String
+            #expect(pack.model(for: name) == boat["model"] as? String)
+            #expect(
+                pack.hull(of: name)
+                    == BayBerths.Hull(length: BayBerthsTests.number(boat["length"]), beam: BayBerthsTests.number(boat["beam"])))
+        }
     }
 
     @Test func theHigherRevisionWins() {

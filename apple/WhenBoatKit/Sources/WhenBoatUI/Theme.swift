@@ -200,7 +200,7 @@ public enum WBType {
         case regular, medium, bold
 
         /// Helvetica Neue has no semibold face; semibold roles use Bold.
-        var postScriptName: String {
+        public var postScriptName: String {
             switch self {
             case .regular: "HelveticaNeue"
             case .medium: "HelveticaNeue-Medium"

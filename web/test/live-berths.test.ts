@@ -15,7 +15,7 @@ describe("berths on the 3D Bay", () => {
 
   for (const c of doc.place.cases as Json[])
     it(`place: ${c.id}`, () => {
-      const at = place(c, c.length, doc.place.floats);
+      const at = place(c, { length: c.length, beam: c.beam }, doc.place.floats);
       expect(at.lat).toBeCloseTo(c.expect.lat, 5);
       expect(at.lon).toBeCloseTo(c.expect.lon, 5);
     });

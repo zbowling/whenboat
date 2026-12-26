@@ -25,6 +25,8 @@ internal data class BayPack(
     val layers: Map<String, Double> = emptyMap(),
     /** A boat's name, lowercase and without `mv`, to its model. */
     val boats: Map<String, String> = emptyMap(),
+    /** Each boat model's real size. */
+    val hulls: Map<String, Hull> = emptyMap(),
     val docks: List<BayFloat> = emptyList(),
     /** How a boat lies at each terminal, in degrees from north. */
     val headings: Map<String, Double> = emptyMap(),
@@ -41,6 +43,13 @@ internal data class BayPack(
         val valid get() = id.isNotEmpty() && name.isNotEmpty() && onEarth(lat, lon)
     }
 
+    /** A boat's length in metres, and its [beam]'s share of that. */
+    @Serializable
+    data class Hull(
+        val metres: Double,
+        val beam: Double,
+    )
+
     private val valid
         get() =
             revision > 0 &&
@@ -48,13 +57,19 @@ internal data class BayPack(
                 files.keys.containsAll(listOf(land, FALLBACK, RING)) &&
                 land !in listOf(FALLBACK, RING) &&
                 boats.values.none { it.isEmpty() || it == land || it == RING } &&
+                hulls.values.all { it.metres > 0 && it.beam > 0 } &&
                 docks.all { it.valid } &&
                 places.all { it.valid }
 
     /** The model that draws a boat. */
     fun model(name: String): String = boats[name.trim().lowercase().removePrefix("mv ")]?.takeIf { it in files } ?: FALLBACK
 
+    /** A boat's real size in table millimetres. */
+    fun hull(name: String): BayHull = hulls[model(name)]?.let { BayHull(it.metres / TABLE_MM, it.beam) } ?: BayBerths.USUAL
+
     companion object {
+        /** The metres in one of the table's millimetres. */
+        private const val TABLE_MM = 36
         const val FORMAT = 1
 
         /** Draws a boat that has no model of its own. */

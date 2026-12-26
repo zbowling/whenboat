@@ -25,6 +25,10 @@ shipped alongside.
   clouds drift over the whole bay. After dark the bridges, docks, windows and
   boats light up. The map fades into mist instead of ending at an edge. On
   the web board.
+- The 3D map names its boats from afar: a label points to each one, and boats at
+  one dock share a label with their number. Tap a name to pick the boat, or a
+  number to zoom in on the dock. On iPhone, iPad, Mac, Android and the web
+  board.
 - The 3D map's landmarks, docks and boat models can improve without an app
   update. The apps come with a copy, look for a newer one when you open the 3D
   map, and show it the next time WhenBoat starts. Not in Low Data Mode or with
@@ -347,6 +351,10 @@ Landing → Jack London Square`.
   switched to its return trip, `due` at that trip's departure time, up to a
   minute before it reached the dock. On iPhone, iPad, Mac, Android and the web
   board.
+- Live boats in 3D: boats at a dock are their real size and lie flat against it.
+  They could run into the dock, the shore or each other, or lie across it.
+  Boats in open water are their real size too, once you zoom in. On iPhone,
+  iPad, Mac, Android and the web board.
 - Live boats: a ferry under repair at Bay Ship & Yacht, the shipyard next to
   the Main Street Alameda terminal, is docked there, not at Main Street. On
   iPhone, iPad, Mac, Android and the web board.

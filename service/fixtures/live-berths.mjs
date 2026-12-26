@@ -8,31 +8,34 @@
 const PIER = { at: "pier", lat: 37.9, lon: -122.4, way: 0, half: 0.3, length: 1.5, sides: [-1, 1], end: true, reach: 0 };
 const QUAY = { at: "quay", lat: 37.95, lon: -122.45, way: 90, half: 0.2, length: 1.5, sides: [1], end: false, reach: 0.5 };
 
+// A pier with room for one boat to the west and two to the east.
+const SLIP = { ...PIER, at: "slip", lat: 37.85, rows: [1, 2] };
+
 const docked = (name, at, lat, lon) => ({ name, state: "docked", at, lat, lon, speedKnots: 0 });
 const moving = (name, speedKnots, lat, lon) => ({ name, state: "underway", at: null, lat, lon, speedKnots });
 
 export function liveBerthFixtures() {
   return {
     description:
-      "The 3D Bay's docks are drawn larger than scale, so a boat at one lies beside its float, not at its reported place. A float's `way` is its long side in degrees from north, pointing off shore when `end` is true (the ramp comes in at the other end). `half` (half its width) and `length` are in table millimetres. `sides` are the free ones: 1 is right of `way`, -1 left. `reach` is how far the boat's middle lies along `way` from the float's, at least, so that roofs and pilings hide less of it. place(float, side, row, length): the middle of a boat drawn `length` mm long. Its beam is 0.3 of that. From afar boats are drawn far longer than any dock, so a length past 3.2 mm counts as 3.2 and the boat stays by its float. It lies 0.15 mm off the float, or off the boat inside it (row 1, 2), and at an `end` float a boat longer than the float reaches off shore, not ashore. moor(boats, held): each boat's berth, or null for its reported place. A docked boat takes a berth of its terminal at most 150 m from its report. One under way at 8 knots or less, or with no speed, takes any berth at most 40 m away: the shuttle crosses a 250 m channel slowly. A stopped one takes any at most 90 m away. Distances are to a 1.14 mm (41 m) boat's place there. A boat keeps the berth it holds while that is in reach. The rest choose in order of name: the nearest free berth beside a float, then in row 1, then row 2. `float` is an index into the floats given.",
+      "The 3D Bay's docks are drawn larger than scale, so a boat at one lies beside its float, at its real size, not at its reported place. A float's `way` is its long side in degrees from north, pointing off shore when `end` is true (the ramp comes in at the other end). `half` (half its width) and `length` are in table millimetres. `sides` are the free ones: 1 is right of `way`, -1 left. `rows` is how many boats deep each of them can hold; without it, 3. `reach` is how far the boat's middle lies along `way` from the float's, at least, so that roofs and pilings hide less of it. place(float, side, row, length, beam): the middle of a boat `length` mm long whose beam is `beam` of that. It lies 0.17 mm off the float, clear of its pilings. Each row further out (1, 2) is 0.34 mm, the widest hull, and 0.17 mm more. At an `end` float a boat longer than the float reaches off shore, not ashore. moor(boats, held): each boat's berth, or null for its reported place. A docked boat takes a berth of its terminal at most 150 m from its report. One under way at 8 knots or less, or with no speed, takes any berth at most 40 m away: the shuttle crosses a 250 m channel slowly. A stopped one takes any at most 90 m away. Distances are to the place there of a boat 1.14 mm (41 m) long with a beam of 0.3. A boat keeps the berth it holds while that is in reach. The rest choose in order of name: the nearest free berth beside a float, then in row 1, then row 2. `float` is an index into the floats given.",
     place: {
       floats: [PIER, QUAY],
       cases: [
-        // 0.3 + 0.15 + 0.15 = 0.6 mm east.
-        { id: "beside", float: 0, side: 1, row: 0, length: 1, expect: { lat: 37.9, lon: -122.399754 } },
-        { id: "other-side", float: 0, side: -1, row: 0, length: 1, expect: { lat: 37.9, lon: -122.400246 } },
-        // 0.3 + 0.15 + 0.45 = 0.9 mm east, and (3 - 1.5) / 2 = 0.75 mm north.
-        { id: "a-long-boat-reaches-off-shore", float: 0, side: 1, row: 0, length: 3, expect: { lat: 37.900243, lon: -122.399631 } },
-        // 0.3 + 0.15 + 0.48 = 0.93 mm east, and (3.2 - 1.5) / 2 = 0.85 mm north.
-        { id: "from-afar", float: 0, side: 1, row: 0, length: 88, expect: { lat: 37.900275, lon: -122.399619 } },
-        // 0.6 + 0.3 + 0.15 = 1.05 mm east.
-        { id: "outside-another", float: 0, side: 1, row: 1, length: 1, expect: { lat: 37.9, lon: -122.39957 } },
-        // Right of east is south: 0.2 + 0.15 + 0.45 = 0.8 mm. The quay's reach is 0.5 mm east.
-        { id: "along-a-quay", float: 1, side: 1, row: 0, length: 3, expect: { lat: 37.949741, lon: -122.449795 } },
+        // 0.3 + 0.17 + 0.15 = 0.62 mm east.
+        { id: "beside", float: 0, side: 1, row: 0, length: 1, beam: 0.3, expect: { lat: 37.9, lon: -122.399746 } },
+        { id: "other-side", float: 0, side: -1, row: 0, length: 1, beam: 0.3, expect: { lat: 37.9, lon: -122.400254 } },
+        // 0.3 + 0.17 + 0.1 = 0.57 mm east.
+        { id: "a-slim-hull-lies-closer", float: 0, side: 1, row: 0, length: 1, beam: 0.2, expect: { lat: 37.9, lon: -122.399766 } },
+        // 0.3 + 0.17 + 0.45 = 0.92 mm east, and (3 - 1.5) / 2 = 0.75 mm north.
+        { id: "a-long-boat-reaches-off-shore", float: 0, side: 1, row: 0, length: 3, beam: 0.3, expect: { lat: 37.900243, lon: -122.399623 } },
+        // 0.62 + 0.34 + 0.17 = 1.13 mm east.
+        { id: "outside-another", float: 0, side: 1, row: 1, length: 1, beam: 0.3, expect: { lat: 37.9, lon: -122.399537 } },
+        // Right of east is south: 0.2 + 0.17 + 0.45 = 0.82 mm. The quay's reach is 0.5 mm east.
+        { id: "along-a-quay", float: 1, side: 1, row: 0, length: 3, beam: 0.3, expect: { lat: 37.949735, lon: -122.449795 } },
       ],
     },
     moor: {
-      floats: [PIER, QUAY],
+      floats: [PIER, QUAY, SLIP],
       cases: [
         {
           id: "the-nearer-side",
@@ -55,6 +58,16 @@ export function liveBerthFixtures() {
             Argo: { float: 0, side: 1, row: 0 },
             Lyra: { float: 0, side: -1, row: 0 },
             Vela: { float: 0, side: 1, row: 1 },
+          },
+        },
+        {
+          id: "no-deeper-than-there-is-room",
+          boats: ["Argo", "Lyra", "Pyxis", "Vela"].map((name) => docked(name, "slip", 37.85, -122.4001)),
+          expect: {
+            Argo: { float: 2, side: -1, row: 0 },
+            Lyra: { float: 2, side: 1, row: 0 },
+            Pyxis: { float: 2, side: 1, row: 1 },
+            Vela: null,
           },
         },
         {

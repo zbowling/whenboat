@@ -17,7 +17,7 @@ import Testing
             BayBerths.Float(
                 at: $0["at"] as! String, lat: number($0["lat"]), lon: number($0["lon"]), way: number($0["way"]),
                 half: number($0["half"]), length: number($0["length"]), sides: $0["sides"] as! [Int], end: $0["end"] as! Bool,
-                reach: number($0["reach"]))
+                reach: number($0["reach"]), rows: $0["rows"] as? [Int])
         }
     }
 
@@ -33,7 +33,9 @@ import Testing
     func place(_ id: String) {
         let c = Fixtures.find(Self.placing["cases"], id)
         let expect = c["expect"] as! [String: Any]
-        let at = BayBerths.place(Self.berth(c), length: Self.number(c["length"]), in: Self.floats(Self.placing["floats"]))
+        let at = BayBerths.place(
+            Self.berth(c), hull: BayBerths.Hull(length: Self.number(c["length"]), beam: Self.number(c["beam"])),
+            in: Self.floats(Self.placing["floats"]))
         #expect(abs(at.lat - Self.number(expect["lat"])) < 5e-6)
         #expect(abs(at.lon - Self.number(expect["lon"])) < 5e-6)
     }
@@ -56,18 +58,60 @@ import Testing
 
 // How the scene draws a boat at its berth.
 extension BayTests {
+    @Test func aDockedBoatIsItsRealSizeAtEveryZoom() {
+        // Argo is 41 m long and Woodstock 13.7 m; the table is 36 km to the metre.
+        for (name, at, lat, lon, metres) in [
+            ("Argo", "mare-island", 38.10139, -122.26899, 41.0), ("Woodstock", "jack-london-water-shuttle", 37.79407, -122.27781, 13.7),
+        ] {
+            var there = boat(name, lat: lat, lon: lon, state: "docked")
+            there.at = at
+            var s = scene([there])
+            for zoom in [1.0, 4, 24, 128] {
+                s.camera.zoom = zoom
+                #expect(close(s.instances()[0].scale, metres / 36_000))
+            }
+        }
+    }
+
+    @Test func thePickedBoatIsRingedAndNeighborsShrink() {
+        // About 9 m apart, in open water.
+        var s = scene([boat("Argo"), boat("Karl", lat: 37.89008), boat("Vela", lat: 37.7)])
+        let least = 12 / s.camera.scale
+        #expect(close(s.instances()[0].scale, least))
+        #expect(close(s.instances()[2].scale, 18 / s.camera.scale))
+        s.pick("Argo")
+        let i = s.instances()
+        #expect(i.map(\.model) == ["selection", "hydrus", "karl", "pyxis"])
+        #expect(close(i[1].scale, least))
+        #expect(close(i[0].scale, 30 / s.camera.scale / 0.056))
+    }
+
+    @Test func aPickAtADockGoesInClose() {
+        var there = boat("Argo", lat: 38.10139, lon: -122.26899, state: "docked")
+        there.at = "mare-island"
+        var s = scene([there])
+        s.pick("Argo")
+        s.focus(at: nil)
+        #expect(s.camera.zoom == 128)
+        // Boats side by side in open water too.
+        s = scene([boat("Argo"), boat("Karl", lat: 37.89018)])
+        s.pick("Argo")
+        s.focus(at: nil)
+        #expect(s.camera.zoom == 128)
+    }
+
     @Test func aBoatAtADockLiesOnTheWaterBesideItsFloat() {
         var there = boat("Intintoli", lat: 38.10139, lon: -122.26899, state: "docked")
         there.at = "mare-island"
         var s = scene([there])
         s.camera.zoom = 96
         let i = s.instances()[0]
-        let berth = BayBerths.place(BayBerths.Berth(float: 8, side: -1, row: 0), length: i.scale * 1000, in: Self.pack.docks)
+        let berth = BayBerths.place(BayBerths.Berth(float: 8, side: -1, row: 0), hull: Self.pack.hull(of: "Intintoli"), in: Self.pack.docks)
         let at = BayPoint(lat: berth.lat, lon: berth.lon)
         #expect(close(i.position.x, at.x) && close(i.position.z, at.z))
         #expect(close(i.position.y, i.scale * 0.036))
-        // Along the float's 142 degrees, whatever it reported.
-        #expect(s.fix(there).bearing.truncatingRemainder(dividingBy: 180) == 142)
+        // Along the float's 141.6 degrees, whatever it reported.
+        #expect(s.fix(there).bearing.truncatingRemainder(dividingBy: 180) == 141.6)
         // The picked one's ring still circles it on screen.
         s.pick("Intintoli")
         let ring = s.camera.project(s.instances()[0].position)

@@ -13,11 +13,14 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselsDoc
+import dev.whenboat.app.ui.bay.BayCallout
 import dev.whenboat.app.ui.bay.BayCamera
 import dev.whenboat.app.ui.bay.BayModels
 import dev.whenboat.app.ui.bay.BayPack
 import dev.whenboat.app.ui.bay.BayPoint
+import dev.whenboat.app.ui.bay.BayRect
 import dev.whenboat.app.ui.bay.BayStage
+import dev.whenboat.app.ui.bay.ScreenPoint
 import dev.whenboat.app.ui.bay.bayHands
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -100,6 +103,22 @@ class BayHandsTest {
         touch { click(Offset(205f, 245f)) }
         assertEquals(listOf("karl"), picked)
         assertEquals(4.0, camera.zoom, 0.0)
+    }
+
+    @Test
+    fun aTapOnACalloutPicksItsBoatAndOneOnACountGoesInOnThem() {
+        val boat = ScreenPoint(200.0, 250.0)
+        val named = BayCallout("Karl", BayRect(20.0, 440.0, 50.0, 18.0), boat, boat, dot = false, boats = listOf("karl"))
+        val count = named.copy(text = "2", rect = BayRect(300.0, 440.0, 30.0, 18.0), boats = listOf("karl", "argo"))
+        stage.callouts = listOf(named, count)
+        touch { click(Offset(40f, 450f)) }
+        assertEquals(listOf<String?>("karl"), picked)
+        rule.onNodeWithTag("bay").performTouchInput { click(Offset(310f, 450f)) }
+        rule.waitForIdle()
+        assertEquals(listOf<String?>("karl"), picked)
+        elapsed = 1000
+        stage.tick()
+        assertEquals(48.0, camera.zoom, 0.0)
     }
 
     @Test

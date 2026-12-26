@@ -4,7 +4,7 @@ import Foundation
 /// (service/fixtures/live-map/berths.json; the web board's live-berths.ts and
 /// Android's `BayBerths` have the same rules). The floats come with the models
 /// (`BayPack.docks`). The docks are drawn larger than scale, so a boat at one
-/// lies beside its float, not at its reported place.
+/// lies beside its float at its real size, not at its reported place.
 enum BayBerths {
     /// A float in the water. `half` its width, its `length` and `reach` are in table millimetres (36 m each).
     struct Float: Sendable, Equatable, Decodable {
@@ -20,6 +20,21 @@ enum BayBerths {
         var end: Bool
         /// How far a boat's middle lies along `way` from the float's, at least: roofs and pilings hide less of it.
         var reach: Double
+        /// How many boats deep each of `sides` can hold; without it, 3.
+        var rows: [Int]?
+
+        var valid: Bool {
+            let deep = rows ?? sides.map { _ in 3 }
+            return !at.isEmpty && abs(lat) <= 90 && abs(lon) <= 180 && half > 0 && length > 0
+                && !sides.isEmpty && sides.allSatisfy { $0 == 1 || $0 == -1 }
+                && deep.count == sides.count && deep.allSatisfy { 1...3 ~= $0 }
+        }
+    }
+
+    /// A boat's size: its length in table millimetres, and its beam's share of that.
+    struct Hull: Sendable, Equatable {
+        var length: Double
+        var beam: Double
     }
 
     /// A place beside a float. Row 1 lies outside the boat in row 0.
@@ -30,20 +45,18 @@ enum BayBerths {
     }
 
     /// Between a float and a hull: its pilings stand there.
-    private static let gap = 0.15
-    /// The widest hull's share of its length.
-    private static let beam = 0.3
-    /// From afar boats are drawn far longer than any dock: past this they move no further out.
-    private static let longest = 3.2
+    private static let gap = 0.17
+    /// The widest hull, in millimetres.
+    private static let widest = 0.34
+    /// The boat a berth is measured to, and one whose size isn't known: 41 m long.
+    static let usual = Hull(length: 1.14, beam: 0.3)
 
-    /// The middle of a boat drawn that many millimetres long in a berth.
-    static func place(_ berth: Berth, length drawn: Double, in floats: [Float]) -> (lat: Double, lon: Double) {
+    /// The middle of a boat in a berth.
+    static func place(_ berth: Berth, hull: Hull, in floats: [Float]) -> (lat: Double, lon: Double) {
         let float = floats[berth.float]
         let way = float.way * .pi / 180
-        let length = min(drawn, longest)
-        let wide = beam * length
-        let off = Double(berth.side) * (float.half + gap + wide / 2 + Double(berth.row) * (wide + gap))
-        let ahead = float.end ? max(float.reach, (length - float.length) / 2) : float.reach
+        let off = Double(berth.side) * (float.half + gap + hull.beam * hull.length / 2 + Double(berth.row) * (widest + gap))
+        let ahead = float.end ? max(float.reach, (hull.length - float.length) / 2) : float.reach
         return (
             float.lat + (ahead * cos(way) - off * sin(way)) / 3090,
             float.lon + (ahead * sin(way) + off * cos(way)) / 2440
@@ -53,7 +66,7 @@ enum BayBerths {
     /// Each boat's berth by id, given those held. A boat with none is drawn where it reported.
     static func moor(_ boats: [Vessel], held: [String: Berth], in floats: [Float]) -> [String: Berth] {
         func away(_ boat: Vessel, _ berth: Berth) -> Double {
-            let to = place(berth, length: BayScene.trueLength * 1000, in: floats)
+            let to = place(berth, hull: usual, in: floats)
             return BayCourse.metres(to.lat - boat.lat, to.lon - boat.lon)
         }
         func near(_ boat: Vessel, _ berth: Berth) -> Bool {
@@ -69,7 +82,10 @@ enum BayBerths {
         for boat in boats.sorted(by: { $0.name < $1.name }) where taken[boat.id] == nil {
             for row in 0...2 {
                 let free = floats.indices
-                    .flatMap { float in floats[float].sides.map { Berth(float: float, side: $0, row: row) } }
+                    .flatMap { float in
+                        zip(floats[float].sides, floats[float].rows ?? [3, 3]).filter { row < $0.1 }
+                            .map { Berth(float: float, side: $0.0, row: row) }
+                    }
                     .filter { !used.contains($0) && near(boat, $0) }
                     .min { away(boat, $0) < away(boat, $1) }
                 guard let free else { continue }

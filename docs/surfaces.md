@@ -738,7 +738,7 @@ With location on, both open on the rider and their closest dock
 `web/test/live-opening.test.ts`, `web/e2e/live-boats.spec.ts`).
 Both views use one report, one poll and the same floating list. On a
 phone it is the same sheet, dragged by its handle (`live-sheet.ts`). In 3D,
-a tap on a boat or its row centers it and adds a ring. An update leaves
+a tap on a boat, its name on the map or its row centers it and adds a ring. An update leaves
 the camera in place. Returning to 2D keeps the original map and its zoom.
 The status line counts the report's age up and the next request down every
 second, and stays in view as the list scrolls (`drawStatus` in

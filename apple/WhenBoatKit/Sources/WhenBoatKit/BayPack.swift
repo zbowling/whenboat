@@ -13,6 +13,12 @@ public struct BayPack: ContentPack, Equatable {
         var lon: Double
     }
 
+    /// A boat's length in metres, and its beam's share of that.
+    struct Hull: Sendable, Equatable, Decodable {
+        var metres: Double
+        var beam: Double
+    }
+
     static let format = 1
     /// Draws a boat that has no model of its own.
     static let fallback = "ferry"
@@ -27,6 +33,8 @@ public struct BayPack: ContentPack, Equatable {
     var layers: [String: Double] = [:]
     /// A boat's name, lowercase and without `mv`, to its model.
     var boats: [String: String] = [:]
+    /// Each boat model's real size.
+    var hulls: [String: Hull] = [:]
     var docks: [BayBerths.Float] = []
     /// How a boat lies at each terminal, in degrees from north.
     var headings: [String: Double] = [:]
@@ -38,7 +46,7 @@ public struct BayPack: ContentPack, Equatable {
         guard let index = try? JSONDecoder().decode(Index.self, from: data), index.format == format else { return nil }
         let pack = Self(
             revision: index.revision, land: index.land, files: index.files, layers: index.layers ?? [:], boats: index.boats ?? [:],
-            docks: index.docks ?? [], headings: index.headings ?? [:], places: index.places ?? [])
+            hulls: index.hulls ?? [:], docks: index.docks ?? [], headings: index.headings ?? [:], places: index.places ?? [])
         return pack.valid ? pack : nil
     }
 
@@ -49,6 +57,7 @@ public struct BayPack: ContentPack, Equatable {
         var files: [String: PackFile]
         var layers: [String: Double]?
         var boats: [String: String]?
+        var hulls: [String: Hull]?
         var docks: [BayBerths.Float]?
         var headings: [String: Double]?
         var places: [Place]?
@@ -59,10 +68,8 @@ public struct BayPack: ContentPack, Equatable {
             && [land, Self.fallback, Self.ring].allSatisfy { files[$0] != nil }
             && land != Self.fallback && land != Self.ring
             && boats.values.allSatisfy { !$0.isEmpty && $0 != land && $0 != Self.ring }
-            && docks.allSatisfy {
-                !$0.at.isEmpty && Self.onEarth($0.lat, $0.lon) && $0.half > 0 && $0.length > 0
-                    && !$0.sides.isEmpty && $0.sides.allSatisfy { $0 == 1 || $0 == -1 }
-            }
+            && hulls.values.allSatisfy { $0.metres > 0 && $0.beam > 0 }
+            && docks.allSatisfy(\.valid)
             && places.allSatisfy { !$0.id.isEmpty && !$0.name.isEmpty && Self.onEarth($0.lat, $0.lon) }
     }
 
@@ -73,5 +80,10 @@ public struct BayPack: ContentPack, Equatable {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let model = boats[name.hasPrefix("mv ") ? String(name.dropFirst(3)) : name]
         return model.flatMap { files[$0] == nil ? nil : $0 } ?? Self.fallback
+    }
+
+    /// A boat's real size in table millimetres (36 m each).
+    func hull(of name: String) -> BayBerths.Hull {
+        hulls[model(for: name)].map { BayBerths.Hull(length: $0.metres / 36, beam: $0.beam) } ?? BayBerths.usual
     }
 }

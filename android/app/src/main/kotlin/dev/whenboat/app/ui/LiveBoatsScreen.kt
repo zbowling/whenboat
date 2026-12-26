@@ -570,6 +570,7 @@ fun LiveBoatsScreen(
                 onPick = onMapTap,
                 label = mapLabel,
                 modifier = Modifier.fillMaxSize().then(moved),
+                animated = !reduceMotion,
             )
         } else if (d != null && d.terminals.isNotEmpty()) {
             val full = Modifier.fillMaxSize().then(moved).semantics { contentDescription = mapLabel }

@@ -72,12 +72,14 @@ The 3D map's models and the tables that must match them.
 | `files` | object, required | The models, as binary glTF. The `land` file, `ferry` and `selection` (the ring around the picked boat) must be there |
 | `layers` | object of numbers | The zoom each of the land's details appears at. One not listed is always drawn |
 | `boats` | object of strings | The model each boat is drawn with, by its name in lowercase without `mv`. A boat not listed is drawn as `ferry` |
+| `hulls` | object | Each boat model's real size: `metres` long, and `beam` as a share of that. A model not listed is 41 m long |
 | `docks` | array | Every float a boat can lie at |
 | `headings` | object of numbers | How a boat lies at each terminal when no float fits, in degrees from north |
 | `places` | array | Landings named on the map that the feed doesn't report: `id`, `name`, `lat`, `lon` |
 
 Each dock has `at`, `lat`, `lon`, `way`, `half`, `length`, `sides` (one or both
-of `-1` and `1`), `end` and `reach`. Their types and limits are in the
+of `-1` and `1`), `end` and `reach`, and may have `rows`: how many boats deep
+each of `sides` can hold, 3 without it. Their types and limits are in the
 contract's `BayPack`.
 
 ## Region pack index

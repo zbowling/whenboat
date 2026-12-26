@@ -2,6 +2,7 @@ package dev.whenboat.app
 
 import dev.whenboat.app.data.ContentPack
 import dev.whenboat.app.data.PackFile
+import dev.whenboat.app.ui.bay.BayHull
 import dev.whenboat.app.ui.bay.BayPack
 import dev.whenboat.app.ui.hull
 import kotlinx.serialization.json.Json
@@ -48,6 +49,7 @@ class BayPackTest {
             assertEquals(id, want.text("land"), pack.land)
             assertEquals(id, texts(want["models"]), pack.files.keys.sorted())
             assertEquals(id, numbers(want["layers"]), pack.layers)
+            assertEquals(id, texts(want["hulls"]), pack.hulls.keys.sorted())
             assertEquals(id, want.int("docks"), pack.docks.size)
             assertEquals(id, numbers(want["headings"]), pack.headings)
             assertEquals(id, texts(want["places"]), pack.places.map { it.id })
@@ -59,7 +61,12 @@ class BayPackTest {
     fun aBoatsModel() {
         val c = doc.getValue("model").jsonObject
         val pack = BayPack.read(c.getValue("pack").toString())!!
-        for (boat in cases(c["cases"])) assertEquals(boat.text("name"), boat.text("model"), pack.model(boat.text("name")))
+        for (boat in cases(c["cases"])) {
+            val name = boat.text("name")
+            assertEquals(name, boat.text("model"), pack.model(name))
+            val (length, beam) = listOf("length", "beam").map { boat.getValue(it).jsonPrimitive.double }
+            assertEquals(name, BayHull(length, beam), pack.hull(name))
+        }
     }
 
     @Test

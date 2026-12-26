@@ -4,6 +4,7 @@ import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.ui.bay.BayBerth
 import dev.whenboat.app.ui.bay.BayBerths
 import dev.whenboat.app.ui.bay.BayFloat
+import dev.whenboat.app.ui.bay.BayHull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -39,6 +40,7 @@ class BayBerthsTest {
                 sides = it.getValue("sides").jsonArray.map { side -> side.jsonPrimitive.int },
                 end = it.getValue("end").jsonPrimitive.boolean,
                 reach = it.number("reach"),
+                rows = it["rows"]?.jsonArray?.map { row -> row.jsonPrimitive.int },
             )
         }
 
@@ -55,7 +57,7 @@ class BayBerthsTest {
         val (floats, cases) = cases("place")
         for (c in cases) {
             val want = c.getValue("expect").jsonObject
-            val (lat, lon) = BayBerths.place(berth(c), c.number("length"), floats)
+            val (lat, lon) = BayBerths.place(berth(c), BayHull(c.number("length"), c.number("beam")), floats)
             assertEquals(c.text("id"), want.number("lat"), lat, 5e-6)
             assertEquals(c.text("id"), want.number("lon"), lon, 5e-6)
         }

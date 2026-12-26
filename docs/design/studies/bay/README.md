@@ -44,7 +44,7 @@ model request returns the board to its original map.
 Start with four place names. Select a boat on the map or in the floating
 list. The closer view labels its reported stops first. Whole bay restores
 the tabletop without changing the 2D map link. Drag to pan, Shift-drag to orbit and
-scroll or use the + and − buttons to zoom up to 96×. With the map
+scroll or use the + and − buttons to zoom up to 128×. With the map
 focused, arrow keys pan and Shift + arrow keys orbit. Touch supports
 dragging and pinching. The overview keeps bridges, ridges and prominent
 landmarks. City blocks appear at 3×, small buildings and streets at 5×
@@ -58,29 +58,40 @@ Motion never passes the last report.
 A first fix, a gap over a minute or a jump over 1.2 km places the boat
 immediately. Reduced motion and Wave motion off also skip the glide.
 The 2D maps and list always show the latest report directly.
-A boat is about 27 points long over the whole bay and at least 18 on the
-way in, where it can still cover a narrow channel. Closer in it is drawn
-160 m long, two thirds of the way between the water shuttle's docks and at
-most 120 points, so from about 10× a boat at one dock doesn't reach the
-other shore. The picked boat is 14% larger. Boats close together shrink,
-to 12 points from afar and to true size (41 m) close in, so they overlap
-less and neighbors in a yard lie side by side at the closest zoom.
-`boatLength` in `live-motion.ts` has the rule, and `BayScene` in the
-apps. A pick from the whole bay zooms to 24×.
+Boats are drawn at their real size, from `hulls` in `tables.json`: 13.7 m for
+the water shuttle to 51.5 m for the largest. In open water a boat is never
+shorter than 18 points, or 12 when others are close, so it can be seen and
+tapped from afar. At a dock it is its real size at every zoom, so it never
+reaches into the dock, the shore or the next boat. `boatLength` in
+`live-motion.ts` has the rule, and `BayScene` in the apps. The ring around the
+picked boat is at least 30 points across.
+
+A pick from the whole bay zooms to 24×, and to 128× for a boat at a dock or
+close beside another.
+
+A boat drawn under 30 points long has a callout: a blue label with its name and
+a line to the boat. Boats at one dock that would share a spot have one callout
+with their number. A dot marks a boat under 9 points. A callout that doesn't fit
+beside the names, the buttons and the boats is left out, and its dot stays. A
+tap on a name picks the boat, and a tap on a number zooms in on that dock. The
+list names the same boats to screen readers.
 
 The docks are drawn larger than scale, so a boat at its reported place
 would stand on the ramp. A boat at a dock lies beside its float instead, on
-the water, at most 65 m long, and glides in and out of the berth. Two
-boats at one dock take a side each. `berths.json` in
+the water, and glides in and out of the berth. Two
+boats at one dock take a side each, and more lie outside them where there is
+room (`rows`). `berths.json` in
 `service/fixtures/live-map/` has the rules, and `live-berths.ts` and
 `BayBerths` in the apps follow it. The floats are `docks` in
 `web/brand/bay/tables.json`, which ships with the models
 ([content packs](../../../domain/content-packs.md)). After moving or
-resizing a dock in `models.py`, measure its float again and update it there. A boat reported more than 150 m from
+resizing a dock in `models.py`, measure its float again and update it there.
+`web/test/live-docks.test.ts` puts every boat model in every berth, both ways
+round, and fails if it touches the land model or a boat in another berth. A boat reported more than 150 m from
 its terminal's berths stays where it reported.
 
-A boat points along its reported bearing, or along the float it lies
-beside. The feed has none for a stopped boat. At a dock it lies along the berth: the long side of the terminal's
+A boat under way points along its reported bearing. At a dock it lies along the
+float beside it, or along the terminal's berth, whatever bearing it reports: the long side of the terminal's
 float in OpenStreetMap, in degrees from north (`headings` in
 `tables.json`). Elsewhere it keeps the way it last moved. Turning
 the map never turns a boat.
@@ -210,7 +221,7 @@ In metres, east is `2.44 × (longitude + 122.35)` and north is
 The exported glTF puts north along −Z. Three.js keeps that axis.
 [Spatial SDK](https://developers.meta.com/vr/documentation/android-apps/spatial-sdk/spatial-sdk-3dobjects/)
 converts the loaded model to its left-handed space, so north adds to Z
-on Quest. Boat symbols are enlarged.
+on Quest. Its boat symbols are enlarged.
 On the Quest table an unreported bearing leaves the boat at a display
 angle. The ring marks
 the selected position.
@@ -354,9 +365,9 @@ sets the water's height. Floats, piles and marinas are built from it, and
 the export moves it to 0, where the boats lie. The ring and label heights
 on each platform assume that bank.
 
-It levels the waterfronts and widens the shuttle channel to fit the enlarged
-boats. Each dock grows 1.35× from its shore end, so its ramp isn't steep
-beside those boats. Its layout follows satellite views and photographs.
+It levels the waterfronts and widens the shuttle channel.  Each dock grows 1.35× from its shore end, so its ramp isn't steep.
+The floats of the Ferry Building's gates E, F and G are narrower, so two boats
+fit between them. Its layout follows satellite views and photographs.
 The 2D map keeps its original geography. The apps load the finished
 model without fetching elevation or building tiles.
 

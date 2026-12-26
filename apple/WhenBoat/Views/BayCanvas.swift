@@ -9,10 +9,9 @@ import WhenBoatKit
     /// Passed so that a change to it updates the view.
     let scene: BayScene
     let renderer: BayRenderer
-    /// The boat under a tap, or nil for a tap on none.
-    let onPick: (String?) -> Void
+    let onTap: (CGPoint) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(stage, renderer, onPick) }
+    func makeCoordinator() -> Coordinator { Coordinator(stage, renderer, onTap) }
 
     fileprivate func make(_ coordinator: Coordinator) -> MTKView {
         let view = BayMetalView(frame: .zero, device: renderer.device)
@@ -31,7 +30,7 @@ import WhenBoatKit
     }
 
     fileprivate func update(_ view: MTKView, _ coordinator: Coordinator) {
-        coordinator.onPick = onPick
+        coordinator.onTap = onTap
         view.enableSetNeedsDisplay = !scene.moving
         view.isPaused = !scene.moving
         guard !scene.moving else { return }
@@ -45,7 +44,7 @@ import WhenBoatKit
     @MainActor final class Coordinator: NSObject, MTKViewDelegate {
         private let stage: BayStage
         private let renderer: BayRenderer
-        var onPick: (String?) -> Void
+        var onTap: (CGPoint) -> Void
         #if os(iOS)
         fileprivate var pinch: UIPinchGestureRecognizer?
         fileprivate var twist: UIRotationGestureRecognizer?
@@ -54,10 +53,10 @@ import WhenBoatKit
         /// When a finger last moved the map.
         private var touched = 0.0
 
-        init(_ stage: BayStage, _ renderer: BayRenderer, _ onPick: @escaping (String?) -> Void) {
+        init(_ stage: BayStage, _ renderer: BayRenderer, _ onTap: @escaping (CGPoint) -> Void) {
             self.stage = stage
             self.renderer = renderer
-            self.onPick = onPick
+            self.onTap = onTap
         }
 
         func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
@@ -80,7 +79,7 @@ import WhenBoatKit
         }
 
         fileprivate func pick(_ p: CGPoint) {
-            onPick(stage.scene.boat(x: p.x, y: p.y))
+            onTap(p)
         }
     }
 }

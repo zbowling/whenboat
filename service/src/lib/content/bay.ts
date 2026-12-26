@@ -15,6 +15,7 @@ export interface BayPack extends ContentPack {
   land: string;
   layers: Record<string, number>;
   boats: Record<string, string>;
+  hulls: Record<string, { metres: number; beam: number }>;
   docks: { at: string; lat: number; lon: number }[];
   headings: Record<string, number>;
   places: { id: string; name: string; lat: number; lon: number }[];
@@ -22,6 +23,11 @@ export interface BayPack extends ContentPack {
 
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isPlace = (v: Fields) => isNumber(v.lat) && isNumber(v.lon) && Math.abs(v.lat) <= 90 && Math.abs(v.lon) <= 180;
+
+/** How many boats deep a dock's side can hold. */
+const DEEPEST = 3;
+const isRows = (v: unknown, sides: number) =>
+  Array.isArray(v) && v.length === sides && v.every((r) => Number.isInteger(r) && r >= 1 && r <= DEEPEST);
 
 function isDock(v: unknown): boolean {
   return (
@@ -34,7 +40,8 @@ function isDock(v: unknown): boolean {
     typeof v.end === "boolean" &&
     Array.isArray(v.sides) &&
     v.sides.length > 0 &&
-    v.sides.every((s) => s === -1 || s === 1)
+    v.sides.every((s) => s === -1 || s === 1) &&
+    (v.rows === undefined || isRows(v.rows, v.sides.length))
   );
 }
 
@@ -45,7 +52,7 @@ const isList = (v: unknown, valid: (v: unknown) => boolean) => v === undefined |
 /** The pack an index describes, or null when any of it is wrong. */
 export function readBayPack(index: unknown): BayPack | null {
   if (!isObject(index) || index.format !== BAY_FORMAT) return null;
-  const { revision, land, files, layers, boats, docks, headings, places } = index;
+  const { revision, land, files, layers, boats, hulls, docks, headings, places } = index;
   const whole =
     isRevision(revision) &&
     isText(land) &&
@@ -54,11 +61,12 @@ export function readBayPack(index: unknown): BayPack | null {
     areFiles(files, [land, FALLBACK, RING]) &&
     isTable(layers, isNumber) &&
     isTable(boats, (v) => isText(v) && v !== land && v !== RING) &&
+    isTable(hulls, (h) => isObject(h) && [h.metres, h.beam].every((n) => isNumber(n) && n > 0)) &&
     isTable(headings, isNumber) &&
     isList(docks, isDock) &&
     isList(places, (p) => isObject(p) && isText(p.id) && isText(p.name) && isPlace(p));
   if (!whole) return null;
-  return { layers: {}, boats: {}, docks: [], headings: {}, places: [], ...index } as unknown as BayPack;
+  return { layers: {}, boats: {}, hulls: {}, docks: [], headings: {}, places: [], ...index } as unknown as BayPack;
 }
 
 /** The model that draws a boat. */

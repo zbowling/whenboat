@@ -16,6 +16,7 @@ import dev.whenboat.app.ui.bay.BayPoint
 import dev.whenboat.app.ui.bay.BayRect
 import dev.whenboat.app.ui.bay.BayScene
 import dev.whenboat.app.ui.bay.ScreenPoint
+import dev.whenboat.app.ui.bay.callouts
 import dev.whenboat.app.ui.bay.labels
 import dev.whenboat.core.engine.LiveOpening
 import org.junit.Assert.assertEquals
@@ -199,7 +200,7 @@ class BaySceneTest {
 
     @Test
     fun limits() {
-        assertEquals(96.0, view.zoomBy(1000.0).zoom, 0.0)
+        assertEquals(128.0, view.zoomBy(1000.0).zoom, 0.0)
         assertEquals(0.75, view.zoomBy(0.00001).zoom, 0.0)
         assertEquals(BayCamera.MAX_TILT, view.tiltBy(9.0).tilt, 0.0)
         assertEquals(0.0, view.tiltBy(-9.0).tilt, 0.0)
@@ -340,6 +341,8 @@ class BaySceneTest {
         // It turns as little as it can from the way it came in.
         assertEquals(26.0, BayCourse.of(docked, null, 100.0, docks, pack.headings), 0.0)
         assertEquals(206.0, BayCourse.of(docked, null, 200.0, docks, pack.headings), 0.0)
+        // A report's bearing doesn't turn a docked boat.
+        assertEquals(26.0, BayCourse.of(docked.copy(bearing = 300.0), null, null, docks, pack.headings), 0.0)
         // Under way with no bearing: east, by the last two reports; then held while it is still.
         assertEquals(90.0, BayCourse.of(still, boat("Karl", lon = -122.351, bearing = null), 26.0, docks, pack.headings), 1e-9)
         assertEquals(26.0, BayCourse.of(still, boat("Karl"), 26.0, docks, pack.headings), 0.0)
@@ -348,55 +351,59 @@ class BaySceneTest {
     }
 
     @Test
-    fun boatsInNeighboringBerthsAreTrueToSizeCloseIn() {
-        val s = scene(boat("Argo"), boat("Karl", lat = 37.89018))
-        s.pick("Argo")
-        s.focus(null)
-        assertEquals(96.0, s.camera.zoom, 0.0)
-        assertEquals(0.00114, s.instances()[2].scale, 1e-9)
-        assertEquals(0.00114 * 1.14, s.instances()[1].scale, 1e-9)
+    fun aDockedBoatIsItsRealSizeAtEveryZoom() {
+        // Argo is 41 m long and Woodstock 13.7 m; the table is 36 km to the metre.
+        val argo = boat("Argo", lat = 38.10139, lon = -122.26899, state = "docked").copy(at = "mare-island") to 41.0
+        val shuttle = boat("Woodstock", lat = 37.79407, lon = -122.27781, state = "docked").copy(at = "jack-london-water-shuttle") to 13.7
+        for ((there, metres) in listOf(argo, shuttle)) {
+            val s = scene(there)
+            for (zoom in listOf(1.0, 4.0, 24.0, 128.0)) {
+                s.camera = s.camera.copy(zoom = zoom)
+                assertEquals("${there.name} $zoom", metres / 36_000, s.instances()[0].scale, 1e-9)
+            }
+        }
     }
 
     @Test
-    fun thePickedBoatIsRingedAndLargerAndNeighborsShrink() {
-        // About 9 m apart, at one dock.
+    fun aPickAtADockGoesInClose() {
+        val docked = scene(boat("Argo", lat = 38.10139, lon = -122.26899, state = "docked").copy(at = "mare-island"))
+        // Boats side by side in open water too.
+        for (s in listOf(docked, scene(boat("Argo"), boat("Karl", lat = 37.89018)))) {
+            s.pick("Argo")
+            s.focus(null)
+            assertEquals(128.0, s.camera.zoom, 0.0)
+        }
+    }
+
+    @Test
+    fun thePickedBoatIsRingedAndNeighborsShrink() {
+        // About 9 m apart, in open water.
         val s = scene(boat("Argo"), boat("Karl", lat = 37.89008), boat("Vela", lat = 37.7))
-        val full = min(0.088, 27 / s.camera.scale)
         val least = 12 / s.camera.scale
         assertEquals(least, s.instances()[0].scale, 1e-9)
-        assertEquals(full, s.instances()[2].scale, 1e-9)
+        assertEquals(18 / s.camera.scale, s.instances()[2].scale, 1e-9)
         s.pick("Argo")
         val i = s.instances()
         assertEquals(listOf("selection", "hydrus", "karl", "pyxis"), i.map { it.model })
-        assertEquals(least * 1.14, i[1].scale, 1e-9)
-        assertEquals(least * 1.14 * 1.32 / 0.056, i[0].scale, 1e-9)
+        assertEquals(least, i[1].scale, 1e-9)
+        assertEquals(30 / s.camera.scale / 0.056, i[0].scale, 1e-9)
     }
 
     @Test
-    fun aBoatAtOneDockNeverReachesTheOtherShore() {
-        val s = scene(boat("Woodstock", lat = 37.79306, lon = -122.27809))
+    fun aBoatInOpenWaterIsBigEnoughToSeeAndRealCloseIn() {
+        val s = scene(boat("Argo", lat = 37.79306, lon = -122.27809))
         val alameda = BayPoint.at(37.79195, -122.27845)
         val oakland = BayPoint.at(37.79417, -122.27773)
         val channel = hypot(alameda.x - oakland.x, alameda.z - oakland.z)
-        for (zoom in listOf(10.0, 16.0, 24.0, 48.0, 96.0)) {
+        for (zoom in listOf(10.0, 16.0, 24.0, 48.0, 128.0)) {
             s.camera = s.camera.copy(zoom = zoom)
             assertTrue("$zoom", s.instances()[0].scale < channel)
         }
-        s.camera = s.camera.copy(zoom = 48.0)
-        assertEquals(0.0045, s.instances()[0].scale, 1e-9)
-        // Beside its float it is shorter.
-        val dock = "jack-london-water-shuttle"
-        val docked = scene(boat("Woodstock", lat = 37.79407, lon = -122.27781, state = "docked").copy(at = dock))
-        docked.camera = s.camera
-        assertEquals(0.0018, docked.instances()[0].scale, 1e-9)
-        // From afar it keeps a size to see and tap.
+        assertEquals(41.0 / 36_000, s.instances()[0].scale, 1e-9)
         for (zoom in listOf(1.0, 4.0, 8.0, 12.0)) {
             s.camera = s.camera.copy(zoom = zoom)
-            assertTrue("$zoom", s.instances()[0].scale * s.camera.scale >= 18 - 1e-9)
+            assertEquals("$zoom", 18.0, s.instances()[0].scale * s.camera.scale, 1e-9)
         }
-        // A large window's boat stops growing.
-        s.camera = s.camera.copy(width = 1400.0, height = 1000.0, zoom = 96.0)
-        assertEquals(120 / s.camera.scale, s.instances()[0].scale, 1e-9)
     }
 
     @Test
@@ -405,13 +412,13 @@ class BaySceneTest {
         val s = scene(there)
         s.camera = s.camera.copy(zoom = 96.0)
         val i = s.instances()[0]
-        val (lat, lon) = BayBerths.place(BayBerth(float = 8, side = -1, row = 0), i.scale * 1000, pack.docks)
+        val (lat, lon) = BayBerths.place(BayBerth(float = 8, side = -1, row = 0), pack.hull("Intintoli"), pack.docks)
         val at = BayPoint.at(lat, lon)
         assertEquals(at.x, i.position.x, 1e-9)
         assertEquals(at.z, i.position.z, 1e-9)
         assertEquals(i.scale * 0.036, i.position.y, 1e-9)
-        // Along the float's 142 degrees, whatever it reported.
-        assertEquals(142.0, s.fix(there).bearing % 180, 1e-9)
+        // Along the float's 141.6 degrees, whatever it reported.
+        assertEquals(141.6, s.fix(there).bearing % 180, 1e-9)
         // The picked one's ring still circles it on screen.
         s.pick("Intintoli")
         val (ring, hull) = s.instances().map { it.position }
@@ -564,6 +571,32 @@ class BaySceneTest {
         val radius = max(10.0, karl.scale * 0.5 * s.camera.scale) + 3
         val start = names(s).first { it.text == "Oakland" }.line!!.first
         assertEquals(radius, hypot(start.x - c.x, start.y - c.y), 1e-6)
+    }
+
+    private fun callouts(
+        s: BayScene,
+        controls: List<BayRect> = emptyList(),
+    ) = s.callouts(names(s, controls), controls) { it.length * 6.0 }
+
+    @Test
+    fun smallBoatsHaveCalloutsAndThoseAtOneDockShareACount() {
+        val argo = boat("Argo", lat = 38.10139, lon = -122.26899, state = "docked").copy(at = "mare-island")
+        val lyra = argo.copy(id = "Lyra", name = "Lyra")
+        val s = scene(argo, boat("Karl", lat = 37.85, lon = -122.40), lyra, terminals = terminals)
+        val c = callouts(s)
+        assertEquals(listOf("Karl", "2"), c.map { it.text })
+        assertEquals(listOf(listOf("Karl"), listOf("Argo", "Lyra")), c.map { it.boats })
+        assertEquals(listOf(false, true), c.map { it.dot })
+        val rects = c.mapNotNull { it.rect }
+        assertEquals(2, rects.size)
+        assertTrue(names(s).none { l -> rects.any { it.overlaps(l.rect) } })
+        // With no room for words, only the dot is left.
+        assertTrue(callouts(s, listOf(BayRect(0.0, 0.0, 400.0, 500.0))).all { it.rect == null })
+        s.focusOn(listOf("Argo", "Lyra"), null)
+        assertEquals(48.0, s.camera.zoom, 0.0)
+        s.pick("Karl")
+        s.camera = view
+        assertEquals(listOf("2"), callouts(s).map { it.text })
     }
 
     @Test

@@ -29,6 +29,7 @@ interface Expected {
   land: string;
   models: string[];
   layers: Record<string, number>;
+  hulls: string[];
   docks: number;
   headings: Record<string, number>;
   places: string[];
@@ -46,6 +47,7 @@ const summary = (p: BayPack): Expected => ({
   land: p.land,
   models: Object.keys(p.files).sort(),
   layers: p.layers,
+  hulls: Object.keys(p.hulls).sort(),
   docks: p.docks.length,
   headings: p.headings,
   places: p.places.map((x) => x.id),

@@ -190,3 +190,88 @@ private fun BayScene.boatLabel(
                 avoid.none(it::overlaps)
         }?.let { BayLabel(boat.name, BayLabel.Kind.Boat, it, null) }
 }
+
+/** Points to a boat too small to make out, by name, or to several at one dock that would share a spot, by their number. */
+internal data class BayCallout(
+    val text: String,
+    /** Null where there is no room for the words. */
+    val rect: BayRect?,
+    /** The boat's place, and where the line to it leaves the words. */
+    val at: ScreenPoint,
+    val from: ScreenPoint,
+    /** The boat is too small to see: a dot marks it. */
+    val dot: Boolean,
+    val boats: List<String>,
+)
+
+/** A boat drawn shorter than this has a callout. */
+private const val CALLOUT_UNDER = 30.0
+private const val CALLOUT_HEIGHT = 18.0
+
+/** Boats that share a callout: one, or several in berths at one dock. */
+private class Group(
+    val at: ScreenPoint,
+    val dock: String?,
+    val berthed: Boolean,
+    val dot: Boolean,
+    val boats: MutableList<Vessel>,
+) {
+    fun holds(
+        boat: Vessel,
+        p: ScreenPoint,
+    ) = berthed && dock == boat.at && hypot(at.x - p.x, at.y - p.y) < 26
+}
+
+/** The small boats in view, in the groups that share a callout. The picked one has its own label. */
+private fun BayScene.groups(): List<Group> {
+    val groups = mutableListOf<Group>()
+    for (boat in boats) {
+        val (p, length) = drawn(boat)
+        if (boat.id == picked || length > CALLOUT_UNDER || !inView(p)) continue
+        val berthed = berthed(boat)
+        val shared = if (berthed) groups.firstOrNull { it.holds(boat, p) } else null
+        if (shared != null) shared.boats += boat else groups += Group(p, boat.at, berthed, length < 9, mutableListOf(boat))
+    }
+    return groups
+}
+
+/** The callouts that fit around the [labels]. [measure] gives their words' width in dp. */
+internal fun BayScene.callouts(
+    labels: List<BayLabel>,
+    controls: List<BayRect>,
+    measure: (String) -> Double,
+): List<BayCallout> {
+    val covered = boats.map { boat -> drawn(boat).let { (p, length) -> Circle(p, max(10.0, length / 2)).rect } }
+    val avoid = (controls + labels.map { it.rect.grown(4.0) } + covered).toMutableList()
+    // Boats under way first: the ones at docks stay put.
+    return groups().sortedBy { it.berthed }.map { g ->
+        val text = if (g.boats.size > 1) "${g.boats.size}" else g.boats[0].name
+        val rect =
+            calloutSpots(g.at, measure(text) + 27).firstOrNull { r ->
+                r.x > camera.sidebar + 4 && r.right < camera.width - 4 && r.y > 4 &&
+                    r.bottom < camera.height - camera.cover - 27 && avoid.none(r::overlaps)
+            }
+        if (rect != null) avoid += rect.grown(3.0)
+        val from =
+            rect?.let { ScreenPoint(g.at.x.coerceIn(it.x + 9, it.right - 9), g.at.y.coerceIn(it.y + 4, it.bottom - 4)) } ?: g.at
+        BayCallout(text, rect, g.at, from, g.dot, g.boats.map { it.id })
+    }
+}
+
+/** Where a callout may go around its boat, nearest first. */
+private fun calloutSpots(
+    p: ScreenPoint,
+    width: Double,
+): Sequence<BayRect> =
+    sequenceOf(14.0, 30.0, 50.0, 74.0).flatMap { d ->
+        val up = p.y - d - CALLOUT_HEIGHT
+        val side = p.y - d - CALLOUT_HEIGHT / 2
+        sequenceOf(
+            p.x - width / 2 to up,
+            p.x + d * 0.7 to side,
+            p.x - d * 0.7 - width to side,
+            p.x - width / 2 to p.y + d,
+            p.x + d to p.y - CALLOUT_HEIGHT / 2,
+            p.x - d - width to p.y - CALLOUT_HEIGHT / 2,
+        ).map { (x, y) -> BayRect(x, y, width, CALLOUT_HEIGHT) }
+    }
