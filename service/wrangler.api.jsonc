@@ -96,7 +96,10 @@
       "durable_objects": {
         "bindings": [{ "name": "VESSELS", "class_name": "VesselPoller", "script_name": "whenboat-ingest-production" }],
       },
-      "analytics_engine_datasets": [{ "binding": "TELEMETRY", "dataset": "whenboat_telemetry_production" }],
+      "analytics_engine_datasets": [
+        { "binding": "TELEMETRY", "dataset": "whenboat_telemetry_production" },
+        { "binding": "USAGE", "dataset": "whenboat_usage_production" },
+      ],
       // Service alerts only: live delays and cancellations stay out of the answers.
       "vars": {
         "ENVIRONMENT": "production",

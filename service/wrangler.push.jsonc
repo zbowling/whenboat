@@ -97,7 +97,13 @@
         "consumers": [{ "queue": "whenboat-push", "max_batch_size": 5, "max_batch_timeout": 1, "max_retries": 3 }],
       },
       "ratelimits": [{ "name": "PUSH_LIMIT", "namespace_id": "1303", "simple": { "limit": 20, "period": 60 } }],
-      "vars": { "ENVIRONMENT": "production", "REGIONS": "sfbay", "PUSH_ENABLED": "true" },
+      "analytics": { "binding": "ANALYTICS" },
+      "vars": {
+        "ENVIRONMENT": "production",
+        "REGIONS": "sfbay",
+        "PUSH_ENABLED": "true",
+        "USAGE_DATASET": "whenboat_usage_production",
+      },
     },
   },
 }
