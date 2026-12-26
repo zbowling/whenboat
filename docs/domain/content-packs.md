@@ -122,7 +122,8 @@ and the WebView's sandbox, a process of its own, on Android.
 
 1. **One JSON object in, one out.** A rule gets every fact it needs, times as
    milliseconds since 1970. A field that is null may be left out. It has no
-   clock, no network and no storage.
+   clock, no network and no storage. `npm run rules` refuses a script that
+   reads the clock.
 2. **It decides, and the app does the rest.** The answer names strings by their
    catalog keys and counts minutes. The app checks both: a string must be one
    it can fill, and the question comes 0 to 60 minutes after the departure.

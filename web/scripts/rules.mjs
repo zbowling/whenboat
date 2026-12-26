@@ -18,6 +18,14 @@ const { outputFiles } = await build({
   charset: "utf8",
 });
 const script = outputFiles[0].text;
+// The apps give a rule its `now`; nothing takes the engine's own clock away.
+const clock = script.match(
+  /\bDate\.now\b|\bnew Date(?!\()|\bnew Date\(\s*\)|(?<!new )\bDate\(|\bperformance\.|\bTemporal\./,
+);
+if (clock) {
+  console.error(`A rule reads the clock: ${clock[0]}`);
+  process.exit(1);
+}
 if (!process.argv.includes("--check")) writeFileSync(path, script);
 else if (readFileSync(path, "utf8") !== script) {
   console.error("service/content/rules.js is out of date: run npm run rules");

@@ -380,6 +380,7 @@ export function rulesFixtures() {
       refused("title-needs-more", { title: "boardingGate" }, "The app gives no gate."),
       refused("body-needs-more", { body: "tripCheck.title" }, "The app gives a body nothing."),
       refused("unknown-body", { body: "tripCheck.nova" }),
+      refused("number-for-a-body", { body: 42 }),
     ],
   };
 }

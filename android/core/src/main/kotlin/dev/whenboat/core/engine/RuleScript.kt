@@ -2,6 +2,8 @@
 package dev.whenboat.core.engine
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -63,6 +65,12 @@ private fun TripCheckInput.facts(now: Instant) =
 /** The latest a script may ask, in minutes after the departure. */
 private const val MAX_AFTER_MINUTES = 60
 
+/** No body, or a string the app can fill. */
+private fun bodyFits(
+    body: JsonElement?,
+    lang: String,
+): Boolean = body == null || body == JsonNull || (body as? JsonPrimitive)?.takeIf { it.isString }?.let { fits(it.content, lang) } == true
+
 /** The decision in a script's answer; null when the app can't use it (service/fixtures/content/rules.json). */
 fun tripCheckRuling(
     answer: String,
@@ -81,7 +89,7 @@ fun tripCheckRuling(
         ask == false -> TripCheckRuling.Nothing
         ask == null || minutes == null || minutes !in 0..MAX_AFTER_MINUTES -> null
         title == null || !fits(title, lang, setOf("ferry")) -> null
-        body != null && !fits(body, lang) -> null
+        !bodyFits(said["body"], lang) -> null
         else -> TripCheckRuling.Ask(minutes, title, body)
     }
 }

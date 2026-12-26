@@ -243,6 +243,17 @@
         "body": "tripCheck.nova"
       },
       "expect": null
+    },
+    {
+      "id": "number-for-a-body",
+      "note": "",
+      "answer": {
+        "ask": true,
+        "afterMinutes": 5,
+        "title": "tripCheck.title",
+        "body": 42
+      },
+      "expect": null
     }
   ]
 }
