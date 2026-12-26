@@ -601,7 +601,18 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     setText($("live-trip"), line ?? "");
   };
   $("live-get", HTMLAnchorElement).href = storeLink(navigator.userAgent);
-  const sharing = createShareSheet({ clock: deps.clock, timeZone: deps.timeZone, portrait, now });
+  const sharing = createShareSheet({
+    clock: deps.clock,
+    timeZone: deps.timeZone,
+    portrait,
+    now,
+    closed: (id) => {
+      // A report that came while the sheet was open rebuilt the row, with the button the focus came from.
+      if (list.contains(document.activeElement)) return;
+      const row = list.querySelector<HTMLElement>(`[data-vessel="${CSS.escape(id)}"]`);
+      (id === picked ? (row?.querySelector<HTMLElement>(".live-share") ?? row) : row)?.focus({ preventScroll: true });
+    },
+  });
   /** `Share` on a boat's row. */
   const share = (target: EventTarget | null): boolean => {
     const button = (target as Element | null)?.closest(".live-share");
@@ -837,7 +848,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (!open || document.hidden) return;
     nextAt = now() + after;
     timer = window.setTimeout(() => void refresh(), after);
-    ticker = window.setInterval(drawStatus, 1_000);
+    ticker = window.setInterval(() => {
+      drawStatus();
+      // A shared trip's time passes between reports too.
+      drawShared();
+    }, 1_000);
     drawStatus();
   }
 
