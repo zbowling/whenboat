@@ -20,7 +20,7 @@ struct ClockRows: View {
         VStack(spacing: 0) {
             ForEach(Array(listed.enumerated()), id: \.element.id) { i, r in
                 if i == 0 || listed[i - 1].tableDay != r.tableDay {
-                    SailingTableDay(r.tableDay, heads: i == 0 ? table : nil).padding(.top, i == 0 ? 0 : 18)
+                    SailingTableDay(r.tableDay, heads: i == 0 ? table : nil).padding(.top, i == 0 ? 0 : 18).wbRises(order: i)
                 }
                 Group {
                     if r.id == departed?.id {
@@ -109,8 +109,12 @@ struct PanelBoat: View {
 /// places (docs/design/motion-accessibility.md, "Small moves").
 struct ClockMoves: ViewModifier {
     @Environment(AppModel.self) private var model
+    @Environment(\.wbMoves) private var moves
 
-    func body(content: Content) -> some View { content.wbGlides(pieces) }
+    func body(content: Content) -> some View {
+        // Words that change where they stand change at once: a fade would show both.
+        content.contentTransition(moves ? .identity : .interpolate).wbGlides(pieces, WBMoves.settleAfter)
+    }
 
     /// What is on the screen, by name: any change in it plays.
     private var pieces: [String] {
@@ -144,9 +148,10 @@ struct PanelLinks<Remind: View, Back: View>: View {
                     back
                 }
             }
+            .wbSwaps()
         } else {
-            remind
-            back
+            remind.wbSwaps()
+            back.wbSwaps()
         }
     }
 }

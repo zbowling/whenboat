@@ -135,7 +135,7 @@ public struct RouteView: View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onFrom) {
                 VStack(alignment: .leading, spacing: 2) {
-                    if let caption { DotSeparatedText(caption).wbLabelStyle() }
+                    if let caption { DotSeparatedText(caption).wbLabelStyle().wbSwaps() }
                     fromName.wbTradesPlaces([from, to], from: WB.Metric.tapTarget)
                 }
                 .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)

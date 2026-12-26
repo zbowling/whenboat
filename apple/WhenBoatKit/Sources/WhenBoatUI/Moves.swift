@@ -2,7 +2,8 @@ import SwiftUI
 
 // The small moves (docs/design/motion-accessibility.md, "Small moves"): what
 // appears pops in, what goes away pops out, and what is left glides to its new
-// place. The state behind them changes at once; the moves only play the way
+// place. What goes is gone before anything takes its place, so no words cross.
+// The state behind them changes at once; the moves only play the way
 // there, so nothing waits for them. `wbMoves` is off under Reduce Motion, and
 // wherever nobody turns it on: widgets, the watch, still screenshots.
 
@@ -16,7 +17,12 @@ public enum WBMoves {
     public static let settle = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.3)
     /// A little past its place, then back: what pops in, and what a tap moved.
     public static let spring = Animation.spring(duration: 0.38, bounce: 0.3)
-    static let out = Animation.easeIn(duration: 0.15)
+    static let leaving = 0.1
+    static let out = Animation.easeOut(duration: leaving)
+    /// Glides once what goes away is gone.
+    public static let settleAfter = settle.delay(leaving)
+    /// Comes once what was there is gone and the rest has made room.
+    static let arriving = settle.delay(2 * leaving)
     /// A row waits this much longer than the one above it.
     static let stagger = 0.035
     static let rowRise: CGFloat = 10
@@ -28,24 +34,30 @@ public enum WBMoves {
 
     static var pop: AnyTransition {
         .asymmetric(
-            insertion: .scale(scale: 0.92).combined(with: .opacity).animation(spring),
+            insertion: .scale(scale: 0.92).combined(with: .opacity).animation(spring.delay(2 * leaving)),
             removal: .scale(scale: 0.96).combined(with: .opacity).animation(out))
     }
 
     static func rise(order: Int) -> AnyTransition {
         .asymmetric(
-            insertion: .offset(y: rowRise).combined(with: .opacity).animation(settle.delay(stagger * Double(order))),
+            insertion: .offset(y: rowRise).combined(with: .opacity).animation(settle.delay(leaving + stagger * Double(order))),
             removal: .opacity.animation(out))
     }
 
     static var words: AnyTransition {
         .asymmetric(
-            insertion: .offset(y: answerRise).combined(with: .opacity),
-            removal: .opacity.animation(.easeIn(duration: 0.12)))
+            insertion: .offset(y: answerRise).combined(with: .opacity).animation(arriving),
+            removal: .opacity.animation(out))
+    }
+
+    static var swap: AnyTransition {
+        .asymmetric(insertion: .opacity.animation(arriving), removal: .opacity.animation(out))
     }
 
     static var unfold: AnyTransition {
-        .asymmetric(insertion: .offset(y: -8).combined(with: .opacity), removal: .opacity.animation(out))
+        .asymmetric(
+            insertion: .offset(y: -8).combined(with: .opacity).animation(settleAfter),
+            removal: .opacity.animation(out))
     }
 }
 
@@ -143,7 +155,7 @@ private struct Swaps: ViewModifier {
     }
 }
 
-private struct Arrives<Value: Equatable>: ViewModifier {
+private struct Arrives<Value: Equatable & SendableMetatype>: ViewModifier {
     @Environment(\.wbMoves) private var moves
     @State private var times = 0
     let value: Value
@@ -160,13 +172,24 @@ private struct Arrives<Value: Equatable>: ViewModifier {
     }
 }
 
+/// Rolls one minute down. Any other number is there at once, and so is one
+/// with fewer digits: its unit moves over, and would cross the old number.
 private struct Rolls: ViewModifier {
     @Environment(\.wbMoves) private var moves
+    @State private var last: String?
     let number: String
+
+    private var minuteLess: Bool {
+        guard let last, last.count == number.count, let old = Int(last), let new = Int(number) else { return false }
+        return new == old - 1
+    }
 
     func body(content: Content) -> some View {
         if moves {
-            content.contentTransition(.numericText(countsDown: true)).animation(WBMoves.settle, value: number)
+            content
+                .contentTransition(minuteLess ? .numericText(countsDown: true) : .identity)
+                .animation(minuteLess ? WBMoves.settle : nil, value: number)
+                .onChange(of: number, initial: true) { last = number }
         } else {
             content
         }
@@ -183,6 +206,9 @@ public extension View {
     /// A list's row: rises into place, `order` rows after the first.
     func wbRises(order: Int) -> some View { modifier(Entrance(transition: WBMoves.rise(order: order))) }
 
+    /// Takes the place of what was there: that fades out, then this fades in.
+    func wbSwaps() -> some View { modifier(Entrance(transition: WBMoves.swap)) }
+
     /// Details that open under their own line.
     func wbUnfolds() -> some View { modifier(Entrance(transition: WBMoves.unfold)) }
 
@@ -192,7 +218,7 @@ public extension View {
     }
 
     /// Fades in whenever `value` changes: the tab that opens.
-    func wbArrives(_ value: some Equatable) -> some View { modifier(Arrives(value: value)) }
+    func wbArrives(_ value: some Equatable & SendableMetatype) -> some View { modifier(Arrives(value: value)) }
 
     /// A bell that rings once when its reminder is `set`, after the sheet `covered` it.
     func wbRings(_ set: Bool, covered: Bool) -> some View { modifier(Rings(set: set, covered: covered)) }

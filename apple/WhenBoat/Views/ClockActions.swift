@@ -24,7 +24,8 @@ struct ClockActions<Reminder: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            tripActions
+            // A pick adds a link, which can move them all: they come again in their new places.
+            tripActions.id(state.answer.picked)
             ForEach(countdowns, id: \.sailingId) { countdown($0) }
         }
         .alert("On my way", isPresented: $failed) {
@@ -44,6 +45,7 @@ struct ClockActions<Reminder: View>: View {
                             .accessibilityIdentifier("clock-stop-trip")
                     }
                 }
+                .wbSwaps()
             } else if let trip = model.panelTrip(state) {
                 actions {
                     Button("On my way") {
@@ -65,8 +67,9 @@ struct ClockActions<Reminder: View>: View {
                     .accessibilityValue(model.locationOff ? L10n.tr(model.lang, "location.needed") : "")
                     .accessibilityIdentifier("clock-on-my-way")
                 }
+                .wbSwaps()
             } else {
-                reminder
+                reminder.wbSwaps()
             }
         }
     }
