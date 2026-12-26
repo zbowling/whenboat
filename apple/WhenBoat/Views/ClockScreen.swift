@@ -348,7 +348,7 @@ struct ClockPanel: View {
             show(.reminder(sailingId: sailing.id))
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: symbol).wbRings(armed != nil).accessibilityHidden(true)
+                Image(systemName: symbol).wbRings(armed != nil, covered: model.presentedSheet != nil).accessibilityHidden(true)
                 Text(title).fixedSize(horizontal: false, vertical: true)
             }
         }
