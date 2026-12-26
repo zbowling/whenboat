@@ -187,7 +187,10 @@ components:
     UsageGroup: { type: string, enum: [feature, platform, version] }
     Feature:
       type: string
-      enum: [on-my-way, reminders, route-alerts, widget, live-boats, timetable, directions, location]
+      description: >
+        `open` is each device that opened the app that day, and `open-month`
+        each device once a month, on the first day it opened the app.
+      enum: [on-my-way, reminders, route-alerts, widget, live-boats, timetable, directions, location, open, open-month]
     Effect:
       type: string
       enum:

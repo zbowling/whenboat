@@ -655,7 +655,7 @@ describe("the admin API", () => {
       expect(r.status).toBe(200);
       const body = await r.json<{ series: { name: string }[] }>();
       expect(body).toMatchObject({ timeZone: "America/Los_Angeles", by: "feature", feature: null, dates: DATES });
-      expect(body.series).toHaveLength(8);
+      expect(body.series).toHaveLength(10);
       expect(body.series).toContainEqual({ name: "widget", total: 5, counts: [1, 0, 4] });
       expect(body.series).toContainEqual({ name: "timetable", total: 0, counts: [0, 0, 0] });
       expect(asked[0]!.query).toContain("events.analyticsEngine.whenboat_usage_test");
