@@ -656,7 +656,7 @@ describe("sharing", () => {
     expect((await post(feature(), d, { "CF-Connecting-IP": "203.0.113.9" })).status).toBe(204);
     expect((await post(distance(), d)).status).toBe(204);
     expect((await post(feature({ platform: "web" }), d)).status).toBe(400);
-    expect(points).toEqual([{ blobs: ["2026-12-07", "on-my-way", "ios", "1.3.0"], indexes: ["on-my-way"] }]);
+    expect(points).toEqual([{ blobs: ["2026-12-07", "on-my-way", "ios", "1.3.0"], indexes: ["on-my-way/ios/1.3.0"] }]);
   });
 
   it("refuses anything the contract doesn't name", async () => {

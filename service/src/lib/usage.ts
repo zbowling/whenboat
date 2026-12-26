@@ -27,8 +27,9 @@ export type Group = (typeof GROUPS)[number];
 export function countUse(sink: UsageSink, use: FeatureUse, now: number): void {
   sink.writeDataPoint({
     blobs: [localDate(now, USAGE_ZONE), use.feature, use.platform, use.appVersion],
-    // The sampling key: a busy feature is sampled without touching a quiet one.
-    indexes: [use.feature],
+    // The sampling key. Every group a query can ask for is in it, so sampling one
+    // never moves counts between features, platforms or versions.
+    indexes: [`${use.feature}/${use.platform}/${use.appVersion}`],
   });
 }
 
