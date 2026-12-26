@@ -812,6 +812,24 @@ test("a boat coming in to the Ferry Building says its gate, and the line fits", 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("opening the 3D map draws it once", async ({ page }) => {
+  await page.addInitScript(() => {
+    // Every pass clears first: the shadows' and the picture's.
+    const gl = WebGL2RenderingContext.prototype;
+    const clear = Reflect.get(gl, "clear") as (mask: number) => void;
+    gl.clear = function (mask) {
+      document.documentElement.dataset.passes = String(Number(document.documentElement.dataset.passes ?? 0) + 1);
+      clear.call(this, mask);
+    };
+  });
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const vessels = { status: "live" as const, terminals, vessels: [], observedAt: null, attribution: "Demo" };
+  await openBoard(page, { mock: { world, vessels } });
+  await page.locator('[data-tab="live"]').click();
+  await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-passes", "2");
+});
+
 for (const offline of [false, true]) {
   test(`a tab open across a deploy gets its map back${offline ? " once the site answers" : ""}`, async ({ page }) => {
     const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
