@@ -34,7 +34,9 @@ const FEATURES = [
   "live-boats",
   "timetable",
   "directions",
-  "location", "open", "open-month",
+  "location",
+  "open",
+  "open-month",
 ];
 // Whole meters in a straight line, on both sides of each edge.
 const MILES = [
