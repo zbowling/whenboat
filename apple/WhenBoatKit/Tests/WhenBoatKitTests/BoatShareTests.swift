@@ -1,0 +1,52 @@
+import Foundation
+import Testing
+
+@testable import WhenBoatKit
+
+// service/fixtures/boat-share/cases.json: what a rider shares from Live boats
+// (docs/flows/share-a-boat.md).
+
+@Suite("Sharing a boat")
+struct BoatShareTests {
+    nonisolated(unsafe) static let doc = Fixtures.json("boat-share/cases.json")
+    static let origins = doc["origins"] as! [String]
+
+    static func cases(_ key: String) -> [[String: Any]] { doc[key] as! [[String: Any]] }
+    static func style(_ c: [String: Any]) -> ClockStyle { c["clock"] as? String == "h24" ? .h24 : .h12 }
+
+    @Test func slugs() {
+        #expect(!Self.cases("slugs").isEmpty)
+        for c in Self.cases("slugs") { #expect(BoatShare.slug(c["name"] as! String) == c["expect"] as? String) }
+    }
+
+    @Test(arguments: Fixtures.ids(doc["cards"]))
+    func card(_ id: String) throws {
+        let c = Fixtures.find(Self.doc["cards"], id)
+        let boat = Fixtures.decode(SharedBoat.self, c["boat"]!)
+        let kind = try #require(ShareCard.Kind(rawValue: c["kind"] as! String))
+        let card = try #require(
+            BoatShare.card(
+                boat, kind, timeZone: c["timeZone"] as! String, style: Self.style(c), origin: c["origin"] as! String,
+                lang: c["lang"] as? String ?? "en"))
+        #expect(card == Fixtures.decode(ShareCard.self, c["expect"]!))
+        #expect(BoatShare.parse(card.url, origins: Self.origins)?.boat == BoatShare.slug(boat.name))
+    }
+
+    @Test func links() {
+        #expect(!Self.cases("links").isEmpty)
+        for c in Self.cases("links") {
+            let url = c["url"] as! String
+            let want = (c["expect"] as? [String: Any]).map { Fixtures.decode(BoatLink.self, $0) }
+            #expect(BoatShare.parse(url, origins: Self.origins) == want, "\(url)")
+        }
+    }
+
+    @Test(arguments: Fixtures.ids(doc["trips"]))
+    func trip(_ id: String) throws {
+        let c = Fixtures.find(Self.doc["trips"], id)
+        let got = BoatShare.trip(
+            due: c["due"] as! String, place: c["place"] as! String, now: try #require(Fixtures.date(c["now"])),
+            timeZone: c["timeZone"] as! String, style: Self.style(c))
+        #expect(got == c["expect"] as? String)
+    }
+}
