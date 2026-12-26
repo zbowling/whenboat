@@ -246,7 +246,8 @@ export const PIECES = {
     light: "noon",
     view: ESTUARY.oakland,
     words: [title("See where\nthe yellow\nboat is.", NAVY)],
-    devices: [aboard("05-live-boats")],
+    // Smaller, so the boat's own row shows whole.
+    devices: [{ ...aboard("05-live-boats", 1370), x: 180, width: 960 }],
   },
   "woodstock-iphone-3-timetable": {
     ...quay,
