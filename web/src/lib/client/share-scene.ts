@@ -19,6 +19,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { boats as models } from "../../../brand/bay/tables.json";
 import { BayLook } from "./bay-look";
 import type { LiveTerminal, Vessel } from "./live-boats";
+import { loadModel } from "./bay-file";
 import { FLOATS, moor, place as beside, sizeOf } from "./live-berths";
 import { course } from "./live-motion";
 import { bestStand, boatShot, type Stand, UNDER_WAY } from "./share-shot";
@@ -30,7 +31,7 @@ const loader = new GLTFLoader();
 const load = async (key: string) => {
   const url = urls[`../../../brand/bay/${key}.glb`];
   if (!url) throw Error(`Missing ${key}.glb`);
-  return (await loader.loadAsync(url)).scene;
+  return loadModel(loader, url);
 };
 
 const onTable = (lat: number, lon: number) => new Vector3((lon + 122.35) * 2.44, 0, (37.89 - lat) * 3.09);

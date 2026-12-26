@@ -26,6 +26,16 @@ shipped alongside.
   clouds drift over the whole bay. After dark the bridges, docks, windows and
   boats light up. The map fades into mist instead of ending at an edge. On
   the web board.
+- The 3D map has far more of the Bay: every highway, more streets and
+  buildings, above all near the terminals and in Berkeley, Richmond, Marin and
+  Vallejo, and marinas full of small boats. Look for the South San Francisco
+  sign on its hill, East Brother light station and the SS Red Oak Victory. Made
+  from OpenStreetMap in place of invented blocks, parks and trees. On iPhone,
+  iPad, Mac, Android and the web board.
+- Coast Guard Island on the 3D map has its bridge, and two cutters at the wharf.
+- Marina docks on the 3D map lie low on the water, and each one is joined to
+  the shore. Some floated on their own, away from land.
+- The 3D map downloads about 5.5 MB on the web board, down from 17 MB.
 - The 3D map names its boats from afar: a label points to each one, and boats at
   one dock share a label with their number. Tap a name to pick the boat, or a
   number to zoom in on the dock. On iPhone, iPad, Mac, Android and the web

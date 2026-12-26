@@ -1,9 +1,18 @@
-"""Generalize Protomaps road and land-use features for the miniature Bay."""
+"""Pick the roads, buildings, piers and trees of the miniature Bay from Protomaps features."""
+import gzip
+import math
+import multiprocessing
+import sys
+
+import mapbox_vector_tile
+import numpy as np
 import shapely as sh
+from pmtiles.reader import MmapSource, Reader
+from rasterio.features import shapes
+from rasterio.transform import from_origin
+from scipy.ndimage import gaussian_filter
 from shapely.geometry import shape
 
-ROUTES = {"US 101", "I 80", "I 280", "I 580", "I 880", "I 980",
-          "I 780", "CA 1", "CA 4", "CA 13", "CA 24", "CA 37", "CA 29"}
 STREETS = {"Market Street", "Geary Boulevard", "Van Ness Avenue", "19th Avenue",
            "Bridgeway", "The Embarcadero", "Lombard Street", "Mission Street", "Broadway",
            "Telegraph Avenue", "San Pablo Avenue", "University Avenue",
@@ -13,68 +22,133 @@ STREETS = {"Market Street", "Geary Boulevard", "Van Ness Avenue", "19th Avenue",
            "Blanding Avenue", "Santa Clara Avenue", "Park Street Bridge",
            "Webster Street", "Main Street", "Wilma Chan Way", "Harrison Street",
            "Ralph Appezzato Memorial Parkway", "Atlantic Avenue", "Willie Stargell Avenue"}
-CITY = {"residential", "industrial", "commercial", "retail", "university",
-        "school", "college", "hospital", "railway", "aerodrome"}
 WOODS = {"wood", "forest"}
-PARKS = {"park", "nature_reserve", "national_park", "golf_course", "protected_area"}
+PARKS = {"park", "nature_reserve", "national_park", "golf_course", "cemetery", "recreation_ground"}
+YARDS = {"industrial", "commercial", "retail", "railway", "college", "university"}
+ROADS = {"highway", "major_road", "minor_road"}
+
+# Local tangent plane for a 1:36000 table. Keep in sync with Bay.kt.
+LON, LAT = -122.35, 37.89
+X, Y = 2.44, 3.09
+Z = 15
 
 
-def patches(features, gap, minimum):
-    # Close narrow gaps between blocks, then keep broad areas of one color.
-    mass = sh.union_all(features, grid_size=.0001)
-    mass = mass.buffer(gap, quad_segs=2).buffer(-gap*.8, quad_segs=2)
-    return sh.union_all([sh.Polygon(p.exterior) for p in sh.get_parts(mass)
-                         if p.area > minimum]).simplify(.003)
+def point(x, y, N):
+    lon = x / N * 360 - 180
+    lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / N))))
+    return (round((lon - LON) * X, 6), round((lat - LAT) * Y, 6))
 
 
-def landscape(tiles):
-    urban, forest, parks, highways, streets = [], [], [], [], []
-    for layers, clip in tiles:
-        for feature in layers.get("landuse", {}).get("features", []):
-            kind = feature["properties"]["kind"]
-            if kind not in CITY | WOODS | PARKS or "Polygon" not in feature["geometry"]["type"]:
+def decode(job):
+    path, spots = job
+    found = {"buildings": [], "roads": [], "landuse": [], "piers": [], "marinas": []}
+    N = 2**Z
+    with open(path, "rb") as stream:
+        archive = Reader(MmapSource(stream))
+        for x, y in spots:
+            data = archive.get(Z, x, y)
+            if not data:
                 continue
-            region = sh.make_valid(shape(feature["geometry"])).intersection(clip)
-            if region.area > .000006:
-                group = urban if kind in CITY else forest if kind in WOODS else parks
-                group.append(region)
-        for feature in layers.get("roads", {}).get("features", []):
-            props = feature["properties"]
-            if props.get("is_link") or props.get("is_tunnel") or props["kind"] not in ("highway", "major_road"):
-                continue
-            if ROUTES.intersection(props.get("ref", "").split(";")):
-                group = highways
-            elif props.get("name") in STREETS:
-                group = streets
-            else:
-                continue
-            group.append(shape(feature["geometry"]).intersection(clip))
+            clip = sh.box(*point(x, y+1, N), *point(x+1, y, N))
+            layers = mapbox_vector_tile.decode(gzip.decompress(data), default_options={
+                "transformer": lambda a, b: point(x + a/4096, y + 1 - b/4096, N)})
 
-    def ribbon(lines, width):
-        paths = sh.line_merge(sh.union_all(lines, grid_size=.00005)).simplify(.00048 if width<.001 else .0012)
-        return paths.buffer(width/2, quad_segs=2).simplify(.00018)
+            def features(name):
+                return layers.get(name, {}).get("features", [])
+            for f in features("buildings"):
+                props = f["properties"]
+                if props["kind"] == "building" and "Polygon" in f["geometry"]["type"]:
+                    g = sh.make_valid(shape(f["geometry"])).intersection(clip)
+                    if g.area:
+                        found["buildings"].append((f["id"], props.get("height"), g))
+            for f in features("roads"):
+                props = f["properties"]
+                line = shape(f["geometry"]).intersection(clip)
+                if props.get("kind_detail") == "pier":
+                    found["piers"].append(line.buffer(.00005, cap_style="flat"))
+                elif props["kind"] in ROADS and not props.get("is_tunnel"):
+                    found["roads"].append((props["kind"], props.get("kind_detail"), props.get("name"), line))
+            for f in features("landuse"):
+                kind = f["properties"]["kind"]
+                if "Polygon" not in f["geometry"]["type"]:
+                    continue
+                if kind == "pier" or kind in WOODS | PARKS | YARDS:
+                    g = sh.make_valid(shape(f["geometry"])).intersection(clip)
+                    if kind == "pier":
+                        found["piers"].append(g)
+                    else:
+                        found["landuse"].append((kind, g))
+            for f in features("pois"):
+                if f["properties"].get("kind") == "marina":
+                    found["marinas"].append(tuple(f["geometry"]["coordinates"]))
+    return found
 
-    roads = ribbon(highways, .00165).union(ribbon(streets, .00085))
-    woods = patches(forest, .005, .00019)
-    # Join downtown blocks across streets and unclassified lots. Keep
-    # Golden Gate Park and the Presidio legible from across the table.
-    downtown = sh.union_all([
-        sh.Polygon([(-.405,-.25),(-.09,-.24),(-.081,-.401),(-.38,-.51)]),
-        sh.Polygon([(.06,-.20),(.24,-.23),(.35,-.36),(.205,-.49),(.079,-.367)]),
-    ])
-    gate_park = sh.Polygon([(-.393,-.389),(-.2525,-.3816),(-.2525,-.357),(-.393,-.366)])
-    presidio = sh.Polygon([(-.342,-.302),(-.318,-.238),(-.253,-.25),(-.25,-.298)])
-    green = patches(parks, .005, .00045).union(woods).union(gate_park).union(presidio)
-    campus = sh.Point(.226,-.055).buffer(.019, quad_segs=3)
-    alamo = sh.box(-.216,-.36,-.204,-.345)
-    green = green.union(campus).union(alamo).buffer(.003).buffer(-.003).simplify(.002)
-    city = patches(urban, .014, .00055).union(downtown).simplify(.002)
+
+def read_streets(path, bounds):
+    """Every feature at street zoom, decoded on several cores."""
+    N = 2**Z
+    west, south, east, north = bounds
+
+    def tile(lon, lat):
+        return (int((lon+180)/360*N), int((1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*N))
+    left, top = tile(west, north)
+    right, bottom = tile(east, south)
+    jobs = [(path, [(x, y) for y in range(top, bottom+1)]) for x in range(left, right+1)]
+    found = {}
+    with multiprocessing.get_context("fork").Pool() as pool:
+        for part in pool.map(decode, jobs, chunksize=1):
+            for key, items in part.items():
+                found.setdefault(key, []).extend(items)
+    parts = {}
+    for name, height, g in found["buildings"]:
+        parts.setdefault(name, (height, []))[1].append(g)
+    found["buildings"] = [(p, height) for height, pieces in parts.values()
+                          for p in sh.get_parts(sh.union_all(pieces) if len(pieces) > 1 else pieces[0]) if p.geom_type == "Polygon" and p.area]
+    return found
+
+
+def ribbon(lines, width, step):
+    paths = sh.line_merge(sh.union_all(lines, grid_size=.00003)).simplify(step)
+    return paths.buffer(width/2, quad_segs=2, join_style="mitre", mitre_limit=2).simplify(.00012)
+
+
+def whole(area, smallest, hole):
+    return sh.union_all([sh.Polygon(p.exterior, [r for r in p.interiors if sh.Polygon(r).area > hole])
+                         for p in sh.get_parts(area) if p.area > smallest])
+
+
+def towns(buildings, bounds):
+    """The ground where buildings stand close together."""
+    west, south, east, north = bounds
+    step = .001
+    c = sh.get_coordinates(sh.centroid([p for p, _ in buildings]))
+    roof = np.minimum(sh.area([p for p, _ in buildings]), 2e-6)
+    count, _, _ = np.histogram2d(c[:, 1], c[:, 0], weights=roof, bins=(
+        np.arange(south, north+step, step), np.arange(west, east+step, step)))
+    cover = gaussian_filter(count/step**2, 1.7)[::-1]
+    place = from_origin(west, south+count.shape[0]*step, step, step)
+    built = sh.union_all([shape(g) for g, v in shapes((cover > .125).astype("uint8"), transform=place) if v])
+    return whole(built.buffer(.0008).buffer(-.0008), .00006, .00006).simplify(.0023)
+
+
+def landscape(found, bounds):
+    highways = [g for kind, detail, _, g in found["roads"]
+                if (kind == "highway" and detail == "motorway") or detail == "trunk"]
+    streets = [g for kind, _, name, g in found["roads"] if kind == "major_road" and name in STREETS]
+    roads = ribbon(highways, .0015, .0004).union(ribbon(streets, .00085, .0004))
+    def patches(kinds, gap, smallest):
+        mass = sh.union_all([g for kind, g in found["landuse"] if kind in kinds and g.area > .0000002], grid_size=.00005)
+        return whole(mass.buffer(gap, quad_segs=2).buffer(-gap*1.6, quad_segs=2).buffer(gap*.6, quad_segs=2),
+                     smallest, smallest).simplify(.0023)
+    woods = patches(WOODS, .0008, .00001)
+    # The hillside sign is drawn larger than its park.
+    sign = sh.affinity.rotate(sh.box(-.1745, -.7065, -.158, -.6965), -.42, use_radians=True).buffer(.0015)
+    green = patches(PARKS | WOODS, .0012, .00002).union(sign)
+    city = towns(found["buildings"], bounds).union(patches(YARDS, .0012, .00003)).difference(sign)
     return roads, city, green, woods
 
 
-# The downtown street grids and waterfronts are level on the table.
-# Keep adjoining blocks together. Thin out the smaller footprints toward
-# the edge of each district, where only the larger buildings read clearly.
+# Places around the terminals, where smaller buildings show too.
 DISTRICTS = [
     (-.389,.17,.014,.011),   # Larkspur Landing
     (-.26,-.05,.011,.009),   # Tiburon
@@ -90,81 +164,211 @@ DISTRICTS = [
     (.171,-.289,.046,.025),   # Jack London Square
     (.269,-.381,.034,.047),   # Park Street and the Fruitvale waterfront
     (.164,-.328,.063,.032),   # Alameda Point and the west end
+    (-.018,.066,.016,.016),   # Richmond ferry landing and Marina Bay
+    (.208,.650,.018,.018),    # Vallejo and Mare Island
+    (-.070,-.707,.017,.016),  # Oyster Point
+    (.229,-.473,.013,.013),   # Harbor Bay
+]
+# Areas with their residential streets drawn, beside the districts.
+GRIDS = [
+    (-.406,.156,-.373,.18), (-.274,-.058,-.245,-.042), (.34,-.45,.39,-.405), (-.072,-.239,-.029,-.175),
+    (-.222,-.393,-.078,-.252), (-.334,-.122,-.301,-.06), (.102,-.31,.258,-.208),
+    (.108,-.145,.215,-.018), (-.052,.056,.005,.150), (-.100,.085,-.070,.118),
+    (-.440,.235,-.395,.275), (.195,.625,.245,.675), (-.165,-.73,-.105,-.690), (.215,-.49,.245,-.455),
+]
+# Hand-built models stand in for the mapped buildings here.
+RESERVED = [
+    (.356,-.435,.3615,-.429), (.3605,-.432,.369,-.423),
+    (-.39,.167,-.385,.17), (-.054,-.227,-.049,-.223), (-.046,-.223,-.036,-.215),
+    (-.131,-.295,-.1265,-.2908), (-.1167,-.312,-.1123,-.3075),
+    (.1926,-.270,.195,-.2675), (-.2035,-.354,-.1995,-.3485),
+    (-.084,-.849,-.081,-.845), (.311,-.529,.314,-.525),
+    (-.1378,-.2723,-.1346,-.2691), (-.109,-.295,-.1035,-.289),
+    (-.1005,-.3485,-.092,-.341), (-.094,-.380,-.0887,-.375),
+    (.173,-.319,.181,-.312), (.185,-.293,.194,-.286), (.102,-.297,.135,-.284),
+    (.045,-.353,.113,-.304), (-.0222,.0590,-.0182,.0685), (-.186,-.202,-.170,-.189),
+    (-.253,-.419,-.2485,-.414), (.2235,-.0565,.2265,-.0535), (-.244,-.273,-.238,-.2665),
+    (-.272,-.3665,-.266,-.3625), (.3665,-.2555,.370,-.2522), (-.0395,.0475,-.0372,.0498), (.0597,-.2835,.0997,-.262),
 ]
 
 
-def city_detail(tiles, land, roads):
-    districts = [sh.affinity.scale(sh.Point(x,y).buffer(1), w, h)
-                 for x,y,w,h in DISTRICTS]
-    region = sh.union_all(districts).intersection(land.buffer(-.00035))
-    grid_area = sh.union_all([
-        sh.box(-.406,.156,-.373,.18), sh.box(-.274,-.058,-.245,-.042),
-        sh.box(.34,-.45,.39,-.405), sh.box(-.072,-.239,-.029,-.175),
-        sh.box(-.222,-.393,-.078,-.252), sh.box(-.334,-.122,-.301,-.06), sh.box(.102,-.31,.258,-.208),
-        sh.Polygon([(.103,-.306),(.215,-.301),(.335,-.36),(.319,-.452),
-                    (.246,-.453),(.105,-.373)]),
-    ]).intersection(land.buffer(-.0003))
-    # Custom models have larger footprints than the source buildings.
-    reserved = sh.union_all([sh.box(*b) for b in [
-        (.356,-.435,.3615,-.429), (.3605,-.432,.369,-.423),
-        (-.39,.167,-.385,.17), (-.261,-.054,-.257,-.0523),
-        (-.054,-.227,-.049,-.223), (-.046,-.223,-.036,-.215),
-        (-.131,-.295,-.1265,-.2908), (-.1167,-.312,-.1123,-.3075),
-        (.1926,-.270,.195,-.2675), (-.2035,-.354,-.1995,-.3485),
-        (-.084,-.849,-.081,-.845), (.311,-.529,.314,-.525),
-        (-.1378,-.2723,-.1346,-.2691), (-.109,-.295,-.1035,-.289),
-        (-.1005,-.3485,-.092,-.341), (-.094,-.380,-.0887,-.375),
-        (.152,-.294,.181,-.289), (.155,-.31,.177,-.305), (.134,-.312,.138,-.309), (.173,-.319,.181,-.312),
-        (.185,-.293,.194,-.286), (.102,-.291,.135,-.284),
-        (.045,-.353,.113,-.304), (.185,-.324,.192,-.320),
-    ]])
-    allowed = region.difference(roads.buffer(.00012)).difference(reserved)
+def shore_distance(p, bay):
+    return sh.distance(p, bay)*1000
+
+
+def city_detail(found, land, roads, bay, docks):
+    allowed = land.buffer(-.0002).difference(sh.union_all([roads.buffer(.00012), *(sh.box(*b) for b in RESERVED)]))
     sh.prepare(allowed)
-    parts, streets = {}, []
-    for layers, clip in tiles:
-        if not region.intersects(clip) and not grid_area.intersects(clip):
-            continue
-        for feature in layers.get("buildings", {}).get("features", []):
-            props = feature["properties"]
-            if props["kind"] != "building":
-                continue
-            g = shape(feature["geometry"])
-            if g.area < .00000008 or not region.intersects(g):
-                continue
-            g = sh.make_valid(g).intersection(clip)
-            if g.area:
-                parts.setdefault(feature["id"], (props.get("height"), []))[1].append(g)
-        for feature in layers.get("roads", {}).get("features", []):
-            props = feature["properties"]
-            if (props["kind"] in ("major_road", "minor_road") and "name" in props
-                    and props.get("kind_detail") != "service" and not props.get("is_tunnel")):
-                streets.append(shape(feature["geometry"]).intersection(clip))
+    sh.prepare(bay)
+    shapes_ = np.array([p for p, _ in found["buildings"]])
+    tall = np.array([h or 0 for _, h in found["buildings"]], dtype=float)
+    area = sh.area(shapes_)*1e6
+    x, y = sh.get_coordinates(sh.centroid(shapes_)).T
+    # Beside the water a building of 600 square metres shows. Inland only the
+    # largest do, except around the terminals.
+    big = area > .1
+    shapes_, tall, area, x, y = (v[big] for v in (shapes_, tall, area, x, y))
+    away = shore_distance(sh.points(x, y), bay)
+    least = np.interp(away, [0, 5, 15, 30, 60, 100, 200], [.55, .8, 1.45, 2.6, 4.2, 8, 12])
+    # Far from every ferry only the largest show.
+    ferry = sh.distance(sh.points(x, y), sh.MultiPoint([p[:2] for p in docks]))*1000
+    least = np.where(ferry > 105, least*1.8, least)
+    # The flats of Berkeley, Richmond, San Rafael and Vallejo fill in further back.
+    for box, size in [((.118,-.150,.222,-.010), .58), ((-.055,.055,.03,.160), .45), ((-.445,.225,-.39,.28), .6),
+                      ((-.105,.08,-.065,.125), .35), ((.19,.62,.255,.69), .3), ((-.42,.095,-.38,.16), .6), ((-.48,.0,-.43,.055), .6)]:
+        least = np.where(sh.contains_xy(sh.box(*box), x, y), np.minimum(least, size), least)
+    near = np.min([((x-a)/w)**2+((y-b)/h)**2 for a, b, w, h in DISTRICTS], axis=0)
+    close = .33 + 1.7*near**2
+    close = np.where((x > -.08) & (x < -.03) & (y > -.24) & (y < -.17), .22, close)
+    close = np.where((x < -.24) & (y > -.14), .11+.19*near, close)
+    close = np.where((x < -.176) & (y < -.24) & (y > -.45), .85+1.4*near, close)
+    airport = (sh.contains_xy(sh.box(-.115,-.88,-.06,-.82), x, y)) | (sh.contains_xy(sh.box(.29,-.57,.335,-.5), x, y))
+    close = np.where(airport, 1.8, close)
+    least = np.where((near < 1) | airport, np.minimum(close, np.where(airport, 9, least)), least)
+    chosen = np.flatnonzero((area > least) | ((tall >= 28) & (area > .15)))
     buildings = []
-    for height, pieces in parts.values():
-        for p in sh.get_parts(sh.union_all(pieces)):
-            if p.area < .000000105 or not allowed.contains(p):
+    for i in chosen:
+        p = shapes_[i]
+        # Four corners do where a footprint nearly fills its bounding rectangle.
+        frame = sh.minimum_rotated_rectangle(sh.convex_hull(p))
+        outline = frame if p.area > .86*frame.area else sh.Polygon(p.exterior).simplify(.00019 if near[i] < 1 else .0004)
+        if not outline.is_valid or outline.is_empty or not allowed.contains(outline):
+            continue
+        ring = [(round(u, 6), round(v, 6)) for u, v in sh.orient_polygons(outline).exterior.coords[:-1]]
+        buildings.append((ring, float(tall[i]) or None))
+
+    # Pale paving. Main roads run everywhere, side streets near the terminals.
+    dry = land.buffer(-.0003).difference(roads.buffer(.00005))
+    main = [g for kind, detail, _, g in found["roads"] if detail in ("primary", "secondary", "motorway_link", "trunk_link")]
+    side = [g for kind, detail, name, g in found["roads"]
+            if (kind == "major_road" or (kind == "minor_road" and detail != "service" and name))]
+    grids = sh.union_all([sh.box(*b) for b in GRIDS] + [sh.Polygon([
+        (.103,-.306),(.215,-.301),(.335,-.36),(.319,-.452),(.246,-.453),(.105,-.373)])])
+    avenues = ribbon(main, .00062, .00035)
+    streets = ribbon([g for g in side if g.intersects(grids)], .0004, .00028).intersection(grids)
+    def paving(area):
+        area = sh.make_valid(area.intersection(dry)).simplify(.00017)
+        area = sh.union_all([p for p in sh.get_parts(area) if p.geom_type == "Polygon" and p.area > .0000003])
+        return [[tuple(c) for c in sh.orient_polygons(t).exterior.coords[:3]]
+                for t in sh.get_parts(sh.constrained_delaunay_triangles(area))]
+    tooth = {"avenues": paving(avenues), "streets": paving(streets.difference(avenues))}
+
+    # Highways that leave the shore cross on a low deck. The long bridges are
+    # built by hand.
+    spans = sh.union_all([sh.box(*b) for b in [
+        (-.33,-.26,-.298,-.17), (-.115,-.335,.066,-.2), (-.32,.125,-.134,.17), (.295,.5,.312,.55),
+        (.27,-.445,.31,-.36), (.115,-.32,.2,-.28)]])
+    wide = ribbon([g for kind, detail, _, g in found["roads"] if detail in ("motorway", "trunk", "primary")], .0013, .0004)
+    decks = whole(wide.intersection(sh.convex_hull(bay)).difference(land.buffer(-.0004)).difference(spans), .0000006, .0001)
+    decks = [p for p in sh.get_parts(decks) if p.intersection(bay).area > .0000008]
+    return {"buildings": buildings, **tooth, "decks": [solid(p) for p in decks],
+            **waterfront(found, land, bay, docks)}
+
+
+def solid(p):
+    """A polygon as triangles for its top and rings for its sides."""
+    p = sh.orient_polygons(p.simplify(.00003))
+    def coords(ring): return [(round(x, 6), round(y, 6)) for x, y in ring.coords[:-1]]
+    return {"top": [coords(t.exterior) for t in sh.get_parts(sh.constrained_delaunay_triangles(p))],
+            "sides": [coords(r) for r in (p.exterior, *p.interiors)]}
+
+
+def ashore(piers, land, blocked):
+    """Join the docks to the land with gangways, and leave out what can't be.
+
+    The shore is simplified, and set back along the shuttle's channel, and the
+    map draws many gangways as footpaths. So a mapped dock can stop short of it."""
+    waiting = sh.get_parts(piers)
+    gaps = sh.distance(waiting, land)
+    joined, ways, lost = [], [], []
+    while len(waiting):
+        # Nearest first, so that each piece can lead on to the next.
+        i = int(np.argmin(gaps))
+        dock, gap = waiting[i], gaps[i]
+        waiting, gaps = np.delete(waiting, i), np.delete(gaps, i)
+        if gap > .00002:
+            near = dock.envelope.buffer(.006)
+            reached = sh.union_all([land.intersection(near), *(d for d in joined if d.intersects(near))])
+            # From points along its edge, the shortest ways over that keep out of the ferries' berths.
+            edge = sh.points(sh.get_coordinates(sh.segmentize(dock.boundary, .0004)))
+            lines = sh.shortest_line(edge, reached)
+            lines = lines[~sh.is_missing(lines) & ~sh.intersects(lines, blocked)]
+            lines = lines[np.argsort(sh.length(lines), kind="stable")]
+            if not len(lines) or sh.length(lines[0]) > (.0006 if dock.area < .0000003 else .0045):
+                lost.append((dock.area*1e6, gap*1000, dock.centroid.coords[0]))
                 continue
-            x,y = p.centroid.coords[0]
-            radius = min(((x-a)/w)**2+((y-b)/h)**2 for a,b,w,h in DISTRICTS)
-            minimum = .30 + 1.55*radius**2
-            if -.08 < x < -.03 and -.24 < y < -.17:
-                minimum = .22
-            elif x < -.24 and y > -.14:
-                minimum = .11 + .19*radius
-            elif y < -.45:
-                minimum = 1.8
-            elif x < -.176:
-                minimum = .85 + 1.4*radius
-            if p.area < minimum*1e-6 and (height or 0) < 40:
+            chosen = [lines[0]]
+            # A long marina has more than one way in.
+            for line in lines:
+                if sh.length(line) < 1.5*sh.length(lines[0])+.0003 and min(line.distance(c) for c in chosen) > .005:
+                    chosen.append(line)
+            for line in chosen:
+                (ax, ay), (bx, by) = line.coords
+                d = math.hypot(bx-ax, by-ay)
+                u, v = (bx-ax)/d*.00012, (by-ay)/d*.00012
+                ways.append(sh.LineString([(ax-u, ay-v), (bx+u, by+v)]).buffer(.00005, cap_style="flat"))
+        joined.append(dock)
+        gaps = np.minimum(gaps, sh.distance(waiting, dock))
+    for area, gap, (x, y) in sorted(lost, reverse=True):
+        if area > .2:
+            print(f"left out {area:.2f} mm2, {gap:.1f} mm from the rest, at {x*1000:.1f} {y*1000:.1f}", file=sys.stderr)
+    print(len(joined), "docks,", len(ways), "gangways added,", len(lost), "loose pieces left out", file=sys.stderr)
+    return sh.union_all([*joined, *ways], grid_size=.000005), sh.union_all(ways)
+
+
+def waterfront(found, land, bay, docks):
+    """The mapped piers over the water, and small boats in the marinas."""
+    # Ferries lie beside the floats that models.py builds.
+    berths = sh.union_all([room for *_, room in docks])
+    built = sh.union_all([sh.box(*b) for b in [(-.145,-.352,-.086,-.262), (-.319,-.246,-.307,-.24)]])
+    built = built.difference(sh.box(-.0965, -.346, -.084, -.3325))   # South Beach Harbor
+    # The finger piers of a marina are 2 metres wide, drawn as 3.
+    piers = sh.union_all([g.buffer(.00002, join_style="mitre") for g in found["piers"]], grid_size=.000005)
+    piers = piers.intersection(sh.convex_hull(bay)).difference(sh.union_all([land.buffer(-.0001), berths, built]))
+    # Small ends that the berths cut off lead nowhere.
+    piers = sh.union_all([p for p in sh.get_parts(piers)
+                          if p.area > (.00000025 if p.distance(berths) < .00001 else .00000001)])
+    piers, gangways = ashore(piers, land, berths.union(built))
+    piers = piers.difference(land.buffer(-.0001))
+    # Boats show in the marinas a rider can pass.
+    routes = sh.MultiPoint([p[:2] for p in docks]).buffer(.05).union(sh.Point(.080, -.082).buffer(.012))
+    unnamed = [(-.073, -.698), (-.061, -.699), (-.083, -.695), (-.069, -.659)]
+    basins = sh.union_all([sh.Point(p).buffer(.009) for p in found["marinas"]+unnamed]).intersection(routes)
+    keep_out = sh.union_all([berths.buffer(.0006), land.buffer(.00006)])
+    sh.prepare(keep_out)
+    rng = np.random.default_rng(5)
+    boats, spots = [], []
+    moored = piers.intersection(basins)
+    # A pier over 10 metres wide is for ships.
+    wharves = piers.buffer(-.00014, join_style="mitre").buffer(.000145, join_style="mitre").intersection(piers)
+    wharves = sh.union_all([p for p in sh.get_parts(wharves) if p.area > .0000003], grid_size=.000005)
+    floats = piers.difference(wharves, grid_size=.000005)
+    wide = wharves.buffer(.0001).union(gangways.buffer(.00006))
+    sh.prepare(wide)
+    tree = sh.STRtree([piers]) if piers.is_empty else sh.STRtree(sh.get_parts(piers))
+    taken = {}
+    for ring in [r for p in sh.get_parts(moored) if p.geom_type == "Polygon"
+                 for r in (sh.orient_polygons(p).exterior, *p.interiors)]:
+        for (ax, ay), (bx, by) in zip(ring.coords, ring.coords[1:]):
+            length = math.hypot(bx-ax, by-ay)
+            if length < .00025:
                 continue
-            outline = sh.Polygon(p.exterior).simplify(.00019)
-            if not allowed.contains(outline):
-                continue
-            ring = list(sh.orient_polygons(outline).exterior.coords)[:-1]
-            buildings.append((ring, height))
-    # Merge the street lines at junctions before laying the pale paving.
-    grid = sh.line_merge(sh.union_all(streets, grid_size=.00003)).simplify(.00028)
-    grid = grid.buffer(.00020, quad_segs=1).intersection(grid_area).difference(roads)
-    paving = sh.constrained_delaunay_triangles(grid.simplify(.00012))
-    return {"buildings": buildings,
-            "streets": [list(sh.orient_polygons(p).exterior.coords)[:3] for p in sh.get_parts(paving)]}
+            ux, uy = (bx-ax)/length, (by-ay)/length
+            for i in range(int(length/.00026)):
+                size = .00032 + .00018*rng.random()
+                t = (i+.5)*.00026
+                # Bow out, square to the pier.
+                sx, sy = ax+ux*t+uy*.00003, ay+uy*t-ux*.00003
+                hull = sh.LineString([(sx, sy), (sx+uy*size, sy-ux*size)]).buffer(.00006, cap_style="flat")
+                if rng.random() > .62 or keep_out.intersects(hull) or wide.intersects(hull) or len(tree.query(hull, "intersects")):
+                    continue
+                cell = (round(sx/.0006), round(sy/.0006))
+                around = [h for a in (-1,0,1) for b in (-1,0,1) for h in taken.get((cell[0]+a, cell[1]+b), [])]
+                if any(hull.intersects(h) for h in around):
+                    continue
+                taken.setdefault(cell, []).append(hull)
+                boats.append((round(sx+uy*size/2, 6), round(sy-ux*size/2, 6),
+                              round(math.atan2(-ux, uy), 3), round(size, 6), bool(rng.random() < .55)))
+    def pieces(shape):
+        return [solid(p) for p in sh.get_parts(shape) if p.geom_type == "Polygon" and p.area > 1e-10]
+    return {"piers": pieces(wharves), "floats": pieces(floats), "boats": boats}

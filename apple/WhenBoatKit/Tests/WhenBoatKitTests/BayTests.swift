@@ -468,7 +468,18 @@ extension BayTests {
     @Test func everyModelReads() throws {
         let land = try #require(BayMesh.read(Data(contentsOf: Self.models.appendingPathComponent("bay.glb"))))
         #expect(land.map(\.name) == ["bay", "blocks", "buildings", "trees"])
-        #expect(land[0].vertices.count == 172_832 * BayMesh.floatsPerVertex && land[0].indices.count == 346_788)
+        #expect(land[0].vertices.count == 183_345 * BayMesh.floatsPerVertex && land[0].indices.count == 402_522)
+        // The land's normals and colors are packed. They come back as unit vectors and fractions.
+        for part in land {
+            for i in stride(from: 0, to: part.vertices.count, by: BayMesh.floatsPerVertex) {
+                let normal = part.vertices[i + 3..<i + 6]
+                let length: Float = normal.reduce(0) { $0 + $1 * $1 }
+                guard abs(length - 1) < 0.03, part.vertices[i + 6..<i + 9].allSatisfy({ $0 >= 0 && $0 <= 1 }) else {
+                    Issue.record("\(part.name) has a bad vertex")
+                    break
+                }
+            }
+        }
         for hull in [
             "breeze", "delnorte", "dorado", "ferry", "gemini", "hydrus", "intintoli", "karl",
             "mendocino", "napa", "peralta", "pyxis", "spaulding", "woodstock", "selection",

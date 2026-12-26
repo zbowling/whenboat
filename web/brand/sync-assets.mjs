@@ -12,6 +12,7 @@ import { Resvg } from "@resvg/resvg-js";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inFloats } from "./bay/floats.mjs";
 import { packedModels, writePack } from "./bay/pack.mjs";
 
 const brand = dirname(fileURLToPath(import.meta.url));
@@ -423,7 +424,7 @@ const androidModels = (flavor) => join(root, "android", "app", "src", flavor, "a
 // Bundled for Quest only: the phone and tablet apps draw no dot.
 copy(join(brand, "bay", "dot.glb"), join(androidModels("questDebug"), "dot.glb"));
 for (const file of packedModels()) {
-  copy(join(brand, "bay", file), join(androidModels("questDebug"), file));
+  writeFileSync(join(androidModels("questDebug"), file), inFloats(readFileSync(join(brand, "bay", file))));
   copy(join(brand, "bay", file), join(androidModels("phone"), file));
   copy(join(brand, "bay", file), join(root, "apple", "WhenBoat", "Resources", "Bay", file));
 }

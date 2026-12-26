@@ -25,11 +25,15 @@ internal class BayMesh(
         private const val FLOAT = 5126
         private const val SHORT = 5123
         private const val INT = 5125
+        private const val BYTE = 5120
+        private const val BYTE_ONE = 127f
+        private const val SHORT_ONE = 65535f
 
         /**
          * The meshes in a binary glTF file, or null if it isn't one of ours: one
-         * buffer, one primitive a mesh, float positions, normals and colors, and
-         * no transforms, which is what `docs/design/studies/bay/models.py` exports.
+         * buffer, one primitive a mesh and no transforms, which is what
+         * `docs/design/studies/bay/models.py` exports. Positions, normals and
+         * colors are floats, or fractions in bytes or 16 bits.
          */
         fun read(bytes: ByteArray): List<BayMesh>? = runCatching { parse(bytes) }.getOrNull()
 
@@ -82,8 +86,25 @@ internal class BayMesh(
             buffer: ByteBuffer,
         ): FloatArray {
             val a = doc.accessors[id]
-            require(a.componentType == FLOAT && a.type == "VEC3")
-            return FloatArray(a.count * VEC3).also { view(doc, a, VEC3 * Float.SIZE_BYTES, buffer).asFloatBuffer().get(it) }
+            require(a.type == "VEC3" && a.normalized == (a.componentType != FLOAT))
+            val stride = doc.bufferViews[a.bufferView].byteStride
+
+            // Each row's values, one after another.
+            fun rows(
+                width: Int,
+                value: ByteBuffer.(Int) -> Float,
+            ): FloatArray {
+                val step = stride ?: (width * VEC3)
+                require(step >= width * VEC3)
+                val part = view(doc, a, step, buffer)
+                return FloatArray(a.count * VEC3) { part.value(it / VEC3 * step + it % VEC3 * width) }
+            }
+            return when (a.componentType) {
+                FLOAT -> rows(Float.SIZE_BYTES) { getFloat(it) }
+                BYTE -> rows(Byte.SIZE_BYTES) { maxOf(get(it) / BYTE_ONE, -1f) }
+                SHORT -> rows(Short.SIZE_BYTES) { getShort(it).toUShort().toInt() / SHORT_ONE }
+                else -> error("unexpected vertex type")
+            }
         }
 
         private fun integers(
@@ -123,11 +144,13 @@ internal class BayMesh(
         val componentType: Int,
         val count: Int,
         val type: String,
+        val normalized: Boolean = false,
     )
 
     @Serializable
     private class View(
         val byteOffset: Int = 0,
+        val byteStride: Int? = null,
         val byteLength: Int,
     )
 

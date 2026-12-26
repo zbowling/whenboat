@@ -191,7 +191,7 @@ Revision 1 of each pack, as sent:
 | App | under 1 KB | None |
 
 A changed boat model costs a device the index and that model. Any change to the
-land costs the whole 3.3 MB.
+land costs the whole land. From revision 8 that is about 5 MB, for a 20 MB model.
 
 ## Code
 
