@@ -39,10 +39,11 @@ extension BayShot {
 
     /// Downtown San Francisco: the skyline goes behind the boat where it can.
     private static let skyline = (lat: 37.7935, lon: -122.4)
-    /// A boat out on the Bay is drawn as large as this.
-    private static let largest = 3 * BayScene.channelFit
+    /// How long a boat off the docks is drawn, in the 3D table's metres: it grows as it leaves them.
+    static let underWay = 0.0045
+    private static let largest = 3 * underWay
     /// Closer than this, a dock's pilings fill the picture.
-    private static let nearest = 0.0095
+    private static let nearest = 0.0025
     /// Around the boat: off its bow or its stern first, then nearer its side, never straight on.
     private static let around: [Double] = [48, -48, 132, -132, 75, -75, 105, -105]
     /// Low over the water first, for the horizon.
@@ -61,8 +62,8 @@ extension BayShot {
         }
     }
 
-    /// How long the boat is drawn. `shore`: how far the nearest dock is. `fit`: its length on the map.
-    static func length(shore: Double, fit: Double) -> Double { max(fit, min(largest, shore * 0.6)) }
+    /// How long a boat off the docks is drawn. `shore`: how far the nearest dock is.
+    static func length(shore: Double) -> Double { max(underWay, min(largest, shore * 0.6)) }
 
     /// The best stand. `hidden` is the part of the boat something stands in
     /// front of there, and `covered` the part of the words that would be on
@@ -168,10 +169,12 @@ extension BayScene {
     public func shot(of id: String, land: [BayMesh]) -> BayShot? {
         guard let boat = boats.first(where: { $0.id == id }), let pack else { return nil }
         let berth = berths[id]
-        let at = berth.map { BayBerths.place($0, length: Self.berthFit * 1000, in: pack.docks) } ?? (lat: boat.lat, lon: boat.lon)
+        let size = pack.hull(of: boat.name)
+        let at = berth.map { BayBerths.place($0, hull: size, in: pack.docks) } ?? (lat: boat.lat, lon: boat.lon)
         let spot = BayPoint(lat: at.lat, lon: at.lon)
         let shore = terminals.map { BayPoint(lat: $0.lat, lon: $0.lon) - spot }.map { hypot($0.x, $0.z) }.min() ?? .infinity
-        let length = BayShot.length(shore: shore, fit: berth == nil ? Self.channelFit : Self.berthFit)
+        // At a dock it is its real size, so that it fits its berth.
+        let length = berth == nil ? BayShot.length(shore: shore) : size.length / 1000
         let bearing = headings[id] ?? 90
         let hull = Instance(
             model: pack.model(for: boat.name), position: BayPoint(spot.x, length * 0.036, spot.z), scale: length,

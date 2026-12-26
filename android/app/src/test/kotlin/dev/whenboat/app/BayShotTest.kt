@@ -18,6 +18,7 @@ import kotlin.math.abs
 /** The camera behind a shared card (docs/design/boat-card.md), with the cases `BayShotTests` (Apple) also checks. */
 class BayShotTest {
     private val models = File("src/phone/assets/bay")
+    private val pack = BayPack.read(File(models, "bay.json").readText())!!
     private val stands = BayShot.stands(37.8066, -122.3874, 155.0)
     private val clear = BayShot.Trouble(0.0, 0.0)
 
@@ -27,7 +28,7 @@ class BayShotTest {
         bearing: Double?,
         dock: String? = null,
     ): BayShot? {
-        val scene = BayScene(pack = BayPack.read(File(models, "bay.json").readText())!!)
+        val scene = BayScene(pack = pack)
         val terminals =
             listOf(
                 LiveTerminal(id = "sf-ferry-building", shortName = "", lat = 37.79476, lon = -122.3922),
@@ -67,7 +68,7 @@ class BayShotTest {
     @Test
     fun aBoatOnTheBayIsLargeAndAboveTheWords() {
         val shot = shot(37.80665, -122.38737, 155.0)!!
-        assertTrue(shot.boat.scale > BayScene.CHANNEL_FIT)
+        assertTrue(shot.boat.scale > BayShot.UNDER_WAY)
         val p = shot.project(shot.boat.position, 0.8)
         assertTrue(abs(p.x) < 0.01 && p.y > 0 && p.y < 0.2)
         assertTrue(abs(p.depth - shot.distance) < shot.boat.scale)
@@ -80,7 +81,7 @@ class BayShotTest {
     @Test
     fun aBoatAtVallejoIsSeenFromTheWater() {
         val shot = shot(38.10005, -122.26286, null, "vallejo")!!
-        assertEquals(BayScene.BERTH_FIT, shot.boat.scale, 0.0)
+        assertEquals(pack.hull("Lyra").length / 1000, shot.boat.scale, 0.0)
         assertTrue(shot.back.y < 0.6)
     }
 

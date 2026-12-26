@@ -428,12 +428,13 @@ internal class BayScene(
         land: List<BayMesh>,
     ): BayShot {
         val berth = berths[boat.id]
-        val (lat, lon) = berth?.let { BayBerths.place(it, BERTH_FIT * 1000, docks) } ?: (boat.lat to boat.lon)
+        val (lat, lon) = spot(boat)
         val spot = BayPoint.at(lat, lon)
-        val length = BayShot.length(BayShot.shore(spot, terminals), if (berth == null) CHANNEL_FIT else BERTH_FIT)
+        // At a dock it is its real size, so that it fits its berth.
+        val length = if (berth == null) BayShot.length(BayShot.shore(spot, terminals)) else hull(boat).length / 1000
         val bearing = headings[boat.id] ?: 90.0
-        val hull = Instance(pack.model(boat.name), spot.copy(y = length * 0.036), length, -bearing * PI / 180)
-        return BayShot.of(hull, BayShot.stands(lat, lon, bearing), bearing, land)
+        val drawn = Instance(pack.model(boat.name), spot.copy(y = length * 0.036), length, -bearing * PI / 180)
+        return BayShot.of(drawn, BayShot.stands(lat, lon, bearing), bearing, land)
     }
 
     /** The boat under a tap, or null: the nearest within a fingertip or half its length. */
