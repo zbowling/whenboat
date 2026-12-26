@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { buildVessels, feedDates, routeInfo, type LiveTerminal, type VehicleFeed } from "../../src/lib/live/vessels.ts";
 import type { DayFile } from "../../src/lib/types.ts";
+import { sfbay } from "../../src/regions/sfbay.ts";
 import { sfbayFleet } from "../../src/regions/sfbay-fleet.ts";
 import strings from "../../fixtures/strings/en.json" with { type: "json" };
 import fleetCases from "../../fixtures/fleet/cases.json" with { type: "json" };
@@ -367,6 +368,51 @@ describe("buildVessels: a yard", () => {
       format: (ms) => new Date(ms).toISOString(),
     });
     expect(doc.vessels[0]).toMatchObject({ state: "docked", at: "weta-alameda", trip: null, nextSailing: null });
+  });
+});
+
+describe("buildVessels: the shipyard beside Main Street Alameda", () => {
+  // The terminal and both boats at the places /vessels reported: Pisces under repair, Carina at the ferry float.
+  const mainStreet: LiveTerminal = {
+    id: "main-street-alameda",
+    shortName: "Main Street Alameda",
+    lat: 37.79076,
+    lon: -122.29398,
+  };
+  const yards = (sfbay.vessels?.yards ?? []).map((y): LiveTerminal => ({ ...y, kind: "yard" }));
+  const still = (id: string, latitude: number, longitude: number) => ({
+    vehicle: { position: { latitude, longitude, speed: 0 }, timestamp: ts(5), vehicle: { id, label: id } },
+  });
+
+  it("is where a boat under repair is docked, and a boat at the ferry float is still at Main Street", () => {
+    const leaving = {
+      ...day,
+      trips: [
+        {
+          tripId: "ms",
+          routeId: "r2",
+          stops: [
+            stop("main-street-alameda", 1, null, "2026-12-19T18:40:00-08:00"),
+            stop("sf-ferry-building", 2, "2026-12-19T19:00:00-08:00", null),
+          ],
+        },
+      ],
+    } as unknown as DayFile;
+    const { vessels } = buildVessels({
+      region: "sfbay",
+      operator: "sfbayferry",
+      attribution: "",
+      feed: { entity: [still("Pisces", 37.79127, -122.29189), still("Carina", 37.79119, -122.29451)] },
+      days: new Map([["2026-12-19", leaving]]),
+      terminals: [...terminals, mainStreet, ...yards],
+      now: NOW,
+      fetchedAt: NOW,
+      format: (ms) => new Date(ms).toISOString(),
+    });
+    const by = Object.fromEntries(vessels.map((v) => [v.name, v]));
+    expect(by.Pisces).toMatchObject({ state: "docked", at: "bay-ship-yacht", nextSailing: null });
+    // Alone at the terminal, so it gets the terminal's next sailing.
+    expect(by.Carina).toMatchObject({ state: "docked", at: "main-street-alameda", nextSailing: { tripId: "ms" } });
   });
 });
 

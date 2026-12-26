@@ -57,7 +57,13 @@ export const sfbay: RegionConfig = {
     // WETA's Central Bay Operations and Maintenance Facility at Alameda Point, where
     // San Francisco Bay Ferry's boats tie up out of service: the middle of where the
     // feed reports them there (2026-12-20). OpenStreetMap doesn't draw it.
-    yards: [{ id: "weta-alameda", shortName: "WETA maintenance", lat: 37.7712, lon: -122.2998 }],
+    // Bay Ship & Yacht, the shipyard beside the Main Street Alameda terminal, which repairs ferries: its pier,
+    // 200 m east of the terminal, where the feed reports a boat under repair (2026-12-26). The yard's own
+    // position is in https://ceqanet.lci.ca.gov/2026041423.
+    yards: [
+      { id: "weta-alameda", shortName: "WETA maintenance", lat: 37.7712, lon: -122.2998 },
+      { id: "bay-ship-yacht", shortName: "Bay Ship & Yacht", lat: 37.7911, lon: -122.2915 },
+    ],
     boatsSeconds: 60,
     fleet: sfbayFleet,
     // Golden Gate Ferry's own GTFS-realtime feed carries its buses only

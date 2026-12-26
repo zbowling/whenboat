@@ -326,6 +326,9 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- Live boats: a ferry under repair at Bay Ship & Yacht, the shipyard next to
+  the Main Street Alameda terminal, is docked there, not at Main Street. On
+  iPhone, iPad, Mac, Android and the web board.
 - Live boats in 3D: a boat at a dock lies in the water beside it. Boats
   used to stand on the ramps, or hover above the water. Two boats at one dock
   take a side each. On iPhone, iPad, Mac, Android and the web board.
