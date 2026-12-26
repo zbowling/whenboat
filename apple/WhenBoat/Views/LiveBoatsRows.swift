@@ -14,10 +14,10 @@ struct LiveBoatsFoot: View {
         VStack(alignment: .leading, spacing: 6) {
             LiveBoatsNote(one: one).padding(.horizontal, WB.Metric.narrowGutter)
             // Under the note, so the short part-open sheet still shows it.
+            if let boat { ShareBoatButton(vessel: boat, terminals: doc?.terminals ?? []) }
             if let boat, let facts = boat.words(lang: model.lang) {
                 BoatOnWater(hull: boat.hull, facts: facts).padding(.vertical, 6)
             }
-            if let boat { ShareBoatButton(vessel: boat, terminals: doc?.terminals ?? []) }
             if let attribution = doc?.attribution { Text(verbatim: attribution).padding(.horizontal, WB.Metric.narrowGutter) }
         }
         .font(.wbFootnote).foregroundStyle(WB.ink2)

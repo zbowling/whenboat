@@ -799,10 +799,10 @@ fun LiveBoatsScreen(
                         Note(stringResource(if (one) R.string.live_note_one else R.string.live_note))
                         // Under the note, so the short part-open sheet still shows it.
                         single?.let { boat ->
+                            ShareButton({ share(boat) }, Modifier.align(Alignment.CenterHorizontally))
                             boat.facts?.let { boatFacts(it, rememberEngineLanguage()) }?.takeUnless { it.isEmpty }?.let { facts ->
                                 BoatOnWater(boat.name, facts, Modifier.padding(vertical = 8.dp))
                             }
-                            ShareButton({ share(boat) }, Modifier.align(Alignment.CenterHorizontally))
                         }
                         d?.attribution?.let { Note(it) }
                     }
