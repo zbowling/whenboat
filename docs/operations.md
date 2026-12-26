@@ -133,7 +133,8 @@ npm run advisory -- remove <id> --env production --yes                      # de
 
 The apps download the 3D map's models and tables, the travel times, the
 shuttle connections, words, settings and rules from the API's bucket
-([content-packs.md](domain/content-packs.md)). The API has to be deployed with
+([content-packs.md](domain/content-packs.md); how it works end to end:
+[architecture-downloads.md](architecture-downloads.md)). The API has to be deployed with
 the `/v1/content/` routes first. From `service/`:
 
 ```bash
@@ -145,8 +146,8 @@ npm run content -- publish --env production --yes
 
 It writes the files first and the index last, so a reader never sees an index
 without its files. It publishes every pack, skips one that hasn't changed, and
-refuses a change whose revision isn't above the published one. The server and
-the device each keep an index for 5 minutes. An app looks for a new one after
+refuses a change whose revision isn't above the published one. The server
+keeps an index for 5 minutes, and so can an iPhone, iPad or Mac. An app looks for a new one after
 its next timetable sync (the Bay pack: when the 3D map opens) and uses it the
 next time it starts.
 

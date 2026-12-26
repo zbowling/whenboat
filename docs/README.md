@@ -16,6 +16,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      promised (rider-life gotchas, live vessel awareness via AIS).
 2. **[Architecture](architecture.md)**: the one-page picture. Offline-first
    clients, a data-only service, and shared fixtures.
+   - [Downloads](architecture-downloads.md): how the apps get newer 3D
+     models, travel times, words, settings and rules without an app release.
    - [Surface map](surfaces.md): every place an answer is shown or spoken
      (apps, widgets, watch, menu bar, Live Activity, Siri, tile, web,
      whenboat.com), what feeds it from the engine, its code and tests, and
@@ -48,7 +50,7 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      route (scope, one banner, dismissal, offline cache, authoring CLI).
      Built in the service, the CLI, the web board and both apps.
    - [Content packs](domain/content-packs.md): what the apps bundle and can
-     also download, starting with the 3D map's models
+     also download, and how to change it
    - [Commute model](domain/commute-model.md): the one ask for location, the
      trip picked for you (closest terminal, likely destination, trip memory),
      your pace and an arrive-early buffer, arrival times.
@@ -95,6 +97,7 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      skill and the hosted MCP server for AI assistants.
 6. **Service**
    - [API reference](api.md): endpoints, caching, errors, curl.
+     - [Downloads](api-downloads.md): the content endpoints, field by field.
    - [Data pipeline](data-pipeline.md): GTFS import, versioning, realtime
      polling budget, and several operators in one region (Golden Gate
      Ferry).
