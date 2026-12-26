@@ -343,19 +343,20 @@ public struct BayScene: Sendable {
             .min() ?? .infinity
     }
 
-    /// The boats, and the ring around the picked one.
+    /// The ring around the picked boat, which goes under every boat, then the boats.
     public func instances() -> [Instance] {
         var out: [Instance] = []
         for boat in boats {
             let fix = fix(boat)
             let size = length(boat, symbol: fix.symbol)
             if boat.id == picked {
-                // The ring stays wide enough to see around a boat that isn't. It goes up toward the eye, so that it circles the boat on screen and no dock covers it.
+                // The ring stays wide enough to see around a boat that isn't. It goes up toward the eye, so that it circles the boat on screen.
                 let up = Self.ringHeight / camera.back.y
                 var ring = BayPoint(lat: fix.lat, lon: fix.lon, height: Self.ringHeight)
                 ring.x += camera.back.x * up
                 ring.z += camera.back.z * up
-                out.append(Instance(model: BayPack.ring, position: ring, scale: max(size * 1.32, 30 / camera.scale) / 0.056, turn: 0))
+                let wide = max(size * 1.32, 30 / camera.scale)
+                out.insert(Instance(model: BayPack.ring, position: ring, scale: wide / 0.056, turn: 0), at: 0)
             }
             out.append(
                 Instance(

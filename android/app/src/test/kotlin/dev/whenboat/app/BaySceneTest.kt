@@ -387,6 +387,9 @@ class BaySceneTest {
         assertEquals(listOf("selection", "hydrus", "karl", "pyxis"), i.map { it.model })
         assertEquals(least, i[1].scale, 1e-9)
         assertEquals(30 / s.camera.scale / 0.056, i[0].scale, 1e-9)
+        // The ring goes under every boat, not only its own.
+        s.pick("Vela")
+        assertEquals(listOf("selection", "hydrus", "karl", "pyxis"), s.instances().map { it.model })
     }
 
     @Test

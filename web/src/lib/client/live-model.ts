@@ -511,7 +511,7 @@ export async function createModel(
       // The ring stays wide enough to see around a boat that isn't.
       marker.scale.setScalar(ring ? Math.max(size * 1.32, 30 / pixels()) / 0.056 : size);
       marker.position.copy(onTable(pose.lat, pose.lon));
-      // The ring goes up toward the eye, so that it circles the boat on screen and no dock covers it.
+      // The ring goes up toward the eye, so that it circles the boat on screen.
       if (ring) marker.position.addScaledVector(eye, RING_HEIGHT / eye.y);
       else marker.position.y = size * 0.036;
       if (!ring) marker.rotation.y = (-pose.bearing * Math.PI) / 180;

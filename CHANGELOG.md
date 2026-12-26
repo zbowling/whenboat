@@ -355,6 +355,8 @@ Landing → Jack London Square`.
   switched to its return trip, `due` at that trip's departure time, up to a
   minute before it reached the dock. On iPhone, iPad, Mac, Android and the web
   board.
+- Live boats in 3D: the ring around the picked boat goes under the boats, and
+  no longer covers their ends. On iPhone, iPad, Mac, Android and the web board.
 - Live boats in 3D: boats at a dock are drawn to the dock's scale and lie flat
   against it. They could run into the dock, the shore or each other, or lie
   across it. You can zoom in much closer, and picking a boat at a dock brings
