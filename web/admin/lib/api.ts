@@ -122,14 +122,15 @@ export class ApiError extends Error {
 
 /** Longer than the Worker waits for the admin API. */
 const TIMEOUT_MS = 20_000;
+const POST_TIMEOUT_MS = 70_000;
 
 /** One request to the admin API. Throws an ApiError with the API's own message. */
-export async function ask<T>(path: string, init?: { method: "PUT" | "POST"; body: unknown }): Promise<T> {
+export async function ask<T>(path: string, init?: { method: "PUT" | "POST"; body?: unknown }): Promise<T> {
   const res = await fetch(`/api/${path}`, {
     ...(init ? { method: init.method, body: JSON.stringify(init.body) } : {}),
     headers: { Accept: "application/json", ...(init ? { "Content-Type": "application/json" } : {}) },
     cache: "no-store",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(init?.method === "POST" ? POST_TIMEOUT_MS : TIMEOUT_MS),
   }).catch(() => {
     throw new ApiError(0, "No answer from the dashboard’s server.");
   });

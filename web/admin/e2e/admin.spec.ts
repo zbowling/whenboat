@@ -82,6 +82,22 @@ test("downloads are listed by store and version, and a failed read says why", as
   await expect(page.getByRole("alert").first()).toContainText("answered 403");
 });
 
+test("refresh has the stores read again, and says when it can't", async ({ page }) => {
+  api.storeError = "App Store Connect answered 403 for 2027-01-03.";
+  await page.goto("/#downloads");
+  await expect(page.getByRole("alert")).toContainText("answered 403");
+  const refresh = page.getByRole("button", { name: "Refresh" });
+  await refresh.click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(refresh).toBeEnabled();
+  expect(api.writes).toEqual([{ path: "stores", body: null }]);
+
+  api.fail.stores = 503;
+  await refresh.click();
+  await expect(page.getByRole("alert").first()).toContainText("Sample failure 503.");
+  await expect(refresh).toBeEnabled();
+});
+
 test("someone signed out sees only the way in", async ({ page }) => {
   api.signedIn = false;
   await page.goto("/?error=forbidden");

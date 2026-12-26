@@ -43,6 +43,13 @@ export interface StoresDoc {
   google: StoreState & { releases: Release[] };
 }
 
+/** How a read of the stores went. `disabled`: no store has its keys. */
+export type StoresRead = "disabled" | "ok" | "failed";
+/** Has the stores read now, into the bucket. */
+export interface StoreReader {
+  read: () => Promise<StoresRead>;
+}
+
 export const emptyDoc = (): StoresDoc => ({
   schema: 1,
   apple: { readAt: null, error: null, days: {} },

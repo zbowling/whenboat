@@ -915,9 +915,26 @@ describe("the admin API", () => {
   it("gives the stores' numbers to a key, and to nobody without one", async () => {
     const w = await admin();
     expect((await call(w, "GET", "/admin/v1/stores", undefined, "")).status).toBe(401);
-    expect((await call(w, "POST", "/admin/v1/stores", {})).status).toBe(405);
+    expect((await call(w, "PUT", "/admin/v1/stores", {})).status).toBe(405);
     expect((await call(w, "GET", "/admin/v1/stores?app=x")).status).toBe(400);
     const res = await call(w, "GET", "/admin/v1/stores?days=7");
     expect(await res.json()).toMatchObject({ stores: [{ store: "apple" }, { store: "google" }], releases: [] });
+  });
+
+  it("has the stores read when asked, only with a key and where they have theirs", async () => {
+    const w = await admin();
+    let reads = 0;
+    let outcome: "disabled" | "failed" = "failed";
+    const ask = (key?: string, path = "/admin/v1/stores?days=7") => call(w, "POST", path, undefined, key);
+    expect((await ask()).status).toBe(503);
+    w.deps.stores = { read: () => Promise.resolve((reads++, outcome)) };
+    expect((await ask("")).status).toBe(401);
+    expect((await ask(undefined, "/admin/v1/stores?days=0")).status).toBe(400);
+    expect(reads).toBe(0);
+    const res = await ask();
+    expect([res.status, reads]).toEqual([200, 1]);
+    expect(await res.json()).toMatchObject({ stores: [{ store: "apple" }, { store: "google" }] });
+    outcome = "disabled";
+    expect((await ask()).status).toBe(503);
   });
 });

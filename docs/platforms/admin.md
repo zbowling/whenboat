@@ -23,7 +23,8 @@ flowchart LR
    sees it, and nothing in the repository or the built files holds it.
 3. **A list of requests, not a tunnel.** The Worker passes on the paths in
    `PASSED` (`web/admin/worker/proxy.ts`) and answers 404 to the rest. It can
-   switch features, and it can only read advisories.
+   switch features and have the stores read again, and it can only read
+   advisories.
 4. **Nobody gets in by default.** With any setting missing, every request is
    refused.
 5. **A change is asked about first**, with the API's own preview.
@@ -37,7 +38,7 @@ flowchart LR
 | Overview | What needs a look, which features are off, how many devices share, about how many downloads that is, the week's use | `/regions/{region}/status`, `/flags`, `/usage`, `/stores` |
 | Features | A switch or a number per [setting](../domain/content-packs.md#the-app-pack), and who changed what | `/flags` |
 | Usage | Devices per day by feature, platform or app version | `/usage` |
-| Downloads | Downloads and updates by store and version, and the releases on Google Play | `/stores` |
+| Downloads | Downloads and updates by store and version, and the releases on Google Play. Refresh reads both stores right away | `/stores` |
 | Alerts | Advisories, and what was pushed | `/regions/{region}/advisories`, `/pushes` |
 
 An open page asks again every 15 seconds, and stops while it is out of view.
@@ -66,8 +67,9 @@ GitHub's token is not kept. Signing out clears the cookie in that browser.
 
 ## Set it up
 
-1. **Deploy the push Worker** with this version's admin API, its migrations
-   first ([operations.md](../operations.md#route-alert-pushes)).
+1. **Deploy the ingest Worker, then the push Worker** with this version's
+   admin API, which is bound to it. The push Worker's migrations go first
+   ([operations.md](../operations.md#route-alert-pushes)).
 2. **Give the dashboard a key.** Run the lines in
    [Keys](../operations.md#keys) with `client=dashboard`. Put the key itself in
    `ADMIN_API_KEY` below.

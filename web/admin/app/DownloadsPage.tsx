@@ -1,10 +1,11 @@
 import { useState } from "react";
-import type { Release, StoreNumbers, Stores } from "../lib/api";
+import { Button } from "../../site/components/ui/button";
+import { ApiError, ask, type Release, type StoreNumbers, type Stores } from "../lib/api";
 import { APP_NAMES, downloadsByApp, STORE_NAMES, versionName, versionTotals } from "../lib/stores";
-import { day } from "../lib/time";
+import { ago, day } from "../lib/time";
 import { DayColumns } from "./charts";
-import { Answer, DaysPicker, DayTable, Empty, Section } from "./parts";
-import { useLive } from "./use-live";
+import { Answer, DaysPicker, DayTable, Empty, Problem, Section } from "./parts";
+import { useLive, useNow, type Live } from "./use-live";
 
 const n = new Intl.NumberFormat("en-US");
 
@@ -15,11 +16,12 @@ export function DownloadsPage() {
     <>
       <h1 className="text-[28px] font-semibold">Downloads</h1>
       <p className="mt-1 max-w-[68ch] text-muted-foreground">
-        What the stores report, read once a day. The App Store is a day behind, and Google Play up to a week. The App
-        Store’s count leaves out downloading the app again.
+        What the stores report, read once a day and when you refresh. The App Store is a day behind, and Google Play up
+        to a week. The App Store’s count leaves out downloading the app again.
       </p>
-      <div className="mt-5">
+      <div className="mt-5 flex flex-wrap items-end gap-x-4 gap-y-3">
         <DaysPicker days={days} onPick={setDays} />
+        <Refresh stores={stores} />
       </div>
       <Answer live={stores}>
         {(data) => (
@@ -31,6 +33,41 @@ export function DownloadsPage() {
           </div>
         )}
       </Answer>
+    </>
+  );
+}
+
+/** Has the API read both stores now. What went wrong at a store shows with its numbers. */
+function Refresh({ stores }: { stores: Live<Stores> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const now = useNow();
+  const read = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await ask<Stores>("stores", { method: "POST" });
+      await stores.refresh();
+    } catch (e) {
+      setError(e instanceof ApiError ? e : new ApiError(0, String(e)));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const last = Math.max(0, ...(stores.data?.stores ?? []).map((s) => Date.parse(s.readAt ?? "") || 0));
+  return (
+    <>
+      <Button disabled={busy} onClick={() => void read()}>
+        Refresh
+      </Button>
+      <p role="status" className="flex min-h-10 items-center text-muted-foreground">
+        {busy ? "Reading both stores…" : last > 0 && `Read from the stores ${ago(now - last)}`}
+      </p>
+      {error && (
+        <div className="w-full">
+          <Problem error={error} />
+        </div>
+      )}
     </>
   );
 }

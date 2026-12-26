@@ -1,8 +1,15 @@
 // The admin API's store numbers, from what the ingest Worker last read
 // (ingest/stores.ts). The stores' keys are on that Worker, never here.
 
-import { badRequest } from "../api/http.ts";
-import { emptyDoc, STORES_KEY, type StoresDoc, type StoreName, type StoreState } from "../lib/stores/doc.ts";
+import { badRequest, unavailable } from "../api/http.ts";
+import {
+  emptyDoc,
+  STORES_KEY,
+  type StoreReader,
+  type StoresDoc,
+  type StoreName,
+  type StoreState,
+} from "../lib/stores/doc.ts";
 import { getJSON, type ObjectStore } from "../lib/store/types.ts";
 import { addDays } from "../lib/time.ts";
 
@@ -18,8 +25,15 @@ function daysAsked(url: URL): number {
   return days;
 }
 
-export async function storeNumbers(deps: { objects: ObjectStore }, url: URL) {
+/** `readFirst` has the stores read again before answering. A store that fails says why in its `error`. */
+export async function storeNumbers(
+  deps: { objects: ObjectStore; stores?: StoreReader },
+  url: URL,
+  { readFirst = false } = {},
+) {
   const days = daysAsked(url);
+  if (readFirst && (!deps.stores || (await deps.stores.read()) === "disabled"))
+    throw unavailable("no store's report keys are set here");
   const doc = (await getJSON<StoresDoc>(deps.objects, STORES_KEY))?.value ?? emptyDoc();
   const store = (name: StoreName, state: StoreState) => {
     const held = Object.keys(state.days).sort();

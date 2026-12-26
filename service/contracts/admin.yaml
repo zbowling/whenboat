@@ -85,18 +85,31 @@ paths:
                   flag: { $ref: "#/components/schemas/Flag" }
         default: { $ref: "#/components/responses/Error" }
   /admin/v1/stores:
+    parameters:
+      - name: days
+        in: query
+        schema: { type: integer, minimum: 1, maximum: 90, default: 28 }
     get:
       summary: Downloads and updates by app version, and Google Play's releases
       description: >
-        Read from the stores once a day. Apple's reports are a day behind, and
-        Google's up to a week.
-      parameters:
-        - name: days
-          in: query
-          schema: { type: integer, minimum: 1, maximum: 90, default: 28 }
+        Read from the stores once a day, and on a POST. Apple's reports are a
+        day behind, and Google's up to a week.
       responses:
         "200":
           description: A store that has never been read has no dates.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Stores" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      summary: Read both stores now, then answer as GET does
+      description: >
+        Takes no body, and can take most of a minute. A store that couldn't be
+        read says why in its `error`, and keeps its earlier numbers. 503 where
+        no store's keys are set.
+      responses:
+        "200":
+          description: The numbers after the read.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Stores" }
