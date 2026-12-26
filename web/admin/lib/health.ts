@@ -1,7 +1,7 @@
 // What the overview says about the service: one line per part, and the
 // sentence at the top. Plain functions of the API's answers.
 import type { Flags, Status } from "./api";
-import { ago, at, day, daysUntil } from "./time";
+import { ago, at, day, dayBefore, daysUntil } from "./time";
 
 export interface Line {
   part: string;
@@ -20,6 +20,7 @@ const SWITCHED = 1_000_000;
 
 export function lines(s: Status, now: number): Line[] {
   const out: Line[] = [];
+  /** The first day without a timetable. */
   const end = s.timetable?.coverageEnd ?? null;
   if (!s.timetable || !end) {
     out.push({
@@ -35,9 +36,9 @@ export function lines(s: Status, now: number): Line[] {
     const left = daysUntil(end, now, s.timeZone);
     out.push({
       part: "Timetable",
-      says: left <= 0 ? `Ended ${day(end)}` : `Good through ${day(end)}`,
+      says: left <= 0 ? `Ended ${day(end)}` : `Good through ${day(dayBefore(end))}`,
       detail: soon.length
-        ? soon.map((o) => `${o.name} ends ${day(o.coverageEnd ?? "")}`).join(", ")
+        ? soon.map((o) => `${o.name} ends ${day(dayBefore(o.coverageEnd ?? ""))}`).join(", ")
         : `Published ${at(s.timetable.publishedAt, s.timeZone)}`,
       attention: left <= COVERAGE_WARNING_DAYS || soon.length > 0,
     });
@@ -91,12 +92,14 @@ export function lines(s: Status, now: number): Line[] {
 const list = (words: string[]) =>
   words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1] ?? ""}`;
 
-/** The top of the overview: how the service is, and how many features are off. */
-export function headline(all: Line[], flags: Flags): [string, string] {
+/** The top of the overview: how the service is, when the API still answers, and how many features are off. */
+export function headline(all: Line[], flags: Flags, answering: boolean): [string, string] {
   const bad = all.filter((l) => l.attention).map((l) => l.part.toLowerCase());
-  const first = bad.length
-    ? `${list(bad).replace(/^./, (c) => c.toUpperCase())} ${bad.length === 1 ? "needs" : "need"} a look.`
-    : "Everything is running.";
+  const first = !answering
+    ? "The API isn’t answering."
+    : bad.length
+      ? `${list(bad).replace(/^./, (c) => c.toUpperCase())} ${bad.length === 1 ? "needs" : "need"} a look.`
+      : "Everything is running.";
   const off = flags.flags.filter((f) => f.value === false).length;
   return [first, off === 0 ? "Every feature is on." : `${off} ${off === 1 ? "feature is" : "features are"} off.`];
 }

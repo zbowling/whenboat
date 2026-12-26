@@ -2,7 +2,7 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 import type { Flags, Status, Usage } from "../lib/api";
 import { headline, lines } from "../lib/health";
 import { features, sharing } from "../lib/sharing";
-import { Empty, Loading, Problem, Section } from "./parts";
+import { Answer, Empty, Loading, Problem, Section } from "./parts";
 import { TotalBars } from "./charts";
 import { useLive, type Live } from "./use-live";
 
@@ -10,15 +10,16 @@ export function OverviewPage({ status, flags, now }: { status: Live<Status>; fla
   const usage = useLive<Usage>("usage?days=31&by=feature");
   if (!status.data) return status.error ? <Problem error={status.error} /> : <Loading />;
   const all = lines(status.data, now);
-  const off = flags.data?.flags.filter((f) => f.value === false) ?? [];
   return (
     <>
       <h1 className="mb-9 text-[34px] leading-[1.12] font-semibold tracking-[-0.01em] text-balance md:text-[44px]">
-        {(flags.data ? headline(all, flags.data) : ["Checking the features…"]).map((sentence) => (
-          <span key={sentence} className="block">
-            {sentence}{" "}
-          </span>
-        ))}
+        {(flags.data ? headline(all, flags.data, status.error === null) : ["Checking the features…"]).map(
+          (sentence) => (
+            <span key={sentence} className="block">
+              {sentence}{" "}
+            </span>
+          ),
+        )}
       </h1>
       <Section title="Service">
         <dl>
@@ -42,50 +43,58 @@ export function OverviewPage({ status, flags, now }: { status: Live<Status>; fla
         </dl>
       </Section>
       <Section title="Features that are off">
-        {flags.error && !flags.data ? (
-          <Problem error={flags.error} />
-        ) : off.length === 0 ? (
-          <Empty>None. Turn one off on the Features page.</Empty>
-        ) : (
-          <ul>
-            {off.map((f) => (
-              <li key={f.name} className="border-b border-border py-3">
-                <a href="#features" className="font-semibold text-primary no-underline hover:underline">
-                  {f.title}
-                </a>
-                <p className="text-muted-foreground">{f.what}</p>
-              </li>
-            ))}
-          </ul>
-        )}
+        <Answer live={flags}>
+          {(data) => {
+            const off = data.flags.filter((f) => f.value === false);
+            if (off.length === 0) return <Empty>None. Turn one off on the Features page.</Empty>;
+            return (
+              <ul>
+                {off.map((f) => (
+                  <li key={f.name} className="border-b border-border py-3">
+                    <a href="#features" className="font-semibold text-primary no-underline hover:underline">
+                      {f.title}
+                    </a>
+                    <p className="text-muted-foreground">{f.what}</p>
+                  </li>
+                ))}
+              </ul>
+            );
+          }}
+        </Answer>
       </Section>
-      {usage.data ? (
-        <Use usage={usage.data} />
-      ) : (
-        <Section title="Riders who share">{usage.error ? <Problem error={usage.error} /> : <Loading />}</Section>
+      <Use usage={usage} />
+    </>
+  );
+}
+
+function Use({ usage }: { usage: Live<Usage> }) {
+  return (
+    <>
+      <Section title="Riders who share">
+        <Answer live={usage}>{(data) => <Sharers usage={data} />}</Answer>
+      </Section>
+      {usage.data && (
+        <Section title="Used in the last 7 days" note="A device counts a feature once a day.">
+          <TotalBars usage={features(usage.data, 7)} />
+        </Section>
       )}
     </>
   );
 }
 
-function Use({ usage }: { usage: Usage }) {
+function Sharers({ usage }: { usage: Usage }) {
   const { today, month } = sharing(usage);
   return (
     <>
-      <Section title="Riders who share">
-        <p className="py-4 text-[20px] font-semibold tabular-nums">
-          {month === null
-            ? `At least ${devices(today)} so far today.`
-            : `${devices(today)} so far today, ${devices(month)} this month.`}
-        </p>
-        <p className="max-w-[68ch] text-muted-foreground">
-          {month === null && "App opens aren’t counted yet, so this is the count of today’s busiest feature. "}
-          Only devices whose rider chose to share are counted, WhenBoat and Woodstock together.
-        </p>
-      </Section>
-      <Section title="Used in the last 7 days" note="A device counts a feature once a day.">
-        <TotalBars usage={features(usage, 7)} />
-      </Section>
+      <p className="py-4 text-[20px] font-semibold tabular-nums">
+        {month === null
+          ? `At least ${devices(today)} so far today.`
+          : `${devices(today)} so far today, ${devices(month)} this month.`}
+      </p>
+      <p className="max-w-[68ch] text-muted-foreground">
+        {month === null && "App opens aren’t counted yet, so this is the count of today’s busiest feature. "}
+        Only devices whose rider chose to share are counted, WhenBoat and Woodstock together.
+      </p>
     </>
   );
 }

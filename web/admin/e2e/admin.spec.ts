@@ -47,7 +47,24 @@ test("a failed read keeps the last answer and says so", async ({ page }) => {
   api.fail["regions/sfbay/status"] = 502;
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.getByTestId("freshness")).toContainText("Can’t reach the API");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("The API isn’t answering.");
   await expect(page.getByText("Good through")).toBeVisible();
+});
+
+test("a failed read of one part says so above its last answer", async ({ page }) => {
+  await page.goto("/#usage");
+  await expect(page.getByRole("heading", { name: "Timetable" })).toBeVisible();
+  api.fail.usage = 502;
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByRole("alert")).toContainText("Sample failure 502");
+  await expect(page.getByRole("heading", { name: "Timetable" })).toBeVisible();
+});
+
+test("a failed sign-out says so and stays", async ({ page }) => {
+  api.fail["auth/sign-out"] = 502;
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("alert")).toHaveText("You’re still signed in. Try again.");
 });
 
 test("someone signed out sees only the way in", async ({ page }) => {

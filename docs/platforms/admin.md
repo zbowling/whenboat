@@ -87,7 +87,8 @@ Nothing deploys on a merge.
 `npm run preview:admin` in `web/` serves the built page and its Worker on
 `localhost:8795`, with the secrets above in `web/.dev.vars` and the push Worker
 on 8789 (`npx wrangler dev -c wrangler.push.jsonc --port 8789` in `service/`).
-`npm run dev:admin` beside it reloads the page as you edit.
+`npm run dev:admin` beside it, on `localhost:4323`, reloads the page as you
+edit. Signing in ends on 8795, and the session works on both.
 
 - `npm test` runs the Worker's tests: Better Auth itself, with GitHub and the
   admin API faked.

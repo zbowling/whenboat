@@ -16,6 +16,18 @@ export const at = (iso: string, timeZone: string): string =>
 export const day = (date: string): string =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(date));
 
+/** The last date before an end that isn't itself included. */
+export const dayBefore = (date: string): string => new Date(Date.parse(date) - 86_400_000).toISOString().slice(0, 10);
+
+/** Of an advisory's periods, the one that is on, else the next one. */
+export const periodToShow = <P extends { start: string; end: string | null }>(
+  periods: P[],
+  now: number,
+): P | undefined =>
+  periods
+    .filter((p) => p.end === null || Date.parse(p.end) > now)
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0];
+
 /** Whole days from today in `timeZone` to a calendar date. */
 export function daysUntil(date: string, now: number, timeZone: string): number {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date(now));

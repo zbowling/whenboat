@@ -1,6 +1,8 @@
 // The few pieces every page shares.
 import type { ReactNode } from "react";
 import type { ApiError } from "../lib/api";
+import { ago } from "../lib/time";
+import { useNow, type Live } from "./use-live";
 
 export function Section({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
   return (
@@ -25,5 +27,20 @@ export function Problem({ error }: { error: ApiError }) {
     </p>
   );
 }
+
+/** An answer of the API. When a later read failed, says so above the answer it still has. */
+export function Answer<T>({ live, children }: { live: Live<T>; children: (data: T) => ReactNode }) {
+  const { data, error, readAt } = live;
+  return (
+    <>
+      {error && <Problem error={error} />}
+      {error && readAt !== null && <ReadBefore readAt={readAt} />}
+      {data !== null ? children(data) : !error && <Loading />}
+    </>
+  );
+}
+const ReadBefore = ({ readAt }: { readAt: number }) => (
+  <p className="mt-2 text-muted-foreground">This is from {ago(useNow() - readAt)}.</p>
+);
 
 export const Loading = () => <p className="py-4 text-muted-foreground">Loading…</p>;
