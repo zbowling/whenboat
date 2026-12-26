@@ -1,4 +1,4 @@
-// whenboat-ingest: scheduled only. Realtime polling (production: API_KEY_511;
+// whenboat-ingest: scheduled, and read by other Workers (VESSELS, STORES), with no public address. Realtime polling (production: API_KEY_511;
 // elsewhere only with a separate API_KEY_511_NONPROD) and, where the plan's CPU
 // limit allows, the daily static import.
 // See docs/data-pipeline.md for why production imports run in GitHub Actions and

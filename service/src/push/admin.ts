@@ -33,7 +33,7 @@ import { onlyFields, readBody, type Body } from "./app.ts";
 import { routeIndex, sendingOn, type PushDeps } from "./run.ts";
 import { handleUsage } from "./usage.ts";
 
-type Deps = Pick<PushDeps, "objects" | "store" | "usage" | "env" | "now" | "log">;
+type Deps = Pick<PushDeps, "objects" | "store" | "usage" | "stores" | "env" | "now" | "log">;
 
 const FIELDS = ["header", "description", "url", "effect", "routes", "terminals", "regionWide", "start", "end"];
 const MAX_PUSHES = 50;
@@ -295,8 +295,8 @@ export async function handleAdmin(request: Request, deps: Deps, admit?: () => Pr
     if (flagsPath) return await flags(request, url, flagsPath[1], deps, by);
 
     if (url.pathname === "/admin/v1/stores") {
-      allow(request, ["GET"]);
-      return json(await storeNumbers(deps, url));
+      allow(request, ["GET", "POST"]);
+      return json(await storeNumbers(deps, url, { readFirst: request.method === "POST" }));
     }
 
     const [, regionId, list, id] = REGION_PATH.exec(url.pathname) ?? [];

@@ -1,18 +1,35 @@
-// Workers entrypoint for whenboat-ingest (scheduled only). Bindings: DATA (R2).
+// Workers entrypoint for whenboat-ingest: scheduled, with no public address. Bindings: DATA (R2).
 // It also hosts the vehicle-positions poller (vessel-poller.ts), which the API
 // Worker's `/vessels` asks for positions.
 // Secrets (optional; realtime is disabled without one): API_KEY_511 in production,
 // API_KEY_511_NONPROD (a separate token) anywhere else. See run.ts realtimeToken.
 // SWIFTLY_API_KEY (optional): live boat positions for `/vessels`.
-// The app stores' report keys (optional): stores.ts StoresEnv.
+// The app stores' report keys (optional): stores.ts StoresEnv. The push Worker's
+// admin API can ask for a read of them between runs (StoreReports).
 
+import { WorkerEntrypoint } from "cloudflare:workers";
 import { R2Store } from "../lib/store/r2.ts";
+import type { StoresRead } from "../lib/stores/doc.ts";
 import { runScheduled, type IngestEnv } from "./run.ts";
+import { readStores } from "./stores.ts";
 
 export { VesselPoller } from "./vessel-poller.ts";
 
 export interface Env extends IngestEnv {
   DATA: R2Bucket;
+}
+
+/** The push Worker's STORES binding. The keys stay here: it gets only how the read went. */
+export class StoreReports extends WorkerEntrypoint<Env> {
+  read(): Promise<StoresRead> {
+    return readStores(new R2Store(this.env.DATA), this.env, {
+      now: Date.now,
+      fetch: (input, init) => fetch(input, init),
+      log: (m) => {
+        console.error(m);
+      },
+    });
+  }
 }
 
 export default {

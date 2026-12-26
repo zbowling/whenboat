@@ -192,6 +192,14 @@ describe("passing requests to the admin API", () => {
     ]);
   });
 
+  it("passes on asking for the stores to be read", async () => {
+    const b = await signedIn();
+    expect((await b.send("POST", "/api/stores")).status).toBe(200);
+    expect(b.passed).toMatchObject([
+      { method: "POST", url: "https://push.example/admin/v1/stores", authorization: `Bearer ${KEY}`, body: undefined },
+    ]);
+  });
+
   it("passes nothing for someone who isn't signed in", async () => {
     const b = new Browser();
     expect((await b.send("PUT", "/api/flags/parking", { value: false })).status).toBe(401);

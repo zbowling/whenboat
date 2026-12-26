@@ -17,6 +17,7 @@ import {
 } from "../lib/push/providers.ts";
 import { inServiceHours } from "../lib/realtime/poll.ts";
 import { getJSON, type ObjectStore } from "../lib/store/types.ts";
+import type { StoreReader } from "../lib/stores/doc.ts";
 import { addDays, localDate } from "../lib/time.ts";
 import type { DayFile, Pointer, RealtimeDoc } from "../lib/types.ts";
 import { enabledRegions, type RegionConfig } from "../regions/index.ts";
@@ -63,6 +64,8 @@ export interface PushDeps {
   store: PushStore;
   /** Only the admin API reads them. */
   usage?: UsageSources;
+  /** Only the admin API asks it. */
+  stores?: StoreReader;
   env: PushEnv;
   /** Queues all of `messages` or none. */
   enqueue: (messages: Outgoing[]) => Promise<void>;

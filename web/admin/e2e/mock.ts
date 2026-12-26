@@ -28,6 +28,10 @@ export async function mockApi(page: Page): Promise<Mocked> {
     if (path === "usage")
       return json(sample.usage(Number(url.searchParams.get("days")), url.searchParams.get("by") as UsageBy));
     if (path === "stores") {
+      if (route.request().method() === "POST") {
+        state.writes.push({ path, body: null });
+        state.storeError = null;
+      }
       const stores = sample.stores(Number(url.searchParams.get("days")));
       stores.stores[0]!.error = state.storeError;
       return json(stores);

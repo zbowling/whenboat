@@ -1,11 +1,13 @@
 // Workers entrypoint for whenboat-push: route alert pushes, and the devices
 // that asked for them, and the admin API. Bindings: DATA (R2, where only the
 // admin API writes), DB (D1), QUEUE, PUSH_LIMIT, and for the admin API's usage
-// counts SHARING (the API Worker's D1 totals) and ANALYTICS (Analytics SQL). Secrets: run.ts PushEnv. Setup: docs/operations.md "Route alert pushes".
+// counts SHARING (the API Worker's D1 totals) and ANALYTICS (Analytics SQL), and
+// STORES (the ingest Worker, which reads the app stores). Secrets: run.ts PushEnv. Setup: docs/operations.md "Route alert pushes".
 
 import { admission } from "../api/limit.ts";
 import { R2Store } from "../lib/store/r2.ts";
 import { D1Totals } from "../lib/store/totals.ts";
+import type { StoreReader } from "../lib/stores/doc.ts";
 import { handleAdmin } from "./admin.ts";
 import { handleSubscriptions } from "./app.ts";
 import { consume, runCheck, type Outgoing, type PushDeps, type PushEnv, type QueueMessage } from "./run.ts";
@@ -18,6 +20,8 @@ export interface Env extends PushEnv {
   PUSH_LIMIT?: RateLimit;
   SHARING?: D1Database;
   ANALYTICS?: AnalyticsSQLBinding;
+  /** The ingest Worker's StoreReports. */
+  STORES?: StoreReader;
   /** The Analytics Engine dataset the API Worker's USAGE binding writes. */
   USAGE_DATASET?: string;
 }
@@ -33,6 +37,7 @@ function depsFor(env: Env): PushDeps {
       daily: env.ANALYTICS && env.USAGE_DATASET ? { sql: env.ANALYTICS, dataset: env.USAGE_DATASET } : null,
       totals: env.SHARING ? new D1Totals(env.SHARING) : null,
     },
+    stores: env.STORES,
     env,
     enqueue: async (messages: Outgoing[]) => {
       for (let i = 0; i < messages.length; i += BATCH) await env.QUEUE.sendBatch(messages.slice(i, i + BATCH));

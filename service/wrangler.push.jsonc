@@ -68,6 +68,8 @@
       "ratelimits": [{ "name": "PUSH_LIMIT", "namespace_id": "1302", "simple": { "limit": 60, "period": 60 } }],
       // Feature counts by day: Analytics SQL, and the dataset the API Worker writes.
       "analytics": { "binding": "ANALYTICS" },
+      // Reads the app stores' reports when the admin API is asked to. That Worker holds their keys.
+      "services": [{ "binding": "STORES", "service": "whenboat-ingest-staging", "entrypoint": "StoreReports" }],
       "vars": {
         "ENVIRONMENT": "staging",
         "REGIONS": "sfbay",
@@ -100,6 +102,8 @@
       },
       "ratelimits": [{ "name": "PUSH_LIMIT", "namespace_id": "1303", "simple": { "limit": 20, "period": 60 } }],
       "analytics": { "binding": "ANALYTICS" },
+      // Reads the app stores' reports when the admin API is asked to. That Worker holds their keys.
+      "services": [{ "binding": "STORES", "service": "whenboat-ingest-production", "entrypoint": "StoreReports" }],
       "vars": {
         "ENVIRONMENT": "production",
         "REGIONS": "sfbay",

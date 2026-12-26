@@ -216,6 +216,7 @@ To stop counting, remove the `SHARING` and `USAGE` bindings from the environment
 | Request, under `/admin/v1` | What it does |
 |---|---|
 | `GET /stores?days=28` | Downloads and updates by app version, and the releases on Google Play ([setup](#store-numbers)) |
+| `POST /stores?days=28` | Reads both stores now, then answers the same way |
 | `GET /flags` | Every feature flag, what set its value, and the last 20 changes |
 | `PUT /flags/{name}?preview=true` | Checks a change and says what the value would be. Changes nothing |
 | `PUT /flags/{name}` | `{"value": false}` switches it in the apps, and `{"value": null}` takes the switch off ([how](domain/content-packs.md#switching-a-setting)) |
@@ -265,7 +266,7 @@ Agents never call it on staging or production.
 
 ## Store numbers
 
-Once a day at 17:40 UTC the ingest Worker reads both stores' reports and writes the totals to `state/stores.json` in the data bucket, where the admin API's `GET /stores` reads them. The reports are totals by day and app version, with nothing about a person. A store without its keys is skipped, and one store's fault leaves the other's numbers alone.
+Once a day at 17:40 UTC the ingest Worker reads both stores' reports and writes the totals to `state/stores.json` in the data bucket, where the admin API's `GET /stores` reads them. `POST /stores`, the dashboard's Refresh button, has it read them right away, over the push Worker's `STORES` binding. The reports are totals by day and app version, with nothing about a person. A store without its keys is skipped, and one store's fault leaves the other's numbers alone.
 
 | | App Store | Google Play |
 |---|---|---|
@@ -290,7 +291,7 @@ put PLAY_REPORTS_BUCKET         # pubsite_prod_rev_…, from Play Console, Downl
 
 The service account's Google Cloud project needs the Google Play Android Developer API turned on.
 
-- **A failed read** is in the answer's `error` and on the dashboard. The days read before stay, and the next day's run tries again.
+- **A failed read** is in the answer's `error` and on the dashboard. The days read before stay, and the next run or refresh tries again.
 - **Stop:** delete the store's secrets. Delete `state/stores.json` to forget the numbers.
 - **TestFlight versions** aren't included: the Sales and Reports role can't read them.
 

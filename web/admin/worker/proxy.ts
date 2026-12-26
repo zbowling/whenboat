@@ -24,11 +24,15 @@ const PASSED: [method: string, path: RegExp][] = [
   ["PUT", /^flags\/[A-Za-z0-9]+$/],
   ["GET", /^usage(?:\/months)?$/],
   ["GET", /^stores$/],
+  // Reads the stores again.
+  ["POST", /^stores$/],
   ["GET", /^regions\/[a-z0-9-]+\/(?:status|advisories|pushes)$/],
 ];
 
 const MAX_BODY = 1024;
 const TIMEOUT_MS = 10_000;
+/** A POST waits while the API reads both stores. */
+const POST_TIMEOUT_MS = 60_000;
 
 const HEADERS = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const refuse = (status: number, code: string, message: string) =>
@@ -81,7 +85,7 @@ async function pass(request: Request, url: URL, path: string, { api, key }: Sett
       },
       body,
       redirect: "manual",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(request.method === "POST" ? POST_TIMEOUT_MS : TIMEOUT_MS),
     });
     // The page reads a 401 as "signed out", so the API refusing this site's key is said another way.
     if (answer.status === 401) return refuse(502, "unavailable", "The admin API refused this site's key.");

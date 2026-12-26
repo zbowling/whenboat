@@ -1,8 +1,8 @@
-// The daily read of the app stores' reports. Off for a store without its keys.
+// The read of the app stores' reports, daily and when asked. Off for a store without its keys.
 
 import { googleAccount } from "../lib/google-auth.ts";
 import { readApple } from "../lib/stores/apple.ts";
-import { emptyDoc, STORES_KEY, type StoresDoc, type StoreState } from "../lib/stores/doc.ts";
+import { emptyDoc, STORES_KEY, type StoresDoc, type StoresRead, type StoreState } from "../lib/stores/doc.ts";
 import { readGoogle } from "../lib/stores/google.ts";
 import { getJSON, putJSON, type ObjectStore } from "../lib/store/types.ts";
 import { localDate } from "../lib/time.ts";
@@ -25,7 +25,7 @@ export async function readStores(
   store: ObjectStore,
   env: StoresEnv,
   opts: { now: () => number; fetch: typeof fetch; log: (m: string) => void },
-): Promise<"disabled" | "ok" | "failed"> {
+): Promise<StoresRead> {
   const { APPLE_REPORTS_KEY, APPLE_REPORTS_KEY_ID, APPLE_REPORTS_ISSUER, APPLE_VENDOR_NUMBER } = env;
   const { PLAY_REPORTS_ACCOUNT, PLAY_REPORTS_BUCKET } = env;
   const now = opts.now();
