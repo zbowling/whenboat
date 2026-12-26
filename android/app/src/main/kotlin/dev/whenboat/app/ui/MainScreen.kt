@@ -579,7 +579,11 @@ internal fun AnswerPanel(
                         if (reduceMotion) {
                             fadeIn(snap()) togetherWith fadeOut(snap())
                         } else {
-                            (fadeIn(tween(ANSWER_MS)) + slideInVertically(tween(ANSWER_MS, easing = Settle)) { rise }) togetherWith
+                            // The old words leave first, so the two never cross.
+                            (
+                                fadeIn(tween(ANSWER_MS - ANSWER_OUT_MS, ANSWER_OUT_MS)) +
+                                    slideInVertically(tween(ANSWER_MS, ANSWER_OUT_MS, Settle)) { rise }
+                            ) togetherWith
                                 fadeOut(tween(ANSWER_OUT_MS))
                         }
                     // The column around it owns the height: this one takes its new size at once.
