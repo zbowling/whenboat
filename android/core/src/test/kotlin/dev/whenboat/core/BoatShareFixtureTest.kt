@@ -10,7 +10,6 @@ import dev.whenboat.core.engine.parseBoatLink
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.shareCard
 import dev.whenboat.core.engine.sharedTrip
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -23,7 +22,11 @@ class BoatShareFixtureTest {
     private val doc = Fixtures.load("boat-share/cases.json")
     private val origins = doc.getValue("origins").jsonArray.map { it.str!! }
 
-    private fun cases(key: String): List<JsonObject> = doc.getValue(key).jsonArray.map { it.jsonObject }.also { assertTrue(it.isNotEmpty()) }
+    private fun cases(key: String): List<JsonObject> {
+        val all = doc.getValue(key).jsonArray.map { it.jsonObject }
+        assertTrue(all.isNotEmpty())
+        return all
+    }
 
     private val JsonObject.clock get() = if (this["clock"].str == "h24") ClockFormat.H24 else ClockFormat.H12
 
@@ -46,7 +49,7 @@ class BoatShareFixtureTest {
     @Test
     fun links() {
         for (c in cases("links")) {
-            val want = c.getValue("expect").takeIf { it !is JsonNull }?.let { Fixtures.json.decodeFromJsonElement(BoatLink.serializer(), it) }
+            val want = (c.getValue("expect") as? JsonObject)?.let { Fixtures.json.decodeFromJsonElement(BoatLink.serializer(), it) }
             assertEquals(want, parseBoatLink(c["url"].str!!, origins), c["url"].str)
         }
     }
