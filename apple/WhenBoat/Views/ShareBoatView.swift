@@ -102,7 +102,7 @@ struct ShareBoatSheet: View {
         made = .drawing
         if still == nil { still = .some(await scene()) }
         guard !Task.isCancelled else { return }
-        guard let card, let file = await BoatCard.file(card, hull: sharing.hull, name: sharing.boat.name, scene: still ?? nil),
+        guard let card, let file = await BoatCard.file(card, hull: sharing.hull, name: sharing.boat.name, scene: still.flatMap(\.self)),
             let source = CGImageSourceCreateWithURL(file as CFURL, nil), let picture = CGImageSourceCreateImageAtIndex(source, 0, nil)
         else {
             if !Task.isCancelled { made = .failed }

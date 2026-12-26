@@ -102,6 +102,7 @@
 		3A7A4AEB32DD4FDAA3610DA6 /* BayRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 214C55AC0C4D2FD9F6F19A2C /* BayRenderer.swift */; };
 		3B3E624C8550B9DDE7C56128 /* AccessibilityAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEA5746F972C072404DE6D6E /* AccessibilityAudit.swift */; };
 		3B9ADEE835A2BCD96EBFA0A8 /* LiveTripController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76AE0E13B5751F78694F2F57 /* LiveTripController.swift */; };
+		3C7E8D1CBA0FAC6608994373 /* BoatCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFB9EA02872334D76F44A62D /* BoatCard.swift */; };
 		3D0715C23ECBCC0A138F67B2 /* HornPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC85F12DEC2D0123542A2F5 /* HornPreview.swift */; };
 		3DCE82322ABF53C124D672B1 /* AppModel+Boats.swift in Sources */ = {isa = PBXBuildFile; fileRef = D488BF0D650DB94816894007 /* AppModel+Boats.swift */; };
 		3E0A3AC18926E8600A5B3107 /* TripCheckAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3246D9AA515B57D275F62A6D /* TripCheckAlert.swift */; };
@@ -126,6 +127,7 @@
 		4D772383788BA60CA36C5B84 /* WhenBoatWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FFE0AB1A238FEFD6B4D335F4 /* WhenBoatWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		4EC9F3C84981102BF3764D03 /* splash.caf in Resources */ = {isa = PBXBuildFile; fileRef = 2931F917E43CC9B06EE4E5EB /* splash.caf */; };
 		4FF2FABC8225C03160DB3CEA /* LiveBoatsRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2585C7BF2BC3BC0DCFC4D873 /* LiveBoatsRows.swift */; };
+		51416EEA0B79488DCE468D9B /* BoatCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFB9EA02872334D76F44A62D /* BoatCard.swift */; };
 		514D55849E2476E14BBCDF1E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 50CA8DD551BE5F1CFA80527B /* PrivacyInfo.xcprivacy */; };
 		52F2F13E0F9A1C936FB83001 /* TrackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C30C584F2885281960935D0 /* TrackTests.swift */; };
 		545B38B5290D6E80613651BA /* WhenBoatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 195587A29BE70EAD6D2E4D5E /* WhenBoatUI */; };
@@ -184,6 +186,7 @@
 		7CF47A1FC20DEBDB3B62A6AB /* WatchCountdownAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = F44C286C62F645BCB5515097 /* WatchCountdownAlert.swift */; };
 		7DE00F3549FF36C6C03B7892 /* LanguageSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5FDFCF88C7546D893003A0B /* LanguageSection.swift */; };
 		7DF3F6666155CCE4070003C7 /* ClockActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91D1A313A7D787F3735C6BC7 /* ClockActions.swift */; };
+		7FA45E6EB52DB375ED813CE7 /* ShareBoatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E98008259895F572A7E5F431 /* ShareBoatView.swift */; };
 		8010EBD3AC4A287D137723DC /* sfbay-travel.deflate in Resources */ = {isa = PBXBuildFile; fileRef = AF1E2710BC260DD37CFFD278 /* sfbay-travel.deflate */; };
 		80E2BC9BFDBF5F976C5EE915 /* SurfaceScreenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D42FE54C4F822C84F047B47 /* SurfaceScreenshots.swift */; };
 		80F72FCE6249ED08B925D478 /* AppModel+Support.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14484CB6FE11436A2DDA4933 /* AppModel+Support.swift */; };
@@ -208,6 +211,7 @@
 		8FC038204BAD40428F568EFA /* WatchTripPickerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B331891D16A1F6A002E532 /* WatchTripPickerTests.swift */; };
 		915530056F448496C8B3FD38 /* Snippets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F85DD1E6D51B6CC649AA5F7 /* Snippets.swift */; };
 		91B1F701BF17D948304271D1 /* LiveBoatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 188E55EA78E413A64FCE923F /* LiveBoatsTests.swift */; };
+		922051FA9368E731F3E3A835 /* ShareBoatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E98008259895F572A7E5F431 /* ShareBoatView.swift */; };
 		9224A3B63ED0A1E8402CC8F6 /* BoatOnWater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9CDFEE512AE8689730761D /* BoatOnWater.swift */; };
 		9271375578FFEE3EB2316C1B /* TripCheckAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3246D9AA515B57D275F62A6D /* TripCheckAlert.swift */; };
 		92988ADA82C834CFDBFD40BA /* HornPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC85F12DEC2D0123542A2F5 /* HornPreview.swift */; };
@@ -219,6 +223,7 @@
 		957451518CD2C7A639C11884 /* AppModel+Parking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F16D442105369B1E4191390 /* AppModel+Parking.swift */; };
 		9772920A61366D53396C4655 /* AppModel+Parking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F16D442105369B1E4191390 /* AppModel+Parking.swift */; };
 		99C03214E43BF5B98D20CCE2 /* RemindControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E824C1E1F614E2D71FBC6F /* RemindControl.swift */; };
+		9A710992138038342DA971C8 /* ShareBoatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E98008259895F572A7E5F431 /* ShareBoatView.swift */; };
 		9AA0296796864539876B14F7 /* MacActivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761330A62BA1B41D226F41D1 /* MacActivation.swift */; };
 		9AF720FC084982B5C32D5422 /* AppModel+Notices.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7D780A759C323C5B69DD36A /* AppModel+Notices.swift */; };
 		9AF85ACCCFB4D28806F74971 /* IntentSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21586C18DAAE084EDDC6B194 /* IntentSupport.swift */; };
@@ -328,6 +333,7 @@
 		EA1FD87E4D1402F88B0D579F /* RemotePush.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B9F47B055986977B870252E /* RemotePush.swift */; };
 		EA5FD7A064F6778E363A2439 /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230291302F27FA2E1045BE30 /* LiveActivityAttributes.swift */; };
 		EA72191306A94A0E1201D8A6 /* CrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC20C1BC1F40A88BFD333EB0 /* CrashReporter.swift */; };
+		EB2FDCD91F85F02E89608C5B /* BoatCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFB9EA02872334D76F44A62D /* BoatCard.swift */; };
 		EC64E70E1B89A64EFC7B667E /* WoodstockApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8CAD8AB045C810AB972EB4E /* WoodstockApp.swift */; };
 		ECA991600B0707F68F36BACC /* LiveBoatsStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D2F1EFED7821EF879EDDEAE /* LiveBoatsStatus.swift */; };
 		EE37B0B1AE47884C80D24C1D /* ReminderSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F18001B08454F01644970D5 /* ReminderSheet.swift */; };
@@ -627,8 +633,10 @@
 		DC20C1BC1F40A88BFD333EB0 /* CrashReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporter.swift; sourceTree = "<group>"; };
 		DDB4C3000AE18CF14AAC2205 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		DEA5746F972C072404DE6D6E /* AccessibilityAudit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityAudit.swift; sourceTree = "<group>"; };
+		DFB9EA02872334D76F44A62D /* BoatCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoatCard.swift; sourceTree = "<group>"; };
 		E51D3658ED96769C82250C1E /* AppModel+Content.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Content.swift"; sourceTree = "<group>"; };
 		E7D780A759C323C5B69DD36A /* AppModel+Notices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Notices.swift"; sourceTree = "<group>"; };
+		E98008259895F572A7E5F431 /* ShareBoatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareBoatView.swift; sourceTree = "<group>"; };
 		E9B3B218678E1FBB718A69D4 /* Entities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Entities.swift; sourceTree = "<group>"; };
 		ECEE8B0AC2E77154E2A743EA /* AppModel+Live.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Live.swift"; sourceTree = "<group>"; };
 		EDA517CEA34D8C8147DB86C6 /* WoodstockLockScreenLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WoodstockLockScreenLink.swift; sourceTree = "<group>"; };
@@ -994,6 +1002,7 @@
 				8EFF7B592204DDD225D971B7 /* BayCanvas.swift */,
 				214C55AC0C4D2FD9F6F19A2C /* BayRenderer.swift */,
 				FCFF6F169FDA35A9B406A871 /* BayView.swift */,
+				DFB9EA02872334D76F44A62D /* BoatCard.swift */,
 				0D9CDFEE512AE8689730761D /* BoatOnWater.swift */,
 				91D1A313A7D787F3735C6BC7 /* ClockActions.swift */,
 				C0A8826F6A33A37C13E71B4A /* ClockRows.swift */,
@@ -1011,6 +1020,7 @@
 				6F18001B08454F01644970D5 /* ReminderSheet.swift */,
 				F4FC3DD5696E98447553B3F8 /* RouteAlertsSection.swift */,
 				F29E87E07CC6618BCA508E85 /* SettingsView.swift */,
+				E98008259895F572A7E5F431 /* ShareBoatView.swift */,
 				65BB0CFB6DB32DCE0630A39C /* SharingView.swift */,
 				9DC033862BD6C60EF662598D /* TimetableView.swift */,
 				9D359EFF7D10010B202260C2 /* TimingSettingsSection.swift */,
@@ -1625,6 +1635,7 @@
 				FDDC6AD4DE52CA8F0366DB56 /* BayCanvas.swift in Sources */,
 				3A7A4AEB32DD4FDAA3610DA6 /* BayRenderer.swift in Sources */,
 				078DFABCEFA3E33CB87BB6B9 /* BayView.swift in Sources */,
+				3C7E8D1CBA0FAC6608994373 /* BoatCard.swift in Sources */,
 				68EA51E1680C258AF22A1A55 /* BoatOnWater.swift in Sources */,
 				A0BF10ED0DF30D8488530137 /* ClockRows.swift in Sources */,
 				569C258FB27D8E6EC79F65AC /* ClockScreen.swift in Sources */,
@@ -1650,6 +1661,7 @@
 				B685CE2AE62347B351695B56 /* RemotePush.swift in Sources */,
 				5AA053B299810CA35573528B /* RouteAlertsSection.swift in Sources */,
 				2E8363B16F839F6EABE637BA /* SceneSupport.swift in Sources */,
+				7FA45E6EB52DB375ED813CE7 /* ShareBoatView.swift in Sources */,
 				B699F435BB1CCB3FC3A95936 /* SharingView.swift in Sources */,
 				AB2E88487A577B46C52DBFB5 /* TapFeedback.swift in Sources */,
 				12A7A574464C6075C12D3E3F /* TimetableView.swift in Sources */,
@@ -1691,6 +1703,7 @@
 				3988196105F0C1E17EEA08C1 /* BayCanvas.swift in Sources */,
 				D735400CAAABA9FE0ECDDB04 /* BayRenderer.swift in Sources */,
 				3095ED9D0ECEF3E4EF4A91FC /* BayView.swift in Sources */,
+				EB2FDCD91F85F02E89608C5B /* BoatCard.swift in Sources */,
 				9224A3B63ED0A1E8402CC8F6 /* BoatOnWater.swift in Sources */,
 				7DF3F6666155CCE4070003C7 /* ClockActions.swift in Sources */,
 				8959F5EE3256A29FD810EBF9 /* ClockRows.swift in Sources */,
@@ -1725,6 +1738,7 @@
 				B8AB6D85B5B10E1FCCB0B586 /* RouteAlertsSection.swift in Sources */,
 				1667C60E47323874452C73C9 /* SceneSupport.swift in Sources */,
 				01B2CF9C18FC4C7AA066180D /* SettingsView.swift in Sources */,
+				922051FA9368E731F3E3A835 /* ShareBoatView.swift in Sources */,
 				1654286160006F761B5B3C7C /* SharedIntents.swift in Sources */,
 				684D9E7A120A64ECC47E1D43 /* SharingView.swift in Sources */,
 				915530056F448496C8B3FD38 /* Snippets.swift in Sources */,
@@ -1846,6 +1860,7 @@
 				8D8515A672ADF77841E31F96 /* BayCanvas.swift in Sources */,
 				A7F5A96036DA9E985A394990 /* BayRenderer.swift in Sources */,
 				B9A2A862D63BC5B8DD9F7842 /* BayView.swift in Sources */,
+				51416EEA0B79488DCE468D9B /* BoatCard.swift in Sources */,
 				F613366B4815CBD28953444D /* BoatOnWater.swift in Sources */,
 				429BF70475C462450F8E08D1 /* ClockActions.swift in Sources */,
 				82CF1E9F19C1F30D63680141 /* ClockRows.swift in Sources */,
@@ -1880,6 +1895,7 @@
 				FDD897611491C71CF11F45E0 /* RouteAlertsSection.swift in Sources */,
 				062B73861B177188CF71EFA4 /* SceneSupport.swift in Sources */,
 				29D5B81E766A267BFC4E458F /* SettingsView.swift in Sources */,
+				9A710992138038342DA971C8 /* ShareBoatView.swift in Sources */,
 				0E04FDECF773E18C58CA8FB6 /* SharedIntents.swift in Sources */,
 				00D52D725891E17EC3B66EBA /* SharingView.swift in Sources */,
 				0AFC426C0FAF12570D99482F /* Snippets.swift in Sources */,

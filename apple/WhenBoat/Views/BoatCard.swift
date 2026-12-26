@@ -65,7 +65,7 @@ struct BoatCard: View {
 
     /// The picture as a file another app can be handed, in the caches; nil when it can't be drawn or kept.
     @MainActor static func file(_ card: ShareCard, hull: String, name: String, scene: CGImage?) async -> URL? {
-        let drawing = ImageRenderer(content: BoatCard(card: card, hull: hull, scene: scene))
+        let drawing = ImageRenderer(content: Self(card: card, hull: hull, scene: scene))
         drawing.scale = 1
         drawing.isOpaque = true
         guard let picture = drawing.cgImage else { return nil }
