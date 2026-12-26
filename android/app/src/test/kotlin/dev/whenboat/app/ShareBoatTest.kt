@@ -15,9 +15,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.core.content.FileProvider
+import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.whenboat.app.data.EventService
 import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselTrip
@@ -26,6 +28,7 @@ import dev.whenboat.app.ui.LiveBoatsScreen
 import dev.whenboat.app.ui.SoughtBoat
 import dev.whenboat.app.ui.share.BoatPicture
 import dev.whenboat.app.ui.share.ShareBoatContent
+import dev.whenboat.app.ui.share.savePicture
 import dev.whenboat.app.ui.share.shareable
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.core.engine.BoatLink
@@ -33,6 +36,7 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.SharedBoat
 import dev.whenboat.core.engine.boatLabel
 import dev.whenboat.core.engine.parseInstant
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +44,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -70,7 +75,44 @@ class ShareBoatTest {
         val docked = shareable(argo.copy(state = "docked", at = "oakland"), names, now)
         assertNull(docked.arrival)
         assertEquals("Oakland", docked.dock)
+        // An event dock isn't one of the terminals.
+        val pier = argo.copy(state = "docked", trip = null, event = EventService("pier-48", "Pier 48", docked = true))
+        assertEquals("Pier 48", shareable(pier, names, now).dock)
+        assertNull(shareable(pier.copy(state = "underway", event = pier.event!!.copy(docked = false)), names, now).dock)
     }
+
+    /** The sheet can stay open past the arrival it offers. */
+    @Test
+    fun anArrivalThatPassesIsNoLongerOffered() {
+        var time = now
+        val boat = shareable(argo, names, now)
+        compose.setContent {
+            WhenBoatTheme { ShareBoatContent(boat, "America/Los_Angeles", ClockFormat.H12, reduceMotion = true, { time }) { null } }
+        }
+        pictureIsShown("Due in Oakland, 4:45 PM, MV Argo · Sun Dec 20")
+        time += 16 * 60_000
+        compose.mainClock.advanceTimeBy(1_100)
+        compose.onNodeWithText("When I’ll arrive").assertDoesNotExist()
+        pictureIsShown("Look who’s out on the Bay, MV Argo, Sun Dec 20 · 4:29 PM")
+    }
+
+    /** Another app may read the first picture after the second is made. */
+    @Test
+    fun aNewPictureLeavesTheEarlierOneAlone() =
+        runBlocking {
+            val (wide, tall) = listOf(20 to 10, 10 to 20).map { (w, h) -> createBitmap(w, h) }
+            val first = savePicture(app, "Argo", wide)
+            savePicture(app, "Argo", tall)
+            assertEquals(
+                20,
+                app.contentResolver
+                    .openInputStream(first)
+                    .use { BitmapFactory.decodeStream(it) }
+                    .width,
+            )
+            repeat(10) { savePicture(app, "Argo", tall) }
+            assertEquals(8, File(app.cacheDir, "shared").listFiles()!!.size)
+        }
 
     private fun live(
         link: BoatLink? = null,
@@ -139,7 +181,7 @@ class ShareBoatTest {
     fun theLinkIsCopied() {
         val boat = shareable(argo, names, now)
         compose.setContent {
-            WhenBoatTheme { ShareBoatContent(boat, "America/Los_Angeles", ClockFormat.H12, reduceMotion = true) { null } }
+            WhenBoatTheme { ShareBoatContent(boat, "America/Los_Angeles", ClockFormat.H12, reduceMotion = true, { now }) { null } }
         }
         compose.onNodeWithText("Where it is").performClick()
         pictureIsShown("Look who’s out on the Bay, MV Argo, Sun Dec 20 · 4:29 PM")
@@ -155,7 +197,15 @@ class ShareBoatTest {
     fun theSheetWithoutAScene() {
         val boat = shareable(argo, names, now)
         compose.setContent {
-            WhenBoatTheme { ShareBoatContent(boat, "America/Los_Angeles", ClockFormat.H12, reduceMotion = true) { error("No OpenGL") } }
+            WhenBoatTheme {
+                ShareBoatContent(
+                    boat,
+                    "America/Los_Angeles",
+                    ClockFormat.H12,
+                    reduceMotion = true,
+                    { now },
+                ) { error("No OpenGL") }
+            }
         }
         pictureIsShown("Due in Oakland, 4:45 PM, MV Argo · Sun Dec 20")
         compose.onRoot().captureRoboImage("src/test/screenshots/share_boat_sheet.png")

@@ -26,9 +26,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
+import java.util.UUID
 
 private const val QUALITY = 92
 private const val TICK_MS = 1_000L
+
+/** The shared pictures kept: another app may still be reading an earlier one. */
+private const val KEPT = 8
 
 /**
  * What of a report can be shared. An arrival only while the boat is on its way to its next stop and
@@ -47,9 +51,26 @@ internal fun shareable(
     return SharedBoat(
         name = v.name,
         seen = v.observedAt,
-        dock = if (docked) name(v.at) else null,
+        // An event dock isn't a terminal, so it brings its own name.
+        dock = (if (docked) name(v.at) else null) ?: v.event?.takeIf { it.docked }?.name,
         arrival = stop?.let { id -> name(id)?.let { place -> due?.let { SharedBoat.Arrival(id, place, it) } } },
     )
+}
+
+/** The boat without its arrival, once the timetable's time for it has passed. */
+@Composable
+internal fun stillToCome(
+    boat: SharedBoat,
+    now: () -> Long,
+): SharedBoat {
+    val due = boat.arrival?.let { parseInstant(it.due).toEpochMilli() }
+    val coming by produceState(due != null && due > now(), boat) {
+        while (value) {
+            delay(TICK_MS)
+            value = due != null && due > now()
+        }
+    }
+    return if (coming) boat else boat.copy(arrival = null)
 }
 
 /** What a shared link says of its trip now; null for a link to a boat alone, or to a stop that isn't known here. */
@@ -74,14 +95,24 @@ internal fun sharedTripLine(
     return said
 }
 
-/** Keeps the picture where another app can be handed it: this app's cache, which Android empties when it needs the room. */
+/**
+ * Keeps the picture where another app can be handed it: this app's cache, which Android empties when it needs the
+ * room. Each has its own folder, so that a new picture never changes one that was handed over.
+ */
 internal suspend fun savePicture(
     context: Context,
     name: String,
     picture: Bitmap,
 ): Uri =
     withContext(Dispatchers.IO) {
-        val file = File(context.cacheDir, "shared/whenboat-${boatSlug(name)}.jpg")
+        val shared = File(context.cacheDir, "shared")
+        shared
+            .listFiles()
+            .orEmpty()
+            .sortedByDescending { it.lastModified() }
+            .drop(KEPT - 1)
+            .forEach { it.deleteRecursively() }
+        val file = File(shared, "${UUID.randomUUID()}/whenboat-${boatSlug(name)}.jpg")
         file.parentFile?.mkdirs()
         file.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) }
         FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.shared", file)

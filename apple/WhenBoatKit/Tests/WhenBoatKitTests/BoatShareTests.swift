@@ -68,5 +68,11 @@ struct BoatShareTests {
         let docked = BoatShare.shareable(argo, name: names, now: now)
         #expect(docked.arrival == nil)
         #expect(docked.dock == "Oakland")
+        // An event dock isn't one of the terminals.
+        argo.at = nil
+        argo.event = EventService(dock: "pier-48", name: "Pier 48", docked: true)
+        #expect(BoatShare.shareable(argo, name: names, now: now).dock == "Pier 48")
+        argo.event?.docked = false
+        #expect(BoatShare.shareable(argo, name: names, now: now).dock == nil)
     }
 }

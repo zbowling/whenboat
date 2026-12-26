@@ -137,7 +137,9 @@ public enum BoatShare {
     /// Flow: docs/flows/share-a-boat.md#offer-the-arrival-or-the-boat
     public static func shareable(_ v: Vessel, name: (String) -> String?, now: Date) -> SharedBoat {
         let docked = v.state == "docked"
-        var boat = SharedBoat(name: v.name, seen: v.observedAt, dock: docked ? v.at.flatMap(name) : nil)
+        // An event dock isn't a terminal, so it brings its own name.
+        let event = v.event.flatMap { $0.docked ? $0.name : nil }
+        var boat = SharedBoat(name: v.name, seen: v.observedAt, dock: (docked ? v.at.flatMap(name) : nil) ?? event)
         if !docked, let stop = v.trip?.nextStop, let place = name(stop), let due = v.trip?.nextStopScheduled,
             let at = WBTime.parse(due), at > now
         {

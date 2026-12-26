@@ -29,7 +29,8 @@ export function shareable(v: Vessel, name: (id: string | null) => string | null,
   return {
     name: v.name,
     seen: v.observedAt,
-    dock: v.state === "docked" ? name(v.at) : null,
+    // An event dock isn't a terminal, so it brings its own name.
+    dock: (v.state === "docked" ? name(v.at) : null) ?? (v.event?.docked ? v.event.name : null),
     arrival: coming ? { id: stop, place, due } : null,
   };
 }
@@ -50,6 +51,7 @@ export function createShareSheet(deps: ShareSheetDeps) {
   let id = "";
   /** Goes up with each picture asked for: a slower, older one is dropped. */
   let turn = 0;
+  let ticker: number | undefined;
 
   const kind = (): ShareKind => (kinds.find((k) => k.checked)?.value === "arrival" ? "arrival" : "boat");
   const card = (b: SharedBoat): ShareCard =>
@@ -127,10 +129,22 @@ export function createShareSheet(deps: ShareSheetDeps) {
       dlg.close();
     });
   dlg.addEventListener("close", () => {
+    clearInterval(ticker);
     forget();
     boat = null;
     deps.closed(id);
   });
+
+  /** Stops offering the arrival once its time has passed. */
+  function watch() {
+    if (!boat?.arrival || Date.parse(boat.arrival.due) > deps.now()) return;
+    clearInterval(ticker);
+    boat = { ...boat, arrival: null };
+    show($("share-kinds"), false);
+    if (kind() === "boat") return;
+    for (const k of kinds) k.checked = k.value === "boat";
+    void draw();
+  }
 
   return {
     open(v: Vessel, vessels: readonly Vessel[], terminals: readonly LiveTerminal[]) {
@@ -145,6 +159,7 @@ export function createShareSheet(deps: ShareSheetDeps) {
         .then((m) => m.drawScene(v, vessels, terminals, CARD.width, CARD.height, deps.now()))
         // No 3D on this device: the boat's portrait instead.
         .catch(() => null);
+      if (b.arrival) ticker = window.setInterval(watch, 1000);
       dlg.showModal();
       void draw();
     },
