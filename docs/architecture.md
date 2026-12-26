@@ -27,7 +27,9 @@ timetable snapshot and travel-time table bundled in every app and in
 builds (same engine, same data); whenboat.com (`web/site`), whose only server code is the beta
 sign-up Worker (D1 and Cloudflare Email Service, never joined with app
 data). Every surface the clients draw, from widgets to the Live Activity,
-is in [surfaces.md](surfaces.md).
+is in [surfaces.md](surfaces.md). The apps also download newer 3D models,
+travel times, words, settings and rules:
+[architecture-downloads.md](architecture-downloads.md).
 
 ## Principles
 

@@ -80,7 +80,7 @@ Not on: Web. The board ships both with each deploy.
 
 ### Check for a newer region pack
 
-After a successful sync, the app asks WhenBoat's API whether there is a newer
+After a sync, the app asks WhenBoat's API whether there is a newer
 region pack, and saves it for the next start. It fetches only the files that
 changed. Any failure leaves the copy in use. It doesn't ask while the device
 is saving data. [Rules](../domain/content-packs.md#when-the-apps-look).

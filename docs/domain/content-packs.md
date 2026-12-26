@@ -10,9 +10,12 @@ download, so they can change without an app release. There are three:
   apps, and rules as a script.
 
 Pinned by `service/fixtures/content/bay.json`, `region.json`, `app.json` and
-`rules.json`. The
-contracts are `BayPack`, `RegionPack` and `AppPack` in
-`service/contracts/openapi.yaml`.
+`rules.json`.
+
+- The endpoints, and every field of each pack's index:
+  [api-downloads.md](../api-downloads.md)
+- How the apps, the API and publishing fit together, and what happens when a
+  download fails: [architecture-downloads.md](../architecture-downloads.md)
 
 ## Rules for every pack
 
@@ -36,34 +39,15 @@ contracts are `BayPack`, `RegionPack` and `AppPack` in
 
 ## The Bay pack
 
-The index, `bay.json`:
-
-| Field | What |
-|---|---|
-| `format` | `1` |
-| `revision` | A whole number, raised with every change |
-| `land` | The model of the Bay's land and docks |
-| `files` | Each model's name, with its `sha256` and `bytes` |
-| `layers` | The zoom each of the land's details appears at |
-| `boats` | The model each boat is drawn with, by lowercase name. A boat not listed is drawn as `ferry` |
-| `docks` | Every float a boat can lie at: place, direction, size, and the sides boats use |
-| `headings` | How a boat lies at each terminal when no float fits |
-| `places` | Landings named on the map that the feed doesn't report |
-
-`land`, `ferry` and `selection` (the ring around the picked boat) must be in
-`files`.
+The models of the land, the docks and each boat, with the tables that place
+boats at docks and pick the model for a boat's name. Its index is `bay.json`
+([fields](../api-downloads.md#bay-pack-index)).
 
 ## The region pack
 
-The index, `sfbay.json`:
-
-| Field | What |
-|---|---|
-| `format` | `1` |
-| `revision` | A whole number, raised with every change |
-| `region` | The region it is for. Another region's pack is refused |
-| `files` | `travel`: the [travel table](travel-time.md), with its `sha256` and `bytes` |
-| `connections` | The [shuttle connection](connections.md) rules, as in the fixtures' `config` |
+The [travel table](travel-time.md) and the [shuttle connection](connections.md)
+rules, as in the fixtures' `config`. Its index is `sfbay.json`
+([fields](../api-downloads.md#region-pack-index)).
 
 A rule of a `kind` the reader doesn't know is left out, and the rest are used.
 A travel table that is synthetic, for another region or in another
@@ -74,15 +58,8 @@ Steps and code:
 
 ## The app pack
 
-The index, `app.json`:
-
-| Field | What |
-|---|---|
-| `format` | `1` |
-| `revision` | A whole number, raised with every change |
-| `files` | `rules`, if there is one: the [rules](#the-rules) as a script |
-| `text` | Templates by language, then by key, as in the [string catalogs](../localization.md#engine-strings-one-catalog-three-engines) |
-| `settings` | Switches and numbers by name |
+Words, settings and [rules](#the-rules). Its index is `app.json`
+([fields](../api-downloads.md#app-pack-index)).
 
 **Text** reaches the engine's strings: the answers, the rows, notifications,
 Live boats and the meanings of boat names. The labels of buttons and settings
