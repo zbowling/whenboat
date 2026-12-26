@@ -94,6 +94,7 @@ import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.Label
 import dev.whenboat.app.ui.LiveBoatsScreen
 import dev.whenboat.app.ui.LiveSheetActions
+import dev.whenboat.app.ui.LocalMoves
 import dev.whenboat.app.ui.LocalTimetableBeside
 import dev.whenboat.app.ui.LocationReason
 import dev.whenboat.app.ui.LocationSheet
@@ -103,6 +104,7 @@ import dev.whenboat.app.ui.MainTabBar
 import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.ReminderSheet
 import dev.whenboat.app.ui.Screen
+import dev.whenboat.app.ui.ScreenMoves
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SetupActions
 import dev.whenboat.app.ui.SetupUi
@@ -121,6 +123,7 @@ import dev.whenboat.app.ui.TripSettingsUi
 import dev.whenboat.app.ui.TripSetupScreen
 import dev.whenboat.app.ui.TwoColumns
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.arrives
 import dev.whenboat.app.ui.openDirections
 import dev.whenboat.app.ui.pickRow
 import dev.whenboat.app.ui.rememberAnimationsDisabled
@@ -500,244 +503,268 @@ private fun Root(vm: AppViewModel) {
             vm.sharing.onScreen = true
             onDispose { vm.sharing.onScreen = false }
         }
-        SharingScreen(onChoose = vm.sharing::choose, onLeave = vm.sharing::left)
+        CompositionLocalProvider(LocalMoves provides !reduceMotion) {
+            Box(Modifier.arrives(Unit, comesIn = true)) { SharingScreen(onChoose = vm.sharing::choose, onLeave = vm.sharing::left) }
+        }
         return
     }
 
     // Settings keeps its place while a page it opened is up, and starts at the top on the next visit to the tab.
     val settingsPlace = rememberSaveableStateHolder()
-    when (val screen = stack.last()) {
-        Screen.Main -> {
-            // The tabs: the answer (Next boat), where the boats are now (Live boats) and Settings.
-            val mainTab by vm.mainTab.collectAsStateWithLifecycle()
-            BackHandler(enabled = mainTab != TAB_NEXT) { vm.selectTab(TAB_NEXT) }
-            LaunchedEffect(mainTab) { if (mainTab != TAB_SETTINGS) settingsPlace.removeState(TAB_SETTINGS) }
-            val asking = settings.tripModel && setup != SetupUi.None
-            val liveView by vm.liveView.collectAsStateWithLifecycle()
-            val soughtBoat by vm.soughtBoat.collectAsStateWithLifecycle()
-            val profileKind =
-                vm.profile
-                    .collectAsStateWithLifecycle()
-                    .value.kind
-            Scaffold(
-                containerColor = WB.colors.bg,
-                // No tabs while the first-run ask is up: it is answered before anything else.
-                bottomBar = {
-                    if (!asking) MainTabBar(selected = mainTab, onSelect = vm::selectTab)
-                },
-            ) { pad ->
-                Box(Modifier.padding(pad).consumeWindowInsets(pad)) {
-                    // A profile change starts the screen over; demo mode never asks the API.
-                    if (mainTab == TAB_LIVE) {
-                        key(profileKind) {
-                            LiveBoatsScreen(
-                                load = {
-                                    if (profileKind == ProfileKind.Live) fetchVessels(context.graph.api, BuildConfig.REGION) else null
-                                },
-                                loadStyle = { dark ->
-                                    val r = context.graph.api.get("/v1/basemap/style-${if (dark) "dark" else "light"}.json")
-                                    (r as? Fetch.Ok)?.body?.replace("{api}", BuildConfig.API_BASE.trimEnd('/'))
-                                },
-                                timeZone = snapshot.timeZone,
-                                clock = clock,
-                                now = {
-                                    vm.profile.value
-                                        .now()
-                                        .toEpochMilli()
-                                },
-                                view = liveView,
-                                onView = { vm.liveView.value = it },
-                                sought = soughtBoat,
-                                onSought = { vm.soughtBoat.value = it },
-                                // Woodstock: the shuttle and its two docks only.
-                                only = variantLiveBoats,
-                                // Demo mode asks for no positions, so it has no 3D map to show.
-                                bay = vm.liveBay.takeIf { profileKind == ProfileKind.Live },
-                                reduceMotion = reduceMotion,
-                                glide = settings.waveMotion && !powerSave,
-                                recent = vm::recentPlace,
-                                locate = vm::placeOnMap.takeIf { settings.useLocation && location.access == LocationAccess.Precise },
-                            )
-                        }
-                    } else if (mainTab == TAB_SETTINGS && !asking) {
-                        settingsPlace.SaveableStateProvider(TAB_SETTINGS) { settingsTab() }
-                    } else {
-                        shownAdvisory = main?.advisory
-                        // The track's ambient (motion spec §7): Wave motion on, not Battery Saver, and nothing
-                        // over the main screen. The foot adds its own lifecycle, visibility and answer-validity checks.
-                        val motion =
-                            TrackMotion(
-                                ambient = settings.waveMotion && !powerSave && sheet == null && !routePicker && !advisoryList,
-                                now = { vm.profile.value.now() },
-                                entered = trackEntered,
-                                splash = { splash.play(splashSound.value) },
-                            )
-                        // The commute model's ask, `Finding your terminal…` or the terminal list stands in front of the answer.
-                        val tripSetup = setup.takeIf { settings.tripModel && it != SetupUi.None }
-                        if (tripSetup != null) {
-                            TripSetupScreen(
-                                tripSetup,
-                                remember(snapshot) { snapshot.setupTerminals(::variantStopLabel) },
-                                setupActions,
-                            )
-                        } else {
-                            // A wide Horizon OS panel puts the full timetable beside the answer (TwoColumns.kt).
-                            val route = main?.takeIf { it.hasData }?.route
-                            val beside: (@Composable () -> Unit)? =
-                                route?.let { r ->
-                                    {
-                                        TimetableScreen(
-                                            state = timetableFor(r.from.id, r.to.id, null),
-                                            onBack = null,
-                                            onRow = { id -> vm.onRow(r.from.id, r.to.id, id) },
-                                            // The next boat: a tap on a row never moves the list.
-                                            centerOn = main?.nextAnswer?.primary?.sailingId,
-                                        )
-                                    }
-                                }
-                            // Where Horizon OS places spatial windows, the timetable is its own window on the panel's
-                            // end side; until it is placed (or with no slot), a wide panel shows it as a second column.
-                            val side = sideWindows()
-                            val placed = side && beside != null && TimetableWindow(beside)
-                            CompositionLocalProvider(LocalTimetableBeside provides placed) {
-                                TwoColumns(beside.takeUnless { placed }) {
-                                    val start =
-                                        remember(main, profile, clockTick, settings, snapshot, reminders, onTrip, liveAsk) {
-                                            vm.sheets.answerStart(main)
-                                        }
-                                    // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
-                                    VariantMainScreen(
-                                        state = main,
-                                        settings = settings,
-                                        snapshot = snapshot,
-                                        syncing = syncing,
+    CompositionLocalProvider(LocalMoves provides !reduceMotion) {
+        ScreenMoves(stack) { screen ->
+            when (screen) {
+                Screen.Main -> {
+                    // The tabs: the answer (Next boat), where the boats are now (Live boats) and Settings.
+                    val mainTab by vm.mainTab.collectAsStateWithLifecycle()
+                    BackHandler(enabled = mainTab != TAB_NEXT) { vm.selectTab(TAB_NEXT) }
+                    LaunchedEffect(mainTab) { if (mainTab != TAB_SETTINGS) settingsPlace.removeState(TAB_SETTINGS) }
+                    val asking = settings.tripModel && setup != SetupUi.None
+                    val liveView by vm.liveView.collectAsStateWithLifecycle()
+                    val soughtBoat by vm.soughtBoat.collectAsStateWithLifecycle()
+                    val profileKind =
+                        vm.profile
+                            .collectAsStateWithLifecycle()
+                            .value.kind
+                    Scaffold(
+                        containerColor = WB.colors.bg,
+                        // No tabs while the first-run ask is up: it is answered before anything else.
+                        bottomBar = {
+                            if (!asking) MainTabBar(selected = mainTab, onSelect = vm::selectTab)
+                        },
+                    ) { pad ->
+                        // The tab that opens fades in; the map has its own surface and is simply there.
+                        val shows = if (mainTab == TAB_LIVE) null else mainTab to asking
+                        Box(Modifier.padding(pad).consumeWindowInsets(pad).arrives(shows)) {
+                            // A profile change starts the screen over; demo mode never asks the API.
+                            if (mainTab == TAB_LIVE) {
+                                key(profileKind) {
+                                    LiveBoatsScreen(
+                                        load = {
+                                            if (profileKind ==
+                                                ProfileKind.Live
+                                            ) {
+                                                fetchVessels(context.graph.api, BuildConfig.REGION)
+                                            } else {
+                                                null
+                                            }
+                                        },
+                                        loadStyle = { dark ->
+                                            val r = context.graph.api.get("/v1/basemap/style-${if (dark) "dark" else "light"}.json")
+                                            (r as? Fetch.Ok)?.body?.replace("{api}", BuildConfig.API_BASE.trimEnd('/'))
+                                        },
+                                        timeZone = snapshot.timeZone,
+                                        clock = clock,
+                                        now = {
+                                            vm.profile.value
+                                                .now()
+                                                .toEpochMilli()
+                                        },
+                                        view = liveView,
+                                        onView = { vm.liveView.value = it },
+                                        sought = soughtBoat,
+                                        onSought = { vm.soughtBoat.value = it },
+                                        // Woodstock: the shuttle and its two docks only.
+                                        only = variantLiveBoats,
+                                        // Demo mode asks for no positions, so it has no 3D map to show.
+                                        bay = vm.liveBay.takeIf { profileKind == ProfileKind.Live },
                                         reduceMotion = reduceMotion,
-                                        advisoryActions = advisoryActions,
-                                        actions =
-                                            MainActions(
-                                                onFlip = vm::flipDirection,
-                                                onMyWay =
-                                                    start?.let { tapped ->
-                                                        {
-                                                            if (main?.locationOff == true) {
-                                                                locationSheet = LocationReason.OnMyWay
-                                                            } else {
-                                                                withNotifications {
-                                                                    vm.sheets.startAnswerTrip(vm.main.value, tapped) {
-                                                                        Toast
-                                                                            .makeText(
-                                                                                context,
-                                                                                R.string.try_again,
-                                                                                Toast.LENGTH_SHORT,
-                                                                            ).show()
+                                        glide = settings.waveMotion && !powerSave,
+                                        recent = vm::recentPlace,
+                                        locate =
+                                            vm::placeOnMap.takeIf {
+                                                settings.useLocation && location.access == LocationAccess.Precise
+                                            },
+                                    )
+                                }
+                            } else if (mainTab == TAB_SETTINGS && !asking) {
+                                settingsPlace.SaveableStateProvider(TAB_SETTINGS) { settingsTab() }
+                            } else {
+                                // The track's ambient (motion spec §7): Wave motion on, not Battery Saver, and nothing
+                                // over the main screen. The foot adds its own lifecycle, visibility and answer-validity checks.
+                                val motion =
+                                    TrackMotion(
+                                        ambient = settings.waveMotion && !powerSave && sheet == null && !routePicker && !advisoryList,
+                                        now = { vm.profile.value.now() },
+                                        entered = trackEntered,
+                                        splash = { splash.play(splashSound.value) },
+                                    )
+                                // The commute model's ask, `Finding your terminal…` or the terminal list stands in front of the answer.
+                                val tripSetup = setup.takeIf { settings.tripModel && it != SetupUi.None }
+                                if (tripSetup != null) {
+                                    TripSetupScreen(
+                                        tripSetup,
+                                        remember(snapshot) { snapshot.setupTerminals(::variantStopLabel) },
+                                        setupActions,
+                                    )
+                                } else {
+                                    // A wide Horizon OS panel puts the full timetable beside the answer (TwoColumns.kt).
+                                    val route = main?.takeIf { it.hasData }?.route
+                                    val beside: (@Composable () -> Unit)? =
+                                        route?.let { r ->
+                                            {
+                                                TimetableScreen(
+                                                    state = timetableFor(r.from.id, r.to.id, null),
+                                                    onBack = null,
+                                                    onRow = { id -> vm.onRow(r.from.id, r.to.id, id) },
+                                                    // The next boat: a tap on a row never moves the list.
+                                                    centerOn = main?.nextAnswer?.primary?.sailingId,
+                                                )
+                                            }
+                                        }
+                                    // Where Horizon OS places spatial windows, the timetable is its own window on the panel's
+                                    // end side; until it is placed (or with no slot), a wide panel shows it as a second column.
+                                    val side = sideWindows()
+                                    val placed = side && beside != null && TimetableWindow(beside)
+                                    CompositionLocalProvider(LocalTimetableBeside provides placed) {
+                                        TwoColumns(beside.takeUnless { placed }) {
+                                            val start =
+                                                remember(main, profile, clockTick, settings, snapshot, reminders, onTrip, liveAsk) {
+                                                    vm.sheets.answerStart(main)
+                                                }
+                                            // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
+                                            VariantMainScreen(
+                                                state = main,
+                                                settings = settings,
+                                                snapshot = snapshot,
+                                                syncing = syncing,
+                                                reduceMotion = reduceMotion,
+                                                advisoryActions = advisoryActions,
+                                                actions =
+                                                    MainActions(
+                                                        onFlip = vm::flipDirection,
+                                                        onMyWay =
+                                                            start?.let { tapped ->
+                                                                {
+                                                                    if (main?.locationOff == true) {
+                                                                        locationSheet = LocationReason.OnMyWay
+                                                                    } else {
+                                                                        withNotifications {
+                                                                            vm.sheets.startAnswerTrip(vm.main.value, tapped) {
+                                                                                Toast
+                                                                                    .makeText(
+                                                                                        context,
+                                                                                        R.string.try_again,
+                                                                                        Toast.LENGTH_SHORT,
+                                                                                    ).show()
+                                                                            }
+                                                                        }
                                                                     }
                                                                 }
-                                                            }
-                                                        }
-                                                    },
-                                                onMyWayNeedsLocation = main?.locationOff == true,
-                                                onTurnOnLocation = { locationSheet = LocationReason.Distance },
-                                                customTimeAsked = customTimeAsked,
-                                                onCustomTimeAsked = { customTimeAsked = false },
-                                                onStopTrip = trip?.let { id -> { vm.sheets.stopTrip(id) } },
-                                                // Past the leave time the answer moves on; the rider is still on the way.
-                                                tripFerry = tripFerry.takeIf { onTrip != main?.answer?.primary?.sailingId },
-                                                onRoute = { vm.showRoutePicker(true) },
-                                                onAnswer = {
-                                                    val m = main ?: return@MainActions
-                                                    val p = m.answer?.primary ?: return@MainActions
-                                                    vm.sheets.open(m.route!!.from.id, m.route.to.id, p.sailing.serviceDate, p.sailingId)
-                                                    Shortcuts.reportUsed(context, Shortcuts.REMIND_NEXT)
-                                                },
-                                                onRow = { id ->
-                                                    val m = main ?: return@MainActions
-                                                    vm.onRow(m.route!!.from.id, m.route.to.id, id)
-                                                },
-                                                panelAsked = panelAsked,
-                                                onPanelInView = vm::panelInView,
-                                                onBackToNext = { vm.showBoat(null) },
-                                                onBoat = vm::findBoat,
-                                                onTimetable = vm::openTimetable,
-                                                onSetup = { vm.openEditor(null) },
-                                                onBackToCommute = { vm.setBrowse(null) },
-                                                onRetry = vm::syncNow,
-                                                onNoticeAlternative = vm::openSailing,
-                                                onDismissNotice = vm.sheets::dismissNotice,
-                                                onDirection = { vm.setBrowse(it) },
-                                                // The `Getting there` row: FROM is the route on screen's.
-                                                onGettingThere = vm::chooseGettingThere,
-                                                onTypedTime = vm::typeTimeToFrom,
-                                                onShowOnLockScreen = { withNotifications(vm::showNextOnLockScreen) },
-                                                // Google Maps, else any maps app's pin, else the browser;
-                                                // nothing stored, nothing sent to WhenBoat.
-                                                onDirections = {
-                                                    vm.used(SharedFeature.Directions)
-                                                    openDirections(context, it)
-                                                },
-                                            ),
-                                        returnedFrom = returnedFrom,
-                                        onFocusReturned = vm.nav::focusReturned,
-                                        motion = motion,
-                                    )
+                                                            },
+                                                        onMyWayNeedsLocation = main?.locationOff == true,
+                                                        onTurnOnLocation = { locationSheet = LocationReason.Distance },
+                                                        customTimeAsked = customTimeAsked,
+                                                        onCustomTimeAsked = { customTimeAsked = false },
+                                                        onStopTrip = trip?.let { id -> { vm.sheets.stopTrip(id) } },
+                                                        // Past the leave time the answer moves on; the rider is still on the way.
+                                                        tripFerry = tripFerry.takeIf { onTrip != main?.answer?.primary?.sailingId },
+                                                        onRoute = { vm.showRoutePicker(true) },
+                                                        onAnswer = {
+                                                            val m = main ?: return@MainActions
+                                                            val p = m.answer?.primary ?: return@MainActions
+                                                            vm.sheets.open(
+                                                                m.route!!.from.id,
+                                                                m.route.to.id,
+                                                                p.sailing.serviceDate,
+                                                                p.sailingId,
+                                                            )
+                                                            Shortcuts.reportUsed(context, Shortcuts.REMIND_NEXT)
+                                                        },
+                                                        onRow = { id ->
+                                                            val m = main ?: return@MainActions
+                                                            vm.onRow(m.route!!.from.id, m.route.to.id, id)
+                                                        },
+                                                        panelAsked = panelAsked,
+                                                        onPanelInView = vm::panelInView,
+                                                        onBackToNext = { vm.showBoat(null) },
+                                                        onBoat = vm::findBoat,
+                                                        onTimetable = vm::openTimetable,
+                                                        onSetup = { vm.openEditor(null) },
+                                                        onBackToCommute = { vm.setBrowse(null) },
+                                                        onRetry = vm::syncNow,
+                                                        onNoticeAlternative = vm::openSailing,
+                                                        onDismissNotice = vm.sheets::dismissNotice,
+                                                        onDirection = { vm.setBrowse(it) },
+                                                        // The `Getting there` row: FROM is the route on screen's.
+                                                        onGettingThere = vm::chooseGettingThere,
+                                                        onTypedTime = vm::typeTimeToFrom,
+                                                        onShowOnLockScreen = { withNotifications(vm::showNextOnLockScreen) },
+                                                        // Google Maps, else any maps app's pin, else the browser;
+                                                        // nothing stored, nothing sent to WhenBoat.
+                                                        onDirections = {
+                                                            vm.used(SharedFeature.Directions)
+                                                            openDirections(context, it)
+                                                        },
+                                                    ),
+                                                returnedFrom = returnedFrom,
+                                                onFocusReturned = vm.nav::focusReturned,
+                                                motion = motion,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
-        }
 
-        is Screen.Timetable -> {
-            val state = timetableFor(screen.from, screen.to, screen.date)
-            shownAdvisory = state.advisory
-            TimetableScreen(
-                state = state,
-                onBack = { vm.nav.pop() },
-                onRow = { id ->
-                    vm.onRow(screen.from, screen.to, id)
-                    vm.nav.pop()
-                },
-                advisoryActions = advisoryActions,
-            )
-        }
-
-        Screen.TripMemory -> {
-            val resources = LocalResources.current
-            val lang = rememberEngineLanguage()
-            // The day `Today` heads: the injected clock's, in the terminals' zone, read again on each clock tick.
-            val today =
-                remember(profile, snapshot, clockTick) {
-                    profile.now().atZone(java.time.ZoneId.of(snapshot.timeZone)).toLocalDate()
+                is Screen.Timetable -> {
+                    val state = timetableFor(screen.from, screen.to, screen.date)
+                    if (screen == stack.last()) shownAdvisory = state.advisory
+                    TimetableScreen(
+                        state = state,
+                        onBack = { vm.nav.pop() },
+                        onRow = { id ->
+                            vm.onRow(screen.from, screen.to, id)
+                            vm.nav.pop()
+                        },
+                        advisoryActions = advisoryActions,
+                    )
                 }
-            TripMemoryScreen(
-                rows =
-                    remember(tripMemory, snapshot, clock, today, lang) {
-                        listOfNotNull(pickRow(tripMemory.pick, snapshot, clock, resources, lang)) +
-                            tripRows(tripMemory.memory, snapshot, clock, resources, today, lang)
-                    },
-                onForget = vm.trips::forget,
-                onBack = { vm.nav.pop() },
-            )
-        }
 
-        is Screen.EditCommute -> {
-            editing?.let { draft ->
-                CommuteEditor(
-                    draft = draft,
-                    snapshot = snapshot,
-                    driver = driver,
-                    clock = clock,
-                    isNew = screen.id == null,
-                    isDefault = settings.defaultCommute?.id == draft.id,
-                    onChange = { vm.editing.value = it },
-                    onSave = { makeDefault -> if (vm.editor.saveCommute(draft, makeDefault)) vm.nav.pop() },
-                    onDelete = {
-                        vm.editor.deleteCommute(draft.id)
-                        vm.nav.pop()
-                    },
-                    onBack = { vm.nav.pop() },
-                    elapsedMillis = context.graph::elapsedMillis,
-                )
+                Screen.TripMemory -> {
+                    val resources = LocalResources.current
+                    val lang = rememberEngineLanguage()
+                    // The day `Today` heads: the injected clock's, in the terminals' zone, read again on each clock tick.
+                    val today =
+                        remember(profile, snapshot, clockTick) {
+                            profile.now().atZone(java.time.ZoneId.of(snapshot.timeZone)).toLocalDate()
+                        }
+                    TripMemoryScreen(
+                        rows =
+                            remember(tripMemory, snapshot, clock, today, lang) {
+                                listOfNotNull(pickRow(tripMemory.pick, snapshot, clock, resources, lang)) +
+                                    tripRows(tripMemory.memory, snapshot, clock, resources, today, lang)
+                            },
+                        onForget = vm.trips::forget,
+                        onBack = { vm.nav.pop() },
+                    )
+                }
+
+                is Screen.EditCommute -> {
+                    // As it last was, while it slides away after Save.
+                    val last = remember { mutableStateOf(editing) }
+                    editing?.let { last.value = it }
+                    last.value?.let { draft ->
+                        CommuteEditor(
+                            draft = draft,
+                            snapshot = snapshot,
+                            driver = driver,
+                            clock = clock,
+                            isNew = screen.id == null,
+                            isDefault = settings.defaultCommute?.id == draft.id,
+                            onChange = { vm.editing.value = it },
+                            onSave = { makeDefault -> if (vm.editor.saveCommute(draft, makeDefault)) vm.nav.pop() },
+                            onDelete = {
+                                vm.editor.deleteCommute(draft.id)
+                                vm.nav.pop()
+                            },
+                            onBack = { vm.nav.pop() },
+                            elapsedMillis = context.graph::elapsedMillis,
+                        )
+                    }
+                }
             }
         }
     }
@@ -817,7 +844,7 @@ private fun Root(vm: AppViewModel) {
         }
     }
 
-    val listed = shownAdvisory
+    val listed = if (stack.last() == Screen.Main) main?.advisory else shownAdvisory
     if (advisoryList && listed != null) {
         AdvisoryListSheet(listed, advisoryActions, onClose = { vm.showAdvisoryList(false) })
     } else if (advisoryList) {

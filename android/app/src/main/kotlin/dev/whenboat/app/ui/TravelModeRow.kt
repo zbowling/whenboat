@@ -7,10 +7,10 @@
 // Settings' own `Time to {FROM}` list. Both flavors use it.
 package dev.whenboat.app.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -30,17 +30,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.R
 import dev.whenboat.app.ui.theme.Space
@@ -58,6 +66,48 @@ internal val CAPSULE_SLACK = 5.dp
 /** A segment's widest. */
 private val SEGMENT_WIDTH = 64.dp
 private val RING = 1.5.dp
+
+/**
+ * The quiet `panel` capsule with its [ring] behind the chosen one of [count]
+ * equal segments. On another choice it slides there from the one before.
+ */
+@Composable
+internal fun Modifier.slidingCapsule(
+    chosen: Int?,
+    count: Int,
+    ring: Color,
+    inset: PaddingValues = PaddingValues(),
+): Modifier {
+    val at = remember { Animatable((chosen ?: 0).toFloat()) }
+    val was = remember { mutableStateOf(chosen) }
+    val moves = LocalMoves.current
+    LaunchedEffect(chosen) {
+        // From no choice there is nowhere to slide from.
+        if (chosen != null) {
+            if (moves && was.value != null) at.animateTo(chosen.toFloat(), springy()) else at.snapTo(chosen.toFloat())
+        }
+        was.value = chosen
+    }
+    val panel = WB.colors.panel
+    return drawBehind {
+        if (chosen == null) return@drawBehind
+        val place = if (moves && was.value != null) at.value else chosen.toFloat()
+        val segment = size.width / count
+        val left = (if (layoutDirection == LayoutDirection.Rtl) count - 1 - place else place) * segment
+        val side = inset.calculateLeftPadding(layoutDirection).toPx()
+        val top = inset.calculateTopPadding().toPx()
+        val line = RING.toPx()
+        val box = Size(segment - 2 * side, size.height - 2 * top)
+        drawRoundRect(panel, Offset(left + side, top), box, CornerRadius(box.height / 2))
+        drawRoundRect(
+            ring,
+            Offset(left + side + line / 2, top + line / 2),
+            Size(box.width - line, box.height - line),
+            CornerRadius((box.height - line) / 2),
+            Stroke(line),
+        )
+    }
+}
 
 /**
  * The glyph, in dp, in the row's heavier line (WhenBoatIcons' `…Bold`): the
@@ -90,7 +140,17 @@ internal fun TravelModeRow(
     needsLocation: Boolean = false,
 ) {
     val lang = rememberEngineLanguage()
-    Row(modifier.widthIn(max = SEGMENT_WIDTH * GettingThere.entries.size).fillMaxWidth().selectableGroup()) {
+    Row(
+        modifier
+            .widthIn(max = SEGMENT_WIDTH * GettingThere.entries.size)
+            .fillMaxWidth()
+            .slidingCapsule(
+                current?.let { GettingThere.entries.indexOf(it) },
+                GettingThere.entries.size,
+                WB.colors.blue,
+                PaddingValues(horizontal = CAPSULE_INSET, vertical = CAPSULE_SLACK),
+            ).selectableGroup(),
+    ) {
         GettingThere.entries.forEach { g ->
             val selected = g == current
             val label = g.label(lang)
@@ -107,15 +167,6 @@ internal fun TravelModeRow(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                if (selected) {
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .padding(horizontal = CAPSULE_INSET, vertical = CAPSULE_SLACK)
-                            .background(WB.colors.panel, CAPSULE)
-                            .border(RING, WB.colors.blue, CAPSULE),
-                    )
-                }
                 Icon(
                     gettingThereGlyph(g, bold = true),
                     contentDescription = null,

@@ -3,6 +3,8 @@
 // `:core` parkingText. It never changes the answer, a row or a leave alert.
 package dev.whenboat.app.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -142,6 +144,8 @@ internal fun ParkingLine(
     var open by rememberSaveable { mutableStateOf(false) }
     val demo = stringResource(R.string.demo_marker_short).takeIf { text.demo }
     val heard = listOfNotNull(text.spoken, demo).joinToString(", ")
+    val turned = if (open) CHEVRON_UP else CHEVRON_DOWN
+    val chevron by animateFloatAsState(turned, if (LocalMoves.current) springy() else snap(), label = "chevron")
     Column(modifier.padding(horizontal = gutter).padding(top = 12.dp)) {
         Row(
             Modifier
@@ -177,10 +181,10 @@ internal fun ParkingLine(
                 WhenBoatIcons.Chevron,
                 contentDescription = null,
                 tint = WB.colors.blue,
-                modifier = Modifier.size(18.dp).rotate(if (open) CHEVRON_UP else CHEVRON_DOWN),
+                modifier = Modifier.size(18.dp).rotate(chevron),
             )
         }
-        if (open) Facts(text)
+        Popping(text.takeIf { open }) { Facts(it) }
         HorizontalDivider(color = WB.colors.rule)
     }
 }

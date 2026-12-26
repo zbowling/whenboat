@@ -2,6 +2,7 @@
 // headline for every other state (docs/design/tokens.md, "Type").
 package dev.whenboat.app.ui
 
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,10 +12,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -99,12 +109,56 @@ fun AnswerNumber(
         while (size > type.numberMin && width(size) > constraints.maxWidth) size = (size.value - 2).sp
         val (n, u) = styles(size)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(QUANTITY_GAP)) {
-            quantities.forEach { q ->
+            quantities.forEachIndexed { i, q ->
                 Row {
-                    Text(q.number, Modifier.alignByBaseline(), style = n, color = WB.colors.num, softWrap = false)
+                    val rolling = key(i, quantities.size) { Modifier.rolls(q.number, n, WB.colors.num) }
+                    Text(q.number, Modifier.alignByBaseline().then(rolling), style = n, color = WB.colors.num, softWrap = false)
                     Text(q.unit, Modifier.alignByBaseline().padding(start = UNIT_GAP), style = u, color = WB.colors.num, softWrap = false)
                 }
             }
+        }
+    }
+}
+
+/** How far the number moves as it rolls, in its own font size. */
+private const val ROLL = 0.4f
+private const val ROLL_MS = 360
+
+/** The old number is gone this far into the roll. */
+private const val OLD_GONE = 0.55f
+
+/**
+ * The countdown rolls: when [number] changes, the old one drops out as the
+ * new one drops in. Both are only drawn that way: the layout and TalkBack
+ * have the new number at once.
+ */
+@Composable
+private fun Modifier.rolls(
+    number: String,
+    style: TextStyle,
+    color: Color,
+): Modifier {
+    if (!LocalMoves.current) return this
+    val measurer = rememberTextMeasurer()
+    // The number now, and the one before it.
+    val shown = remember { mutableStateOf(number to number) }
+    if (shown.value.first != number) shown.value = number to shown.value.first
+    val old = shown.value.second
+    val left = changing(number, spec = tween(ROLL_MS, easing = Settle))
+    return drawWithContent {
+        val p = left.value
+        if (p == 0f) return@drawWithContent drawContent()
+        val far = style.fontSize.toPx() * ROLL
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(Rect(-far, -far, size.width + far, size.height + far), Paint().apply { alpha = 1f - p })
+            canvas.translate(0f, -far * p)
+            drawContent()
+            canvas.restore()
+        }
+        val fade = ((p - (1f - OLD_GONE)) / OLD_GONE).coerceIn(0f, 1f)
+        if (fade > 0f) {
+            val line = measurer.measure(old, style, softWrap = false)
+            drawText(line, color, Offset(0f, far * (1f - p)), alpha = fade)
         }
     }
 }
