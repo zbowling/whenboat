@@ -168,7 +168,8 @@ public extension AnswerPanel where Action == EmptyView {
 }
 
 /// The panel's text: one accessibility element whose label is the engine's
-/// spoken summary. Cross-fades (200 ms) only when the answer's sailing changes.
+/// spoken summary. When the answer's sailing changes its words rise into place
+/// (a 200 ms cross-fade where the small moves are off); a new minute rolls the number.
 public struct AnswerText: View {
     /// The largest size for the text under the headline (and the panel's action).
     public static let supportingTextLimit = DynamicTypeSize.accessibility3
@@ -182,6 +183,7 @@ public struct AnswerText: View {
     @ScaledMetric(relativeTo: .largeTitle) private var numberScale: CGFloat = 1
     @ScaledMetric(relativeTo: .largeTitle) private var headlineBase: CGFloat = WBType.headline
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.wbMoves) private var moves
 
     /// `numberSize` overrides the number's base size; `compact` uses the
     /// watch's smaller lead, detail and next lines. `spoken` is the label when
@@ -214,9 +216,9 @@ public struct AnswerText: View {
         ZStack(alignment: .topLeading) {
             content
                 .id(key)
-                .transition(reduceMotion ? .identity : .opacity)
+                .transition(reduceMotion ? .identity : moves ? WBMoves.words : .opacity)
         }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: key)
+        .animation(reduceMotion ? nil : moves ? WBMoves.settle : .easeInOut(duration: 0.2), value: key)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
@@ -275,7 +277,7 @@ public struct AnswerText: View {
         // The number's last glyph keeps its advance (`Text(_:innerTracking:)`),
         // so the gap gives it back: the unit sits where it always has.
         HStack(alignment: .firstTextBaseline, spacing: WBType.unitGap * numberSize / WBType.number + Self.numberTracking(numberSize)) {
-            Self.number(f.number, size: numberSize).foregroundStyle(WB.number)
+            Self.number(f.number, size: numberSize).foregroundStyle(WB.number).wbRolls(f.number)
             if let unit = f.unit {
                 Self.unit(unit, size: unitSize).foregroundStyle(WB.number)
             }
@@ -415,6 +417,7 @@ public struct WBPrimaryButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: WB.Metric.buttonHeight)
             .background(RoundedRectangle(cornerRadius: WB.Metric.buttonRadius, style: .continuous).fill(WB.accent))
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
+            .wbPress(configuration.isPressed)
             .contentShape(RoundedRectangle(cornerRadius: WB.Metric.buttonRadius, style: .continuous))
     }
 }
@@ -434,6 +437,7 @@ public struct WBPanelButtonStyle: ButtonStyle {
             .padding(.vertical, 8)
             .background(RoundedRectangle(cornerRadius: WB.Metric.buttonRadius, style: .continuous).fill(WB.accent))
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
+            .wbPress(configuration.isPressed)
             .frame(minHeight: WB.Metric.tapTarget)
             .contentShape(Rectangle())
     }
@@ -449,6 +453,7 @@ public struct WBLinkButtonStyle: ButtonStyle {
             .font(font)
             .foregroundStyle(WB.accent)
             .opacity(configuration.isPressed ? 0.6 : 1)
+            .wbPress(configuration.isPressed)
             .frame(minHeight: WB.Metric.tapTarget)
             .contentShape(Rectangle())
     }

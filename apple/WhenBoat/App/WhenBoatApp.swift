@@ -104,13 +104,16 @@ struct RootView: View {
                     if size == .regular { WideClockScreen() } else { ClockScreen() }
                     #endif
                 }
+                .wbArrives(model.mainTab)
                 .underSetup(covered)
             }
             Tab("Live boats", systemImage: "location.north", value: AppModel.MainTab.live) {
                 LiveBoatsView(defaults: model.defaults, api: model.config.demo ? nil : model.config.apiBase).underSetup(covered)
             }
             #if os(iOS)
-            Tab("Settings", systemImage: "gearshape", value: AppModel.MainTab.settings) { SettingsView().underSetup(covered) }
+            Tab("Settings", systemImage: "gearshape", value: AppModel.MainTab.settings) {
+                SettingsView().wbArrives(model.mainTab).underSetup(covered)
+            }
             #endif
         }
         // Under the first run nothing can be tapped or read (`underSetup` hides each tab's content).
@@ -127,7 +130,7 @@ struct RootView: View {
         .background(WB.bg.ignoresSafeArea())
         .tint(WB.blue)
         // The first run covers the main screen until it's answered (commute-model.md "Setting up").
-        .overlay { if model.setupStage != .none { TripSetupView() } }
+        .overlay { SetupCover() }
         .alert(
             TripSetup.Note.title,
             isPresented: Binding(
@@ -154,6 +157,7 @@ struct RootView: View {
             .frame(minWidth: 440, minHeight: 520)
             #endif
         }
+        .wbAllowsMoves(still: AppModel.stillTrack)
     }
 }
 

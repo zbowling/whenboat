@@ -22,11 +22,14 @@ struct ClockRows: View {
                 if i == 0 || listed[i - 1].tableDay != r.tableDay {
                     SailingTableDay(r.tableDay, heads: i == 0 ? table : nil).padding(.top, i == 0 ? 0 : 18)
                 }
-                if r.id == departed?.id {
-                    line(r, table).accessibilityIdentifier("departed-row")
-                } else {
-                    row(r, table)
+                Group {
+                    if r.id == departed?.id {
+                        line(r, table).accessibilityIdentifier("departed-row")
+                    } else {
+                        row(r, table)
+                    }
                 }
+                .wbRises(order: i)
             }
         }
     }
@@ -93,11 +96,33 @@ struct PanelBoat: View {
                 }
             }
             .buttonStyle(WBLinkButtonStyle(font: .wbAction))
+            .wbPops()
             .padding(.top, 4)
             .accessibilityLabel(Text(verbatim: boat.line))
             .accessibilityHint(Text(verbatim: L10n.tr(model.lang, "boat.show")))
             .accessibilityIdentifier("panel-boat")
         }
+    }
+}
+
+/// The main screen's pieces move over as one of them comes, goes or changes
+/// places (docs/design/motion-accessibility.md, "Small moves").
+struct ClockMoves: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View { content.wbGlides(pieces) }
+
+    /// What is on the screen, by name: any change in it plays.
+    private var pieces: [String] {
+        guard let s = model.shown else { return [] }
+        var all = [s.from.id, s.to.id, s.answer.primary?.sailing.id ?? "", s.answer.state.rawValue]
+        all += s.rows(limit: 3, armed: [], alerts: [:], now: model.now).map(\.id)
+        all += [model.advisories.banner?.dismissKey, model.notice, model.reminderToast?.message].map { $0 ?? "" }
+        all += model.reminderNotices.map(\.id)
+        all += model.armedReminders.map(\.key)
+        all += model.lockScreenTrips.map(\.sailingId) + model.lockScreenCountdowns.map(\.sailingId)
+        all += [model.panelBoat(s)?.line ?? "", "\(s.answer.picked)", "\(model.parking.line != nil)", "\(model.locationOff)"]
+        return all
     }
 }
 

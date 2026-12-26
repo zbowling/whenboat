@@ -21,7 +21,7 @@ struct WoodstockScreen: View {
                     .padding(.leading, gutter)
                     .padding(.trailing, gutter - 4)
                     .padding(.top, 8)
-                WoodstockBody(rowsLimit: 3, gutter: gutter, narrow: narrow)
+                WoodstockBody(rowsLimit: 3, gutter: gutter, narrow: narrow).modifier(ClockMoves())
                 // At least 16 under the link; at the foot of the screen when it is taller than the content.
                 Spacer(minLength: 16)
                 if let s = model.shown {
@@ -58,6 +58,7 @@ struct WideWoodstockScreen: View {
                         .padding(.trailing, WB.Metric.gutter - 4)
                         .padding(.top, 16)
                     WoodstockBody(rowsLimit: nil, showsRows: false, gutter: WB.Metric.gutter, narrow: false)
+                        .modifier(ClockMoves())
                     if let s = model.shown {
                         Footnote(WoodstockFooter.content(s)).padding(.horizontal, WB.Metric.gutter).padding(.top, 24)
                     }
@@ -166,6 +167,12 @@ struct DirectionSwitch: View {
         let drawn = layout {
             ForEach(FixedPair.Way.allCases, id: \.self) { segment($0) }
         }
+        .background {
+            if !stacked {
+                WBSlidingCapsule(
+                    chosen: FixedPair.Way.allCases.firstIndex(of: selected), count: FixedPair.Way.allCases.count, ring: WB.ink)
+            }
+        }
         .fixedSize(horizontal: false, vertical: true)
         // Caps at AX2 like the route, so at the largest sizes the answer stays near the top.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -214,7 +221,8 @@ struct DirectionSwitch: View {
                 .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget)
                 .frame(maxHeight: .infinity)
                 .background {
-                    if on {
+                    // Side by side the switch draws the one that slides.
+                    if on, typeSize.isAccessibilitySize {
                         Capsule().fill(WB.panel)
                         Capsule().strokeBorder(WB.ink, lineWidth: 1.5)
                     }

@@ -65,6 +65,11 @@ public struct TravelModeRow: View {
         HStack(spacing: 0) {
             ForEach(options, id: \.id) { segment($0) }
         }
+        .background {
+            WBSlidingCapsule(
+                chosen: options.firstIndex { $0.id == selected }, count: options.count, ring: WB.accent,
+                inset: CGSize(width: Self.capsuleInset, height: Self.capsuleSlack))
+        }
         .frame(maxWidth: width)
         .frame(height: WB.Metric.tapTarget)
     }
@@ -96,14 +101,6 @@ public struct TravelModeRow: View {
                 .font(.system(size: min(glyph, Self.glyphCap), weight: .regular))
                 .foregroundStyle(on ? WB.accent : WB.ink2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background {
-                    if on {
-                        Capsule().fill(WB.panel)
-                            .overlay { Capsule().strokeBorder(WB.accent, lineWidth: 1.5) }
-                            .padding(.horizontal, Self.capsuleInset)
-                            .padding(.vertical, Self.capsuleSlack)
-                    }
-                }
                 .opacity(needs == nil ? 1 : Self.greyed)
                 .contentShape(Rectangle())
         }

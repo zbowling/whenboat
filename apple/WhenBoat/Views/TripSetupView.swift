@@ -6,6 +6,16 @@ import WhenBoatUI
 import UIKit
 #endif
 
+/// The first run over the main screen while it is asked; answered, it fades off the answer.
+struct SetupCover: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let covers = model.setupStage != .none
+        ZStack { if covers { TripSetupView().transition(.opacity) } }.wbGlides(covers)
+    }
+}
+
 /// The first run (docs/domain/commute-model.md "Setting up"): one screen
 /// before the main screen, in the app's own design. `Use my location` is the
 /// only thing here that can raise the OS prompt; `Pick a terminal myself`
@@ -28,6 +38,7 @@ struct TripSetupView: View {
             case .fallback(let line): fallback(line)
             }
         }
+        .wbArrives(model.setupStage)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WB.bg.ignoresSafeArea())
         .tint(WB.accent)
