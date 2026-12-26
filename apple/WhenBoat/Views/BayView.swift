@@ -233,10 +233,15 @@ struct BayView: View {
 
     /// A tap on a boat or its callout picks it, one on a count of boats goes in on them, and one on none unselects.
     private func tap(_ p: CGPoint) {
-        let hit = names(stage.scene).callouts.first { c in
-            c.rect.map { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height).insetBy(dx: -4, dy: -6).contains(p) } ?? false
+        let callouts = names(stage.scene).callouts
+        // On a callout, or else within a few points of one.
+        func on(_ by: Double) -> BayCallout? {
+            callouts.first { c in
+                c.rect.map { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height).insetBy(dx: -by, dy: -by * 1.5).contains(p) }
+                    ?? false
+            }
         }
-        guard let hit else { return onPick(stage.scene.boat(x: p.x, y: p.y)) }
+        guard let hit = on(0) ?? on(4) else { return onPick(stage.scene.boat(x: p.x, y: p.y)) }
         guard hit.boats.count > 1 else { return onPick(hit.boats[0]) }
         stage.focus(on: hit.boats, animated: !reduceMotion)
     }

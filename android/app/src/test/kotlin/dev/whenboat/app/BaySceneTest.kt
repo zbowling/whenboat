@@ -597,6 +597,13 @@ class BaySceneTest {
         s.pick("Karl")
         s.camera = view
         assertEquals(listOf("2"), callouts(s).map { it.text })
+        // Two stopped by neighboring docks, with no terminal reported, don't share one.
+        val apart =
+            scene(
+                boat("Argo", lat = 37.792309, lon = -122.278663, state = "stopped"),
+                boat("Lyra", lat = 37.793768, lon = -122.277968, state = "stopped"),
+            )
+        assertEquals(listOf(1, 1), callouts(apart).map { it.boats.size })
     }
 
     @Test

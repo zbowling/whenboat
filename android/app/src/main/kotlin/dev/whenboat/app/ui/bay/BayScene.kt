@@ -207,6 +207,9 @@ internal class BayScene(
     /** Whether a boat lies beside a float. */
     fun berthed(boat: Vessel) = boat.id in berths
 
+    /** The terminal whose float a boat lies beside. */
+    fun dock(boat: Vessel) = berths[boat.id]?.let { docks[it.float].at }
+
     /** Where a boat is on the screen, and how long it is there, in dp. */
     fun drawn(boat: Vessel): Pair<ScreenPoint, Double> {
         val fix = fix(boat)

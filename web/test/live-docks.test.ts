@@ -119,8 +119,8 @@ const berths = FLOATS.flatMap((f, float) =>
   f.sides.flatMap((side, i) => Array.from({ length: f.rows?.[i] ?? 3 }, (_, row): Berth => ({ float, side, row }))),
 );
 const name = (b: Berth) => `${FLOATS[b.float]!.at} ${String(b.float)}, side ${String(b.side)}, row ${String(b.row)}`;
-/** Every boat that has its own model: `ferry` stands in for the rest. */
-const boats = models.filter((m) => m !== "ferry");
+/** Every model, `ferry` too, which draws the boats without one of their own. */
+const boats = models;
 
 describe("every boat in every berth", () => {
   it("knows each model's length and beam", () => {

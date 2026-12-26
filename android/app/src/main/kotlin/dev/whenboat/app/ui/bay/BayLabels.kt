@@ -212,14 +212,15 @@ private const val CALLOUT_HEIGHT = 18.0
 private class Group(
     val at: ScreenPoint,
     val dock: String?,
-    val berthed: Boolean,
     val dot: Boolean,
     val boats: MutableList<Vessel>,
 ) {
+    val berthed = dock != null
+
     fun holds(
-        boat: Vessel,
+        dock: String,
         p: ScreenPoint,
-    ) = berthed && dock == boat.at && hypot(at.x - p.x, at.y - p.y) < 26
+    ) = this.dock == dock && hypot(at.x - p.x, at.y - p.y) < 26
 }
 
 /** The small boats in view, in the groups that share a callout. The picked one has its own label. */
@@ -228,9 +229,9 @@ private fun BayScene.groups(): List<Group> {
     for (boat in boats) {
         val (p, length) = drawn(boat)
         if (boat.id == picked || length > CALLOUT_UNDER || !inView(p)) continue
-        val berthed = berthed(boat)
-        val shared = if (berthed) groups.firstOrNull { it.holds(boat, p) } else null
-        if (shared != null) shared.boats += boat else groups += Group(p, boat.at, berthed, length < 9, mutableListOf(boat))
+        val dock = dock(boat)
+        val shared = dock?.let { groups.firstOrNull { g -> g.holds(it, p) } }
+        if (shared != null) shared.boats += boat else groups += Group(p, dock, length < 9, mutableListOf(boat))
     }
     return groups
 }

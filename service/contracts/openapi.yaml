@@ -797,7 +797,8 @@ components:
               reach: { type: number }
               rows:
                 type: array
-                description: How many boats deep each of `sides` can hold; without it, 3.
+                minItems: 1
+                description: How many boats deep each of `sides` can hold, one number for each; without it, 3.
                 items: { type: integer, minimum: 1, maximum: 3 }
         headings:
           type: object
