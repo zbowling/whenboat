@@ -3,7 +3,7 @@ import type { Release, StoreNumbers, Stores } from "../lib/api";
 import { APP_NAMES, downloadsByApp, STORE_NAMES, versionName, versionTotals } from "../lib/stores";
 import { day } from "../lib/time";
 import { DayColumns } from "./charts";
-import { Answer, DaysPicker, Empty, Section } from "./parts";
+import { Answer, DaysPicker, DayTable, Empty, Section } from "./parts";
 import { useLive } from "./use-live";
 
 const n = new Intl.NumberFormat("en-US");
@@ -84,6 +84,7 @@ function Store({ store, releases }: { store: StoreNumbers; releases: Release[] }
               ))}
             </tbody>
           </table>
+          <DayTable dates={store.dates} columns={apps.map(({ app, counts }) => ({ name: APP_NAMES[app], counts }))} />
         </>
       )}
     </Section>

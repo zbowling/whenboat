@@ -110,7 +110,7 @@ function Shell({ me }: { me: Me }) {
         <div className="flex items-center justify-between px-2">
           <Wordmark />
         </div>
-        <nav aria-label="Pages" className="flex justify-between md:flex-col md:justify-start md:gap-1">
+        <nav aria-label="Pages" className="flex flex-wrap justify-between md:flex-col md:justify-start md:gap-1">
           {PAGES.map(({ id, label, icon: Icon }) => (
             <a
               key={id}
