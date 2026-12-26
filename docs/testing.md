@@ -731,6 +731,12 @@ were not re-rendered.
 
 ## Needs a runner or a human (not verified yet)
 
+- **Small moves.** Watched on an iPhone simulator, in rendered Android
+  frames and in Chromium; `MovesTest` (Android) and `moves.spec.ts` (web)
+  pin them. Not watched on a real phone, an emulator, iPad, the Mac window,
+  Woodstock's iPhone app or Safari, nor the bell under Reduce Motion on
+  iPhone.
+
 - **Play uploads through the API.** `play-upload.mjs` has run only
   offline: dry runs for both apps and a token request with a throwaway
   key. The bundle upload, mapping, track update (completed and draft) and
