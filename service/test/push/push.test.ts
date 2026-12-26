@@ -4,6 +4,7 @@
 import { env as bindings } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import devicesSchema from "../../migrations/0001_push.sql?raw";
+import totalsSchema from "../../migrations-sharing/0001_shared_totals.sql?raw";
 import pushesSchema from "../../migrations/0002_pushes.sql?raw";
 import type { Env } from "../../src/push/index.ts";
 import { handleAdmin } from "../../src/push/admin.ts";
@@ -15,6 +16,7 @@ import { sha256Hex } from "../../src/lib/hash.ts";
 import { base64url } from "../../src/lib/push/jwt.ts";
 import { keys } from "../../src/lib/publish/layout.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
+import { D1Totals } from "../../src/lib/store/totals.ts";
 import { getJSON, putJSON } from "../../src/lib/store/types.ts";
 import { addDays, parseInstant } from "../../src/lib/time.ts";
 import type { RealtimeAlert } from "../../src/lib/types.ts";
@@ -625,6 +627,102 @@ describe("the admin API", () => {
     await putJSON(w.objects, keys.advisories("sfbay"), { schema: 9 });
     expect((await call(w, "PUT", ONE, post)).status).toBe(503);
     expect((await getJSON(w.objects, keys.advisories("sfbay")))?.value).toEqual({ schema: 9 });
+  });
+
+  describe("usage", () => {
+    const DATES = ["2027-01-09", "2027-01-10", "2027-01-11"];
+    const counting = async (rows: Record<string, unknown>[] = []) => {
+      const w = await admin();
+      const asked: AnalyticsSQLQuery[] = [];
+      const query = (q: AnalyticsSQLQuery) => {
+        asked.push(q);
+        return Promise.resolve({ data: rows, rows: rows.length, statistics: {} });
+      };
+      w.deps.usage = {
+        daily: { sql: { query: query as unknown as AnalyticsSQLBinding["query"] }, dataset: "whenboat_usage_test" },
+        totals: null,
+      };
+      return { w, asked };
+    };
+
+    it("answers one count a day for every feature, used or not", async () => {
+      const { w, asked } = await counting([
+        { day: "2027-01-11", name: "widget", total: "4" },
+        { day: "2027-01-09", name: "widget", total: 1 },
+        { day: "2027-01-08", name: "widget", total: 9 },
+      ]);
+      const r = await call(w, "GET", "/admin/v1/usage?days=3");
+      expect(r.status).toBe(200);
+      const body = await r.json<{ series: { name: string }[] }>();
+      expect(body).toMatchObject({ timeZone: "America/Los_Angeles", by: "feature", feature: null, dates: DATES });
+      expect(body.series).toHaveLength(8);
+      expect(body.series).toContainEqual({ name: "widget", total: 5, counts: [1, 0, 4] });
+      expect(body.series).toContainEqual({ name: "timetable", total: 0, counts: [0, 0, 0] });
+      expect(asked[0]!.query).toContain("events.analyticsEngine.whenboat_usage_test");
+    });
+
+    it("groups by version, for one feature passed as a parameter", async () => {
+      const { w, asked } = await counting([{ day: "2027-01-11", name: "1.3.0", total: 2 }]);
+      const r = await call(w, "GET", "/admin/v1/usage?days=3&by=version&feature=live-boats");
+      expect(await r.json()).toEqual({
+        timeZone: "America/Los_Angeles",
+        by: "version",
+        feature: "live-boats",
+        dates: DATES,
+        series: [{ name: "1.3.0", total: 2, counts: [0, 0, 2] }],
+      });
+      expect(asked[0]!.query).not.toContain("live-boats");
+      expect(asked[0]!.params).toMatchObject({ feature: "live-boats" });
+    });
+
+    it("lists the monthly totals, newest first", async () => {
+      const w = await admin();
+      await env.SHARING!.exec(totalsSchema.replace(/--.*$/gm, "").replace(/\s+/g, " ").trim());
+      const totals = new D1Totals(env.SHARING!);
+      const widget = {
+        kind: "feature",
+        subject: "widget",
+        distance: "",
+        platform: "ios",
+        appVersion: "1.3.0",
+      } as const;
+      for (const month of ["2026-12", "2027-01", "2027-01"]) await totals.add(month, widget);
+      w.deps.usage = { daily: null, totals };
+      expect(await (await call(w, "GET", "/admin/v1/usage/months")).json()).toEqual({
+        months: [
+          { month: "2027-01", ...widget, total: 2 },
+          { month: "2026-12", ...widget, total: 1 },
+        ],
+      });
+    });
+
+    it("refuses what it can't answer, and asks nothing", async () => {
+      const { w, asked } = await counting();
+      for (const [path, status] of [
+        ["usage?days=0", 400],
+        ["usage?days=91", 400],
+        ["usage?days=1e1", 400],
+        ["usage?by=rider", 400],
+        ["usage?feature=nope", 400],
+        ["usage?days=2&days=3", 400],
+        ["usage?hours=2", 400],
+        ["usage/months", 404],
+        ["usage/months?days=2", 400],
+        ["usage/years", 404],
+      ] as const)
+        expect((await call(w, "GET", `/admin/v1/${path}`)).status, path).toBe(status);
+      expect((await call(w, "POST", "/admin/v1/usage", {})).status).toBe(405);
+      expect((await call(w, "GET", "/admin/v1/usage", undefined, "")).status).toBe(401);
+      expect((await call(await admin(), "GET", "/admin/v1/usage")).status).toBe(404);
+      expect(asked).toEqual([]);
+    });
+
+    it("answers 503 when Analytics Engine fails", async () => {
+      const { w } = await counting();
+      w.deps.usage!.daily!.sql.query = () => Promise.reject(new Error("no such dataset"));
+      expect((await call(w, "GET", "/admin/v1/usage")).status).toBe(503);
+      expect(w.logs.join()).toContain("no such dataset");
+    });
   });
 
   const refused: [string, string, string, unknown, number][] = [

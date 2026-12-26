@@ -15,6 +15,9 @@ interface WranglerEnv {
   workers_dev?: boolean;
   routes?: { pattern: string; custom_domain?: boolean; zone_name?: string }[];
   r2_buckets?: { binding: string; bucket_name: string }[];
+  d1_databases?: { binding: string; database_id: string }[];
+  analytics?: { binding: string };
+  analytics_engine_datasets?: { binding: string; dataset: string }[];
   previews?: Omit<WranglerEnv, "previews">;
 }
 interface Wrangler extends WranglerEnv {
@@ -42,6 +45,20 @@ describe("Workers Logs", () => {
       expect(c.observability?.enabled).toBe(true);
     });
   }
+});
+
+describe("usage counts", () => {
+  for (const name of ["staging", "production"])
+    it(`${name}: the admin API reads what the API Worker writes`, () => {
+      const api = wrangler("wrangler.api.jsonc").env[name]!;
+      const push = wrangler("wrangler.push.jsonc").env[name]!;
+      const database = (c: WranglerEnv) => c.d1_databases?.find((d) => d.binding === "SHARING")?.database_id;
+      expect(database(push)).toBeTruthy();
+      expect(database(push)).toBe(database(api));
+      const dataset = api.analytics_engine_datasets?.find((d) => d.binding === "USAGE")?.dataset;
+      expect(push.vars?.USAGE_DATASET).toBe(dataset);
+      expect(push.analytics !== undefined).toBe(dataset !== undefined);
+    });
 });
 
 describe("ingest workflow", () => {

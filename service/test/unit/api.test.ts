@@ -648,6 +648,17 @@ describe("sharing", () => {
     ]);
   });
 
+  it("counts a feature by day too, and never a distance", async () => {
+    const points: unknown[] = [];
+    const usage = { writeDataPoint: (p: unknown) => void points.push(p) };
+    // 11:30 PM in San Francisco, already the next day in UTC.
+    const { d } = sharing({ usage, now: () => Date.parse("2026-12-08T07:30:00Z") });
+    expect((await post(feature(), d, { "CF-Connecting-IP": "203.0.113.9" })).status).toBe(204);
+    expect((await post(distance(), d)).status).toBe(204);
+    expect((await post(feature({ platform: "web" }), d)).status).toBe(400);
+    expect(points).toEqual([{ blobs: ["2026-12-07", "on-my-way", "ios", "1.3.0"], indexes: ["on-my-way"] }]);
+  });
+
   it("refuses anything the contract doesn't name", async () => {
     const cases: [unknown, number][] = [
       [feature({ schema: 2 }), 400],

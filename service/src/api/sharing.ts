@@ -1,9 +1,11 @@
-// POST /v1/sharing → D1 monthly totals. One feature count or one rough
-// distance a rider chose to share (docs/flows/sharing.md). Only a total per
-// month goes up by one: no row per request, no time, no IP address and no
+// POST /v1/sharing: one feature count or one rough distance a rider chose to
+// share (docs/flows/sharing.md). A total per month goes up by one in D1. A
+// feature count is also one data point in Analytics Engine, which stamps it
+// with its arrival time and drops it after three months. No IP address, no
 // geography, and nothing is logged.
 
 import { readBounded, TooLargeError } from "../lib/bytes.ts";
+import { countUse, type UsageSink } from "../lib/usage.ts";
 import type { RegionConfig } from "../regions/index.ts";
 import { badRequest, CORS_HEADERS, HttpError } from "./http.ts";
 
@@ -32,6 +34,12 @@ export interface SharedTotal {
   distance: string;
   platform: string;
   appVersion: string;
+}
+
+/** A total as D1 holds it. */
+export interface StoredTotal extends SharedTotal {
+  month: string;
+  total: number;
 }
 
 export interface SharedTotals {
@@ -88,7 +96,13 @@ export function parseShared(raw: unknown, regions: RegionConfig[]): SharedTotal 
 
 export async function handleSharing(
   request: Request,
-  opts: { totals: SharedTotals | null; regions: RegionConfig[]; now: number; admit: () => Promise<void> },
+  opts: {
+    totals: SharedTotals | null;
+    usage: UsageSink | null;
+    regions: RegionConfig[];
+    now: number;
+    admit: () => Promise<void>;
+  },
 ): Promise<Response> {
   const type = (request.headers.get("Content-Type") ?? "").replace(/;.*$/, "").trim().toLowerCase();
   if (type !== "application/json") throw badRequest("Content-Type must be application/json");
@@ -105,5 +119,7 @@ export async function handleSharing(
   const total = parseShared(raw, opts.regions);
   await opts.admit();
   await opts.totals?.add(new Date(opts.now).toISOString().slice(0, 7), total);
+  if (opts.usage && total.kind === "feature")
+    countUse(opts.usage, { feature: total.subject, platform: total.platform, appVersion: total.appVersion }, opts.now);
   return new Response(null, { status: 204, headers: CORS_HEADERS });
 }

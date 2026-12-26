@@ -20,6 +20,12 @@
       "database_id": "00000000-0000-4000-8000-000000000000",
       "migrations_dir": "migrations",
     },
+    // The API Worker's monthly totals (wrangler.api.jsonc), which the admin API reads.
+    {
+      "binding": "SHARING",
+      "database_name": "whenboat-sharing-local",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+    },
   ],
   "queues": {
     "producers": [{ "binding": "QUEUE", "queue": "whenboat-push-local" }],
@@ -45,6 +51,11 @@
           "database_id": "fe7ae6b9-7802-4101-bdb3-a25b923111f0",
           "migrations_dir": "migrations",
         },
+        {
+          "binding": "SHARING",
+          "database_name": "whenboat-sharing-staging",
+          "database_id": "71e68059-aaf5-4837-94ba-009091a42ffe",
+        },
       ],
       "queues": {
         "producers": [{ "binding": "QUEUE", "queue": "whenboat-push-staging" }],
@@ -53,7 +64,14 @@
         ],
       },
       "ratelimits": [{ "name": "PUSH_LIMIT", "namespace_id": "1302", "simple": { "limit": 20, "period": 60 } }],
-      "vars": { "ENVIRONMENT": "staging", "REGIONS": "sfbay", "PUSH_ENABLED": "false" },
+      // Feature counts by day: Analytics SQL, and the dataset the API Worker writes.
+      "analytics": { "binding": "ANALYTICS" },
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "REGIONS": "sfbay",
+        "PUSH_ENABLED": "false",
+        "USAGE_DATASET": "whenboat_usage_staging",
+      },
     },
     "production": {
       "name": "whenboat-push-production",
@@ -67,6 +85,11 @@
           "database_name": "whenboat-push",
           "database_id": "3dd97a30-85e6-4a54-81cd-b77875da009c",
           "migrations_dir": "migrations",
+        },
+        {
+          "binding": "SHARING",
+          "database_name": "whenboat-sharing",
+          "database_id": "22810693-5920-4017-b239-eb3bd8993813",
         },
       ],
       "queues": {

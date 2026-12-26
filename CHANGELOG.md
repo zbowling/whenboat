@@ -77,6 +77,8 @@ shipped alongside.
 - An admin API for WhenBoat advisories, behind a private token: preview, post
   and take one down, and see how many notifications Apple and Google accepted
   ([docs/operations.md](docs/operations.md#admin-api)).
+- The admin API answers how often each shared feature was used on each day,
+  and every monthly total ([docs/flows/sharing.md](docs/flows/sharing.md#read-the-counts)).
 - The timetable is a table with column heads: when to leave, when the boat
   departs and when it arrives, under `Today` or `Tomorrow`. On iPhone,
   iPad, Mac, Android and the web board.
