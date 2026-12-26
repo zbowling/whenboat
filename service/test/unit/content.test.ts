@@ -244,6 +244,21 @@ describe("publishing a pack", () => {
     });
   });
 
+  it("stops when a switch is set while it publishes", async () => {
+    const store = new MemoryStore();
+    await publishPack(store, app(1, {}));
+    const before = await store.get(APP_INDEX_KEY);
+    const switched = withSwitch(JSON.parse(new TextDecoder().decode(before?.body)) as Fields, "parking", false);
+    const read = store.get.bind(store);
+    let reads = 0;
+    store.get = async (key) => {
+      if (++reads === 2) await store.put(APP_INDEX_KEY, JSON.stringify(switched));
+      return read(key);
+    };
+    await expect(publishPack(store, app(2, {}))).rejects.toThrow("run it again");
+    expect(JSON.parse(new TextDecoder().decode((await read(APP_INDEX_KEY))?.body))).toEqual(switched);
+  });
+
   it("publishes the committed index as it is while no switch was ever set", async () => {
     const store = new MemoryStore();
     await publishPack(store, app(1, {}));

@@ -98,7 +98,9 @@ Taking it off brings back the pack's value, or the built-in one.
   packs count up from 1, so an app update never bundles a higher one and drops
   a switch.
 - Publishing a committed pack keeps the switches. Its revision is compared with
-  the one in `base`.
+  the one in `base`. A publish stops if a switch was set while it ran; run it
+  again. One set in the last moment, during the index's own upload, is still
+  overwritten, so look at the flags after publishing.
 - With no app pack published, a switch publishes the committed one.
 - A switch reaches a phone after its next timetable sync and shows at the next
   start. It isn't an instant stop.

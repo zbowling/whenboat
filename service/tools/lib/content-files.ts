@@ -222,7 +222,12 @@ export async function publishPack(store: ObjectStore, release: Release, { dry = 
     if (!dry) await store.put(key, deflateRawSync(files.get(sha256) ?? new Uint8Array(), { level: 9 }));
     written.push(key);
   }
-  if (!dry) await store.put(indexKey, index);
+  if (!dry) {
+    // wrangler has no conditional put, so a switch set since the first read is looked for here.
+    const now = await store.get(indexKey);
+    if (now?.etag !== live?.etag) throw new Error(`${indexKey} changed during this publish: run it again`);
+    await store.put(indexKey, index);
+  }
   written.push(indexKey);
   return { before, after, written };
 }
