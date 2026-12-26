@@ -132,6 +132,7 @@ struct ClockBody: View {
                     state: s, rowsLimit: rowsLimit, showsRows: showsRows, gutter: gutter,
                     footnote: Footnote.content(s))
             }
+            .modifier(ClockMoves())
         } else {
             EmptyClock().padding(.horizontal, WB.Metric.panelMargin).padding(.top, WB.Metric.mastheadToRoute)
         }
@@ -144,6 +145,7 @@ struct ClockBody: View {
         #if !WOODSTOCK
         if showsParking, let text = model.parking.line {
             ParkingLine(text: text, lang: model.lang, open: $parkingOpen).padding(.horizontal, gutter).padding(.top, 12)
+                .wbPops()
         }
         #endif
     }
@@ -198,6 +200,7 @@ struct ClockAdvisory: View {
             )
             .padding(.horizontal, gutter)
             .id(item.dismissKey)
+            .wbPops()
         }
     }
 }
@@ -345,7 +348,7 @@ struct ClockPanel: View {
             show(.reminder(sailingId: sailing.id))
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: symbol).accessibilityHidden(true)
+                Image(systemName: symbol).wbRings(armed != nil).accessibilityHidden(true)
                 Text(title).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -419,13 +422,13 @@ struct ClockFooter: View {
     /// Notices sit under the answer panel: a sentence and up to two one-tap actions.
     @ViewBuilder private var notices: some View {
         if let n = model.notice {
-            NoticeView(text: n) { model.notice = nil }.padding(.top, 14)
+            NoticeView(text: n) { model.notice = nil }.padding(.top, 14).wbPops()
         }
         ForEach(model.reminderNotices) { n in
-            ReminderNoticeView(notice: n).padding(.top, 14)
+            ReminderNoticeView(notice: n).padding(.top, 14).wbPops()
         }
         if let toast = model.reminderToast {
-            NoticeView(text: toast.message, symbol: "bell.fill") { model.reminderToast = nil }.padding(.top, 14)
+            NoticeView(text: toast.message, symbol: "bell.fill") { model.reminderToast = nil }.padding(.top, 14).wbPops()
         }
     }
 }

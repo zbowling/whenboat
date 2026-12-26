@@ -11,12 +11,14 @@ struct ParkingLine: View {
     /// The screen's, so a change of its layout (the text size, a turn) keeps the details open.
     @Binding var open: Bool
 
+    @Environment(\.wbMoves) private var moves
+
     private var demo: String? { text.demo ? String(localized: "Demo") : nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                open.toggle()
+                withAnimation(moves ? WBMoves.settle : nil) { open.toggle() }
             } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -30,7 +32,8 @@ struct ParkingLine: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: open ? "chevron.up" : "chevron.down")
+                    Image(systemName: "chevron.down")
+                        .rotationEffect(.degrees(open ? -180 : 0))
                         .font(.wbAction)
                         .foregroundStyle(WB.accent)
                 }
@@ -42,7 +45,7 @@ struct ParkingLine: View {
             .accessibilityLabel([text.spoken, demo].compactMap { $0 }.joined(separator: ", "))
             .accessibilityValue(open ? Text("Expanded") : Text("Collapsed"))
             .accessibilityIdentifier("parking-line")
-            if open { facts.padding(.top, 4).padding(.bottom, 12) }
+            if open { facts.padding(.top, 4).padding(.bottom, 12).wbUnfolds() }
             Rectangle().fill(WB.rule).frame(height: 1)
         }
     }

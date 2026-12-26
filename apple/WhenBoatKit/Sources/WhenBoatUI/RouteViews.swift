@@ -136,7 +136,7 @@ public struct RouteView: View {
             Button(action: onFrom) {
                 VStack(alignment: .leading, spacing: 2) {
                     if let caption { DotSeparatedText(caption).wbLabelStyle() }
-                    fromName
+                    fromName.wbTradesPlaces([from, to], from: WB.Metric.tapTarget)
                 }
                 .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
                 .contentShape(Rectangle())
@@ -154,6 +154,7 @@ public struct RouteView: View {
                 StopChevron.name(shortTo ?? to).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(
                     horizontal: false, vertical: true
                 )
+                .wbTradesPlaces([from, to], from: -WB.Metric.tapTarget)
                 .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
                 .contentShape(Rectangle())
             }
@@ -477,11 +478,12 @@ public struct FlipButton: View {
             Image(systemName: "arrow.up.arrow.down")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(WB.blue)
+                .wbTurnsOver([from, to])
                 .frame(width: WB.Metric.tapTarget, height: WB.Metric.tapTarget)
                 .background(Circle().fill(WB.panel))
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(WBRoundButtonStyle())
         .accessibilityLabel(Text("Switch direction", bundle: .module))
         .accessibilityHint(String(localized: "Shows \(to) to \(from)", bundle: .module))
         #if !os(watchOS)

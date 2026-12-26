@@ -60,13 +60,16 @@ struct WoodstockRootView: View {
                 Group {
                     if size == .regular { WideWoodstockScreen() } else { WoodstockScreen() }
                 }
+                .wbArrives(model.mainTab)
                 .underSetup(covered)
             }
             Tab("Live boat", systemImage: "location.north", value: AppModel.MainTab.live) {
                 LiveBoatsView(defaults: model.defaults, api: model.config.demo ? nil : model.config.apiBase, scope: Woodstock.liveBoats)
                     .underSetup(covered)
             }
-            Tab("Settings", systemImage: "gearshape", value: AppModel.MainTab.settings) { WoodstockSettingsView().underSetup(covered) }
+            Tab("Settings", systemImage: "gearshape", value: AppModel.MainTab.settings) {
+                WoodstockSettingsView().wbArrives(model.mainTab).underSetup(covered)
+            }
         }
         // Under the first run nothing can be tapped or read (`underSetup` hides each tab's content).
         .allowsHitTesting(!covered)
@@ -74,7 +77,7 @@ struct WoodstockRootView: View {
         .background(WB.bg.ignoresSafeArea())
         .tint(WB.accent)
         // First run: the one ask (`Which dock are you nearer?`), over the screen.
-        .overlay { if model.setupStage != .none { TripSetupView() } }
+        .overlay { SetupCover() }
         .alert(
             TripSetup.Note.title,
             isPresented: Binding(
@@ -99,6 +102,7 @@ struct WoodstockRootView: View {
             .environment(model)
             .environment(\.terminalLabels, Woodstock.dockLabels)
         }
+        .wbAllowsMoves(still: AppModel.stillTrack)
     }
 }
 
