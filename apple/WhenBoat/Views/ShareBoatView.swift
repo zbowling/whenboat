@@ -61,6 +61,8 @@ struct ShareBoatSheet: View {
     @State private var height: CGFloat = 620
     /// Drawn once, as both kinds have the same view: nil until it has been asked for.
     @State private var still: CGImage??
+    /// The arrival's time has passed since the sheet opened.
+    @State private var arrived = false
 
     private enum Made: Equatable {
         case drawing
@@ -74,9 +76,15 @@ struct ShareBoatSheet: View {
         _kind = State(initialValue: sharing.boat.arrival == nil ? .boat : .arrival)
     }
 
+    private var boat: SharedBoat {
+        var boat = sharing.boat
+        if arrived { boat.arrival = nil }
+        return boat
+    }
+
     private var card: ShareCard? {
         BoatShare.card(
-            sharing.boat, kind, timeZone: model.state?.board.timeZone ?? "America/Los_Angeles", style: model.settings.clockStyle,
+            boat, kind, timeZone: model.state?.board.timeZone ?? "America/Los_Angeles", style: model.settings.clockStyle,
             origin: AppConfig.boardOrigin, lang: model.lang)
     }
 
@@ -94,6 +102,17 @@ struct ShareBoatSheet: View {
         .frame(width: 400, height: height)
         #endif
         .task(id: kind) { await draw() }
+        .task { await watch() }
+    }
+
+    /// Stops offering the arrival once its time has passed.
+    private func watch() async {
+        guard let due = sharing.boat.arrival.flatMap({ WBTime.parse($0.due) }) else { return }
+        while model.config.clock.now() < due {
+            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+        }
+        arrived = true
+        kind = .boat
     }
 
     /// Flow: docs/flows/share-a-boat.md#draw-the-boat-where-it-is
@@ -128,7 +147,7 @@ struct ShareBoatSheet: View {
                 .keyboardShortcut(.cancelAction)
                 .accessibilityLabel(Text("Close"))
             }
-            if sharing.boat.arrival != nil {
+            if boat.arrival != nil {
                 Picker("What to share", selection: $kind) {
                     Text("When I’ll arrive").tag(ShareCard.Kind.arrival)
                     Text("Where it is").tag(ShareCard.Kind.boat)

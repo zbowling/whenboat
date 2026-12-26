@@ -126,8 +126,12 @@ fun AppViewModel.findBoat(boat: BoatLabel) {
     soughtBoat.value = SoughtBoat(boat)
 }
 
-/** Live boats, on the boat of a shared link. */
+/** Live boats with nothing over it, on the boat of a shared link. */
 private fun AppViewModel.openShared(link: BoatLink) {
+    nav.reset()
+    showRoutePicker(false)
+    showAdvisoryList(false)
+    sheets.close()
     val name = link.boat.split('-').joinToString(" ") { word -> word.replaceFirstChar { it.uppercase() } }
     selectTab(TAB_LIVE)
     soughtBoat.value = SoughtBoat(boatLabel(name, null, null, currentEngineLanguage(getApplication())), slug = link.boat)

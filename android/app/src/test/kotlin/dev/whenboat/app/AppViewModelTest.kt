@@ -13,6 +13,7 @@ import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.Screen
+import dev.whenboat.app.ui.TAB_LIVE
 import dev.whenboat.app.ui.TAB_NEXT
 import dev.whenboat.app.ui.TAB_SETTINGS
 import dev.whenboat.app.ui.defaultPair
@@ -83,6 +84,24 @@ class AppViewModelTest {
         app.graph.onClockChanged()
         runMainUntil { vm.clockTick.value != before }
         assertNotEquals(before, vm.clockTick.value)
+    }
+
+    /** Live boats is on the main screen, so a shared boat's link clears what is over it. */
+    @Test
+    fun aSharedBoatsLinkShowsLiveBoats() {
+        val vm = viewModel()
+        val pair =
+            app.graph.current.timetable.snapshot.value.terminals
+                .first { it.destinations.isNotEmpty() }
+        vm.nav.push(Screen.Timetable(pair.id, pair.destinations.first(), null))
+        vm.showAdvisoryList(true)
+        vm.showRoutePicker(true)
+        val job = assertNotNull(vm.handleLink(Uri.parse("https://whenboat.app/boat/argo")))
+        runMainUntil { job.isCompleted }
+        assertEquals(listOf<Screen>(Screen.Main), vm.nav.stack.value)
+        assertEquals(TAB_LIVE, vm.mainTab.value)
+        assertEquals("argo", vm.soughtBoat.value?.slug)
+        assertEquals(listOf(false, false), listOf(vm.advisoryList.value, vm.routePicker.value))
     }
 
     @Test

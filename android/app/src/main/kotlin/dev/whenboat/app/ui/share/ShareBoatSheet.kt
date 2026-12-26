@@ -91,6 +91,7 @@ internal fun ShareBoatSheet(
     timeZone: String,
     clock: ClockFormat,
     reduceMotion: Boolean,
+    now: () -> Long,
     /** The boat on the 3D Bay; null without 3D. */
     scene: suspend () -> Bitmap?,
     onClose: () -> Unit,
@@ -101,7 +102,7 @@ internal fun ShareBoatSheet(
         containerColor = WB.colors.bg,
         contentColor = WB.colors.ink,
     ) {
-        ShareBoatContent(boat, timeZone, clock, reduceMotion, scene)
+        ShareBoatContent(boat, timeZone, clock, reduceMotion, now, scene)
     }
 }
 
@@ -119,20 +120,23 @@ private sealed interface Made {
 
 @Composable
 internal fun ShareBoatContent(
-    boat: SharedBoat,
+    reported: SharedBoat,
     timeZone: String,
     clock: ClockFormat,
     reduceMotion: Boolean,
+    now: () -> Long,
     scene: suspend () -> Bitmap?,
 ) {
     val context = LocalContext.current
     val lang = rememberEngineLanguage()
-    var kind by remember(boat) { mutableStateOf(if (boat.arrival != null) ShareKind.ARRIVAL else ShareKind.BOAT) }
+    val boat = stillToCome(reported, now)
+    var picked by remember(reported) { mutableStateOf(ShareKind.ARRIVAL) }
+    val kind = if (boat.arrival != null) picked else ShareKind.BOAT
     val card =
         remember(boat, kind, timeZone, clock, lang) { shareCard(boat, kind, timeZone, clock, BuildConfig.BOARD_ORIGIN, lang) }
     // Drawn once: both kinds have the same view.
-    var still by remember(boat) { mutableStateOf<Result<Bitmap?>?>(null) }
-    var made by remember(boat) { mutableStateOf<Made>(Made.Drawing) }
+    var still by remember(reported) { mutableStateOf<Result<Bitmap?>?>(null) }
+    var made by remember(reported) { mutableStateOf<Made>(Made.Drawing) }
     var copied by remember(card) { mutableStateOf(false) }
     LaunchedEffect(card) {
         made = Made.Drawing
@@ -158,8 +162,8 @@ internal fun ShareBoatContent(
         if (boat.arrival != null) {
             val what = stringResource(R.string.share_what)
             Column(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = what }) {
-                Choice(stringResource(R.string.share_arrival), kind == ShareKind.ARRIVAL) { kind = ShareKind.ARRIVAL }
-                Choice(stringResource(R.string.share_boat), kind == ShareKind.BOAT) { kind = ShareKind.BOAT }
+                Choice(stringResource(R.string.share_arrival), kind == ShareKind.ARRIVAL) { picked = ShareKind.ARRIVAL }
+                Choice(stringResource(R.string.share_boat), kind == ShareKind.BOAT) { picked = ShareKind.BOAT }
             }
         }
         Picture(card, made, reduceMotion)

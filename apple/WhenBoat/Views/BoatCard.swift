@@ -63,20 +63,36 @@ struct BoatCard: View {
         .padding(.horizontal, -Self.edge)
     }
 
-    /// The picture as a file another app can be handed, in the caches; nil when it can't be drawn or kept.
+    /// The shared pictures kept: another app may still be reading an earlier one.
+    private nonisolated static let kept = 8
+
+    /// The picture as a file another app can be handed, in the caches; nil when it can't be drawn or kept. Each has
+    /// its own folder, so that a new picture never changes one that was handed over.
     @MainActor static func file(_ card: ShareCard, hull: String, name: String, scene: CGImage?) async -> URL? {
         let drawing = ImageRenderer(content: Self(card: card, hull: hull, scene: scene))
         drawing.scale = 1
         drawing.isOpaque = true
         guard let picture = drawing.cgImage else { return nil }
-        let folder = URL.cachesDirectory.appendingPathComponent("shared")
+        let shared = URL.cachesDirectory.appendingPathComponent("shared")
+        let folder = shared.appendingPathComponent(UUID().uuidString)
         let file = folder.appendingPathComponent("whenboat-\(BoatShare.slug(name)).jpg")
         return await Task.detached(priority: .userInitiated) {
+            discard(in: shared)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             guard let out = CGImageDestinationCreateWithURL(file as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
             CGImageDestinationAddImage(out, picture, [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary)
             return CGImageDestinationFinalize(out) ? file : nil
         }.value
+    }
+
+    /// Makes room for one more picture, dropping the oldest.
+    private nonisolated static func discard(in shared: URL) {
+        let files = FileManager.default
+        let made = { (url: URL) in
+            (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+        }
+        let old = (try? files.contentsOfDirectory(at: shared, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        for url in old.sorted(by: { made($0) > made($1) }).dropFirst(kept - 1) { try? files.removeItem(at: url) }
     }
 }
 

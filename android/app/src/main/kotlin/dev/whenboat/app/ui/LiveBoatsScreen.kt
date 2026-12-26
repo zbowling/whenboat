@@ -433,6 +433,7 @@ fun LiveBoatsScreen(
             timeZone,
             clock,
             reduceMotion,
+            now,
             scene = { bay?.picture(v.id, BoatPicture.WIDTH, BoatPicture.HEIGHT) },
             onClose = { sharing = null },
         )

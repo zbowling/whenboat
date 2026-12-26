@@ -125,6 +125,18 @@ test("a docked boat has no arrival to share, and copies its link where there is 
   await expect(page).toHaveTitle(/\/boat\/dorado$/);
 });
 
+test("an arrival that passes while the sheet is open is no longer offered", async ({ page }) => {
+  await open(page);
+  const row = page.locator('[data-vessel="Vela"]');
+  await row.click();
+  await row.locator(".live-share").click();
+  const picture = page.locator("#share-picture");
+  await expect(picture).toHaveAttribute("alt", /^Due in San Francisco/, { timeout: 20_000 });
+  await page.clock.runFor(18 * 60_000);
+  await expect(page.locator("#share-kinds")).toBeHidden();
+  await expect(picture).toHaveAttribute("alt", /^Look who’s out on the Bay/, { timeout: 20_000 });
+});
+
 test("Share waits for the picture", async ({ page }) => {
   await stubShare(page);
   const { promise: held, resolve: release } = Promise.withResolvers<undefined>();

@@ -39,6 +39,7 @@ extension AppModel {
             return false
         }
         let name = link.boat.split(separator: "-").map(\.localizedCapitalized).joined(separator: " ")
+        presentedSheet = nil
         mainTab = .live
         soughtBoat = SoughtBoat(
             boat: Labels.boat(name: name, people: nil, bikes: nil, lang: lang), since: config.clock.now(), slug: link.boat)
