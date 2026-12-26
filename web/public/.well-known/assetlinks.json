@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.whenboat.app",
+      "sha256_cert_fingerprints": [
+        "23:D8:17:DD:B1:E0:9E:C6:3F:D9:F2:42:C6:D8:DA:26:C7:61:97:52:01:A5:F2:71:AB:3E:EF:DE:4C:53:40:BA"
+      ]
+    }
+  }
+]

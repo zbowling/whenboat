@@ -22,9 +22,12 @@
 /sounds/*
   Cache-Control: public, max-age=86400
 
-# The iPhone and iPad app's links (docs/domain/share-links.md).
+# The apps' links (docs/domain/share-links.md).
 /.well-known/apple-app-site-association
   Content-Type: application/json
+  Cache-Control: public, max-age=3600
+
+/.well-known/assetlinks.json
   Cache-Control: public, max-age=3600
 
 # The bundled timetable (the board's last offline fallback). Rebuilt weekly

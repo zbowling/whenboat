@@ -305,8 +305,7 @@ describe("production hosts", () => {
   // on its host, and one host that fails takes every declared host with it on
   // Android 11 and lower. So the app claims verified https links only on a
   // WhenBoat web host, and only once that file is in the web sources that
-  // host is built from. v1 has neither, so it claims none
-  // (docs/domain/share-links.md "App Links").
+  // host is built from (docs/flows/share-a-boat.md).
   it("Android claims verified app links only on a WhenBoat web host that publishes assetlinks.json", () => {
     const hosts = androidAppLinkHosts();
     const published = [
@@ -319,7 +318,6 @@ describe("production hosts", () => {
       expect(published, `AndroidManifest.xml autoVerify host ${h} publishes no assetlinks.json`).toContain(
         origin(`https://${h}`),
       );
-    // Today: nothing is published, so nothing is claimed.
-    if (published.length === 0) expect(hosts).toEqual([]);
+    expect(hosts).toEqual(["whenboat.app"]);
   });
 });

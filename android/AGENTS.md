@@ -485,9 +485,10 @@ advisory banner").
   the picture is `BoatPicture`'s, over the 3D scene `BayStage.picture` draws,
   or the boat's portrait without one. It is handed over from
   `cacheDir/shared` through the `FileProvider`, which gives out nothing else.
-- No https app link is claimed (no `autoVerify`, which needs a host
-  publishing `assetlinks.json`; `DeepLinkTest`, service `config.test.ts`).
-  A shared boat's link is the only one that is read.
+- A shared boat's link, `https://whenboat.app/boat/…`, is the only https link
+  claimed or read (`DeepLinkTest`, service `config.test.ts`). Android checks
+  the claim against `web/public/.well-known/assetlinks.json`, so it holds for
+  builds Google Play signs.
 - Third-party license texts live in `assets/licenses/` and are listed in
   `LICENSES` (`ui/LicenseEntry.kt`): a new license needs its text there, a
   row in `../THIRD_PARTY_NOTICES.md` and `/licenses`. Don't add packaging

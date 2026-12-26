@@ -1782,28 +1782,18 @@ APK and open from that row.
 - `whenboat://sailing/{id}`
 - `whenboat://commute/{evening|morning}` and `whenboat://remind[?sailing={id}]`:
   shortcuts and the tile only, in explicit intents (not in the intent filter).
-- **No https link in v1.** The manifest has no https (App Links) filter and
-  `DeepLink.parse` reads no https address. Earlier builds claimed `https://whenboat.com/board?…` and `/sailing/{id}`
-  with `autoVerify`: paths no WhenBoat host serves (the board is
-  whenboat.app and writes `/?from=…&to=…`; whenboat.com is the site and the
-  legal pages), with no `/.well-known/assetlinks.json` on either host. So
-  verification failed on every install (`pm get-app-links` state `1024`),
-  and on Android 10 and 11 the unverified filter put WhenBoat in the
-  browser chooser for addresses that are 404 pages. Of the two fixes (point
-  the links at the board host, or drop them until `assetlinks.json`
-  exists), dropping is the safe one: the board host doesn't serve those
-  paths either, the fingerprints for `assetlinks.json` need the Play
-  signing key (an owner input), and
-  [share-links.md](../domain/share-links.md#app-links-recommended), still a
-  draft waiting for the owner, replaces both paths with `/from/…` on
-  whenboat.app. Verified links come back with that work, the file
-  published first. `whenboat.webHost` (`gradle.properties`) is now only the
-  host of the Privacy, Terms, Licenses and Support pages. Tests:
-  `DeepLinkTest.noHttpsLinkIsClaimedOrParsed` (the merged manifest opens
-  for `whenboat://` and for no https address; no source manifest has
-  `autoVerify` or an https scheme) and `service/test/unit/config.test.ts`
-  (an `autoVerify` host must be a WhenBoat web host whose sources hold
-  `.well-known/assetlinks.json`; with none published, none may be claimed).
+- `https://whenboat.app/boat/{boat}[?to=…&due=…]`: a shared boat
+  ([flow](../flows/share-a-boat.md#open-the-link)), the only https link the
+  app claims. The filter has `autoVerify`, and Android checks it against
+  `web/public/.well-known/assetlinks.json` when the app is installed. That
+  file names the certificate Google Play signs the app with. A debug build or
+  one installed from a file has another certificate, so there the link opens
+  in the browser (`pm get-app-links com.whenboat.app` shows the state).
+  `whenboat.webHost` (`gradle.properties`) is only the host of the Privacy,
+  Terms, Licenses and Support pages. Tests:
+  `DeepLinkTest.onlyASharedBoatsHttpsLinkIsClaimed`, `web/test/app-links.test.ts`
+  (what the file says) and `service/test/unit/config.test.ts` (an
+  `autoVerify` host must be a WhenBoat web host whose sources hold the file).
 - **Woodstock** claims none of these and no scheme or host of its own: its
   notification and widget taps are explicit intents to `MainActivity` with
   `woodstock://sailing/{id}` and `woodstock://board?from=…&to=…`
@@ -3502,8 +3492,9 @@ Screenshots are in [`docs/screenshots/android/`](../screenshots/android/):
   `GlanceSurfacesTest`), and the tile's unlock-then-open path on a locked
   phone.
 - The release build against `https://api.whenboat.com` (needs the deployed
-  API). App Links aren't claimed in v1 ([Deep links](#deep-links)). The first
-  sync after the bundle installs was checked only against the fake service.
+  API), and a shared boat's link opening the app ([Deep links](#deep-links)),
+  which needs a build from Google Play. The first sync after the bundle
+  installs was checked only against the fake service.
 - Increased contrast and RTL on a device: covered by the Roborazzi goldens
   (high contrast) and by start/end layout code only.
 - Advisories against the real service (`/alerts` from a local `npm run dev`

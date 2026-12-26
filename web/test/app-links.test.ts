@@ -17,3 +17,17 @@ it("whenboat.app gives the iPhone and iPad app its boat links alone, as that app
   );
   expect(read("web/public/_headers")).toMatch(/apple-app-site-association\n {2}Content-Type: application\/json/);
 });
+
+it("whenboat.app names the Android app by the certificate Google Play signs it with", () => {
+  const file = JSON.parse(read("web/public/.well-known/assetlinks.json")) as unknown;
+  expect(file).toEqual([
+    {
+      relation: ["delegate_permission/common.handle_all_urls"],
+      target: {
+        namespace: "android_app",
+        package_name: /whenboat\.applicationId=(\S+)/.exec(read("android/gradle.properties"))?.[1],
+        sha256_cert_fingerprints: [expect.stringMatching(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/)],
+      },
+    },
+  ]);
+});

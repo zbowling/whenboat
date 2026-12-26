@@ -83,6 +83,7 @@ class WoodstockSurfacesTest {
                 "whenboat://sailing/x",
                 "https://whenboat.com/board?from=a&to=b",
                 "https://whenboat.app/sailing/x",
+                "https://whenboat.app/boat/karl",
                 "woodstock://board",
             )
         for (link in links) {

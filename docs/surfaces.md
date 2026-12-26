@@ -652,8 +652,9 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 ### Links
 
 `ui/Navigation.kt` `DeepLink.parse`: `board?from&to`, `sailing/{id}`,
-`commute/{evening|morning}`, `remind?sailing`. No verified https App Links
-in v1 (`service/test/unit/config.test.ts`). WS has no link scheme.
+`commute/{evening|morning}`, `remind?sailing`, and a shared boat's
+`https://whenboat.app/boat/{boat}`, the one verified App Link
+(`service/test/unit/config.test.ts`). WS has no link scheme.
 
 ### What the WS flavor removes
 

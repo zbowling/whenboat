@@ -798,8 +798,9 @@ were not re-rendered.
 - **The advisory CLI against staging or production**
   (`--env staging|production`, remote R2 under the owner's login), and
   `/alerts` from a real service on any app.
-- **Release builds against `https://api.whenboat.com`** and App Links on
-  `whenboat.com` (need the deployed API and `assetlinks.json`).
+- **Release builds against `https://api.whenboat.com`** (needs the
+  deployed API), and a shared boat's link opening the Android app (needs a build
+  from Google Play).
 - **GitHub Actions**: runs on `main` now (see the top of this page). The
   Android test-isolation fix (`TestWhenBoatApplication`) answers a flake
   seen only on Linux CI, so it needs a few more green runs there before it
