@@ -4,6 +4,7 @@
 // Secrets (optional; realtime is disabled without one): API_KEY_511 in production,
 // API_KEY_511_NONPROD (a separate token) anywhere else. See run.ts realtimeToken.
 // SWIFTLY_API_KEY (optional): live boat positions for `/vessels`.
+// The app stores' report keys (optional): stores.ts StoresEnv.
 
 import { R2Store } from "../lib/store/r2.ts";
 import { runScheduled, type IngestEnv } from "./run.ts";

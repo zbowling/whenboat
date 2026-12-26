@@ -19,6 +19,25 @@ export const Empty = ({ children }: { children: ReactNode }) => (
   <p className="py-4 text-muted-foreground">{children}</p>
 );
 
+export const FIELD = "h-10 cursor-pointer rounded-md border border-input bg-background px-3 text-[15px]";
+
+export const DaysPicker = ({ days, onPick }: { days: number; onPick: (days: number) => void }) => (
+  <label className="grid w-fit gap-1 text-[13px] text-muted-foreground">
+    Time
+    <select
+      className={FIELD}
+      value={days}
+      onChange={(e) => {
+        onPick(Number(e.target.value));
+      }}
+    >
+      <option value={7}>Last 7 days</option>
+      <option value={28}>Last 28 days</option>
+      <option value={90}>Last 90 days</option>
+    </select>
+  </label>
+);
+
 /** Why a part of the page has nothing to show, in the API's words. */
 export function Problem({ error }: { error: ApiError }) {
   return (

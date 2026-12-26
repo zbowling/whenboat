@@ -15,7 +15,7 @@ import { PushStore } from "../../src/push/store.ts";
 import type { AdvisoryDocument } from "../../src/lib/advisories.ts";
 import { APP_INDEX_KEY, readAppPack } from "../../src/lib/content/app.ts";
 import { sha256Hex } from "../../src/lib/hash.ts";
-import { base64url } from "../../src/lib/push/jwt.ts";
+import { base64url } from "../../src/lib/jwt.ts";
 import { keys } from "../../src/lib/publish/layout.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
 import { D1Totals } from "../../src/lib/store/totals.ts";
@@ -911,4 +911,13 @@ describe("the admin API", () => {
       expect((await call(w, method, path, body)).status).toBe(status);
       expect(await stored(w)).toEqual([]);
     });
+
+  it("gives the stores' numbers to a key, and to nobody without one", async () => {
+    const w = await admin();
+    expect((await call(w, "GET", "/admin/v1/stores", undefined, "")).status).toBe(401);
+    expect((await call(w, "POST", "/admin/v1/stores", {})).status).toBe(405);
+    expect((await call(w, "GET", "/admin/v1/stores?app=x")).status).toBe(400);
+    const res = await call(w, "GET", "/admin/v1/stores?days=7");
+    expect(await res.json()).toMatchObject({ stores: [{ store: "apple" }, { store: "google" }], releases: [] });
+  });
 });

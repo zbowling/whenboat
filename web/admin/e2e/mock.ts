@@ -9,10 +9,12 @@ export interface Mocked {
   /** Status codes to answer with instead, by path (without its query). */
   fail: Record<string, number>;
   signedIn: boolean;
+  /** Why the App Store's last read failed. */
+  storeError: string | null;
 }
 
 export async function mockApi(page: Page): Promise<Mocked> {
-  const state: Mocked = { writes: [], fail: {}, signedIn: true };
+  const state: Mocked = { writes: [], fail: {}, signedIn: true, storeError: null };
   const flags: Flags = structuredClone(sample.flags);
   await page.clock.setFixedTime(new Date(sample.NOW));
   await page.route("**/api/**", async (route) => {
@@ -25,6 +27,11 @@ export async function mockApi(page: Page): Promise<Mocked> {
     if (path === "flags") return json(flags);
     if (path === "usage")
       return json(sample.usage(Number(url.searchParams.get("days")), url.searchParams.get("by") as UsageBy));
+    if (path === "stores") {
+      const stores = sample.stores(Number(url.searchParams.get("days")));
+      stores.stores[0]!.error = state.storeError;
+      return json(stores);
+    }
     if (path === "regions/sfbay/status") return json(sample.status);
     if (path === "regions/sfbay/advisories") return json(sample.advisories);
     if (path === "regions/sfbay/pushes") return json(sample.pushes);

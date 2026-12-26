@@ -85,6 +85,33 @@ export interface Usage {
   series: { name: string; total: number; counts: number[] }[];
 }
 
+export type AppName = "whenboat" | "woodstock";
+export interface StoreNumbers {
+  store: "apple" | "google";
+  readAt: string | null;
+  /** Why the last read failed. */
+  error: string | null;
+  /** The first day with a report. */
+  since: string | null;
+  /** The days asked for, up to the last one reported. */
+  dates: string[];
+  /** Every day since `since`. */
+  totals: { app: AppName; downloads: number; updates: number }[];
+  versions: { app: AppName; version: string; downloads: number[]; updates: number[] }[];
+}
+export interface Release {
+  app: AppName;
+  track: string;
+  name: string;
+  builds: number[];
+  state: string;
+}
+export interface Stores {
+  stores: StoreNumbers[];
+  /** Google Play's. */
+  releases: Release[];
+}
+
 export class ApiError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {

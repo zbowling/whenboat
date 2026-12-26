@@ -84,6 +84,23 @@ paths:
                   revision: { type: [integer, "null"] }
                   flag: { $ref: "#/components/schemas/Flag" }
         default: { $ref: "#/components/responses/Error" }
+  /admin/v1/stores:
+    get:
+      summary: Downloads and updates by app version, and Google Play's releases
+      description: >
+        Read from the stores once a day. Apple's reports are a day behind, and
+        Google's up to a week.
+      parameters:
+        - name: days
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 90, default: 28 }
+      responses:
+        "200":
+          description: A store that has never been read has no dates.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Stores" }
+        default: { $ref: "#/components/responses/Error" }
   /admin/v1/regions/{region}/status:
     parameters: [{ $ref: "#/components/parameters/Region" }]
     get:
@@ -285,6 +302,59 @@ components:
           type: string
           enum: [app, pack, admin]
           description: Where the value comes from. The app itself, the pack as committed, or a switch.
+    Stores:
+      type: object
+      additionalProperties: false
+      required: [stores, releases]
+      properties:
+        stores:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [store, readAt, error, since, dates, totals, versions]
+            properties:
+              store: { type: string, enum: [apple, google] }
+              readAt: { type: [string, "null"], format: date-time, description: When the store last answered in full. }
+              error: { type: [string, "null"], description: Why the last read failed. }
+              since: { type: [string, "null"], format: date, description: The first day with a report. }
+              dates:
+                type: array
+                description: The days asked for, up to the last one reported.
+                items: { type: string, format: date }
+              totals:
+                type: array
+                description: Every day since `since`.
+                items:
+                  type: object
+                  required: [app, downloads, updates]
+                  properties:
+                    app: { type: string, enum: [whenboat, woodstock] }
+                    downloads: { type: integer }
+                    updates: { type: integer }
+              versions:
+                type: array
+                description: One count per date.
+                items:
+                  type: object
+                  required: [app, version, downloads, updates]
+                  properties:
+                    app: { type: string, enum: [whenboat, woodstock] }
+                    version: { type: string, description: "Apple: the version. Google: the build number." }
+                    downloads: { type: array, items: { type: integer } }
+                    updates: { type: array, items: { type: integer } }
+        releases:
+          type: array
+          description: Google Play's, on production and each testing track.
+          items:
+            type: object
+            required: [app, track, name, builds, state]
+            properties:
+              app: { type: string, enum: [whenboat, woodstock] }
+              track: { type: string }
+              name: { type: string }
+              builds: { type: array, items: { type: integer } }
+              state: { type: string, description: "Google's own word, such as `published` or `in_review`." }
     RegionStatus:
       type: object
       additionalProperties: false

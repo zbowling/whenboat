@@ -34,9 +34,10 @@ flowchart LR
 
 | Page | Shows | Reads |
 |---|---|---|
-| Overview | What needs a look, which features are off, how many devices share, the week's use | `/regions/{region}/status`, `/flags`, `/usage` |
+| Overview | What needs a look, which features are off, how many devices share, about how many downloads that is, the week's use | `/regions/{region}/status`, `/flags`, `/usage`, `/stores` |
 | Features | A switch or a number per [setting](../domain/content-packs.md#the-app-pack), and who changed what | `/flags` |
 | Usage | Devices per day by feature, platform or app version | `/usage` |
+| Downloads | Downloads and updates by store and version, and the releases on Google Play | `/stores` |
 | Alerts | Advisories, and what was pushed | `/regions/{region}/advisories`, `/pushes` |
 
 An open page asks again every 15 seconds, and stops while it is out of view.
@@ -45,6 +46,14 @@ An open page asks again every 15 seconds, and stops while it is out of view.
 per feature and with no ID ([sharing.md](../flows/sharing.md)). Features and
 days can't be added into a number of devices. The overview uses the counts of
 app opens, and until there are any, says "at least" with the busiest feature.
+
+Counts by day are close estimates; the monthly totals are exact.
+
+**The sharing rate** is this month's sharing devices over every download both
+stores have reported, WhenBoat and Woodstock together. It is an estimate, and
+likely low: downloads include apps since deleted, versions before 1.3.0 and
+riders under 18, who are never asked. It shows once app opens are counted and
+both stores have reported ([setup](../operations.md#store-numbers)).
 
 ## Signing in
 

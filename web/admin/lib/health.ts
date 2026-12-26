@@ -75,7 +75,7 @@ export function lines(s: Status, now: number): Line[] {
   const names = { bay: "3D map", region: "Travel times", app: "Words and settings" };
   const published = s.packs.filter((p) => p.revision !== null);
   out.push({
-    part: "App downloads",
+    part: "App content",
     says: published.length ? `${published.length} of ${s.packs.length} published` : "None published",
     detail: published.length
       ? published

@@ -215,6 +215,7 @@ To stop counting, remove the `SHARING` and `USAGE` bindings from the environment
 
 | Request, under `/admin/v1` | What it does |
 |---|---|
+| `GET /stores?days=28` | Downloads and updates by app version, and the releases on Google Play ([setup](#store-numbers)) |
 | `GET /flags` | Every feature flag, what set its value, and the last 20 changes |
 | `PUT /flags/{name}?preview=true` | Checks a change and says what the value would be. Changes nothing |
 | `PUT /flags/{name}` | `{"value": false}` switches it in the apps, and `{"value": null}` takes the switch off ([how](domain/content-packs.md#switching-a-setting)) |
@@ -262,10 +263,42 @@ unset key
 
 Agents never call it on staging or production.
 
+## Store numbers
+
+Once a day at 17:40 UTC the ingest Worker reads both stores' reports and writes the totals to `state/stores.json` in the data bucket, where the admin API's `GET /stores` reads them. The reports are totals by day and app version, with nothing about a person. A store without its keys is skipped, and one store's fault leaves the other's numbers alone.
+
+| | App Store | Google Play |
+|---|---|---|
+| Source | [Daily sales summary](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-salesreports) | [Monthly install reports](https://support.google.com/googleplay/android-developer/answer/6135870), and each track's releases |
+| Arrives | The next day | 3 to 7 days later |
+| First run | The last 60 days | The months of the last 60 days |
+| Download | Product types 1, 1F, 1T and F1 | Daily Device Installs |
+| Update | Types 7, 7F, 7T and F7 | Daily Device Upgrades |
+| Access | A team key with only the Sales and Reports role | A service account with only "View app information and download bulk reports" |
+
+Production only, from `service/`. The key files stay out of the repository:
+
+```sh
+put() { npx wrangler secret put "$1" -c wrangler.ingest.jsonc --env production; }
+put APPLE_REPORTS_KEY < AuthKey_XXXXXXXXXX.p8
+put APPLE_REPORTS_KEY_ID        # beside the key in App Store Connect
+put APPLE_REPORTS_ISSUER        # the issuer ID above the list of keys
+put APPLE_VENDOR_NUMBER         # App Store Connect, Payments and Financial Reports
+put PLAY_REPORTS_ACCOUNT < service-account.json
+put PLAY_REPORTS_BUCKET         # pubsite_prod_rev_…, from Play Console, Download reports, without gs://
+```
+
+The service account's Google Cloud project needs the Google Play Android Developer API turned on.
+
+- **A failed read** is in the answer's `error` and on the dashboard. The days read before stay, and the next day's run tries again.
+- **Stop:** delete the store's secrets. Delete `state/stores.json` to forget the numbers.
+- **TestFlight versions** aren't included: the Sales and Reports role can't read them.
+
 ## Rotate credentials
 
 - **Admin API keys:** [Keys](#keys). The dashboard's goes in its Worker too ([admin.md](platforms/admin.md#set-it-up)).
 
+- **Store report keys:** make the new key, `secret put` it as in [Store numbers](#store-numbers), then revoke the old one.
 - **511 token:** get a new token at 511.org → `npx wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env production` (staging: `API_KEY_511_NONPROD … --env staging`, with a different token) → applies on the next cron tick → stop using the old one. After 511 refused the old key (`keyRejected` in the budget file, below), the new one is tried on the next tick: the poller keeps only a fingerprint of the refused key and any other key clears the stop. The budget file `state/realtime-511.json` lives in each environment's bucket and is per provider, not per token; delete it if the new token has a fresh quota and you want the window reset. It also holds the newest header seen per feed, for the regression and duplicate checks. Deleting it is still safe: `realtime.json` records, per feed, the newest header it reflects (`feedHeaders`), and an older feed is never published.
 - **R2 S3 credentials:** create a new bucket-scoped token → update the four GitHub secrets → run the ingest workflow manually and check it succeeds → delete the old token in the dashboard. The workflow hands these secrets only to its "Check configuration" and "Import and publish" steps and installs dependencies with `npm ci --omit=dev --ignore-scripts`, so no package install script sees them.
 - Disabling realtime: `npx wrangler secret delete API_KEY_511 -c wrangler.ingest.jsonc --env production` (or set `REALTIME_MAX_CALLS_PER_HOUR = "0"` and redeploy), then delete `regions/sfbay/realtime.json` so the manifest stops reporting `supported: true`.
