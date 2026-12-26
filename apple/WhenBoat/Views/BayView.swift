@@ -30,6 +30,11 @@ struct RiderPlace: Equatable {
     /// The tab is the one on screen.
     var onTab = false
     private var live = false
+    private var models: BayModels?
+
+    /// Draws a shared card's scene from its camera, in pixels; nil when it can't, and the card shows the boat's portrait.
+    typealias Picture = (BayScene, BayModels, BayShot, CGSize) async -> CGImage?
+    var picture: Picture?
 
     /// A steady clock in seconds, for the motion.
     private let elapsed: () -> Double
@@ -66,6 +71,12 @@ struct RiderPlace: Equatable {
 
     /// Whether a boat is on the table: the list also has boats past its edge.
     func shows(_ id: String) -> Bool { scene.boats.contains { $0.id == id } }
+
+    /// The boat where it is, for a shared card; nil without 3D or for a boat off the table.
+    func still(of id: String, size: CGSize) async -> CGImage? {
+        guard let picture, let models, let shot = scene.shot(of: id, land: models.land) else { return nil }
+        return await picture(scene, models, shot, size)
+    }
 
     /// Shows where the rider is, and centres it if asked.
     func show(me: RiderPlace?, centred: Bool = false, animated: Bool = false) {
@@ -112,6 +123,7 @@ struct RiderPlace: Equatable {
             return
         }
         scene.use(models.pack)
+        self.models = models
         renderer = drawn
         if live { opened = true }
         // A newer pack is drawn the next time the app opens the map from the start.

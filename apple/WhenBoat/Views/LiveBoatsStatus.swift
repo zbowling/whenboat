@@ -174,7 +174,7 @@ struct FindsSoughtBoat: ViewModifier {
 
     private func seek() {
         guard let sought = model.soughtBoat, !sought.missed, let boats, let landed, landed >= sought.since else { return }
-        if let i = Labels.findBoat(boats.map(\.name), name: sought.boat.name) {
+        if let i = sought.index(in: boats.map(\.name)) {
             model.soughtBoat = nil
             find(boats[i])
         } else {
@@ -191,9 +191,7 @@ struct MissingBoat: View {
     let boats: [Vessel]?
 
     var body: some View {
-        if let sought = model.soughtBoat, sought.missed, let boats,
-            Labels.findBoat(boats.map(\.name), name: sought.boat.name) == nil
-        {
+        if let sought = model.soughtBoat, sought.missed, let boats, sought.index(in: boats.map(\.name)) == nil {
             Text(verbatim: sought.boat.silent)
                 .font(.wbNext).foregroundStyle(WB.ink)
                 .fixedSize(horizontal: false, vertical: true)

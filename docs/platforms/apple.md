@@ -2706,7 +2706,7 @@ include the same group.
 
 | App ID | Platforms | Capabilities |
 |---|---|---|
-| `com.whenboat.app` | iOS, iPadOS, macOS (one universal App ID) | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); **Time Sensitive Notifications** (iOS); **Declared Age Range** (iOS **and** macOS); **Push Notifications** (route alerts); on the Mac the entitlements also carry App Sandbox + outgoing connections, and Hardened Runtime is on |
+| `com.whenboat.app` | iOS, iPadOS, macOS (one universal App ID) | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); **Time Sensitive Notifications** (iOS); **Declared Age Range** (iOS **and** macOS); **Push Notifications** (route alerts); **Associated Domains** (iOS: `applinks:whenboat.app`); on the Mac the entitlements also carry App Sandbox + outgoing connections, and Hardened Runtime is on |
 | `com.whenboat.app.widgets` | iOS, iPadOS, macOS | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); App Sandbox on the Mac |
 | `com.whenboat.app.watchkitapp` | watchOS | **App Groups** `group.com.whenboat.watch` |
 | `com.whenboat.app.watchkitapp.complications` | watchOS | **App Groups** `group.com.whenboat.watch` |
@@ -2738,8 +2738,10 @@ the bundle prefix (`WB_BUNDLE_PREFIX = com.whenboat`) and the origins:
 - `WB_SITE_BASE = https://whenboat.com` (legal and support pages).
   whenboat.com hosts the marketing site and the legal and support pages;
   the web departure board is whenboat.app (`web/src/data/domains.json`).
-  Neither redirects to the other. The Apple
-  apps claim no universal links on either host. The comment in
+  Neither redirects to the other. WhenBoat
+  on iPhone and iPad claims whenboat.app's `/boat/` links
+  ([share-a-boat.md](../flows/share-a-boat.md#open-the-link)); the Mac app and
+  Woodstock claim none. The comment in
   `Base.xcconfig` still describes the withdrawn whenboat.app → .com
   redirect.
 - `WB_API_BASE = https://api.whenboat.com` for Release, and

@@ -4,10 +4,10 @@ import WhenBoatUI
 
 /// Under the list: what the positions are, the one boat and its facts, and whose positions they are.
 struct LiveBoatsFoot: View {
+    let boat: Vessel?
     /// One boat runs the route.
     let one: Bool
-    let boat: Vessel?
-    let attribution: String?
+    let doc: VesselsDoc?
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -17,7 +17,8 @@ struct LiveBoatsFoot: View {
             if let boat, let facts = boat.words(lang: model.lang) {
                 BoatOnWater(hull: boat.hull, facts: facts).padding(.vertical, 6)
             }
-            if let attribution { Text(verbatim: attribution).padding(.horizontal, WB.Metric.narrowGutter) }
+            if let boat { ShareBoatButton(vessel: boat, terminals: doc?.terminals ?? []) }
+            if let attribution = doc?.attribution { Text(verbatim: attribution).padding(.horizontal, WB.Metric.narrowGutter) }
         }
         .font(.wbFootnote).foregroundStyle(WB.ink2)
         .fixedSize(horizontal: false, vertical: true)

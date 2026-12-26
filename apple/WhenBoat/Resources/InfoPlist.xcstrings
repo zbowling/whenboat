@@ -48,6 +48,54 @@
           }
         }
       }
+    },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "comment" : "Asked when the rider saves a shared boat's picture from the share sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhenBoat adds a boat’s picture to your photos when you choose to save it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhenBoat añade la imagen de un barco a tus fotos cuando eliges guardarla."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idinadagdag ng WhenBoat ang larawan ng barko sa mga litrato mo kapag pinili mong i-save ito."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idinadagdag ng WhenBoat ang larawan ng barko sa mga litrato mo kapag pinili mong i-save ito."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhenBoat thêm ảnh của tàu vào ảnh của bạn khi bạn chọn lưu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你选择存储时，WhenBoat 会把船的图片添加到你的照片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當你選擇儲存時，WhenBoat 會把船的圖片加入你的照片。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

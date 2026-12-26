@@ -411,6 +411,7 @@ struct BoatList: View {
                 }
             }
             if marked, let facts { BoatOnWater(hull: v.hull, facts: facts).padding(.bottom, 12) }
+            if marked { ShareBoatButton(vessel: v, terminals: doc?.terminals ?? []).padding(.bottom, 12) }
         }
         .overlay(alignment: .bottom) {
             Rectangle().fill(WB.rule).frame(height: 1).padding(.horizontal, WB.Metric.narrowGutter)

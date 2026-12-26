@@ -163,7 +163,7 @@ struct LiveBoatsView: View {
             .overlay(alignment: sidebar ? .topTrailing : .topLeading) { mapButtons }
             .coordinateSpace(.named(Self.space))
         }
-        .background(WB.panel)
+        .background(WB.panel).environment(bay)
         .onGeometryChange(for: Bool.self, of: { $0.size.width >= Self.sidebarFrom }, action: { wide = $0 })
         .onChange(of: dragging) { if !dragging, dragged != nil { withAnimation(settle) { dragged = nil } } }
         .onChange(of: doc) { showBoats() }
@@ -385,7 +385,7 @@ struct LiveBoatsView: View {
                         // At the largest sizes the boat's title is taller than the part-open sheet: it scrolls too.
                         if one && typeSize.isAccessibilitySize { header }
                         if doc?.isLive == true { list }
-                        LiveBoatsFoot(one: one, boat: one ? reported.first : nil, attribution: doc?.attribution)
+                        LiveBoatsFoot(boat: one ? reported.first : nil, one: one, doc: doc)
                     }
                     .onGeometryChange(for: CGFloat.self, of: \.size.height) { scrolled = $0 }
                 }
@@ -559,7 +559,7 @@ extension LiveBoatsView {
             LiveBoatsStatus(
                 doc: doc, loaded: loaded, next: inFlight ? nil : nextAt, now: { model.config.clock.now() }, time: clock,
                 still: reduceMotion || !model.settings.waveMotion, one: one)
-            MissingBoat(boats: live)
+            LinkedBoat(boats: live, terminals: doc?.terminals ?? [])
         }
         .padding(.horizontal, WB.Metric.narrowGutter)
         .padding(.top, sidebar ? 16 : 4)
