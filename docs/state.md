@@ -24,7 +24,7 @@
 | Store releases (App Store, Play) | — | — | WhenBoat and Woodstock went live on the App Store on 2026-12-08 (both listings load; the build each one carries isn't recorded here). How: [release/ship-a-build.md](release/ship-a-build.md). Google Play: both listings load (checked 2026-12-12). Store links: whenboat.com's `web/site/lib/stores.ts` (words in `web/site/i18n/strings/<lang>.ts`, `stores`) shows Apple's and Google's badges for both apps ([marketing/site.md](marketing/site.md#store-links)); the board's `web/src/data/store-links.json` has both links |
 | **Departure board** | any browser | <https://whenboat.app> | Live; deploys from `main` after the web workflow passes |
 | **Marketing site** | any browser | <https://whenboat.com> | Live, with the private beta sign-up, in English, Spanish, Chinese (Traditional, Simplified), Tagalog and Vietnamese ([localization.md](localization.md)). Store badges for both apps on both stores ([marketing/site.md](marketing/site.md#store-links)). Deploys from `main` with the board |
-| **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06; Live boats and its basemap since 2026-12-20, the rate limit since 2026-12-21, likely boats since 2026-12-23. Deployed by hand. Source: requests to the live API, 2026-12-23 |
+| **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06; Live boats and its basemap since 2026-12-20, the rate limit since 2026-12-21, likely boats since 2026-12-23. Deployed by hand; the API Worker last from `1c04bdba` on 2026-12-25. Source: `wrangler deploy` and requests to the live API, 2026-12-25 |
 | **For AI assistants** | the `whenboat` command (npm), an agent skill, an MCP server | `npx whenboat`, `https://mcp.whenboat.app/mcp`, <https://whenboat.com/assistants> | Live since 2026-12-21; 0.0.1 is the version published on npm (`web/agent/package.json` is at 0.1.0). Source: the npm registry and requests to both addresses, 2026-12-21 |
 
 The [Quest debug study](design/studies/bay/README.md) adds a Spatial SDK
@@ -61,16 +61,22 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   published routes ([data-pipeline.md](data-pipeline.md#511-requests)).
 - **Route alerts: on in the apps from build 19.** `Route alerts` in Settings
   is off until the rider turns it on ([domain/route-alerts.md](domain/route-alerts.md)).
-  `whenboat-push` has run in production since 2026-12-25 with sending on. It
+  `whenboat-push` has run in production since 2026-12-25 with sending on, last
+  deployed from `1c04bdba` that day. It
   carries WhenBoat advisories only while 511 is off. Pushes have reached an
   Android emulator and an iPhone simulator from staging. Source:
   `wrangler deploy`, the Worker's log and requests to push.whenboat.com,
   2026-12-25. UNVERIFIED: a push on a real phone, and one sent by production.
 - **`Help improve WhenBoat?`: in the apps from build 19.** Nothing is shared
   until the rider chooses ([flows/sharing.md](flows/sharing.md)). The API has
-  accepted the monthly totals since 2026-12-25. Source: `wrangler deploy`
-  and requests to the live API, 2026-12-25. UNVERIFIED: a total sent by an
-  app in production, and a crash report from a store or TestFlight build.
+  accepted the monthly totals since 2026-12-25, and since that day it also
+  keeps feature counts by day in production. Both Workers were deployed from
+  `1c04bdba`. The daily counts were empty right after. On staging, 72 test
+  counts matched in both stores. Source: `wrangler deploy`, requests to the
+  live API and read-only queries of both stores, 2026-12-25. UNVERIFIED: a
+  count sent by a real app in production, `GET /admin/v1/usage` with a token
+  ([operations.md](operations.md#admin-api)), and a crash report from a store
+  or TestFlight build.
 - **Likely boats in the timetable.** `GET /v1/regions/sfbay/boats` names the
   boat likely to run each sailing, with the people and bikes it carries, and
   the web board and the apps show it as a column and on the answer
