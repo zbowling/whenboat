@@ -14,7 +14,7 @@ The same codebase builds two apps (product flavor dimension `variant`):
 ## Requirements
 
 - JDK 21 (pinned in `mise.toml`): `mise install` in this directory.
-- Android SDK with `platforms;android-36` and `build-tools;36.1.0`.
+- Android SDK with `platforms;android-37.0` and `build-tools;36.1.0`.
 - Nothing else: the Gradle wrapper downloads Gradle 9.9.3.
 
 ```bash

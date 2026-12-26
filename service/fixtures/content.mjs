@@ -16,6 +16,20 @@ const DOCK = {
   end: true,
   reach: 0.4,
 };
+/** How the map is lit with the sun this many degrees up. */
+const STEP = {
+  sun: -6,
+  key: "9db8ff",
+  keyPower: 0.3,
+  sky: "34508c",
+  skyPower: 0.8,
+  ground: "1a2b52",
+  groundPower: 0.7,
+  mist: "0b172c",
+  thin: "1b3050",
+  high: "070f22",
+  lamps: 1,
+};
 const PACK = {
   format: 1,
   revision: 7,
@@ -32,7 +46,12 @@ const PACK = {
   docks: [DOCK],
   headings: { pier: 90 },
   places: [{ id: "oracle-park", name: "Oracle Park", lat: 37.7785, lon: -122.3866 }],
+  light: [STEP, { ...STEP, sun: 9, lamps: 0 }],
+  glow: [{ paint: "19394e", kind: 1 }],
+  lamps: { deck: { color: "ffc27a", size: 1.5, power: 0.75 } },
+  lit: { bay: { deck: [1, 2, 3, 4, 5, 6] }, gemini: { deck: [0, 0.2, 0.1] } },
 };
+const step = (change) => pack({ light: [STEP, { ...STEP, sun: 9, ...change }] });
 /** PACK with some fields changed; `undefined` takes one out. */
 const pack = (change) => JSON.parse(JSON.stringify({ ...PACK, ...change }));
 const file = (name, change) => pack({ files: { ...PACK.files, [name]: change && { ...PACK.files.ferry, ...change } } });
@@ -41,7 +60,7 @@ const dock = (change) => pack({ docks: [{ ...DOCK, ...change }] });
 export function contentFixtures() {
   return {
     description:
-      "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. model(boat name) → the model that draws it, and hull(boat name) the size it is drawn, 1.35 times the map's scale as the docks are: `length` in the table's millimetres (36 m each) and `beam` as a share of that; 1.54 mm (41 m) long and 0.3 wide when the pack doesn't say. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
+      "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. `suns` are the heights of the light's steps, `glows` how many paints shine, and `lit` how many lamps each model has. model(boat name) → the model that draws it, and hull(boat name) the size it is drawn, 1.35 times the map's scale as the docks are: `length` in the table's millimetres (36 m each) and `beam` as a share of that; 1.54 mm (41 m) long and 0.3 wide when the pack doesn't say. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
     read: [
       {
         id: "whole",
@@ -56,6 +75,9 @@ export function contentFixtures() {
           docks: 1,
           headings: { pier: 90 },
           places: ["oracle-park"],
+          suns: [-6, 9],
+          glows: 1,
+          lit: { bay: 2, gemini: 1 },
         },
       },
       {
@@ -71,18 +93,17 @@ export function contentFixtures() {
           docks: 1,
           headings: { pier: 90 },
           places: ["oracle-park"],
+          suns: [-6, 9],
+          glows: 1,
+          lit: { bay: 2, gemini: 1 },
         },
       },
       {
         id: "no-tables",
         note: "Models alone are enough.",
         pack: pack({
-          layers: undefined,
-          boats: undefined,
-          hulls: undefined,
-          docks: undefined,
-          headings: undefined,
-          places: undefined,
+          ...{ layers: undefined, boats: undefined, hulls: undefined, docks: undefined, headings: undefined },
+          ...{ places: undefined, light: undefined, glow: undefined, lamps: undefined, lit: undefined },
         }),
         expect: {
           revision: 7,
@@ -93,6 +114,9 @@ export function contentFixtures() {
           docks: 0,
           headings: {},
           places: [],
+          suns: [],
+          glows: 0,
+          lit: {},
         },
       },
       {
@@ -108,6 +132,9 @@ export function contentFixtures() {
           docks: 1,
           headings: { pier: 90 },
           places: ["oracle-park"],
+          suns: [-6, 9],
+          glows: 1,
+          lit: { bay: 2, gemini: 1 },
         },
       },
       ...[
@@ -127,6 +154,10 @@ export function contentFixtures() {
         ["file-name", "A name is lowercase letters, digits and dashes.", file("../gemini", { bytes: 900 })],
         ["land-that-is-a-boat", "", pack({ land: "ferry" })],
         ["land-that-is-the-ring", "", pack({ land: "selection" })],
+        ["color-that-is-no-color", "", step({ key: "blue" })],
+        ["light-out-of-order", "Each step has a higher sun than the last.", step({ sun: -6 })],
+        ["lamp-without-a-size", "", pack({ lamps: { deck: { color: "ffc27a", size: 0, power: 1 } } })],
+        ["lamp-short-of-a-number", "Each lamp is an x, a y and a z.", pack({ lit: { bay: { deck: [1, 2] } } })],
         ["boat-that-is-the-land", "", pack({ boats: { pisces: "bay" } })],
         ["boat-that-is-the-ring", "", pack({ boats: { pisces: "selection" } })],
         ["dock-with-a-far-side", "", dock({ sides: [-9223372036854775808] })],

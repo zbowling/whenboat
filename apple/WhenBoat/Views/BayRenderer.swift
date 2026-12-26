@@ -1,187 +1,138 @@
-import MetalKit
+import BayEngine
+import QuartzCore
 import WhenBoatKit
 
-/// Draws a `BayScene` with Metal. The models have one vertex format, no
-/// textures and one matte material, lit as the web board's three.js view
-/// lights them (web/src/lib/client/live-model.ts), so this is one shader and
-/// one draw call a mesh. The shader is compiled on the device: the build then
-/// needs no Metal toolchain.
+/// Draws a `BayScene` with Filament (apple/BayEngine): the light of the hour,
+/// shadows, water, clouds, and the lamps after dark, as the web board's three.js
+/// view has them (web/src/lib/client/bay-look.ts).
 @MainActor final class BayRenderer {
-    enum Failure: Error { case noMetal }
+    /// How much of the sky has clouds.
+    private static let cloudy: Float = 0.4
+    /// The light is worked out again after this many seconds: the sun moves a tenth of a degree in 24.
+    private static let hold = 10.0
 
-    private struct Mesh {
-        var name: String
-        var vertices: any MTLBuffer
-        var indices: any MTLBuffer
-        var count: Int
+    private let engine: BayEngine
+    private let pack: BayPack
+    /// The land's layers and the boats' models, by their place in the engine's list.
+    private var land: [(name: String, id: Int32)] = []
+    private var fleet: [String: Int32] = [:]
+    private var lit: (slot: Double, light: BayLight)?
+
+    /// Makes the models ready and hands them to the GPU; nil when Filament can't draw here.
+    static func load(_ models: BayModels) async -> BayRenderer? {
+        let pack = models.pack
+        let ready = await Task.detached(priority: .userInitiated) {
+            let paints = pack.glow.map { SIMD4(Float($0.color.x), Float($0.color.y), Float($0.color.z), Float($0.kind)) }
+            let shape = { (mesh: BayMesh, land: Bool) in
+                BayShape(
+                    vertices: data(mesh.vertices), indices: data(mesh.indices), paints: data(paints),
+                    lamps: data(pack.lights(of: mesh.name)),
+                    land: land)
+            }
+            return (
+                land: models.land.map { ($0.name, shape($0, true)) }, fleet: models.fleet.map { ($0.key, shape($0.value, false)) },
+                waves: BayWaves.tile()
+            )
+        }.value
+        guard let engine = BayEngine(waves: data(ready.waves), side: Int32(BayWaves.size)) else { return nil }
+        return BayRenderer(engine, pack, land: ready.land, fleet: ready.fleet)
     }
 
-    /// The camera for the vertex shader. Clip space is a scale of the camera's own axes, 5 m deep.
-    private struct View {
-        var right: SIMD4<Float>
-        var up: SIMD4<Float>
-        var back: SIMD4<Float>
-        var target: SIMD4<Float>
+    private init(_ engine: BayEngine, _ pack: BayPack, land: [(String, BayShape)], fleet: [(String, BayShape)]) {
+        self.engine = engine
+        self.pack = pack
+        self.land = land.map { ($0.0, engine.add($0.1, ring: false)) }
+        self.fleet = Dictionary(uniqueKeysWithValues: fleet.map { ($0.0, engine.add($0.1, ring: $0.0 == BayPack.ring)) })
     }
 
-    /// A model's place and scale, then the cosine and sine of its turn.
-    private struct Place {
-        var position: SIMD4<Float>
-        var turn: SIMD4<Float>
+    /// Where frames go; nil when the view has gone.
+    var layer: CAMetalLayer? {
+        get { engine.layer }
+        set { engine.layer = newValue }
     }
 
-    static let samples = 4
-    static let color = MTLPixelFormat.bgra8Unorm
-    static let depth = MTLPixelFormat.depth32Float
-
-    let device: any MTLDevice
-    private let queue: any MTLCommandQueue
-    private let water: any MTLRenderPipelineState
-    private let model: any MTLRenderPipelineState
-    private let nearest: any MTLDepthStencilState
-    private let over: any MTLDepthStencilState
-    private let land: [Mesh]
-    private let fleet: [String: Mesh]
-
-    /// Compiles the shader and hands the models to the GPU; throws when Metal can't draw.
-    static func load(_ models: BayModels) async throws -> BayRenderer {
-        guard let device = MTLCreateSystemDefaultDevice() else { throw Failure.noMetal }
-        return try BayRenderer(device, models, try await device.makeLibrary(source: shader, options: nil))
+    /// The hour's light.
+    func light(at date: Date) -> BayLight {
+        let slot = (date.timeIntervalSince1970 / Self.hold).rounded(.down)
+        if let lit, lit.slot == slot { return lit.light }
+        let light = BayLight(at: date, steps: pack.light)
+        lit = (slot, light)
+        return light
     }
 
-    private init(_ device: any MTLDevice, _ models: BayModels, _ library: any MTLLibrary) throws {
-        guard let queue = device.makeCommandQueue() else { throw Failure.noMetal }
-        self.device = device
-        self.queue = queue
-        let pipeline = { (vertex: String, fragment: String) in
-            let d = MTLRenderPipelineDescriptor()
-            d.vertexFunction = library.makeFunction(name: vertex)
-            d.fragmentFunction = library.makeFunction(name: fragment)
-            d.colorAttachments[0].pixelFormat = Self.color
-            d.depthAttachmentPixelFormat = Self.depth
-            d.rasterSampleCount = Self.samples
-            return try device.makeRenderPipelineState(descriptor: d)
-        }
-        water = try pipeline("backdropVertex", "backdropFragment")
-        model = try pipeline("modelVertex", "modelFragment")
-        let d = MTLDepthStencilDescriptor()
-        d.depthCompareFunction = .less
-        d.isDepthWriteEnabled = true
-        guard let nearest = device.makeDepthStencilState(descriptor: d) else { throw Failure.noMetal }
-        self.nearest = nearest
-        d.depthCompareFunction = .always
-        d.isDepthWriteEnabled = false
-        guard let over = device.makeDepthStencilState(descriptor: d) else { throw Failure.noMetal }
-        self.over = over
-        let upload = { (m: BayMesh) in
-            guard
-                let v = device.makeBuffer(bytes: m.vertices, length: m.vertices.count * MemoryLayout<Float>.stride),
-                let i = device.makeBuffer(bytes: m.indices, length: m.indices.count * MemoryLayout<UInt32>.stride)
-            else { throw Failure.noMetal }
-            return Mesh(name: m.name, vertices: v, indices: i, count: m.indices.count)
-        }
-        land = try models.land.map(upload)
-        fleet = try models.fleet.mapValues(upload)
-    }
-
-    func draw(_ scene: BayScene, in view: MTKView) {
-        guard scene.camera.width > 1, scene.camera.height > 1, let pass = view.currentRenderPassDescriptor,
-            let drawable = view.currentDrawable, let commands = queue.makeCommandBuffer(),
-            let encoder = commands.makeRenderCommandEncoder(descriptor: pass)
-        else { return }
-        encoder.setRenderPipelineState(water)
-        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
-        encoder.setRenderPipelineState(model)
-        encoder.setDepthStencilState(nearest)
-        encoder.setFrontFacing(.counterClockwise)
+    /// Draws a frame into the layer. `ripple`: seconds the water has been moving. False when the GPU is still busy with the ones before.
+    func draw(_ scene: BayScene, at date: Date, ripple: Double, density: Double) -> Bool {
         let c = scene.camera
-        let axis = { (p: BayPoint, w: Double) in SIMD4(Float(p.x), Float(p.y), Float(p.z), Float(w)) }
-        var camera = View(
-            right: axis(c.right, 2 * c.scale / c.width), up: axis(c.up, 2 * c.scale / c.height),
-            back: axis(c.back, 2 * c.centerX / c.width - 1), target: axis(c.target, 1 - 2 * c.centerY / c.height))
-        encoder.setVertexBytes(&camera, length: MemoryLayout<View>.stride, index: 1)
-        encoder.setFragmentBytes(&camera, length: MemoryLayout<View>.stride, index: 1)
-        for m in land where scene.shows(land: m.name) {
-            draw(m, BayScene.Instance(model: m.name, position: BayPoint(0, 0, 0)), encoder)
-        }
-        for i in scene.instances() {
-            guard let m = fleet[i.model] else { continue }
-            // The ring lies over the land and docks, whatever its depth, and the boats are drawn over it.
-            let ring = i.model == BayPack.ring
-            encoder.setDepthStencilState(ring ? over : nearest)
-            encoder.setCullMode(ring ? .back : .none)
-            draw(m, i, encoder)
-        }
-        encoder.endEncoding()
-        commands.present(drawable)
-        commands.commit()
+        guard c.width > 1, c.height > 1 else { return true }
+        for l in land { engine.show(l.id, visible: scene.shows(land: l.name)) }
+        place(scene.instances())
+        var frame = frame(at: date)
+        frame.right = c.right.simd
+        frame.up = c.up.simd
+        frame.back = c.back.simd
+        frame.target = c.target.simd
+        frame.edges = SIMD4(
+            Float(-c.centerX / c.scale), Float((c.width - c.centerX) / c.scale), Float((c.centerY - c.height) / c.scale),
+            Float(c.centerY / c.scale))
+        // The clouds part as the view comes closer.
+        frame.above = Float(0.75 * min(1, max(0, (6 - c.zoom) / 4)))
+        frame.ripple = Float(ripple)
+        frame.density = Float(density)
+        return engine.draw(frame)
     }
 
-    private func draw(_ mesh: Mesh, _ i: BayScene.Instance, _ encoder: any MTLRenderCommandEncoder) {
-        var place = Place(
-            position: SIMD4(Float(i.position.x), Float(i.position.y), Float(i.position.z), Float(i.scale)),
-            turn: SIMD4(Float(cos(i.turn)), Float(sin(i.turn)), 0, 0))
-        encoder.setVertexBuffer(mesh.vertices, offset: 0, index: 0)
-        encoder.setVertexBytes(&place, length: MemoryLayout<Place>.stride, index: 2)
-        encoder.drawIndexedPrimitives(
-            type: .triangle, indexCount: mesh.count, indexType: .uint32, indexBuffer: mesh.indices, indexBufferOffset: 0)
+    /// One picture away from the screen, of one boat with all of the land; nil when it can't be drawn.
+    func picture(_ shot: BayShot, width: Int, height: Int, at date: Date) -> CGImage? {
+        for l in land { engine.show(l.id, visible: true) }
+        place([shot.boat])
+        let (across, up) = (Float(BayShot.lens * Double(width) / Double(height)), BayShot.lens)
+        var frame = frame(at: date)
+        frame.right = shot.right.simd
+        frame.up = shot.up.simd
+        frame.back = shot.back.simd
+        frame.target = shot.eye.simd - shot.back.simd * Float(shot.distance)
+        frame.distance = Float(shot.distance)
+        frame.edges = SIMD4(-across, across, Float((-1 - BayShot.rise) * up), Float((1 - BayShot.rise) * up))
+        // A still: ripples a few seconds in, at a phone's density.
+        frame.ripple = 3
+        frame.density = 3
+        guard let pixels = engine.picture(frame, width: Int32(width), height: Int32(height)),
+            let from = CGDataProvider(data: pixels as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB)
+        else { return nil }
+        return CGImage(
+            width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: space,
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: from, decode: nil,
+            shouldInterpolate: false,
+            intent: .defaultIntent)
     }
 
-    /// The same light as `BayShaders.kt` on Android: a warm key from the front left, a cool sky,
-    /// and a matte (roughness 0.5) surface. Colors are linear until the last line.
-    private static let shader = """
-        #include <metal_stdlib>
-        using namespace metal;
-
-        struct View { float4 right, up, back, target; };
-        struct Place { float4 position, turn; };
-        struct Vertex { packed_float3 position, normal, color; };
-        struct Point { float4 position [[position]]; float3 normal; float3 color; };
-        struct Backdrop { float4 position [[position]]; float2 at; };
-
-        static float3 display(float3 c) {
-            c = saturate(c);
-            return select(1.055 * pow(c, 1.0 / 2.4) - 0.055, c * 12.92, c <= 0.0031308);
+    private func place(_ boats: [BayScene.Instance]) {
+        let copies = boats.compactMap { b in
+            fleet[b.model].map { BayCopy(model: $0, position: b.position.simd, scale: Float(b.scale), turn: Float(b.turn)) }
         }
+        engine.place(copies, count: Int32(copies.count))
+    }
 
-        vertex Backdrop backdropVertex(uint id [[vertex_id]]) {
-            float2 at = float2(id == 1 ? 3 : -1, id == 2 ? 3 : -1);
-            return { float4(at, 1, 1), at };
-        }
+    private func frame(at date: Date) -> BayFrame {
+        let light = light(at: date)
+        var f = BayFrame()
+        f.toward = SIMD3<Float>(light.toward)
+        f.key = SIMD3<Float>(light.key)
+        f.sky = SIMD3<Float>(light.sky)
+        f.ground = SIMD3<Float>(light.ground)
+        f.mist = SIMD3<Float>(light.mist)
+        f.thin = SIMD3<Float>(light.thin)
+        f.high = SIMD3<Float>(light.high)
+        f.lamps = Float(light.lamps)
+        f.cloudy = Self.cloudy
+        // The sea breeze, on the table's scale.
+        f.drift = Float((date.timeIntervalSince1970 * 0.00035).truncatingRemainder(dividingBy: 512))
+        return f
+    }
+}
 
-        fragment float4 backdropFragment(Backdrop in [[stage_in]]) {
-            float3 middle = float3(33, 77, 101) / 255, edge = float3(9, 35, 56) / 255;
-            return float4(mix(middle, edge, saturate(length(in.at) / sqrt(2.0))), 1);
-        }
+private func data<T>(_ values: [T]) -> Data { values.withUnsafeBytes { Data($0) } }
 
-        vertex Point modelVertex(uint id [[vertex_id]], const device Vertex *vertices [[buffer(0)]],
-                                 constant View &view [[buffer(1)]], constant Place &place [[buffer(2)]]) {
-            Vertex v = vertices[id];
-            float c = place.turn.x, s = place.turn.y;
-            float3 p = float3(v.position) * place.position.w, n = float3(v.normal);
-            p = float3(p.x * c + p.z * s, p.y, p.z * c - p.x * s) + place.position.xyz - view.target.xyz;
-            Point out;
-            out.position = float4(dot(p, view.right.xyz) * view.right.w + view.back.w,
-                                  dot(p, view.up.xyz) * view.up.w + view.target.w, 0.5 - dot(p, view.back.xyz) / 5, 1);
-            out.normal = float3(n.x * c + n.z * s, n.y, n.z * c - n.x * s);
-            out.color = float3(v.color);
-            return out;
-        }
-
-        fragment float4 modelFragment(Point in [[stage_in]], constant View &view [[buffer(1)]]) {
-            const float3 key = float3(1, 0.93869, 0.76052) * 2.25;
-            const float3 sky = float3(0.87962, 0.95597, 1) * 1.85, ground = float3(0.49693, 0.65837, 0.90466) * 1.85;
-            float3 v = view.back.xyz, l = normalize(float3(-3, 6, 3)), h = normalize(l + v), n = normalize(in.normal);
-            // The models are two-sided.
-            if (dot(n, v) < 0) n = -n;
-            float nl = saturate(dot(n, l)), nv = saturate(dot(n, v)), nh = saturate(dot(n, h));
-            const float a2 = 0.0625;
-            float fresnel = 0.04 + 0.96 * pow(1 - saturate(dot(v, h)), 5);
-            float d = nh * nh * (a2 - 1) + 1;
-            float shade = 0.5 / max(nl * sqrt(a2 + (1 - a2) * nv * nv) + nv * sqrt(a2 + (1 - a2) * nl * nl), 1e-6);
-            float3 light = key * nl * (1 - fresnel) + mix(ground, sky, 0.5 * n.y + 0.5);
-            float3 shine = key * nl * fresnel * shade * a2 / (d * d);
-            return float4(display((in.color * light + shine) / M_PI_F), 1);
-        }
-        """
+extension BayPoint {
+    fileprivate var simd: SIMD3<Float> { SIMD3(Float(x), Float(y), Float(z)) }
 }

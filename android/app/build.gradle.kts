@@ -46,7 +46,7 @@ val ciSigning =
 
 android {
     namespace = "dev.whenboat.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = prop("whenboat.applicationId")
@@ -330,6 +330,10 @@ dependencies {
     "questImplementation"(platform(libs.metavrx.bom))
     "questImplementation"(libs.metavrx.layout.compose)
     "questImplementation"(libs.metavrx.layout.window.compose)
+
+    // Draws the 3D Live boats map (src/phone/.../ui/bay), on phones only.
+    "whenboatImplementation"(libs.filament)
+    "woodstockImplementation"(libs.filament)
 
     // Google Play's in-app review card (src/phone/.../review): Horizon OS has no Play Store.
     "whenboatImplementation"(libs.play.review)

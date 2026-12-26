@@ -20,8 +20,11 @@ It contains:
 
 Live boats opens in 3D in WhenBoat and Woodstock on iPhone and iPad
 ([the miniature Bay](../docs/design/studies/bay/README.md#on-iphone-ipad-mac-and-android)):
-`BayView` and `BayRenderer` (Metal, compiled at run time) draw
-`BayScene` from WhenBoatKit. The models in `WhenBoat/Resources/Bay/`
+`BayView` and `BayRenderer` draw `BayScene` from WhenBoatKit with
+[Filament](https://github.com/google/filament), through the `BayEngine`
+package. `make filament` gets its library, which isn't in git. The materials are
+in `web/brand/bay/materials/`; `make materials` compiles them for both apps.
+Intel Macs have the 2D map only. The models in `WhenBoat/Resources/Bay/`
 (`make assets`) ship in the iOS and Mac apps. The rules match Android's `ui/bay/` and the web's
 `live-model.ts`: change all three.
 
@@ -30,6 +33,7 @@ Live boats opens in 3D in WhenBoat and Woodstock on iPhone and iPad
 ```bash
 make lint-apple                      # swift-format + SwiftLint (strict)
 make test-apple                      # swift test: every service/fixtures case (needs Xcode, not just CLT)
+make filament                        # get Filament, once after a clone
 make apple-project                   # regenerate the .xcodeproj after editing project.yml
 make build-apple                     # iOS sim + macOS + watchOS builds, unsigned
 make run-ios                         # demo mode at the screenshot instant in the simulator

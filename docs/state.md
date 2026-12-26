@@ -135,9 +135,10 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   bikes it carries. The picked boat shows large over its people, bikes and speed,
   its class and first year, and the meaning of its name; these need an API Worker that sends `facts`, which
   production does. Source: `facts` in its `/vessels`, 2026-12-24. Apple draws them on Apple Maps (MapKit, muted, no points of interest).
-  The web board, WhenBoat and Woodstock on iPhone, iPad and Android open a miniature
-  3D Bay with live reports. Coordinate links, and devices and browsers that
-  cannot show the model, open the 2D map.
+  The web board, WhenBoat on iPhone, iPad, Mac and Android, and Woodstock on iPhone,
+  iPad and Android open a miniature 3D Bay with live reports. The apps draw it with
+  Filament, the web board with three.js. Coordinate links, Intel Macs, and devices and
+  browsers that cannot show the model, open the 2D map.
   The web board in 2D and Android use MapLibre on WhenBoat's own
   basemap (`/v1/basemap/`: a Protomaps OpenStreetMap extract of the Bay,
   z0–13, 15 MB, with light and dark styles), no map provider or key and no

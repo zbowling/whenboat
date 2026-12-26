@@ -53,6 +53,9 @@ class BayPackTest {
             assertEquals(id, want.int("docks"), pack.docks.size)
             assertEquals(id, numbers(want["headings"]), pack.headings)
             assertEquals(id, texts(want["places"]), pack.places.map { it.id })
+            assertEquals(id, want.getValue("suns").jsonArray.map { it.jsonPrimitive.double }, pack.light.map { it.sun })
+            assertEquals(id, want.int("glows"), pack.glow.size)
+            assertEquals(id, numbers(want["lit"]), pack.lit.mapValues { (_, kinds) -> kinds.values.sumOf { it.size } / 3.0 })
         }
         for (text in listOf("", "null", "[]", "\"bay\"", "{")) assertNull(text, BayPack.read(text))
     }

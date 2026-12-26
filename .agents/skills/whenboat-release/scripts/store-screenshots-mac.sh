@@ -95,6 +95,7 @@ fi
 
 if [ $BUILD = 1 ]; then
   say "build WhenBoat (macOS, Debug, dev.storeshots.app)"
+  "$REPO/apple/scripts/filament.sh"
   xcodebuild build -project "$REPO/apple/WhenBoat.xcodeproj" -scheme WhenBoat -configuration Debug \
     -destination 'platform=macOS' -derivedDataPath "$DERIVED" -quiet \
     CODE_SIGNING_ALLOWED=NO WB_BUNDLE_PREFIX=dev.storeshots WB_APP_GROUP= >"$OUT/logs/build-mac.log" 2>&1 \

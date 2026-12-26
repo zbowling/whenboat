@@ -1,5 +1,5 @@
 import CoreText
-import MetalKit
+import QuartzCore
 import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
@@ -20,7 +20,7 @@ struct RiderPlace: Equatable {
 @Observable @MainActor final class BayStage {
     private(set) var scene: BayScene
     private(set) var renderer: BayRenderer?
-    /// The models or Metal are missing: the 2D map takes over.
+    /// The models or a way to draw them are missing: the 2D map takes over.
     private(set) var failed = false
 
     /// The map has shown a live report, so it stays when the feed drops. One that drops while the models load leaves the 2D map.
@@ -31,10 +31,6 @@ struct RiderPlace: Equatable {
     var onTab = false
     private var live = false
     private var models: BayModels?
-
-    /// Draws a shared card's scene from its camera, in pixels; nil when it can't, and the card shows the boat's portrait.
-    typealias Picture = (BayScene, BayModels, BayShot, CGSize) async -> CGImage?
-    var picture: Picture?
 
     /// A steady clock in seconds, for the motion.
     private let elapsed: () -> Double
@@ -72,10 +68,12 @@ struct RiderPlace: Equatable {
     /// Whether a boat is on the table: the list also has boats past its edge.
     func shows(_ id: String) -> Bool { scene.boats.contains { $0.id == id } }
 
-    /// The boat where it is, for a shared card; nil without 3D or for a boat off the table.
-    func still(of id: String, size: CGSize) async -> CGImage? {
-        guard let picture, let models, let shot = scene.shot(of: id, land: models.land) else { return nil }
-        return await picture(scene, models, shot, size)
+    /// The boat where it is, in the light of `date`, for a shared card; nil without 3D or for a boat off the table.
+    func still(of id: String, size: CGSize, at date: Date) async -> CGImage? {
+        guard let renderer, let models else { return nil }
+        let scene = scene
+        let shot = await Task.detached(priority: .userInitiated) { scene.shot(of: id, land: models.land) }.value
+        return shot.flatMap { renderer.picture($0, width: Int(size.width), height: Int(size.height), at: date) }
     }
 
     /// Shows where the rider is, and centres it if asked.
@@ -135,7 +133,7 @@ struct RiderPlace: Equatable {
 
     private static func draw(_ read: @escaping @Sendable () -> BayModels?) async -> (models: BayModels, renderer: BayRenderer)? {
         guard let models = await Task.detached(priority: .userInitiated, operation: read).value,
-            let renderer = try? await BayRenderer.load(models)
+            let renderer = await BayRenderer.load(models)
         else { return nil }
         return (models, renderer)
     }
@@ -147,6 +145,8 @@ struct RiderPlace: Equatable {
 /// and a tap on none unselects it.
 struct BayView: View {
     let stage: BayStage
+    /// The time, which sets the light.
+    let now: () -> Date
     /// What the list and the system's bars cover on each side. The map is drawn under them and framed in the rest.
     let covered: EdgeInsets
     /// How far up the list reaches now; the map stays framed for `covered` as the list moves.
@@ -164,12 +164,12 @@ struct BayView: View {
     var body: some View {
         ZStack {
             if let renderer = stage.renderer {
-                BayCanvas(stage: stage, scene: stage.scene, renderer: renderer, onTap: tap)
+                BayCanvas(stage: stage, scene: stage.scene, renderer: renderer, now: now, onTap: tap)
                     .accessibilityElement()
                     .accessibilityLabel(label)
                     .accessibilityAddTraits(.isImage)
                     .accessibilityIdentifier("bay-3d")
-                names
+                names(dark: renderer.light(at: now()).lamps > 0.5)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -279,7 +279,7 @@ struct BayView: View {
     }
 
     /// The names over the map. Their colors belong to the illustration, so they are the same in light and dark.
-    private var names: some View {
+    private func names(dark: Bool) -> some View {
         let scene = stage.scene
         let (labels, callouts) = names(scene)
         return Canvas { context, _ in
@@ -293,7 +293,7 @@ struct BayView: View {
                     path.addLine(to: CGPoint(x: line[2], y: line[3]))
                 }
             }
-            context.stroke(lines, with: .color(Self.navy), lineWidth: 1)
+            context.stroke(lines, with: .color(dark ? Self.pale : Self.navy), lineWidth: 1)
             if let me = scene.me, me.onTable {
                 let p = scene.camera.project(me)
                 let dot = { (r: Double) in Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)) }
@@ -341,6 +341,8 @@ struct BayView: View {
     }
     private static let blue = Color(red: 23 / 255, green: 98 / 255, blue: 170 / 255)
     private static let navy = Color(red: 16 / 255, green: 44 / 255, blue: 72 / 255)
+    /// The lines after dark.
+    private static let pale = Color(red: 219 / 255, green: 233 / 255, blue: 245 / 255)
 
     private static func look(_ kind: BayLabel.Kind) -> (fill: Color, ink: Color) {
         switch kind {

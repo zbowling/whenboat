@@ -42,7 +42,7 @@ struct ShareBoatButton: View {
         .frame(maxWidth: .infinity)
         .accessibilityIdentifier("live-share")
         .sheet(item: $sharing) { s in
-            ShareBoatSheet(sharing: s) { await bay?.still(of: s.id, size: BoatCard.size) }
+            ShareBoatSheet(sharing: s) { await bay?.still(of: s.id, size: BoatCard.size, at: model.config.clock.now()) }
         }
     }
 }

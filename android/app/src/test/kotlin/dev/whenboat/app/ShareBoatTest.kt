@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.net.Uri
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -33,6 +34,7 @@ import dev.whenboat.app.ui.share.shareable
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.core.engine.BoatLink
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.ShareCard
 import dev.whenboat.core.engine.SharedBoat
 import dev.whenboat.core.engine.boatLabel
 import dev.whenboat.core.engine.parseInstant
@@ -209,6 +211,21 @@ class ShareBoatTest {
         }
         pictureIsShown("Due in Oakland, 4:45 PM, MV Argo · Sun Dec 20")
         compose.onRoot().captureRoboImage("src/test/screenshots/share_boat_sheet.png")
+    }
+
+    /** The words are navy on light water and pale on dark. */
+    @Test
+    fun theWordsStandOutFromTheWater() {
+        val card = ShareCard("Due in", "4:45", "PM", "MV Argo", "", "")
+
+        fun contrast(water: Int): Set<Boolean> {
+            val scene = createBitmap(BoatPicture.WIDTH, BoatPicture.HEIGHT).apply { eraseColor(water) }
+            val picture = BoatPicture.paint(app, card, "Argo", scene)
+            val row = (0 until BoatPicture.WIDTH).map { Color.luminance(picture.getPixel(it, BoatPicture.HEIGHT - 200)) }
+            return setOf(row.max() > 0.8f, row.min() < 0.05f)
+        }
+        assertEquals(setOf(true), contrast(Color.rgb(6, 14, 28)))
+        assertEquals(setOf(false, true), contrast(Color.rgb(80, 170, 215)))
     }
 
     /** The link's own spelling finds the report's, and the trip is said to be over once it is. */

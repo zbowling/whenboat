@@ -24,7 +24,7 @@ Security problems go through [SECURITY.md](SECURITY.md), not public issues.
 | Dir | What | Toolchain |
 |---|---|---|
 | [`apple/`](apple/) | iPhone, iPad, Mac, widgets, watch; `WhenBoatKit` Swift package | Xcode 27.2, XcodeGen (mise) |
-| [`android/`](android/) | Kotlin + Compose app, widget, reminders; `:core` engine | JDK 21 (mise), Android SDK 36 |
+| [`android/`](android/) | Kotlin + Compose app, widget, reminders; `:core` engine | JDK 21 (mise), Android SDK 37 |
 | [`service/`](service/) | Cloudflare Workers API and ingest, OpenAPI, **golden fixtures** | Node 24 (mise) |
 | [`web/`](web/) | Astro departure board and whenboat.com | Node 24 (mise) |
 | [`docs/`](docs/README.md) | Architecture, rules, design, platforms, privacy, release | — |

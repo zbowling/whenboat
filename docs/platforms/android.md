@@ -1,8 +1,8 @@
 # Android
 
 Kotlin + Jetpack Compose (Material 3 restyled with the calm v3 "Sky panel"
-tokens from [`docs/design/`](../design/README.md)), minSdk 29, compile/target
-SDK 36. Application id `com.whenboat.app` (the Kotlin namespace stays
+tokens from [`docs/design/`](../design/README.md)), minSdk 29, compile
+SDK 37, target SDK 36. Application id `com.whenboat.app` (the Kotlin namespace stays
 `dev.whenboat.app`). Code: [`android/`](../../android/). Commands:
 [`android/README.md`](../../android/README.md). The same code also builds
 **Woodstock by WhenBoat** (`com.whenboat.woodstock`), the `woodstock`
@@ -952,12 +952,12 @@ Not implemented. `androidx.appfunctions` (with `appfunctions-compiler`, a KSP
 processor) reached a stable **1.0.0 on 2026-11-18**, but every release, from
 1.0.0-alpha13 through 1.0.0 and 1.1.0-alpha01, declares `minCompileSdk=37` and
 `minAndroidGradlePluginVersion=9.1.0` in its AAR metadata. This project builds
-with compileSdk 36 (see the note in `gradle/libs.versions.toml`: Compose BOM
-2026.08+, core 1.19+ and lifecycle 2.11+ also need 37, so they move together),
-and only `platforms;android-36` is installed. Adopting it means:
+with compileSdk 37 and older AndroidX libraries (see the note in
+`gradle/libs.versions.toml`: Compose BOM 2026.08+, core 1.19+ and lifecycle
+2.11+ move together). Adopting it means:
 
-1. Raise compileSdk to 37 together with the libraries in that catalog note,
-   install `platforms;android-37.0`, and re-record the screenshot goldens.
+1. Raise the libraries in that catalog note and re-record the screenshot
+   goldens.
 2. Add the KSP plugin and `androidx.appfunctions:appfunctions` +
    `appfunctions-compiler` 1.0.0. They bring Guava, `kotlinx-coroutines-guava`
    and AppSearch 1.1.0; check the APK size and update the privacy inventory.

@@ -141,6 +141,7 @@ for product in "$@"; do
       step apple "WhenBoatKit vs golden fixtures" bash -o pipefail -c "cd apple/WhenBoatKit && swift test 2>&1 | tail -3"
       step apple "xcodeproj in sync with project.yml" bash -c "cd apple && mise exec -- xcodegen -q && git diff --quiet -- WhenBoat.xcodeproj"
       if [ "$FAST" != 1 ]; then
+        step apple "Filament" apple/scripts/filament.sh
         for dest in 'generic/platform=iOS Simulator' 'platform=macOS'; do
           step apple "build ${dest#*=}" bash -c "cd apple && xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination '$dest' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build -quiet"
         done
@@ -159,7 +160,7 @@ for product in "$@"; do
       [ -n "$JAVA_HOME_CANDIDATE" ] && export JAVA_HOME="$JAVA_HOME_CANDIDATE"
       export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
       if [ -z "${JAVA_HOME:-}" ] || [ ! -d "$ANDROID_HOME" ]; then
-        record android "JDK + Android SDK" "SKIPPED (cd android && mise install; install SDK 36)"; continue
+        record android "JDK + Android SDK" "SKIPPED (cd android && mise install; install SDK 37)"; continue
       fi
       step android "lint (spotless/ktlint + detekt)" bash -c "cd android && ./gradlew -q spotlessCheck detekt"
       step android "core vs golden fixtures" bash -c "cd android && ./gradlew -q :core:test"

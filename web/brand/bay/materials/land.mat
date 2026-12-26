@@ -1,0 +1,60 @@
+material {
+  name : land, shadingModel : lit, doubleSided : true, postLightingBlending : transparent,
+  requires : [ color ],
+  parameters : [
+    { type : float3, name : mistDense, precision : high }, { type : float3, name : mistThin, precision : high },
+    { type : float3, name : high, precision : high }, { type : float3, name : cloudLit, precision : high },
+    { type : float, name : cloudy }, { type : float2, name : drift, precision : high },
+    { type : float, name : lamps }, { type : float, name : above },
+    { type : float3, name : toward }, { type : float, name : own } ]
+}
+fragment {
+#include "sky.glsl"
+#include "veil.glsl"
+
+/** Lights scattered over a surface, one in some of its cells: windows on a wall, round street lamps on the ground. */
+highp vec3 scatter(highp vec2 p, highp float share, bool round_) {
+  highp vec2 cell = floor(p), f = fract(p) - 0.5;
+  highp float lit = step(1.0 - share, hash(cell)) * (0.35 + 0.65 * hash(cell + 31.7));
+  if (round_) {
+    highp float r = length(f - 0.5 * (vec2(hash(cell + 5.3), hash(cell + 9.1)) - 0.5));
+    lit *= 0.4 * (1.0 - smoothstep(0.0, 0.25, r)) + 1.0 - smoothstep(0.08, 0.2, r);
+  } else lit *= 1.0 - smoothstep(0.2, 0.36, max(abs(f.x), abs(f.y)));
+  return lit * mix(vec3(1.0, 0.5, 0.16), vec3(1.0, 0.8, 0.56), hash(cell + 77.1));
+}
+/** The cells grow with distance, so no light is smaller than a pixel. */
+highp vec3 scattered(highp vec2 p, highp float size, highp float share, bool round_) {
+  highp float pixel = max(length(dFdx(p)), length(dFdy(p)));
+  highp float far = max(0.0, log2(pixel * (round_ ? 4.5 : 2.5) / size)), whole = floor(far);
+  highp float s = size * exp2(whole);
+  return mix(scatter(p / s, share, round_), scatter(p / s / 2.0, share, round_), far - whole);
+}
+
+  void material(inout MaterialInputs material) {
+    prepareMaterial(material);
+    highp float3 at = getUserWorldPosition() * 0.001, v = getWorldViewVector(), n = getWorldGeometricNormalVector();
+    highp float4 paint = getColor(); paint.rgb *= paint.rgb;
+    highp float own = materialParams.own, lamps = materialParams.lamps;
+    int kind = int(paint.a * 8.0 + 0.5);
+    material.baseColor.rgb = paint.rgb;
+    material.roughness = 0.5;
+    if (own > 1.5) { material.baseColor.rgb = vec3(0); material.postLightingColor = vec4(paint.rgb, 1); return; }
+    if (own > 0.5) material.emissive.rgb = paint.rgb * lamps * vec3(1.0, 0.9, 0.74) * (0.9 + 0.5 * n.y) / 3.14159;
+    else {
+      highp float3 s = getSunDirection();
+      material.baseColor.rgb *= 1.0 - 0.3 * cloud(at.xz + s.xz * (CLOUD_HEIGHT - at.y) / s.y);
+    }
+    if (lamps > 0.0 && kind > 0 && kind < 6) {
+      highp vec3 lit = vec3(0);
+      highp float busy = smoothstep(0.25, 0.75, noise(at.xz * 34.0));
+      if (kind == 3 || kind == 5) material.baseColor.rgb *= 1.0 - 0.6 * lamps;
+      if (kind == 1) lit = vec3(1.0, 0.66, 0.3) * (own > 0.5 ? 0.95 : 0.6);
+      else if (kind == 2 && abs(n.y) < 0.3) lit = scattered(vec2(dot(at.xz, normalize(vec2(-n.z, n.x))), at.y), 0.00026, 0.42, false);
+      else if (kind == 3) lit = scattered(at.xz, 0.0011, 0.25 + 0.55 * busy, true) * 1.6 + vec3(0.05, 0.022, 0.007) * (0.4 + busy);
+      else if (kind == 4) lit = paint.rgb * vec3(1.0, 0.78, 0.55) * 0.75;
+      else if (kind == 5) lit = scattered(at.xz, 0.0016, 0.4, true) * 0.8;
+      material.emissive.rgb += lit * lamps * lamps;
+    }
+    material.postLightingColor = own > 0.5 ? vec4(0) : veil(at, v);
+  }
+}

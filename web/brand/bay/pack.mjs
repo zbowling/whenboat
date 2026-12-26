@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Writes the Bay pack's index, `bay.json`, from tables.json and the models
-// beside it, and copies it to the apps that bundle the pack
+// Writes the Bay pack's index, `bay.json`, from tables.json, look.json, the
+// lamps and the models beside it, and copies it to the apps that bundle the pack
 // (docs/domain/content-packs.md). `make assets` runs it; on its own it needs
 // no install:
 //
@@ -32,7 +32,9 @@ export function packIndex() {
     const bytes = readFileSync(join(here, file));
     files[name] = { sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length };
   }
-  return { format, revision, land, files, ...tables };
+  // Where the lamps are: the land's in thousandths of its metres, a boat's in its own length.
+  const read = (file) => JSON.parse(readFileSync(join(here, file), "utf8"));
+  return { format, revision, land, files, ...tables, ...read("look.json"), lit: { [land]: read("lamps.json"), ...read("boat-lamps.json") } };
 }
 
 /** Everything but the revision: two packs with the same contents need no new one. */

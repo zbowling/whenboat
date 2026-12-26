@@ -25,6 +25,8 @@ import Testing
         #expect(got.layers == expect["layers"] as? [String: Double] && got.headings == expect["headings"] as? [String: Double])
         #expect(got.hulls.keys.sorted() == expect["hulls"] as? [String])
         #expect(got.docks.count == expect["docks"] as? Int && got.places.map(\.id) == expect["places"] as? [String])
+        #expect(got.light.map(\.sun) == expect["suns"] as? [Double] && got.glow.count == expect["glows"] as? Int)
+        #expect(got.lit.mapValues { $0.values.reduce(0) { $0 + $1.count / 3 } } == expect["lit"] as? [String: Int])
     }
 
     @Test func aBoatsModel() throws {

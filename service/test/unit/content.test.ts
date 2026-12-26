@@ -33,6 +33,9 @@ interface Expected {
   docks: number;
   headings: Record<string, number>;
   places: string[];
+  suns: number[];
+  glows: number;
+  lit: Record<string, number>;
 }
 const doc = JSON.parse(readFileSync(join(SERVICE_ROOT, "fixtures/content/bay.json"), "utf8")) as {
   read: { id: string; pack: unknown; expect: Expected | null }[];
@@ -51,6 +54,11 @@ const summary = (p: BayPack): Expected => ({
   docks: p.docks.length,
   headings: p.headings,
   places: p.places.map((x) => x.id),
+  suns: p.light.map((s) => s.sun),
+  glows: p.glow.length,
+  lit: Object.fromEntries(
+    Object.entries(p.lit).map(([model, kinds]) => [model, Object.values(kinds).flat().length / 3]),
+  ),
 });
 
 describe("content/bay.json", () => {

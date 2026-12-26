@@ -88,12 +88,20 @@ format-apple: ## Apply swift-format and SwiftLint autocorrect
 	cd apple && $(APPLE_ENV) xcrun swift-format format --in-place --recursive --configuration .swift-format $(SWIFT_SOURCES)
 	cd apple && $(APPLE_ENV) mise exec -- swiftlint --fix --quiet
 
+.PHONY: filament
+filament: ## Get Filament, the engine of the 3D Live boats map on Apple (once after a clone)
+	$(APPLE_ENV) apple/scripts/filament.sh
+
+.PHONY: materials
+materials: ## Compile the 3D map's materials for both apps: MATC=<Filament's matc>
+	web/brand/bay/materials/build.sh "$(MATC)"
+
 .PHONY: apple-project
 apple-project: ## Regenerate apple/WhenBoat.xcodeproj from apple/project.yml
 	cd apple && mise exec -- xcodegen
 
 .PHONY: build-apple
-build-apple: ## Build WhenBoat for iOS (simulator), macOS and watchOS, and Woodstock for iOS, without signing
+build-apple: filament ## Build WhenBoat for iOS (simulator), macOS and watchOS, and Woodstock for iOS, without signing
 	cd apple && $(APPLE_ENV) xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 	cd apple && $(APPLE_ENV) xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
 	cd apple && $(APPLE_ENV) xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build

@@ -1,5 +1,5 @@
 {
-  "description": "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. model(boat name) → the model that draws it, and hull(boat name) the size it is drawn, 1.35 times the map's scale as the docks are: `length` in the table's millimetres (36 m each) and `beam` as a share of that; 1.54 mm (41 m) long and 0.3 wide when the pack doesn't say. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
+  "description": "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. `suns` are the heights of the light's steps, `glows` how many paints shine, and `lit` how many lamps each model has. model(boat name) → the model that draws it, and hull(boat name) the size it is drawn, 1.35 times the map's scale as the docks are: `length` in the table's millimetres (36 m each) and `beam` as a share of that; 1.54 mm (41 m) long and 0.3 wide when the pack doesn't say. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
   "read": [
     {
       "id": "whole",
@@ -64,7 +64,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": {
         "revision": 7,
@@ -87,7 +147,16 @@
         },
         "places": [
           "oracle-park"
-        ]
+        ],
+        "suns": [
+          -6,
+          9
+        ],
+        "glows": 1,
+        "lit": {
+          "bay": 2,
+          "gemini": 1
+        }
       }
     },
     {
@@ -156,6 +225,66 @@
             "kind": "dock"
           }
         ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        },
         "mood": "calm"
       },
       "expect": {
@@ -179,7 +308,16 @@
         },
         "places": [
           "oracle-park"
-        ]
+        ],
+        "suns": [
+          -6,
+          9
+        ],
+        "glows": 1,
+        "lit": {
+          "bay": 2,
+          "gemini": 1
+        }
       }
     },
     {
@@ -221,7 +359,10 @@
         "hulls": [],
         "docks": 0,
         "headings": {},
-        "places": []
+        "places": [],
+        "suns": [],
+        "glows": 0,
+        "lit": {}
       }
     },
     {
@@ -291,7 +432,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": {
         "revision": 7,
@@ -314,7 +515,16 @@
         },
         "places": [
           "oracle-park"
-        ]
+        ],
+        "suns": [
+          -6,
+          9
+        ],
+        "glows": 1,
+        "lit": {
+          "bay": 2,
+          "gemini": 1
+        }
       }
     },
     {
@@ -380,7 +590,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -446,7 +716,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -512,7 +842,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -579,7 +969,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -646,7 +1096,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -695,7 +1205,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -762,7 +1332,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -825,7 +1455,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -888,7 +1578,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -955,7 +1705,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1022,7 +1832,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1089,7 +1959,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1156,7 +2086,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1227,7 +2217,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1294,7 +2344,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1361,7 +2471,564 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "color-that-is-no-color",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "blue",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "light-out-of-order",
+      "note": "Each step has a higher sun than the last.",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "lamp-without-a-size",
+      "note": "",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 0,
+            "power": 1
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "lamp-short-of-a-number",
+      "note": "Each lamp is an x, a y and a z.",
+      "pack": {
+        "format": 1,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1428,7 +3095,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1495,7 +3222,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1561,7 +3348,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1628,7 +3475,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1695,7 +3602,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1761,7 +3728,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1828,7 +3855,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1892,7 +3979,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -1959,7 +4106,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -2026,7 +4233,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -2093,7 +4360,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -2163,7 +4490,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -2234,7 +4621,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -2305,7 +4752,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -2376,7 +4883,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -2442,7 +5009,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -2509,7 +5136,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -2573,7 +5260,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -2640,7 +5387,67 @@
             "lat": 37.7785,
             "lon": -122.3866
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     },
@@ -2706,7 +5513,67 @@
             "lat": 37.7,
             "lon": -122.3
           }
-        ]
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        }
       },
       "expect": null
     }
@@ -2773,7 +5640,67 @@
           "lat": 37.7785,
           "lon": -122.3866
         }
-      ]
+      ],
+      "light": [
+        {
+          "sun": -6,
+          "key": "9db8ff",
+          "keyPower": 0.3,
+          "sky": "34508c",
+          "skyPower": 0.8,
+          "ground": "1a2b52",
+          "groundPower": 0.7,
+          "mist": "0b172c",
+          "thin": "1b3050",
+          "high": "070f22",
+          "lamps": 1
+        },
+        {
+          "sun": 9,
+          "key": "9db8ff",
+          "keyPower": 0.3,
+          "sky": "34508c",
+          "skyPower": 0.8,
+          "ground": "1a2b52",
+          "groundPower": 0.7,
+          "mist": "0b172c",
+          "thin": "1b3050",
+          "high": "070f22",
+          "lamps": 0
+        }
+      ],
+      "glow": [
+        {
+          "paint": "19394e",
+          "kind": 1
+        }
+      ],
+      "lamps": {
+        "deck": {
+          "color": "ffc27a",
+          "size": 1.5,
+          "power": 0.75
+        }
+      },
+      "lit": {
+        "bay": {
+          "deck": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        "gemini": {
+          "deck": [
+            0,
+            0.2,
+            0.1
+          ]
+        }
+      }
     },
     "cases": [
       {

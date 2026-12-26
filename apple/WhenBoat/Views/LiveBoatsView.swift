@@ -326,7 +326,7 @@ struct LiveBoatsView: View {
         var covered = geo.safeAreaInsets
         if sidebar { covered.leading += Self.sidebarWidth + 16 } else { covered.bottom += framed }
         return BayView(
-            stage: bay, covered: covered, cover: geo.safeAreaInsets.bottom + (sidebar ? 0 : sheet),
+            stage: bay, now: model.config.clock.now, covered: covered, cover: geo.safeAreaInsets.bottom + (sidebar ? 0 : sheet),
             controls: controls.offsetBy(dx: geo.safeAreaInsets.leading, dy: geo.safeAreaInsets.top), label: mapLabel
         ) { id in
             guard let id else { return unpick() }

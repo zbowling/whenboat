@@ -23,7 +23,9 @@ cross-platform recipe is
 [docs/guides/add-a-feature.md](../docs/guides/add-a-feature.md).
 
 Live boats opens in 3D in the `whenboat` and `woodstock` flavors
-(`ui/bay/`, models in `src/phone/assets/bay/`), drawn with OpenGL ES 3
+(`ui/bay/`, models in `src/phone/assets/bay/`), drawn with Filament on OpenGL
+ES 3 (`src/phone/.../ui/bay/FilamentBay.kt`; `quest` has a stub). The materials
+are in `web/brand/bay/materials/`; `make materials` compiles them for both apps
 ([the miniature Bay](../docs/design/studies/bay/README.md#on-iphone-ipad-mac-and-android)).
 Its rules match `BayScene.swift` and the web's `live-model.ts`: change all three.
 

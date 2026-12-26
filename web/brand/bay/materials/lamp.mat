@@ -1,0 +1,46 @@
+material {
+  name : lamp, flipUV : false, shadingModel : unlit, blending : add, depthWrite : false, culling : none, vertexDomain : world,
+  requires : [ color, uv0, custom0 ],
+  variables : [ { name : corner }, { name : glow } ],
+  parameters : [ { type : float3, name : right }, { type : float3, name : up }, { type : float4, name : eye, precision : high },
+    { type : float4, name : place, precision : high }, { type : float2, name : turned, precision : high }, { type : float, name : lamps }, { type : float, name : mirrored },
+    { type : float, name : ripple, precision : high }, { type : float, name : metresPerPixel, precision : high }, { type : float, name : least } ]
+}
+vertex {
+#include "mist.glsl"
+  void materialVertex(inout MaterialVertexInputs material) {
+    vec2 corner = material.uv0 * 2.0 - 1.0;
+    vec4 place = materialParams.place; vec2 t = materialParams.turned;
+    vec3 p = getPosition().xyz * place.w;
+    p = vec3(p.x * t.x + p.z * t.y, p.y, p.z * t.x - p.x * t.y) + place.xyz;
+    vec3 v = materialParams.eye.w == 0.0 ? materialParams.eye.xyz : normalize(materialParams.eye.xyz - p);
+    float metres = materialParams.metresPerPixel * (materialParams.eye.w == 0.0 ? 1.0 : distance(materialParams.eye.xyz, p));
+    float wide = getCustom0().x * place.w;
+    if (materialParams.mirrored > 0.5) { p.y = -p.y; p += v * ((0.0001 - p.y) / max(v.y, 0.05)); }
+    else p += v * wide * 0.5;
+    float pixels = wide / metres * (materialParams.mirrored > 0.5 ? 3.0 : 1.0), least = materialParams.least;
+    float size = clamp(pixels, least, least * 40.0) * metres * 0.5;
+    p += (materialParams.right * corner.x + materialParams.up * corner.y) * size;
+    float far = clamp(pixels / least, 0.0, 1.0);
+    vec4 tint = material.color;
+    material.glow = vec4(tint.rgb, getCustom0().y * materialParams.lamps * (materialParams.mirrored > 0.5 ? 0.75 * far * far : 0.7 + 0.3 * far) * (1.0 - 0.9 * cover(p.xz)));
+    material.corner = vec4(corner.x, -corner.y, 0.0, 0.0);
+    material.worldPosition = vec4(p * 1000.0 - getUserWorldFromWorldMatrix()[3].xyz, 1.0);
+  }
+}
+fragment {
+  void material(inout MaterialInputs material) {
+    prepareMaterial(material);
+    vec2 p = variable_corner.xy; vec4 glow = variable_glow;
+    float broken = 1.0, ripple = materialParams.ripple;
+    bool mirrored = materialParams.mirrored > 0.5;
+    if (mirrored) {
+      float reach = 0.5 + 0.5 * p.y;
+      p.x = p.x * (6.0 - 2.5 * reach) + reach * (sin(p.y * 17.0 + ripple * 2.1) + 0.6 * sin(p.y * 31.0 - ripple * 3.3)) * 0.45;
+      broken = 0.55 + 0.45 * sin(p.y * 23.0 + ripple * 2.7);
+    }
+    float r = min(length(p), 1.0);
+    float halo = (1.0 - r) * (1.0 - r), core = mirrored ? 0.0 : 1.0 - smoothstep(0.1, 0.24, r);
+    material.baseColor = vec4(mix(glow.rgb, vec3(1.0), core * 0.6) * (halo * 0.55 + core * 1.5) * broken * glow.a, 1.0);
+  }
+}

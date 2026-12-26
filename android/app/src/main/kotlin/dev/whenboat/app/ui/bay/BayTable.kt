@@ -10,7 +10,7 @@ package dev.whenboat.app.ui.bay
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
-import android.opengl.GLSurfaceView
+import android.view.SurfaceView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,10 +33,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
@@ -80,26 +81,33 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.whenboat.app.R
 import dev.whenboat.app.data.VesselsDoc
 import dev.whenboat.app.ui.WhenBoatIcons
-import dev.whenboat.app.ui.share.BayPictures
 import dev.whenboat.app.ui.theme.Arimo
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.LiveOpening
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.min
 
 private const val GLES_3 = 0x30000
 private const val ZOOM_STEP = 1.6
 private const val TILT_PER_DP = 0.006
 private const val OFF_ALPHA = 0.4f
 
+/** The lamps are on enough that lines over the map have to be pale. */
+private const val DARK = 0.5
+
 private const val COPYRIGHT = "https://www.openstreetmap.org/copyright"
 
 // The illustration's own colors (docs/design/miniatures.md), the same in light and dark.
 private val You = Color(0xFF0A6EF0)
 private val Navy = Color(0xFF102C48)
+
+/** The names' lines after dark. */
+private val Pale = Color(0xFFDBE9F5)
 private val Edge = Color(0xFF092338)
 private val Paper = Color(0xFFF5FBFC)
 private val Event = Color(0xFFFFEFD5)
@@ -132,8 +140,15 @@ class BayStage internal constructor(
         private set
     internal var models by mutableStateOf<BayModels?>(null)
         private set
+    internal var renderer by mutableStateOf<BayRenderer?>(null)
+        private set
 
-    /** The models or OpenGL ES 3 are missing: the 2D map takes over. */
+    /** Seconds the water has been moving. It moves only while the map does anyway. */
+    internal var ripple = 0.0
+        private set
+    private var ticked = 0L
+
+    /** The models or a way to draw them are missing: the 2D map takes over. */
     var failed by mutableStateOf(false)
         internal set
 
@@ -190,21 +205,21 @@ class BayStage internal constructor(
     /** Whether a boat is on the table: the list also has boats past its edge. */
     fun shows(id: String) = scene.boats.any { it.id == id }
 
-    /** What draws a shared card's scene; null until a renderer can, and the card shows the boat's portrait. */
-    internal var pictures: BayPictures? = null
-
-    /** The boat where it is, for a shared card; null without 3D or for a boat off the table. */
-    internal suspend fun picture(
+    /** The boat where it is, in the light of [at], for a shared card; null without 3D or for a boat off the table. */
+    internal fun picture(
         boat: String,
         width: Int,
         height: Int,
-    ): Bitmap? =
-        models?.let { models ->
-            pictures?.let { draw -> scene.shot(boat, models.land)?.let { draw.draw(scene, models, it, width, height) } }
-        }
+        at: Instant,
+    ): Bitmap? = renderer?.let { draw -> models?.let { scene.shot(boat, it.land) }?.let { draw.picture(it, width, height, at) } }
 
     /** Moves everything on to the present. */
-    internal fun tick() = change { tick(elapsedMillis() / 1000.0) }
+    internal fun tick() {
+        val at = elapsedMillis()
+        ripple += min(MAX_STEP_MS, at - ticked) / 1000.0
+        ticked = at
+        change { tick(at / 1000.0) }
+    }
 
     fun calm(camera: Boolean) = change { calm(camera) }
 
@@ -249,11 +264,13 @@ class BayStage internal constructor(
             if (gl < GLES_3) {
                 null
             } else {
-                withContext(Dispatchers.IO) { runCatching { source?.load()?.takeIf { BayRenderer.Configs().available() } }.getOrNull() }
+                withContext(Dispatchers.IO) { runCatching { source?.load() }.getOrNull() }
             }
-        if (read == null) {
+        val ready = read?.let { bayRenderer(context, it) }
+        if (read == null || ready == null) {
             failed = true
         } else {
+            renderer = ready
             loaded(read)
             source?.check(read.pack)
         }
@@ -265,8 +282,17 @@ class BayStage internal constructor(
         if (live) opened = true
     }
 
+    /** The app is done with the map. */
+    fun close() {
+        renderer?.close()
+        renderer = null
+    }
+
     private fun clock(animated: Boolean) = if (animated) elapsedMillis() / 1000.0 else null
 }
+
+/** The most the water moves on in one frame, after a wait. */
+private const val MAX_STEP_MS = 100L
 
 /** The wait between the frames of a glide, on top of a frame. */
 private const val GLIDE_FRAME_MS = 16L
@@ -284,6 +310,8 @@ fun BayTable(
     onPick: (String?) -> Unit,
     /** What a screen reader calls the map. */
     label: String,
+    /** The time, which sets the light. */
+    now: () -> Instant,
     modifier: Modifier = Modifier,
     /** Whether the camera moves to what a tap picks, or cuts to it. */
     animated: Boolean = true,
@@ -302,7 +330,7 @@ fun BayTable(
             stage.change { resize { c -> c.copy(width = (it.width / density).toDouble(), height = (it.height / density).toDouble()) } }
         },
     ) {
-        val models = stage.models ?: return@Box
+        val renderer = stage.renderer ?: return@Box
         val pick by rememberUpdatedState(onPick)
         val moving by remember(stage) { derivedStateOf { stage.frame.moving } }
         LaunchedEffect(moving) {
@@ -312,7 +340,13 @@ fun BayTable(
                 if (!stage.frame.steering) delay(GLIDE_FRAME_MS)
             }
         }
-        BaySurface(stage, models)
+        // Until the first frame is there, the surface would be black.
+        var shown by remember(renderer) { mutableStateOf(false) }
+        LaunchedEffect(renderer) {
+            while (!renderer.shown()) withFrameNanos {}
+            shown = true
+        }
+        BaySurface(stage, renderer, now)
         Box(
             Modifier
                 .fillMaxSize()
@@ -321,39 +355,36 @@ fun BayTable(
                     role = Role.Image
                 }.bayHands(stage, animated) { pick(it) },
         )
-        Names(stage, sidebar, cover, controls)
-        Corner(stage, cover)
+        if (shown) {
+            Names(stage, sidebar, cover, controls) { renderer.light(now()).lamps > DARK }
+            Corner(stage, cover)
+        } else {
+            Box(Modifier.matchParentSize().background(Edge))
+        }
     }
 }
 
-/** The GL view: it draws when the frame changes, and never on its own. */
+/** The map's surface: it draws when the frame changes, and never on its own. */
 @Composable
 private fun BoxScope.BaySurface(
     stage: BayStage,
-    models: BayModels,
+    renderer: BayRenderer,
+    now: () -> Instant,
 ) {
     val context = LocalContext.current
-    val renderer = remember(models) { BayRenderer(models) { stage.failed = true } }
-    val view =
-        remember(renderer) {
-            GLSurfaceView(context).apply {
-                setEGLContextClientVersion(3)
-                setEGLConfigChooser(BayRenderer.Configs())
-                setEGLContextFactory(BayRenderer.Contexts { stage.failed = true })
-                setEGLWindowSurfaceFactory(BayRenderer.Surfaces { stage.failed = true })
-                preserveEGLContextOnPause = true
-                setRenderer(renderer)
-                renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
-            }
-        }
-    LifecycleResumeEffect(view) {
-        view.onResume()
-        onPauseOrDispose { view.onPause() }
+    val density = LocalDensity.current.density.toDouble()
+    val view = remember(renderer) { SurfaceView(context) }
+    val time by rememberUpdatedState(now)
+    // Counts what asks for a frame, besides a change to the scene: a new surface, or a GPU that was busy.
+    var asked by remember(renderer) { mutableIntStateOf(0) }
+    DisposableEffect(view) {
+        renderer.attach(view) { asked++ }
+        onDispose { renderer.detach(view) }
     }
     val frame = stage.frame
-    SideEffect {
-        renderer.frame = frame
-        view.requestRender()
+    LaunchedEffect(frame, asked) {
+        if (renderer.draw(frame, time(), stage.ripple, density)) return@LaunchedEffect
+        withFrameNanos { asked++ }
     }
     AndroidView(factory = { view }, modifier = Modifier.matchParentSize())
 }
@@ -494,6 +525,7 @@ private fun Names(
     sidebar: Dp,
     cover: Dp,
     controls: Pair<Dp, Dp>,
+    dark: () -> Boolean,
 ) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 64)
@@ -519,7 +551,7 @@ private fun Names(
                 BayRect(c.width - 68, c.height - cover.value - 151, 68.0, 105.0),
             )
         val labels = stage.scene.labels(events, keep) { (measurer.measure(it, style).size.width / this.density).toDouble() }
-        for ((a, b) in labels.mapNotNull { it.line }) drawLine(Navy, a.px(this), b.px(this), 1.dp.toPx())
+        for ((a, b) in labels.mapNotNull { it.line }) drawLine(if (dark()) Pale else Navy, a.px(this), b.px(this), 1.dp.toPx())
         stage.scene.me?.takeIf { it.onTable }?.let { me ->
             val at = c.project(me).px(this)
             drawCircle(You.copy(alpha = 0.2f), 18.dp.toPx(), at)

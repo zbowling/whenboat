@@ -1,49 +1,42 @@
-import MetalKit
+import QuartzCore
 import SwiftUI
 import WhenBoatKit
 
-/// The Metal view and its gestures. It draws when the scene changes, and
+/// The map's Metal layer and its gestures. It draws when the scene changes, and
 /// every frame only while a boat glides or the camera moves.
 @MainActor struct BayCanvas {
     let stage: BayStage
     /// Passed so that a change to it updates the view.
     let scene: BayScene
     let renderer: BayRenderer
+    /// The time, which sets the light.
+    let now: () -> Date
     let onTap: (CGPoint) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(stage, renderer, onTap) }
+    func makeCoordinator() -> Coordinator { Coordinator(stage, renderer, now, onTap) }
 
-    fileprivate func make(_ coordinator: Coordinator) -> MTKView {
-        let view = BayMetalView(frame: .zero, device: renderer.device)
-        view.colorPixelFormat = BayRenderer.color
-        view.depthStencilPixelFormat = BayRenderer.depth
-        view.sampleCount = BayRenderer.samples
-        view.isPaused = true
-        view.enableSetNeedsDisplay = true
+    fileprivate func make(_ coordinator: Coordinator) -> BayLayerView {
+        let view = BayLayerView(frame: .zero)
+        view.onDraw = { @MainActor [weak coordinator] in coordinator?.draw(in: $0) ?? true }
         #if os(macOS)
-        view.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
         view.onScroll = { @MainActor [weak coordinator] in coordinator?.scroll($0, in: $1) }
         #endif
-        view.delegate = coordinator
+        renderer.layer = view.metal
         coordinator.listen(to: view)
         return view
     }
 
-    fileprivate func update(_ view: MTKView, _ coordinator: Coordinator) {
+    fileprivate func update(_ view: BayLayerView, _ coordinator: Coordinator) {
         coordinator.onTap = onTap
-        view.enableSetNeedsDisplay = !scene.moving
-        view.isPaused = !scene.moving
-        guard !scene.moving else { return }
-        #if os(iOS)
-        view.setNeedsDisplay()
-        #else
-        view.needsDisplay = true
-        #endif
+        view.redraw()
     }
 
-    @MainActor final class Coordinator: NSObject, MTKViewDelegate {
+    @MainActor final class Coordinator: NSObject {
         private let stage: BayStage
         private let renderer: BayRenderer
+        private let now: () -> Date
+        /// Seconds the water has been moving, and when it was last drawn. It moves only while the map does anyway.
+        private var ripple = (seconds: 0.0, at: 0.0)
         var onTap: (CGPoint) -> Void
         #if os(iOS)
         fileprivate var pinch: UIPinchGestureRecognizer?
@@ -53,21 +46,31 @@ import WhenBoatKit
         /// When a finger last moved the map.
         private var touched = 0.0
 
-        init(_ stage: BayStage, _ renderer: BayRenderer, _ onTap: @escaping (CGPoint) -> Void) {
+        init(_ stage: BayStage, _ renderer: BayRenderer, _ now: @escaping () -> Date, _ onTap: @escaping (CGPoint) -> Void) {
             self.stage = stage
             self.renderer = renderer
+            self.now = now
             self.onTap = onTap
         }
 
-        func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
-
-        func draw(in view: MTKView) {
-            if stage.scene.moving { stage.tick() }
+        /// Draws a frame, and returns whether the map is at rest: no more are needed until it changes.
+        fileprivate func draw(in view: BayLayerView) -> Bool {
+            let at = CACurrentMediaTime()
+            if stage.scene.moving {
+                stage.tick()
+                ripple.seconds += min(0.1, at - ripple.at)
+            }
+            ripple.at = at
             // A glide between reports is slow: 30 frames a second are enough, unless a hand or a move needs more.
-            let smooth = stage.scene.steering || CACurrentMediaTime() - touched < 0.5
-            let rate = smooth ? 60 : 30
-            if view.preferredFramesPerSecond != rate { view.preferredFramesPerSecond = rate }
-            renderer.draw(stage.scene, in: view)
+            view.rate = stage.scene.steering || at - touched < 0.5 ? 60 : 30
+            let drawn = renderer.draw(stage.scene, at: now(), ripple: ripple.seconds, density: view.density)
+            return drawn && !stage.scene.moving
+        }
+
+        /// The view has gone; another may have taken the renderer since.
+        fileprivate func leave(_ view: BayLayerView) {
+            view.stop()
+            if renderer.layer === view.metal { renderer.layer = nil }
         }
 
         fileprivate func camera(_ edit: (inout BayCamera) -> Void) {
@@ -85,16 +88,64 @@ import WhenBoatKit
 }
 
 #if os(iOS)
-private typealias BayMetalView = MTKView
+/// A view that is a Metal layer, drawn in step with the display.
+final class BayLayerView: UIView {
+    override static var layerClass: AnyClass { CAMetalLayer.self }
+    /// Draws a frame and returns whether that was the last one needed.
+    fileprivate var onDraw: ((BayLayerView) -> Bool)?
+    private var link: CADisplayLink?
+
+    var metal: CAMetalLayer? { layer as? CAMetalLayer }
+    /// Pixels a point.
+    var density: Double { contentScaleFactor }
+
+    var rate: Float = 60 {
+        didSet {
+            guard rate != oldValue else { return }
+            link?.preferredFrameRateRange = CAFrameRateRange(minimum: min(rate, 30), maximum: rate, preferred: rate)
+        }
+    }
+
+    fileprivate func redraw() { link?.isPaused = false }
+
+    fileprivate func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        metal?.isOpaque = true
+        metal?.drawableSize = CGSize(width: bounds.width * density, height: bounds.height * density)
+        redraw()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        stop()
+        guard let window else { return }
+        contentScaleFactor = window.screen.scale
+        setNeedsLayout()
+        let link = CADisplayLink(target: self, selector: #selector(step))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: min(rate, 30), maximum: rate, preferred: rate)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    @objc private func step() {
+        if onDraw?(self) ?? true { link?.isPaused = true }
+    }
+}
 
 extension BayCanvas: UIViewRepresentable {
-    func makeUIView(context: Context) -> MTKView { make(context.coordinator) }
-    func updateUIView(_ view: MTKView, context: Context) { update(view, context.coordinator) }
+    func makeUIView(context: Context) -> BayLayerView { make(context.coordinator) }
+    func updateUIView(_ view: BayLayerView, context: Context) { update(view, context.coordinator) }
+    static func dismantleUIView(_ view: BayLayerView, coordinator: Coordinator) { coordinator.leave(view) }
 }
 
 /// Fingers: one pans, a pinch zooms, a twist turns the table and two up or down tilt it.
 extension BayCanvas.Coordinator: UIGestureRecognizerDelegate {
-    func listen(to view: MTKView) {
+    func listen(to view: BayLayerView) {
         let pan = UIPanGestureRecognizer(target: self, action: #selector(pan(_:)))
         pan.maximumNumberOfTouches = 1
         pan.allowedScrollTypesMask = .all
@@ -154,22 +205,91 @@ extension BayCanvas.Coordinator: UIGestureRecognizerDelegate {
     }
 }
 #else
-/// Measured from the top left, as the scene is, and it hands on the wheel and the trackpad's scroll.
-private final class BayMetalView: MTKView {
-    var onScroll: (@MainActor (NSEvent, CGPoint) -> Void)?
+/// A view with a Metal layer, drawn in step with the display. It is measured from the top left, as the
+/// scene is, and hands on the wheel and the trackpad's scroll.
+final class BayLayerView: NSView {
+    /// Draws a frame and returns whether that was the last one needed.
+    fileprivate var onDraw: ((BayLayerView) -> Bool)?
+    fileprivate var onScroll: (@MainActor (NSEvent, CGPoint) -> Void)?
+    private var link: CADisplayLink?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { nil }
+
     override var isFlipped: Bool { true }
     override func scrollWheel(with event: NSEvent) { onScroll?(event, convert(event.locationInWindow, from: nil)) }
+
+    override func makeBackingLayer() -> CALayer {
+        let layer = CAMetalLayer()
+        layer.isOpaque = true
+        layer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
+        return layer
+    }
+
+    var metal: CAMetalLayer? { layer as? CAMetalLayer }
+    /// Pixels a point.
+    var density: Double { Double(window?.backingScaleFactor ?? 2) }
+
+    var rate: Float = 60 {
+        didSet {
+            guard rate != oldValue else { return }
+            link?.preferredFrameRateRange = CAFrameRateRange(minimum: min(rate, 30), maximum: rate, preferred: rate)
+        }
+    }
+
+    fileprivate func redraw() { link?.isPaused = false }
+
+    fileprivate func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    private func fit() {
+        metal?.contentsScale = CGFloat(density)
+        metal?.drawableSize = CGSize(width: bounds.width * density, height: bounds.height * density)
+        redraw()
+    }
+
+    override func setFrameSize(_ size: NSSize) {
+        super.setFrameSize(size)
+        fit()
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        fit()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        stop()
+        guard window != nil else { return }
+        let link = displayLink(target: self, selector: #selector(step))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: min(rate, 30), maximum: rate, preferred: rate)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+        fit()
+    }
+
+    @objc private func step() {
+        if onDraw?(self) ?? true { link?.isPaused = true }
+    }
 }
 
 extension BayCanvas: NSViewRepresentable {
-    func makeNSView(context: Context) -> MTKView { make(context.coordinator) }
-    func updateNSView(_ view: MTKView, context: Context) { update(view, context.coordinator) }
+    func makeNSView(context: Context) -> BayLayerView { make(context.coordinator) }
+    func updateNSView(_ view: BayLayerView, context: Context) { update(view, context.coordinator) }
+    static func dismantleNSView(_ view: BayLayerView, coordinator: Coordinator) { coordinator.leave(view) }
 }
 
 /// The mouse and the trackpad: a drag or a two-finger scroll pans, a pinch or the wheel zooms, a
 /// twist turns the table, and a drag with the right button or Shift turns and tilts it.
 extension BayCanvas.Coordinator {
-    fileprivate func listen(to view: MTKView) {
+    fileprivate func listen(to view: BayLayerView) {
         let pan = NSPanGestureRecognizer(target: self, action: #selector(pan(_:)))
         let orbit = NSPanGestureRecognizer(target: self, action: #selector(orbit(_:)))
         orbit.buttonMask = 0x2

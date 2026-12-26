@@ -9,7 +9,7 @@ San Francisco`), a large time or boat name, then the boat and the date. The
 WhenBoat mark is at the bottom right, and `© OpenStreetMap` is under the
 words.
 
-On the web the scene has the light of the hour the card is made, as the 3D map
+The scene has the light of the hour the card is made, as the 3D map
 does. The water behind the words is washed with its own middle color, so
 ripples and glints don't break them up. The words are navy on light water and
 pale on dark.
@@ -17,7 +17,7 @@ pale on dark.
 | Part | Web | Apple | Android |
 |---|---|---|---|
 | Words, mark and sizes | `share-card.ts` | `BoatCard.swift` | `BoatPicture.kt` |
-| The 3D scene | `share-scene.ts` | `BayStage.picture` | `BayStage.pictures` |
+| The 3D scene | `share-scene.ts` | `BayRenderer.picture` | `BayRenderer.picture` |
 | Where the camera stands | `share-shot.ts` | `BayShot.swift` | `BayShot.kt` |
 
 ## The camera

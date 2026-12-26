@@ -79,6 +79,9 @@ jobs:
           sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
 
+      - name: Get Filament (the 3D map's engine)
+        run: apple/scripts/filament.sh
+
       # Every string the apps show has all six translations: Xcode's own
       # extraction over every target, so a key in a file several targets
       # compile must be in each of their catalogs (docs/localization.md).
@@ -102,6 +105,9 @@ jobs:
           fi
           sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
+
+      - name: Get Filament (the 3D map's engine)
+        run: apple/scripts/filament.sh
 
       - name: Build iOS (simulator, unsigned)
         working-directory: apple

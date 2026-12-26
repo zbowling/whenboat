@@ -159,7 +159,7 @@ closed sky the sun is weak, the water gray and the clouds thin, so the map
 stays readable, and the boats keep their colors. With no report from the last
 2 hours the map draws a few clouds. The sky changes no answer.
 [Rules](../api.md#endpoints).
-Not on: Apple, Android. Their 3D maps draw no clouds.
+Not on: Apple, Android. Their 3D maps draw a few clouds in any weather.
 
 <!-- code -->
 - Web: `drawNow` in [live-model.ts](../../web/src/lib/client/live-model.ts)
