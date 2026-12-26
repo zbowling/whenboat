@@ -76,6 +76,9 @@ internal class BayScene(
 
     /** `Whole bay` keeps the whole bay until the tab opens again. */
     private var opens = true
+
+    /** A pick made before the map had its size or its models, and whether it zooms in: it is framed again once they are there. */
+    private var early: Boolean? = null
     private var paused = true
 
     /** Where each gliding boat set out from: its last report, or where it was drawn when the next came early. */
@@ -146,6 +149,7 @@ internal class BayScene(
         // Ways worked out without the docks would turn a boat around at its berth.
         headings.clear()
         moor(boats, previous)
+        refocus()
     }
 
     /** Gives each boat its berth and its way, from their last reports. */
@@ -182,14 +186,33 @@ internal class BayScene(
         val boat = boats.firstOrNull { it.id == picked } ?: return
         val view = move?.to ?: camera
         // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
-        val far = view.zoom < 1.7 || (atHome && near.isNotEmpty())
+        val closer = early ?: (view.zoom < 1.7 || (atHome && near.isNotEmpty()))
         opens = false
+        go(aim(view, boat, closer), time)
+        early = closer.takeUnless { ready }
+    }
+
+    /** The map has its size and its models, which say how close a pick goes and where a docked boat lies. */
+    private val ready get() = pack != null && camera.width > 1 && camera.height > 1
+
+    /** Frames an early pick again, at once. */
+    private fun refocus() {
+        val closer = early ?: return
+        boats.firstOrNull { it.id == picked }?.let { land(aim(camera, it, closer)) }
+        if (ready) early = null
+    }
+
+    private fun aim(
+        view: BayCamera,
+        boat: Vessel,
+        closer: Boolean,
+    ): BayCamera {
         // A boat at a dock or beside another fills a good part of the map.
         val close = spacing(boat) < 0.003 || berthed(boat)
         val filled = view.zoom * PICKED_LENGTH / (hull(boat).length / 1000 * view.scale)
-        val to = if (far) view.copy(zoom = if (close) filled.coerceIn(24.0, BayCamera.MAX_ZOOM) else 24.0) else view
+        val zoom = if (close) filled.coerceIn(24.0, BayCamera.MAX_ZOOM) else 24.0
         val at = fix(boat)
-        go(to.lookAt(BayPoint.at(at.lat, at.lon)), time)
+        return (if (closer) view.copy(zoom = zoom) else view).lookAt(BayPoint.at(at.lat, at.lon))
     }
 
     /** Goes in on boats at one dock, close enough to tell them apart. */
@@ -265,11 +288,13 @@ internal class BayScene(
     fun resize(edit: (BayCamera) -> BayCamera) {
         camera = edit(camera)
         if (atHome) land(camera.home(home, near))
+        refocus()
     }
 
     /** A hand on the map: the camera is the rider's from here. */
     fun grab() {
         move = null
+        early = null
         atHome = false
         opens = false
     }
@@ -308,6 +333,7 @@ internal class BayScene(
         time: Double?,
     ) {
         atHome = false
+        early = null
         if (time == null) land(to) else move = Move(camera, to, time)
     }
 

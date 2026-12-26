@@ -59,6 +59,8 @@ public struct BayScene: Sendable {
     private var near: [BayPoint] = []
     /// `Whole bay` keeps the whole bay until the tab opens again.
     private var opens = true
+    /// A pick made before the map had its size or its models, and whether it zooms in: it is framed again once they are there.
+    private var early: Bool?
     private var paused = true
     /// Where each gliding boat set out from: its last report, or where it was drawn when the next came early.
     private var origins: [String: (fix: Fix, start: Double)] = [:]
@@ -122,6 +124,7 @@ public struct BayScene: Sendable {
         // Ways worked out without the docks would turn a boat around at its berth.
         headings = [:]
         moor(boats, last: previous)
+        refocus()
     }
 
     /// Gives each boat its berth and its way, from their last reports.
@@ -154,18 +157,35 @@ public struct BayScene: Sendable {
     /// Centres the picked boat, closer in from the whole bay; at once without a `time`.
     public mutating func focus(at time: Double?) {
         guard let boat = boats.first(where: { $0.id == picked }) else { return }
-        var to = move?.to ?? camera
-        // A boat at a dock or beside another fills a good part of the map.
+        let view = move?.to ?? camera
         // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
-        if to.zoom < 1.7 || (atHome && !near.isEmpty) {
+        let closer = early ?? (view.zoom < 1.7 || (atHome && !near.isEmpty))
+        opens = false
+        go(aim(view, at: boat, closer: closer), at: time)
+        early = ready ? nil : closer
+    }
+
+    /// The map has its size and its models, which say how close a pick goes and where a docked boat lies.
+    private var ready: Bool { pack != nil && camera.width > 1 && camera.height > 1 }
+
+    /// Frames an early pick again, at once.
+    private mutating func refocus() {
+        guard let closer = early, let boat = boats.first(where: { $0.id == picked }) else { return }
+        land(aim(camera, at: boat, closer: closer))
+        if ready { early = nil }
+    }
+
+    private func aim(_ view: BayCamera, at boat: Vessel, closer: Bool) -> BayCamera {
+        var to = view
+        if closer {
+            // A boat at a dock or beside another fills a good part of the map.
             let close = spacing(boat) < 0.003 || berths[boat.id] != nil
             let filled = to.zoom * Self.pickedLength / (hull(boat).length / 1000 * to.scale)
             to.zoom = close ? max(24, min(BayCamera.maxZoom, filled)) : 24
         }
         let at = fix(boat)
         to.look(at: BayPoint(lat: at.lat, lon: at.lon))
-        opens = false
-        go(to, at: time)
+        return to
     }
 
     /// Goes in on boats at one dock, close enough to tell them apart.
@@ -235,6 +255,7 @@ public struct BayScene: Sendable {
     /// A hand on the map: the camera is the rider's from here.
     public mutating func grab() {
         move = nil
+        early = nil
         atHome = false
         opens = false
     }
@@ -243,6 +264,7 @@ public struct BayScene: Sendable {
     public mutating func resize(_ edit: (inout BayCamera) -> Void) {
         edit(&camera)
         if atHome { land(camera.home(home, near: near)) }
+        refocus()
     }
 
     /// Moves everything on to `time`. Returns whether there is more to come.
@@ -271,6 +293,7 @@ public struct BayScene: Sendable {
 
     private mutating func go(_ to: BayCamera, at time: Double?) {
         atHome = false
+        early = nil
         if let time { move = (camera, to, time) } else { land(to) }
     }
 

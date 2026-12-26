@@ -103,6 +103,48 @@ extension BayTests {
         #expect(abs(s.drawn(s.boats[0]).length - 110) < 0.01)
     }
 
+    // A link that starts the app picks its boat before the map has a size and its models.
+    @Test(arguments: [true, false], [nil, 1.0]) func anEarlyPickIsFramedOnceTheMapIsReady(modelsFirst: Bool, time: Double?) {
+        var there = boat("Argo", lat: 38.10139, lon: -122.26899, state: "docked")
+        there.at = "mare-island"
+        var s = BayScene()
+        s.update(terminals: [], boats: [there], at: nil)
+        s.pick("Argo")
+        s.focus(at: time)
+        let steps: [(inout BayScene) -> Void] = [
+            { $0.use(Self.pack) },
+            {
+                $0.resize {
+                    $0.width = 440
+                    $0.height = 956
+                }
+            },
+        ]
+        for step in modelsFirst ? steps : steps.reversed() { step(&s) }
+        let drawn = s.drawn(s.boats[0])
+        #expect(abs(drawn.length - 110) < 0.01)
+        // The middle of the hull is a little above the water.
+        #expect(abs(drawn.at.x - 220) < 1 && abs(drawn.at.y - 478) < 4)
+        // From here the view is the rider's: a new size leaves it alone.
+        let framed = s.camera
+        s.resize { $0.height = 900 }
+        #expect(s.camera.zoom == framed.zoom && s.camera.target == framed.target)
+    }
+
+    @Test func aMoveBeforeTheMapIsReadyDropsAnEarlyPick() {
+        var s = BayScene()
+        s.update(terminals: [], boats: [boat("Argo")], at: nil)
+        s.pick("Argo")
+        s.focus(at: nil)
+        s.reset(at: nil)
+        s.use(Self.pack)
+        s.resize {
+            $0.width = 440
+            $0.height = 956
+        }
+        #expect(s.camera == s.camera.home())
+    }
+
     @Test func aBoatAtADockLiesOnTheWaterBesideItsFloat() {
         var there = boat("Intintoli", lat: 38.10139, lon: -122.26899, state: "docked")
         there.at = "mare-island"
