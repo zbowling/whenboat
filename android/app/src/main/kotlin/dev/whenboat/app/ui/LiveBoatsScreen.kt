@@ -125,6 +125,7 @@ import dev.whenboat.core.engine.liveOpening
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.Instant
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -434,7 +435,7 @@ fun LiveBoatsScreen(
             clock,
             reduceMotion,
             now,
-            scene = { bay?.picture(v.id, BoatPicture.WIDTH, BoatPicture.HEIGHT) },
+            scene = { bay?.picture(v.id, BoatPicture.WIDTH, BoatPicture.HEIGHT, Instant.ofEpochMilli(now())) },
             onClose = { sharing = null },
         )
     }
@@ -590,6 +591,7 @@ fun LiveBoatsScreen(
                 controls = controls,
                 onPick = onMapTap,
                 label = mapLabel,
+                now = { java.time.Instant.ofEpochMilli(now()) },
                 modifier = Modifier.fillMaxSize().then(moved),
                 animated = !reduceMotion,
             )

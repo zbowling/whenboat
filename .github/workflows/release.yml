@@ -254,6 +254,9 @@ jobs:
           sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
 
+      - name: Get Filament (the 3D map's engine)
+        run: apple/scripts/filament.sh
+
       - name: Check secrets
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -442,6 +445,9 @@ jobs:
         run: |
           [ -d "$XCODE_APP" ] || { echo "::error::$XCODE_APP is not on this runner image"; ls -d /Applications/Xcode*.app; exit 1; }
           sudo xcode-select -s "$XCODE_APP"
+
+      - name: Get Filament (the 3D map's engine)
+        run: apple/scripts/filament.sh
 
       - name: Check secrets
         env:

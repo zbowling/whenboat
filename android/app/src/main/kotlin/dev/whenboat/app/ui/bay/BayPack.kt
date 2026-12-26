@@ -31,7 +31,29 @@ internal data class BayPack(
     /** How a boat lies at each terminal, in degrees from north. */
     val headings: Map<String, Double> = emptyMap(),
     val places: List<Place> = emptyList(),
+    /** The light at each height of the sun, lowest first ([BayLight]). */
+    val light: List<BayLight.Step> = emptyList(),
+    /** The paints that shine after dark. */
+    val glow: List<Glow> = emptyList(),
+    /** The kinds of lamp, and where each model has them: x, y and z of each in turn. */
+    val lamps: Map<String, Lamp> = emptyMap(),
+    val lit: Map<String, Map<String, List<Double>>> = emptyMap(),
 ) : ContentPack {
+    @Serializable
+    data class Glow(
+        val paint: String,
+        val kind: Int,
+    )
+
+    @Serializable
+    data class Lamp(
+        val color: String,
+        val size: Double,
+        val power: Double,
+    ) {
+        val valid get() = BayLight.color(color) != null && size > 0
+    }
+
     /** A named dock with no terminal. */
     @Serializable
     data class Place(
@@ -59,7 +81,27 @@ internal data class BayPack(
                 boats.values.none { it.isEmpty() || it == land || it == RING } &&
                 hulls.values.all { it.metres > 0 && it.beam > 0 } &&
                 docks.all { it.valid } &&
-                places.all { it.valid }
+                places.all { it.valid } &&
+                light.all { it.valid } &&
+                light.zipWithNext().all { (a, b) -> a.sun < b.sun } &&
+                glow.all { BayLight.color(it.paint) != null } &&
+                lamps.values.all { it.valid } &&
+                lit.values.all { model -> model.values.all { it.size % XYZ == 0 } }
+
+    /** A model's lamps, eight numbers each: its place, its color as shown, its power and its size, in the model's own metres. */
+    fun lights(model: String): FloatArray {
+        // The land's are in thousandths of its metres.
+        val by = if (model == land) MILLI else 1.0
+        return lit[model]
+            .orEmpty()
+            .toSortedMap()
+            .flatMap { (kind, at) ->
+                val lamp = lamps[kind] ?: return@flatMap emptyList()
+                val c = BayLight.shown(lamp.color) ?: return@flatMap emptyList()
+                at.chunked(XYZ).flatMap { spot -> spot.map { it * by } + listOf(c.x, c.y, c.z, lamp.power, lamp.size * by) }
+            }.map { it.toFloat() }
+            .toFloatArray()
+    }
 
     /** The model that draws a boat. */
     fun model(name: String): String = boats[name.trim().lowercase().removePrefix("mv ")]?.takeIf { it in files } ?: FALLBACK
@@ -78,6 +120,8 @@ internal data class BayPack(
 
         /** The ring around the picked boat. */
         const val RING = "selection"
+        private const val XYZ = 3
+        private const val MILLI = 0.001
         private const val MAX_LAT = 90
         private const val MAX_LON = 180
 

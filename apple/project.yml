@@ -27,6 +27,9 @@ settings:
 packages:
   WhenBoatKit:
     path: WhenBoatKit
+  # Draws the 3D Live boats map. It needs scripts/filament.sh first.
+  BayEngine:
+    path: BayEngine
   # Updates for the Developer ID build only (WhenBoatDirect). The App Store
   # targets never link it.
   Sparkle:
@@ -56,6 +59,7 @@ targets:
         product: WhenBoatKit
       - package: WhenBoatKit
         product: WhenBoatUI
+      - package: BayEngine
       - package: Firebase
         product: FirebaseCrashlytics
       # Widgets on iPhone, iPad and the Mac (desktop + Notification Center).
@@ -152,6 +156,7 @@ targets:
         product: WhenBoatUI
       - package: Sparkle
         product: Sparkle
+      - package: BayEngine
       - package: Firebase
         product: FirebaseCrashlytics
       - target: WhenBoatWidgets
@@ -399,6 +404,7 @@ targets:
         product: WhenBoatKit
       - package: WhenBoatKit
         product: WhenBoatUI
+      - package: BayEngine
       - package: Firebase
         product: FirebaseCrashlytics
       - target: WoodstockWidgets

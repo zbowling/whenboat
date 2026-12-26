@@ -1,9 +1,8 @@
 # Every version is pinned. Resolved graphs are additionally locked in
 # */gradle.lockfile (update with ./gradlew resolveAndLockAll --write-locks).
 #
-# compileSdk is 36. Compose BOM 2026.08.00+ (Compose UI 1.12+), core 1.19+ and
-# lifecycle 2.11+ require compileSdk 37, so these are the newest releases that
-# build against android-36. Raise them together with compileSdk.
+# compileSdk is 37, which Filament needs. Compose BOM 2026.08.00+ (Compose UI
+# 1.12+), core 1.19+ and lifecycle 2.11+ need it too: raise those together.
 [versions]
 agp = "9.5.3"
 kotlin = "2.5.0"
@@ -27,6 +26,8 @@ ktlint = "1.8.0"
 detekt = "1.23.8"
 # The Live boats map (OpenGL ES backend for the widest device range; no Google Play services).
 maplibre = "13.8.0"
+# The 3D Live boats map (the phone flavors only). The version in apple/scripts/filament.sh.
+filament = "1.82.0"
 # Google Play's in-app review card (the phone flavors only).
 playReview = "2.0.2"
 # The age range Google Play shares (the phone flavors only).
@@ -51,6 +52,7 @@ metavrx-layout-window-compose = { module = "com.meta.metavrx.layout:layout-windo
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics", version.ref = "firebaseCrashlytics" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebaseMessaging" }
 maplibre-android = { module = "org.maplibre.gl:android-sdk-opengl", version.ref = "maplibre" }
+filament = { module = "com.google.android.filament:filament-android", version.ref = "filament" }
 play-review = { module = "com.google.android.play:review", version.ref = "playReview" }
 play-age-signals = { module = "com.google.android.play:age-signals", version.ref = "playAgeSignals" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }

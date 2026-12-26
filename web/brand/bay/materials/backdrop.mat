@@ -1,0 +1,29 @@
+material {
+  name : backdrop, shadingModel : unlit, vertexDomain : device, depthWrite : false, depthCulling : false, culling : none,
+  variables : [ { name : nearPoint, precision : high }, { name : farPoint, precision : high } ],
+  parameters : [
+    { type : float3, name : mistDense, precision : high }, { type : float3, name : mistThin, precision : high },
+    { type : float3, name : high, precision : high }, { type : float3, name : cloudLit, precision : high },
+    { type : float, name : cloudy }, { type : float2, name : drift, precision : high },
+    { type : float, name : lamps }, { type : float, name : above },
+    { type : float3, name : toward } ]
+}
+vertex {
+  vec4 back(vec2 p, float z) {
+    vec4 q = getViewFromClipMatrix() * vec4(p, z, 1.0);
+    return vec4(mulMat4x4Float3(getUserWorldFromWorldMatrix(), mulMat4x4Float3(getWorldFromViewMatrix(), q.xyz / q.w).xyz).xyz, 1.0);
+  }
+  void materialVertex(inout MaterialVertexInputs material) {
+    material.nearPoint = back(getPosition().xy, 1.0);
+    material.farPoint = back(getPosition().xy, 0.5);
+  }
+}
+fragment {
+#include "sky.glsl"
+
+  void material(inout MaterialInputs material) {
+    prepareMaterial(material);
+    highp vec3 a = variable_nearPoint.xyz * 0.001, b = variable_farPoint.xyz * 0.001;
+    material.baseColor = vec4(beyond(a, normalize(a - b)), 1.0);
+  }
+}

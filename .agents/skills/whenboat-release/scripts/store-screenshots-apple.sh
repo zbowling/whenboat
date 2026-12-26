@@ -159,6 +159,7 @@ fi
 wants() { case ",$1," in *",$2,"*) return 0 ;; *) return 1 ;; esac; }
 
 if [ $BUILD = 1 ]; then
+  "$REPO/apple/scripts/filament.sh"
   for scheme in WhenBoatUITests WoodstockUITests; do
     app=$(echo "$scheme" | sed 's/UITests//' | tr '[:upper:]' '[:lower:]')
     wants "$APPS" "$app" || continue

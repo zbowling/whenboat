@@ -85,3 +85,7 @@ apple/Config/Local.xcconfig
 # Python bytecode (skill scripts)
 __pycache__/
 *.pyc
+
+# Fetched by apple/scripts/filament.sh
+/apple/BayEngine/Filament.xcframework/
+apple/BayEngine/.build/

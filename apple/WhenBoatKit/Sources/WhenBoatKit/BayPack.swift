@@ -39,6 +39,38 @@ public struct BayPack: ContentPack, Equatable {
     /// How a boat lies at each terminal, in degrees from north.
     var headings: [String: Double] = [:]
     var places: [Place] = []
+    /// The light at each height of the sun, lowest first (`BayLight`).
+    public var light: [BayLight.Step] = []
+    /// The paints that shine after dark.
+    public var glow: [Glow] = []
+    /// The kinds of lamp, and where each model has them: x, y and z of each in turn.
+    var lamps: [String: Lamp] = [:]
+    var lit: [String: [String: [Double]]] = [:]
+
+    public struct Glow: Decodable, Sendable, Equatable {
+        var paint: String
+        public var kind: Int
+        /// Linear red, green and blue.
+        public var color: SIMD3<Double> { BayLight.color(paint) ?? .zero }
+    }
+
+    struct Lamp: Decodable, Sendable, Equatable {
+        var color: String
+        var size: Double
+        var power: Double
+    }
+
+    /// A model's lamps, eight numbers each: its place, its color as shown, its power and its size, in the model's own metres.
+    public func lights(of model: String) -> [Float] {
+        // The land's are in thousandths of its metres.
+        let by = model == land ? 0.001 : 1
+        return (lit[model] ?? [:]).sorted { $0.key < $1.key }.flatMap { kind, at -> [Float] in
+            guard let lamp = lamps[kind], let c = BayLight.shown(lamp.color) else { return [] }
+            return stride(from: 0, to: at.count, by: 3).flatMap { i in
+                [at[i] * by, at[i + 1] * by, at[i + 2] * by, c.x, c.y, c.z, lamp.power, lamp.size * by].map(Float.init)
+            }
+        }
+    }
 
     /// The pack an index describes, or nil when any of it is wrong. Fields it doesn't know are ignored.
     /// Flow: docs/flows/live-boats.md#use-the-newest-3d-models
@@ -46,7 +78,8 @@ public struct BayPack: ContentPack, Equatable {
         guard let index = try? JSONDecoder().decode(Index.self, from: data), index.format == format else { return nil }
         let pack = Self(
             revision: index.revision, land: index.land, files: index.files, layers: index.layers ?? [:], boats: index.boats ?? [:],
-            hulls: index.hulls ?? [:], docks: index.docks ?? [], headings: index.headings ?? [:], places: index.places ?? [])
+            hulls: index.hulls ?? [:], docks: index.docks ?? [], headings: index.headings ?? [:], places: index.places ?? [],
+            light: index.light ?? [], glow: index.glow ?? [], lamps: index.lamps ?? [:], lit: index.lit ?? [:])
         return pack.valid ? pack : nil
     }
 
@@ -61,6 +94,10 @@ public struct BayPack: ContentPack, Equatable {
         var docks: [BayBerths.Float]?
         var headings: [String: Double]?
         var places: [Place]?
+        var light: [BayLight.Step]?
+        var glow: [Glow]?
+        var lamps: [String: Lamp]?
+        var lit: [String: [String: [Double]]]?
     }
 
     private var valid: Bool {
@@ -71,6 +108,10 @@ public struct BayPack: ContentPack, Equatable {
             && hulls.values.allSatisfy { $0.metres > 0 && $0.beam > 0 }
             && docks.allSatisfy(\.valid)
             && places.allSatisfy { !$0.id.isEmpty && !$0.name.isEmpty && Self.onEarth($0.lat, $0.lon) }
+            && light.allSatisfy(\.valid) && zip(light, light.dropFirst()).allSatisfy { $0.sun < $1.sun }
+            && glow.allSatisfy { BayLight.color($0.paint) != nil }
+            && lamps.values.allSatisfy { BayLight.color($0.color) != nil && $0.size > 0 }
+            && lit.values.allSatisfy { $0.values.allSatisfy { $0.count.isMultiple(of: 3) } }
     }
 
     private static func onEarth(_ lat: Double, _ lon: Double) -> Bool { abs(lat) <= 90 && abs(lon) <= 180 }

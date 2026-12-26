@@ -51,7 +51,7 @@ if [ "${SKIP_ARCHIVE:-0}" != 1 ]; then
   for p in "${PRODUCTS[@]}"; do
     IFS='|' read -r name scheme dest <<< "$p"
     say "archiving $name"
-    (cd "$WT/apple" && xcodebuild -project WhenBoat.xcodeproj -scheme "$scheme" -destination "$dest" \
+    (cd "$WT/apple" && scripts/filament.sh && xcodebuild -project WhenBoat.xcodeproj -scheme "$scheme" -destination "$dest" \
       -configuration Release -derivedDataPath "$OUT/DerivedData" -archivePath "$OUT/$name.xcarchive" \
       "${AUTH[@]}" archive) > "$OUT/archive-$name.log" 2>&1 \
       || { tail -20 "$OUT/archive-$name.log"; die "archive failed: $name (log: $OUT/archive-$name.log)"; }

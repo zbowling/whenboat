@@ -319,6 +319,14 @@ Android are checked by `BayHandsTest`, not on the emulator. Physical
 phones and tablets, frame rate, battery use, VoiceOver, TalkBack, Reduce
 Motion and iPad windows are not covered.
 
+The Bay drawn with Filament was checked on 2026-12-26. On an Apple silicon Mac, frames
+taken while the map turned, panned, zoomed and tilted over the Port of Oakland at 1:57
+PM, and turned there at 4:20 PM and at the San Francisco dock, were laid over each other
+on the ground: the shadows stayed in place. On an API 36 emulator the whole Bay, a
+picked boat at its dock and a drag were looked at. The iPhone simulator can't compare
+depths, so its shadows are a softer kind than a device's. A physical Android phone, an
+iPad, battery use and memory on a phone are not covered.
+
 On an iPhone Duo simulator (iOS 27.2), closed, half-open and open, the Bay
 fills the screen and is framed clear of the list, the status area and the
 tab bar at the side. Folding it from open to closed kept the picked boat

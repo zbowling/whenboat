@@ -1,0 +1,750 @@
+@file:Suppress("MagicNumber") // Vector components, texture sizes and the look's own numbers.
+
+package dev.whenboat.app.ui.bay
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.view.Surface
+import android.view.SurfaceView
+import com.google.android.filament.Box
+import com.google.android.filament.Camera
+import com.google.android.filament.ColorGrading
+import com.google.android.filament.Engine
+import com.google.android.filament.EntityManager
+import com.google.android.filament.Fence
+import com.google.android.filament.Filament
+import com.google.android.filament.IndexBuffer
+import com.google.android.filament.IndirectLight
+import com.google.android.filament.LightManager
+import com.google.android.filament.Material
+import com.google.android.filament.MaterialInstance
+import com.google.android.filament.RenderableManager
+import com.google.android.filament.SwapChain
+import com.google.android.filament.SwapChainFlags
+import com.google.android.filament.Texture
+import com.google.android.filament.TextureSampler
+import com.google.android.filament.ToneMapper
+import com.google.android.filament.VertexBuffer
+import com.google.android.filament.VertexBuffer.AttributeType
+import com.google.android.filament.VertexBuffer.VertexAttribute
+import com.google.android.filament.View
+import com.google.android.filament.Viewport
+import com.google.android.filament.android.UiHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.nio.ByteBuffer
+import java.time.Instant
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.log2
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/** The renderer with the models on the GPU; null when Filament can't draw here. */
+internal suspend fun bayRenderer(
+    context: Context,
+    models: BayModels,
+): BayRenderer? =
+    runCatching {
+        Filament.init()
+        val ready =
+            withContext(Dispatchers.Default) {
+                val shape = { mesh: BayMesh, land: Boolean -> BayShape(mesh, models.pack.glow, models.pack.lights(mesh.name), land) }
+                val waves = BayWaves.tile()
+                Ready(
+                    models.land.map { shape(it, true) },
+                    models.fleet.values.map { shape(it, false) },
+                    direct(waves.size) { it.put(waves) },
+                    listOf("land", "water", "backdrop", "lamp").associateWith { name ->
+                        val bytes = context.assets.open("materials/$name.filamat").use { it.readBytes() }
+                        direct(bytes.size) { it.put(bytes) }
+                    },
+                )
+            }
+        FilamentBay(Engine.Builder().backend(Engine.Backend.OPENGL).build(), ready, models.pack.light)
+    }.getOrNull()
+
+private class Ready(
+    val land: List<BayShape>,
+    val fleet: List<BayShape>,
+    val waves: ByteBuffer,
+    val materials: Map<String, ByteBuffer>,
+)
+
+/**
+ * Draws the 3D Bay with Filament: the light of the hour, shadows, water, clouds,
+ * and the lamps after dark, as `BayEngine` does on Apple and the web board's
+ * three.js view does (web/src/lib/client/bay-look.ts).
+ */
+@Suppress("TooManyFunctions") // One for each thing it hands to Filament.
+private class FilamentBay(
+    private val engine: Engine,
+    ready: Ready,
+    private val steps: List<BayLight.Step>,
+) : BayRenderer {
+    private class Model(
+        val vertices: VertexBuffer,
+        val indices: IndexBuffer,
+        val shape: BayShape,
+        val lamps: VertexBuffer?,
+        val lampOrder: IndexBuffer?,
+    )
+
+    /** A model on the map: a layer of the land, or a boat. */
+    private class Copy(
+        val entities: IntArray,
+        val lights: IntArray,
+        val lamps: List<MaterialInstance>,
+        val parts: List<BayShape.Part>,
+    ) {
+        var shown = true
+    }
+
+    private val renderer = engine.createRenderer()
+    private val scene = engine.createScene()
+    private val view = engine.createView()
+    private val camera = engine.createCamera(EntityManager.get().create())
+    private val materials = ready.materials.mapValues { (_, b) -> Material.Builder().payload(b, b.remaining()).build(engine) }
+    private val land = instance("land")
+    private val boat = instance("land").apply { setParameter("own", 1f) }
+    private val ring =
+        instance("land").apply {
+            setParameter("own", 2f)
+            // Over the land whatever its height, and no boat is hidden behind it.
+            setDepthCulling(false)
+            setDepthWrite(false)
+        }
+    private val water = instance("water")
+    private val behind = instance("backdrop")
+    private val sun = EntityManager.get().create()
+    private val shadows =
+        LightManager.ShadowOptions().apply {
+            mapSize = 2048
+            constantBias = 0.004f
+        }
+    private val mirror =
+        Texture
+            .Builder()
+            .width(SKY)
+            .height(SKY)
+            .levels(SKY_LEVELS)
+            .sampler(Texture.Sampler.SAMPLER_CUBEMAP)
+            .format(Texture.InternalFormat.R11F_G11F_B10F)
+            .build(engine)
+    private var ambient: IndirectLight? = null
+    private var lit: Pair<Long, BayLight>? = null
+    private var drawn: BayLight? = null
+
+    /** The way the land's boxes lean. */
+    private var leaning: BayPoint? = null
+
+    /** The land's layers, and as many copies of each boat as were ever needed at once. */
+    private val layers: Map<String, Copy>
+    private val fleet: Map<String, Model>
+    private val boats = mutableMapOf<String, MutableList<Copy>>()
+
+    private var chain: SwapChain? = null
+    private var helper: UiHelper? = null
+    private var on: SurfaceView? = null
+
+    /** Passed once the GPU has finished the view's first frame. */
+    private var first: Fence? = null
+    private var width = 0
+    private var height = 0
+
+    init {
+        view.scene = scene
+        view.camera = camera
+        camera.setExposure(1f)
+        options()
+        ripples(ready.waves)
+        LightManager
+            .Builder(LightManager.Type.DIRECTIONAL)
+            .castShadows(true)
+            .shadowOptions(shadows)
+            .build(engine, sun)
+        scene.addEntity(sun)
+        backdrop()
+        layers = ready.land.associate { it.name to copy(model(it)) }
+        fleet = ready.fleet.associate { it.name to model(it) }
+    }
+
+    private fun instance(name: String) = materials.getValue(name).createInstance()
+
+    /** Soft shadows, contact shading, the lamps' glow and smooth edges. */
+    private fun options() {
+        view.shadowType = View.ShadowType.PCF
+        view.multiSampleAntiAliasingOptions =
+            View.MultiSampleAntiAliasingOptions().apply {
+                enabled = true
+                sampleCount = 4
+            }
+        view.antiAliasing = View.AntiAliasing.NONE
+        view.ambientOcclusionOptions =
+            View.AmbientOcclusionOptions().apply {
+                enabled = true
+                radius = 1.2f
+                intensity = 1.2f
+            }
+        view.bloomOptions =
+            View.BloomOptions().apply {
+                enabled = true
+                strength = 0.12f
+            }
+        view.colorGrading = ColorGrading.Builder().toneMapper(ToneMapper.Linear()).build(engine)
+    }
+
+    private fun ripples(waves: ByteBuffer) {
+        val tile =
+            Texture
+                .Builder()
+                .width(BayWaves.SIZE)
+                .height(BayWaves.SIZE)
+                .levels(9)
+                .format(Texture.InternalFormat.RGBA8)
+                .usage(Texture.Usage.DEFAULT or Texture.Usage.GEN_MIPMAPPABLE)
+                .build(engine)
+        tile.setImage(engine, 0, Texture.PixelBufferDescriptor(waves, Texture.Format.RGBA, Texture.Type.UBYTE))
+        tile.generateMipmaps(engine)
+        val repeat =
+            TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.REPEAT)
+        repeat.anisotropy = 4f
+        water.setParameter("waves", tile, repeat)
+    }
+
+    /** The mist and the sky behind it all. */
+    private fun backdrop() {
+        val corners = floatArrayOf(-1f, -1f, 1f, 3f, -1f, 1f, -1f, 3f, 1f)
+        val v = buffer(3, direct(36) { b -> corners.forEach(b::putFloat) }) { attribute(VertexAttribute.POSITION, 0, AttributeType.FLOAT3) }
+        val order = indices(3, direct(12) { b -> for (k in 0..2) b.putInt(k) })
+        scene.addEntity(
+            entity(v, order, 0, 3, behind) {
+                culling(false).priority(0).castShadows(false).receiveShadows(false)
+            },
+        )
+    }
+
+    private fun buffer(
+        count: Int,
+        vararg data: ByteBuffer,
+        attributes: VertexBuffer.Builder.() -> Unit,
+    ) = VertexBuffer.Builder().vertexCount(count).bufferCount(data.size).apply(attributes).build(engine).also { v ->
+        data.forEachIndexed { i, b -> v.setBufferAt(engine, i, b) }
+    }
+
+    private fun indices(
+        count: Int,
+        order: ByteBuffer,
+    ) = IndexBuffer
+        .Builder()
+        .indexCount(count)
+        .bufferType(IndexBuffer.Builder.IndexType.UINT)
+        .build(engine)
+        .apply { setBuffer(engine, order) }
+
+    @Suppress("LongParameterList")
+    private fun entity(
+        vertices: VertexBuffer,
+        order: IndexBuffer,
+        offset: Int,
+        count: Int,
+        material: MaterialInstance,
+        options: RenderableManager.Builder.() -> Unit,
+    ): Int {
+        val e = EntityManager.get().create()
+        RenderableManager
+            .Builder(1)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vertices, order, offset, count)
+            .material(0, material)
+            .apply(options)
+            .build(engine, e)
+        return e
+    }
+
+    private fun model(s: BayShape): Model {
+        val vertices =
+            buffer(s.vertices, s.at, s.turn, s.color) {
+                attribute(VertexAttribute.POSITION, 0, AttributeType.FLOAT3)
+                attribute(VertexAttribute.TANGENTS, 1, AttributeType.SHORT4).normalized(VertexAttribute.TANGENTS)
+                attribute(VertexAttribute.COLOR, 2, AttributeType.UBYTE4).normalized(VertexAttribute.COLOR)
+            }
+        val lamps =
+            s.lamps?.let { l ->
+                buffer(l.vertices, l.at, l.tint, l.corner, l.size) {
+                    attribute(VertexAttribute.POSITION, 0, AttributeType.FLOAT3)
+                    attribute(VertexAttribute.COLOR, 1, AttributeType.UBYTE4).normalized(VertexAttribute.COLOR)
+                    attribute(VertexAttribute.UV0, 2, AttributeType.FLOAT2)
+                    attribute(VertexAttribute.CUSTOM0, 3, AttributeType.FLOAT2)
+                }
+            }
+        return Model(vertices, indices(s.count, s.order), s, lamps, s.lamps?.let { indices(it.count, it.order) })
+    }
+
+    private fun copy(m: Model): Copy {
+        val s = m.shape
+        val flat = s.name == BayPack.RING
+        val entities =
+            s.parts.map { p ->
+                val paint =
+                    when {
+                        p.water -> water
+                        s.land -> land
+                        flat -> ring
+                        else -> boat
+                    }
+                entity(m.vertices, m.indices, p.offset, p.count, paint) {
+                    boundingBox(p.box)
+                        .castShadows(!p.water && !flat)
+                        .receiveShadows(!flat)
+                        .priority(4)
+                        .culling(s.land)
+                    channel(
+                        if (flat) {
+                            RING_CHANNEL
+                        } else if (s.land) {
+                            GROUND_CHANNEL
+                        } else {
+                            BOAT_CHANNEL
+                        },
+                    )
+                }.also { if (!s.land) engine.transformManager.create(it) }
+            }
+        val lamps = mutableListOf<MaterialInstance>()
+        val lights =
+            if (m.lamps == null || m.lampOrder == null) {
+                emptyList()
+            } else {
+                // Each lamp, and its reflection in the water.
+                listOf(1f, 0f).map { mirrored ->
+                    val light = instance("lamp")
+                    light.setParameter("mirrored", mirrored)
+                    light.setParameter("place", 0f, 0f, 0f, 1f)
+                    light.setParameter("turned", 1f, 0f)
+                    lamps += light
+                    entity(m.lamps, m.lampOrder, 0, s.lamps?.count ?: 0, light) {
+                        culling(false)
+                            .castShadows(false)
+                            .receiveShadows(false)
+                            .priority(6)
+                            .channel(BOAT_CHANNEL)
+                    }
+                }
+            }
+        return Copy(entities.toIntArray(), lights.toIntArray(), lamps, s.parts).also {
+            scene.addEntities(it.entities)
+            scene.addEntities(it.lights)
+        }
+    }
+
+    private fun show(
+        copy: Copy,
+        shown: Boolean,
+    ) {
+        if (copy.shown == shown) return
+        copy.shown = shown
+        for (list in listOf(copy.entities, copy.lights)) if (shown) scene.addEntities(list) else scene.removeEntities(list)
+    }
+
+    private fun place(all: List<BayScene.Instance>) {
+        val used = mutableMapOf<String, Int>()
+        for (b in all) {
+            val model = fleet[b.model] ?: continue
+            val list = boats.getOrPut(b.model) { mutableListOf() }
+            val n = used.getOrDefault(b.model, 0)
+            used[b.model] = n + 1
+            if (n == list.size) list += copy(model)
+            show(list[n], true)
+            put(list[n], b)
+        }
+        for ((model, list) in boats) for (n in used.getOrDefault(model, 0) until list.size) show(list[n], false)
+    }
+
+    private fun put(
+        copy: Copy,
+        b: BayScene.Instance,
+    ) {
+        val c = cos(b.turn).toFloat()
+        val s = sin(b.turn).toFloat()
+        val k = b.scale.toFloat() * SCALE
+        val p = b.position.floats()
+        val to = floatArrayOf(c * k, 0f, -s * k, 0f, 0f, k, 0f, 0f, s * k, 0f, c * k, 0f, p[0] * SCALE, p[1] * SCALE, p[2] * SCALE, 1f)
+        val all = engine.transformManager
+        for (e in copy.entities) all.setTransform(all.getInstance(e), to)
+        for (m in copy.lamps) {
+            m.setParameter("place", p[0], p[1], p[2], b.scale.toFloat())
+            m.setParameter("turned", c, s)
+        }
+    }
+
+    override fun attach(
+        view: SurfaceView,
+        changed: () -> Unit,
+    ) {
+        on?.let(::detach)
+        on = view
+        helper =
+            UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK).apply {
+                renderCallback =
+                    object : UiHelper.RendererCallback {
+                        override fun onNativeWindowChanged(surface: Surface) {
+                            drop()
+                            chain = engine.createSwapChain(surface)
+                            changed()
+                        }
+
+                        override fun onDetachedFromSurface() = drop()
+
+                        override fun onResized(
+                            width: Int,
+                            height: Int,
+                        ) {
+                            this@FilamentBay.width = width
+                            this@FilamentBay.height = height
+                            changed()
+                        }
+                    }
+                attachTo(view)
+            }
+    }
+
+    override fun detach(view: SurfaceView) {
+        if (view !== on) return
+        helper?.detach()
+        helper = null
+        on = null
+        drop()
+    }
+
+    /** The surface goes as soon as this returns, so the GPU has to be done with it. */
+    private fun drop() {
+        val last = chain ?: return
+        chain = null
+        first?.let(engine::destroyFence)
+        first = null
+        engine.destroySwapChain(last)
+        engine.flushAndWait()
+    }
+
+    override fun light(at: Instant): BayLight {
+        val slot = at.epochSecond / HOLD
+        lit?.let { (then, light) -> if (then == slot) return light }
+        return BayLight(at, steps).also { lit = slot to it }
+    }
+
+    override fun draw(
+        frame: BayFrame,
+        at: Instant,
+        ripple: Double,
+        density: Double,
+    ): Boolean {
+        val to = chain
+        val c = frame.camera
+        val unseen = min(width, height) < 1 || min(c.width, c.height) <= 1
+        return to == null || unseen || draw(frame, to, at, ripple, density)
+    }
+
+    private fun draw(
+        frame: BayFrame,
+        to: SwapChain,
+        at: Instant,
+        ripple: Double,
+        density: Double,
+    ): Boolean {
+        val c = frame.camera
+        for ((name, layer) in layers) show(layer, name !in frame.hidden)
+        place(frame.boats)
+        val edges = doubleArrayOf(-c.centerX, c.width - c.centerX, c.centerY - c.height, c.centerY).map { it / c.scale }.toDoubleArray()
+        val eye = Eye(c.right, c.up, c.back, c.target, edges, null)
+        // The clouds part as the view comes closer.
+        val above = 0.75 * ((6 - c.zoom) / 4).coerceIn(0.0, 1.0)
+        aim(eye, width, height, light(at), at, above.toFloat(), ripple.toFloat(), density.toFloat())
+        val free = renderer.beginFrame(to, System.nanoTime())
+        if (free) {
+            renderer.render(view)
+            renderer.endFrame()
+            if (first == null) first = engine.createFence()
+        }
+        return free
+    }
+
+    override fun shown() = first?.wait(Fence.Mode.DONT_FLUSH, 0) == Fence.FenceStatus.CONDITION_SATISFIED
+
+    override fun picture(
+        shot: BayShot,
+        width: Int,
+        height: Int,
+        at: Instant,
+    ): Bitmap? =
+        runCatching {
+            for (layer in layers.values) show(layer, true)
+            place(listOf(shot.boat))
+            val across = BayShot.LENS * width / height
+            val edges = doubleArrayOf(-across, across, (-1 - BayShot.RISE) * BayShot.LENS, (1 - BayShot.RISE) * BayShot.LENS)
+            val eye = Eye(shot.right, shot.up, shot.back, shot.eye - shot.back * shot.distance, edges, shot.distance)
+            // A still: ripples a few seconds in, at a phone's density.
+            aim(eye, width, height, light(at), at, 0f, 3f, 3f)
+            val paper = engine.createSwapChain(width, height, SwapChainFlags.CONFIG_READABLE)
+            val pixels = ByteBuffer.allocateDirect(width * height * 4)
+            // Drawn whether or not the GPU has caught up with the map.
+            renderer.beginFrame(paper, System.nanoTime())
+            renderer.render(view)
+            renderer.readPixels(0, 0, width, height, Texture.PixelBufferDescriptor(pixels, Texture.Format.RGBA, Texture.Type.UBYTE))
+            renderer.endFrame()
+            engine.destroySwapChain(paper)
+            engine.flushAndWait()
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+                copyPixelsFromBuffer(pixels)
+                setHasAlpha(false)
+            }
+        }.getOrNull()
+
+    /**
+     * Where the camera is: [edges] are the view's left, right, bottom and top around
+     * the target, in metres, or for each metre away when it is [deep].
+     */
+    private class Eye(
+        val right: BayPoint,
+        val up: BayPoint,
+        val back: BayPoint,
+        val target: BayPoint,
+        val edges: DoubleArray,
+        /** How far the camera is from the target, with perspective; null for a map with none. */
+        val deep: Double?,
+    )
+
+    /** Points the camera, and hands the light to the engine and the materials. */
+    @Suppress("LongParameterList")
+    private fun aim(
+        eye: Eye,
+        width: Int,
+        height: Int,
+        l: BayLight,
+        at: Instant,
+        above: Float,
+        ripple: Float,
+        density: Float,
+    ) {
+        sky(l)
+        view.viewport = Viewport(0, 0, width, height)
+        val away = eye.deep ?: 3.0
+        val from = eye.target + eye.back * away
+        stand(eye, from, away)
+        sun(l, eye.deep)
+        // Contact shading reaches as far as the map needs: up close that is the whole boat, and it stripes the walls.
+        view.ambientOcclusionOptions = view.ambientOcclusionOptions.apply { enabled = eye.deep == null }
+        val drift = (at.toEpochMilli() / 1000.0 * 0.00035 % 512).toFloat()
+        val cloud = l.key * 0.13 + l.sky * 0.36
+        for (m in listOf(land, boat, ring, water, behind)) {
+            m.set("mistDense", l.mist)
+            m.set("mistThin", l.thin)
+            m.set("high", l.high)
+            m.set("cloudLit", cloud)
+            m.setParameter("cloudy", 0.4f)
+            // The sea breeze, on the table's scale.
+            m.setParameter("drift", -drift, drift * 0.4f)
+            m.setParameter("lamps", l.lamps.toFloat())
+            m.setParameter("above", above)
+            m.set("toward", l.toward)
+        }
+        water.setParameter("ripple", ripple)
+        // A pixel's size, or its size a metre from the camera.
+        val metres = ((eye.edges[3] - eye.edges[2]) / height).toFloat()
+        val towards = (if (eye.deep == null) eye.back else from).floats()
+        for (copy in layers.values + boats.values.flatten().filter { it.shown }) {
+            for (m in copy.lamps) {
+                m.set("right", eye.right)
+                m.set("up", eye.up)
+                m.setParameter("eye", towards[0], towards[1], towards[2], if (eye.deep == null) 0f else 1f)
+                m.setParameter("lamps", l.lamps.toFloat())
+                m.setParameter("ripple", ripple)
+                m.setParameter("metresPerPixel", metres)
+                m.setParameter("least", 2.5f * density)
+            }
+            // By day they are off: leave them out.
+            val all = engine.renderableManager
+            for (e in copy.lights) all.setLayerMask(all.getInstance(e), 0xff, if (l.lamps > 0) 1 else 0)
+        }
+    }
+
+    private fun stand(
+        eye: Eye,
+        from: BayPoint,
+        away: Double,
+    ) {
+        val (r, u, b) = listOf(eye.right, eye.up, eye.back).map { it.floats() }
+        val p = (from * SCALE.toDouble()).floats()
+        camera.setModelMatrix(floatArrayOf(r[0], r[1], r[2], 0f, u[0], u[1], u[2], 0f, b[0], b[1], b[2], 0f, p[0], p[1], p[2], 1f))
+        val deep = eye.deep != null
+        val near = (if (deep) away / 40 else 1.0) * SCALE
+        val far = (if (deep) 4.0 else 2 * away) * SCALE
+        val e = eye.edges.map { it * if (deep) near else SCALE.toDouble() }
+        if (deep) {
+            camera.setProjection(Camera.Projection.PERSPECTIVE, e[0], e[1], e[2], e[3], near, far)
+        } else {
+            frame(eye, e, away * SCALE, near..far)
+        }
+    }
+
+    /**
+     * The map's view. Shadows cover the ball around the box that things are culled with, so that box holds only the
+     * water in view, and grows in steps: the shadows' texels stay where they are on the ground as the map moves.
+     */
+    private fun frame(
+        eye: Eye,
+        e: List<Double>,
+        away: Double,
+        depth: ClosedFloatingPointRange<Double>,
+    ) {
+        val (x, y) = (e[0] + e[1]) / 2 to (e[2] + e[3]) / 2
+        val (wide, tall) = (e[1] - e[0]) / 2 to (e[3] - e[2]) / 2
+        val slope = eye.up.y / eye.back.y
+        val deep = minOf(tall * slope, 1.5 * SCALE)
+        val reach = sqrt(wide * wide + tall * tall + deep * deep)
+        val grown = 2.0.pow(ceil(log2(reach) * 2) / 2) / reach
+        val middle = away + y * slope
+        val (near, far) = middle - deep * grown to middle + deep * grown
+        camera.setCustomProjection(
+            box(x, y, wide, tall, depth),
+            box(x, y, wide * grown, tall * grown, near..far),
+            near,
+            far,
+        )
+        lean(eye.back)
+    }
+
+    /** A flat projection of the box around a place on screen. */
+    private fun box(
+        x: Double,
+        y: Double,
+        wide: Double,
+        tall: Double,
+        depth: ClosedFloatingPointRange<Double>,
+    ) = DoubleArray(16).also {
+        val deep = depth.endInclusive - depth.start
+        it[0] = 1 / wide
+        it[5] = 1 / tall
+        it[10] = -2 / deep
+        it[12] = -x / wide
+        it[13] = -y / tall
+        it[14] = -(depth.endInclusive + depth.start) / deep
+        it[15] = 1.0
+    }
+
+    /** Stretches each tile's box to the water behind it, as seen from the eye: a hill or a tower counts as in view when that water is. */
+    private fun lean(back: BayPoint) {
+        if (back == leaning) return
+        leaning = back
+        val all = engine.renderableManager
+        for (copy in layers.values) {
+            copy.parts.forEachIndexed { i, part ->
+                val (c, h) = part.box.center to part.box.halfExtent
+                val high = maxOf(0f, c[1] + h[1])
+                val low = minOf(0f, c[1] - h[1])
+                // Half of how far the box reaches, east and south.
+                val (east, south) = (-back.x / back.y * high / 2).toFloat() to (-back.z / back.y * high / 2).toFloat()
+                val box = Box(c[0] + east, (high + low) / 2, c[2] + south, h[0] + abs(east), (high - low) / 2, h[2] + abs(south))
+                all.setAxisAlignedBoundingBox(all.getInstance(copy.entities[i]), box)
+            }
+        }
+    }
+
+    private fun sun(
+        l: BayLight,
+        deep: Double?,
+    ) {
+        val lights = engine.lightManager
+        val at = lights.getInstance(sun)
+        // A close picture's shadows reach five times as far as its boat: the smaller, the sharper.
+        shadows.shadowFar = if (deep == null) 0f else (5 * deep * SCALE).toFloat()
+        shadows.stable = deep == null
+        lights.setShadowOptions(at, shadows)
+        val power = maxOf(l.key.x, l.key.y, l.key.z, 1e-4)
+        val (x, y, z) = l.toward
+        lights.setDirection(at, -x.toFloat(), -y.toFloat(), -z.toFloat())
+        lights.setColor(at, (l.key.x / power).toFloat(), (l.key.y / power).toFloat(), (l.key.z / power).toFloat())
+        lights.setIntensity(at, power.toFloat())
+    }
+
+    /** The sky that water and paint mirror: its colors by height, blurred more at each level. Made again only when the light changes. */
+    private fun sky(l: BayLight) {
+        if (l === drawn) return
+        drawn = l
+        for (level in 0 until SKY_LEVELS) {
+            val side = SKY shr level
+            val texels = direct(side * side * 6 * 12) { sky(l, side, 0.05 + 0.9 * level / (SKY_LEVELS - 1), it) }
+            val pixels = Texture.PixelBufferDescriptor(texels, Texture.Format.RGB, Texture.Type.FLOAT)
+            mirror.setImage(engine, level, 0, 0, 0, side, side, 6, pixels)
+        }
+        // A sky above and light off the ground below, as two harmonics.
+        val half = (l.sky + l.ground) * (1 / (2 * Math.PI))
+        val tilt = (l.sky - l.ground) * (1 / (2 * Math.PI))
+        val bands = half.floats() + tilt.floats() + FloatArray(6)
+        val last = ambient
+        ambient =
+            IndirectLight
+                .Builder()
+                .reflections(mirror)
+                .irradiance(2, bands)
+                .intensity(1f)
+                .build(engine)
+                .also { scene.indirectLight = it }
+        last?.let(engine::destroyIndirectLight)
+    }
+
+    private fun sky(
+        l: BayLight,
+        side: Int,
+        soft: Double,
+        into: ByteBuffer,
+    ) {
+        for (i in 0 until side * side * 6) {
+            val a = (i % side + 0.5) / side * 2 - 1
+            val b = 1 - (i / side % side + 0.5) / side * 2
+            val up =
+                when (i / (side * side)) {
+                    2 -> 1.0
+                    3 -> -1.0
+                    else -> b
+                } / sqrt(1 + a * a + b * b)
+            val low = l.mist + (l.thin - l.mist) * step(-soft, 0.0, up)
+            for (f in (low + (l.high - low) * step(-soft / 2, 0.4 + soft, up)).floats()) into.putFloat(f)
+        }
+    }
+
+    private fun step(
+        a: Double,
+        b: Double,
+        v: Double,
+    ) = ((v - a) / (b - a)).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+
+    private fun MaterialInstance.set(
+        name: String,
+        p: BayPoint,
+    ) = setParameter(name, p.x.toFloat(), p.y.toFloat(), p.z.toFloat())
+
+    private fun BayPoint.floats() = floatArrayOf(x.toFloat(), y.toFloat(), z.toFloat())
+
+    override fun close() {
+        on?.let(::detach)
+        // Frees everything made with it.
+        engine.destroy()
+    }
+
+    private companion object {
+        /** What is drawn after what: the ring covers all of the land, and the boats and every lamp cover the ring. */
+        const val GROUND_CHANNEL = 2
+        const val RING_CHANNEL = 3
+        const val BOAT_CHANNEL = 4
+
+        /** The sky that surfaces mirror: a cube's side in texels, and its levels, each blurred more. */
+        const val SKY = 32
+        const val SKY_LEVELS = 6
+
+        /** The light is worked out again after this many seconds: the sun moves a tenth of a degree in 24. */
+        const val HOLD = 10
+    }
+}

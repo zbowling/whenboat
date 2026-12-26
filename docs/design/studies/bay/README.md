@@ -233,21 +233,28 @@ the copy they came with. `make assets` writes Quest's copy in floats
 (`floats.mjs`). The web build gzips every model, and `bay-file.ts` unpacks them,
 because the host sends `.glb` files uncompressed.
 
-The models have no textures and one matte material, so
-each app draws them with one shader: Metal on iPhone, iPad and Mac, OpenGL ES 3
-on Android. It repeats the web view's lights. The view draws when
-something changes and rests otherwise.
+The apps draw the models with [Filament](https://github.com/google/filament):
+Metal on iPhone, iPad and Mac, OpenGL ES 3 on Android. It brings shadows, contact
+shading, the glow of the lamps, smooth edges, and skipping what is off screen.
+Four materials in `web/brand/bay/materials/` (land, water, lamps and what is
+behind) repeat the web view's look and are compiled for both apps
+(`make materials`). The land is cut into 10 × 16 tiles when it loads, so only the
+ones in view are drawn. The view draws when something changes and rests
+otherwise: 60 frames a second under a hand or a moving camera, 30 while boats
+glide. Shadows cover a ball around the view that grows in steps, as on the web, so
+they hold still on the ground while the map turns, pans or zooms. Filament has no
+library for Intel Macs, which have the 2D map only.
 
 | Alternative | Why it isn't used |
 |---|---|
 | RealityKit, SceneKit | Neither reads GLB, so the apps would need a second, converted set of models |
-| [Filament](https://github.com/google/filament) with gltfio | Two libraries of about 12 MB together (1.82.0) for one material |
+| One hand-written shader for each platform | The hour's light, shadows and water took about twice the GPU's power on an iPhone 17 Pro Max |
 
 | Part | iPhone and iPad | Android |
 |---|---|---|
 | Camera, boats, glide, labels | `BayCamera`, `BayScene` and `BayLabels` in WhenBoatKit | the same names in `ui/bay/` |
 | Models | `BayMesh` reads `WhenBoat/Resources/Bay/` | `BayMesh` reads `src/phone/assets/bay/` |
-| Drawing | `BayRenderer` | `BayRenderer` |
+| Drawing | `BayRenderer`, and `BayEngine` in `apple/BayEngine/` | `BayRenderer`, and `FilamentBay` in `src/phone/` |
 | Screen and gestures | `BayView` | `BayTable` |
 | Tests | `BayTests`, `LiveBoatsTests` | `BaySceneTest`, `BayHandsTest` |
 

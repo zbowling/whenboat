@@ -42,8 +42,7 @@ Not on: Service.
 The picture is the 3D Bay with the boat at its last reported place, or at its
 berth when docked. The camera stands where the boat is in full view and the
 words fall on water ([the camera](../design/boat-card.md#the-camera)).
-Without 3D, the card shows the boat's portrait instead. The apps show the
-portrait until their renderer can draw the scene for a card.
+Without 3D, the card shows the boat's portrait instead.
 Not on: Service.
 
 <!-- code -->

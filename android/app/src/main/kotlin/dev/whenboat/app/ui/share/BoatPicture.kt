@@ -17,17 +17,6 @@ import dev.whenboat.app.ui.bay.BayShot
 import dev.whenboat.app.ui.portrait
 import dev.whenboat.core.engine.ShareCard
 
-/** Draws a still of the 3D Bay from a camera; null when it can't. */
-internal fun interface BayPictures {
-    suspend fun draw(
-        scene: BayScene,
-        models: BayModels,
-        shot: BayShot,
-        width: Int,
-        height: Int,
-    ): Bitmap?
-}
-
 /** The picture a rider shares: the 3D scene, then the engine's words on the water (docs/design/boat-card.md). */
 internal object BoatPicture {
     const val WIDTH = 1080
@@ -37,6 +26,10 @@ internal object BoatPicture {
     private const val BASE = HEIGHT - EDGE
     private const val BRAND = "WhenBoat"
     private val INK = Color.rgb(11, 37, 69)
+    private val PALE = Color.rgb(244, 249, 255)
+
+    /** Where the words are: their part of the picture, from this far down. */
+    private const val WORDS = HEIGHT - 420
     private val LEAD = Style(42f, 700)
     private val VALUE = Style(176f, 700, spacing = -6f)
     private val PERIOD = Style(76f, 700)
@@ -54,7 +47,8 @@ internal object BoatPicture {
         val picture = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(picture)
         if (scene != null) canvas.drawBitmap(scene, 0f, 0f, null) else stillLife(context, canvas, name)
-        val words = Words(canvas, context.resources.getFont(R.font.arimo))
+        val ink = if (scene != null) calm(canvas, scene) else INK
+        val words = Words(canvas, context.resources.getFont(R.font.arimo), ink)
         words.write(card.lead, EDGE, BASE - 250, LEAD, ROOM)
         val room = if (card.period == null) 0f else 190f
         val wide = words.write(card.value, EDGE - 6, BASE - 82, VALUE, ROOM - room)
@@ -62,13 +56,29 @@ internal object BoatPicture {
         words.write(card.detail, EDGE, BASE, DETAIL, ROOM - 330)
         val brand = words.width(BRAND, NAME)
         words.write(BRAND, WIDTH - EDGE - brand, BASE, NAME, ROOM)
-        context.getDrawable(R.drawable.whenboat_mark)?.run {
+        context.getDrawable(R.drawable.whenboat_mark)?.mutate()?.run {
+            if (ink == PALE) setTint(PALE)
             val left = (WIDTH - EDGE - brand - 98).toInt()
             setBounds(left, (BASE - 34).toInt(), left + 84, (BASE + 8).toInt())
             draw(canvas)
         }
         if (scene != null) words.write("© OpenStreetMap", EDGE, HEIGHT - 22f, CREDIT, ROOM)
         return picture
+    }
+
+    /** Calms the water behind the words with its own middle color, and says what color they are on it. */
+    private fun calm(
+        canvas: Canvas,
+        scene: Bitmap,
+    ): Int {
+        val pixels = IntArray(WIDTH * (HEIGHT - WORDS)).also { scene.getPixels(it, 0, WIDTH, 0, WORDS, WIDTH, HEIGHT - WORDS) }
+        val some = pixels.indices step 97
+        val (r, g, b) = listOf(Color::red, Color::green, Color::blue).map { part -> some.sumOf { part(pixels[it]) } / some.count() }
+        val wash = listOf(0f, 0.6f, 0.75f).map { Color.argb((it * 255).toInt(), r, g, b) }.toIntArray()
+        val fade = LinearGradient(0f, WORDS.toFloat(), 0f, HEIGHT.toFloat(), wash, null, Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, WORDS.toFloat(), WIDTH.toFloat(), HEIGHT.toFloat(), Paint().apply { shader = fade })
+        // Ink and pale words stand out alike at 0.2.
+        return if (Color.luminance(Color.rgb(r, g, b)) < 0.2f) PALE else INK
     }
 
     private fun stillLife(
@@ -94,8 +104,9 @@ internal object BoatPicture {
     private class Words(
         private val canvas: Canvas,
         private val face: Typeface,
+        ink: Int,
     ) {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { color = INK }
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { color = ink }
 
         fun width(
             text: String,

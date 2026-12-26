@@ -7,6 +7,7 @@ export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Develope
 DEVICE="${1:-iPhone 17}"; shift || true
 DERIVED="build/DerivedData"
 xcrun simctl boot "$DEVICE" 2>/dev/null || true
+scripts/filament.sh
 xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination "platform=iOS Simulator,name=$DEVICE" \
   -derivedDataPath "$DERIVED" CODE_SIGN_IDENTITY=- build -quiet
 APP=$(find "$DERIVED/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name "WhenBoat.app" | head -1)

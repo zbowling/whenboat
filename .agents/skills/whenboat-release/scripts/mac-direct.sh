@@ -114,7 +114,7 @@ if [ "${SKIP_BUILD:-0}" = 1 ]; then
 else
   rm -rf "$OUT/export" "$OUT/dmg" "$OUT"/*.dmg "$OUT"/*.dmg.json "$OUT/appcast.xml" "$OUT/built-from"
   say "archiving WhenBoatDirect"
-  (cd "$WT/apple" && xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatDirect -destination generic/platform=macOS \
+  (cd "$WT/apple" && scripts/filament.sh && xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatDirect -destination generic/platform=macOS \
     -configuration Release -derivedDataPath "$OUT/DerivedData" -archivePath "$OUT/WhenBoatDirect.xcarchive" \
     "${AUTH[@]}" CURRENT_PROJECT_VERSION="$BUILD" archive) > "$OUT/archive.log" 2>&1 \
     || { tail -20 "$OUT/archive.log"; die "archive failed (log: $OUT/archive.log)"; }

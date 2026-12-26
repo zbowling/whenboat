@@ -218,7 +218,7 @@ class AppViewModel(
                 if (variantLiveBoats == null) BayHome.Bay else BayHome.Estuary,
                 BaySource(getApplication(), g.api, g.scope),
                 g::elapsedMillis,
-            )
+            ).also { addCloseable(it::close) }
         }
 
     /** The boat the answer led to, until Live boats has found it or the rider leaves the tab. */

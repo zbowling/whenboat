@@ -23,6 +23,12 @@ internal data class BayPoint(
 
     fun dot(o: BayPoint) = x * o.x + y * o.y + z * o.z
 
+    operator fun plus(o: BayPoint) = BayPoint(x + o.x, y + o.y, z + o.z)
+
+    operator fun minus(o: BayPoint) = BayPoint(x - o.x, y - o.y, z - o.z)
+
+    operator fun times(by: Double) = BayPoint(x * by, y * by, z * by)
+
     companion object {
         const val HALF_WIDTH = 0.56
         const val HALF_DEPTH = 0.8
