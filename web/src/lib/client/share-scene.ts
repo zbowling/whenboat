@@ -3,10 +3,8 @@
 import {
   Box3,
   BufferGeometry,
-  DirectionalLight,
   DoubleSide,
   Float32BufferAttribute,
-  HemisphereLight,
   Mesh,
   MeshBasicMaterial,
   type Object3D,
@@ -19,6 +17,7 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { boats as models } from "../../../brand/bay/tables.json";
+import { BayLook } from "./bay-look";
 import type { LiveTerminal, Vessel } from "./live-boats";
 import { FLOATS, moor, place as beside, sizeOf } from "./live-berths";
 import { course } from "./live-motion";
@@ -44,7 +43,7 @@ const WORDS = [-0.45, -0.6, -0.75, -0.92].flatMap((y) => [-0.85, -0.5, -0.1, 0.3
 const WATER = 0.0002;
 
 /**
- * The boat where it last reported, `width` × `height`, with a clear sky for the card to paint.
+ * The boat where it last reported, `width` × `height`, in the light of `ms`.
  * Null for a boat off the edge of the models.
  */
 export async function drawScene(
@@ -53,6 +52,7 @@ export async function drawScene(
   terminals: readonly LiveTerminal[],
   width: number,
   height: number,
+  ms: number,
 ): Promise<HTMLCanvasElement | null> {
   const berth = moor(vessels, new Map()).get(boat.id);
   const model = hulls.get(boat.name.trim().toLowerCase().replace(/^mv /, "")) ?? "ferry";
@@ -70,10 +70,10 @@ export async function drawScene(
   hull.position.copy(spot).setY(shot.length * 0.036);
   hull.rotation.y = (-heading * Math.PI) / 180;
   const scene = new Scene();
-  // The lights of live-model.ts.
-  const sun = new DirectionalLight(0xfff8e2, 2.25);
-  sun.position.set(-3, 6, 3);
-  scene.add(land, hull, sun, new HemisphereLight(0xf1faff, 0xbbd4f4, 1.85));
+  const look = new BayLook();
+  look.dress("bay", land);
+  look.dress(model, hull);
+  scene.add(look.backdrop, land, hull);
   scene.updateMatrixWorld(true);
 
   // A link preview is wide: a longer lens keeps the boat as large, in the middle.
@@ -112,10 +112,10 @@ export async function drawScene(
   );
 
   const canvas = document.createElement("canvas");
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+  const renderer = new WebGLRenderer({ canvas, antialias: true });
   try {
     renderer.setSize(width, height, false);
-    renderer.render(scene, camera);
+    look.render(renderer, scene, camera, { ms, center: spot, reach: shot.distance * 5 });
     // Copied before the context goes.
     const copy = document.createElement("canvas");
     copy.width = width;

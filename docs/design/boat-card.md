@@ -9,6 +9,11 @@ San Francisco`), a large time or boat name, then the boat and the date. The
 WhenBoat mark is at the bottom right, and `© OpenStreetMap` is under the
 words.
 
+The scene has the light of the hour the card is made, as the 3D map does. The
+water behind the words is washed with its own middle color, so ripples and
+glints don't break them up. The words are navy on light water and pale on
+dark.
+
 | Part | Code |
 |---|---|
 | Words, mark and sizes | `web/src/lib/client/share-card.ts` |
@@ -32,6 +37,6 @@ a dock it is the size it has on the map, so that it fits its berth.
 
 Chat apps show a picture with a link. Each boat's page has one, the same
 scene at 1200 × 630 with no words, in `web/public/boats/`. It shows the boat
-near San Francisco, or in the estuary for the water shuttle, not where it is
-now. After a change to the models, the lights or the camera, run
+near San Francisco, or in the estuary for the water shuttle, on a summer
+afternoon, not where it is now. After a change to the models, the lights or the camera, run
 `npm run boat-previews` in `web/`.

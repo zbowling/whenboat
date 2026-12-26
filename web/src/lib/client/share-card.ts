@@ -7,6 +7,7 @@ const WIDTH = 1080;
 const HEIGHT = 1350;
 const EDGE = 64;
 const INK = "#0b2545";
+const PALE = "#f4f9ff";
 const FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
 
 const image = async (src: string): Promise<HTMLImageElement> => {
@@ -17,6 +18,39 @@ const image = async (src: string): Promise<HTMLImageElement> => {
 };
 
 export const CARD = { width: WIDTH, height: HEIGHT };
+
+/** Where the words are: their part of the picture, from this far down. */
+const WORDS = HEIGHT - 420;
+
+/** Calms the water behind the words with its own middle color, and says what color they are on it. */
+function calm(ctx: CanvasRenderingContext2D): string {
+  const { data } = ctx.getImageData(0, WORDS, WIDTH, HEIGHT - WORDS);
+  const sum: [number, number, number] = [0, 0, 0];
+  let count = 0;
+  for (let i = 0; i < data.length; i += 4 * 97, count++) for (const c of [0, 1, 2] as const) sum[c] += data[i + c] ?? 0;
+  const [r, g, b] = sum.map((c) => Math.round(c / count)) as typeof sum;
+  const wash = ctx.createLinearGradient(0, WORDS, 0, HEIGHT);
+  wash.addColorStop(0, `rgb(${[r, g, b].join()}, 0)`);
+  wash.addColorStop(0.5, `rgb(${[r, g, b].join()}, 0.6)`);
+  wash.addColorStop(1, `rgb(${[r, g, b].join()}, 0.75)`);
+  ctx.fillStyle = wash;
+  ctx.fillRect(0, WORDS, WIDTH, HEIGHT - WORDS);
+  const light = 0.2126 * (r / 255) ** 2.2 + 0.7152 * (g / 255) ** 2.2 + 0.0722 * (b / 255) ** 2.2;
+  // Ink and pale words stand out alike at 0.2.
+  return light < 0.2 ? PALE : INK;
+}
+
+/** The boat of the mark, all in one color. */
+async function mark(color: string): Promise<HTMLCanvasElement> {
+  const canvas = Object.assign(document.createElement("canvas"), { width: 168, height: 84 });
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw Error("No 2D canvas");
+  ctx.drawImage(await image("/mark.svg"), 0, 0, 168, 84);
+  ctx.globalCompositeOperation = "source-in";
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 168, 84);
+  return canvas;
+}
 
 /** Text no wider than `room`: smaller where it has to be. */
 function write(
@@ -53,7 +87,8 @@ export async function paintCard(card: ShareCard, scene: HTMLCanvasElement | null
     ctx.fillRect(0, 700, WIDTH, HEIGHT - 700);
     ctx.drawImage(await image(portrait), 190, 290, 700, 457);
   }
-  ctx.fillStyle = INK;
+  const ink = calm(ctx);
+  ctx.fillStyle = ink;
   ctx.textBaseline = "alphabetic";
   const room = WIDTH - 2 * EDGE;
   const base = HEIGHT - EDGE;
@@ -67,7 +102,13 @@ export async function paintCard(card: ShareCard, scene: HTMLCanvasElement | null
   ctx.font = `700 36px ${FONT}`;
   const name = ctx.measureText("WhenBoat").width;
   ctx.fillText("WhenBoat", WIDTH - EDGE - name, base);
-  ctx.drawImage(await image("/mark.svg"), WIDTH - EDGE - name - 98, base - 34, 84, 42);
+  ctx.drawImage(
+    ink === PALE ? await mark(PALE) : await image("/mark.svg"),
+    WIDTH - EDGE - name - 98,
+    base - 34,
+    84,
+    42,
+  );
   if (scene) {
     ctx.font = `400 20px ${FONT}`;
     ctx.fillText("© OpenStreetMap", EDGE, HEIGHT - 22);
