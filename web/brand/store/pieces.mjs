@@ -232,7 +232,7 @@ export const PIECES = {
     light: "day",
     view: { ...VIEWS.wide, across: 60 },
     words: [{ text: "Know when\nto leave for\nyour SF ferry.", color: INK, x: 56, y: 46, size: 66, width: 560 }, operators(59, 256, 17, PAIRS), credit(16, 478, 12, INK)],
-    devices: [{ shot: "android/01-answer.png", frame: "phone", x: 640, y: 40, width: 290, island: false }],
+    devices: [{ shot: "android/01-answer.png", frame: "android", x: 640, y: 40, width: 290 }],
   },
   "woodstock-iphone-1-leave": {
     ...quay,
@@ -321,6 +321,6 @@ export const PIECES = {
     light: "dusk",
     view: ESTUARY.westLeft,
     words: [{ text: "Know when\nto head to\nthe dock.", color: CREAM, x: 56, y: 32, size: 64, width: 560 }, shuttle(59, 230, 25, CREAM), credit(16, 478, 12)],
-    devices: [{ shot: "woodstock/android/01-towards-oakland.png", frame: "phone", x: 660, y: 40, width: 290, island: false }],
+    devices: [{ shot: "woodstock/android/01-towards-oakland.png", frame: "android", x: 660, y: 40, width: 290 }],
   },
 };
