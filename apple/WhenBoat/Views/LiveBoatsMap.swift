@@ -410,8 +410,9 @@ struct BoatList: View {
                     UnselectBoat(action: unpick)
                 }
             }
-            if marked, let facts { BoatOnWater(hull: v.hull, facts: facts).padding(.bottom, 12) }
+            // Above the facts, which can be taller than the part-open sheet.
             if marked { ShareBoatButton(vessel: v, terminals: doc?.terminals ?? []).padding(.bottom, 12) }
+            if marked, let facts { BoatOnWater(hull: v.hull, facts: facts).padding(.bottom, 12) }
         }
         .overlay(alignment: .bottom) {
             Rectangle().fill(WB.rule).frame(height: 1).padding(.horizontal, WB.Metric.narrowGutter)

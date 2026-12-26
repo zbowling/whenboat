@@ -945,8 +945,9 @@ private fun BoatRow(
                 }
             }
         }
-        if (picked && facts != null) BoatOnWater(v.name, facts, Modifier.padding(bottom = 12.dp))
+        // Above the facts, which can be taller than the part-open sheet.
         if (picked && onShare != null) ShareButton({ onShare(v) }, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+        if (picked && facts != null) BoatOnWater(v.name, facts, Modifier.padding(bottom = 12.dp))
         if (onUnpick != null) HorizontalDivider(color = colors.rule, modifier = Modifier.padding(horizontal = 16.dp))
     }
 }

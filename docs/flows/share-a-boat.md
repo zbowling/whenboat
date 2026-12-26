@@ -25,7 +25,7 @@ Fixtures: `service/fixtures/boat-share/cases.json`. The picture's layout:
 
 ### Offer the arrival or the boat
 
-`Share` is on the picked boat's row. A boat on its way to a stop, with a
+`Share` is on the picked boat's row, above its facts. A boat on its way to a stop, with a
 timetable time still to come, offers `When I'll arrive` first and `Where it
 is` second. Any other boat offers only where it is.
 Not on: Service.
