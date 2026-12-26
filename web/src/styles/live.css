@@ -216,6 +216,11 @@ body[data-tab="live"] {
     top: 0;
     padding-top: 16px;
   }
+
+  .live-shared:not([hidden]) {
+    top: 0;
+    padding-top: 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -783,4 +788,87 @@ ul.live-boats {
 .bay-zoom button:focus-visible {
   outline: 2px solid var(--blue);
   border-radius: 12px;
+}
+
+/* A shared link: what it says now, and the way to the app. */
+.live-shared:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  /* In view while the list scrolls, in the status line's place. */
+  position: sticky;
+  top: 32px;
+  z-index: 1;
+  margin: 0 calc(-1 * var(--live-inset));
+  padding: 0 var(--live-inset) 12px;
+  background: var(--bg);
+}
+
+.live-shared:not([hidden]) + .live-status {
+  position: static;
+}
+
+/* A picked row scrolls to below it. */
+.live-shared:not([hidden]) ~ .live-list .live-boat {
+  scroll-margin-top: 8rem;
+}
+
+.live-shared p {
+  flex: 1 1 9rem;
+  font-size: var(--t-row);
+  font-weight: 600;
+}
+
+.live-shared .btn-primary {
+  min-height: 44px;
+  padding-inline: 16px;
+  text-decoration: none;
+}
+
+/* Shares the picked boat; there only while it is. */
+.live-share {
+  display: none;
+  flex-basis: 100%;
+}
+
+.live-boat.picked .live-share {
+  display: inline-flex;
+}
+
+.share-picture {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  margin-top: 8px;
+  color: var(--ink2);
+  text-align: center;
+}
+
+.share-picture img {
+  width: auto;
+  max-width: 100%;
+  height: min(52dvh, 480px);
+  border-radius: 16px;
+}
+
+.share-sheet .sheet-actions {
+  margin-top: 16px;
+}
+
+.sheet.share-sheet fieldset.inline.seg {
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.sheet.share-sheet fieldset.inline.seg {
+  border: 0;
+}
+
+.share-sheet .sheet-actions .btn-primary {
+  flex-basis: 100%;
+}
+
+#share-save:not(:hover) {
+  text-decoration: none;
 }

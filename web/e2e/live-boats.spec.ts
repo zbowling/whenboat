@@ -834,7 +834,7 @@ for (const offline of [false, true]) {
         const res = await route.fetch();
         return route.fulfill({
           response: res,
-          body: (await res.text()).replace(/\/_astro\/index[^"]+\.js/, "/_astro/index.next.js"),
+          body: (await res.text()).replace(/\/_astro\/Board[^"]+\.js/, "/_astro/index.next.js"),
         });
       },
     );
@@ -899,7 +899,7 @@ test("a boat's capacity is in its row, and picking it opens its facts", async ({
   // The large picture stands in for the row's own.
   await expect(karl.locator(".live-sea img")).toBeVisible();
   await expect(karl.locator(".live-portrait")).toBeHidden();
-  await karl.click();
+  await karl.locator(".live-name").click();
   await expect(karl.locator(".live-facts")).toBeHidden();
 });
 

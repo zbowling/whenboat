@@ -55,7 +55,9 @@ ID for the install, a rough distance from the terminal), no request ever contain
 addresses, coordinates, or any account or device identifier, and no
 request is made or chosen because of your position, except the 2D Live boats
 map's tiles around your closest dock, or after a tap on `My location` (below). Shared web links carry
-only `from` and `to` terminal slugs. `Use my location` adds no
+only `from` and `to` terminal slugs, or a boat's name with the stop and
+timetable time a rider chose to share
+([share-a-boat.md](../flows/share-a-boat.md#open-the-link)). `Use my location` adds no
 call to the apps: they carry the travel table, and the position never
 leaves memory. On the web board the position never leaves page memory, and
 the board asks for the same files wherever you are

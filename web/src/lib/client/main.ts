@@ -66,6 +66,7 @@ import { tr, vehicle } from "../engine/i18n";
 import type { Here, TravelTable } from "../engine/travel";
 import type { Answer, DepartureBoard, Plan, TerminalRef } from "../engine/types";
 import { bootLiveBoats } from "./live-boats";
+import { parseBoatLink } from "../engine/boat-share";
 import { bootTheme } from "./theme";
 import { API_BASE, APP_VERSION, CONNECTION_RULES, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
 import {
@@ -3160,6 +3161,8 @@ export function boot() {
       viaLink = true;
       pickRoute(linked);
     }
+    const boat = parseBoatLink(location.href, [location.origin]);
+    if (boat) selectTab.openLink(boat);
   }
 
   here.start();

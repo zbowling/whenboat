@@ -1,0 +1,145 @@
+// The sheet a rider shares a boat from: the picture, what it says, then the
+// device's own share sheet, or the link and the picture where there is none.
+import { boatSlug, type ShareCard, shareCard, type ShareKind, type SharedBoat } from "../engine/boat-share";
+import type { Clock } from "../engine/types";
+import { $, setText, show } from "./dom";
+import { ui, uiLang } from "./i18n";
+import type { LiveTerminal, Vessel } from "./live-boats";
+import { CARD, paintCard } from "./share-card";
+
+export interface ShareSheetDeps {
+  clock: () => Clock;
+  timeZone: () => string;
+  portrait: (name: string) => string;
+  now: () => number;
+}
+
+/**
+ * What of a report can be shared. An arrival only while the boat is on its way to its next stop and
+ * the timetable's time there is still ahead.
+ * Flow: docs/flows/share-a-boat.md#offer-the-arrival-or-the-boat
+ */
+export function shareable(v: Vessel, name: (id: string | null) => string | null, now: number): SharedBoat {
+  const stop = v.trip?.nextStop ?? null;
+  const due = v.trip?.nextStopScheduled ?? null;
+  const place = name(stop);
+  const coming = v.state !== "docked" && stop !== null && due !== null && place !== null && Date.parse(due) > now;
+  return {
+    name: v.name,
+    seen: v.observedAt,
+    dock: v.state === "docked" ? name(v.at) : null,
+    arrival: coming ? { id: stop, place, due } : null,
+  };
+}
+
+/** Flow: docs/flows/share-a-boat.md#draw-the-boat-where-it-is */
+export function createShareSheet(deps: ShareSheetDeps) {
+  const dlg = $("share-sheet", HTMLDialogElement);
+  const picture = $("share-picture", HTMLImageElement);
+  const said = $("share-said");
+  const save = $("share-save", HTMLAnchorElement);
+  const send = $("share-send", HTMLButtonElement);
+  const kinds = [...dlg.querySelectorAll<HTMLInputElement>('input[name="share-kind"]')];
+
+  let boat: SharedBoat | null = null;
+  let scene: Promise<HTMLCanvasElement | null> = Promise.resolve(null);
+  let file: File | null = null;
+  let shown = "";
+  /** Goes up with each picture asked for: a slower, older one is dropped. */
+  let turn = 0;
+
+  const kind = (): ShareKind => (kinds.find((k) => k.checked)?.value === "arrival" ? "arrival" : "boat");
+  const card = (b: SharedBoat): ShareCard =>
+    shareCard(b, kind(), deps.timeZone(), deps.clock(), location.origin, uiLang());
+
+  const forget = () => {
+    turn++;
+    file = null;
+    if (shown) URL.revokeObjectURL(shown);
+    shown = "";
+    show(picture, false);
+    show(save, false);
+  };
+
+  async function draw() {
+    if (!boat) return;
+    forget();
+    const mine = turn;
+    const words = card(boat);
+    setText(said, ui("share.drawing"));
+    try {
+      const blob = await paintCard(words, await scene, deps.portrait(boat.name));
+      if (mine !== turn) return;
+      file = new File([blob], `whenboat-${boatSlug(boat.name)}.jpg`, { type: blob.type });
+      shown = URL.createObjectURL(file);
+      picture.src = shown;
+      picture.alt = [words.lead, [words.value, words.period].filter(Boolean).join(" "), words.detail].join(", ");
+      save.href = shown;
+      save.download = file.name;
+      show(picture, true);
+      show(save, true);
+      setText(said, "");
+    } catch {
+      if (mine === turn) setText(said, ui("share.failed"));
+    }
+  }
+
+  async function copy(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setText(said, ui("foot.copied"));
+    } catch {
+      setText(said, url);
+    }
+  }
+
+  for (const k of kinds) k.addEventListener("change", () => void draw());
+  $("share-copy").addEventListener("click", () => {
+    if (boat) void copy(card(boat).url);
+  });
+  /** Flow: docs/flows/share-a-boat.md#hand-it-to-the-device */
+  function hand() {
+    if (!boat) return;
+    const { text, url } = card(boat);
+    // The link goes in the message: apps that take a picture often drop a separate link.
+    const withPicture: ShareData | null = file ? { files: [file], text: `${text} ${url}` } : null;
+    // Not every browser has these.
+    const nav = navigator as Partial<Pick<Navigator, "share" | "canShare">>;
+    const data = withPicture && nav.canShare?.call(navigator, withPicture) ? withPicture : { text, url };
+    if (!nav.share) {
+      void copy(url);
+      return;
+    }
+    nav.share.call(navigator, data).catch((e: unknown) => {
+      // The rider closing the device's sheet is no error.
+      if (!(e instanceof DOMException && e.name === "AbortError")) void copy(url);
+    });
+  }
+  send.addEventListener("click", hand);
+  for (const b of dlg.querySelectorAll("[data-close]"))
+    b.addEventListener("click", () => {
+      dlg.close();
+    });
+  dlg.addEventListener("close", () => {
+    forget();
+    boat = null;
+  });
+
+  return {
+    open(v: Vessel, vessels: readonly Vessel[], terminals: readonly LiveTerminal[]) {
+      const names = new Map(terminals.map((t) => [t.id, t.shortName]));
+      const b = shareable(v, (id) => (id ? (names.get(id) ?? null) : null), deps.now());
+      boat = b;
+      setText($("share-title"), ui("share.title", { boat: v.name }));
+      for (const k of kinds) k.checked = k.value === (b.arrival ? "arrival" : "boat");
+      show($("share-kinds"), b.arrival !== null);
+      scene = import("./share-scene")
+        .then((m) => m.drawScene(v, vessels, terminals, CARD.width, CARD.height))
+        // No 3D on this device: the boat's portrait instead.
+        .catch(() => null);
+      dlg.showModal();
+      send.focus();
+      void draw();
+    },
+  };
+}

@@ -748,6 +748,10 @@ screen reader hears only whether positions are live (`#live-heard`). The ✕ on 
 row, the row again, a click on open water, Escape and `Whole bay` unselect
 a boat.
 
+The picked row has `Share`: a picture of the boat on the 3D Bay and a link to
+it ([flow](flows/share-a-boat.md), `web/e2e/share-boat.spec.ts`). The apps
+don't have it yet.
+
 - **Shows:** the route and trip caption (`#caption-text`, `#from`, `#to`,
   `#flip`), the location ask card, the advisory banner (`#advisory`), the
   answer panel (`#answer`, `#headline`, `#detail`, `#next`, `#notes`), the
