@@ -87,6 +87,8 @@ import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.Mark
 import dev.whenboat.app.ui.NameWithDirections
 import dev.whenboat.app.ui.Notice
+import dev.whenboat.app.ui.Popping
+import dev.whenboat.app.ui.PoppingEach
 import dev.whenboat.app.ui.RAIL_TO_TEXT
 import dev.whenboat.app.ui.ReturnFocus
 import dev.whenboat.app.ui.Rows
@@ -102,6 +104,7 @@ import dev.whenboat.app.ui.WithDirections
 import dev.whenboat.app.ui.locationInvite
 import dev.whenboat.app.ui.noServiceToday
 import dev.whenboat.app.ui.rememberTrackCaption
+import dev.whenboat.app.ui.slidingCapsule
 import dev.whenboat.app.ui.theme.MAX_COLUMN
 import dev.whenboat.app.ui.theme.NARROW_WIDTH
 import dev.whenboat.app.ui.theme.Space
@@ -209,9 +212,11 @@ fun WoodstockMainScreen(
                     val banner = state.advisory
                     if (answerFirst) {
                         Spacer(Modifier.height(SWITCH_TO_ROUTE))
-                        banner?.let {
-                            AdvisoryBanner(it, gutter, advisoryActions)
-                            Spacer(Modifier.height(Space.bannerToPanel))
+                        Popping(banner) {
+                            Column {
+                                AdvisoryBanner(it, gutter, advisoryActions)
+                                Spacer(Modifier.height(Space.bannerToPanel))
+                            }
                         }
                         AnswerPanel(
                             state,
@@ -229,13 +234,13 @@ fun WoodstockMainScreen(
                     } else {
                         Spacer(Modifier.height(SWITCH_TO_ROUTE))
                         RouteBlock(ui, gutter, actions)
-                        if (banner != null) {
-                            Spacer(Modifier.height(Space.routeToBanner))
-                            AdvisoryBanner(banner, gutter, advisoryActions)
-                            Spacer(Modifier.height(Space.bannerToPanel))
-                        } else {
-                            Spacer(Modifier.height(ROUTE_TO_PANEL))
+                        Popping(banner) {
+                            Column {
+                                Spacer(Modifier.height(Space.routeToBanner))
+                                AdvisoryBanner(it, gutter, advisoryActions)
+                            }
                         }
+                        Spacer(Modifier.height(if (banner != null) Space.bannerToPanel else ROUTE_TO_PANEL))
                         AnswerPanel(
                             state,
                             narrow,
@@ -248,7 +253,7 @@ fun WoodstockMainScreen(
                         )
                         LockScreenLink(state, gutter, actions.onShowOnLockScreen)
                     }
-                    state.notices.forEach { n -> Notice(n, gutter, actions) }
+                    PoppingEach(state.notices, { it.key }) { n -> Notice(n, gutter, actions) }
                     // A day with no boats shows no rows (the study's Monday):
                     // the panel names the next boat and the link sits right under it.
                     if (!state.noServiceToday) {
@@ -349,10 +354,10 @@ private fun DirectionSwitch(
     val group = Modifier.padding(horizontal = inset).fillMaxWidth().selectableGroup()
     if (stacked) {
         Column(group, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ShuttleDirection.entries.forEach { d -> Half(d, d == selected, onSelect, Modifier.fillMaxWidth()) }
+            ShuttleDirection.entries.forEach { d -> Half(d, d == selected, onSelect, Modifier.fillMaxWidth(), face = true) }
         }
     } else {
-        Row(group) {
+        Row(group.slidingCapsule(selected.ordinal, ShuttleDirection.entries.size, WB.colors.ink)) {
             ShuttleDirection.entries.forEach { d -> Half(d, d == selected, onSelect, Modifier.weight(1f)) }
         }
     }
@@ -364,9 +369,11 @@ private fun Half(
     selected: Boolean,
     onSelect: (ShuttleDirection) -> Unit,
     modifier: Modifier,
+    /** Draws its own capsule; side by side the row draws the one that slides. */
+    face: Boolean = false,
 ) {
-    val face =
-        if (selected) {
+    val capsule =
+        if (selected && face) {
             Modifier.background(WB.colors.panel, CAPSULE).border(1.5.dp, WB.colors.ink, CAPSULE)
         } else {
             Modifier
@@ -375,7 +382,7 @@ private fun Half(
         modifier
             .heightIn(min = Space.target)
             .clip(CAPSULE)
-            .then(face)
+            .then(capsule)
             .selectable(selected = selected, role = Role.Tab, onClick = { if (!selected) onSelect(direction) })
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

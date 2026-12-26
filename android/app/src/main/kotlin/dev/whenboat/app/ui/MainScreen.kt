@@ -15,10 +15,13 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -58,6 +62,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -210,28 +215,30 @@ private fun MainContent(
         val banner = state.advisory
         if (answerFirst) {
             Spacer(Modifier.height(16.dp))
-            banner?.let {
-                AdvisoryBanner(it, gutter, advisoryActions)
-                Spacer(Modifier.height(16.dp))
+            Popping(banner) {
+                Column {
+                    AdvisoryBanner(it, gutter, advisoryActions)
+                    Spacer(Modifier.height(16.dp))
+                }
             }
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption)
-            state.parking?.let { ParkingLine(it, gutter) }
+            Popping(state.parking) { ParkingLine(it, gutter) }
             Spacer(Modifier.height(16.dp))
             Route(state, gutter, actions)
         } else {
             Spacer(Modifier.height(16.dp))
             Route(state, gutter, actions)
-            if (banner != null) {
-                Spacer(Modifier.height(Space.routeToBanner))
-                AdvisoryBanner(banner, gutter, advisoryActions)
-                Spacer(Modifier.height(Space.bannerToPanel))
-            } else {
-                Spacer(Modifier.height(Space.routeToPanel))
+            Popping(banner) {
+                Column {
+                    Spacer(Modifier.height(Space.routeToBanner))
+                    AdvisoryBanner(it, gutter, advisoryActions)
+                }
             }
+            Spacer(Modifier.height(if (banner != null) Space.bannerToPanel else Space.routeToPanel))
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption)
-            state.parking?.let { ParkingLine(it, gutter) }
+            Popping(state.parking) { ParkingLine(it, gutter) }
         }
-        state.notices.forEach { n -> Notice(n, gutter, actions) }
+        PoppingEach(state.notices, { it.key }) { n -> Notice(n, gutter, actions) }
         // Beside the timetable (TwoColumns.kt) the rows and the link to it are its job, as on iPad.
         val beside = LocalTimetableBeside.current
         if (!beside) {
@@ -417,11 +424,32 @@ private fun Route(
                         stringResource(R.string.switch_direction),
                         actions.onFlip,
                         clickLabel = stringResource(R.string.flip_to, state.toName, state.fromName),
+                        iconModifier = Modifier.halfTurn(state.fromName to state.toName),
                     )
                 }
             }
         }
     }
+}
+
+/** Between FROM's name and TO's. */
+private val STOP_GAP = 10.dp
+
+/** 1 on the frame the two [ends] trade places, on its way to 0; another route doesn't move. */
+@Composable
+private fun swapped(ends: Pair<String, String>): () -> Float {
+    if (!LocalMoves.current) return { 0f }
+    val before = remember { mutableStateOf(ends to false) }
+    if (before.value.first != ends) before.value = ends to (before.value.first == ends.second to ends.first)
+    val left = changing(ends)
+    return { if (before.value.second) left.value else 0f }
+}
+
+/** The flip button's arrows turn over when the [ends] trade places. */
+@Composable
+private fun Modifier.halfTurn(ends: Pair<String, String>): Modifier {
+    val left = swapped(ends)
+    return graphicsLayer { rotationZ = -180f * left() }
 }
 
 /**
@@ -437,6 +465,16 @@ private fun RouteStops(
 ) {
     if (state.caption.isNotEmpty()) Label(state.caption.forWrapping(), Modifier.padding(bottom = 4.dp))
 
+    // On a flip each name comes from the other's place.
+    val apart =
+        with(LocalDensity.current) {
+            (
+                WB.type.stopName.lineHeight
+                    .toDp() + STOP_GAP
+            ).toPx()
+        }
+    val swap = swapped(state.fromName to state.toName)
+
     @Composable
     fun Stop(
         name: String,
@@ -446,7 +484,12 @@ private fun RouteStops(
         name,
         WB.type.stopName,
         spot.takeIf { first },
-        textModifier = Modifier.onGloballyPositioned(mark.placed),
+        // The rail measures the name's place, outside the padding: only its picture moves.
+        textModifier =
+            Modifier.onGloballyPositioned(mark.placed).padding(0.dp).graphicsLayer {
+                translationY = swap() * if (first) apart else -apart
+                alpha = 1f - 0.7f * swap().coerceIn(0f, 1f)
+            },
         arrow = true,
         onTextLayout = if (first) mark.firstLine else mark.lastLine,
     )
@@ -459,7 +502,7 @@ private fun RouteStops(
         marks.from,
         true,
     )
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(STOP_GAP))
     Stop(
         state.route
             ?.to
@@ -477,8 +520,12 @@ internal val MainUiState.noServiceToday: Boolean get() = answer?.state == Answer
 /** Between the words and the wave's box in a quiet panel: the study's `.quiet .wave` (woodstock.md, States). */
 private val QUIET_TO_WAVE = 30.dp
 
-/** The answer text's cross-fade, and the panel's height with it. */
-private const val ANSWER_FADE_MS = 200
+/** The answer's words come in over this long, and the panel's height with them; the old ones are gone sooner. */
+private const val ANSWER_MS = 280
+private const val ANSWER_OUT_MS = 120
+
+/** How far the new words rise into place. */
+private val ANSWER_RISE = 12.dp
 
 /**
  * The one sky surface: lead, number, detail, next, notes, the remind action,
@@ -518,22 +565,25 @@ internal fun AnswerPanel(
     ) {
         // Everything above the foot. Its height changes with the words (a note comes at the switch and goes
         // at the sail-off, `Remind me to leave` comes and goes): it eases to the new height over the text's
-        // 200 ms cross-fade, so the track below never jumps on the frame its boats change (motion spec §6).
+        // change, so the track below never jumps on the frame its boats change (motion spec §6).
         // Under Remove animations the change is immediate, like the text.
-        val resize = if (reduceMotion) Modifier else Modifier.animateContentSize(tween(ANSWER_FADE_MS, easing = EaseInOut))
+        val resize = if (reduceMotion) Modifier else Modifier.animateContentSize(tween(ANSWER_MS, easing = Settle))
+        val density = LocalDensity.current
         Column(resize) {
             AnimatedContent(
                 targetState = state,
                 contentKey = { it.answerKey },
                 transitionSpec = {
-                    val fade =
+                    val rise = with(density) { ANSWER_RISE.roundToPx() }
+                    val change =
                         if (reduceMotion) {
                             fadeIn(snap()) togetherWith fadeOut(snap())
                         } else {
-                            fadeIn(tween(ANSWER_FADE_MS)) togetherWith fadeOut(tween(ANSWER_FADE_MS))
+                            (fadeIn(tween(ANSWER_MS)) + slideInVertically(tween(ANSWER_MS, easing = Settle)) { rise }) togetherWith
+                                fadeOut(tween(ANSWER_OUT_MS))
                         }
                     // The column around it owns the height: this one takes its new size at once.
-                    fade using SizeTransform(clip = false) { _, _ -> snap() }
+                    change using SizeTransform(clip = false) { _, _ -> snap() }
                 },
                 label = "answer",
             ) { s ->
@@ -573,7 +623,7 @@ internal fun AnswerPanel(
             // Too far away there is no trip to start (travel-time.md "Too far from here").
             val trip = actions.onStopTrip ?: actions.onMyWay.takeIf { state.leavable() && state.answer?.tooFar != true }
             val hasActions = remindable || picked || trip != null
-            state.boat?.let { PanelBoat(it, actions.onBoat) }
+            Popping(state.boat, makesRoom = false) { PanelBoat(it, actions.onBoat) }
             if (hasActions) AnswerActions(state.reminderAt, state.reminderDelivery, actions, trip, remindable, picked)
             // The boat rises BOAT_RISE above the wave's box, so a quiet panel's 30 dp is measured to the wave itself.
             val waveTop =
@@ -672,11 +722,12 @@ private fun AnswerActions(
         Modifier.fillMaxWidth().padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = 4.dp),
         horizontalArrangement = if (picked && trip == null) Arrangement.SpaceBetween else Arrangement.spacedBy(12.dp),
     ) {
-        if (trip != null) {
+        Popping(trip, makesRoom = false) { onTrip ->
+            val press = remember { MutableInteractionSource() }
             Box(
                 Modifier
                     .sizeIn(minWidth = Space.target, minHeight = Space.target)
-                    .clickable(role = Role.Button, onClick = trip)
+                    .clickable(press, LocalIndication.current, role = Role.Button, onClick = onTrip)
                     .semantics {
                         liveRegion = LiveRegionMode.Polite
                         if (greyed) stateDescription = needed
@@ -686,6 +737,7 @@ private fun AnswerActions(
                 Text(
                     stringResource(if (actions.onStopTrip != null) R.string.stop else R.string.on_my_way),
                     Modifier
+                        .gives(press)
                         .alpha(if (greyed) GREYED else 1f)
                         .background(WB.colors.blue, WB.shapes.button)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -694,15 +746,16 @@ private fun AnswerActions(
                 )
             }
         }
-        if (remindable) {
+        Popping(Unit.takeIf { remindable }, makesRoom = false) {
             TextLink(
                 text,
                 actions.onAnswer,
                 style = WB.type.remind,
                 icon = reminderIcon(reminderAt != null, delivery) ?: WhenBoatIcons.Bell,
+                iconModifier = Modifier.rings(reminderAt != null),
             )
         }
-        if (picked) {
+        Popping(Unit.takeIf { picked }, makesRoom = false) {
             val back = stringResource(R.string.back_to_next)
             TextLink(
                 stringResource(R.string.next_ferry),
@@ -747,11 +800,16 @@ internal fun Rows(
     val lines = all.map { it.line() }
     val table = tableColumns(lines)
     val timeWidth = stackedTimeWidth(lines)
+    val settled = rememberSettled()
     Column(Modifier.padding(horizontal = gutter)) {
         all.forEachIndexed { i, row ->
             if (i == 0 || all[i - 1].tableDay != row.tableDay) TableDay(row.tableDay, Modifier.padding(top = if (i == 0) 0.dp else 18.dp))
             if (i == 0) TableHead(table)
-            UpcomingRow(row, table, timeWidth, row.sailingId == washed) { onRow(row.sailingId) }
+            key(row.sailingId) {
+                Box(Modifier.glides(settled(), i)) {
+                    UpcomingRow(row, table, timeWidth, row.sailingId == washed) { onRow(row.sailingId) }
+                }
+            }
         }
     }
 }

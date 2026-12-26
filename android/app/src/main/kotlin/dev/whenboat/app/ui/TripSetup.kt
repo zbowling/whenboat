@@ -87,6 +87,7 @@ fun TripSetupScreen(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
+                .arrives(setup::class, comesIn = true)
                 .padding(horizontal = Space.gutter, vertical = 24.dp),
             verticalArrangement = if (setup is SetupUi.Pick) Arrangement.Top else Arrangement.Center,
         ) {

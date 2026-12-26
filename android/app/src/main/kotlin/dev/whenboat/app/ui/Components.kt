@@ -6,9 +6,11 @@ package dev.whenboat.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -430,17 +432,20 @@ fun TextLink(
     style: TextStyle = WB.type.link,
     color: Color = WB.colors.blue,
     icon: ImageVector? = null,
+    iconModifier: Modifier = Modifier,
 ) {
+    val press = remember { MutableInteractionSource() }
     Row(
         modifier
             .heightIn(min = Space.target)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(press, LocalIndication.current, role = Role.Button, onClick = onClick)
+            .gives(press),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
             // The icon grows with the text at large font sizes.
             val size = maxOf(18.dp, with(LocalDensity.current) { style.fontSize.toDp() } * 1.15f)
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.padding(end = 10.dp).size(size))
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.padding(end = 10.dp).size(size).then(iconModifier))
         }
         Text(text, style = style, color = color)
     }
@@ -462,12 +467,14 @@ fun CircleButton(
     filled: Boolean = true,
     clickLabel: String? = null,
     state: String? = null,
+    iconModifier: Modifier = Modifier,
 ) {
+    val press = remember { MutableInteractionSource() }
     Box(
         modifier
             .sizeIn(minWidth = Space.target, minHeight = Space.target)
             .clip(WB.shapes.circle)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
+            .clickable(press, LocalIndication.current, enabled, clickLabel, Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = description
                 if (state != null) stateDescription = state
@@ -480,8 +487,13 @@ fun CircleButton(
             } else {
                 Modifier.border(WB.shapes.hairline, WB.colors.control, WB.shapes.circle)
             }
-        Box(Modifier.size(Space.flip).then(face), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = if (enabled) WB.colors.blue else WB.colors.ink2, modifier = Modifier.size(22.dp))
+        Box(Modifier.gives(press, PRESS_ROUND).size(Space.flip).then(face), contentAlignment = Alignment.Center) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (enabled) WB.colors.blue else WB.colors.ink2,
+                modifier = Modifier.size(22.dp).then(iconModifier),
+            )
         }
     }
 }
@@ -496,13 +508,15 @@ fun PrimaryButton(
     /** TalkBack's hint, after "Double-tap to" (null: "to activate"). */
     clickLabel: String? = null,
 ) {
+    val press = remember { MutableInteractionSource() }
     Box(
         modifier
+            .gives(press)
             .fillMaxWidth()
             .heightIn(min = 50.dp)
             .clip(WB.shapes.button)
             .background(if (enabled) WB.colors.blue else WB.colors.panel)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
+            .clickable(press, LocalIndication.current, enabled, clickLabel, Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
