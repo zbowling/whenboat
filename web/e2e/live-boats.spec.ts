@@ -969,17 +969,26 @@ test("the reported sky is credited, and a report that ends takes its credit with
   const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
   const observedAt = MON + "T16:48:00-08:00";
   const { problems } = await openBoard(page, { at: observedAt, mock: { world } });
+  let status = "live";
   let sky: object | undefined = { clouds: 1, observedAt, attribution: "Demo sky." };
   await page.route("**/vessels", (route) =>
     route.fulfill({
       headers: { "access-control-allow-origin": "*" },
-      json: { status: "live", terminals, vessels: fleet(observedAt), observedAt, attribution: "Demo boats.", sky },
+      json: { status, terminals, vessels: fleet(observedAt), observedAt, attribution: "Demo boats.", sky },
     }),
   );
   await page.locator('[data-tab="live"]').click();
-  await expect(page.getByText("Demo boats. Demo sky.", { exact: true })).toBeAttached();
+  const credit = page.locator("#live-credit");
+  await expect(credit).toHaveText("Demo boats. Demo sky.");
+  await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
+  // The 3D map stays up without its boats, and so does its sky.
+  status = "unavailable";
+  await page.clock.runFor(16_000);
+  await expect(credit).toHaveText("Demo sky.");
+  await expect(credit).toBeVisible();
+  status = "live";
   sky = undefined;
   await page.clock.runFor(16_000);
-  await expect(page.getByText("Demo boats.", { exact: true })).toBeAttached();
+  await expect(credit).toHaveText("Demo boats.");
   expect(problems).toEqual([]);
 });
