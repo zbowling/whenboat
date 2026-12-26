@@ -97,8 +97,8 @@ paths:
       summary: Feature counts by day, for up to 90 days
       description: >
         From riders who share feature counts, at most one a day for each
-        feature on each device. An estimate when a feature is busy enough for
-        Analytics Engine to sample it. A count shows up within a few minutes.
+        feature on each device. An estimate, because Analytics Engine samples
+        counts that arrive close together. A count shows up within a few minutes.
         404 where counts by day aren't kept.
       parameters:
         - name: days

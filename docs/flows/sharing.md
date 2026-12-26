@@ -115,8 +115,8 @@ Not on: Web. The board sends no usage data and has no such choice.
 The admin API ([operations.md](../operations.md#admin-api)) answers how often
 each feature was used on each day, for up to 90 days, by feature, platform or
 app version, and every monthly total. Days are San Francisco's, and no answer
-has a time finer than a day. A day's count is an estimate if a feature is ever
-busy enough for Analytics Engine to sample it; the monthly totals are exact.
+has a time finer than a day. A day's count is a close estimate, because Analytics
+Engine samples counts that arrive together; the monthly totals are exact.
 Not on: Apple, Android, Web. Only the service has it.
 
 <!-- code -->
