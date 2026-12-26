@@ -25,6 +25,7 @@ then the fixtures, then the code. Stop when you know enough.
 | [Route alerts](route-alerts.md) | Opt-in notifications about the routes a rider picked |
 | [Live boats](live-boats.md) | From the operator's feed to one line per boat |
 | [The likely boat](likely-boat.md) | Guessing which boat runs each sailing in the timetable |
+| [Event boats](event-boats.md) | The boats to a game or a concert, and the one back |
 | [Parking](parking.md) | The price or the live count at the terminal's lot |
 | [Voice](voice.md) | What Siri and Shortcuts say |
 | [The store review](store-review.md) | When the apps ask for a rating |

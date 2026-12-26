@@ -11,6 +11,9 @@ shipped alongside.
 
 ### Added
 
+- The service lists San Francisco Bay Ferry's boats to weekday Chase Center
+  games: the usual departures, and a likely range for the boat back
+  ([docs/domain/event-boats.md](docs/domain/event-boats.md)). No app shows them.
 - The admin API switches features in the apps and says how the service is
   doing, with a separate key for each client. A private dashboard,
   admin.whenboat.com, shows both, with usage counts and pushes
