@@ -142,7 +142,7 @@ export function createShareSheet(deps: ShareSheetDeps) {
       for (const k of kinds) k.checked = k.value === (b.arrival ? "arrival" : "boat");
       show($("share-kinds"), b.arrival !== null);
       scene = import("./share-scene")
-        .then((m) => m.drawScene(v, vessels, terminals, CARD.width, CARD.height))
+        .then((m) => m.drawScene(v, vessels, terminals, CARD.width, CARD.height, deps.now()))
         // No 3D on this device: the boat's portrait instead.
         .catch(() => null);
       dlg.showModal();
