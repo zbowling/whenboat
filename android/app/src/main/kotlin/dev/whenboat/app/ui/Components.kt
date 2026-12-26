@@ -104,6 +104,17 @@ object WhenBoatIcons {
     /** A round-headed pin, as Apple's `mappin`: centers the map on the rider. */
     val Pin = lineIcon("pin", listOf("M16 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0Z", "M12 11v10"), width = 1.8f)
 
+    /** Android's own share sign: one point leading to two. */
+    val Share =
+        lineIcon(
+            "share",
+            "M20.5 5.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0Z",
+            "M8.5 12a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0Z",
+            "M20.5 18.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0Z",
+            "M8.2 10.9l7.6-4.3M8.2 13.1l7.6 4.3",
+            width = 1.8f,
+        )
+
     /**
      * An eight-tooth outline gear (the same silhouette as Apple's `gearshape`
      * and the web board's). A circle with rays reads as a sun, i.e. a theme
@@ -430,11 +441,14 @@ fun TextLink(
     style: TextStyle = WB.type.link,
     color: Color = WB.colors.blue,
     icon: ImageVector? = null,
+    /** Space at both ends, inside what a tap marks. */
+    inset: Dp = 0.dp,
 ) {
     Row(
         modifier
             .heightIn(min = Space.target)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = inset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {

@@ -121,6 +121,7 @@ import dev.whenboat.app.ui.TripSettingsUi
 import dev.whenboat.app.ui.TripSetupScreen
 import dev.whenboat.app.ui.TwoColumns
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.findBoat
 import dev.whenboat.app.ui.openDirections
 import dev.whenboat.app.ui.pickRow
 import dev.whenboat.app.ui.rememberAnimationsDisabled
@@ -515,6 +516,7 @@ private fun Root(vm: AppViewModel) {
             val asking = settings.tripModel && setup != SetupUi.None
             val liveView by vm.liveView.collectAsStateWithLifecycle()
             val soughtBoat by vm.soughtBoat.collectAsStateWithLifecycle()
+            val sharedLink by vm.sharedLink.collectAsStateWithLifecycle()
             val profileKind =
                 vm.profile
                     .collectAsStateWithLifecycle()
@@ -549,6 +551,7 @@ private fun Root(vm: AppViewModel) {
                                 onView = { vm.liveView.value = it },
                                 sought = soughtBoat,
                                 onSought = { vm.soughtBoat.value = it },
+                                link = sharedLink,
                                 // Woodstock: the shuttle and its two docks only.
                                 only = variantLiveBoats,
                                 // Demo mode asks for no positions, so it has no 3D map to show.

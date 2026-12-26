@@ -464,6 +464,15 @@
     <string name="live_next_update">Next in %1$d s</string>
     <string name="live_updating">Updating…</string>
     <string name="live_unselect">Unselect boat</string>
+    <string name="share_button">Share</string>
+    <string name="share_title">Share %1$s</string>
+    <string name="share_what">What to share</string>
+    <string name="share_arrival">When I’ll arrive</string>
+    <string name="share_boat">Where it is</string>
+    <string name="share_copy">Copy link</string>
+    <string name="share_copied">Link copied.</string>
+    <string name="share_drawing">Drawing the picture…</string>
+    <string name="share_failed">The picture couldn’t be drawn. You can still share the link.</string>
     <string name="live_unavailable">Live boat positions aren’t available right now.</string>
     <string name="live_off">Live boat positions aren’t available for this region.</string>
     <string name="live_waiting">At %1$s · next sailing from here %2$s to %3$s</string>

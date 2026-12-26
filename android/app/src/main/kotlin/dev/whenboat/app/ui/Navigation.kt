@@ -2,15 +2,18 @@ package dev.whenboat.app.ui
 
 import android.net.Uri
 import androidx.core.net.toUri
+import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.Variant
 import dev.whenboat.app.data.StoreJson
 import dev.whenboat.app.data.isIsoDate
 import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.CommuteSettings
+import dev.whenboat.core.engine.BoatLink
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.FootnoteSegment
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.parseBoatLink
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -222,6 +225,11 @@ sealed interface DeepLink {
         val sailingId: String?,
     ) : DeepLink
 
+    /** A boat someone shared: `https://whenboat.app/boat/vela?to=…&due=…`. */
+    data class Boat(
+        val link: BoatLink,
+    ) : DeepLink
+
     /** Parts of a sailing id `{region}:{serviceDate}:{tripId}:{from}:{to}` (trip ids may contain ':'). */
     data class SailingParts(
         val date: String,
@@ -260,8 +268,11 @@ sealed interface DeepLink {
                     internal(uri, target, id)
                 }
 
+                // WhenBoat only: Woodstock shows one boat.
                 else -> {
-                    null
+                    parseBoatLink(uri.toString(), listOf(BuildConfig.BOARD_ORIGIN))
+                        ?.takeIf { Variant.current == Variant.WhenBoat }
+                        ?.let(::Boat)
                 }
             }
         }
