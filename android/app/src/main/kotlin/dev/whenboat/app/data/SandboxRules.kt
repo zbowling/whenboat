@@ -69,7 +69,16 @@ private const val HEAP_BYTES = 32L * 1024 * 1024
 /** What [code] gives; null where the WebView has no sandbox. */
 private suspend fun Context.runInSandbox(code: String): String? {
     if (!JavaScriptSandbox.isSupported()) return null
-    return JavaScriptSandbox.createConnectedInstanceAsync(applicationContext).await().use { sandbox ->
+    val opening = JavaScriptSandbox.createConnectedInstanceAsync(applicationContext)
+    val opened =
+        try {
+            opening.await()
+        } catch (e: CancellationException) {
+            // It may have opened just as the wait ended, and only one can be open at a time.
+            opening.addListener({ runCatching { opening.get() }.getOrNull()?.close() }, Runnable::run)
+            throw e
+        }
+    return opened.use { sandbox ->
         val limits = IsolateStartupParameters()
         if (sandbox.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE)) limits.maxHeapSizeBytes = HEAP_BYTES
         sandbox.createIsolate(limits).use { it.evaluateJavaScriptAsync(code).await() }
