@@ -1,0 +1,126 @@
+// What the dashboard reads and writes: the admin API's answers
+// (service/contracts/admin.yaml), through this site's Worker at /api.
+
+export type FlagValue = boolean | number;
+
+export interface Flag {
+  name: string;
+  title: string;
+  what: string;
+  builtIn: FlagValue;
+  min?: number;
+  max?: number;
+  /** What the apps use: the switch, else the published pack's value, else the built-in one. */
+  value: FlagValue;
+  setBy: "app" | "pack" | "admin";
+}
+export interface FlagChange {
+  at: string;
+  name: string;
+  /** Null: no switch set. */
+  from: FlagValue | null;
+  to: FlagValue | null;
+  /** The name of the key that made it. */
+  by: string;
+}
+export interface Flags {
+  /** Null: nothing published yet. */
+  revision: number | null;
+  flags: Flag[];
+  changes: FlagChange[];
+}
+
+export interface Status {
+  region: string;
+  environment: string;
+  timeZone: string;
+  timetable: {
+    version: string;
+    publishedAt: string;
+    coverageEnd: string | null;
+    operators: { id: string; name: string; coverageEnd: string | null }[];
+  } | null;
+  ingest: {
+    consecutiveFailures: number;
+    lastFailureAt: string | null;
+    lastError: string | null;
+  };
+  liveTimes: { status: "fresh" | "stale" | "unavailable" | "none"; observedAt: string | null } | null;
+  routeAlerts: { sendingOn: boolean; appleDevices: { whenboat: number; woodstock: number } };
+  packs: { name: "bay" | "region" | "app"; revision: number | null }[];
+}
+
+export interface Push {
+  source: "operator" | "whenboat";
+  id: string;
+  at: string;
+  header: string;
+  routes: string[];
+  sound: boolean;
+  apple: { accepted: number; gone: number; failed: number };
+  androidTopics: { accepted: number; failed: number };
+}
+export interface Pushes {
+  sendingOn: boolean;
+  pushes: Push[];
+}
+export interface Advisories {
+  advisories: {
+    id: string;
+    header: string;
+    status: "active" | "upcoming" | "ended";
+    routes: string[];
+    terminals: string[];
+    activePeriods: { start: string; end: string | null }[];
+  }[];
+  invalid: number;
+}
+
+export type UsageBy = "feature" | "platform" | "version";
+export interface Usage {
+  timeZone: string;
+  by: UsageBy;
+  /** Days, oldest first; the last one isn't over. */
+  dates: string[];
+  series: { name: string; total: number; counts: number[] }[];
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** One request to the admin API. Throws an ApiError with the API's own message. */
+export async function ask<T>(path: string, init?: { method: "PUT" | "POST"; body: unknown }): Promise<T> {
+  const res = await fetch(`/api/${path}`, {
+    ...(init ? { method: init.method, body: JSON.stringify(init.body) } : {}),
+    headers: { Accept: "application/json", ...(init ? { "Content-Type": "application/json" } : {}) },
+    cache: "no-store",
+  }).catch(() => {
+    throw new ApiError(0, "No connection to the dashboard's server.");
+  });
+  const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+  if (!res.ok) throw new ApiError(res.status, body?.error?.message ?? `The API answered ${res.status}.`);
+  return body as T;
+}
+
+/** The feature names of the usage counts (docs/flows/sharing.md), in words. */
+export const FEATURE_NAMES: Record<string, string> = {
+  open: "App opened",
+  "open-month": "First open of the month",
+  "on-my-way": "On my way",
+  reminders: "Reminders",
+  "route-alerts": "Route alerts",
+  widget: "Widget",
+  "live-boats": "Live boats",
+  timetable: "Timetable",
+  directions: "Directions",
+  location: "Location",
+  ios: "iPhone",
+  ipados: "iPad",
+  macos: "Mac",
+  android: "Android",
+};

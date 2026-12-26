@@ -37,6 +37,10 @@ and run `make assets` at the root. The docks, headings and boat models in
   Playwright project with its own assertions and CI runs it, so run it (or
   `verify.sh web`, which does, with `SCREENSHOT_DIR` set to a temp folder so
   the checked-in PNGs stay as they are) after any board change.
+- `npm run test:admin` — Playwright on the operator's dashboard (`admin/`,
+  [docs](../docs/platforms/admin.md)): its page on sample answers. Its Worker
+  is tested by `npm test`. It gets everything from the admin API and has no
+  other binding. `ADMIN_PORT=…` moves its server.
 - `npm run dev` — against the service dev server (`PUBLIC_API_BASE`).
 - `../.agents/skills/whenboat-verify/scripts/verify.sh web` runs what CI
   runs: lint, check, `npm test`, build, `test:e2e`, the screenshots project

@@ -113,6 +113,10 @@ jobs:
       - name: whenboat.com site tests (pinned build clock)
         run: npm run test:site
 
+      # admin.whenboat.com (web/admin): the dashboard's page on sample answers.
+      - name: Dashboard tests
+        run: npm run test:admin
+
       - name: Screenshots
         if: ${{ !cancelled() }}
         run: npm run screenshots
@@ -133,5 +137,6 @@ jobs:
           path: |
             web/playwright-report/
             web/playwright-report-site/
+            web/playwright-report-admin/
             web/test-results/
           if-no-files-found: ignore

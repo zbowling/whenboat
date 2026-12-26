@@ -1,0 +1,8 @@
+// admin.whenboat.com (astro.admin.config.mjs). The Worker's modules are plain
+// web-standard code, so one config covers them and the React app.
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "jsx": "react-jsx", "jsxImportSource": "react" },
+  "include": ["../.astro/types.d.ts", "./**/*"],
+  "exclude": ["../dist", "../dist-site", "../dist-admin", "../node_modules"]
+}

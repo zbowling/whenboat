@@ -1,0 +1,23 @@
+---
+// The whole dashboard: a React app mounted by a bundled script. No client:*
+// island, which would put an inline script in the page (the CSP is 'self').
+import "../styles/admin.css";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>WhenBoat admin</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>The dashboard needs JavaScript.</noscript>
+    <script>
+      import "../app/mount";
+    </script>
+  </body>
+</html>

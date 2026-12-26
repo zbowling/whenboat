@@ -11,6 +11,10 @@ shipped alongside.
 
 ### Added
 
+- The admin API switches features in the apps and says how the service is
+  doing, with a separate key for each client. A private dashboard,
+  admin.whenboat.com, shows both, with usage counts and pushes
+  ([docs/platforms/admin.md](docs/platforms/admin.md)).
 - The 3D map's landmarks, docks and boat models can improve without an app
   update. The apps come with a copy, look for a newer one when you open the 3D
   map, and show it the next time WhenBoat starts. Not in Low Data Mode or with

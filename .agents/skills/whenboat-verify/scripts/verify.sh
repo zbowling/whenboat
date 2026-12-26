@@ -121,6 +121,7 @@ for product in "$@"; do
         # site with its pinned clock and serves it with wrangler dev on 8792
         # (SITE_PORT=… moves it; a server already on that port is reused).
         step web "whenboat.com site (test:site)" bash -c "cd web && npm run test:site --silent"
+        step web "dashboard (test:admin)" bash -c "cd web && npm run test:admin --silent"
       fi
       ;;
     service)
