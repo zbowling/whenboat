@@ -50,6 +50,7 @@ import {
   type Payload,
 } from "./http.ts";
 import * as P from "./params.ts";
+import type { UsageSink } from "../lib/usage.ts";
 import { handleSharing, type SharedTotals } from "./sharing.ts";
 import { geoPrecision, handleTelemetry, type Geo, type TelemetrySink } from "./telemetry.ts";
 
@@ -75,6 +76,8 @@ export interface ApiDeps {
   telemetry: TelemetrySink | null;
   /** The monthly totals `/v1/sharing` adds to. Absent: it checks the body and keeps nothing. */
   sharing?: SharedTotals | null;
+  /** Where `/v1/sharing` counts features by day. Absent: only the monthly totals. */
+  usage?: UsageSink | null;
   env: ApiEnv;
   now: () => number;
   waitUntil: (p: Promise<unknown>) => void;
@@ -712,6 +715,7 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
       if (request.method !== "POST") throw new HttpError(405, "bad_request", "use POST");
       return await handleSharing(request, {
         totals: deps.sharing ?? null,
+        usage: deps.usage ?? null,
         regions: enabledRegions(deps.env.REGIONS, deps.env.ENVIRONMENT),
         now: deps.now(),
         admit: () => admit(deps),

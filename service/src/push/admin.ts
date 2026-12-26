@@ -1,5 +1,5 @@
 // The admin API (contracts/admin.yaml): post, preview and remove WhenBoat
-// advisories, and see what was pushed. One bearer token opens all of it. Only
+// advisories, see what was pushed, and read usage counts (usage.ts). One bearer token opens all of it. Only
 // the token's SHA-256 is stored here, so nothing on the server can be used as
 // the token. No CORS: a web page on another site can't call it.
 
@@ -27,8 +27,9 @@ import { parseWhen } from "../lib/when.ts";
 import { regionById, type RegionConfig } from "../regions/index.ts";
 import { onlyFields, readBody, type Body } from "./app.ts";
 import { routeIndex, sendingOn, type PushDeps } from "./run.ts";
+import { handleUsage } from "./usage.ts";
 
-type Deps = Pick<PushDeps, "objects" | "store" | "env" | "now" | "log">;
+type Deps = Pick<PushDeps, "objects" | "store" | "usage" | "env" | "now" | "log">;
 
 const FIELDS = ["header", "description", "url", "effect", "routes", "terminals", "regionWide", "start", "end"];
 const MAX_PUSHES = 50;
@@ -249,6 +250,8 @@ export async function handleAdmin(request: Request, deps: Deps, admit?: () => Pr
       throw new HttpError(401, "unauthorized", "a valid admin token is required", { "WWW-Authenticate": "Bearer" });
 
     const url = new URL(request.url);
+    const usage = await handleUsage(url, request.method, deps);
+    if (usage) return usage;
     const [, regionId, pushes, id] = PATH.exec(url.pathname) ?? [];
     if (regionId === undefined) throw notFound("no such path");
     const region = regionById(regionId, deps.env.ENVIRONMENT);

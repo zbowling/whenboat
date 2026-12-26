@@ -1,5 +1,5 @@
 // The monthly totals of what riders chose to share, in D1 (migrations-sharing/).
-import type { SharedTotal, SharedTotals } from "../../api/sharing.ts";
+import type { SharedTotal, SharedTotals, StoredTotal } from "../../api/sharing.ts";
 
 export class D1Totals implements SharedTotals {
   private readonly db: D1Database;
@@ -15,5 +15,16 @@ export class D1Totals implements SharedTotals {
       )
       .bind(month, t.kind, t.subject, t.distance, t.platform, t.appVersion)
       .run();
+  }
+
+  /** Every total, newest month first. */
+  async list(): Promise<StoredTotal[]> {
+    const { results } = await this.db
+      .prepare(
+        "SELECT month, kind, subject, distance, platform, app_version AS appVersion, total FROM shared_totals " +
+          "ORDER BY month DESC, kind DESC, subject, distance, platform, app_version",
+      )
+      .all<StoredTotal>();
+    return results;
   }
 }

@@ -2,6 +2,7 @@
 // TELEMETRY (Analytics Engine, optional), VESSELS (the ingest Worker's
 // vehicle-positions poller, optional: `/vessels` asks it for positions),
 // SHARING (D1, optional: monthly totals of what riders chose to share),
+// USAGE (Analytics Engine, optional: feature counts by day),
 // API_LIMIT (Workers rate limiting, optional: each client's uncached work,
 // keyed by its IP address, which is never stored or logged). No secrets.
 
@@ -20,6 +21,7 @@ export interface Env extends ApiEnv {
   DATA: R2Bucket;
   TELEMETRY?: AnalyticsEngineDataset;
   SHARING?: D1Database;
+  USAGE?: AnalyticsEngineDataset;
   VESSELS?: DurableObjectNamespace<VesselPollerRpc>;
   API_LIMIT?: Limiter;
 }
@@ -36,6 +38,7 @@ export default {
       cache: caches.default,
       telemetry: env.TELEMETRY ?? null,
       sharing: env.SHARING ? new D1Totals(env.SHARING) : null,
+      usage: env.USAGE ?? null,
       env,
       now: Date.now,
       waitUntil: (p) => {

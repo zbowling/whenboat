@@ -4,8 +4,8 @@ info:
   version: 1.0.0
   description: >
     Post, preview and remove WhenBoat advisories (docs/domain/advisories.md),
-    and see what was pushed (docs/domain/route-alerts.md). Served by the
-    whenboat-push Worker, and only where a token is set. How to use it and how
+    see what was pushed (docs/domain/route-alerts.md), and read usage counts
+    (docs/flows/sharing.md). Served by the whenboat-push Worker, and only where a token is set. How to use it and how
     to set the token: docs/operations.md "Admin API".
 servers:
   - url: https://push.whenboat.com
@@ -92,6 +92,87 @@ paths:
                   sendingOn: { type: boolean }
                   pushes: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Push" } }
         default: { $ref: "#/components/responses/Error" }
+  /admin/v1/usage:
+    get:
+      summary: Feature counts by day, for up to 90 days
+      description: >
+        From riders who share feature counts, at most one a day for each
+        feature on each device. An estimate when a feature is busy enough for
+        Analytics Engine to sample it. A count shows up within a few minutes.
+        404 where counts by day aren't kept.
+      parameters:
+        - name: days
+          in: query
+          description: How many days, today included.
+          schema: { type: integer, minimum: 1, maximum: 90, default: 28 }
+        - name: by
+          in: query
+          description: What one series is.
+          schema: { $ref: "#/components/schemas/UsageGroup", default: feature }
+        - name: feature
+          in: query
+          description: Only this feature's counts.
+          schema: { $ref: "#/components/schemas/Feature" }
+      responses:
+        "200":
+          description: One series for each feature or platform, unused ones at zero, or for each app version seen.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [timeZone, by, feature, dates, series]
+                properties:
+                  timeZone: { type: string, description: The zone the dates are in. }
+                  by: { $ref: "#/components/schemas/UsageGroup" }
+                  feature: { oneOf: [{ $ref: "#/components/schemas/Feature" }, { type: "null" }] }
+                  dates:
+                    type: array
+                    description: Oldest first. The last one is today so far.
+                    items: { type: string, format: date }
+                  series:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [name, total, counts]
+                      properties:
+                        name: { type: string }
+                        total: { type: integer, minimum: 0 }
+                        counts:
+                          type: array
+                          description: One for each date.
+                          items: { type: integer, minimum: 0 }
+        default: { $ref: "#/components/responses/Error" }
+  /admin/v1/usage/months:
+    get:
+      summary: Every monthly total, newest month first
+      description: Exact, and kept without an end date. The only place a rough distance is counted.
+      responses:
+        "200":
+          description: One total for each thing counted.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [months]
+                properties:
+                  months:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [month, kind, subject, distance, platform, appVersion, total]
+                      properties:
+                        month: { type: string, pattern: '^\d{4}-\d{2}$', description: UTC. }
+                        kind: { type: string, enum: [feature, distance] }
+                        subject: { type: string, description: "The feature, or `{region}/{terminal}`." }
+                        distance: { type: string, description: A range in miles. Empty for a feature. }
+                        platform: { type: string, description: Empty for a distance. }
+                        appVersion: { type: string, description: Empty for a distance. }
+                        total: { type: integer, minimum: 1 }
+        default: { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     token: { type: http, scheme: bearer }
@@ -103,6 +184,10 @@ components:
       schema: { type: string }
   schemas:
     Status: { type: string, enum: [active, upcoming, ended] }
+    UsageGroup: { type: string, enum: [feature, platform, version] }
+    Feature:
+      type: string
+      enum: [on-my-way, reminders, route-alerts, widget, live-boats, timetable, directions, location]
     Effect:
       type: string
       enum:

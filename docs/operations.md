@@ -196,11 +196,13 @@ npx wrangler d1 migrations apply SHARING --remote -c wrangler.api.jsonc --env st
 npx wrangler d1 execute SHARING --remote -c wrangler.api.jsonc --env production --command "SELECT * FROM shared_totals"
 ```
 
-To stop counting, remove the `SHARING` binding from the environment and deploy: the route still answers, and stores nothing more. The totals already there stay until you delete them (`DELETE FROM shared_totals`).
+Feature counts are also kept by day where the API Worker has a `USAGE` binding (Analytics Engine; staging only). Cloudflare creates the dataset on the first count and keeps each one three months. The admin API reads both: `GET /admin/v1/usage` by day, through the push Worker's `ANALYTICS` binding (Analytics SQL, no token) and the dataset named in `USAGE_DATASET`, and `GET /admin/v1/usage/months` for the totals. Turning it on in production takes the `USAGE` dataset in `wrangler.api.jsonc`, the same `ANALYTICS` and `USAGE_DATASET` in `wrangler.push.jsonc`, and a privacy page that says how long counts are kept. Deploy the API first: until the first count there is no dataset to read, and `/usage` may answer 503.
+
+To stop counting, remove the `SHARING` and `USAGE` bindings from the environment and deploy: the route still answers, and stores nothing more. The totals already there stay until you delete them (`DELETE FROM shared_totals`).
 
 ## Admin API
 
-`whenboat-push` also takes requests from an operator with a private token: post, preview and remove advisories, and see recent pushes. The contract is [`service/contracts/admin.yaml`](../service/contracts/admin.yaml). There is no website for it.
+`whenboat-push` also takes requests from an operator with a private token: post, preview and remove advisories, see recent pushes, and read usage counts. The contract is [`service/contracts/admin.yaml`](../service/contracts/admin.yaml). There is no website for it.
 
 | Request, under `/admin/v1/regions/sfbay` | What it does |
 |---|---|
@@ -209,6 +211,13 @@ To stop counting, remove the `SHARING` binding from the environment and deploy: 
 | `DELETE /advisories/{id}` | Takes it down. A notification already sent stays sent |
 | `GET /advisories` | Everything stored, ended ones included |
 | `GET /pushes` | The last 50 pushes, with how many Apple and Google accepted or refused |
+
+Two more are not under a region, because feature counts have none ([flows/sharing.md](flows/sharing.md#read-the-counts)):
+
+| Request, under `/admin/v1` | What it does |
+|---|---|
+| `GET /usage?days=28&by=feature` | How often each feature was used on each day, up to 90 days. `by` is `feature`, `platform` or `version`; `feature=live-boats` keeps to one |
+| `GET /usage/months` | Every monthly total, rough distances included |
 
 ```sh
 base=https://push.whenboat.com/admin/v1/regions/sfbay

@@ -99,13 +99,28 @@ Not on: Web. The board sends no usage data and has no such choice.
 
 Each is its own request (`POST /v1/sharing`) with no ID, no time and no
 coordinates. It is never queued or tried again. The service adds one to a
-total for the month and keeps nothing else. Demo data is never counted.
+total for the month. Where the deployment counts by day, it also keeps each
+feature count on its own for three months, with the time it arrived. A
+rough distance is only ever a monthly total. Demo data is never counted.
 Not on: Web. The board sends no usage data and has no such choice.
 
 <!-- code -->
 - Apple: `used` in [SharedCounts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SharedCounts.swift); `range` in [SharingRule.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SharingRule.swift)
 - Android: `used` in [SharedCounts.kt](../../android/app/src/main/kotlin/dev/whenboat/app/sharing/SharedCounts.kt); `sharedMiles` in [SharingRule.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/SharingRule.kt)
 - Service: `parseShared` in [sharing.ts](../../service/src/api/sharing.ts)
+<!-- /code -->
+
+### Read the counts
+
+The admin API ([operations.md](../operations.md#admin-api)) answers how often
+each feature was used on each day, for up to 90 days, by feature, platform or
+app version, and every monthly total. Days are San Francisco's, and no answer
+has a time finer than a day. A day's count is an estimate if a feature is ever
+busy enough for Analytics Engine to sample it; the monthly totals are exact.
+Not on: Apple, Android, Web. Only the service has it.
+
+<!-- code -->
+- Service: `handleUsage` in [usage.ts](../../service/src/push/usage.ts)
 <!-- /code -->
 
 ### Send crash reports

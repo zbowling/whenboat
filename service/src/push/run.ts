@@ -21,6 +21,7 @@ import { addDays, localDate } from "../lib/time.ts";
 import type { DayFile, Pointer, RealtimeDoc } from "../lib/types.ts";
 import { enabledRegions, type RegionConfig } from "../regions/index.ts";
 import type { PushCounts, PushStore } from "./store.ts";
+import type { UsageSources } from "./usage.ts";
 
 export interface PushEnv {
   ENVIRONMENT?: string;
@@ -58,6 +59,8 @@ export interface Outgoing {
 export interface PushDeps {
   objects: ObjectStore;
   store: PushStore;
+  /** Only the admin API reads them. */
+  usage?: UsageSources;
   env: PushEnv;
   /** Queues all of `messages` or none. */
   enqueue: (messages: Outgoing[]) => Promise<void>;
