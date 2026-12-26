@@ -2,7 +2,7 @@
 layout: ../layouts/Legal.astro
 title: Privacy
 description: What WhenBoat and Woodstock by WhenBoat keep on your device, what they send, and how to turn things off.
-lastUpdated: "December 25, 2026"
+lastUpdated: "December 26, 2026"
 ---
 
 WhenBoat tells you when to leave for the ferry. It does that on your device, from a timetable it downloads. There is no account and no server-side profile of you. A few optional things are kept on a server: the beta sign-up on whenboat.com, a list of email addresses kept apart from the apps ([Beta sign-up](#beta-sign-up-whenboatcom)); [route alerts](#route-alerts-optional), if you turn them on; and what you choose to share to [help improve WhenBoat](#helping-improve-whenboat-optional). This page covers the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps for iPhone, iPad, Mac, Apple Watch and Android, and Woodstock by WhenBoat, the Oakland Alameda Water Shuttle app for iPhone, iPad and Android. Where it says "WhenBoat" or "the apps", it means Woodstock too, except where [Woodstock by WhenBoat](#woodstock-by-whenboat) below says otherwise.
@@ -33,7 +33,7 @@ These are stored only on your device (in the apps' local storage, or in your bro
 - **Parking**: the latest list of parking prices and spaces, so it still shows offline (WhenBoat only).
 - **Service notices**: the latest list of notices for your region, so a notice still shows offline, and the notices you dismissed (their public ids, at most 50).
 
-Share links contain only the two terminals (`/?from=…&to=…`). They never include your times, your location, the trips WhenBoat remembers or any other preference.
+Share links contain only the two terminals (`/?from=…&to=…`). A link to a boat contains the boat's name and, if you share an arrival, the stop and its scheduled time. They never include your times, your location, the trips WhenBoat remembers or any other preference.
 
 ### Backups
 
