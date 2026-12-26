@@ -57,7 +57,11 @@ export function boatShareFixtures() {
       },
       {
         id: "an-arrival-after-midnight-has-its-own-date",
-        boat: { ...vela, seen: "2026-12-26T23:50:00-08:00", arrival: { ...vela.arrival, due: "2026-12-27T00:10:00-08:00" } },
+        boat: {
+          ...vela,
+          seen: "2026-12-26T23:50:00-08:00",
+          arrival: { ...vela.arrival, due: "2026-12-27T00:10:00-08:00" },
+        },
         kind: "arrival",
         clock: "h12",
         expect: {
