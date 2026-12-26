@@ -57,7 +57,7 @@ describe("usage counts", () => {
       expect(database(push)).toBe(database(api));
       const dataset = api.analytics_engine_datasets?.find((d) => d.binding === "USAGE")?.dataset;
       expect(push.vars?.USAGE_DATASET).toBe(dataset);
-      expect(push.analytics !== undefined).toBe(dataset !== undefined);
+      expect(push.analytics?.binding).toBe(dataset && "ANALYTICS");
     });
 });
 
