@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Usage, UsageBy } from "../lib/api";
 import { day } from "../lib/time";
 import { DayColumns, nameOf } from "./charts";
-import { Answer, Empty } from "./parts";
+import { Answer, DaysPicker, Empty, FIELD } from "./parts";
 import { useLive } from "./use-live";
 
 const BY: { id: UsageBy; label: string }[] = [
@@ -10,8 +10,6 @@ const BY: { id: UsageBy; label: string }[] = [
   { id: "platform", label: "Platform" },
   { id: "version", label: "App version" },
 ];
-
-const field = "h-10 cursor-pointer rounded-md border border-input bg-background px-3 text-[15px]";
 
 export function UsagePage() {
   const [days, setDays] = useState(28);
@@ -28,27 +26,14 @@ export function UsagePage() {
         {by === "feature"
           ? "How many devices used each feature in a day, from riders who chose to share it."
           : "How many devices opened the app in a day, from riders who chose to share it."}{" "}
-        A count has no rider, device or place in it.
+        A count has no rider, device or place in it. Daily numbers are close estimates.
       </p>
       <div className="mt-5 flex flex-wrap items-end gap-4">
-        <label className="grid gap-1 text-[13px] text-muted-foreground">
-          Time
-          <select
-            className={field}
-            value={days}
-            onChange={(e) => {
-              setDays(Number(e.target.value));
-            }}
-          >
-            <option value={7}>Last 7 days</option>
-            <option value={28}>Last 28 days</option>
-            <option value={90}>Last 90 days</option>
-          </select>
-        </label>
+        <DaysPicker days={days} onPick={setDays} />
         <label className="grid gap-1 text-[13px] text-muted-foreground">
           Counted by
           <select
-            className={field}
+            className={FIELD}
             value={by}
             onChange={(e) => {
               setBy(e.target.value as UsageBy);

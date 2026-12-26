@@ -1,5 +1,16 @@
 // Sample answers of the admin API, for the tests and the pictures.
-import type { Advisories, Flag, Flags, Pushes, Status, Usage, UsageBy } from "../lib/api";
+import type {
+  Advisories,
+  AppName,
+  Flag,
+  Flags,
+  Pushes,
+  Status,
+  StoreNumbers,
+  Stores,
+  Usage,
+  UsageBy,
+} from "../lib/api";
 
 export const NOW = "2027-01-04T16:48:00-08:00";
 
@@ -109,11 +120,53 @@ const NAMES: Record<UsageBy, string[]> = {
   platform: ["ios", "ipados", "macos", "android"],
   version: ["1.3.0"],
 };
+const DAY = 86_400_000;
+const datesTo = (last: string, days: number) =>
+  Array.from({ length: days }, (_, i) => new Date(Date.parse(last) - (days - 1 - i) * DAY).toISOString().slice(0, 10));
+export function stores(days: number): Stores {
+  const store = (name: StoreNumbers["store"], last: string, versions: [AppName, string, number, number][]) => {
+    const dates = datesTo(last, days);
+    const wave = (most: number, k: number) => dates.map((_, i) => Math.round((most * (4 + ((i * 5 + k) % 6))) / 9));
+    return {
+      store: name,
+      readAt: "2027-01-04T09:40:12-08:00",
+      error: null,
+      since: "2026-12-05",
+      dates,
+      totals: [
+        { app: "whenboat" as const, downloads: name === "apple" ? 214 : 71, updates: 160 },
+        { app: "woodstock" as const, downloads: name === "apple" ? 38 : 12, updates: 20 },
+      ],
+      versions: versions.map(([app, version, d, u], k) => ({
+        app,
+        version,
+        downloads: wave(d, k),
+        updates: wave(u, k),
+      })),
+    };
+  };
+  return {
+    stores: [
+      store("apple", "2027-01-03", [
+        ["whenboat", "1.3.0", 9, 14],
+        ["whenboat", "1.2.0", 1, 2],
+        ["woodstock", "1.3.0", 2, 1],
+      ]),
+      store("google", "2026-12-30", [
+        ["whenboat", "20", 4, 6],
+        ["whenboat", "16", 1, 0],
+      ]),
+    ],
+    releases: [
+      { app: "whenboat", track: "production", name: "1.3.0 (20)", builds: [20], state: "published" },
+      { app: "whenboat", track: "alpha", name: "1.3.1 (21)", builds: [21], state: "in_review" },
+      { app: "woodstock", track: "production", name: "1.3.0 (20)", builds: [20], state: "published" },
+    ],
+  };
+}
+
 export function usage(days: number, by: UsageBy): Usage {
-  const end = Date.parse("2027-01-04");
-  const dates = Array.from({ length: days }, (_, i) =>
-    new Date(end - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10),
-  );
+  const dates = datesTo("2027-01-04", days);
   const series = NAMES[by].map((name, k) => {
     const counts = dates.map((d, i) => {
       const weekend = [0, 6].includes(new Date(d).getUTCDay()) ? 0.45 : 1;

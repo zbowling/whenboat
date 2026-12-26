@@ -14,7 +14,8 @@
   "triggers": {
     // Every 3 min: realtime (no-op outside service hours or without this environment's token).
     // 10:17 UTC daily: static import, only if STATIC_IMPORT_IN_WORKER = "true".
-    "crons": ["*/3 * * * *", "17 10 * * *"],
+    // 17:40 UTC daily: the app stores' reports, only with their keys.
+    "crons": ["*/3 * * * *", "17 10 * * *", "40 17 * * *"],
   },
   "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-local" }],
   // Hosts the vehicle-positions poller (src/ingest/vessel-poller.ts), which the API
@@ -29,6 +30,9 @@
   // Secrets (never in this file). SWIFTLY_API_KEY (optional, live boat positions):
   //   `wrangler secret put SWIFTLY_API_KEY -c wrangler.ingest.jsonc --env <env>`.
   // OPENWATERS_TOKEN (optional, Golden Gate Ferry's boats in `/vessels`), set the same way.
+  // The app stores' reports (optional, docs/operations.md "Store numbers"): APPLE_REPORTS_KEY,
+  // APPLE_REPORTS_KEY_ID, APPLE_REPORTS_ISSUER, APPLE_VENDOR_NUMBER, PLAY_REPORTS_ACCOUNT and
+  // PLAY_REPORTS_BUCKET, set the same way.
   // One 511 token per environment because 511's quota is per token:
   //   production: `wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env production`
   //   staging:    `wrangler secret put API_KEY_511_NONPROD -c wrangler.ingest.jsonc --env staging` (a different token)

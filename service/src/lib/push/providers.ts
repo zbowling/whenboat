@@ -3,7 +3,8 @@
 // put in an error or a log line.
 
 import { apnsPayload, APPS, fcmData, topicFor, type AppName, type PushJob } from "./message.ts";
-import { signJwt } from "./jwt.ts";
+import { askGoogleToken } from "../google-auth.ts";
+import { signJwt } from "../jwt.ts";
 
 export type ApnsEnvironment = "sandbox" | "production";
 export interface ApnsKey {
@@ -91,19 +92,7 @@ export async function sendApns(
 
 /** Exchanges the service account for an access token, good for an hour. */
 export async function fcmToken(fetcher: typeof fetch, a: FcmAccount, now: number): Promise<string> {
-  const iat = Math.floor(now / 1000);
-  const aud = "https://oauth2.googleapis.com/token";
-  const assertion = await signJwt(
-    "RS256",
-    a.privateKey,
-    { typ: "JWT" },
-    { iss: a.clientEmail, scope: "https://www.googleapis.com/auth/firebase.messaging", aud, iat, exp: iat + 3600 },
-  );
-  const res = await fetcher(aud, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }).toString(),
-  });
+  const res = await askGoogleToken(fetcher, a, "https://www.googleapis.com/auth/firebase.messaging", now);
   if (!res.ok) throw new Error(`FCM sign-in: ${await reasonOf(res, (b) => (b as { error?: unknown }).error)}`);
   const answer: unknown = await res.json();
   const token = (answer as { access_token?: unknown }).access_token;

@@ -5,6 +5,7 @@ import { DEFAULT_MAX_CALLS_PER_HOUR } from "../lib/realtime/budget.ts";
 import { pollRealtime, type PollResult } from "../lib/realtime/poll.ts";
 import type { ObjectStore } from "../lib/store/types.ts";
 import { enabledRegions } from "../regions/index.ts";
+import { readStores, type StoresEnv } from "./stores.ts";
 
 export const REALTIME_CRON = "*/3 * * * *";
 /**
@@ -14,8 +15,10 @@ export const REALTIME_CRON = "*/3 * * * *";
  * "A feed that starts tomorrow"); adding one is a deliberate run.
  */
 export const STATIC_CRON = "17 10 * * *";
+/** The app stores' reports, once a day, when Apple's for yesterday is usually out. */
+export const STORES_CRON = "40 17 * * *";
 
-export interface IngestEnv {
+export interface IngestEnv extends StoresEnv {
   ENVIRONMENT?: string;
   REGIONS?: string;
   STATIC_IMPORT_IN_WORKER?: string;
@@ -67,6 +70,7 @@ export async function runScheduled(
     ((m: string) => {
       console.log(m);
     });
+  if (cron === STORES_CRON) return { stores: await readStores(store, env, { fetch, ...opts, log }) };
   const out: Record<string, unknown> = {};
   for (const region of enabledRegions(env.REGIONS, env.ENVIRONMENT)) {
     if (cron === STATIC_CRON) {

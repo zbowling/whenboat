@@ -14,6 +14,7 @@ test("the overview says how things are, and what is off", async ({ page }) => {
   await expect(page.getByText("Good through")).toBeVisible();
   await expect(page.getByRole("link", { name: "Parking" })).toBeVisible();
   await expect(page.getByText("devices so far today, 67 devices this month.")).toBeVisible();
+  await expect(page.getByText("About 20% of downloads share.")).toBeVisible();
 });
 
 test("a switch is asked about before it is written", async ({ page }) => {
@@ -67,6 +68,18 @@ test("a failed sign-out says so and stays", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText("You’re still signed in. Try again.");
 });
 
+test("downloads are listed by store and version, and a failed read says why", async ({ page }) => {
+  await page.goto("/#downloads");
+  await expect(page.getByRole("table", { name: "App Store, by version" })).toContainText("WhenBoat 1.3.0");
+  const play = page.getByRole("table", { name: "Google Play, by version" });
+  await expect(play).toContainText("WhenBoat 1.3.0 (20)");
+  await expect(play).toContainText("WhenBoat build 16");
+  await expect(page.getByText("In review")).toBeVisible();
+  api.storeError = "App Store Connect answered 403 for 2027-01-03.";
+  await page.getByLabel("Time").selectOption("Last 7 days");
+  await expect(page.getByRole("alert").first()).toContainText("answered 403");
+});
+
 test("someone signed out sees only the way in", async ({ page }) => {
   api.signedIn = false;
   await page.goto("/?error=forbidden");
@@ -76,7 +89,7 @@ test("someone signed out sees only the way in", async ({ page }) => {
 });
 
 for (const colorScheme of ["light", "dark"] as const)
-  for (const at of ["", "#features", "#usage", "#alerts"])
+  for (const at of ["", "#features", "#usage", "#downloads", "#alerts"])
     test(`is accessible and fits a phone: ${at || "overview"}, ${colorScheme}`, async ({ page }) => {
       const problems: string[] = [];
       page.on("console", (m) => {

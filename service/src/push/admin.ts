@@ -28,6 +28,7 @@ import { parseWhen } from "../lib/when.ts";
 import { regionById, type RegionConfig } from "../regions/index.ts";
 import { listFlags, putFlag } from "./admin-flags.ts";
 import { regionStatus } from "./admin-status.ts";
+import { storeNumbers } from "./admin-stores.ts";
 import { onlyFields, readBody, type Body } from "./app.ts";
 import { routeIndex, sendingOn, type PushDeps } from "./run.ts";
 import { handleUsage } from "./usage.ts";
@@ -292,6 +293,11 @@ export async function handleAdmin(request: Request, deps: Deps, admit?: () => Pr
     if (usage) return usage;
     const flagsPath = FLAGS_PATH.exec(url.pathname);
     if (flagsPath) return await flags(request, url, flagsPath[1], deps, by);
+
+    if (url.pathname === "/admin/v1/stores") {
+      allow(request, ["GET"]);
+      return json(await storeNumbers(deps, url));
+    }
 
     const [, regionId, list, id] = REGION_PATH.exec(url.pathname) ?? [];
     if (regionId === undefined) throw notFound("no such path");

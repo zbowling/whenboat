@@ -1,4 +1,4 @@
-// Signed tokens for the two push providers, with WebCrypto: ES256 for APNs,
+// Signed tokens for Apple and Google, with WebCrypto: ES256 for Apple's keys,
 // RS256 for Google's OAuth endpoint.
 
 const encoder = new TextEncoder();

@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { Usage } from "../lib/api";
 import { headline, lines } from "../lib/health";
 import { features, sharing } from "../lib/sharing";
+import { downloadsByApp, sharingRate, versionName } from "../lib/stores";
 import { periodToShow } from "../lib/time";
-import { flags, NOW, status } from "../e2e/data";
+import { flags, NOW, status, stores } from "../e2e/data";
 
 const usage = (series: Record<string, number[]>): Usage => ({
   timeZone: "America/Los_Angeles",
@@ -37,6 +38,38 @@ describe("an advisory's period", () => {
   it("is the one that is on, else the next", () => {
     const at = (time: string) => periodToShow([evening, morning], Date.parse(`2027-01-04T${time}:00-08:00`));
     expect([at("07:00"), at("09:00"), at("12:00"), at("17:00")]).toEqual([morning, morning, evening, evening]);
+  });
+});
+
+describe("the stores' numbers", () => {
+  const [apple, google] = stores(7).stores;
+  it("adds an app's versions together", () => {
+    const [whenboat] = downloadsByApp({
+      ...apple!,
+      dates: ["2027-01-01", "2027-01-02"],
+      versions: [
+        { app: "whenboat", version: "1.2.0", downloads: [1, 2], updates: [5, 5] },
+        { app: "whenboat", version: "1.3.0", downloads: [3, 0], updates: [5, 5] },
+        { app: "woodstock", version: "1.3.0", downloads: [9, 9], updates: [5, 5] },
+      ],
+    });
+    expect(whenboat).toEqual({ app: "whenboat", counts: [4, 2], total: 6 });
+  });
+  it("names a Google build by its release, else by its number", () => {
+    const { releases } = stores(7);
+    expect(versionName("google", "whenboat", "20", releases)).toBe("1.3.0 (20)");
+    expect(versionName("google", "whenboat", "16", releases)).toBe("build 16");
+    expect(versionName("apple", "whenboat", "20", releases)).toBe("20");
+  });
+  it("compares sharing devices with every download of both stores", () => {
+    expect(sharingRate(67, stores(7))).toEqual({ percent: 20, downloads: 335, since: "2026-12-05" });
+  });
+  it("gives no rate without app opens, one of the stores, or downloads", () => {
+    const releases = stores(7).releases;
+    expect(sharingRate(null, stores(7))).toBeNull();
+    expect(sharingRate(67, { stores: [apple!, { ...google!, since: null, totals: [] }], releases })).toBeNull();
+    const none = [apple!, google!].map((s) => ({ ...s, totals: [] }));
+    expect(sharingRate(67, { stores: none, releases })).toBeNull();
   });
 });
 
