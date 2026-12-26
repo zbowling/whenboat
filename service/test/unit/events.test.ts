@@ -96,7 +96,7 @@ describe("special event service", () => {
   });
 
   it("lasts 90 minutes after the boat was at the dock, under way or at a terminal", () => {
-    const after = (minutes: number, where = BAY, speed = 10) =>
+    const after = (minutes: number, where: readonly [number, number] = BAY, speed = 10) =>
       carina(feed(where, speed, T + minutes * 60), atPier, NOW + minutes * 60_000).event;
     expect(after(20)).toEqual(left);
     expect(after(90)).toEqual(left);
