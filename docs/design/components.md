@@ -105,7 +105,8 @@ Spec, rules and files:
   (Android in a heavier line, to match the SF Symbols' size and weight),
   unselected `ink2`. The current choice: a capsule inset 2 from the
   segment's sides and 4 from its top and bottom (5 dp on Android), filled `panel`, with a 1.5 inside ring and the glyph in
-  the accent role (`blue`; Woodstock `ink`). No motion, no haptics.
+  the accent role (`blue`; Woodstock `ink`). It slides to another choice
+  ([small moves](motion-accessibility.md#small-moves)). No haptics.
 - **A tap** writes what Settings writes, through the same call, and the
   answer changes in place. The current segment does nothing, except `Custom
   time`, which asks `Time to {FROM}` (Apple a popover from the

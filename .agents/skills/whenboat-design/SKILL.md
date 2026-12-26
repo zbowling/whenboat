@@ -53,11 +53,13 @@ platforms and in `tokens.md`.
 - One typeface: Helvetica everywhere, except the logo.
 - Strings come from the engine, verbatim. Did you rephrase, abbreviate or
   add copy? Revert it.
-- Motion: a 200 ms cross-fade on a sailing change, plus the track's
-  motion on the app's answer panel only
+- Motion: the small moves (`docs/design/motion-accessibility.md`: pop in,
+  pop out, glide, each under half a second, through the platform's one
+  `Moves` file), plus the track's motion on the app's answer panel only
   (`docs/design/studies/motion/spec-draft.md`: ambient drift and bob,
-  sail-offs, the playful wobble and splash). Nothing moves under reduced
-  motion or with Wave motion off; widgets, the Live Activity, the watch
+  sail-offs, the playful wobble and splash). A hard cut on
+  a tap or an arrival is a bug. Nothing moves under reduced motion, and the
+  track not with Wave motion off; widgets, the Live Activity, the watch
   and the menu-bar label stay static.
 - Accessibility sizes: the answer goes first, and nothing truncates.
 - Contrast: only token pairs, which are all measured AA.

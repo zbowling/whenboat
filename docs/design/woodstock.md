@@ -106,7 +106,7 @@ under another day's rows; advisory selection and the banner component;
 `DotSeparatedText` (the detail breaks at its dot and drops it there); the
 type roles and sizes in [tokens.md](tokens.md#type); the answer panel's
 geometry, wave path and boat placement; rows; the timetable; the reminder
-sheet; notices; the one 200 ms cross-fade; Dynamic Type and font-scale
+sheet; notices; the [small moves](motion-accessibility.md#small-moves); Dynamic Type and font-scale
 rules; the horn; the status-bar icon; the Demo markers.
 
 **Differs:**
@@ -260,8 +260,8 @@ The direction is defined by terminal ids, never looked up from a label.
 **Behavior.**
 
 - Tapping the unselected half selects it at once. Tapping the selected half
-  does nothing. There is no sliding pill: the only motion is the answer
-  panel's existing 200 ms cross-fade (none with Reduce Motion).
+  does nothing. The capsule slides to the other half (at once with Reduce
+  Motion, and where the halves stack).
 - Switching updates the route block, the answer, the rows, the footer (the
   time to the new FROM dock), the advisory banner and the widgets (reload
   their timelines). Armed reminders are untouched; they belong to their

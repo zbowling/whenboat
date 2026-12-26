@@ -3,7 +3,10 @@
 ## Motion
 
 - **The answer panel's text:** when the answer switches to a different
-  sailing, it cross-fades over 200 ms ease-in-out.
+  sailing, its words fade in as they rise 12 pt into place (280 ms). On the
+  watch it cross-fades over 200 ms.
+- **Small moves** ([below](#small-moves)): what appears pops in, what goes
+  away pops out, and what is left glides to its new place.
 - **Boat progress, the panel's foot: the track continuum** (the stable
   rail, [track-continuum.md](track-continuum.md)
   §4 to §6; it amends the motion draft,
@@ -86,7 +89,7 @@
     click, and Reduce Motion, VoiceOver and TalkBack with these touches.
 - **Reduce Motion** (iOS/macOS), animator scale 0 (Android) and
   `prefers-reduced-motion` (web) all mean no animation: the text switches at
-  once, boats jump to their places, on a mode switch the buoy fades in at
+  once, boats jump to their places, the [small moves](#small-moves) don't play, on a mode switch the buoy fades in at
   its new place (200 ms) and the looks cross-fade together (200 ms), a
   departed boat is at once in its place under the pier, a caption re-words
   at once, and there is no wobble, drift or bob (the still v3 wave). The
@@ -95,12 +98,45 @@
   immediate changes into 200 ms cross-fades. Auto-Play Animated Images off
   (Accessibility → Motion) also stops the drift and bob.
 - **Never:** a splash screen, a per-second countdown in the app, animated
-  loading skeletons, bouncing UI, confetti, wakes, glows, a boat in port
+  loading skeletons, anything that keeps bouncing, confetti, wakes, glows, a boat in port
   drawn at reduced opacity (only the departed boat, under the pier, is
   dimmed), a boat moved by a mode switch, progress semantics or a value on
   the track, or any word that suggests the boat is tracked.
 - System timers, in the Live Activity and Dynamic Island, are the OS's own
   and are allowed.
+
+### Small moves
+
+The same feel on the web board, iPhone, iPad, the Mac window and Android, in
+both apps. The state changes at once, and the moves only play the way there:
+nothing waits for them, and a screen reader has the new words from the first
+frame. The first answer after a launch is simply there.
+
+| When | What moves | Time |
+|---|---|---|
+| A notice, a banner, the parking line or a panel action appears | pops in from 92 %, a little past its size and back | about 320 ms |
+| It goes away | fades to 96 % | 150 ms |
+| Something above came or went | the rest glides to its new place, and the panel eases to its new height | 300 ms |
+| New rows | each rises 10 pt into place, 35 ms after the one above it | 300 ms |
+| A minute passes | the old number drops out as the new one drops in; the unit stays | 360 ms |
+| A flip | the two names trade places and the arrows turn over | 380 ms |
+| Another way of getting there, or Woodstock's other direction | the capsule slides there | about 300 ms |
+| A reminder is set | the bell rings once | 700 ms |
+| A button is pressed | gives to 96 % (round ones 88 %) and springs back | about 220 ms |
+| The parking details open | they unfold and the chevron turns | about 260 ms |
+| Another tab | fades in; the Live boats map is simply there on the apps | 180 ms |
+| A screen opens (Android) | slides in from the end; Back plays it the other way | 280 ms |
+| A sheet opens (web) | rises in as the page dims; the apps' sheets are the system's | 340 ms |
+
+- **Off** under Reduce Motion, Remove animations and
+  `prefers-reduced-motion`. Wave motion doesn't change them.
+- **Never** in widgets, the Lock Screen, the watch, the Mac's menu-bar label
+  and popover, or notifications.
+- **Code:** `apple/WhenBoatKit/Sources/WhenBoatUI/Moves.swift`,
+  `android/app/src/main/kotlin/dev/whenboat/app/ui/Moves.kt`,
+  `web/src/lib/client/moves.ts` and `web/src/styles/moves.css`. A new piece of
+  the main screen joins in through `ClockMoves` (Apple), `Popping` (Android)
+  or `PIECES` (web).
 
 ## Text size
 - Everything scales with Dynamic Type, Android font scale or browser zoom.

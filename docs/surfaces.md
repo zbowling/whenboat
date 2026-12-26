@@ -64,6 +64,7 @@ surface:
 | Platform | Shared answer view | Used by |
 |---|---|---|
 | Apple | `AnswerText` in `UI/Components.swift` (headline, detail, next, `notes.prefix(3)`, zone note; its accessibility label is `spoken`). `ClockPanel` in `apple/WhenBoat/Views/ClockScreen.swift` wraps it with the track and the remind button. | iPhone and iPad (`ClockScreen`, `WideClockScreen`, both in `ClockScreen.swift`), the Mac window and popover, WS iOS (`WoodstockScreen` reuses `ClockPanel`), the watch app (`compact: true`, `WatchApp.swift`), the Siri `AnswerSnippet` (`compact: true`, `Intents/Snippets.swift`) |
+| Apple (small moves) | `ClockMoves` in `apple/WhenBoat/Views/ClockRows.swift` lists the main screen's pieces | a new piece must be added there too, or it cuts in instead of popping |
 | Apple (motion) | `AnswerShape` and `easesPanel` in `apple/WhenBoat/App/AppModel+Support.swift` list the lines the panel holds | a new line must be added there too, or the panel jumps instead of easing |
 | Android | private `AnswerText` in `app/ui/MainScreen.kt` (`MAX_NOTES = 3`), inside `AnswerPanel` | WhenBoat main screen and WS (`WoodstockMainScreen.kt` calls `AnswerPanel`) |
 | Web board | `drawAnswer` in `client/main.ts` | whenboat.app only |
@@ -785,11 +786,11 @@ don't have it yet.
   fallback), `prefs.ts`, `trips.ts`, `route.ts` (share links: `from`/`to`
   only), `advisories.ts`, `location.ts`, `here.ts`, `here-session.ts`,
   `travel-table.ts`, `driver-defaults.ts`, `track-foot.ts`,
-  `track-motion.ts`, `tt-scroll.ts`, `settings-ui.ts`, `directions-ui.ts`. Styles `web/src/styles/tokens.css`.
+  `track-motion.ts`, `moves.ts`, `tt-scroll.ts`, `settings-ui.ts`, `directions-ui.ts`. Styles `web/src/styles/tokens.css`, `moves.css`.
 - **Tests:** Vitest `web/test/*.test.ts` (engine against every fixture
   family it uses); Playwright `web/e2e/*.spec.ts` (a11y, advisory, alert,
   board, commute, connections, data, directions, journey, language, layout, location,
-  mode-row, operators, privacy, row-tap (also in the `webkit` project, a
+  mode-row, moves, operators, privacy, row-tap (also in the `webkit` project, a
   phone-sized mobile WebKit), screenshots, settings, sync, terminals,
   timetable-scroll, track). Screenshots
   `docs/screenshots/web/`.
