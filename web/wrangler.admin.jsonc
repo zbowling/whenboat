@@ -1,0 +1,51 @@
+// admin.whenboat.com: the operator's dashboard (docs/platforms/admin.md). The
+// page comes from Static Assets in ./dist-admin; the Worker
+// (admin/worker/index.ts) runs only for /api/*, where it signs the operator
+// in and passes requests to the admin API.
+//
+// It holds a key for the admin API and nothing else of the service: no
+// database, bucket, queue or service binding. admin/test/worker.test.ts
+// checks that this file stays that way.
+//
+// Secrets, per environment (`wrangler secret put NAME -c wrangler.admin.jsonc --env <env>`);
+// with any missing, nobody can sign in:
+//   ADMIN_API_KEY           this site's key for the admin API
+//   ADMIN_EMAILS            who may sign in, separated by commas
+//   BETTER_AUTH_SECRET      at least 32 random characters; changing it signs everyone out
+//   GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET
+//
+// Config only. Deploying is a manual step (docs/platforms/admin.md).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Local (`npm run preview:admin`): its secrets come from web/.dev.vars.
+  "name": "whenboat-admin-dev",
+  "main": "./admin/worker/index.ts",
+  "compatibility_date": "2026-11-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist-admin",
+    "not_found_handling": "none",
+    "run_worker_first": ["/api/*"],
+  },
+  "observability": { "enabled": false },
+  "vars": { "SITE_URL": "http://localhost:8795", "ADMIN_API": "http://localhost:8789" },
+  "env": {
+    "staging": {
+      "name": "whenboat-admin-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      // Without it a workers.dev Worker can't fetch another one of the same account.
+      "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+      // CONFIGURABLE: the two staging Workers' workers.dev addresses, given at
+      // deploy time with `--var`. Empty, nobody can sign in.
+      "vars": { "SITE_URL": "", "ADMIN_API": "" },
+    },
+    "production": {
+      "name": "whenboat-admin",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "admin.whenboat.com", "custom_domain": true }],
+      "vars": { "SITE_URL": "https://admin.whenboat.com", "ADMIN_API": "https://push.whenboat.com" },
+    },
+  },
+}

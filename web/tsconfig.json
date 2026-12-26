@@ -7,5 +7,5 @@
     "types": ["node"]
   },
   "include": [".astro/types.d.ts", "src/**/*", "test/**/*", "e2e/**/*", "agent/**/*", "*.ts", "*.mjs"],
-  "exclude": ["dist", "dist-site", "agent/dist", "node_modules", "brand", "site"]
+  "exclude": ["dist", "dist-site", "dist-admin", "agent/dist", "node_modules", "brand", "site", "admin"]
 }

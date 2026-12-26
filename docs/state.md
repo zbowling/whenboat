@@ -242,6 +242,7 @@ panel's spoken label.
 | Marketing site | whenboat.com, www.whenboat.com (Worker `whenboat-site`) | Static pages; a Worker for `/api/*` only: the beta sign-up (D1 and Cloudflare Email Service). Two long-form domains redirect here ([release/checklist.md](release/checklist.md)). Deployed with the board by `web-deploy.yml`; D1 migrations stay manual |
 | API | api.whenboat.com (Worker `whenboat-api`) | Reads R2; for `/vessels` it first asks the ingest Worker's poller to refresh the stored positions. Workers Logs off. Deployed by hand, never on a merge |
 | Ingest | Worker `whenboat-ingest` (realtime cron) + `.github/workflows/ingest.yml` (daily static import, 10:17 UTC) | Realtime needs the 511 token |
+| Dashboard | admin.whenboat.com (Worker `whenboat-admin`) | Not deployed. The operator's page over the admin API ([platforms/admin.md](platforms/admin.md)). Deployed by hand |
 | Push | push.whenboat.com (Worker `whenboat-push`, D1 and a queue) | Checks for new alerts every minute and sends to Apple and Google; also the admin API ([operations.md](operations.md#route-alert-pushes)). Deployed by hand |
 | MCP server | mcp.whenboat.app (Worker `whenboat-mcp`) | Deployed by hand (`npm run deploy:mcp:production` in `web/`); no storage, Workers Logs off |
 | Bundled snapshot refresh | `.github/workflows/bundle-timetable.yml` (Mondays) | Uploads an artifact; a person commits it |

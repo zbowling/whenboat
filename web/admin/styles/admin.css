@@ -1,0 +1,49 @@
+/* admin.whenboat.com: Tailwind v4 and shadcn/ui's names on WhenBoat's tokens
+   (src/styles/tokens.css), so light, dark and increased contrast follow the
+   board. Tailwind's own palette is off. */
+@import "tailwindcss" source(none);
+@import "../../src/styles/tokens.css";
+@source "../";
+@source "../../site/components/ui";
+
+@theme inline {
+  --color-*: initial;
+  --font-*: initial;
+  --font-sans: var(--font);
+
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-primary: var(--blue);
+  --color-primary-foreground: var(--bg);
+  --color-muted-foreground: var(--ink2);
+  --color-accent: var(--panel);
+  --color-accent-foreground: var(--ink);
+  --color-border: var(--rule);
+  --color-input: var(--control);
+  --color-ring: var(--blue);
+  --color-sidebar: var(--panel);
+
+  --radius-md: 10px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: var(--scrim);
+  }
+}

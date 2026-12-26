@@ -24,7 +24,7 @@ Before any user-visible change, read [docs/product.md](docs/product.md)
 | `android/` | Kotlin + Compose app, widget, tile, shortcuts, live countdown, reminders; `:core` engine | JDK 21 (mise), Android SDK 36 | [android/AGENTS.md](android/AGENTS.md) |
 | `apple/Woodstock*`, `android/app/src/woodstock` | **Woodstock by WhenBoat**: the water-shuttle variant (iPhone, iPad, Android phone, widgets), built from the same engine, fixtures and shared code, never a copy | as `apple/`, `android/` | [docs/design/woodstock.md](docs/design/woodstock.md) |
 | `service/` | Cloudflare Workers API + ingest, OpenAPI, **golden fixtures**, owner CLIs (import, advisory, bundle, travel table) | Node 24 (mise), wrangler | [service/AGENTS.md](service/AGENTS.md) |
-| `web/` | Astro: the departure board (whenboat.app, TypeScript reference engine), whenboat.com (`web/site`: hero clock, beta sign-up Worker + D1), the agent package (`web/agent`: the `whenboat` CLI, skill and MCP server Worker), legal pages, brand assets | Node 24 (mise) | [web/AGENTS.md](web/AGENTS.md) |
+| `web/` | Astro: the departure board (whenboat.app, TypeScript reference engine), whenboat.com (`web/site`: hero clock, beta sign-up Worker + D1), the agent package (`web/agent`: the `whenboat` CLI, skill and MCP server Worker), the operator's dashboard (`web/admin`, a client of the admin API), legal pages, brand assets | Node 24 (mise) | [web/AGENTS.md](web/AGENTS.md) |
 | `docs/` | Progressive-disclosure docs | — | [docs/README.md](docs/README.md) |
 
 ## Invariants (don't break these)
