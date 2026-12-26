@@ -693,6 +693,8 @@ test("the status counts up from the report and down to the next one, and flashes
 });
 
 test("a picked boat is unselected by its ✕, its row, Escape or open water, in 3D and 2D", async ({ page }) => {
+  // Without a GPU each choice redraws the 3D water in software: about 30 s on CI.
+  test.slow();
   const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
   const observedAt = MON + "T16:48:00-08:00";
   const { problems } = await openBoard(page, {
