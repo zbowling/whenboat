@@ -27,7 +27,15 @@ describe("parseSky", () => {
   });
 
   it("knows nothing from a report without a layer or a time it can read", () => {
-    for (const body of [null, "no", {}, { properties: {} }, report([]), report(["???", null]), report(["OVC"], "soon")])
+    for (const body of [
+      null,
+      "no",
+      {},
+      { properties: {} },
+      report([]),
+      report(["???", "toString", null]),
+      report(["OVC"], "soon"),
+    ])
       expect(parseSky(body)).toBeNull();
   });
 });

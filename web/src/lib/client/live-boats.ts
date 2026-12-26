@@ -976,9 +976,13 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (!model.hidden) table?.update(doc?.terminals ?? [], doc?.status === "live" ? doc.vessels : []);
     list.replaceChildren();
     drawStatus();
+    // A 3D map already open stays, under the reported sky, when the boats stop reporting.
+    const live = doc?.status === "live";
+    const credits = [live && doc?.attribution, (live || table) && doc?.sky?.attribution].filter(Boolean).join(" ");
+    setText(credit, credits);
+    show(credit, credits !== "");
     if (doc?.status !== "live") {
       showMap(doc?.terminals ?? [], []);
-      show(credit, false);
       return;
     }
     const { routes, events, idle } = byRoute(doc.vessels, doc.operators);
@@ -1027,9 +1031,6 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     openNear();
     if (doc.vessels.length === 0) list.append(h("p", { class: "live-empty" }, ui("live.none")));
     showMap(doc.terminals, doc.vessels);
-    const credits = [doc.attribution, doc.sky?.attribution].filter(Boolean).join(" ");
-    setText(credit, credits);
-    show(credit, credits !== "");
   }
 
   // After the board has finished booting (its onTab callback reads the board's state).

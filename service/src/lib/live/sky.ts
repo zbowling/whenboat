@@ -9,7 +9,15 @@ export const SKY_STALE_MS = 2 * 60 * 60 * 1000;
 const AHEAD_MS = 10 * 60 * 1000;
 
 /** The share of the sky each reported amount covers (eighths, rounded). VV is a sky hidden by fog. */
-const AMOUNTS: Record<string, number> = { SKC: 0, CLR: 0, FEW: 0.2, SCT: 0.45, BKN: 0.75, OVC: 1, VV: 1 };
+const AMOUNTS = new Map([
+  ["SKC", 0],
+  ["CLR", 0],
+  ["FEW", 0.2],
+  ["SCT", 0.45],
+  ["BKN", 0.75],
+  ["OVC", 1],
+  ["VV", 1],
+]);
 
 export interface StoredSky {
   schema: 1;
@@ -33,7 +41,7 @@ export function parseSky(body: unknown): StoredSky | null {
   if (!isObject(p) || typeof p.timestamp !== "string" || !Array.isArray(p.cloudLayers)) return null;
   const at = Date.parse(p.timestamp);
   const layers = p.cloudLayers
-    .map((l: unknown) => (isObject(l) && typeof l.amount === "string" ? AMOUNTS[l.amount] : undefined))
+    .map((l: unknown) => (isObject(l) && typeof l.amount === "string" ? AMOUNTS.get(l.amount) : undefined))
     .filter((n) => n !== undefined);
   // No layer it can read isn't a clear sky: a clear one is reported as such.
   if (Number.isNaN(at) || layers.length === 0) return null;
