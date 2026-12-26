@@ -65,6 +65,8 @@ public struct Vessel: Codable, Sendable, Equatable, Identifiable {
     public var trip: VesselTrip?
     /// For a docked boat with no trip: its terminal's next sailing (not a claim that this boat runs it).
     public var nextSailing: NextSailing?
+    /// Special event service, which the timetable doesn't have.
+    public var event: EventService?
     public var facts: BoatFacts?
     public var observedAt: String
 
@@ -90,6 +92,21 @@ public struct NextSailing: Codable, Sendable, Equatable {
     public var scheduledDeparture: String
 }
 
+/// A boat carrying riders to or from a special event: at a dock the timetable never calls at, or lately left it.
+public struct EventService: Codable, Sendable, Equatable {
+    public var dock: String
+    /// The dock's name (`Pier 48`): it isn't one of the document's terminals.
+    public var name: String
+    /// True at the dock, false once the boat has left it.
+    public var docked: Bool
+
+    public init(dock: String, name: String, docked: Bool) {
+        self.dock = dock
+        self.name = name
+        self.docked = docked
+    }
+}
+
 /// A route's boats, under its name.
 public struct RouteGroup: Sendable, Equatable, Identifiable {
     public var id: String
@@ -101,7 +118,7 @@ public struct RouteGroup: Sendable, Equatable, Identifiable {
     public var boats: [Vessel]
 }
 
-/// Boats on no route: all of them, or one operator's.
+/// Boats on no route, or on special event service: all of them, or one operator's.
 public struct IdleGroup: Sendable, Equatable {
     public var `operator`: String?
     public var boats: [Vessel]
@@ -121,17 +138,20 @@ public enum LiveBoatsList {
     /// Where the app keeps the rider's view of the Live boats map (centre and height), in its own defaults.
     public static let viewKey = "WBLiveBoatsView"
 
-    /// Boats by route (routes by name), then the boats on no route: the way riders look for a boat.
+    /// Boats by route (routes by name), then those on special event service, then the boats on no route: the way
+    /// riders look for a boat.
     /// With boats of several operators, each group names its own.
     /// Flow: docs/flows/live-boats.md#group-boats-by-route
-    public static func byRoute(_ vessels: [Vessel], operators: [LiveOperator] = []) -> (routes: [RouteGroup], idle: [IdleGroup]) {
+    public static func byRoute(
+        _ vessels: [Vessel], operators: [LiveOperator] = []
+    ) -> (routes: [RouteGroup], events: [IdleGroup], idle: [IdleGroup]) {
         let operatorOf = { (v: Vessel) in operators.count > 1 ? operators.first { $0.id == v.operator }?.name : nil }
         var groups: [String: RouteGroup] = [:]
         var order: [String] = []
-        var idle: [Vessel] = []
+        var rest: [Vessel] = []
         for v in vessels {
             guard let r = v.route else {
-                idle.append(v)
+                rest.append(v)
                 continue
             }
             if groups[r.id] == nil {
@@ -142,11 +162,13 @@ public enum LiveBoatsList {
         }
         let routes = order.compactMap { groups[$0] }.sorted { $0.name < $1.name }
         // In the operators' order, so the groups keep their places as boats come and go.
-        let rest = (operators.map { Optional($0.name) } + [nil]).compactMap { name -> IdleGroup? in
-            let boats = idle.filter { operatorOf($0) == name }
-            return boats.isEmpty ? nil : IdleGroup(operator: name, boats: boats)
+        let byOperator = { (vessels: [Vessel]) in
+            (operators.map { Optional($0.name) } + [nil]).compactMap { name -> IdleGroup? in
+                let boats = vessels.filter { operatorOf($0) == name }
+                return boats.isEmpty ? nil : IdleGroup(operator: name, boats: boats)
+            }
         }
-        return (routes, rest)
+        return (routes, byOperator(rest.filter { $0.event != nil }), byOperator(rest.filter { $0.event == nil }))
     }
 }
 
@@ -265,6 +287,9 @@ public indirect enum VesselLine: Equatable, Sendable {
     case idleAt(String)
     /// Docked with no trip; its terminal's next sailing leaves at `time` for `to`.
     case waiting(at: String, time: String, to: String)
+    /// On special event service: at its dock, or lately left it.
+    case eventAt(String)
+    case eventFrom(String)
     case idle
     /// A line about reaching the next stop, ending with the gate the boat arrives at.
     case atGate(Self, gate: String)
@@ -279,7 +304,8 @@ public indirect enum VesselLine: Equatable, Sendable {
             if let at, let n = v.nextSailing, let leaves = time(n.scheduledDeparture), let bound = name(n.to) {
                 return .waiting(at: at, time: leaves, to: bound)
             }
-            return at.map { .idleAt($0) } ?? .idle
+            if let event = v.event, event.docked { return .eventAt(event.name) }
+            return at.map { .idleAt($0) } ?? v.event.map { .eventFrom($0.name) } ?? .idle
         }
         let gated = { (line: Self) -> Self in t.nextStopGate.map { .atGate(line, gate: $0) } ?? line }
         if v.state == "docked", let at, at == to {

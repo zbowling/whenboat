@@ -4,7 +4,8 @@
 // sailings one vehicle is planned to make).
 
 import type { DayFile, DayTrip } from "../types.ts";
-import { num, type VehicleFeed, type Vessel } from "./vessels.ts";
+import { recordEvents, type EventDock } from "./events.ts";
+import { num, type LiveTerminal, type VehicleFeed, type Vessel } from "./vessels.ts";
 
 /** One boat seen on one sailing. */
 export interface Sighting {
@@ -21,6 +22,8 @@ export interface Sightings {
   dates: Record<string, Record<string, Sighting>>;
   /** Per boat, the last trip it reported: kept when another boat takes that trip over. */
   boats: Record<string, { date: string; tripId: string; at: number }>;
+  /** Per boat, the last special event dock it was seen at. Absent until there is one. */
+  events?: Record<string, { dock: string; at: number }>;
 }
 
 export interface Capacity {
@@ -80,7 +83,11 @@ const DATES_KEPT = 2;
  *
  * Flow: docs/flows/likely-boat.md#remember-who-ran-what
  */
-export function recordSightings(prev: Sightings | null, feed: VehicleFeed): Sightings | null {
+export function recordSightings(
+  prev: Sightings | null,
+  feed: VehicleFeed,
+  places: { eventDocks: readonly EventDock[]; yards: readonly LiveTerminal[] } = { eventDocks: [], yards: [] },
+): Sightings | null {
   const dates: Sightings["dates"] = {};
   for (const [d, trips] of Object.entries(prev?.dates ?? {})) dates[d] = { ...trips };
   const boats = { ...prev?.boats };
@@ -106,12 +113,14 @@ export function recordSightings(prev: Sightings | null, feed: VehicleFeed): Sigh
       changed = true;
     }
   }
-  if (!changed) return null;
+  const events = recordEvents(prev?.events, feed, places.eventDocks, places.yards);
+  if (!changed && !events) return null;
   const kept = Object.keys(dates).sort().slice(-DATES_KEPT);
   return {
     schema: 1,
     dates: Object.fromEntries(kept.map((d) => [d, dates[d] ?? {}])),
     boats: Object.fromEntries(Object.entries(boats).filter(([, b]) => kept.includes(b.date))),
+    ...((events ?? prev?.events) && { events: events ?? prev?.events }),
   };
 }
 

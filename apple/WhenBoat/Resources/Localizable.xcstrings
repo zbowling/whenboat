@@ -3156,6 +3156,88 @@
         }
       }
     },
+    "At %@ · special event service" : {
+      "comment" : "Live boats tab (LiveBoatsView)",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %1$@ · servicio para eventos especiales"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nasa %1$@ · biyahe para sa espesyal na kaganapan"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nasa %1$@ · biyahe para sa espesyal na kaganapan"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ở %1$@ · chuyến phục vụ sự kiện đặc biệt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停靠%1$@ · 特别活动专船"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停靠%1$@ · 特別活動專船"
+          }
+        }
+      }
+    },
+    "From %@ · special event service" : {
+      "comment" : "Live boats tab (LiveBoatsView)",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde %1$@ · servicio para eventos especiales"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mula sa %1$@ · biyahe para sa espesyal na kaganapan"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mula sa %1$@ · biyahe para sa espesyal na kaganapan"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Từ %1$@ · chuyến phục vụ sự kiện đặc biệt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从%1$@出发 · 特别活动专船"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從%1$@出發 · 特別活動專船"
+          }
+        }
+      }
+    },
     "Docked at %@" : {
       "comment" : "Live boats tab (LiveBoatsView)",
       "localizations" : {
@@ -5369,6 +5451,47 @@
         }
       }
     },
+    "Special events (%lld)" : {
+      "comment" : "Live boats tab (LiveBoatsView)",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventos especiales (%1$lld)"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mga espesyal na kaganapan (%1$lld)"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mga espesyal na kaganapan (%1$lld)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sự kiện đặc biệt (%1$lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "特别活动（%1$lld）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "特別活動（%1$lld）"
+          }
+        }
+      }
+    },
     "Not in service (%lld)" : {
       "comment" : "Live boats tab (LiveBoatsView)",
       "localizations" : {
@@ -5410,43 +5533,43 @@
         }
       }
     },
-    "Not on a sailing" : {
+    "Not on a timetable sailing" : {
       "comment" : "Live boats tab (LiveBoatsView)",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin viaje"
+            "value" : "Sin viaje en el horario"
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wala sa biyahe"
+            "value" : "Wala sa biyaheng nasa iskedyul"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wala sa biyahe"
+            "value" : "Wala sa biyaheng nasa iskedyul"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không chạy chuyến"
+            "value" : "Không chạy chuyến theo lịch"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未执行班次"
+            "value" : "不在时刻表班次上"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未執行班次"
+            "value" : "不在時刻表班次上"
           }
         }
       }

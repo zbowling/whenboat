@@ -383,6 +383,7 @@
     <string name="live_unavailable">Hindi available ngayon ang posisyon ng mga barko.</string>
     <string name="live_off">Walang posisyon ng barko para sa rehiyong ito.</string>
     <string name="live_waiting">Nasa %1$s · susunod na biyahe mula rito %2$s papuntang %3$s</string>
+    <string name="live_special_events">Mga espesyal na kaganapan (%1$d)</string>
     <string name="live_not_in_service">Wala sa serbisyo (%1$d)</string>
     <string name="live_none">Walang barkong nag-uulat ngayon.</string>
     <string name="live_docked_leaves">Nasa %1$s · aalis %2$s papuntang %3$s</string>
@@ -392,7 +393,9 @@
     <string name="live_to_due">Papuntang %1$s · darating %2$s</string>
     <string name="live_to">Papuntang %1$s</string>
     <string name="live_idle_at">Nakadaong sa %1$s</string>
-    <string name="live_idle">Wala sa biyahe</string>
+    <string name="live_event_at">Nasa %1$s · biyahe para sa espesyal na kaganapan</string>
+    <string name="live_event_from">Mula sa %1$s · biyahe para sa espesyal na kaganapan</string>
+    <string name="live_idle">Wala sa biyaheng nasa iskedyul</string>
     <string name="live_knots">%1$d kn</string>
     <string name="live_seen">nakita %1$d min ang nakaraan</string>
     <string name="live_map_label">Mapa ng look na may posisyon ng bawat barko</string>

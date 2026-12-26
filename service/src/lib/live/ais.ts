@@ -5,6 +5,7 @@
 
 import type { DayFile, DayTrip } from "../types.ts";
 import { factsOf, type BoatFacts } from "./boats.ts";
+import { markEvents, type EventDock } from "./events.ts";
 import {
   DOCK_METERS,
   MAX_AGE_SECONDS,
@@ -169,6 +170,8 @@ export interface AisInput {
   colors: RouteColors;
   /** What is known of each boat (region config `vessels.fleet`). */
   fleet?: Record<string, BoatFacts>;
+  /** Docks used for special events only (region config `vessels.eventDocks`). */
+  eventDocks?: readonly EventDock[];
   now: number;
   format: (ms: number) => string;
 }
@@ -209,10 +212,19 @@ export function aisVessels(input: AisInput): Vessel[] {
       at: dock?.id ?? null,
       trip: fit ? tripView(fit.trip, next?.stopId, next?.stopSequence, routes.get(fit.trip.routeId)) : null,
       nextSailing: null,
+      event: null,
       facts: factsOf(name, input.fleet ?? {}),
       observedAt: input.format(r.at * 1000),
     };
   });
   matchNextSailings(vessels, trips, routes, input.now);
+  // Only at the dock: nothing records where these boats were.
+  markEvents(vessels, {
+    docks: input.eventDocks ?? [],
+    yards: new Set(),
+    sightings: null,
+    published: () => false,
+    now: input.now,
+  });
   return vessels;
 }

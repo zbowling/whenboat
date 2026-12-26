@@ -1,5 +1,6 @@
 package dev.whenboat.app
 
+import dev.whenboat.app.data.EventService
 import dev.whenboat.app.data.LiveBoatsScope
 import dev.whenboat.app.data.LiveOperator
 import dev.whenboat.app.data.LiveTerminal
@@ -61,7 +62,9 @@ class LiveBoatsTest {
             toDue = "To %1\$s · due %2\$s",
             to = "To %1\$s",
             idleAt = "Docked at %1\$s",
-            idle = "Not on a sailing",
+            eventAt = "At %1\$s · special event service",
+            eventFrom = "From %1\$s · special event service",
+            idle = "Not on a timetable sailing",
             waiting = "At %1\$s · next sailing from here %2\$s to %3\$s",
             seen = "seen %1\$d min ago",
         )
@@ -103,9 +106,26 @@ class LiveBoatsTest {
     }
 
     @Test
+    fun specialEventServiceSaysSoUnderItsOwnHeading() {
+        val pier = EventService("pier-48", "Pier 48", docked = true)
+        val carina = boat("Carina").copy(state = "stopped", event = pier)
+        val home = carina.copy(state = "underway", event = pier.copy(docked = false))
+
+        fun line(v: Vessel) = vesselLine(v, { if (it == "alameda") "Alameda" else null }, { null }, words)
+        assertEquals("At Pier 48 · special event service", line(carina))
+        assertEquals("From Pier 48 · special event service", line(home))
+        assertEquals("Docked at Alameda", line(home.copy(state = "docked", at = "alameda")))
+        assertEquals("Not on a timetable sailing", line(home.copy(event = null)))
+        val (routes, events, idle) = byRoute(listOf(boat("Argo"), carina))
+        assertEquals(emptyList<Any>(), routes)
+        assertEquals(listOf(listOf("Carina")), events.map { g -> g.boats.map { it.name } })
+        assertEquals(listOf(listOf("Argo")), idle.map { g -> g.boats.map { it.name } })
+    }
+
+    @Test
     fun listsBoatsByRouteThenTheBoatsOnNoRoute() {
         val waiting = NextSailing("r2", "Alameda – San Francisco", to = "sf", scheduledDeparture = "2026-12-19T22:10:00-08:00")
-        val (routes, idle) =
+        val (routes, _, idle) =
             byRoute(
                 listOf(
                     boat("Zalophus", trip = VesselTrip(routeId = "r1", routeName = "Richmond – San Francisco", to = "sf")),
@@ -133,7 +153,7 @@ class LiveBoatsTest {
                 ).copy(operator = "gate"),
                 boat("Argo").copy(operator = "bay"),
             )
-        val (routes, idle) = byRoute(boats, listOf(bay, gate))
+        val (routes, _, idle) = byRoute(boats, listOf(bay, gate))
         assertEquals(listOf(gate.name), routes.map { it.operator })
         assertEquals(
             listOf(bay.name to listOf("Argo"), gate.name to listOf("Sonoma")),
@@ -142,7 +162,7 @@ class LiveBoatsTest {
                     g.boats.map { it.name }
             },
         )
-        val (alone, rest) = byRoute(boats, listOf(gate))
+        val (alone, _, rest) = byRoute(boats, listOf(gate))
         assertEquals(listOf(null), alone.map { it.operator })
         assertEquals(listOf(null to listOf("Sonoma", "Argo")), rest.map { g -> g.operator to g.boats.map { it.name } })
     }

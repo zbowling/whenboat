@@ -64,6 +64,12 @@ export const sfbay: RegionConfig = {
       { id: "weta-alameda", shortName: "WETA maintenance", lat: 37.7712, lon: -122.2998 },
       { id: "bay-ship-yacht", shortName: "Bay Ship & Yacht", lat: 37.7911, lon: -122.2915 },
     ],
+    // San Francisco Bay Ferry's GTFS lists Pier 48 (stop 7214, near Chase Center) with no trips; Oracle Park's
+    // dock isn't in it (checked 2026-12-26). The 3D map's places for them (web/brand/bay/tables.json).
+    eventDocks: [
+      { id: "pier-48", name: "Pier 48", lat: 37.7751, lon: -122.3865 },
+      { id: "oracle-park", name: "Oracle Park", lat: 37.7785, lon: -122.3866 },
+    ],
     boatsSeconds: 60,
     fleet: sfbayFleet,
     // Golden Gate Ferry's own GTFS-realtime feed carries its buses only

@@ -369,10 +369,14 @@ struct BoatList: View {
 
     var body: some View {
         if grouped {
-            let (routes, idle) = LiveBoatsList.byRoute(boats, operators: doc?.operators ?? [])
+            let (routes, events, idle) = LiveBoatsList.byRoute(boats, operators: doc?.operators ?? [])
             ForEach(routes) { r in
                 RouteHeading(title: Text(verbatim: "\(r.name) (\(r.boats.count))"), color: r.color, operator: r.operator)
                 ForEach(r.boats) { row($0) }
+            }
+            ForEach(events, id: \.operator) { group in
+                RouteHeading(title: Text("Special events (\(group.boats.count))"), operator: group.operator)
+                ForEach(group.boats) { row($0) }
             }
             ForEach(idle, id: \.operator) { group in
                 RouteHeading(title: Text("Not in service (\(group.boats.count))"), operator: group.operator)

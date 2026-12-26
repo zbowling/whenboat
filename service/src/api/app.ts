@@ -477,6 +477,7 @@ async function withAis(d: Data, r: RegionConfig, doc: VesselsDoc, days: Map<stri
     terminals: doc.terminals,
     colors: cfg.colors,
     fleet: r.vessels?.fleet,
+    eventDocks: r.vessels?.eventDocks,
     now: d.deps.now(),
     format: (ms) => formatInstant(ms, r.timeZone),
   });
@@ -500,7 +501,7 @@ async function positions(
   d: Data,
   r: RegionConfig,
   ask: ((region: string) => Promise<void>) | undefined,
-): Promise<{ doc: VesselsDoc; days: Map<string, DayFile> }> {
+): Promise<{ doc: VesselsDoc; days: Map<string, DayFile>; sightings: Sightings | null }> {
   const cfg = r.vessels;
   const p = await d.requirePointer(r.id);
   const catalog = await d.json<TerminalCatalog>(keys.terminals(r.id, p.current.version));
@@ -529,12 +530,17 @@ async function positions(
   }
   const got = cfg ? await d.json<StoredVehicles>(keys.vehicles(r.id)) : null;
   const days = new Map<string, DayFile>();
-  if (!cfg || !got) return { doc: empty, days };
+  if (!cfg || !got) return { doc: empty, days, sightings: null };
   if (d.deps.now() - got.fetchedAt > FEED_STALE_SECONDS * 1000)
-    return { doc: { ...empty, status: "unavailable", fetchedAt: formatInstant(got.fetchedAt, r.timeZone) }, days };
+    return {
+      doc: { ...empty, status: "unavailable", fetchedAt: formatInstant(got.fetchedAt, r.timeZone) },
+      days,
+      sightings: null,
+    };
   // Yesterday's, today's and tomorrow's day files too: a docked boat with no trip is matched to its
   // terminal's next sailing within 30 min, which near midnight can be on either neighbouring service date.
   await addDayFiles(d, r, days, feedDates(got.feed));
+  const sightings = await d.json<Sightings>(keys.sightings(r.id));
   const doc = buildVessels({
     region: r.id,
     operator: cfg.source,
@@ -544,11 +550,13 @@ async function positions(
     terminals,
     colors: cfg.colors,
     fleet: cfg.fleet,
+    eventDocks: cfg.eventDocks,
+    sightings,
     now: d.deps.now(),
     fetchedAt: got.fetchedAt,
     format: (ms) => formatInstant(ms, r.timeZone),
   });
-  return { doc, days };
+  return { doc, days, sightings };
 }
 
 async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
@@ -562,7 +570,7 @@ async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
 
 /** The likely boat of each sailing (lib/live/boats.ts, docs/flows/likely-boat.md). */
 async function boats(d: Data, r: RegionConfig): Promise<Payload> {
-  const { doc, days } = await positions(d, r, d.deps.glanceVessels);
+  const { doc, days, sightings } = await positions(d, r, d.deps.glanceVessels);
   const cfg = r.vessels;
   const body: BoatsDoc = {
     apiVersion: 1,
@@ -575,7 +583,7 @@ async function boats(d: Data, r: RegionConfig): Promise<Payload> {
         ? likelyBoats({
             operator: cfg.source,
             days: days.values(),
-            sightings: await d.json<Sightings>(keys.sightings(r.id)),
+            sightings,
             vessels: doc.vessels,
             fleet: cfg.fleet,
             now: d.deps.now(),

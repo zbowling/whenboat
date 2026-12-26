@@ -86,6 +86,25 @@ import Testing
         #expect(line(boat("docked", at: nil, trip: trip(to: "nowhere"))) == .idle)
     }
 
+    @Test func specialEventServiceSaysSoUnderItsOwnHeading() {
+        let pier = { (docked: Bool) in EventService(dock: "pier-48", name: "Pier 48", docked: docked) }
+        var carina = boat("stopped", at: nil, trip: nil)
+        (carina.name, carina.event) = ("Carina", pier(true))
+        #expect(line(carina) == .eventAt("Pier 48"))
+        var home = boat("underway", at: nil, trip: nil)
+        home.event = pier(false)
+        #expect(line(home) == .eventFrom("Pier 48"))
+        var landed = boat("docked", at: "ala", trip: nil)
+        landed.event = pier(false)
+        #expect(line(landed) == .idleAt("Alameda Main St"))
+        var argo = boat("docked", at: nil, trip: nil)
+        argo.name = "Argo"
+        let (routes, events, idle) = LiveBoatsList.byRoute([argo, carina])
+        #expect(routes.isEmpty)
+        #expect(events.map { $0.boats.map(\.name) } == [["Carina"]])
+        #expect(idle.map { $0.boats.map(\.name) } == [["Argo"]])
+    }
+
     @Test func listsBoatsByRouteThenTheBoatsOnNoRoute() {
         var on = boat("underway", at: nil, trip: trip())
         on.trip?.routeId = "r1"
@@ -97,7 +116,7 @@ import Testing
             routeId: "r2", routeName: "Alameda – San Francisco", to: "sf", scheduledDeparture: "2026-12-19T22:10:00-08:00")
         var idle = boat("docked", at: nil, trip: nil)
         idle.name = "Argo"
-        let (routes, rest) = LiveBoatsList.byRoute([on, waiting, idle])
+        let (routes, _, rest) = LiveBoatsList.byRoute([on, waiting, idle])
         #expect(routes.map(\.name) == ["Alameda – San Francisco", "Richmond – San Francisco"])
         #expect(routes.map { $0.boats.map(\.name) } == [["Pisces"], ["Zalophus"]])
         #expect(rest.map { $0.boats.map(\.name) } == [["Argo"]])

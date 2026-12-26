@@ -40,6 +40,16 @@ data class NextSailing(
     val scheduledDeparture: String,
 )
 
+/** A boat carrying riders to or from a special event: at a dock the timetable never calls at, or lately left it. */
+@Serializable
+data class EventService(
+    val dock: String,
+    /** The dock's name (`Pier 48`): it isn't one of the document's terminals. */
+    val name: String,
+    /** True at the dock, false once the boat has left it. */
+    val docked: Boolean,
+)
+
 @Serializable
 data class Vessel(
     val id: String,
@@ -54,6 +64,8 @@ data class Vessel(
     val trip: VesselTrip? = null,
     /** For a docked boat with no trip: its terminal's next sailing (not a claim that this boat runs it). */
     val nextSailing: NextSailing? = null,
+    /** Special event service, which the timetable doesn't have. */
+    val event: EventService? = null,
     /** Null when the service has no facts for the boat. */
     val facts: BoatFacts? = null,
     val observedAt: String,

@@ -379,6 +379,7 @@
     <string name="live_unavailable">目前無法取得船隻位置。</string>
     <string name="live_off">此地區沒有船隻位置資料。</string>
     <string name="live_waiting">停靠%1$s · 此處下一班 %2$s 開往%3$s</string>
+    <string name="live_special_events">特別活動（%1$d）</string>
     <string name="live_not_in_service">未提供服務（%1$d）</string>
     <string name="live_none">目前沒有船隻回報位置。</string>
     <string name="live_docked_leaves">停靠%1$s · %2$s 開往%3$s</string>
@@ -388,7 +389,9 @@
     <string name="live_to_due">開往%1$s · %2$s 抵達</string>
     <string name="live_to">開往%1$s</string>
     <string name="live_idle_at">停靠%1$s</string>
-    <string name="live_idle">未執行班次</string>
+    <string name="live_event_at">停靠%1$s · 特別活動專船</string>
+    <string name="live_event_from">從%1$s出發 · 特別活動專船</string>
+    <string name="live_idle">不在時刻表班次上</string>
     <string name="live_knots">%1$d 節</string>
     <string name="live_seen">%1$d 分鐘前回報</string>
     <string name="live_map_label">海灣地圖，顯示每艘船的位置</string>

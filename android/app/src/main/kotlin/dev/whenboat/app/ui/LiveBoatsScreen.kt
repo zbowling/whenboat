@@ -174,6 +174,8 @@ data class LiveWords(
     val toDue: String,
     val to: String,
     val idleAt: String,
+    val eventAt: String,
+    val eventFrom: String,
     val idle: String,
     val waiting: String,
     val seen: String,
@@ -209,7 +211,7 @@ private fun atGate(
     w: LiveWords,
 ): String = afterGate(line, gate, w.lang).keepLastLetter()
 
-/** A boat with no trip: docked with its terminal's next sailing, docked, or nowhere in particular. */
+/** A boat with no trip: docked with its terminal's next sailing, on special event service, docked, or nowhere in particular. */
 private fun idleLine(
     v: Vessel,
     at: String?,
@@ -222,7 +224,9 @@ private fun idleLine(
     val bound = n?.let { name(it.to) }
     return when {
         at != null && leaves != null && bound != null -> w.waiting.format(at, leaves, bound)
+        v.event?.docked == true -> w.eventAt.format(v.event.name)
         at != null -> w.idleAt.format(at)
+        v.event != null -> w.eventFrom.format(v.event.name)
         else -> w.idle
     }
 }
@@ -252,10 +256,17 @@ data class RouteGroup(
     val boats: List<Vessel>,
 )
 
-/** Boats on no route: all of them, or one operator's. */
+/** Boats on no route, or on special event service: all of them, or one operator's. */
 data class IdleGroup(
     val operator: String?,
     val boats: List<Vessel>,
+)
+
+/** The list's groups, in its order. */
+data class BoatGroups(
+    val routes: List<RouteGroup>,
+    val events: List<IdleGroup>,
+    val idle: List<IdleGroup>,
 )
 
 /** The route a boat is on, or waiting for at its terminal: id, name and color. */
@@ -264,14 +275,15 @@ private fun Vessel.route(): Triple<String, String, String?>? =
         ?: nextSailing?.let { Triple(it.routeId, it.routeName, it.routeColor) }
 
 /**
- * Boats by route (routes by name), then the boats on no route: the way riders look for a boat.
+ * Boats by route (routes by name), then those on special event service, then the boats on no route:
+ * the way riders look for a boat.
  * With boats of several operators, each group names its own.
  * Flow: docs/flows/live-boats.md#group-boats-by-route
  */
 fun byRoute(
     vessels: List<Vessel>,
     operators: List<LiveOperator> = emptyList(),
-): Pair<List<RouteGroup>, List<IdleGroup>> {
+): BoatGroups {
     val operatorOf = { v: Vessel -> if (operators.size > 1) operators.firstOrNull { it.id == v.operator }?.name else null }
     val groups =
         vessels
@@ -279,9 +291,13 @@ fun byRoute(
             .groupBy({ it.first }, { it.second })
             .map { (route, boats) -> RouteGroup(route.first, route.second, route.third, operatorOf(boats.first()), boats) }
             .sortedBy { it.name }
-    val idle = vessels.filter { it.route() == null }.groupBy(operatorOf)
     // In the operators' order, so the groups keep their places as boats come and go.
-    return groups to (operators.map { it.name } + null).mapNotNull { name -> idle[name]?.let { IdleGroup(name, it) } }
+    val byOperator = { boats: List<Vessel> ->
+        val named = boats.groupBy(operatorOf)
+        (operators.map { it.name } + null).mapNotNull { name -> named[name]?.let { IdleGroup(name, it) } }
+    }
+    val (events, idle) = vessels.filter { it.route() == null }.partition { it.event != null }
+    return BoatGroups(groups, byOperator(events), byOperator(idle))
 }
 
 private fun dockedLine(
@@ -383,6 +399,8 @@ fun LiveBoatsScreen(
             toDue = stringResource(R.string.live_to_due),
             to = stringResource(R.string.live_to),
             idleAt = stringResource(R.string.live_idle_at),
+            eventAt = stringResource(R.string.live_event_at),
+            eventFrom = stringResource(R.string.live_event_from),
             idle = stringResource(R.string.live_idle),
             waiting = stringResource(R.string.live_waiting),
             seen = stringResource(R.string.live_seen),
@@ -410,14 +428,14 @@ fun LiveBoatsScreen(
             if (d?.status != "live" || one) {
                 emptyList()
             } else {
-                val (routes, idle) = byRoute(d.vessels, d.operators)
+                val (routes, events, idle) = byRoute(d.vessels, d.operators)
                 buildList {
                     add(null)
                     for (r in routes) {
                         if (routeHeads) add(null)
                         addAll(r.boats.map { it.id })
                     }
-                    for (g in idle) {
+                    for (g in events + idle) {
                         if (routeHeads) add(null)
                         addAll(g.boats.map { it.id })
                     }
@@ -727,7 +745,7 @@ fun LiveBoatsScreen(
                     }
                 }
                 if (d?.status == "live") {
-                    val (routes, idle) = byRoute(d.vessels, d.operators)
+                    val (routes, events, idle) = byRoute(d.vessels, d.operators)
                     for (r in if (one) emptyList() else routes) {
                         if (routeHeads) {
                             item(
@@ -735,6 +753,12 @@ fun LiveBoatsScreen(
                             ) { GroupTitle("${r.name} (${r.boats.size})", r.operator, routeColor(r.color)) }
                         }
                         items(r.boats, key = { "a:" + it.id }) {
+                            BoatRow(it, line(it), it.id == picked, pick, unpick)
+                        }
+                    }
+                    for (g in if (one) emptyList() else events) {
+                        if (routeHeads) item { GroupTitle(stringResource(R.string.live_special_events, g.boats.size), g.operator) }
+                        items(g.boats, key = { "e:" + it.id }) {
                             BoatRow(it, line(it), it.id == picked, pick, unpick)
                         }
                     }

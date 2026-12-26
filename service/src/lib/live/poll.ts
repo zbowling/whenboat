@@ -111,6 +111,7 @@ export async function pollVehicles(opts: {
     const seen = recordSightings(
       (await getJSON<Sightings>(opts.store, keys.sightings(opts.region.id)))?.value ?? null,
       body,
+      cfg,
     );
     if (seen) await putJSON(opts.store, keys.sightings(opts.region.id), seen);
   } catch (e) {
