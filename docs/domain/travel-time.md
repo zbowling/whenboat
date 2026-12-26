@@ -607,17 +607,16 @@ pack's revision and run `npm run content -- build`.
   - Keep it a **separate file**, never merged into `sfbay-snapshot`.
   - **Offer it to the people who see the estimates**, where they see
     them, not only at a URL:
-    - `/licenses#travel` (`web/src/pages/licenses.md`) gets an
-      "OpenStreetMap travel-time table" paragraph. It names ODbL 1.0 and
-      `© OpenStreetMap contributors`, and states the offer with the three
-      URLs (`whenboat.com/data/sfbay-travel-table.json`, `.deflate`,
-      `.json`). It also links the method, names Woodstock, and says which
-      app copies carry the file, the Mac included.
+    - `/licenses#travel` (`web/src/pages/licenses.md`) has a "Travel times"
+      entry. It names ODbL 1.0 and `© OpenStreetMap contributors`, and
+      states the offer with the three URLs
+      (`whenboat.com/data/sfbay-travel-table.json`, `.deflate`, `.json`).
+      Which copies carry the file is in `THIRD_PARTY_NOTICES.md` only.
     - The new Settings section's footer links to `/licenses#travel`.
     - The apps' existing "Licenses & data sources" (Apple) and
       "Open-source licenses" (Android) rows open `/licenses`, which now
       contains the paragraph.
-    - `THIRD_PARTY_NOTICES.md` gets the same paragraph.
+    - `THIRD_PARTY_NOTICES.md` has the detail.
   - Publish the method: the script, GraphHopper config, custom models and
     provenance.
   - An unrestricted copy is served alongside the app-store builds.
@@ -629,9 +628,11 @@ pack's revision and run `npm run content -- build`.
   - in the reminder sheet's caption, when the default came from a band;
   - on `/licenses#travel` and in `THIRD_PARTY_NOTICES.md`;
   - in the Settings footer of the new section.
-- `service/test/unit/notices.test.ts` is extended. `THIRD_PARTY_NOTICES.md`
-  and `licenses.md` must:
-  - name `sfbay-travel`, ODbL 1.0 and the offer URLs;
+- `service/test/unit/notices.test.ts` checks both pages.
+  `THIRD_PARTY_NOTICES.md` and `licenses.md` must name ODbL 1.0,
+  `© OpenStreetMap contributors` and the offer URLs. `THIRD_PARTY_NOTICES.md`
+  must also:
+  - name `sfbay-travel`;
   - name every destination: the Apple Travel folder (WhenBoat on iPhone,
     iPad **and Mac**, Woodstock), Android assets (both flavors), and
     whenboat.app and whenboat.com `/data/`.

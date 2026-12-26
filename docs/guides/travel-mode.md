@@ -164,7 +164,7 @@ choices).
      by code-built `AppSettings()` in tests.
 7. **Copy that lists the modes in words:** `web/src/pages/privacy.md`
    ("walk, bike, drive, or bus or another way", "whether it was a walk or
-   a drive"), `web/src/pages/licenses.md` (B: the routing profile),
+   a drive"),
    [release/store-worksheet.md](../release/store-worksheet.md),
    [privacy/inventory.md](../privacy/inventory.md).
 8. **Verify** with the recipe's steps 9 to 12 and its parity checklist.

@@ -507,12 +507,10 @@ On hardware (record each in [../testing.md](../testing.md)):
 
 Not owner inputs, but they block a release:
 
-- [ ] **In-app third-party notices.** `/licenses` names the Android
-  app's Apache-2.0 components and Arimo (OFL 1.1). The Android apps show
-  both license texts in Settings → Open-source licenses, from the APK
-  (`assets/licenses/`), and link to the page from there. Still open:
-  `/licenses` says Android's row links to the page (it opens the texts
-  first), and whether the Apple apps (no third-party code) show anything
+- [ ] **In-app third-party notices.** The Android apps show the license
+  texts in Settings → Open-source licenses, from the APK
+  (`assets/licenses/`). `/licenses` points there, and the apps link to the
+  page. Still open: whether the Apple apps (no third-party code) show anything
   beyond their link.
 - [ ] **Stale screenshots** listed in [../testing.md](../testing.md#screenshots).
 - [ ] **Fixture gaps** that only some implementations check belong in

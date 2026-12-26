@@ -704,20 +704,15 @@ line.
 5. **Open source and a license** (#42).
 6. **Woodstock:** the name and the fare claim (#39, #41).
 7. **Horn and alerts on real devices** (#14).
-8. **The marketing page's own stack.** Adding React, shadcn or Tailwind
-   makes `/licenses` wrong ("no third-party code", "no web fonts"). List the
-   shipped libraries there and keep Helvetica, with no web fonts. Keep the
-   page free of analytics and cookies so the privacy claims stay true
-   (#28). If the hero clock sends route counts, the privacy policy already
-   covers "the website", but the simplest choice is that it sends none.
-   *Done in the build ([site.md](site.md)):* `/licenses` (the shared
-   `web/src/pages/licenses.md`) lists React, React DOM and Scheduler,
-   shadcn/ui, Radix UI Slot and its Compose Refs helper,
-   class-variance-authority, clsx and Tailwind CSS, which is what the build
-   finds in the browser bundle. It links to `/third-party-notices.txt`, the
-   copyright notices and full license texts, written by the build. The
-   page has no web fonts, analytics or cookies, and the hero clock sends no
-   route counts.
+8. **The marketing page's own stack.** Keep Helvetica, with no web fonts.
+   Keep the page free of analytics and cookies so the privacy claims stay
+   true (#28). If the hero clock sends route counts, the privacy policy
+   already covers "the website", but the simplest choice is that it sends
+   none.
+   *Done in the build ([site.md](site.md)):* `/licenses` links to
+   `/third-party-notices.txt`, the copyright notices and full license texts,
+   written by the build. The page has no web fonts, analytics or cookies, and
+   the hero clock sends no route counts.
 9. **Ferry-first hero** (new): keep the headline and change the subhead
    (recommended), or make "Ferry first." the headline (D3 in section 6).
 10. **The "Coming to the apps" list** (new): which lines appear. Recommended:
