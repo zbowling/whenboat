@@ -40,7 +40,7 @@ public enum BayHome: Sendable {
 /// Screen positions are in points from the top left.
 public struct BayCamera: Sendable, Equatable {
     public static let minZoom = 0.75
-    public static let maxZoom = 96.0
+    public static let maxZoom = 128.0
     static let maxTilt = Double.pi * 0.46
     /// The whole bay is seen from (0.6, 4, 3.2).
     static let homeTurn = atan2(0.6, 3.2)

@@ -4,15 +4,17 @@ import Foundation
 /// boat that is stopped, so one at a dock lies along its berth (the web
 /// board's live-motion.ts and Android's `BayCourse` have the same rules).
 enum BayCourse {
-    /// The float it lies beside (`way`); else the reported bearing; else the berth it is at; else the way it moved between its last two
-    /// reports, or last pointed; else the nearest berth's; else east.
+    /// The float it lies beside (`way`); else the berth it is docked at; else the reported bearing; else the
+    /// berth it is stopped at; else the way it moved between its last two reports, or last pointed; else the nearest berth's; else east.
     /// `berths` is how a boat lies at each terminal (`BayPack.headings`).
     static func of(
         _ boat: Vessel, last: Vessel?, held: Double?, terminals: [LiveTerminal], berths: [String: Double], way: Double? = nil
     ) -> Double {
         if let way { return along(way, held) }
+        let berth = boat.state == "underway" ? nil : boat.at.flatMap { berths[$0] }
+        if let berth, boat.state == "docked" { return along(berth, held) }
         if let b = boat.bearing, b.isFinite { return b }
-        if boat.state != "underway", let berth = boat.at.flatMap({ berths[$0] }) { return along(berth, held) }
+        if let berth { return along(berth, held) }
         if let last, let way = moved(from: last, to: boat) { return way }
         if let held { return held }
         let near =

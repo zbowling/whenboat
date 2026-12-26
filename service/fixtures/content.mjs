@@ -28,6 +28,7 @@ const PACK = {
   },
   layers: { trees: 8 },
   boats: { pisces: "gemini" },
+  hulls: { gemini: { metres: 36, beam: 0.25 } },
   docks: [DOCK],
   headings: { pier: 90 },
   places: [{ id: "oracle-park", name: "Oracle Park", lat: 37.7785, lon: -122.3866 }],
@@ -40,7 +41,7 @@ const dock = (change) => pack({ docks: [{ ...DOCK, ...change }] });
 export function contentFixtures() {
   return {
     description:
-      "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. model(boat name) → the model that draws it. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
+      "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. model(boat name) → the model that draws it, and hull(boat name) its real size: `length` in the table's millimetres (36 m each) and `beam` as a share of that; 41 m long and 0.3 wide when the pack doesn't say. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
     read: [
       {
         id: "whole",
@@ -51,6 +52,7 @@ export function contentFixtures() {
           land: "bay",
           models: ["bay", "ferry", "gemini", "selection"],
           layers: { trees: 8 },
+          hulls: ["gemini"],
           docks: 1,
           headings: { pier: 90 },
           places: ["oracle-park"],
@@ -65,6 +67,7 @@ export function contentFixtures() {
           land: "bay",
           models: ["bay", "ferry", "gemini", "selection"],
           layers: { trees: 8 },
+          hulls: ["gemini"],
           docks: 1,
           headings: { pier: 90 },
           places: ["oracle-park"],
@@ -73,15 +76,38 @@ export function contentFixtures() {
       {
         id: "no-tables",
         note: "Models alone are enough.",
-        pack: pack({ layers: undefined, boats: undefined, docks: undefined, headings: undefined, places: undefined }),
+        pack: pack({
+          layers: undefined,
+          boats: undefined,
+          hulls: undefined,
+          docks: undefined,
+          headings: undefined,
+          places: undefined,
+        }),
         expect: {
           revision: 7,
           land: "bay",
           models: ["bay", "ferry", "gemini", "selection"],
           layers: {},
+          hulls: [],
           docks: 0,
           headings: {},
           places: [],
+        },
+      },
+      {
+        id: "dock-one-boat-deep",
+        note: "One boat fits on its left, and two abreast on its right.",
+        pack: dock({ rows: [1, 2] }),
+        expect: {
+          revision: 7,
+          land: "bay",
+          models: ["bay", "ferry", "gemini", "selection"],
+          layers: { trees: 8 },
+          hulls: ["gemini"],
+          docks: 1,
+          headings: { pier: 90 },
+          places: ["oracle-park"],
         },
       },
       ...[
@@ -112,6 +138,13 @@ export function contentFixtures() {
         ["dock-with-a-third-side", "", dock({ sides: [-1, 2] })],
         ["dock-with-no-width", "", dock({ half: 0 })],
         ["dock-with-no-length", "", dock({ length: 0 })],
+        ["dock-with-rows-for-one-side", "", dock({ rows: [2] })],
+        ["dock-with-no-rows", "", dock({ rows: [0, 1] })],
+        ["dock-four-deep", "", dock({ rows: [1, 4] })],
+        ["dock-with-half-a-row", "", dock({ rows: [1, 1.5] })],
+        ["hull-without-a-beam", "", pack({ hulls: { gemini: { metres: 36 } } })],
+        ["hull-with-no-length", "", pack({ hulls: { gemini: { metres: 0, beam: 0.25 } } })],
+        ["hull-text", "", pack({ hulls: { gemini: "36 m" } })],
         ["heading-text", "", pack({ headings: { pier: "north" } })],
         ["place-without-a-name", "", pack({ places: [{ id: "pier-48", lat: 37.7, lon: -122.3 }] })],
       ].map(([id, note, pack]) => ({ id, note, pack, expect: null })),
@@ -119,11 +152,11 @@ export function contentFixtures() {
     model: {
       pack: pack({ boats: { pisces: "gemini", vela: "pyxis" } }),
       cases: [
-        { name: "Pisces", model: "gemini", note: "" },
-        { name: "  mv PISCES ", model: "gemini", note: "" },
-        { name: "Vela", model: "ferry", note: "Its model isn't in the pack." },
-        { name: "Unknown", model: "ferry", note: "" },
-        { name: "", model: "ferry", note: "" },
+        { name: "Pisces", model: "gemini", length: 1, beam: 0.25, note: "36 m long." },
+        { name: "  mv PISCES ", model: "gemini", length: 1, beam: 0.25, note: "" },
+        { name: "Vela", model: "ferry", length: 1.14, beam: 0.3, note: "Its model isn't in the pack." },
+        { name: "Unknown", model: "ferry", length: 1.14, beam: 0.3, note: "" },
+        { name: "", model: "ferry", length: 1.14, beam: 0.3, note: "" },
       ],
     },
     use: [

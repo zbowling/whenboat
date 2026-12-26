@@ -199,17 +199,19 @@ describe("boat size in 3D", () => {
   const scale = (zoom: number) => (400 * zoom) / 1.42;
   const channel = Math.hypot(0.00072 * 2.44, 0.00222 * 3.09);
   it("never reaches from one shuttle dock to the other shore", () => {
-    for (const zoom of [10, 16, 24, 48, 96]) expect(boatLength(zoom, scale(zoom), Infinity)).toBeLessThan(channel);
-    expect(boatLength(24, scale(24), Infinity)).toBeCloseTo(0.0045);
+    for (const zoom of [10, 16, 24, 48, 96]) expect(boatLength(scale(zoom), Infinity, 0.00114)).toBeLessThan(channel);
   });
-  it("stays big enough to see from afar, and stops growing in a large window", () => {
-    expect(boatLength(1, scale(1), Infinity) * scale(1)).toBeGreaterThan(24);
-    for (const zoom of [4, 8, 12]) expect(boatLength(zoom, scale(zoom), Infinity) * scale(zoom)).toBeGreaterThan(17.99);
-    expect(boatLength(96, 60_000, Infinity) * 60_000).toBeCloseTo(120);
+  it("is big enough to see in open water from afar, and real close in", () => {
+    for (const zoom of [1, 4, 8, 24]) expect(boatLength(scale(zoom), Infinity, 0.00114) * scale(zoom)).toBeCloseTo(18);
+    for (const zoom of [64, 96]) expect(boatLength(scale(zoom), Infinity, 0.00114)).toBe(0.00114);
+  });
+  it("is always real beside a float, and grows on the way out", () => {
+    for (const zoom of [1, 8, 96]) expect(boatLength(scale(zoom), Infinity, 0.00114, 0)).toBe(0.00114);
+    expect(boatLength(scale(1), Infinity, 0.00114, 0.5) * scale(1)).toBeCloseTo((18 + 0.00114 * scale(1)) / 2);
   });
   it("shrinks close neighbors, to 12 pixels from afar and to true size close in", () => {
-    expect(boatLength(1, scale(1), 0.0002) * scale(1)).toBeCloseTo(12);
-    expect(boatLength(96, scale(96), 0.0002)).toBe(0.00114);
+    expect(boatLength(scale(1), 0.0002, 0.00114) * scale(1)).toBeCloseTo(12);
+    expect(boatLength(scale(96), 0.0002, 0.00114)).toBe(0.00114);
   });
 });
 
@@ -217,8 +219,8 @@ describe("3D live reports", () => {
   const from = boat("Argo", { state: "underway", bearing: 350 });
   const to = { ...from, lon: -122.396, lat: 37.802, bearing: 10, observedAt: "2026-12-19T21:50:15-08:00" };
   it("moves steadily to the report, turning through north early and never overshooting", () => {
-    const start = { lat: from.lat, lon: from.lon, bearing: 350, fit: 0.0045 };
-    const end = { lat: to.lat, lon: to.lon, bearing: 10, fit: 0.0018 };
+    const start = { lat: from.lat, lon: from.lon, bearing: 350, symbol: 1 };
+    const end = { lat: to.lat, lon: to.lon, bearing: 10, symbol: 0 };
     expect(glides(from, to)).toBe(true);
     expect(between(start, end, 0)).toEqual(start);
     expect(between(start, end, 0.1).bearing).toBeCloseTo(0);
@@ -236,6 +238,7 @@ describe("3D live reports", () => {
     expect(course(docked, undefined, undefined, docks)).toBe(26);
     expect(course(docked, undefined, 100, docks)).toBe(26);
     expect(course(docked, undefined, 200, docks)).toBe(206);
+    expect(course({ ...docked, bearing: 300 }, undefined, undefined, docks)).toBe(26);
     expect(course(still, { ...still, lon: still.lon - 0.001 }, 26, docks)).toBeCloseTo(90);
     expect(course(still, still, 26, docks)).toBe(26);
     expect(course({ ...still, state: "stopped", lat: 37.796, lon: -122.28 }, undefined, undefined, docks)).toBe(26);

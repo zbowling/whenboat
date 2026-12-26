@@ -51,6 +51,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -101,6 +102,14 @@ private val Edge = Color(0xFF092338)
 private val Paper = Color(0xFFF5FBFC)
 private val Event = Color(0xFFFFEFD5)
 private val Yellow = Color(0xFFFFCC42)
+private val Blue = Color(0xFF1762AA)
+
+/** The ferry on a callout, in dp from its left edge. */
+private val FERRY =
+    listOf(
+        listOf(0f to 9.5f, 12f to 9.5f, 10f to 13.5f, 1.5f to 13.5f),
+        listOf(2.5f to 5.5f, 8f to 5.5f, 9.5f to 8.5f, 2.5f to 8.5f),
+    )
 
 /**
  * The 3D Live boats map's state, kept through tab changes: the models once they
@@ -163,6 +172,15 @@ class BayStage internal constructor(
         pick(id)
         focus(clock(animated))
     }
+
+    /** Goes in on boats at one dock. */
+    internal fun focusOn(
+        ids: List<String>,
+        animated: Boolean,
+    ) = change { focusOn(ids, clock(animated)) }
+
+    /** The callouts on screen, for a tap on one. */
+    internal var callouts: List<BayCallout> = emptyList()
 
     /** No boat is picked any more; the camera stays. */
     fun unpick() = change { pick(null) }
@@ -252,6 +270,8 @@ fun BayTable(
     /** What a screen reader calls the map. */
     label: String,
     modifier: Modifier = Modifier,
+    /** Whether the camera moves to what a tap picks, or cuts to it. */
+    animated: Boolean = true,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
@@ -284,7 +304,7 @@ fun BayTable(
                 .semantics {
                     contentDescription = label
                     role = Role.Image
-                }.bayHands(stage) { pick(it) },
+                }.bayHands(stage, animated) { pick(it) },
         )
         Names(stage, sidebar, cover, controls)
         Corner(stage, cover)
@@ -326,8 +346,25 @@ private fun BoxScope.BaySurface(
 /** The gestures on the table; a tap gives the boat under it, or null. */
 internal fun Modifier.bayHands(
     stage: BayStage,
+    animated: Boolean = true,
     pick: (String?) -> Unit,
-) = pointerInput(stage) { awaitEachGesture { hands(stage, pick) } }
+) = pointerInput(stage, animated) { awaitEachGesture { hands(stage) { tap(stage, it, animated, pick) } } }
+
+/** A tap on a boat or its callout picks it, one on a count of boats goes in on them, and one on none unselects. */
+private fun tap(
+    stage: BayStage,
+    at: Offset,
+    animated: Boolean,
+    pick: (String?) -> Unit,
+) {
+    val (x, y) = at.x.toDouble() to at.y.toDouble()
+    val hit = stage.callouts.firstOrNull { c -> c.rect?.let { x in it.x - 4..it.right + 4 && y in it.y - 6..it.bottom + 6 } == true }
+    when {
+        hit == null -> pick(stage.scene.boatAt(x, y))
+        hit.boats.size == 1 -> pick(hit.boats[0])
+        else -> stage.focusOn(hit.boats, animated)
+    }
+}
 
 /**
  * One gesture on the table. Two fingers either tilt it (moving up or down
@@ -335,7 +372,7 @@ internal fun Modifier.bayHands(
  */
 private suspend fun AwaitPointerEventScope.hands(
     stage: BayStage,
-    pick: (String?) -> Unit,
+    tapped: (Offset) -> Unit,
 ) {
     val slop = viewConfiguration.touchSlop
     val first = awaitFirstDown()
@@ -359,8 +396,7 @@ private suspend fun AwaitPointerEventScope.hands(
         event.changes.forEach { it.consume() }
     } while (event.changes.any { it.pressed })
     if (tap && last - first.uptimeMillis < viewConfiguration.longPressTimeoutMillis) {
-        val at = first.position / density
-        pick(stage.scene.boatAt(at.x.toDouble(), at.y.toDouble()))
+        tapped(first.position / density)
     }
 }
 
@@ -442,6 +478,7 @@ private fun Names(
     val measurer = rememberTextMeasurer(cacheSize = 64)
     // Fixed in size, as map lettering is: they sit among the models.
     val style = with(density) { TextStyle(fontFamily = Arimo, fontSize = 12.dp.toSp(), fontWeight = FontWeight.SemiBold) }
+    val small = with(density) { style.copy(fontSize = 11.dp.toSp()) }
     val events =
         mapOf(
             "oracle-park" to stringResource(R.string.live_oracle_dock),
@@ -469,6 +506,9 @@ private fun Names(
             drawCircle(You, 6.5.dp.toPx(), at)
         }
         for (l in labels) name(l, measurer, style)
+        stage.callouts =
+            stage.scene.callouts(labels, keep) { (measurer.measure(it, small).size.width / this.density).toDouble() }
+        for (c in stage.callouts) callout(c, measurer, small)
     }
 }
 
@@ -492,6 +532,37 @@ private fun DrawScope.name(
     drawRoundRect(fill, at, size, CornerRadius(round))
     val text = measurer.measure(l.text, style)
     drawText(text, ink, at + Offset((size.width - text.size.width) / 2, (size.height - text.size.height) / 2))
+}
+
+private fun DrawScope.callout(
+    c: BayCallout,
+    measurer: TextMeasurer,
+    style: TextStyle,
+) {
+    val boat = c.at.px(this)
+    if (c.rect != null) drawLine(Blue, boat, c.from.px(this), 1.5.dp.toPx())
+    if (c.dot) {
+        drawCircle(Blue, 4.5.dp.toPx(), boat)
+        drawCircle(Color.White, 2.5.dp.toPx(), boat)
+    }
+    val rect = c.rect ?: return
+    val at = ScreenPoint(rect.x, rect.y).px(this)
+    val size = Size((rect.width * density).toFloat(), (rect.height * density).toFloat())
+    drawRoundRect(Blue, at, size, CornerRadius(9.dp.toPx()))
+    // A small ferry from the side: a hull and its cabin.
+    val ferry =
+        Path().apply {
+            for (part in FERRY) {
+                part.forEachIndexed { i, (x, y) ->
+                    val p = at + Offset((x + 6) * density, y * density)
+                    if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+                }
+                close()
+            }
+        }
+    drawPath(ferry, Color.White)
+    val text = measurer.measure(c.text, style)
+    drawText(text, Color.White, at + Offset(21.dp.toPx(), (size.height - text.size.height) / 2))
 }
 
 /** Zoom and the map data's credit, in the bottom corner. */

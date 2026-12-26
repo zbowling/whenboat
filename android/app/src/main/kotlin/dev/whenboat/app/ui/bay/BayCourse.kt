@@ -16,8 +16,9 @@ import kotlin.math.hypot
 @Suppress("MagicNumber") // Degrees, and metres in a degree here.
 internal object BayCourse {
     /**
-     * The float it lies beside ([way]); else the reported bearing; else the berth it is at; else the
-     * way it moved between its last two reports, or last pointed; else the nearest berth's; else east.
+     * The float it lies beside ([way]); else the berth it is docked at; else the reported bearing; else
+     * the berth it is stopped at; else the way it moved between its last two reports, or last pointed;
+     * else the nearest berth's; else east.
      * [berths] is how a boat lies at each terminal ([BayPack.headings]).
      */
     fun of(
@@ -29,6 +30,7 @@ internal object BayCourse {
         way: Double? = null,
     ): Double =
         way?.let { along(it, held) }
+            ?: berths[boat.at]?.takeIf { boat.state == "docked" }?.let { along(it, held) }
             ?: boat.bearing?.takeIf { it.isFinite() }
             ?: berths[boat.at]?.takeIf { boat.state != "underway" }?.let { along(it, held) }
             ?: last?.let { moved(it, boat) }

@@ -1,8 +1,6 @@
 // Where the camera stands for a shared card (docs/design/boat-card.md), apart
 // from Three.js so it can be tested.
 
-import { CHANNEL_FIT } from "./live-motion";
-
 /** One place the camera could stand. */
 export interface Stand {
   /** The way the camera looks, in degrees from north. */
@@ -22,10 +20,11 @@ export interface Shot {
 
 /** Downtown San Francisco: the skyline goes behind the boat where it can. */
 const SKYLINE = { lat: 37.7935, lon: -122.4 };
-/** A boat out on the Bay is drawn as large as this. */
-const LARGEST = 3 * CHANNEL_FIT;
+/** How long a boat off the docks is drawn, in the 3D table's metres: it grows as it leaves them. */
+export const UNDER_WAY = 0.0045;
+const LARGEST = 3 * UNDER_WAY;
 /** Closer than this, a dock's pilings fill the picture. */
-const NEAREST = 0.0095;
+const NEAREST = 0.0025;
 /** Around the boat: off its bow or its stern first, then nearer its side, never straight on. */
 const AROUND = [48, -48, 132, -132, 75, -75, 105, -105];
 /** Low over the water first, for the horizon. */
@@ -33,7 +32,7 @@ const TILTS = [19, 27, 36, 48, 60];
 
 const apart = (a: number, b: number) => Math.abs(((((a - b + 180) % 360) + 360) % 360) - 180);
 
-/** Where the camera could stand for a boat. `shore`: how far the nearest dock is. `fit`: its length on the map. */
+/** Where the camera could stand for a boat. `shore`: how far the nearest dock is. 0 at one. `fit`: the shortest it is drawn. */
 export function boatShot(boat: { lat: number; lon: number; heading: number; shore: number; fit: number }): Shot {
   const east = (SKYLINE.lon - boat.lon) * 87_840;
   const north = (SKYLINE.lat - boat.lat) * 111_240;

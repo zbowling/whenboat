@@ -4,18 +4,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { layers, places as eventPlaces } from "../../../brand/bay/tables.json";
 import { BayLook } from "./bay-look";
-import { type Berth, FLOATS, moor, place as beside } from "./live-berths";
-import {
-  BERTH_FIT,
-  between,
-  boatLength,
-  CHANNEL_FIT,
-  course,
-  type Fix,
-  GLIDE_MS,
-  glides,
-  TRUE_LENGTH,
-} from "./live-motion";
+import { type Berth, FLOATS, moor, place as beside, sizeOf } from "./live-berths";
+import { between, boatLength, course, type Fix, GLIDE_MS, glides } from "./live-motion";
 import { h } from "./dom";
 import { ui } from "./i18n";
 import type { BayModel } from "./live-map";
@@ -29,6 +19,15 @@ const EVENT_NAMES: Partial<Record<string, () => string>> = {
 
 /** A place on the table, in the models' metres. */
 const onTable = (lat: number, lon: number) => new Vector3((lon + 122.35) * 2.44, 0, (37.89 - lat) * 3.09);
+
+/** A boat drawn shorter than this, in CSS pixels, has a callout. */
+const CALLOUT_UNDER = 30;
+interface Box {
+  x: number;
+  y: number;
+  right: number;
+  bottom: number;
+}
 
 /** The ring's height, over land and docks. The water is at 0. */
 const RING_HEIGHT = 0.00045;
@@ -109,7 +108,7 @@ export async function createModel(
   controls.listenToKeyEvents(canvas);
   controls.maxPolarAngle = Math.PI * 0.46;
   controls.minZoom = 0.75;
-  controls.maxZoom = 96;
+  controls.maxZoom = 128;
   controls.zoomToCursor = true;
   controls.mouseButtons.LEFT = MOUSE.PAN;
   controls.mouseButtons.RIGHT = MOUSE.ROTATE;
@@ -185,6 +184,74 @@ export async function createModel(
   let terminals: readonly LiveTerminal[] = [];
   /** Where the rider is, once they asked: on the map only, in memory only. */
   let me: Vector3 | null = null;
+  /** The callouts as last drawn, and the boats each stands for. */
+  let callouts: { x: number; y: number; right: number; bottom: number; ids: string[] }[] = [];
+  /** Names over boats too small to make out; boats at one dock that would share a spot share a count. */
+  function drawCallouts(ctx: CanvasRenderingContext2D, avoid: Box[], fits: (box: Box) => boolean) {
+    callouts = [];
+    const w = canvas.clientWidth,
+      height = canvas.clientHeight;
+    const groups: { x: number; y: number; at: string | null; docked: boolean; dot: boolean; boats: Vessel[] }[] = [];
+    for (const marker of fleet.children) {
+      const boat = marker.userData.boat as Vessel;
+      if (marker.name === "selection" || boat.id === picked() || marker.scale.x * pixels() > CALLOUT_UNDER) continue;
+      const p = marker.position.clone().project(camera);
+      const x = ((1 + p.x) * w) / 2,
+        y = ((1 - p.y) * height) / 2;
+      if (x < sidebar || x > w || y < 0 || y > height - cover) continue;
+      const docked = berths.has(boat.id);
+      const same = docked && groups.find((g) => g.docked && g.at === boat.at && Math.hypot(g.x - x, g.y - y) < 26);
+      if (same) same.boats.push(boat);
+      else groups.push({ x, y, at: boat.at, docked, dot: marker.scale.x * pixels() < 9, boats: [boat] });
+    }
+    // Boats under way first: the ones at docks stay put.
+    groups.sort((a, b) => Number(a.docked) - Number(b.docked));
+    const night = look.now.lamps > 0.5;
+    ctx.font = "600 11px Helvetica, Arial, sans-serif";
+    for (const { x, y, dot, boats } of groups) {
+      const text = boats.length > 1 ? String(boats.length) : (boats[0]?.name ?? "");
+      const width = ctx.measureText(text).width + 27;
+      const spots = [14, 30, 50, 74].flatMap((d) =>
+        [
+          [x - width / 2, y - d - 18],
+          [x + d * 0.7, y - d - 9],
+          [x - d * 0.7 - width, y - d - 9],
+          [x - width / 2, y + d],
+          [x + d, y - 9],
+          [x - d - width, y - 9],
+        ].map(([a = 0, b = 0]) => ({ x: a, y: b, right: a + width, bottom: b + 18 })),
+      );
+      const box = spots.find(fits);
+      if (box) {
+        avoid.push({ x: box.x - 3, y: box.y - 3, right: box.right + 3, bottom: box.bottom + 3 });
+        callouts.push({ ...box, ids: boats.map((b) => b.id) });
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(Math.max(box.x + 9, Math.min(x, box.right - 9)), Math.max(box.y + 4, Math.min(y, box.bottom - 4)));
+        ctx.strokeStyle = night ? "#ffe2a0" : "#1762aa";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      if (dot) {
+        ctx.beginPath();
+        ctx.arc(x, y, 3.5, 0, 2 * Math.PI);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.strokeStyle = "#1762aa";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      if (!box) continue;
+      ctx.beginPath();
+      ctx.roundRect(box.x, box.y, width, 18, 9);
+      ctx.fillStyle = "#1762aa";
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      // A small ferry from the side: a hull and its cabin.
+      ctx.fill(new Path2D(`M${String(box.x + 6)} ${String(box.y + 9.5)}h12l-2 4h-8.5zm2.5-4h5.5l1.5 3h-7z`));
+      ctx.fillText(text, box.x + 21, box.y + 9.5);
+    }
+  }
   function drawLabels() {
     const ctx = labels.getContext("2d");
     if (!ctx) return;
@@ -340,6 +407,16 @@ export async function createModel(
       ctx.fillStyle = stops.has(id) ? "#ffffff" : "#102c48";
       ctx.fillText(t.shortName, a + 7, b + 10.5);
     }
+    drawCallouts(
+      ctx,
+      avoid,
+      (box) =>
+        box.x > 4 &&
+        box.right < w - 4 &&
+        box.y > 4 &&
+        box.bottom < height - cover - 27 &&
+        !avoid.some((r) => box.x < r.right && box.right > r.x && box.y < r.bottom && box.bottom > r.y),
+    );
     paintName?.();
   }
 
@@ -352,12 +429,12 @@ export async function createModel(
   let berths = new Map<string, Berth>();
   /** CSS pixels per metre of the table. */
   const pixels = () => (camera.zoom * (canvas.clientHeight - footer)) / (camera.top - camera.bottom);
-  const lengthOf = (b: Vessel, fit: number) =>
-    boatLength(camera.zoom, pixels(), spacing(b), fit) * (b.id === picked() ? 1.14 : 1);
-  /** Where a boat is drawn at true size: its berth, or its report. */
+  const sizeOfBoat = (b: Vessel) => sizeOf(hull(b.name));
+  const realLength = (b: Vessel) => sizeOfBoat(b).length / 1000;
+  /** Where a boat lies: its berth, or its report. */
   const spot = (b: Vessel) => {
     const berth = berths.get(b.id);
-    return berth ? beside(berth, TRUE_LENGTH * 1000) : b;
+    return berth ? beside(berth, sizeOfBoat(b)) : b;
   };
   /** How far the nearest other boat is, in the table's metres. */
   const spacing = (b: Vessel) => {
@@ -370,9 +447,8 @@ export async function createModel(
     );
   };
   const fix = (b: Vessel): Fix => {
-    const berth = berths.get(b.id);
-    const { lat, lon } = berth ? beside(berth, lengthOf(b, BERTH_FIT) * 1000) : b;
-    const to = { lat, lon, bearing: headings.get(b.id) ?? 90, fit: berth ? BERTH_FIT : CHANNEL_FIT };
+    const { lat, lon } = spot(b);
+    const to = { lat, lon, bearing: headings.get(b.id) ?? 90, symbol: berths.has(b.id) ? 0 : 1 };
     const from = origins.get(b.id);
     return from ? between(from.fix, to, (time - from.start) / GLIDE_MS) : to;
   };
@@ -429,8 +505,9 @@ export async function createModel(
       const ring = marker.name === "selection";
       const boat = marker.userData.boat as Vessel;
       const pose = fix(boat);
-      const size = lengthOf(boat, pose.fit);
-      marker.scale.setScalar(ring ? (size * 1.32) / 0.056 : size);
+      const size = boatLength(pixels(), spacing(boat), realLength(boat), pose.symbol);
+      // The ring stays wide enough to see around a boat that isn't.
+      marker.scale.setScalar(ring ? Math.max(size * 1.32, 30 / pixels()) / 0.056 : size);
       marker.position.copy(onTable(pose.lat, pose.lon));
       // The ring goes up toward the eye, so that it circles the boat on screen and no dock covers it.
       if (ring) marker.position.addScaledVector(eye, RING_HEIGHT / eye.y);
@@ -551,14 +628,29 @@ export async function createModel(
     // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
     const opened = atHome && near.length > 0;
     leaveHome();
-    // Close enough to tell boats in neighboring berths apart.
+    const boat = marker.userData.boat as Vessel;
+    // Close enough to tell boats in neighboring berths apart, and to see one at a dock.
     if (camera.zoom < 1.7 || opened)
-      camera.zoom = (marker.userData.spacing as number) < 2.5 * TRUE_LENGTH ? controls.maxZoom : 24;
-    // At this zoom: a boat's place in its berth depends on how long it is drawn.
-    const at = fix(marker.userData.boat as Vessel);
+      camera.zoom = (marker.userData.spacing as number) < 0.003 || berths.has(boat.id) ? controls.maxZoom : 24;
+    const at = fix(boat);
     const to = onTable(at.lat, at.lon);
     camera.position.add(to.clone().sub(controls.target));
     controls.target.copy(to);
+    camera.updateProjectionMatrix();
+    controls.update();
+    draw();
+  }
+  /** Goes in on boats at one dock, close enough to tell them apart. */
+  function closeUp(ids: readonly string[]) {
+    const places = fleet.children
+      .filter((m) => m.name !== "selection" && ids.includes(String(m.userData.id)))
+      .map((m) => m.position);
+    const middle = places.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(Math.max(1, places.length));
+    leaveHome();
+    camera.zoom = Math.max(48, Math.min(controls.maxZoom, camera.zoom * 2));
+    middle.y = 0;
+    camera.position.add(middle.clone().sub(controls.target));
+    controls.target.copy(middle);
     camera.updateProjectionMatrix();
     controls.update();
     draw();
@@ -576,8 +668,14 @@ export async function createModel(
   canvas.addEventListener("click", (e) => {
     if (dragged) return;
     const r = canvas.getBoundingClientRect();
+    const [x, y] = [e.clientX - r.left, e.clientY - r.top];
+    const callout = callouts.find((c) => x > c.x - 4 && x < c.right + 4 && y > c.y - 6 && y < c.bottom + 6);
+    if (callout && callout.ids.length > 1) {
+      closeUp(callout.ids);
+      return;
+    }
     let best = Infinity;
-    let hit: string | undefined;
+    let hit = callout?.ids[0];
     for (const marker of fleet.children) {
       const p = marker.position.clone().project(camera);
       const d = Math.hypot(
@@ -585,6 +683,7 @@ export async function createModel(
         r.top + ((1 - p.y) * r.height) / 2 - e.clientY,
       );
       if (
+        !callout &&
         marker.name !== "selection" &&
         d < best &&
         d < Math.max(22, (marker.scale.x * (r.height - footer) * camera.zoom) / (4 * camera.top))

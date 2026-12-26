@@ -31,7 +31,88 @@ public struct BayLabel: Sendable, Equatable {
     public var line: [Double]?
 }
 
+/// Points to a boat too small to make out, by name, or to several at one dock that would share a spot, by their number.
+public struct BayCallout: Sendable, Equatable {
+    public var text: String
+    /// Nil where there is no room for the words.
+    public var rect: BayRect?
+    /// The boat's place, and where the line to it leaves the words.
+    public var x: Double
+    public var y: Double
+    public var from: [Double]
+    /// The boat is too small to see: a dot marks it.
+    public var dot: Bool
+    public var boats: [String]
+}
+
 extension BayScene {
+    /// A boat drawn shorter than this, in points, has a callout.
+    private static let calloutUnder = 30.0
+    public static let calloutHeight = 18.0
+
+    /// Boats that share a callout: one, or several in berths at one dock.
+    private struct Group {
+        var x: Double
+        var y: Double
+        var at: String?
+        var berthed: Bool
+        var dot: Bool
+        var boats: [Vessel]
+    }
+
+    /// The callouts that fit around the `labels`. `measure` gives their words' width in points.
+    public func callouts(around labels: [BayLabel], controls: [BayRect], measure: (String) -> Double) -> [BayCallout] {
+        let cover = camera.cover ?? camera.footer
+        let right = camera.width - camera.trailing
+        var avoid =
+            controls + labels.map { BayRect(x: $0.rect.x - 4, y: $0.rect.y - 4, width: $0.rect.width + 8, height: $0.rect.height + 8) }
+        var groups: [Group] = []
+        for boat in boats {
+            let (p, length) = drawn(boat)
+            let radius = max(10, length / 2)
+            avoid.append(BayRect(x: p.x - radius, y: p.y - radius, width: 2 * radius, height: 2 * radius))
+            guard boat.id != picked, length <= Self.calloutUnder, p.x >= camera.sidebar, p.x <= right, p.y >= camera.header,
+                p.y <= camera.height - cover
+            else { continue }
+            let berthed = isBerthed(boat)
+            if berthed, let i = groups.firstIndex(where: { $0.berthed && $0.at == boat.at && hypot($0.x - p.x, $0.y - p.y) < 26 }) {
+                groups[i].boats.append(boat)
+            } else {
+                groups.append(Group(x: p.x, y: p.y, at: boat.at, berthed: berthed, dot: length < 9, boats: [boat]))
+            }
+        }
+        // Boats under way first: the ones at docks stay put.
+        return (groups.filter { !$0.berthed } + groups.filter(\.berthed)).map { g in
+            let text = g.boats.count > 1 ? String(g.boats.count) : g.boats[0].name
+            let width = measure(text) + 27
+            let rect = Self.spots(x: g.x, y: g.y, width: width)
+                .first { r in
+                    r.x > camera.sidebar + 4 && r.maxX < right - 4 && r.y > camera.header + 4 && r.maxY < camera.height - cover - 27
+                        && !avoid.contains(where: r.overlaps)
+                }
+            if let rect { avoid.append(BayRect(x: rect.x - 3, y: rect.y - 3, width: width + 6, height: rect.height + 6)) }
+            var from = [g.x, g.y]
+            if let rect { from = [max(rect.x + 9, min(g.x, rect.maxX - 9)), max(rect.y + 4, min(g.y, rect.maxY - 4))] }
+            return BayCallout(text: text, rect: rect, x: g.x, y: g.y, from: from, dot: g.dot, boats: g.boats.map(\.id))
+        }
+    }
+
+    /// Where a callout may go around its boat, nearest first.
+    private static func spots(x: Double, y: Double, width: Double) -> [BayRect] {
+        let height = calloutHeight
+        var out: [BayRect] = []
+        for d in [14.0, 30, 50, 74] {
+            let (up, side) = (y - d - height, y - d - height / 2)
+            out.append(BayRect(x: x - width / 2, y: up, width: width, height: height))
+            out.append(BayRect(x: x + d * 0.7, y: side, width: width, height: height))
+            out.append(BayRect(x: x - d * 0.7 - width, y: side, width: width, height: height))
+            out.append(BayRect(x: x - width / 2, y: y + d, width: width, height: height))
+            out.append(BayRect(x: x + d, y: y - height / 2, width: width, height: height))
+            out.append(BayRect(x: x - d - width, y: y - height / 2, width: width, height: height))
+        }
+        return out
+    }
+
     public static let labelHeight = 20.0
     private static let boatLabelHeight = 22.0
 

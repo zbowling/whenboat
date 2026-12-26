@@ -180,7 +180,7 @@ internal data class BayCamera(
 
     companion object {
         const val MIN_ZOOM = 0.75
-        const val MAX_ZOOM = 96.0
+        const val MAX_ZOOM = 128.0
         const val MAX_TILT = PI * 0.46
 
         /** The outermost terminals: Vallejo, Mare Island, South San Francisco, Harbor Bay, Larkspur and Sausalito. */

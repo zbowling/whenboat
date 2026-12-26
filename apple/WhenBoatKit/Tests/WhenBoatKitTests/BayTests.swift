@@ -105,7 +105,7 @@ import Testing
         c.width = 400
         c.height = 500
         c.zoom(by: 1000)
-        #expect(c.zoom == 96)
+        #expect(c.zoom == 128)
         c.zoom(by: 0.00001)
         #expect(c.zoom == 0.75)
         c.tilt(by: 9)
@@ -268,6 +268,9 @@ import Testing
         // It turns as little as it can from the way it came in.
         #expect(course(docked, held: 100) == 26)
         #expect(course(docked, held: 200) == 206)
+        // A report's bearing doesn't turn a docked boat.
+        docked.bearing = 300
+        #expect(course(docked) == 26)
         // Under way with no bearing: east, by the last two reports; then held while it is still.
         let last = boat("Karl", lon: -122.351, bearing: nil)
         #expect(close(course(boat("Karl", bearing: nil, at: 15), last: last, held: 26), 90))
@@ -276,56 +279,20 @@ import Testing
         #expect(course(boat("Karl", lat: 37.796, lon: -122.28, bearing: nil, state: "stopped")) == 26)
     }
 
-    @Test func boatsInNeighboringBerthsAreTrueToSizeCloseIn() {
-        var s = scene([boat("Argo"), boat("Karl", lat: 37.89018)])
-        s.pick("Argo")
-        s.focus(at: nil)
-        #expect(s.camera.zoom == 96)
-        #expect(close(s.instances()[2].scale, 0.00114))
-        #expect(close(s.instances()[1].scale, 0.00114 * 1.14))
-    }
-
-    @Test func thePickedBoatIsRingedAndLargerAndNeighborsShrink() {
-        // About 9 m apart, at one dock.
-        var s = scene([boat("Argo"), boat("Karl", lat: 37.89008), boat("Vela", lat: 37.7)])
-        let full = min(0.088, 27 / s.camera.scale)
-        let least = 12 / s.camera.scale
-        #expect(close(s.instances()[0].scale, least))
-        #expect(close(s.instances()[2].scale, full))
-        s.pick("Argo")
-        let i = s.instances()
-        #expect(i.map(\.model) == ["selection", "hydrus", "karl", "pyxis"])
-        #expect(close(i[1].scale, least * 1.14))
-        #expect(close(i[0].scale, least * 1.14 * 1.32 / 0.056))
-    }
-
-    @Test func aBoatAtOneDockNeverReachesTheOtherShore() {
-        var s = scene([boat("Woodstock", lat: 37.79306, lon: -122.27809)])
+    @Test func aBoatInOpenWaterIsBigEnoughToSeeAndRealCloseIn() {
+        var s = scene([boat("Argo", lat: 37.79306, lon: -122.27809)])
         let alameda = BayPoint(lat: 37.79195, lon: -122.27845)
         let oakland = BayPoint(lat: 37.79417, lon: -122.27773)
         let channel = hypot(alameda.x - oakland.x, alameda.z - oakland.z)
-        for zoom in [10.0, 16, 24, 48, 96] {
+        for zoom in [10.0, 16, 24, 48, 128] {
             s.camera.zoom = zoom
             #expect(s.instances()[0].scale < channel)
         }
-        s.camera.zoom = 48
-        #expect(close(s.instances()[0].scale, 0.0045))
-        // Beside its float it is shorter.
-        var docked = s
-        var there = boat("Woodstock", lat: 37.79407, lon: -122.27781, state: "docked")
-        there.at = "jack-london-water-shuttle"
-        docked.update(terminals: [], boats: [there], at: nil)
-        #expect(close(docked.instances()[0].scale, 0.0018))
-        // From afar it keeps a size to see and tap.
+        #expect(close(s.instances()[0].scale, 41.0 / 36_000))
         for zoom in [1.0, 4, 8, 12] {
             s.camera.zoom = zoom
-            #expect(s.instances()[0].scale * s.camera.scale >= 18 - 1e-9)
+            #expect(close(s.instances()[0].scale * s.camera.scale, 18))
         }
-        // A large window's boat stops growing.
-        s.camera.width = 1400
-        s.camera.height = 1000
-        s.camera.zoom = 96
-        #expect(close(s.instances()[0].scale, 120 / s.camera.scale))
     }
 
     @Test func aTapFindsTheNearestBoatWithinAFingertip() {
@@ -448,6 +415,34 @@ import Testing
         let radius = max(10, karl.scale * 0.5 * s.camera.scale) + 3
         let line = try #require(labels(s).first { $0.text == "Oakland" }?.line)
         #expect(abs(hypot(line[0] - c.x, line[1] - c.y) - radius) < 1e-6)
+    }
+
+    private func callouts(_ s: BayScene, controls: [BayRect] = []) -> [BayCallout] {
+        s.callouts(around: labels(s, controls: controls), controls: controls) { Double($0.count) * 6 }
+    }
+
+    @Test func smallBoatsHaveCalloutsAndThoseAtOneDockShareACount() {
+        var argo = boat("Argo", lat: 38.10139, lon: -122.26899, state: "docked")
+        argo.at = "mare-island"
+        var lyra = argo
+        lyra.id = "Lyra"
+        lyra.name = "Lyra"
+        var s = scene([argo, boat("Karl", lat: 37.85, lon: -122.40), lyra], terminals: terminals)
+        let c = callouts(s)
+        #expect(c.map(\.text) == ["Karl", "2"])
+        #expect(c.map(\.boats) == [["Karl"], ["Argo", "Lyra"]])
+        #expect(c.map(\.dot) == [false, true])
+        let rects = c.compactMap(\.rect)
+        #expect(rects.count == 2)
+        #expect(!labels(s).contains { l in rects.contains { $0.overlaps(l.rect) } })
+        // With no room for words, only the dot is left.
+        #expect(callouts(s, controls: [BayRect(x: 0, y: 0, width: 400, height: 500)]).allSatisfy { $0.rect == nil })
+        // The count goes in on its boats, where each has its own size and needs no callout.
+        s.focus(on: ["Argo", "Lyra"], at: nil)
+        #expect(s.camera.zoom == 48)
+        s.pick("Karl")
+        s.camera.zoom = 1
+        #expect(callouts(s).map(\.text) == ["2"])
     }
 
     @Test func eventLandingsAreNamedCloseInUnlessTheFeedHasThem() {

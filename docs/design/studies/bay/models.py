@@ -517,7 +517,8 @@ def ferry_building():
     with detail("blocks"):
         # From north to south: gates B, E, F and G.
         for x,y in [(-2.96,2.56),(3.71,2.86),(5.1,2.84),(6.5,2.85)]:
-            dock((x,y),math.pi/2,1.14,.44,[(x,.9),(x,y-.42)],canopy="arch",piles=3,cover=white)
+            # Gates E, F and G stand close: slimmer floats leave room for a boat on each side.
+            dock((x,y),math.pi/2,1.14,.44 if x<0 else .27,[(x,.9),(x,y-.42)],canopy="arch",piles=3,cover=white)
             gatehouse(x,.86,math.pi/2)
         for x in (4.4,5.8):
             for u in (-.3,0,.3):

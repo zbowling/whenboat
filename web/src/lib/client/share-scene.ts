@@ -20,9 +20,9 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { boats as models } from "../../../brand/bay/tables.json";
 import type { LiveTerminal, Vessel } from "./live-boats";
-import { FLOATS, moor, place as beside } from "./live-berths";
-import { BERTH_FIT, CHANNEL_FIT, course } from "./live-motion";
-import { bestStand, boatShot, type Stand } from "./share-shot";
+import { FLOATS, moor, place as beside, sizeOf } from "./live-berths";
+import { course } from "./live-motion";
+import { bestStand, boatShot, type Stand, UNDER_WAY } from "./share-shot";
 
 const urls = import.meta.glob<string>("../../../brand/bay/*.glb", { eager: true, query: "?url", import: "default" });
 const hulls = new Map(Object.entries(models));
@@ -55,17 +55,17 @@ export async function drawScene(
   height: number,
 ): Promise<HTMLCanvasElement | null> {
   const berth = moor(vessels, new Map()).get(boat.id);
-  const at = berth ? beside(berth, BERTH_FIT * 1000) : boat;
+  const model = hulls.get(boat.name.trim().toLowerCase().replace(/^mv /, "")) ?? "ferry";
+  const real = sizeOf(model);
+  const at = berth ? beside(berth, real) : boat;
   const spot = onTable(at.lat, at.lon);
   if (Math.abs(spot.x) > 0.56 || Math.abs(spot.z) > 0.8) return null;
   const heading = course(boat, undefined, undefined, terminals, berth && FLOATS[berth.float]?.way);
-  const shore = Math.min(...terminals.map((t) => onTable(t.lat, t.lon).distanceTo(spot)));
-  const shot = boatShot({ lat: at.lat, lon: at.lon, heading, shore, fit: berth ? BERTH_FIT : CHANNEL_FIT });
+  // At a dock it is its real size, so that it fits its berth.
+  const shore = berth ? 0 : Math.min(...terminals.map((t) => onTable(t.lat, t.lon).distanceTo(spot)));
+  const shot = boatShot({ lat: at.lat, lon: at.lon, heading, shore, fit: berth ? real.length / 1000 : UNDER_WAY });
 
-  const [land, hull] = await Promise.all([
-    load("bay"),
-    load(hulls.get(boat.name.trim().toLowerCase().replace(/^mv /, "")) ?? "ferry"),
-  ]);
+  const [land, hull] = await Promise.all([load("bay"), load(model)]);
   hull.scale.setScalar(shot.length);
   hull.position.copy(spot).setY(shot.length * 0.036);
   hull.rotation.y = (-heading * Math.PI) / 180;
