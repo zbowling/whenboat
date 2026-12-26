@@ -63,9 +63,9 @@ public struct BayScene: Sendable {
     /// Where each gliding boat set out from: its last report, or where it was drawn when the next came early.
     private var origins: [String: (fix: Fix, start: Double)] = [:]
     /// The way each boat points (`BayCourse`).
-    private var headings: [String: Double] = [:]
+    private(set) var headings: [String: Double] = [:]
     /// The berth each boat at a dock lies in.
-    private var berths: [String: BayBerths.Berth] = [:]
+    private(set) var berths: [String: BayBerths.Berth] = [:]
     /// The reports before the ones on show: a boat with no bearing points the way it moved since.
     private var previous: [String: Vessel] = [:]
     /// The time the scene was last moved on to.
