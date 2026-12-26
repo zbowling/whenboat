@@ -64,7 +64,7 @@ struct BoatCard: View {
     }
 
     /// The shared pictures kept: another app may still be reading an earlier one.
-    private nonisolated static let kept = 8
+    nonisolated private static let kept = 8
 
     /// The picture as a file another app can be handed, in the caches; nil when it can't be drawn or kept. Each has
     /// its own folder, so that a new picture never changes one that was handed over.
@@ -86,7 +86,7 @@ struct BoatCard: View {
     }
 
     /// Makes room for one more picture, dropping the oldest.
-    private nonisolated static func discard(in shared: URL) {
+    nonisolated private static func discard(in shared: URL) {
         let files = FileManager.default
         let made = { (url: URL) in
             (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
