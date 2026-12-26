@@ -196,7 +196,7 @@ npx wrangler d1 migrations apply SHARING --remote -c wrangler.api.jsonc --env st
 npx wrangler d1 execute SHARING --remote -c wrangler.api.jsonc --env production --command "SELECT * FROM shared_totals"
 ```
 
-Feature counts are also kept by day where the API Worker has a `USAGE` binding (Analytics Engine; staging only). Cloudflare creates the dataset on the first count and keeps each one three months. The admin API reads both: `GET /admin/v1/usage` by day, through the push Worker's `ANALYTICS` binding (Analytics SQL, no token) and the dataset named in `USAGE_DATASET`, and `GET /admin/v1/usage/months` for the totals. Turning it on in production takes the `USAGE` dataset in `wrangler.api.jsonc`, the same `ANALYTICS` and `USAGE_DATASET` in `wrangler.push.jsonc`, and a privacy page that says how long counts are kept. Deploy the API first: until the first count there is no dataset to read, and `/usage` may answer 503.
+Feature counts are also kept by day where the API Worker has a `USAGE` binding (Analytics Engine; staging and production). Cloudflare creates the dataset on the first count and keeps each one three months. The admin API reads both: `GET /admin/v1/usage` by day, through the push Worker's `ANALYTICS` binding (Analytics SQL, no token) and the dataset named in `USAGE_DATASET`, and `GET /admin/v1/usage/months` for the totals. The privacy page says how long counts are kept. Deploy the API first: until the first count there is no dataset to read, and `/usage` may answer 503.
 
 To stop counting, remove the `SHARING` and `USAGE` bindings from the environment and deploy: the route still answers, and stores nothing more. The totals already there stay until you delete them (`DELETE FROM shared_totals`).
 
