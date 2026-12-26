@@ -19,6 +19,9 @@ export const FEATURES = [
   "timetable",
   "directions",
   "location",
+  // The app was opened: once a day like the rest, and once a month.
+  "open",
+  "open-month",
 ];
 export const PLATFORMS = ["ios", "ipados", "macos", "android"];
 /** Miles in a straight line from the terminal, each from its first number up to its second. */

@@ -38,6 +38,20 @@ class SharedCountsTest {
         }
 
     @Test
+    fun anOpenCountsOnceADayAndOnceAMonth() =
+        runTest {
+            val c = counts(backgroundScope)
+            for (day in listOf("2026-12-30", "2026-12-31", "2026-12-31", "2027-01-01")) {
+                c.used(SharedFeature.Open, day)
+                c.used(SharedFeature.OpenMonth, day)
+            }
+            assertEquals(
+                listOf("open", "open-month", "open", "open", "open-month"),
+                sent.map { it.substringAfter("feature\":\"").substringBefore('"') },
+            )
+        }
+
+    @Test
     fun theBodiesAreExactlyTheContracts() =
         runTest {
             val c = counts(backgroundScope)

@@ -13,6 +13,10 @@ public enum SharedFeature: String, Sendable, CaseIterable {
     case widget
     case liveBoats = "live-boats"
     case timetable, directions, location
+    /// The app was opened.
+    case open
+    /// The app was opened, once a month instead of once a day.
+    case openMonth = "open-month"
 }
 
 /// The rough distance a rider can share, in miles.

@@ -12,6 +12,8 @@ import FoundationNetworking
 public actor SharedCounts {
     /// `<day>` and the features already counted on it. Older days are forgotten.
     static let markerKey = "whenboat.shared.counted"
+    /// The last month an open was counted, `YYYY-MM`.
+    static let monthKey = "whenboat.shared.month"
 
     let url: URL
     let platform: String
@@ -33,7 +35,8 @@ public actor SharedCounts {
         self.available = available
     }
 
-    /// `feature` was used on `today`, the region's local date. Marked before it is sent, so it counts at most once a day.
+    /// `feature` was used on `today`, the region's local date. Marked before it is sent, so it counts at most
+    /// once a day, and `openMonth` once a month.
     /// Flow: docs/flows/sharing.md#send-what-was-shared
     public func used(_ feature: SharedFeature, today: String, sends: [String]) async {
         guard available, sends.contains(SharedKind.features.rawValue), mark(feature, today) else { return }
@@ -47,9 +50,18 @@ public actor SharedCounts {
     }
 
     /// Reset: nothing is remembered.
-    public static func forget(in defaults: UserDefaults) { defaults.removeObject(forKey: markerKey) }
+    public static func forget(in defaults: UserDefaults) {
+        defaults.removeObject(forKey: markerKey)
+        defaults.removeObject(forKey: monthKey)
+    }
 
     private func mark(_ feature: SharedFeature, _ today: String) -> Bool {
+        if feature == .openMonth {
+            let month = String(today.prefix(7))
+            guard defaults.string(forKey: Self.monthKey) != month else { return false }
+            defaults.set(month, forKey: Self.monthKey)
+            return true
+        }
         var counted = defaults.stringArray(forKey: Self.markerKey) ?? []
         if counted.first != today { counted = [today] }
         guard !counted.contains(feature.rawValue) else { return false }
