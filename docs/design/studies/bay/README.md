@@ -355,6 +355,15 @@ land. Its towers, Coit Tower, the Palace of Fine Arts, the Painted Ladies,
 Sutro Tower and the Conservatory of Flowers stand at their mapped places,
 drawn larger than scale to be found from across the table.
 
+The other large bridges keep the proportions of their real spans, with
+thicker members and taller towers. The Bay Bridge's west span is two
+suspension bridges that share an anchorage, with one road over the other.
+Its east span has two roads side by side and one tower between them. The
+Richmond–San Rafael Bridge is a double deck on trusses, with a cantilever
+over each of its two channels. At Carquinez a suspension bridge stands west
+of a cantilever truss. `truss()`, `suspended()` and `causeway()` in
+`models.py` draw their parts.
+
 The port's cranes stand on the wharf at the berths where USGS aerial
 photographs show them, about 2.4 times the map's scale. Their booms reach
 out over the water, and a few stand raised. USS Hornet lies along the north
