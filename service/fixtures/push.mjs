@@ -246,7 +246,7 @@ const app = {
 export function pushFixtures() {
   return {
     description:
-      "Route alert pushes (docs/domain/route-alerts.md). plans: one check of the /alerts list. Inputs: now, alerts (as /alerts serves them), sent (what is remembered: the header's FNV-1a hash, the routes it went to, whether it has sounded), index (published route → terminals it calls at) and recordOnly (the first run, or sending off). Rules: an alert counts only while active (the banner's rule 6); its routes are the published ones it names plus every route calling at a terminal it names, or all of them when it names nothing; one never seen is pushed to them all; a changed header is pushed again to them all; a wider scope is pushed only to the added routes, except to riders of the old ones; anything else pushes nothing. sound: only for NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE and STOP_MOVED, and never a second time for an edit. expiresAt: the alert's end or now + 4 h, whichever is sooner. When none of the routes an alert went to is published any more, the ids were renamed: remember the new ones, push nothing. More than 10 pushes in one check: push and remember nothing (held). topics: the FCM topic for a route, which Android builds too. app: what the apps do with it (the web has no pushes). A rider picks routes as pairs of terminals, not route ids, because ids change with the timetable. A pair is unordered, written with its ids in code-unit order. choices: every pair some trip visits in either order. routes: the sorted ids of the trips visiting any picked pair in either order. suggested: the remembered trips' served pairs, latest first, each once. opens: the first picked pair one of the push's routes serves; the first picked when the push carries 20 ids, its limit; else none, and the push is not shown. way: the direction a tap opens that pair in: the one whose next boat leaves first (there: the boats from the pair's first terminal, back: from its second; a boat counts when the answer could name it, whatever the travel time); the pair's order on a tie or with no boat either way.",
+      "Route alert pushes (docs/domain/route-alerts.md). plans: one check of the /alerts list. Inputs: now, alerts (as /alerts serves them), sent (what is remembered: the header's FNV-1a hash, the routes it went to, whether it has sounded), index (published route → terminals it calls at) and recordOnly (the first run, or sending off). Rules: an alert counts only while active (the banner's rule 6); its routes are the published ones it names plus every route calling at a terminal it names, or all of them when it names nothing; one never seen is pushed to them all; a changed header is pushed again to them all; a wider scope is pushed only to the added routes, except to riders of the old ones; anything else pushes nothing. An operator alert whose active period has no start or end, or lasts more than 24 h, is news unless its effect is one that sounds: neither pushed nor remembered, so one that turns serious goes to all its routes. sound: only for NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE and STOP_MOVED, and never a second time for an edit. expiresAt: the alert's end or now + 4 h, whichever is sooner. When none of the routes an alert went to is published any more, the ids were renamed: remember the new ones, push nothing. More than 10 pushes in one check: push and remember nothing (held). topics: the FCM topic for a route, which Android builds too. app: what the apps do with it (the web has no pushes). A rider picks routes as pairs of terminals, not route ids, because ids change with the timetable. A pair is unordered, written with its ids in code-unit order. choices: every pair some trip visits in either order. routes: the sorted ids of the trips visiting any picked pair in either order. suggested: the remembered trips' served pairs, latest first, each once. opens: the first picked pair one of the push's routes serves; the first picked when the push carries 20 ids, its limit; else none, and the push is not shown. way: the direction a tap opens that pair in: the one whose next boat leaves first (there: the boats from the pair's first terminal, back: from its second; a boat counts when the answer could name it, whatever the travel time); the pair's order on a tie or with no boat either way.",
     index: INDEX,
     plans: [
       plan("new-alert", "Never seen: pushed and remembered.", {}, { pushes: [push()], remember: [known()] }),
@@ -268,6 +268,76 @@ export function pushFixtures() {
         "A null effect makes no sound.",
         { alerts: [alert({ effect: null })] },
         { pushes: [push({ sound: false })], remember: [known({ sounded: false })] },
+      ),
+      plan(
+        "news",
+        "Active for more than a day, with no effect that says a boat may not run: the banner has it, nothing is pushed.",
+        {
+          alerts: [
+            alert({
+              effect: "OTHER_EFFECT",
+              activePeriods: [{ start: "2027-01-11T07:55:00-08:00", end: "2027-01-12T07:55:01-08:00" }],
+            }),
+          ],
+        },
+        nothing,
+      ),
+      plan(
+        "one-day",
+        "A day exactly is not news.",
+        {
+          alerts: [
+            alert({
+              effect: "OTHER_EFFECT",
+              activePeriods: [{ start: "2027-01-11T07:55:00-08:00", end: "2027-01-12T07:55:00-08:00" }],
+            }),
+          ],
+        },
+        { pushes: [push({ sound: false })], remember: [known({ sounded: false })] },
+      ),
+      plan(
+        "news-open-ended",
+        "No end, and no effect: news.",
+        { alerts: [alert({ effect: null, activePeriods: [{ start: "2027-01-11T07:55:00-08:00", end: null }] })] },
+        nothing,
+      ),
+      plan(
+        "long-closure",
+        "The effect says no boat runs, so it is pushed however long it lasts.",
+        { alerts: [alert({ activePeriods: [{ start: "2027-01-11T07:55:00-08:00", end: null }] })] },
+        { pushes: [push()], remember: [known()] },
+      ),
+      plan(
+        "news-edited",
+        "New words on an alert that by now has no end and no serious effect: still news.",
+        {
+          alerts: [
+            alert({
+              header: "foobar",
+              effect: "OTHER_EFFECT",
+              activePeriods: [{ start: "2027-01-11T07:55:00-08:00", end: null }],
+            }),
+          ],
+          sent: [known({ sounded: false })],
+        },
+        nothing,
+      ),
+      plan(
+        "long-advisory",
+        "WhenBoat's own advisory is pushed whatever its length.",
+        {
+          alerts: [
+            alert({
+              source: "whenboat",
+              effect: "OTHER_EFFECT",
+              activePeriods: [{ start: "2027-01-11T07:55:00-08:00", end: null }],
+            }),
+          ],
+        },
+        {
+          pushes: [push({ source: "whenboat", sound: false })],
+          remember: [known({ source: "whenboat", sounded: false })],
+        },
       ),
       plan(
         "edited",

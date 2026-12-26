@@ -9,6 +9,9 @@ export const MAX_AGE_MS = 4 * 3_600_000;
 /** More pushes than this from one check look like a feed fault, so none goes out. */
 export const MAX_SENDS = 10;
 
+/** An operator alert active for longer than this is news, unless its effect says a boat may not run. */
+export const NEWS_MS = 24 * 3_600_000;
+
 /** Effects that say a boat may not run as planned. */
 const SOUND_EFFECTS: ReadonlySet<string> = new Set([
   "NO_SERVICE",
@@ -92,6 +95,21 @@ export function activeUntil(alert: Pick<FeedAlert, "activePeriods">, now: number
 }
 
 /**
+ * Whether an operator alert is long-running news (a survey, a fare offer),
+ * which the banner shows and nothing pushes. The effect alone can't tell: the
+ * feed labels short closures OTHER_EFFECT too.
+ * Flow: docs/flows/route-alerts.md#spot-a-new-alert
+ */
+export function isNews(alert: FeedAlert, now: number): boolean {
+  if (alert.source !== "operator" || maySound(alert.effect)) return false;
+  return !alert.activePeriods.some((p) => {
+    const start = p.start === null ? null : parseAdvisoryInstant(p.start);
+    const end = p.end === null ? null : parseAdvisoryInstant(p.end);
+    return start !== null && end !== null && start <= now && now < end && end - start <= NEWS_MS;
+  });
+}
+
+/**
  * The published routes an alert is about, sorted: the ones it names, every
  * route calling at a terminal it names, or all of them when it names nothing.
  * Flow: docs/flows/route-alerts.md#match-it-to-routes
@@ -118,7 +136,8 @@ export function planPushes(input: PlanInput): Plan {
     if (seen.has(key) || alert.header.trim() === "") continue;
     seen.add(key);
     const until = activeUntil(alert, now);
-    if (until === null) continue;
+    // News isn't remembered either: if it turns into a closure, all its routes hear of it.
+    if (until === null || isNews(alert, now)) continue;
     const routes = routesFor(alert, index);
     if (routes.length === 0) continue;
 

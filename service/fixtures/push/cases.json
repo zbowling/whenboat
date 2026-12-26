@@ -1,5 +1,5 @@
 {
-  "description": "Route alert pushes (docs/domain/route-alerts.md). plans: one check of the /alerts list. Inputs: now, alerts (as /alerts serves them), sent (what is remembered: the header's FNV-1a hash, the routes it went to, whether it has sounded), index (published route → terminals it calls at) and recordOnly (the first run, or sending off). Rules: an alert counts only while active (the banner's rule 6); its routes are the published ones it names plus every route calling at a terminal it names, or all of them when it names nothing; one never seen is pushed to them all; a changed header is pushed again to them all; a wider scope is pushed only to the added routes, except to riders of the old ones; anything else pushes nothing. sound: only for NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE and STOP_MOVED, and never a second time for an edit. expiresAt: the alert's end or now + 4 h, whichever is sooner. When none of the routes an alert went to is published any more, the ids were renamed: remember the new ones, push nothing. More than 10 pushes in one check: push and remember nothing (held). topics: the FCM topic for a route, which Android builds too. app: what the apps do with it (the web has no pushes). A rider picks routes as pairs of terminals, not route ids, because ids change with the timetable. A pair is unordered, written with its ids in code-unit order. choices: every pair some trip visits in either order. routes: the sorted ids of the trips visiting any picked pair in either order. suggested: the remembered trips' served pairs, latest first, each once. opens: the first picked pair one of the push's routes serves; the first picked when the push carries 20 ids, its limit; else none, and the push is not shown. way: the direction a tap opens that pair in: the one whose next boat leaves first (there: the boats from the pair's first terminal, back: from its second; a boat counts when the answer could name it, whatever the travel time); the pair's order on a tie or with no boat either way.",
+  "description": "Route alert pushes (docs/domain/route-alerts.md). plans: one check of the /alerts list. Inputs: now, alerts (as /alerts serves them), sent (what is remembered: the header's FNV-1a hash, the routes it went to, whether it has sounded), index (published route → terminals it calls at) and recordOnly (the first run, or sending off). Rules: an alert counts only while active (the banner's rule 6); its routes are the published ones it names plus every route calling at a terminal it names, or all of them when it names nothing; one never seen is pushed to them all; a changed header is pushed again to them all; a wider scope is pushed only to the added routes, except to riders of the old ones; anything else pushes nothing. An operator alert whose active period has no start or end, or lasts more than 24 h, is news unless its effect is one that sounds: neither pushed nor remembered, so one that turns serious goes to all its routes. sound: only for NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE and STOP_MOVED, and never a second time for an edit. expiresAt: the alert's end or now + 4 h, whichever is sooner. When none of the routes an alert went to is published any more, the ids were renamed: remember the new ones, push nothing. More than 10 pushes in one check: push and remember nothing (held). topics: the FCM topic for a route, which Android builds too. app: what the apps do with it (the web has no pushes). A rider picks routes as pairs of terminals, not route ids, because ids change with the timetable. A pair is unordered, written with its ids in code-unit order. choices: every pair some trip visits in either order. routes: the sorted ids of the trips visiting any picked pair in either order. suggested: the remembered trips' served pairs, latest first, each once. opens: the first picked pair one of the push's routes serves; the first picked when the push carries 20 ids, its limit; else none, and the push is not shown. way: the direction a tap opens that pair in: the one whose next boat leaves first (there: the boats from the pair's first terminal, back: from its second; a boat counts when the answer could name it, whatever the travel time); the pair's order on a tie or with no boat either way.",
   "index": {
     "R1": [
       "oak",
@@ -251,6 +251,274 @@
         "remember": [
           {
             "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "news",
+      "note": "Active for more than a day, with no effect that says a boat may not run: the banner has it, nothing is pushed.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "OTHER_EFFECT",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-12T07:55:01-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [],
+        "remember": []
+      }
+    },
+    {
+      "id": "one-day",
+      "note": "A day exactly is not news.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "OTHER_EFFECT",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": "2027-01-12T07:55:00-08:00"
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": false,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "news-open-ended",
+      "note": "No end, and no effect: news.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": null,
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": null
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [],
+        "remember": []
+      }
+    },
+    {
+      "id": "long-closure",
+      "note": "The effect says no boat runs, so it is pushed however long it lasts.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "NO_SERVICE",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": null
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": true,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "operator",
+            "id": "SB_1",
+            "hash": "e40c292c",
+            "routes": [
+              "R1"
+            ],
+            "sounded": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "news-edited",
+      "note": "New words on an alert that by now has no end and no serious effect: still news.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [
+        {
+          "source": "operator",
+          "id": "SB_1",
+          "hash": "e40c292c",
+          "routes": [
+            "R1"
+          ],
+          "sounded": false
+        }
+      ],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "operator",
+          "header": "foobar",
+          "description": null,
+          "url": null,
+          "effect": "OTHER_EFFECT",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": null
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [],
+        "remember": []
+      }
+    },
+    {
+      "id": "long-advisory",
+      "note": "WhenBoat's own advisory is pushed whatever its length.",
+      "now": "2027-01-11T08:00:00-08:00",
+      "recordOnly": false,
+      "sent": [],
+      "alerts": [
+        {
+          "id": "SB_1",
+          "source": "whenboat",
+          "header": "a",
+          "description": null,
+          "url": null,
+          "effect": "OTHER_EFFECT",
+          "activePeriods": [
+            {
+              "start": "2027-01-11T07:55:00-08:00",
+              "end": null
+            }
+          ],
+          "routes": [
+            "R1"
+          ],
+          "terminals": []
+        }
+      ],
+      "expect": {
+        "held": 0,
+        "pushes": [
+          {
+            "source": "whenboat",
+            "id": "SB_1",
+            "header": "a",
+            "routes": [
+              "R1"
+            ],
+            "except": [],
+            "sound": false,
+            "expiresAt": "2027-01-11T12:00:00-08:00"
+          }
+        ],
+        "remember": [
+          {
+            "source": "whenboat",
             "id": "SB_1",
             "hash": "e40c292c",
             "routes": [
