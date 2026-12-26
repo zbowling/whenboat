@@ -128,6 +128,11 @@ frame. The first answer after a launch is simply there.
 | A screen opens (Android) | slides in from the end; Back plays it the other way | 280 ms |
 | A sheet opens (web) | rises in as the page dims; the apps' sheets are the system's | 340 ms |
 
+- **In order, on Apple:** what goes fades out first (100 ms), then the rest
+  glides, then what is new comes in, so old and new words never cross. The
+  minutes roll only when one minute passes and the number keeps its count of
+  digits; any other number changes at once. The bell rings once the reminder
+  sheet has closed.
 - **Off** under Reduce Motion, Remove animations and
   `prefers-reduced-motion`. Wave motion doesn't change them.
 - **Never** in widgets, the Lock Screen, the watch, the Mac's menu-bar label
