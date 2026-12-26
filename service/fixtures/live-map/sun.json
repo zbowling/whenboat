@@ -1,0 +1,80 @@
+{
+  "description": "sunAt(at): the sun's height over the middle of the Bay and its direction from north, in degrees. `height` holds within 0.25 degrees: the published times are whole minutes, in which the sun climbs up to 0.2. `way` holds within 2 degrees, since a high sun swings about a degree a minute.",
+  "cases": [
+    {
+      "id": "2026-03-20-set",
+      "at": "2026-03-20T02:21:00Z",
+      "height": -0.833
+    },
+    {
+      "id": "2026-03-20-dusk",
+      "at": "2026-03-20T02:47:00Z",
+      "height": -6
+    },
+    {
+      "id": "2026-03-20-dawn",
+      "at": "2026-03-20T13:46:00Z",
+      "height": -6
+    },
+    {
+      "id": "2026-03-20-rise",
+      "at": "2026-03-20T14:13:00Z",
+      "height": -0.833
+    },
+    {
+      "id": "2026-03-20-noon",
+      "at": "2026-03-20T20:17:00Z",
+      "way": 180
+    },
+    {
+      "id": "2026-06-21-set",
+      "at": "2026-06-21T03:35:00Z",
+      "height": -0.833
+    },
+    {
+      "id": "2026-06-21-dusk",
+      "at": "2026-06-21T04:06:00Z",
+      "height": -6
+    },
+    {
+      "id": "2026-06-21-dawn",
+      "at": "2026-06-21T12:16:00Z",
+      "height": -6
+    },
+    {
+      "id": "2026-06-21-rise",
+      "at": "2026-06-21T12:48:00Z",
+      "height": -0.833
+    },
+    {
+      "id": "2026-06-21-noon",
+      "at": "2026-06-21T20:11:00Z",
+      "way": 180
+    },
+    {
+      "id": "2026-12-26-set",
+      "at": "2026-12-26T00:56:00Z",
+      "height": -0.833
+    },
+    {
+      "id": "2026-12-26-dusk",
+      "at": "2026-12-26T01:26:00Z",
+      "height": -6
+    },
+    {
+      "id": "2026-12-26-dawn",
+      "at": "2026-12-26T14:54:00Z",
+      "height": -6
+    },
+    {
+      "id": "2026-12-26-rise",
+      "at": "2026-12-26T15:24:00Z",
+      "height": -0.833
+    },
+    {
+      "id": "2026-12-26-noon",
+      "at": "2026-12-26T20:10:00Z",
+      "way": 180
+    }
+  ]
+}

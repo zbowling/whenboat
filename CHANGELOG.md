@@ -20,6 +20,11 @@ shipped alongside.
 - The admin API and the dashboard show downloads and updates by app version
   from the App Store and Google Play, read once a day or on Refresh, and about
   how many downloads share usage counts ([docs/operations.md](docs/operations.md#store-numbers)).
+- The 3D map has the light of the hour over the Bay: day, sunset, dusk and
+  night. Shadows follow the sun, the water ripples and reflects the sky, and
+  clouds drift over the whole bay. After dark the bridges, docks, windows and
+  boats light up. The map fades into mist instead of ending at an edge. On
+  the web board.
 - The 3D map's landmarks, docks and boat models can improve without an app
   update. The apps come with a copy, look for a newer one when you open the 3D
   map, and show it the next time WhenBoat starts. Not in Low Data Mode or with

@@ -1,18 +1,9 @@
 // A second view of the existing Live boats report. Render on changes only.
-import {
-  DirectionalLight,
-  Group,
-  HemisphereLight,
-  MOUSE,
-  OrthographicCamera,
-  Scene,
-  TOUCH,
-  Vector3,
-  WebGLRenderer,
-} from "three";
+import { Group, MOUSE, OrthographicCamera, Scene, TOUCH, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { layers, places as eventPlaces } from "../../../brand/bay/tables.json";
+import { BayLook } from "./bay-look";
 import { type Berth, FLOATS, moor, place as beside } from "./live-berths";
 import {
   BERTH_FIT,
@@ -66,6 +57,7 @@ export async function createModel(
   picked: () => string | null,
   fallback: () => void,
   waveMotion: () => boolean,
+  now: () => number,
 ): Promise<BayModel> {
   const canvas = h("canvas", { role: "img", tabindex: "0", "data-i18n-aria-label": "live.mapLabel" });
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -105,14 +97,14 @@ export async function createModel(
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
   camera.position.set(0.6, 4, 3.2);
-  const light = new DirectionalLight(0xfff8e2, 2.25);
-  light.position.set(-3, 6, 3);
+  const look = new BayLook();
+  for (const [name, mesh] of meshes) look.dress(name, mesh);
   const fleet = new Group();
   const details = Object.entries(layers).map(([name, minZoom]) => ({
     node: land.getObjectByName(name),
     minZoom,
   }));
-  scene.add(land, light, new HemisphereLight(0xf1faff, 0xbbd4f4, 1.85), fleet);
+  scene.add(look.backdrop, land, fleet);
   const controls = new OrbitControls(camera, canvas);
   controls.listenToKeyEvents(canvas);
   controls.maxPolarAngle = Math.PI * 0.46;
@@ -324,7 +316,7 @@ export async function createModel(
       if (!placed) continue;
       const { a, b } = placed;
       avoid.push({ x: a - 4, y: b - 4, right: a + width + 4, bottom: b + 24 });
-      ctx.strokeStyle = "#143653";
+      ctx.strokeStyle = look.now.lamps > 0.5 ? "#dbe9f5" : "#143653";
       ctx.lineWidth = 1;
       ctx.beginPath();
       const end = Math.max(a + 8, Math.min(x, a + width - 8));
@@ -387,6 +379,9 @@ export async function createModel(
   let frame = 0,
     time = 0,
     paused = true;
+  // The water moves only while the map is being drawn anyway, and goes on from where it stopped.
+  let ripple = 0,
+    rippled = 0;
   function finish() {
     cancelAnimationFrame(frame);
     frame = 0;
@@ -432,7 +427,17 @@ export async function createModel(
       else marker.position.y = size * 0.036;
       if (!ring) marker.rotation.y = (-pose.bearing * Math.PI) / 180;
     }
-    renderer.render(scene, camera);
+    const at = performance.now();
+    if (!reduced.matches && waveMotion()) ripple += Math.min(100, at - rippled) / 1000;
+    rippled = at;
+    const steep = Math.max(0.3, eye.y / eye.length());
+    look.render(renderer, scene, camera, {
+      ms: now(),
+      ripple,
+      center: controls.target,
+      reach: Math.min(1.5, Math.hypot(camera.right, camera.top / steep) / camera.zoom),
+      above: 0.75 * Math.min(1, Math.max(0, (6 - camera.zoom) / 4)),
+    });
     drawLabels();
   }
   function resize() {
