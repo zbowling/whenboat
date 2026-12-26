@@ -327,6 +327,7 @@ components:
                 description: Every day since `since`.
                 items:
                   type: object
+                  additionalProperties: false
                   required: [app, downloads, updates]
                   properties:
                     app: { type: string, enum: [whenboat, woodstock] }
@@ -337,6 +338,7 @@ components:
                 description: One count per date.
                 items:
                   type: object
+                  additionalProperties: false
                   required: [app, version, downloads, updates]
                   properties:
                     app: { type: string, enum: [whenboat, woodstock] }
@@ -348,6 +350,7 @@ components:
           description: Google Play's, on production and each testing track.
           items:
             type: object
+            additionalProperties: false
             required: [app, track, name, builds, state]
             properties:
               app: { type: string, enum: [whenboat, woodstock] }

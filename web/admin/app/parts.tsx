@@ -1,7 +1,7 @@
 // The few pieces every page shares.
 import type { ReactNode } from "react";
 import type { ApiError } from "../lib/api";
-import { ago } from "../lib/time";
+import { ago, day } from "../lib/time";
 import { useNow, type Live } from "./use-live";
 
 export function Section({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
@@ -63,3 +63,40 @@ const ReadBefore = ({ readAt }: { readAt: number }) => (
 );
 
 export const Loading = () => <p className="py-4 text-muted-foreground">Loading…</p>;
+
+/** The numbers behind a page's columns, a row per day, for reading without a pointer. */
+export const DayTable = ({ dates, columns }: { dates: string[]; columns: { name: string; counts: number[] }[] }) => (
+  <details className="mt-6">
+    <summary className="cursor-pointer text-primary">Show the numbers</summary>
+    <div className="mt-3 max-h-[420px] overflow-auto">
+      <table className="text-right text-[13px] tabular-nums">
+        <thead>
+          <tr>
+            <th scope="col" className="py-1 pr-4 text-left font-semibold">
+              Day
+            </th>
+            {columns.map((r) => (
+              <th key={r.name} scope="col" className="px-3 py-1 font-semibold whitespace-nowrap">
+                {r.name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {dates.map((date, i) => (
+            <tr key={date} className="border-t border-border">
+              <th scope="row" className="py-1 pr-4 text-left font-normal whitespace-nowrap">
+                {day(date)}
+              </th>
+              {columns.map((r) => (
+                <td key={r.name} className="px-3">
+                  {r.counts[i]}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+);

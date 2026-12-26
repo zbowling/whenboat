@@ -75,6 +75,8 @@ test("downloads are listed by store and version, and a failed read says why", as
   await expect(play).toContainText("WhenBoat 1.3.0 (20)");
   await expect(play).toContainText("WhenBoat build 16");
   await expect(page.getByText("In review")).toBeVisible();
+  await page.getByText("Show the numbers").first().click();
+  await expect(page.getByRole("columnheader", { name: "Day" }).first()).toBeVisible();
   api.storeError = "App Store Connect answered 403 for 2027-01-03.";
   await page.getByLabel("Time").selectOption("Last 7 days");
   await expect(page.getByRole("alert").first()).toContainText("answered 403");
@@ -101,6 +103,9 @@ for (const colorScheme of ["light", "dark"] as const)
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.getByTestId("freshness")).toContainText("Updated");
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
       expect(problems).toEqual([]);
     });
