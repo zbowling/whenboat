@@ -112,7 +112,7 @@ function world(): World {
           },
         ],
       });
-    return Response.json({});
+    return new Response(null, { status: 204 });
   };
   const fetcher = ((input: string) => {
     w.requests.push(input);
