@@ -28,6 +28,19 @@ struct SharedCountsTests {
         #expect(service.log == Array(repeating: "/v1/sharing", count: 3))
     }
 
+    @Test func anOpenCountsOnceADayAndOnceAMonth() async throws {
+        let service = FakeService()
+        try await counts(service) { c in
+            for day in ["2026-12-30", "2026-12-31", "2026-12-31"] {
+                await c.used(.open, today: day, sends: Self.all)
+                await c.used(.openMonth, today: day, sends: Self.all)
+            }
+            #expect(service.log.count == 3)
+            await c.used(.openMonth, today: "2027-01-01", sends: Self.all)
+        }
+        #expect(service.log.count == 4)
+    }
+
     @Test func onlyTheChosenKindsAreSent() async throws {
         let service = FakeService()
         try await counts(service) { c in

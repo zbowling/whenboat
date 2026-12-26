@@ -489,8 +489,10 @@ class AppViewModel(
         }
     }
 
-    /** The app came forward: the widget, location and route alerts count as used while they are on. */
+    /** The app came forward: that is an open, and the widget, location and route alerts count as used while they are on. */
     private suspend fun countWhatIsOn(p: Profile) {
+        used(SharedFeature.Open)
+        used(SharedFeature.OpenMonth)
         if (WidgetUpdater.placed(getApplication())) used(SharedFeature.Widget)
         if (g.locationInUse(p)) used(SharedFeature.Location)
         if (g.routeAlerts.inUse()) used(SharedFeature.RouteAlerts)

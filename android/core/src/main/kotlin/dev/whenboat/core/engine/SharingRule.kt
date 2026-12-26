@@ -24,6 +24,12 @@ enum class SharedFeature(
     Timetable("timetable"),
     Directions("directions"),
     Location("location"),
+
+    /** The app was opened. */
+    Open("open"),
+
+    /** The app was opened, once a month instead of once a day. */
+    OpenMonth("open-month"),
 }
 
 private const val MM_PER_MILE = 1_609_344L

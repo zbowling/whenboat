@@ -21,11 +21,13 @@ import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 
-/** The features already counted on [day]. Older days are forgotten. */
+/** The features already counted on [day], and the last month an open was. Older days are forgotten. */
 @Serializable
 data class CountedToday(
     val day: String = "",
     val features: Set<String> = emptySet(),
+    /** `YYYY-MM`. */
+    val month: String = "",
 )
 
 /** The contract's SharedCount, for a feature. */
@@ -59,14 +61,15 @@ class SharedCounts(
     private val sends: suspend () -> List<String>,
 ) {
     /**
-     * [feature] was used on [today], the region's local date. Marked before it is sent, so it counts at most once a day.
+     * [feature] was used on [today], the region's local date. Marked before it is sent, so it counts at most
+     * once a day, and [SharedFeature.OpenMonth] once a month.
      * Flow: docs/flows/sharing.md#send-what-was-shared
      */
     suspend fun used(
         feature: SharedFeature,
         today: String,
     ) {
-        if (SharedKind.Features.wire !in sends() || !mark(feature.wire, today)) return
+        if (SharedKind.Features.wire !in sends() || !mark(feature, today)) return
         // The rider may have said no while that was written.
         if (SharedKind.Features.wire in sends()) {
             post(Json.encodeToString(FeatureCount.serializer(), FeatureCount(feature.wire, appVersion.substringBefore('-'))))
@@ -85,14 +88,19 @@ class SharedCounts(
     }
 
     private suspend fun mark(
-        feature: String,
+        feature: SharedFeature,
         today: String,
     ): Boolean {
         var fresh = false
+        val month = today.substringBeforeLast('-')
         store.updateData { s ->
             val counted = if (s.day == today) s.features else emptySet()
-            fresh = feature !in counted
-            if (fresh) CountedToday(today, counted + feature) else s
+            fresh = if (feature == SharedFeature.OpenMonth) s.month != month else feature.wire !in counted
+            when {
+                !fresh -> s
+                feature == SharedFeature.OpenMonth -> s.copy(month = month)
+                else -> s.copy(day = today, features = counted + feature.wire)
+            }
         }
         return fresh
     }

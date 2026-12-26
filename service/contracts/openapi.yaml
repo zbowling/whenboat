@@ -1500,7 +1500,7 @@ components:
             schema: { const: 1 }
             kind: { const: feature }
             feature:
-              enum: [on-my-way, reminders, route-alerts, widget, live-boats, timetable, directions, location]
+              enum: [on-my-way, reminders, route-alerts, widget, live-boats, timetable, directions, location, open, open-month]
             platform: { enum: [ios, ipados, macos, android] }
             appVersion: { type: string, pattern: '^\d{1,2}\.\d{1,2}\.\d{1,2}$' }
         - type: object
