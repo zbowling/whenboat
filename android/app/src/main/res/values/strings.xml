@@ -467,6 +467,7 @@
     <string name="live_unavailable">Live boat positions aren’t available right now.</string>
     <string name="live_off">Live boat positions aren’t available for this region.</string>
     <string name="live_waiting">At %1$s · next sailing from here %2$s to %3$s</string>
+    <string name="live_special_events">Special events (%1$d)</string>
     <string name="live_not_in_service">Not in service (%1$d)</string>
     <string name="live_none">No boats are reporting right now.</string>
     <string name="live_docked_leaves">At %1$s · leaves %2$s for %3$s</string>
@@ -476,7 +477,9 @@
     <string name="live_to_due">To %1$s · due %2$s</string>
     <string name="live_to">To %1$s</string>
     <string name="live_idle_at">Docked at %1$s</string>
-    <string name="live_idle">Not on a sailing</string>
+    <string name="live_event_at">At %1$s · special event service</string>
+    <string name="live_event_from">From %1$s · special event service</string>
+    <string name="live_idle">Not on a timetable sailing</string>
     <string name="live_knots">%1$d kn</string>
     <string name="live_seen">seen %1$d min ago</string>
     <string name="live_map_label">Map of the bay with each boat’s position</string>

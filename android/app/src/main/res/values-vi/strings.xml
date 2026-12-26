@@ -379,6 +379,7 @@
     <string name="live_unavailable">Hiện không có vị trí phà.</string>
     <string name="live_off">Khu vực này không có vị trí phà.</string>
     <string name="live_waiting">Ở %1$s · chuyến kế tiếp từ đây %2$s đi %3$s</string>
+    <string name="live_special_events">Sự kiện đặc biệt (%1$d)</string>
     <string name="live_not_in_service">Không hoạt động (%1$d)</string>
     <string name="live_none">Hiện không có phà nào báo vị trí.</string>
     <string name="live_docked_leaves">Ở %1$s · rời bến %2$s đi %3$s</string>
@@ -388,7 +389,9 @@
     <string name="live_to_due">Đi %1$s · đến lúc %2$s</string>
     <string name="live_to">Đi %1$s</string>
     <string name="live_idle_at">Neo ở %1$s</string>
-    <string name="live_idle">Không chạy chuyến</string>
+    <string name="live_event_at">Ở %1$s · chuyến phục vụ sự kiện đặc biệt</string>
+    <string name="live_event_from">Từ %1$s · chuyến phục vụ sự kiện đặc biệt</string>
+    <string name="live_idle">Không chạy chuyến theo lịch</string>
     <string name="live_knots">%1$d hải lý/giờ</string>
     <string name="live_seen">thấy %1$d phút trước</string>
     <string name="live_map_label">Bản đồ vịnh với vị trí từng chiếc phà</string>

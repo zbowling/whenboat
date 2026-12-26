@@ -84,6 +84,8 @@ export interface Vessel {
     to: string | null;
     scheduledDeparture: string;
   } | null;
+  /** Special event service, which the timetable doesn't have: at an event dock, or lately left it. */
+  event?: { dock: string; name: string; docked: boolean } | null;
   trip: {
     routeId: string;
     routeName: string;
@@ -175,7 +177,9 @@ export function vesselLine(
   const leaves = n ? time(n.scheduledDeparture) : null;
   const bound = n ? name(n.to) : null;
   if (at && leaves && bound) return ui("live.waiting", { at, time: leaves, to: bound });
+  if (v.event?.docked) return ui("live.eventAt", { at: v.event.name });
   if (at) return ui("live.idleAt", { at });
+  if (v.event) return ui("live.eventFrom", { from: v.event.name });
   return ui("live.idle");
 }
 
@@ -252,8 +256,8 @@ const routeOf = (v: Vessel) => v.trip ?? v.nextSailing;
 
 /**
  * Boats by route (each route's boats under its name, routes by name), then
- * the boats on no route: the way riders look for a boat. With boats of
- * several operators, each group names its own.
+ * those on special event service, then the boats on no route: the way riders
+ * look for a boat. With boats of several operators, each group names its own.
  * Flow: docs/flows/live-boats.md#group-boats-by-route
  */
 export function byRoute(
@@ -261,18 +265,19 @@ export function byRoute(
   operators: readonly Operator[] = [],
 ): {
   routes: { name: string; color: string | null; operator: string | null; boats: Vessel[] }[];
-  /** One group, or one for each operator. */
+  /** On special event service: one group, or one for each operator. */
+  events: { operator: string | null; boats: Vessel[] }[];
+  /** The rest, grouped alike. */
   idle: { operator: string | null; boats: Vessel[] }[];
 } {
   const operatorOf = (v: Vessel) =>
     operators.length > 1 ? (operators.find((o) => o.id === v.operator)?.name ?? null) : null;
   const groups = new Map<string, { name: string; color: string | null; operator: string | null; boats: Vessel[] }>();
-  const idle = new Map<string | null, Vessel[]>();
+  const rest: Vessel[] = [];
   for (const v of vessels) {
     const r = routeOf(v);
     if (!r) {
-      const operator = operatorOf(v);
-      idle.set(operator, [...(idle.get(operator) ?? []), v]);
+      rest.push(v);
       continue;
     }
     const g = groups.get(r.routeId) ?? {
@@ -284,13 +289,16 @@ export function byRoute(
     g.boats.push(v);
     groups.set(r.routeId, g);
   }
+  // In the operators' order, so the groups keep their places as boats come and go.
+  const byOperator = (vs: Vessel[]) =>
+    [...operators.map((o) => o.name), null].flatMap((operator) => {
+      const boats = vs.filter((v) => operatorOf(v) === operator);
+      return boats.length > 0 ? [{ operator, boats }] : [];
+    });
   return {
     routes: [...groups.values()].sort((a, b) => a.name.localeCompare(b.name)),
-    // In the operators' order, so the groups keep their places as boats come and go.
-    idle: [...operators.map((o) => o.name), null].flatMap((operator) => {
-      const boats = idle.get(operator);
-      return boats ? [{ operator, boats }] : [];
-    }),
+    events: byOperator(rest.filter((v) => v.event)),
+    idle: byOperator(rest.filter((v) => !v.event)),
   };
 }
 
@@ -897,7 +905,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       show(credit, false);
       return;
     }
-    const { routes, idle } = byRoute(doc.vessels, doc.operators);
+    const { routes, events, idle } = byRoute(doc.vessels, doc.operators);
     const section = (title: string, vs: Vessel[], operator: string | null, color: string | null = null) => {
       if (vs.length === 0) return;
       const head = h("h3", { class: "live-group" }, title);
@@ -936,6 +944,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       list.append(ul);
     };
     for (const r of routes) section(`${r.name} (${String(r.boats.length)})`, r.boats, r.operator, r.color);
+    for (const g of events) section(ui("live.specialEvents", { n: g.boats.length }), g.boats, g.operator);
     for (const g of idle) section(ui("live.notInService", { n: g.boats.length }), g.boats, g.operator);
     mark();
     openNear();

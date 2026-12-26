@@ -387,6 +387,7 @@
     <string name="live_unavailable">Las posiciones de los barcos no están disponibles ahora.</string>
     <string name="live_off">No hay posiciones de barcos para esta región.</string>
     <string name="live_waiting">En %1$s · próxima salida desde aquí %2$s hacia %3$s</string>
+    <string name="live_special_events">Eventos especiales (%1$d)</string>
     <string name="live_not_in_service">Fuera de servicio (%1$d)</string>
     <string name="live_none">Ningún barco informa su posición ahora.</string>
     <string name="live_docked_leaves">En %1$s · sale %2$s hacia %3$s</string>
@@ -396,7 +397,9 @@
     <string name="live_to_due">Hacia %1$s · llega %2$s</string>
     <string name="live_to">Hacia %1$s</string>
     <string name="live_idle_at">Atracado en %1$s</string>
-    <string name="live_idle">Sin viaje</string>
+    <string name="live_event_at">En %1$s · servicio para eventos especiales</string>
+    <string name="live_event_from">Desde %1$s · servicio para eventos especiales</string>
+    <string name="live_idle">Sin viaje en el horario</string>
     <string name="live_knots">%1$d nudos</string>
     <string name="live_seen">visto hace %1$d min</string>
     <string name="live_map_label">Mapa de la bahía con la posición de cada barco</string>

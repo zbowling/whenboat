@@ -1171,7 +1171,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, operator, lat, lon, bearing, speedKnots, state, at, trip, nextSailing, facts, observedAt]
+            required: [id, name, operator, lat, lon, bearing, speedKnots, state, at, trip, nextSailing, event, facts, observedAt]
             properties:
               id: { type: string }
               name: { type: string }
@@ -1206,6 +1206,14 @@ components:
                   routeColor: { type: [string, "null"], pattern: "^#[0-9A-F]{6}$" }
                   to: { type: [string, "null"], description: "Its last terminal, or its next one when it ends where the boat is (a loop)." }
                   scheduledDeparture: { type: string, format: date-time }
+              event:
+                type: [object, "null"]
+                description: "Special event service, which the timetable doesn't have: a boat with no trip and no nextSailing, at a dock used for special events only, or seen at one within 90 min."
+                required: [dock, name, docked]
+                properties:
+                  dock: { type: string, description: "The event dock's id. Not one of `terminals`." }
+                  name: { type: string, description: "The event dock's name (Pier 48)." }
+                  docked: { type: boolean, description: "True while the boat is at that dock, false once it has left." }
               trip:
                 type: [object, "null"]
                 required: [tripId, routeId, routeName, routeColor, from, to, scheduledDeparture, nextStop, nextStopScheduled]

@@ -4,6 +4,7 @@
 
 import type { AisBoat } from "../lib/live/ais.ts";
 import type { BoatFacts } from "../lib/live/boats.ts";
+import type { EventDock } from "../lib/live/events.ts";
 import type { RouteColors } from "../lib/live/vessels.ts";
 import type { ParkingConfig } from "../lib/parking/types.ts";
 import type { Transcription } from "../lib/transcription.ts";
@@ -210,6 +211,11 @@ export interface RegionConfig {
      * is docked at it.
      */
     yards: { id: string; shortName: string; lat: number; lon: number }[];
+    /**
+     * Docks used for special events only, which the timetable never calls at:
+     * a boat with no sailing there is on special event service.
+     */
+    eventDocks: EventDock[];
     /** `/boats` alone (nobody on Live boats) asks for a fetch at most this often. */
     boatsSeconds: number;
     /** What is known of each boat, by its name. */

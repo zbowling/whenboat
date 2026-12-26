@@ -73,6 +73,22 @@ Not on: Web, Apple, Android. The service sends it as `nextSailing`.
 - Service: `matchNextSailings` in [vessels.ts](../../service/src/lib/live/vessels.ts)
 <!-- /code -->
 
+### Recognize special event service
+
+The timetable has no sailings for the boats that carry riders to and from a
+game or a concert. A boat on no sailing that is nearly still within 150 m of a
+dock used for those only (`vessels.eventDocks`: Pier 48 and Oracle Park) is on
+special event service, and so is one the poller saw there in the last 90
+minutes, until it ties up at a yard or a published sailing takes over. The
+poller runs while riders are asking, so a boat nobody watched at the dock
+isn't known once it has left. A boat on its way to the event isn't either:
+nothing in the feed says where it is going.
+Not on: Web, Apple, Android. The service sends it as `event`.
+
+<!-- code -->
+- Service: `recordEvents`, `markEvents` in [events.ts](../../service/src/lib/live/events.ts)
+<!-- /code -->
+
 ### Poll while the tab is open
 
 A client asks every 15 seconds while the tab is on screen, and stops when it
@@ -130,9 +146,10 @@ Not on: Web. The board ships its models with each deploy.
 ### Group boats by route
 
 Riders look for a route, not a hull. Boats are listed under their route,
-routes by name, and boats on no route come last. When the report has boats of
+routes by name, then the ones on special event service, and boats on no route
+come last. When the report has boats of
 several operators, a quiet line under each heading names the operator, and the
-boats on no route are listed for each one. Woodstock has one route and
+boats on neither are listed for each one. Woodstock has one route and
 one boat, so it shows that boat with no list
 ([rules](../design/woodstock.md#live-boats)).
 
@@ -145,7 +162,9 @@ one boat, so it shows that boat with no list
 ### Say what a boat is doing
 
 One line per boat: docked and when it leaves, under way and when it is due,
-arrived, or waiting. A line about reaching a terminal with gates ends with the
+arrived, or waiting. Special event service names its dock: `At Pier 48 ·
+special event service`, then `From Pier 48 · special event service`. A boat on
+neither is `Not on a timetable sailing`. A line about reaching a terminal with gates ends with the
 one the timetable gives: `To San Francisco · due 5:33 · Gate F`.
 
 <!-- code -->

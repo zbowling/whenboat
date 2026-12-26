@@ -114,6 +114,33 @@ describe("byRoute", () => {
   });
 });
 
+describe("special event service", () => {
+  const pier = { dock: "pier-48", name: "Pier 48" };
+  const line = (over: Partial<Vessel>) =>
+    vesselLine(
+      boat("Carina", over),
+      (id) => (id === "alameda" ? "Alameda" : null),
+      () => null,
+    );
+
+  it("is named at the event dock and on the way from it; a terminal is still a terminal", () => {
+    expect(line({ state: "stopped", event: { ...pier, docked: true } })).toBe("At Pier 48 · special event service");
+    const left = { ...pier, docked: false };
+    expect(line({ state: "underway", event: left })).toBe("From Pier 48 · special event service");
+    expect(line({ at: "alameda", event: left })).toBe("Docked at Alameda");
+    expect(line({ state: "underway", event: null })).toBe("Not on a timetable sailing");
+  });
+
+  it("lists its boats apart from the ones on no route", () => {
+    const { routes, events, idle } = byRoute([boat("Argo"), boat("Carina", { event: { ...pier, docked: true } })]);
+    expect([routes, events, idle].map((g) => g.flatMap((x) => x.boats.map((b) => b.name)))).toEqual([
+      [],
+      ["Carina"],
+      ["Argo"],
+    ]);
+  });
+});
+
 describe("the arrival gate", () => {
   const names: Record<string, string> = { sf: "San Francisco", richmond: "Richmond", vallejo: "Vallejo" };
   const line = (over: Partial<Vessel>, leg: Partial<NonNullable<Vessel["trip"]>> = {}) =>

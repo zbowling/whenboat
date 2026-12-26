@@ -33,6 +33,10 @@ shipped alongside.
   broadcasts. Those come minutes apart, so a boat last seen 2 minutes ago or
   more says so: `seen 4 min ago`. On iPhone, iPad, Mac, Android and the web
   board.
+- Live boats says when a boat is on special event service, such as after a
+  game: `At Pier 48 · special event service`, under its own heading. Any other
+  boat without a sailing is `Not on a timetable sailing`. On iPhone, iPad, Mac,
+  Android and the web board.
 - Live boats names the ferry operator under each route when boats of more than
   one are out. On iPhone, iPad, Mac, Android and the web board.
 - Where the app store must share a rider's age range, the iPhone, iPad, Mac

@@ -4,7 +4,8 @@
 // ingest Worker's poller fetches the feed (poll.ts) and `/vessels` reads it.
 
 import type { DayFile, DayTrip } from "../types.ts";
-import { factsOf, type BoatFacts } from "./boats.ts";
+import { factsOf, type BoatFacts, type Sightings } from "./boats.ts";
+import { markEvents, type EventDock, type EventService } from "./events.ts";
 
 /** The subset of a GTFS-realtime FeedMessage (JSON encoding) that this reads. */
 export interface VehicleFeed {
@@ -99,6 +100,8 @@ export interface Vessel {
    * the boat is probably waiting for. Null otherwise.
    */
   nextSailing: NextSailing | null;
+  /** For a boat on no sailing, at a dock used for special events or lately seen at one (events.ts). Null otherwise. */
+  event: EventService | null;
   /** Capacity, class, year and the rest; null when the boat isn't in the region's fleet list. */
   facts: BoatFacts | null;
   /** When the boat reported this position. */
@@ -135,6 +138,13 @@ export const num = (v: string | number | undefined): number | null => {
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) ? n : null;
 };
+
+/** Speed when the report has it; otherwise its movement status. A report with neither is taken as still. */
+export function isStill(v: NonNullable<NonNullable<VehicleFeed["entity"]>[number]["vehicle"]>): boolean {
+  const ms = num(v.position?.speed);
+  if (ms !== null) return ms * MS_TO_KNOTS < STILL_KNOTS;
+  return !(v.currentStatus === "IN_TRANSIT_TO" || v.currentStatus === "INCOMING_AT");
+}
 
 /** Great-circle distance in metres. */
 export function meters(aLat: number, aLon: number, bLat: number, bLon: number): number {
@@ -250,9 +260,9 @@ export function tripView(
   };
 }
 
-/** On a sailing first, then waiting for one, then underway, then by name: the boats a rider is likely looking for lead. */
+/** On a sailing first, then waiting for one or on special event service, then underway, then by name: the boats a rider is likely looking for lead. */
 export function byInterest(a: Vessel, b: Vessel): number {
-  const rank = (v: Vessel) => (v.trip ? 0 : v.nextSailing ? 2 : 4) + (v.state === "underway" ? 0 : 1);
+  const rank = (v: Vessel) => (v.trip ? 0 : v.nextSailing || v.event ? 2 : 4) + (v.state === "underway" ? 0 : 1);
   return rank(a) - rank(b) || a.name.localeCompare(b.name);
 }
 
@@ -268,6 +278,10 @@ export interface BuildInput {
   colors?: RouteColors;
   /** What is known of each boat (region config `vessels.fleet`). */
   fleet?: Record<string, BoatFacts>;
+  /** Docks used for special events only (region config `vessels.eventDocks`). */
+  eventDocks?: readonly EventDock[];
+  /** The poller's record, for the event docks boats have left. */
+  sightings?: Sightings | null;
   now: number;
   fetchedAt: number;
   format: (ms: number) => string;
@@ -351,9 +365,7 @@ export function buildVessels(input: BuildInput): VesselsDoc {
     const speedMs = num(v.position?.speed);
     const speedKnots = speedMs === null ? null : Math.round(speedMs * MS_TO_KNOTS * 10) / 10;
     const status = v.currentStatus;
-    // Speed when the report has it; otherwise its movement status. A report with neither is taken as still.
-    const still =
-      speedKnots !== null ? speedKnots < STILL_KNOTS : !(status === "IN_TRANSIT_TO" || status === "INCOMING_AT");
+    const still = isStill(v);
     const near = nearest(lat, lon, terminals);
     const at = still && near && near.m <= DOCK_METERS ? near.id : null;
 
@@ -394,6 +406,7 @@ export function buildVessels(input: BuildInput): VesselsDoc {
       at,
       trip,
       nextSailing: null,
+      event: null,
       facts: factsOf(name, input.fleet ?? {}),
       observedAt: input.format(ts * 1000),
     });
@@ -403,6 +416,13 @@ export function buildVessels(input: BuildInput): VesselsDoc {
     day.trips.filter((t) => !isThrough(t) && operatorOf(t, day) === input.operator),
   );
   matchNextSailings(vessels, sailings, routes, now);
+  markEvents(vessels, {
+    docks: input.eventDocks ?? [],
+    yards: new Set(terminals.filter((t) => t.kind === "yard").map((t) => t.id)),
+    sightings: input.sightings ?? null,
+    published: (date, tripId) => byTrip.has(`${date}|${tripId}`),
+    now,
+  });
   vessels.sort(byInterest);
 
   const fresh = newest !== null && now / 1000 - newest <= FEED_STALE_SECONDS;
