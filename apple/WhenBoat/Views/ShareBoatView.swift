@@ -1,0 +1,236 @@
+import SwiftUI
+import WhenBoatKit
+import WhenBoatUI
+
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
+
+/// `Share`, under the picked boat: opens the sheet with its picture.
+struct ShareBoatButton: View {
+    let vessel: Vessel
+    let terminals: [LiveTerminal]
+    @Environment(AppModel.self) private var model
+    @Environment(BayStage.self) private var bay: BayStage?
+    @Environment(\.terminalLabels) private var labels
+    /// The boat as it was reported when the rider tapped.
+    @State private var sharing: Sharing?
+
+    struct Sharing: Identifiable {
+        let id: String
+        let hull: String
+        let boat: SharedBoat
+    }
+
+    var body: some View {
+        Button {
+            let names = Dictionary(terminals.map { ($0.id, labels[$0.id] ?? $0.shortName) }, uniquingKeysWith: { a, _ in a })
+            let boat = BoatShare.shareable(vessel, name: { names[$0] }, now: model.config.clock.now())
+            sharing = Sharing(id: vessel.id, hull: vessel.hull, boat: boat)
+        } label: {
+            Label("Share", systemImage: "square.and.arrow.up")
+                .font(.wbLink).foregroundStyle(WB.accent)
+                .padding(.horizontal, 20)
+                .frame(minHeight: WB.Metric.tapTarget)
+                .background(WB.bg, in: .capsule)
+                .overlay { Capsule().strokeBorder(WB.rule) }
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("live-share")
+        .sheet(item: $sharing) { s in
+            ShareBoatSheet(sharing: s) { await bay?.still(of: s.id, size: BoatCard.size) }
+        }
+    }
+}
+
+/// The sheet a rider shares a boat from: the picture, what it says, then the device's own share sheet or the link.
+struct ShareBoatSheet: View {
+    let sharing: ShareBoatButton.Sharing
+    /// The boat on the 3D Bay; nil without 3D.
+    let scene: () async -> CGImage?
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var kind: ShareCard.Kind
+    @State private var made = Made.drawing
+    @State private var copied = false
+    @State private var height: CGFloat = 620
+    /// Drawn once, as both kinds have the same view: nil until it has been asked for.
+    @State private var still: CGImage??
+
+    private enum Made: Equatable {
+        case drawing
+        case failed
+        case ready(URL, CGImage)
+    }
+
+    init(sharing: ShareBoatButton.Sharing, scene: @escaping () async -> CGImage?) {
+        self.sharing = sharing
+        self.scene = scene
+        _kind = State(initialValue: sharing.boat.arrival == nil ? .boat : .arrival)
+    }
+
+    private var card: ShareCard? {
+        BoatShare.card(
+            sharing.boat, kind, timeZone: model.state?.board.timeZone ?? "America/Los_Angeles", style: model.settings.clockStyle,
+            origin: AppConfig.boardOrigin, lang: model.lang)
+    }
+
+    var body: some View {
+        ScrollView {
+            content
+                .padding(.horizontal, WB.Metric.gutter).padding(.vertical, 20)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height = $0 })
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(WB.bg.ignoresSafeArea())
+        .presentationDetents([.height(height), .large])
+        .presentationDragIndicator(.visible)
+        #if os(macOS)
+        .frame(width: 400, height: height)
+        #endif
+        .task(id: kind) { await draw() }
+    }
+
+    /// Flow: docs/flows/share-a-boat.md#draw-the-boat-where-it-is
+    private func draw() async {
+        copied = false
+        made = .drawing
+        if still == nil { still = .some(await scene()) }
+        guard !Task.isCancelled else { return }
+        guard let card, let file = await BoatCard.file(card, hull: sharing.hull, name: sharing.boat.name, scene: still ?? nil),
+            let source = CGImageSourceCreateWithURL(file as CFURL, nil), let picture = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else {
+            if !Task.isCancelled { made = .failed }
+            return
+        }
+        guard !Task.isCancelled else { return }
+        withAnimation(reduceMotion ? nil : .bouncy) { made = .ready(file, picture) }
+    }
+
+    @ViewBuilder private var content: some View {
+        VStack(spacing: 14) {
+            HStack {
+                Text("Share \(sharing.boat.name)").font(.wbStop).foregroundStyle(WB.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark").font(.system(size: 15, weight: .medium)).foregroundStyle(WB.ink2)
+                        .frame(width: 44, height: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel(Text("Close"))
+            }
+            if sharing.boat.arrival != nil {
+                Picker("What to share", selection: $kind) {
+                    Text("When I’ll arrive").tag(ShareCard.Kind.arrival)
+                    Text("Where it is").tag(ShareCard.Kind.boat)
+                }
+                .pickerStyle(.segmented).labelsHidden()
+            }
+            picture
+            if let card {
+                share(card)
+                Button {
+                    copy(card.url)
+                    copied = true
+                    AccessibilityNotification.Announcement(String(localized: "Link copied.")).post()
+                } label: {
+                    copied ? Text("Link copied.") : Text("Copy link")
+                }
+                .buttonStyle(WBLinkButtonStyle())
+                .accessibilityIdentifier("share-copy")
+            }
+        }
+    }
+
+    private var picture: some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        return ZStack {
+            shape.fill(WB.panel)
+            switch made {
+            case .ready(_, let picture):
+                Image(picture, scale: 1, label: said)
+                    .resizable().clipShape(shape)
+                    .transition(.scale(scale: 0.92).combined(with: .opacity))
+                    .accessibilityIdentifier("share-picture")
+            case .failed: note(Text("The picture couldn’t be drawn. You can still share the link."))
+            case .drawing: note(Text("Drawing the picture…"))
+            }
+        }
+        .aspectRatio(BoatCard.size.width / BoatCard.size.height, contentMode: .fit)
+        .frame(maxWidth: 280)
+    }
+
+    /// The picture's words, for a screen reader.
+    private var said: Text {
+        guard let card else { return Text(verbatim: sharing.boat.name) }
+        let value = [card.value, card.period].compactMap(\.self).joined(separator: " ")
+        return Text(verbatim: [card.lead, value, card.detail].joined(separator: ", "))
+    }
+
+    private func note(_ words: Text) -> some View {
+        words.font(.wbNote).foregroundStyle(WB.ink2).multilineTextAlignment(.center).padding(24)
+    }
+
+    /// The link goes in the message: apps that take a picture often drop a separate link.
+    ///
+    /// Flow: docs/flows/share-a-boat.md#hand-it-to-the-device
+    @ViewBuilder private func share(_ card: ShareCard) -> some View {
+        Group {
+            if case .ready(let file, let picture) = made {
+                ShareLink(
+                    item: file, message: Text(verbatim: "\(card.text) \(card.url)"),
+                    preview: SharePreview(Text(verbatim: sharing.boat.name), image: Image(decorative: picture, scale: 1))
+                ) { label }
+            } else if let url = URL(string: card.url) {
+                ShareLink(item: url, message: Text(verbatim: card.text)) { label }.disabled(made == .drawing)
+            }
+        }
+        .buttonStyle(WBPrimaryButtonStyle())
+        .accessibilityIdentifier("share-send")
+    }
+
+    private var label: some View { Label("Share", systemImage: "square.and.arrow.up") }
+
+    private func copy(_ url: String) {
+        #if os(macOS)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(url, forType: .string)
+        #else
+        UIPasteboard.general.string = url
+        #endif
+    }
+}
+
+/// Over the list for a boat the rider was led to: what became of a shared link's trip, and whether the boat is reporting.
+struct LinkedBoat: View {
+    /// As `FindsSoughtBoat`.
+    let boats: [Vessel]?
+    let terminals: [LiveTerminal]
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let link = model.sharedLink, let due = link.due, let place = terminals.first(where: { $0.id == link.to })?.shortName {
+            // Its time passes between reports too.
+            TimelineView(.periodic(from: Date(timeIntervalSince1970: 0.05), by: 1)) { _ in
+                if let line = BoatShare.trip(
+                    due: due, place: place, now: model.config.clock.now(), timeZone: model.state?.board.timeZone ?? "America/Los_Angeles",
+                    style: model.settings.clockStyle, lang: model.lang)
+                {
+                    Text(verbatim: line).font(.wbNext).foregroundStyle(WB.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("live-trip")
+                }
+            }
+        }
+        MissingBoat(boats: boats)
+    }
+}

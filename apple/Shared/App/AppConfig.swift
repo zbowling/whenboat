@@ -10,6 +10,8 @@ import WhenBoatKit
 struct AppConfig: Sendable {
     let apiBase: URL
     let siteBase: URL
+    /// The web departure board, whose `/boat/` links riders share (docs/flows/share-a-boat.md).
+    static let boardOrigin = "https://whenboat.app"
     /// Where route alerts register (docs/domain/route-alerts.md); nil in a build without them.
     let pushBase: URL?
     let appGroup: String?

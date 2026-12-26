@@ -49,4 +49,24 @@ struct BoatShareTests {
             timeZone: c["timeZone"] as! String, style: Self.style(c))
         #expect(got == c["expect"] as? String)
     }
+
+    /// An arrival only on the way to a stop still ahead, by a name that is known.
+    @Test func whatCanBeShared() throws {
+        let json = """
+            {"id":"a","name":"Argo","lat":37.8,"lon":-122.3,"state":"underway","observedAt":"2026-12-20T16:29:00-08:00",
+            "trip":{"nextStop":"oakland","nextStopScheduled":"2026-12-20T16:45:00-08:00"}}
+            """
+        var argo = try JSONDecoder().decode(Vessel.self, from: Data(json.utf8))
+        let now = try #require(WBTime.parse(argo.observedAt))
+        let names = { (id: String) -> String? in id == "oakland" ? "Oakland" : nil }
+        let due = SharedBoat.Arrival(id: "oakland", place: "Oakland", due: "2026-12-20T16:45:00-08:00")
+        #expect(BoatShare.shareable(argo, name: names, now: now).arrival == due)
+        #expect(BoatShare.shareable(argo, name: names, now: now.addingTimeInterval(3600)).arrival == nil)
+        #expect(BoatShare.shareable(argo, name: { _ in nil }, now: now).arrival == nil)
+        argo.state = "docked"
+        argo.at = "oakland"
+        let docked = BoatShare.shareable(argo, name: names, now: now)
+        #expect(docked.arrival == nil)
+        #expect(docked.dock == "Oakland")
+    }
 }

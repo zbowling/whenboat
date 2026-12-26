@@ -311,6 +311,7 @@ extension AppModel {
     /// whenboat://board?from=…&to=…, whenboat://commute, whenboat://sailing/<id>?from=…&to=… and
     /// whenboat://remind/<id>?from=…&to=…. A URL only navigates: it never starts a trip or location.
     func open(_ url: URL) {
+        if openShared(url) { sharing.open = false }
         guard url.scheme == "whenboat" else { return }
         sharing.open = false
         // A link shows the answer (or a sheet over it), never behind the Live boats tab.

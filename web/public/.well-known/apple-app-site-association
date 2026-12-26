@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TR92W3L8CQ.com.whenboat.app"],
+        "components": [{ "/": "/boat/*", "comment": "A boat a rider shared." }]
+      }
+    ]
+  }
+}

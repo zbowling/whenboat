@@ -28,10 +28,12 @@ Fixtures: `service/fixtures/boat-share/cases.json`. The picture's layout:
 `Share` is on the picked boat's row. A boat on its way to a stop, with a
 timetable time still to come, offers `When I'll arrive` first and `Where it
 is` second. Any other boat offers only where it is.
-Not on: Service, Apple, Android. The apps have no share button yet.
+Not on: Service.
 
 <!-- code -->
 - Web: `shareable` in [share-sheet.ts](../../web/src/lib/client/share-sheet.ts)
+- Apple: `shareable` in [BoatShare.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BoatShare.swift)
+- Android: `shareable` in [ShareBoat.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/share/ShareBoat.kt)
 <!-- /code -->
 
 ### Draw the boat where it is
@@ -39,11 +41,14 @@ Not on: Service, Apple, Android. The apps have no share button yet.
 The picture is the 3D Bay with the boat at its last reported place, or at its
 berth when docked. The camera stands where the boat is in full view and the
 words fall on water ([the camera](../design/boat-card.md#the-camera)).
-Without 3D, the card shows the boat's portrait instead.
-Not on: Service, Apple, Android. The apps have no share button yet.
+Without 3D, the card shows the boat's portrait instead. The apps show the
+portrait until their renderer can draw the scene for a card.
+Not on: Service.
 
 <!-- code -->
 - Web: `createShareSheet` in [share-sheet.ts](../../web/src/lib/client/share-sheet.ts)
+- Apple: `draw` in [ShareBoatView.swift](../../apple/WhenBoat/Views/ShareBoatView.swift); `of` in [BayShot.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayShot.swift)
+- Android: `of` in [BayShot.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayShot.kt); `make` in [ShareBoatSheet.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/share/ShareBoatSheet.kt)
 <!-- /code -->
 
 ### Say it on the card
@@ -52,21 +57,26 @@ An arrival says `Due in San Francisco` and the timetable's time, because the
 time is the timetable's and not a forecast. A boat says its name, where it is
 docked if it is, and when it was seen. The message says the same in a
 sentence, and the link follows it. The words are the engine's.
-Not on: Service, Apple, Android. The apps have no share button yet.
+Not on: Service.
 
 <!-- code -->
 - Web: `shareCard` in [boat-share.ts](../../web/src/lib/engine/boat-share.ts)
+- Apple: `card` in [BoatShare.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BoatShare.swift)
+- Android: `shareCard` in [BoatShare.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/BoatShare.kt)
 <!-- /code -->
 
 ### Hand it to the device
 
 The picture, message and link go to the device's share sheet. Where a browser
 can't share a file it shares the words, and where it can't share it copies
-the link. `Copy link` and `Save picture` are always there.
-Not on: Service, Apple, Android. The apps have no share button yet.
+the link. `Copy link` is always there. The web also has `Save picture`; on a
+phone the share sheet does that.
+Not on: Service.
 
 <!-- code -->
 - Web: `hand` in [share-sheet.ts](../../web/src/lib/client/share-sheet.ts)
+- Apple: `share` in [ShareBoatView.swift](../../apple/WhenBoat/Views/ShareBoatView.swift)
+- Android: `handOver` in [ShareBoat.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/share/ShareBoat.kt)
 <!-- /code -->
 
 ### Open the link
@@ -76,10 +86,12 @@ names a boat and, for an arrival, a stop and the timetable's time there. It
 says nothing about who shared it. The board opens Live boats with that boat
 picked. A `to` or `due` that can't be read is left out, and the boat still
 opens. A boat without a page of its own opens Live boats.
-Not on: Service, Apple, Android. The apps don't open these links yet.
+Not on: Service.
 
 <!-- code -->
 - Web: `parseBoatLink` in [boat-share.ts](../../web/src/lib/engine/boat-share.ts)
+- Apple: `parse` in [BoatShare.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BoatShare.swift)
+- Android: `parseBoatLink` in [BoatShare.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/BoatShare.kt)
 <!-- /code -->
 
 ### Never show an old time as one to come
@@ -87,8 +99,10 @@ Not on: Service, Apple, Android. The apps don't open these links yet.
 Before its time the link says `Due in San Francisco at 11:25 AM`. After it,
 `Was due in San Francisco at 11:25 AM`, and from the next day `That trip was
 Mon Dec 7`. The boat on the map is always where it is now.
-Not on: Service, Apple, Android. The apps don't open these links yet.
+Not on: Service.
 
 <!-- code -->
 - Web: `sharedTrip` in [boat-share.ts](../../web/src/lib/engine/boat-share.ts)
+- Apple: `trip` in [BoatShare.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BoatShare.swift)
+- Android: `sharedTrip` in [BoatShare.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/BoatShare.kt)
 <!-- /code -->

@@ -9,11 +9,11 @@ San Francisco`), a large time or boat name, then the boat and the date. The
 WhenBoat mark is at the bottom right, and `© OpenStreetMap` is under the
 words.
 
-| Part | Code |
-|---|---|
-| Words, mark and sizes | `web/src/lib/client/share-card.ts` |
-| The 3D scene | `web/src/lib/client/share-scene.ts` |
-| Where the camera stands | `web/src/lib/client/share-shot.ts` |
+| Part | Web | Apple | Android |
+|---|---|---|---|
+| Words, mark and sizes | `share-card.ts` | `BoatCard.swift` | `BoatPicture.kt` |
+| The 3D scene | `share-scene.ts` | `BayStage.picture` | `BayStage.pictures` |
+| Where the camera stands | `share-shot.ts` | `BayShot.swift` | `BayShot.kt` |
 
 ## The camera
 

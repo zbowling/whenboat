@@ -11,8 +11,9 @@ shipped alongside.
 
 ### Added
 
-- Share a boat from Live boats on the web: a picture of it on the 3D Bay, with
-  when it's due or where it is, and a link that opens Live boats on that boat.
+- Share a boat from Live boats, in the apps and on the web: a picture of it,
+  with when it's due or where it is, and a link that opens Live boats on that
+  boat, in the app on iPhone and iPad.
 - The admin API switches features in the apps and says how the service is
   doing, with a separate key for each client. A private dashboard,
   admin.whenboat.com, shows both, with usage counts and pushes
