@@ -121,8 +121,8 @@ its zoom in 2D.
 
 At 9× and closer, the web map labels the [Oracle Park landing](https://www.sfbayferry.com/terminal/oracle-park-ferry-terminal/)
 and [Pier 48](https://www.sfbayferry.com/chase-center-ferry-service/) for special
-events. These labels give riders their bearings. They add no trips or stops
-to the feed or the timetable.
+events. The floats there follow aerial photographs. These labels give riders
+their bearings. They add no trips or stops to the feed or the timetable.
 
 [Original map](before.png) · [3D overview](after.png) · [Woodstock in the estuary](detail.png)
 
@@ -341,7 +341,8 @@ model without fetching elevation or building tiles.
 
 [Oakland and Alameda](oakland.png) · [Treasure Island](treasure-island.png) ·
 [Embarcadero](embarcadero.png) ([before](embarcadero-before.png)) ·
-[Ferry Building](ferry-building.png) · [Oracle Park](oracle-park.png)
+[Ferry Building](ferry-building.png) · [Oracle Park](oracle-park.png) ·
+[Event docks](event-docks.png), before and after
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 Elevation data from USGS 3DEP. See the [illustration guide](../../miniatures.md)

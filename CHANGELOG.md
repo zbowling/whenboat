@@ -227,6 +227,10 @@ shipped alongside.
   with booms out over the water, and yards of stacked containers. USS Hornet
   lies on the right side of its pier with its bow to the shore, and has an
   angled flight deck, an island with its mast and radars, and aircraft.
+- The special event docks at Oracle Park and Pier 48 on the 3D Bay look like
+  the real ones: two small floats off the promenade behind the breakwater, and
+  a long float in the slip south of the pier, each with a ramp. A boat at one
+  lies beside it. On iPhone, iPad, Mac, Android and the web board.
 - Woodstock's timetable leaves out the `Leave` column when no shuttle in it
   has a time to leave, as when you're at the dock. On iPhone, iPad and
   Android.
