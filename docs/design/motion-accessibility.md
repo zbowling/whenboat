@@ -112,6 +112,8 @@ both apps. The state changes at once, and the moves only play the way there:
 nothing waits for them, and a screen reader has the new words from the first
 frame. The first answer after a launch is simply there.
 
+![A flip on iPhone, a minute passing and a notice arriving on Android, and a flip on the web](../screenshots/small-moves.jpg)
+
 | When | What moves | Time |
 |---|---|---|
 | A notice, a banner, the parking line or a panel action appears | pops in from 92 %, a little past its size and back | about 320 ms |
@@ -133,6 +135,8 @@ frame. The first answer after a launch is simply there.
   minutes roll only when one minute passes and the number keeps its count of
   digits; any other number changes at once. The bell rings once the reminder
   sheet has closed.
+- **On Android and the web** the answer's old words are gone before the new
+  ones come in, too.
 - **Off** under Reduce Motion, Remove animations and
   `prefers-reduced-motion`. Wave motion doesn't change them.
 - **Never** in widgets, the Lock Screen, the watch, the Mac's menu-bar label
