@@ -18,7 +18,7 @@
 //   same way when a loaded chunk contains it, with its vendored license.
 //
 // The libraries' own `@license` banners also stay in the JavaScript
-// (comments.legal in astro.site.config.mjs). /licenses names the same list;
+// (comments.legal in astro.site.config.mjs). /licenses links to the file;
 // site/e2e/licenses.spec.ts checks all of it.
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

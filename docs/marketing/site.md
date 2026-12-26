@@ -434,10 +434,9 @@ copyright notice and license text travel with it.
   Compose Refs helper, class-variance-authority, clsx, Tailwind CSS and
   shadcn/ui. Radix Separator isn't in it: it renders at build time and
   ships no code.
-- `/licenses` (`web/src/pages/licenses.md`, "Code these websites send to
-  your browser") names the same libraries and links to the file.
-  `site/e2e/licenses.spec.ts` fails if a shipped package is missing from
-  either, or if `/licenses` names one that doesn't ship.
+- `/licenses` (`web/src/pages/licenses.md`) links to the file and doesn't
+  repeat the list. `site/e2e/licenses.spec.ts` fails if a shipped package is
+  missing from the file or the link is gone.
 
 ## Tailwind v4 and shadcn/ui on calm v3
 
@@ -597,7 +596,7 @@ owner wording change, listed below).
     or dropping the one-color mark, fails it.)
   - **CSP,** and the timetable's cache header.
   - **Third-party notices:** banners kept, every shipped package's notice
-    and full license text served, `/licenses` naming exactly what ships,
+    and full license text served, `/licenses` linking to them,
     and no script on the server that no page loads.
   - **Store links** (`pages.spec.ts` in English, `languages.spec.ts` in
     every language, and `site/test/stores.test.ts` without a build): the

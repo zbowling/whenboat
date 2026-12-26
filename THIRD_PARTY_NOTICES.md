@@ -60,7 +60,7 @@ Each product lists its exact dependencies in its lockfile:
 | Web, 3D Bay | [Three.js](https://threejs.org/), including OrbitControls and GLTFLoader | [MIT](web/public/three-license.txt) |
 | Web: departure board (whenboat.app) | Astro-built static HTML/CSS and first-party scripts (the board and its leave-time engine), and for the Live boats map, loaded only when that tab opens: [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) and [PMTiles](https://github.com/protomaps/PMTiles) | MapLibre GL JS: BSD-3-Clause; PMTiles: BSD-3-Clause |
 | Live boats map styles and labels (web board and Android, served by `/v1/basemap/`) | Map styles generated with [@protomaps/basemaps](https://github.com/protomaps/basemaps); label glyphs from Noto Sans (Regular, Medium, Italic) as published in `protomaps/basemaps-assets` | @protomaps/basemaps: BSD-3-Clause; Noto Sans: SIL Open Font License 1.1 |
-| Web: whenboat.com | First-party code (the same engine and board code, for the home page's working clock) plus React, React DOM and React's Scheduler (MIT); components adapted from shadcn/ui source (MIT), using Radix UI Slot and its Compose Refs helper (MIT), class-variance-authority (Apache-2.0) and clsx (MIT); a stylesheet generated with Tailwind CSS, including its base styles (MIT). The build writes every shipped package's copyright notice and full license text to `/third-party-notices.txt` (from the browser build's module list, never typed by hand) and keeps the libraries' own license banners in the scripts; `web/site/e2e/licenses.spec.ts` checks that `/licenses` names exactly these | MIT, Apache-2.0 |
+| Web: whenboat.com | First-party code (the same engine and board code, for the home page's working clock) plus React, React DOM and React's Scheduler (MIT); components adapted from shadcn/ui source (MIT), using Radix UI Slot and its Compose Refs helper (MIT), class-variance-authority (Apache-2.0) and clsx (MIT); a stylesheet generated with Tailwind CSS, including its base styles (MIT). The build writes every shipped package's copyright notice and full license text to `/third-party-notices.txt` (from the browser build's module list, never typed by hand) and keeps the libraries' own license banners in the scripts; `/licenses` links to that file | MIT, Apache-2.0 |
 | Service | First-party TypeScript, fflate (MIT) for unzip in the ingest Worker | MIT |
 
 Build-time tools aren't redistributed in user-facing artifacts. They are
@@ -68,12 +68,11 @@ Astro (with its React integration), Vite, esbuild, TypeScript, the Tailwind
 CSS Vite plugin, sharp, wrangler and workerd, Vitest, Playwright,
 @resvg/resvg-js, XcodeGen, dmgbuild, Gradle and the Android Gradle Plugin.
 
-The public notices page (`/licenses` on whenboat.com) presents this
-information to riders, and each app's Settings links to it (Apple: Licenses
+The public notices page (`/licenses` on whenboat.com) is the
+short version for riders, and each app's Settings links to it (Apple: Licenses
 & data sources; Android: Open-source licenses). Woodstock by WhenBoat, the
 water-shuttle variant built from the same code, ships the same components
-and links to the same page. `/licenses` names the Android app's Apache-2.0
-components and Arimo (OFL 1.1). The Android apps also show the license texts
+and links to the same page. The Android apps show the license texts
 themselves: Settings → Open-source licenses reads the Apache License 2.0
 (`assets/licenses/apache-2.0.txt`) and Arimo's OFL
 (`assets/licenses/arimo-OFL.txt`) from the APK, offline, and links to the

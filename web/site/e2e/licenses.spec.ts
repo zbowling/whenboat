@@ -5,7 +5,7 @@
 // package's copyright notice and full license text, read from its own
 // package, to /third-party-notices.txt. The package list there is Rolldown's
 // module list for the browser build (astro.site.config.mjs), never typed by
-// hand, and /licenses must name exactly those libraries.
+// hand, and /licenses links to that file.
 import { expect, test } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -119,29 +119,7 @@ test("/third-party-notices.txt carries every shipped package's notice and full l
   }
 });
 
-test("/licenses names exactly the libraries shipped, and links to their notices", async ({ page, request }) => {
-  const shipped = parse(await (await request.get(NOTICES)).text()).map((e) => e.name);
-  /** A word or phrase /licenses uses for each package, and for no other. */
-  const NAMES: Record<string, string> = {
-    react: "React",
-    "react-dom": "React DOM",
-    scheduler: "Scheduler",
-    "@radix-ui/react-slot": "Slot",
-    "@radix-ui/react-compose-refs": "Compose Refs",
-    "@radix-ui/react-separator": "Separator",
-    "class-variance-authority": "class-variance-authority",
-    clsx: "clsx",
-    tailwindcss: "Tailwind CSS",
-    "shadcn/ui": "shadcn/ui",
-    "@astrojs/react": "Astro's React renderer",
-  };
+test("/licenses links to the notices file", async ({ page }) => {
   await page.goto("/licenses");
-  const section = page.locator(".prose ul").first();
-  for (const name of shipped) {
-    expect(NAMES[name], `a /licenses name for ${name}`).toBeDefined();
-    await expect(section, name).toContainText(NAMES[name]!);
-  }
-  for (const [name, label] of Object.entries(NAMES))
-    if (!shipped.includes(name)) await expect(section, `${name} is not shipped`).not.toContainText(label);
   await expect(page.locator(".prose a[href$='/third-party-notices.txt']")).toHaveCount(1);
 });

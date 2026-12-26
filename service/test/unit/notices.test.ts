@@ -104,7 +104,8 @@ describe.skipIf(!travelShipped)("the OpenStreetMap travel-time table", () => {
   it("/licenses#travel states the same offer to riders", () => {
     const licenses = read("web/src/pages/licenses.md");
     expect(licenses).toMatch(/ODbL[ -]1\.0/);
-    expect(everywhere.filter((s) => !licenses.includes(s))).toEqual([]);
+    const offer = ['id="travel"', "© OpenStreetMap contributors", ...travelOfferUrls("sfbay")];
+    expect(offer.filter((s) => !licenses.includes(s))).toEqual([]);
   });
 
   it("whenboat.com copies all three files through SHARED", () => {

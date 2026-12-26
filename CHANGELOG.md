@@ -193,6 +193,8 @@ shipped alongside.
 
 ### Changed
 
+- The licenses page on the web is much shorter: only the credits and licenses
+  for WhenBoat's data, software and sound.
 - The boats in Live boats look like the real ones. Each class has its own
   model, with the right bow, decks, windows, wheelhouse and paint, and rails
   that stand on the deck. Karl and Zalophus have the enclosed upper deck that

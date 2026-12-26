@@ -73,29 +73,13 @@ test("/privacy and /terms say how they cover Woodstock, and /privacy gives the f
   await expect(terms.locator("p").first()).toContainText("Woodstock by WhenBoat");
   await expect(terms).toContainText("the WhenBoat and Woodstock by WhenBoat apps for Android");
   await expect(terms).toContainText("Woodstock by WhenBoat for iPhone and iPad");
-  // /licenses: the apps' section covers it, not only the travel table's list of copies.
-  await openSite(page, "/licenses");
-  await expect(page.locator(".prose")).toContainText(
-    "Woodstock by WhenBoat (the Oakland Alameda Water Shuttle app for iPhone, iPad and Android) is built from the same code",
-  );
-  // And it says plainly what the travel table's provenance file records as not done.
-  await expect(page.locator(".prose")).toContainText("This table is a beta");
 });
 
-test("/licenses lists what whenboat.com ships, and the board's promise stays", async ({ page }) => {
+test("/licenses credits every timetable the built-in copy holds", async ({ page, request }) => {
+  const { attribution } = (await (await request.get("/data/sfbay-snapshot.json")).json()) as { attribution: string[] };
+  expect(attribution.length).toBeGreaterThan(0);
   await openSite(page, "/licenses");
-  const prose = page.locator(".prose");
-  for (const name of [
-    "React",
-    "React DOM",
-    "Tailwind CSS",
-    "shadcn/ui",
-    "Radix UI",
-    "class-variance-authority",
-    "clsx",
-  ])
-    await expect(prose).toContainText(name);
-  await expect(prose).toContainText("contains no third-party code");
+  for (const line of attribution) await expect(page.locator(".prose")).toContainText(line);
 });
 
 test("the marketing page: one h1, the store badges, the web board link, the open-source block", async ({ page }) => {

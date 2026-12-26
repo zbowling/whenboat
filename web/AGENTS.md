@@ -353,9 +353,9 @@ A second Astro build in this product (`astro.site.config.mjs`, srcDir
 - Third-party code the site ships is listed by the build, never by hand:
   `site/scripts/third-party.mjs` writes `/third-party-notices.txt` (each
   package's notice and license text) from Rolldown's module list, and the
-  libraries' `@license` banners stay in the JS. Adding a browser dependency
-  means naming it in `src/pages/licenses.md` too (`site/e2e/licenses.spec.ts`
-  fails otherwise). Copied shadcn/ui code keeps its license in
+  libraries' `@license` banners stay in the JS. `src/pages/licenses.md`
+  links to that file and doesn't repeat the list. The board has no such file:
+  name a library it ships in `src/pages/licenses.md`. Copied shadcn/ui code keeps its license in
   `site/components/ui/LICENSE.txt`.
 - The private beta sign-up (`../docs/marketing/beta-signup.md`): the
   site's one Worker script, `site/worker/` (`index.ts` wiring, `beta.ts`
