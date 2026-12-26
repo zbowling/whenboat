@@ -295,6 +295,8 @@ for (const scheme of ["light", "dark"] as const) {
 
 async function seriousViolations(page: Page) {
   await page.clock.resume().catch(() => undefined); // axe schedules its work with timers
+  // Let what is popping or fading in arrive: axe would measure it halfway.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
   const r = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();

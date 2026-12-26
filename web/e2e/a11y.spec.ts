@@ -18,6 +18,8 @@ const PAGES = ["/privacy", "/terms", "/licenses", "/support", "/apps", "/no-such
 async function seriousViolations(page: Page) {
   // axe schedules its work with timers; let a paused fake clock run.
   await page.clock.resume().catch(() => undefined);
+  // Let what is popping or fading in arrive: axe would measure it halfway.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
   const r = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();

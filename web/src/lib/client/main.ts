@@ -116,7 +116,7 @@ import {
 } from "./i18n";
 import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE, scheduleInUse } from "./cache";
 import type { Manifest, TerminalCatalog } from "./contract";
-import { $, bellIcon, capacityIcon, closeIcon, h, infoIcon, noServiceIcon, pieces, setText, show } from "./dom";
+import { $, bellIcon, capacityIcon, closeIcon, h, infoIcon, noServiceIcon, one, pieces, setText, show } from "./dom";
 import { lineFor, usualParking } from "./driver-defaults";
 import { HereSession, type TripHere } from "./here-session";
 import { browserLocation } from "./location";
@@ -167,6 +167,7 @@ import {
 } from "./route";
 import { createTrackFoot } from "./track-foot";
 import { createLocationSheet } from "./location-sheet";
+import { createMoves } from "./moves";
 import { createSettings, locationInUse, locationOff, type SettingsDeps } from "./settings-ui";
 import { loadTravelTable, travelPath } from "./travel-table";
 import { directionsTarget } from "./directions-ui";
@@ -294,6 +295,8 @@ export function boot() {
     },
     positionsAllowed: realTimetable,
     onTab: (tab) => {
+      // From the first change of tab on, the tab that opens fades in (moves.css).
+      document.body.dataset.tabbed = "";
       if (tab === "live") {
         // The answer is off screen: its realtime poll stops (alerts keep their own timers).
         clearTimeout(pollTimer);
@@ -310,6 +313,7 @@ export function boot() {
   const fromSel = $("from", HTMLSelectElement);
   const toSel = $("to", HTMLSelectElement);
   const flipBtn = $("flip", HTMLButtonElement);
+  const moves = createMoves(one(document, ".clock-col", HTMLElement));
   // The directions link (drawDirections): one element, moved between the journey line and the FROM name.
   const dirLink = $("directions", HTMLAnchorElement);
   const fromValue = $("from-value");
@@ -1163,6 +1167,16 @@ export function boot() {
   function drawHeadline(text: string) {
     if (lastHeadline === text) return;
     const { lead, figure, line } = headlineLayout(text, uiLang());
+    // A number that changes rolls to the new one (board.css `.num`); the old one is drawn by CSS, so nothing reads it.
+    const was = [...$("headline").querySelectorAll(".num")].map((n) => n.textContent);
+    const parts = figure === null ? [] : headlineParts(figure);
+    const numbers = parts.filter((p) => !p.unit).map((p) => p.text);
+    const rolls = was.length === numbers.length;
+    let n = 0;
+    const number = (now: string) => {
+      const old = was[n++];
+      return h("span", { class: "num", "data-was": rolls && old !== now ? old : null }, now);
+    };
     $("headline").replaceChildren(
       ...(lead !== null && figure !== null
         ? [
@@ -1171,7 +1185,7 @@ export function boot() {
             h(
               "span",
               { class: "figure" },
-              ...headlineParts(figure).map((p) => (p.unit ? h("span", { class: "unit" }, p.text) : p.text)),
+              ...parts.map((p) => (p.unit ? h("span", { class: "unit" }, p.text) : number(p.text))),
             ),
           ]
         : [h("span", { class: "hl-line" }, line ?? text)]),
@@ -1240,7 +1254,10 @@ export function boot() {
       // Set: a filled bell plus "Reminder set · 5:00 PM".
       const label = onAnswer && alert ? ui("remind.set", { time: t(alert.fireAt) }) : ui("remind.button");
       if (remind.dataset.label !== label) {
-        remind.replaceChildren(bellIcon(onAnswer), label);
+        const bell = bellIcon(onAnswer);
+        // Just set: the bell rings once.
+        if (onAnswer && remind.dataset.label === ui("remind.button")) bell.classList.add("ring");
+        remind.replaceChildren(bell, label);
         remind.dataset.label = label;
         if (onAnswer) remind.setAttribute("aria-description", ui("remind.editDescription"));
         else remind.removeAttribute("aria-description");
@@ -1290,6 +1307,8 @@ export function boot() {
       box.classList.remove("fade");
       box.getBoundingClientRect(); // restart the animation
       box.classList.add("fade");
+      // Another boat's number is no countdown: it rises in with its words instead of rolling.
+      for (const n of box.querySelectorAll(".num")) n.removeAttribute("data-was");
       // A trip location just changed is said first, in the same sentence: two writes in one draw
       // would leave a polite region reading only the second, and the rider would never hear the new trip.
       const said = [answer.text.headline, answer.text.detail].join(". ");
@@ -1984,7 +2003,7 @@ export function boot() {
    * opens"). The sheet reads `shownHere`, so it follows the board.
    */
   function render() {
-    draw();
+    moves.around(draw);
     if (sheet.isOpen()) sheet.update();
   }
 
@@ -2413,6 +2432,7 @@ export function boot() {
     const typed = (timeFor(from)?.typedMinutes ?? null) !== null;
     const chosen = off ? (typed ? "other" : null) : setting;
     const focused = modeBtns.find((b) => b === document.activeElement);
+    const before = modeBtns.find((b) => b.getAttribute("aria-pressed") === "true") ?? null;
     for (const b of modeBtns) {
       const pressed = b.dataset.mode === chosen;
       const needs = off && b.dataset.mode !== "other";
@@ -2424,6 +2444,7 @@ export function boot() {
       b.setAttribute("aria-pressed", String(pressed));
       b.tabIndex = (focused ? focused === b : b.dataset.mode === (chosen ?? "other")) ? 0 : -1;
     }
+    moves.slideMode(before, modeBtns.find((b) => b.dataset.mode === chosen) ?? null);
   }
 
   /**
@@ -2883,6 +2904,7 @@ export function boot() {
     const { route } = current(Date.now());
     if (route) pickRoute({ from: route.to, to: route.from });
     render();
+    moves.flip();
   });
 
   // The ask: either button records that this browser was asked, and focus goes to the route.
