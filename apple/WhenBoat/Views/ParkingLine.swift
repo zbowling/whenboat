@@ -18,7 +18,7 @@ struct ParkingLine: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                withAnimation(moves ? WBMoves.settle : nil) { open.toggle() }
+                withAnimation(moves ? (open ? WBMoves.settleAfter : WBMoves.settle) : nil) { open.toggle() }
             } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -34,6 +34,7 @@ struct ParkingLine: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.down")
                         .rotationEffect(.degrees(open ? -180 : 0))
+                        .wbGlides(open)
                         .font(.wbAction)
                         .foregroundStyle(WB.accent)
                 }
