@@ -83,24 +83,39 @@ private struct Press: ViewModifier {
     }
 }
 
-/// Rings once each time `set` turns true; at rest the bell is untouched.
+/// Rings once each time `set` turns true, or once it's no longer `covered`
+/// (the sheet that set it); at rest the bell is untouched.
 private struct Rings: ViewModifier {
     @Environment(\.wbMoves) private var moves
     @State private var times = 0
+    @State private var waiting = false
     let set: Bool
+    let covered: Bool
 
     func body(content: Content) -> some View {
         content
             .keyframeAnimator(initialValue: 0.0, trigger: times) { bell, angle in
                 bell.rotationEffect(.degrees(angle), anchor: UnitPoint(x: 0.5, y: 0.15))
             } keyframes: { _ in
+                // The sheet is off the bell first.
+                LinearKeyframe(0, duration: 0.3)
                 CubicKeyframe(16, duration: 0.1)
                 CubicKeyframe(-13, duration: 0.14)
                 CubicKeyframe(8, duration: 0.14)
                 CubicKeyframe(-4, duration: 0.14)
                 CubicKeyframe(0, duration: 0.18)
             }
-            .onChange(of: set) { if set, moves { times += 1 } }
+            .onChange(of: set) {
+                waiting = set && moves
+                ring()
+            }
+            .onChange(of: covered) { ring() }
+    }
+
+    private func ring() {
+        guard waiting, !covered else { return }
+        waiting = false
+        times += 1
     }
 }
 
@@ -179,8 +194,8 @@ public extension View {
     /// Fades in whenever `value` changes: the tab that opens.
     func wbArrives(_ value: some Equatable) -> some View { modifier(Arrives(value: value)) }
 
-    /// A bell that rings once when its reminder is `set`.
-    func wbRings(_ set: Bool) -> some View { modifier(Rings(set: set)) }
+    /// A bell that rings once when its reminder is `set`, after the sheet `covered` it.
+    func wbRings(_ set: Bool, covered: Bool) -> some View { modifier(Rings(set: set, covered: covered)) }
 
     /// Gives under a finger and springs back.
     func wbPress(_ pressed: Bool) -> some View { modifier(Press(pressed: pressed, to: WBMoves.press)) }
