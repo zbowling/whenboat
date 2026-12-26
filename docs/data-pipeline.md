@@ -22,8 +22,10 @@ secrets, so either works without the other. `/boats` asks the same poller for a 
 a minute.
 
 Each fetch also updates `regions/{r}/live/sightings.json`, the last boat to
-report each sailing on the two latest service dates and the last sailing each
-boat reported. `/boats` joins it to the day files' `block` ([flows/likely-boat.md](flows/likely-boat.md)).
+report each sailing on the two latest service dates, the last sailing each
+boat reported and where it last lay still. `/boats` joins it to the day files'
+`block` ([flows/likely-boat.md](flows/likely-boat.md)), and `/vessels` uses it
+to [keep a sailing until the boat docks](flows/live-boats.md#keep-the-sailing-until-the-boat-docks).
 
 ## Boats known by AIS
 

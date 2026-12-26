@@ -336,6 +336,10 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- Live boats: a boat coming in keeps its trip until it docks. The water shuttle
+  switched to its return trip, `due` at that trip's departure time, up to a
+  minute before it reached the dock. On iPhone, iPad, Mac, Android and the web
+  board.
 - Live boats: a ferry under repair at Bay Ship & Yacht, the shipyard next to
   the Main Street Alameda terminal, is docked there, not at Main Street. On
   iPhone, iPad, Mac, Android and the web board.

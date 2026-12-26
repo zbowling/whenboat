@@ -131,7 +131,7 @@ describe("special event service", () => {
   it("is recorded once per report, and kept while other things are", () => {
     expect(atPier.events).toEqual({ Carina: { dock: "pier-48", at: T } });
     expect(recordSightings(atPier, feed(PIER_48, 0, T), places)).toBeNull();
-    expect(recordSightings(atPier, feed(BAY, 10, T + 60), places)).toBeNull();
+    expect(recordSightings(atPier, feed(BAY, 10, T + 60), places)?.events).toEqual(atPier.events);
     expect(recordSightings(atPier, feed(BAY, 10, T + 60, "t1"), places)?.events).toEqual(atPier.events);
   });
 
