@@ -149,7 +149,7 @@ steel,ice,slate,concrete="7795a8","e4f3f7","405e76","bbcbd0"
 terra,teal,cream,ochre="cd6244","26858c","fff0cf","edaa59"
 leaf,pine="599c65","307f67"
 
-def road(a,b,width=3.1):
+def road(a,b,width=3.1,gap=2.2):
     x,y,z=a
     u,v,h=b
     # Join adjacent deck sections with a slight overlap at each bend.
@@ -162,7 +162,7 @@ def road(a,b,width=3.1):
     for k in (-1,1):
         rod((0,k*width/2,z),(length,k*width/2,h),.135,ice,4)
     rod((0,0,z),(length,0,h),.065,cream,4)
-    for k in (-1,1): string("deck",(0,k*width/2,z+.35),(length,k*width/2,h+.35),2.2)
+    for k in (-1,1): string("deck",(0,k*width/2,z+.35),(length,k*width/2,h+.35),gap)
     turn(start,x,y,math.atan2(v-y,u-x))
 
 BRIDGE=5  # the road deck of the Bay Bridge
@@ -193,10 +193,10 @@ def suspension(a,b):
     dx,dy=b[0]-x,b[1]-y
     length=math.hypot(dx,dy)
     start=len(verts)
-    paint,silver="8ea6b4","c9dfe9"
+    paint,silver="a3b2ba","d5e1e6"
     top,z,w=12.8,BRIDGE,1.75
     under=z-1.6
-    road((0,0,z),(length,0,z),w*2)
+    road((0,0,z),(length,0,z),w*2,1.1)
     block(length/2,0,under-.12,length,2*w,.24,slate)
     panels=48
     truss([i*length/panels for i in range(panels+1)],w,lambda _:z-.3,lambda _:under,paint)
@@ -208,13 +208,13 @@ def suspension(a,b):
                 block(t,k*w,0,1.9,1.35,1.5,concrete)
                 taper(t,k*w,1.5,.98,.74,.6,.5,top-1.5,paint)
                 block(t,k*w,top,.4,.4,.3,cream)
-            lamp("beacon",t,0,top+.6)
-            # A braced panel stands under the roads and four above them.
-            levels=[1.7,under-.35,z+1.5,z+3.6,z+5.6,top-.25]
-            for i,(lo,hi) in enumerate(zip(levels,levels[1:])):
-                block(t,0,hi-.2,.46,2*w,.4,paint)
-                if i==1: continue
-                for k in (-1,1): rod((t,k*w,lo),(t,-k*w,hi),.12,paint,4)
+                lamp("beacon",t,k*w,top+.6)
+                for u in (-1,1): string("dock",(t+u*.75,k*w-.8,1.6),(t+u*.75,k*w+.8,1.6),.8,True)
+            # One crossed brace stands under the roads and three above them, between struts at the deck and the top.
+            for h in (under-.35,z+1.35,top-.25): block(t,0,h-.2,.46,2*w,.4,paint)
+            rise=(top-.45-z-1.35)/3
+            for lo,hi in [(1.7,under-.5),*((z+1.35+rise*i,z+1.35+rise*(i+1)) for i in range(3))]:
+                for k in (-1,1): rod((t,k*w,lo),(t,-k*w,hi),.17,paint,4)
         def cable(u):
             t=u/seg-j
             if t<.225: rise=t/.225
@@ -225,6 +225,7 @@ def suspension(a,b):
             suspended(cable,u,v,n,w,z,.11,silver)
     # The anchorage between the two bridges, and the piers at the ends.
     taper(seg,0,0,3.4,2*w+1.5,2.5,2*w+.5,under-.12,concrete)
+    for k in (-1,1): string("dock",(seg-1.8,k*(w+.85),1.6),(seg+1.8,k*(w+.85),1.6),.9,True)
     for t in (0,length): taper(t,0,0,1.6,2*w+.9,1.2,2*w+.2,under-.12,concrete)
     turn(start,x,y,math.atan2(dy,dx))
 
@@ -245,7 +246,7 @@ def causeway(path,width):
         loft(cross(p),cross(q),slate)
         for k in (-1,1): rod(at(p,k*width/2,0),at(q,k*width/2,0),.1,ice,4)
         rod(at(p,0,0),at(q,0,0),.065,cream,4)
-        for k in (-1,1): string("deck",at(p,k*width/2,.35),at(q,k*width/2,.35),2.2)
+        for k in (-1,1): string("deck",at(p,k*width/2,.35),at(q,k*width/2,.35),1.1)
 
 GATE=4.7  # the road deck of the Golden Gate Bridge
 orange,cable_red="cf4a30","dc5638"
@@ -1278,11 +1279,50 @@ def harbor_bay():
     dock((226.2,-474.84),.711,.98,.42,[(227.9,-473.38),(227.36,-473.84),(226.42,-474.65)],cover="4983bb",pile=slate)
 
 
+def arched(x,y,z,w,h,c,n=6):
+    # A thin pane with a round head, on a wall that faces -y.
+    ring=lambda d: [((x+u)*.001,d*.001,(z+v)*.001) for u,v in
+                    [(-w/2,0),(w/2,0),*((w/2*math.cos(i*math.pi/n),h-w*.3+w*.3*math.sin(i*math.pi/n)) for i in range(n+1))]]
+    loft(ring(y),ring(y-.025),c)
+
+def alameda_portal():
+    # The Posey Tube's Alameda end: two short towers with red roofs either side of a tall arched window,
+    # over the mouth of the tube. The road runs down to it between stone walls.
+    start=len(verts)
+    wall,trim,tile="dcc4aa","ebdcc6","b4513c"
+    block(0,.62,1.5,1.5,1.1,1.55,wall)
+    block(0,.62,3.05,1.54,1.14,.06,trim)
+    for k in (-1,1):
+        block(k*.98,.66,1.5,.5,.8,1.15,wall)
+        block(k*.98,.66,2.65,.54,.84,.06,trim)
+        arched(k*.98,.25,1.7,.13,.75,"52727b")
+        block(k*.56,.2,1.5,.46,.5,2.05,wall)
+        block(k*.56,.2,3.55,.5,.54,.06,trim)
+        taper(k*.56,.2,3.61,.52,.56,.04,.04,.3,tile)
+        for z in (2.45,3): block(k*.56,-.06,z,.05,.03,.2,navy)
+    arched(0,.06,2.35,.56,.72,"52727b")
+    for u in (-.14,0,.14): block(u,.03,2.35,.018,.02,.68,trim)
+    block(0,-.12,1.5,1.62,.3,.78,wall)
+    block(0,-.12,2.28,1.68,.36,.05,trim)
+    for u in (-.5,0,.5): arched(u,-.27,2.03,.12,.19,"52727b")
+    arched(0,-.275,1.5,.86,.46,navy,10)
+    block(0,-1.7,1.51,.86,2.85,.03,slate)
+    for i in range(7): block(0,-.55-i*.4,1.54,.025,.18,.01,cream)
+    for k in (-1,1):
+        def cross(y,h): return [((k*.52+u)*.001,y*.001,z*.001) for u,z in [(-.05,1.5),(.05,1.5),(.05,1.5+h),(-.05,1.5+h)]]
+        loft(cross(-.27,.42),cross(-3.1,.14),wall)
+        for i in range(4):
+            y=-.5-i*.8
+            h=1.92-.1*(i+.3)
+            wire((k*.52,y,h),(k*.52,y,h+.3),.022,"4b7a68",4)
+            lamp("walk",k*.52,y,h+.36)
+    turn(start,179,-316.91,.03)
+
 @detail("buildings")
 def tube_portals():
     # The front faces down the approach. Posey has a stepped facade and
     # tall ventilation grilles. Webster has a low, flat concrete canopy.
-    for x,y,angle,posey in [(175.11,-314.88,-.21,False),(179,-316.91,.03,True),
+    for x,y,angle,posey in [(175.11,-314.88,-.21,False),
                             (187.18,-288.32,math.pi-.50,False),
                             (190.95,-289.52,math.pi-.46,True)]:
         start=len(verts)
@@ -1309,57 +1349,174 @@ def tube_portals():
         turn(start,x,y,angle)
 
 
+leaf_green,silver_gray,tan,rust,rail_blue="3f9f84","c6cfd1","d3c69f","b0683f","4f8fc4"
+
+def approaches(span,width,high=1.99):
+    """Ramps from the streets up to the deck, over solid abutments."""
+    for k in (-1,1):
+        def cross(x,z): return [(k*x*.001,y*.001,h*.001) for y,h in [(-width/2,1.4),(width/2,1.4),(width/2,z),(-width/2,z)]]
+        a,b=cross(span/2-.3,high),cross(span/2+.95,1.55)
+        loft(*((a,b) if k>0 else (b,a)),"a1b1b8")
+        block(k*(span/2-.2),0,0,.5,width+.1,high-.12,concrete)
+
+def fender(x,y,reach,k,c=concrete):
+    # A low wall that curves around a pier and points along the channel.
+    curve=[(x-k*.1,y),(x-k*.16,y+reach*.45),(x-k*.06,y+reach*.8),(x+k*.16,y+reach)]
+    for a,b in zip(curve,curve[1:]): rod((*a,.3),(*b,.3),.075,c,4)
+
+def bascule(span,width,paint,house,roof):
+    """Two leaves that meet at mid-channel. Each side truss rises in an arc at the shore and dips to the middle."""
+    half=span*.46
+    # Heights above the deck, by distance from the middle.
+    shape=[(0,.27),(.14,.28),(.28,.33),(.42,.42),(.56,.52),(.7,.58),(.82,.57)]
+    arc=[(.82,.57),(.89,.52),(.95,.4),(.985,.23),(1,0)]
+    base,side=1.95,width/2+.04
+    block(0,0,1.8,2*half,width,.12,slate)
+    block(0,0,1.92,2*half,width-.1,.07,"8d9ca4")
+    for i in range(-4,5): block(i*half*.21,0,1.985,.2,.03,.012,cream)
+    for v in (-1,1):
+        block(0,v*side,1.78,2*half,.07,.2,paint)
+        # The walkway hangs outside each truss.
+        block(0,v*(side+.12),1.86,2*half,.18,.05,"a1b1b8")
+        wire((-half,v*(side+.2),2.1),(half,v*(side+.2),2.1),.018,paint,4)
+        for k in (-1,1):
+            spot=lambda u,h: (k*u*half,v*side,base+h)
+            for (a,b),(c,d) in zip(shape,shape[1:]): wire(spot(a,b),spot(c,d),.045,paint,4)
+            for (a,b),(c,d) in zip(arc,arc[1:]): rod(spot(a,b),spot(c,d),.062,paint,4)
+            for i,(u,h) in enumerate(shape): wire(spot(u,0),spot(u,h),.04 if u==.82 else .024,paint,4)
+            for (a,_),(c,d) in zip(shape,shape[1:]): wire(spot(a,0),spot(c,d),.026,paint,4)
+            for u,h in arc[1:3]: wire(spot(.82,0),spot(u,h),.026,paint,4)
+    for k in (-1,1):
+        # Struts and crossed braces join the tall ends overhead.
+        for u,h in ((.56,.52),(.7,.58),(.82,.57),(.92,.47)):
+            wire((k*u*half,-side,base+h),(k*u*half,side,base+h),.035,paint,4)
+        for (a,b),(c,d) in [((.56,.52),(.7,.58)),((.7,.58),(.82,.57)),((.82,.57),(.92,.47))]:
+            for v in (-1,1): wire((k*a*half,-v*side,base+b),(k*c*half,v*side,base+d),.022,paint,4)
+        block(k*half*.82,0,0,.62,width+.34,1.8,concrete)
+        for v in (-1,1): fender(k*half*.68,v*(width/2+.1),.62*v,k)
+        # The control house stands on its own pier beside the truss.
+        x,y=k*half*.76,-k*(side+.38)
+        block(x,y,0,.42,.4,1.25,concrete)
+        block(x,y,1.25,.28,.28,.95,house)
+        block(x,y,2.2,.36,.36,.05,house)
+        block(x,y,2.25,.31,.31,.17,glass)
+        for u in (-1,1):
+            for v in (-1,1): block(x+u*.15,y+v*.15,2.25,.04,.04,.17,house)
+        taper(x,y,2.42,.44,.44,.1,.1,.13,roof)
+        for v in (-1,1): string("walk",(k*.2,v*(side+.2),2.2),(k*half,v*(side+.2),2.2),.7)
+
+def lift_bridge(span,y):
+    """Fruitvale's railroad bridge: its span is held up between two latticed towers."""
+    foot,top,x0=1.5,4.15,1.28
+    for k in (-1,1):
+        block(k*x0,y,0,.62,.8,foot,concrete)
+        fender(k*(x0-.2),y+.3,.75,k,white)
+        # Low concrete spans carry the track to the shore.
+        length=span/2-x0+.35
+        block(k*(x0+length/2),y,1.55,length,.4,.2,"c9c4b2")
+        block(k*(x0+length*.95),y,0,.2,.44,1.55,concrete)
+        a,b=.17,.24
+        steps=[foot+(top-foot)*i/7 for i in range(8)]
+        legs=[(k*x0+u*a,y+v*b) for u,v in ((-1,-1),(1,-1),(1,1),(-1,1))]
+        for q in legs: wire((*q,foot),(*q,top),.036,tan,4)
+        for i,(lo,hi) in enumerate(zip(steps,steps[1:])):
+            for n in range(4):
+                p,q=legs[n-1],legs[n]
+                wire((*p,hi),(*q,hi),.02,tan)
+                wire((*(p if i%2 else q),lo),(*(q if i%2 else p),hi),.018,tan)
+        # The machinery room on top.
+        block(k*x0,y,top,.46,.62,.13,tan)
+        block(k*x0,y,top+.13,.42,.58,.09,glass)
+        block(k*x0,y,top+.22,.5,.66,.06,cream)
+        lamp("beacon",k*x0,y,top+.42)
+    low,high,end=2.92,3.36,x0-.17
+    xs=[-end+2*end*i/8 for i in range(9)]
+    block(0,y,low-.05,2*end,.4,.06,"8c7f63")
+    for v in (-1,1):
+        w=y+v*.21
+        wire((-end,w,low),(end,w,low),.034,tan,4)
+        wire((-end,w,high),(end,w,high),.034,tan,4)
+        for i in range(1,8): wire((xs[i],w,low),(xs[i],w,high),.018,tan)
+        for i in range(8): wire((xs[i],w,low if i%2==0 else high),(xs[i+1],w,high if i%2==0 else low),.027,tan,4)
+    for i in range(1,8,2): wire((xs[i],y-.21,high),(xs[i],y+.21,high),.02,tan)
+
 @detail("blocks")
 def estuary_bridges():
     # The road decks run from Alameda to Oakland, then south to Bay Farm.
-    for a,b,style in [
-        ((275.5,-367.6),(278.2,-363.5),"park"),
-        ((290.9,-375.95),(293.45,-372.13),"fruitvale"),
-        ((303.21,-389.73),(306.72,-385.78),"high"),
-        ((277.7,-431.48),(277.32,-440.35),"bayfarm"),
+    def place(a,b): turn(start,(a[0]+b[0])/2,(a[1]+b[1])/2,math.atan2(b[1]-a[1],b[0]-a[0]))
+    # Park Street and High Street are the same kind of drawbridge, in different paint.
+    for a,b,width,paint,house,roof in [
+        ((275.5,-367.6),(278.2,-363.5),1,leaf_green,leaf_green,"6f8f86"),
+        ((303.21,-389.73),(306.72,-385.78),.8,silver_gray,cream,teal),
     ]:
-        start=len(verts)
-        dx,dy=b[0]-a[0],b[1]-a[1]
-        span=math.hypot(dx,dy)
-        width = 1.08 if style!="high" else .88
-        block(0,0,1.49,span,width,.42,slate)
-        block(0,0,1.91,span,width,.08,"a1b1b8")
-        for k in (-1,1):
-            block(k*span*.26,0,0,.35,width+.16,1.74,concrete)
-            block(k*(span/2+.47),0,1.5,.95,width,.16,"a1b1b8")
-            block(0,k*width*.48,1.99,span,.07,.13,ice)
-            if style in ("park","high"):
-                # Paired bascule leaves and the two tender houses.
-                block(k*span*.29,k*.58,1.82,.56,.49,.61,cream)
-                block(k*span*.29,k*.58,2.43,.51,.44,.28,glass)
-                taper(k*span*.29,k*.58,2.71,.68,.62,.16,.15,.27,teal)
-                block(0,k*width*.44,2.12,span*.61,.095,.13,teal)
-        if style=="fruitvale":
-            # The railroad lift span sits northwest of the road deck.
-            block(0,1.14,1.74,span,.58,.16,steel)
-            for k in (-1,1):
-                for side in (-1,1):
-                    block(k*1.18,1.14+side*.29,1.68,.16,.14,2.69,slate)
-                    rod((k*1.18,.85,2.12),(k*1.18,1.43,4.2),.05,steel,4)
-                block(k*1.18,1.14,4.29,.38,.84,.22,steel)
-            for i in range(6):
-                rod((-.99+i*.33,1.14,2.94+i%2*.42),
-                    (-.66+i*.33,1.14,2.94+(i+1)%2*.42),.075,slate,4)
-            block(0,1.14,2.84,2.44,.54,.14,slate)
-        if style=="bayfarm":
-            block(0,1.05,1.74,span,.38,.17,teal)
-            for k in (-1,1):
-                block(k*span*.27,1.05,0,.28,.4,1.74,concrete)
-            block(.76,-.63,1.9,.75,.56,.81,cream)
-            block(.76,-.63,2.71,.81,.6,.32,glass)
-            block(.76,-.63,3.03,.88,.71,.13,teal)
-        turn(start,(a[0]+b[0])/2,(a[1]+b[1])/2,math.atan2(dy,dx))
+        start,span=len(verts),math.dist(a,b)
+        bascule(span,width,paint,house,roof)
+        approaches(span,width)
+        place(a,b)
+    # Fruitvale's road is a low steel girder bridge, southeast of the tall railroad bridge.
+    a,b=(290.9,-375.95),(293.45,-372.13)
+    start,span=len(verts),math.dist(a,b)
+    block(0,0,1.86,span,1.08,.13,"98a5ab")
+    for v in (-1,1):
+        block(0,v*.5,1.66,span-.6,.07,.24,rust)
+        wire((-span/2,v*.53,2.1),(span/2,v*.53,2.1),.022,ice,4)
+        string("walk",(-span/2,v*.53,2.2),(span/2,v*.53,2.2),.7)
+    for i in range(-4,5): block(i*.5,0,1.985,.22,.03,.012,cream)
+    for k in (-1,1): block(k*1.28,-.02,0,.36,1.2,1.68,concrete)
+    approaches(span,1.08)
+    lift_bridge(span,1.04)
+    place(a,b)
+    # Bay Farm Island: a long low road on piles, with one leaf near Alameda. The blue bicycle
+    # bridge runs beside it over the channel, then turns away to its own landing.
+    a,b=(277.7,-431.48),(277.32,-440.35)
+    start,span=len(verts),math.dist(a,b)
+    width,leaf=.96,-span*.27
+    block(0,0,1.8,span,width,.19,"98a5ab")
+    for v in (-1,1):
+        wire((-span/2,v*.47,2.1),(span/2,v*.47,2.1),.025,ice,4)
+        block(leaf,v*.42,1.62,1.35,.08,.2,teal)
+        string("walk",(-span/2,v*.47,2.2),(span/2,v*.47,2.2),.9)
+    for i in range(-9,10): block(i*.46,0,1.985,.2,.03,.012,cream)
+    for i in range(17):
+        x=-span/2+.3+i*(span-.6)/16
+        if abs(x-leaf)<.6: continue
+        block(x,0,1.68,.14,width,.12,concrete)
+        for y in (-.38,-.13,.13,.38): wire((x,y,0),(x,y,1.7),.045,ice,5)
+    for k in (-1,1): block(leaf+k*.72,0,0,.34,width+.3,1.75,concrete)
+    x,y=leaf-.72,-width/2-.3
+    block(x,y,0,.5,.44,1.8,concrete)
+    block(x,y,1.8,.44,.38,.55,cream)
+    block(x,y,2.35,.4,.34,.17,glass)
+    block(x,y,2.52,.54,.48,.06,teal)
+    approaches(span,width)
+    path=[(-span/2-.35,.86,1.56),(-span/2+.35,.86,1.95),(leaf+1.1,.86,1.95),(span/2-.5,2.02,1.95),(span/2+.1,2.17,1.56)]
+    for p,q in zip(path,path[1:]):
+        near=len(verts)
+        length=math.dist(p[:2],q[:2])
+        def cross(t,z): return [(t*.001,y*.001,(z+h)*.001) for y,h in [(-.15,-.09),(.15,-.09),(.15,0),(-.15,0)]]
+        loft(cross(-.03,p[2]),cross(length+.03,q[2]),"a9b5b9")
+        for v in (-1,1):
+            wire((0,v*.15,p[2]+.17),(length,v*.15,q[2]+.17),.028,rail_blue,4)
+            wire((0,v*.15,p[2]+.02),(length,v*.15,q[2]+.02),.028,rail_blue,4)
+            n=max(2,round(length/.24))
+            for i in range(n+1):
+                t=i/n
+                z=p[2]+(q[2]-p[2])*t
+                wire((t*length,v*.15,z),(t*length,v*.15,z+.17),.014,rail_blue)
+        if p[2]==q[2]:
+            n=max(1,round(length/.7))
+            for i in range(n+1):
+                for v in (-1,1): wire((length*i/n,v*.1,0),(length*i/n,v*.1,p[2]-.05),.035,ice,5)
+        turn(near,p[0],p[1],math.atan2(q[1]-p[1],q[0]-p[0]))
+    place(a,b)
+
 
 
 def east_bay():
     alameda_point()
     harbor_bay()
     tube_portals()
+    alameda_portal()
     estuary_bridges()
     # The Outer and Inner Harbor berths, with cranes where they stand.
     quay((60.9,-282),(98.7,-294.3),10.5,[(3.4,True),(13.4,False),(16.4,False),(33.2,False),(36.2,True)])

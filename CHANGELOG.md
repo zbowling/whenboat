@@ -238,6 +238,12 @@ shipped alongside.
   two western spans and the single white tower to the east, the
   Richmond–San Rafael Bridge its two humps, and Carquinez both of its
   bridges. On iPhone, iPad, Mac, Android and the web board.
+- Alameda's bridges in the 3D Bay look like themselves too: Park Street's
+  green arched trusses, High Street's in silver, Fruitvale's tall railroad
+  lift bridge beside the road, and Bay Farm Island's with the blue bicycle
+  bridge. The Posey Tube's Alameda end has its two red-roofed towers. After
+  dark the Bay Bridge has a brighter road, lit piers and a red light on each
+  tower leg. On iPhone, iPad, Mac, Android and the web board.
 - The 3D Bay's Golden Gate Bridge has its real spans and stepped towers, and
   its road meets the bluffs at both ends, over Fort Point. Coit Tower is a
   slim fluted tower on Telegraph Hill. The Palace of Fine Arts stands by its

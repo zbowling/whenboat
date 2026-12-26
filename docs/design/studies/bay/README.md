@@ -365,6 +365,13 @@ over each of its two channels. At Carquinez a suspension bridge stands west
 of a cantilever truss. `truss()`, `suspended()` and `causeway()` in
 `models.py` draw their parts.
 
+Alameda's drawbridges are drawn closed, wider and taller than scale. Park
+Street and High Street share `bascule()`, whose side trusses rise in an arc
+at each shore and dip to the middle. At Fruitvale the railroad's lift span
+is held up between two latticed towers, northwest of the low road bridge. At
+Bay Farm Island the bicycle bridge runs beside the road over the drawbridge,
+then turns away east to its own landing.
+
 The port's cranes stand on the wharf at the berths where USGS aerial
 photographs show them, about 2.4 times the map's scale. Their booms reach
 out over the water, and a few stand raised. USS Hornet lies along the north
