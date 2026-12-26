@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Usage, UsageBy } from "../lib/api";
 import { day } from "../lib/time";
 import { DayColumns, nameOf } from "./charts";
-import { Empty, Loading, Problem } from "./parts";
+import { Answer, Empty } from "./parts";
 import { useLive } from "./use-live";
 
 const BY: { id: UsageBy; label: string }[] = [
@@ -62,59 +62,55 @@ export function UsagePage() {
           </select>
         </label>
       </div>
-      {!data ? (
-        usage.error ? (
-          <Problem error={usage.error} />
-        ) : (
-          <Loading />
-        )
-      ) : (
-        <>
-          <p className="mt-6 text-[13px] text-muted-foreground">
-            {day(data.dates[0] ?? "")} to {day(data.dates.at(-1) ?? "")}, a column per day. The tallest is {most}. Today
-            isn’t over.
-          </p>
-          <div className="mt-2 border-t border-border">
-            {rows.length === 0 && <Empty>No counts in this time.</Empty>}
-            {rows.map((r) => (
-              <DayColumns key={r.name} {...r} dates={data.dates} most={most} />
-            ))}
-          </div>
-          <details className="mt-6">
-            <summary className="cursor-pointer text-primary">Show the numbers</summary>
-            <div className="mt-3 max-h-[420px] overflow-auto">
-              <table className="text-right text-[13px] tabular-nums">
-                <thead>
-                  <tr>
-                    <th scope="col" className="py-1 pr-4 text-left font-semibold">
-                      Day
-                    </th>
-                    {rows.map((r) => (
-                      <th key={r.name} scope="col" className="px-3 py-1 font-semibold whitespace-nowrap">
-                        {nameOf(r.name)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.dates.map((date, i) => (
-                    <tr key={date} className="border-t border-border">
-                      <th scope="row" className="py-1 pr-4 text-left font-normal whitespace-nowrap">
-                        {day(date)}
+      <Answer live={usage}>
+        {(data) => (
+          <>
+            <p className="mt-6 text-[13px] text-muted-foreground">
+              {day(data.dates[0] ?? "")} to {day(data.dates.at(-1) ?? "")}, a column per day. The tallest is {most}.
+              Today isn’t over.
+            </p>
+            <div className="mt-2 border-t border-border">
+              {rows.length === 0 && <Empty>No counts in this time.</Empty>}
+              {rows.map((r) => (
+                <DayColumns key={r.name} {...r} dates={data.dates} most={most} />
+              ))}
+            </div>
+            <details className="mt-6">
+              <summary className="cursor-pointer text-primary">Show the numbers</summary>
+              <div className="mt-3 max-h-[420px] overflow-auto">
+                <table className="text-right text-[13px] tabular-nums">
+                  <thead>
+                    <tr>
+                      <th scope="col" className="py-1 pr-4 text-left font-semibold">
+                        Day
                       </th>
                       {rows.map((r) => (
-                        <td key={r.name} className="px-3">
-                          {r.counts[i]}
-                        </td>
+                        <th key={r.name} scope="col" className="px-3 py-1 font-semibold whitespace-nowrap">
+                          {nameOf(r.name)}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
-        </>
-      )}
+                  </thead>
+                  <tbody>
+                    {data.dates.map((date, i) => (
+                      <tr key={date} className="border-t border-border">
+                        <th scope="row" className="py-1 pr-4 text-left font-normal whitespace-nowrap">
+                          {day(date)}
+                        </th>
+                        {rows.map((r) => (
+                          <td key={r.name} className="px-3">
+                            {r.counts[i]}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </>
+        )}
+      </Answer>
     </>
   );
 }

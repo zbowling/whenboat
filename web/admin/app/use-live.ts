@@ -27,9 +27,12 @@ export function useLive<T>(path: string): Live<T> {
   });
   /** The newest request: an older one that answers late is dropped. */
   const turn = useRef(0);
+  /** The request on its way, by its turn: the timer never starts a second one, so a slow answer still counts. */
+  const pending = useRef<number | null>(null);
 
   const refresh = useCallback(async () => {
     const mine = ++turn.current;
+    pending.current = mine;
     try {
       const data = await ask<T>(path);
       if (mine === turn.current) setState({ path, data, error: null, readAt: systemNow() });
@@ -37,12 +40,14 @@ export function useLive<T>(path: string): Live<T> {
       const error = e instanceof ApiError ? e : new ApiError(0, String(e));
       if (mine === turn.current)
         setState((s) => ({ ...(s.path === path ? s : { data: null, readAt: null }), path, error }));
+    } finally {
+      if (pending.current === mine) pending.current = null;
     }
   }, [path]);
 
   useEffect(() => {
     const read = () => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState === "visible" && pending.current === null) void refresh();
     };
     read();
     const timer = setInterval(read, EVERY_MS);
@@ -50,6 +55,7 @@ export function useLive<T>(path: string): Live<T> {
     return () => {
       // Drops an answer still on its way.
       turn.current++;
+      pending.current = null;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", read);
     };

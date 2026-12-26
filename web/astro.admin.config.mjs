@@ -12,6 +12,9 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import { thirdPartyNotices } from "./site/scripts/third-party.mjs";
 
+/** preview:admin (SITE_URL in wrangler.admin.jsonc). */
+const WORKER = "http://localhost:8795";
+
 export default defineConfig({
   site: "https://admin.whenboat.com",
   srcDir: "./admin",
@@ -26,7 +29,8 @@ export default defineConfig({
   integrations: [react(), thirdPartyNotices()],
   vite: {
     plugins: [tailwindcss()],
-    server: { proxy: { "/api": "http://localhost:8795" } },
+    // The Worker takes writes only from its own address, so requests carry that one.
+    server: { proxy: { "/api": { target: WORKER, headers: { origin: WORKER } } } },
     // Never inline scripts or assets into HTML: the CSP is script-src 'self'.
     build: { assetsInlineLimit: 0 },
     environments: { client: { build: { rolldownOptions: { output: { comments: { legal: true } } } } } },

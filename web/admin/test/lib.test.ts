@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Usage } from "../lib/api";
 import { headline, lines } from "../lib/health";
 import { features, sharing } from "../lib/sharing";
+import { periodToShow } from "../lib/time";
 import { flags, NOW, status } from "../e2e/data";
 
 const usage = (series: Record<string, number[]>): Usage => ({
@@ -30,6 +31,15 @@ describe("riders who share", () => {
   });
 });
 
+describe("an advisory's period", () => {
+  const morning = { start: "2027-01-04T08:00:00-08:00", end: "2027-01-04T10:00:00-08:00" };
+  const evening = { start: "2027-01-04T16:00:00-08:00", end: null };
+  it("is the one that is on, else the next", () => {
+    const at = (time: string) => periodToShow([evening, morning], Date.parse(`2027-01-04T${time}:00-08:00`));
+    expect([at("07:00"), at("09:00"), at("12:00"), at("17:00")]).toEqual([morning, morning, evening, evening]);
+  });
+});
+
 describe("the service's lines", () => {
   const now = Date.parse(NOW);
   const needsALook = (s: typeof status) =>
@@ -37,7 +47,8 @@ describe("the service's lines", () => {
       .filter((l) => l.attention)
       .map((l) => l.part);
   it("says nothing needs a look when all is well", () => {
-    expect(headline(lines(status, now), flags)).toEqual(["Everything is running.", "1 feature is off."]);
+    expect(headline(lines(status, now), flags, true)).toEqual(["Everything is running.", "1 feature is off."]);
+    expect(headline(lines(status, now), flags, false)[0]).toBe("The API isn’t answering.");
   });
   it("points at a failing import, a stale feed and a timetable about to end", () => {
     const ending = { ...status.timetable!, coverageEnd: "2027-01-08" };
@@ -47,6 +58,11 @@ describe("the service's lines", () => {
     expect(needsALook({ ...status, liveTimes: { status: "stale", observedAt: NOW } })).toEqual(["Live times"]);
     expect(needsALook({ ...status, timetable: ending })).toEqual(["Timetable"]);
     expect(needsALook({ ...status, timetable: null })).toEqual(["Timetable"]);
+  });
+  it("names the last day with a timetable, not the first without", () => {
+    const ending = { ...status.timetable!, coverageEnd: "2027-01-06" };
+    expect(lines({ ...status, timetable: ending }, now)[0]!.says).toBe("Good through Jan 5");
+    expect(lines({ ...status, timetable: { ...ending, coverageEnd: "2027-01-04" } }, now)[0]!.says).toBe("Ended Jan 4");
   });
   it("doesn't mind that no live feed is read", () => {
     expect(needsALook({ ...status, liveTimes: null })).toEqual([]);

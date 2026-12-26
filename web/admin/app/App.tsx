@@ -94,11 +94,6 @@ function SignIn({ error }: { error: ApiError }) {
   );
 }
 
-const signOut = async () => {
-  await ask("auth/sign-out", { method: "POST", body: {} }).catch(() => null);
-  location.assign("/");
-};
-
 function Shell({ me }: { me: Me }) {
   const page = usePage();
   const now = useNow();
@@ -147,7 +142,7 @@ function Shell({ me }: { me: Me }) {
           {page === "overview" && <OverviewPage status={status} flags={flags} now={now} />}
           {page === "features" && <FeaturesPage flags={flags} status={status.data} />}
           {page === "usage" && <UsagePage />}
-          {page === "alerts" && <AlertsPage timeZone={status.data?.timeZone ?? "America/Los_Angeles"} />}
+          {page === "alerts" && <AlertsPage timeZone={status.data?.timeZone ?? "America/Los_Angeles"} now={now} />}
           <div className="mt-12 text-[13px] text-muted-foreground md:hidden">
             <p>{me.email}</p>
             <SignOut />
@@ -158,12 +153,27 @@ function Shell({ me }: { me: Me }) {
   );
 }
 
-const SignOut = () => (
-  <button
-    type="button"
-    onClick={() => void signOut()}
-    className="mt-1 flex min-h-8 cursor-pointer items-center gap-1.5 hover:text-foreground"
-  >
-    <LogOut aria-hidden="true" size={14} /> Sign out
-  </button>
-);
+function SignOut() {
+  const [failed, setFailed] = useState(false);
+  const signOut = async () => {
+    setFailed(false);
+    try {
+      await ask("auth/sign-out", { method: "POST", body: {} });
+      location.assign("/");
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => void signOut()}
+        className="mt-1 flex min-h-8 cursor-pointer items-center gap-1.5 hover:text-foreground"
+      >
+        <LogOut aria-hidden="true" size={14} /> Sign out
+      </button>
+      {failed && <p role="alert">You’re still signed in. Try again.</p>}
+    </>
+  );
+}

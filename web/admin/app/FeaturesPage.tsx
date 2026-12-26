@@ -67,7 +67,8 @@ export function FeaturesPage({ flags, status }: { flags: Live<Flags>; status: St
           change={change}
           environment={status?.environment ?? ""}
           onClose={() => {
-            setChange(null);
+            // Only its own: a slow save may end after another change was asked about.
+            setChange((open) => (open === change ? null : open));
           }}
           onDone={flags.refresh}
         />
