@@ -44,6 +44,9 @@ Live boats positions: Swiftly GTFS-Realtime vehicle positions for San
 Francisco Bay Ferry. "Boat positions from San Francisco Bay Ferry via
 Swiftly."
 
+Cloud cover behind the 3D Live boats map: National Weather Service
+observations at San Francisco International Airport.
+
 Live boats basemap (Open Database License 1.0), served from /v1/basemap/
   (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
   Label glyphs: Noto Sans, SIL Open Font License 1.1

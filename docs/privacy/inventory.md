@@ -336,7 +336,8 @@ used only to hold back data sharing and route alerts.
   fetches them with its own key, at most every 10 s while someone is on the
   Live boats tab and for up to 60 s after the last request. The same poller
   fetches Golden Gate Ferry's boats from Open Waters (AIS), at most every
-  60 s on the same terms. A rider's request reaches only WhenBoat's API,
+  60 s on the same terms, and the cloud cover at San Francisco International
+  Airport from the National Weather Service, at most every 15 min. A rider's request reaches only WhenBoat's API,
   which tells the poller that positions are wanted (no route, terminal or
   identifier) and reads what it stored. Advisories are
   written by the owner.

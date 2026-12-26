@@ -7,10 +7,12 @@
 // boats) asks for one when the last is `vessels.boatsSeconds` old (`glance()`). Secret: SWIFTLY_API_KEY (without it nothing
 // is fetched from Swiftly and `/vessels` is `off`). A region's `vessels.ais` is a
 // second feed, on its own clock, with its own secret: OPENWATERS_TOKEN. Either
-// works without the other, and `/boats` asks for the first alone.
+// works without the other, and `/boats` asks for the first alone. `vessels.sky`,
+// the cloud cover for the 3D map, needs no secret and is fetched from the alarm,
+// beside either: a rider never waits for the weather.
 
 import { DurableObject } from "cloudflare:workers";
-import { pollAis, pollVehicles, type VehiclePoll } from "../lib/live/poll.ts";
+import { pollAis, pollSky, pollVehicles, type VehiclePoll } from "../lib/live/poll.ts";
 import { R2Store } from "../lib/store/r2.ts";
 import { enabledRegions } from "../regions/index.ts";
 import type { RegionConfig } from "../regions/types.ts";
@@ -34,9 +36,11 @@ export function swiftlyKey(env: { SWIFTLY_API_KEY?: string }): string | undefine
 
 /** One feed of a region: its own timing, and the request it makes. */
 interface Feed {
-  /** The region's id for its operator feed, `{id}:ais` for `vessels.ais`. */
+  /** The region's id for its operator feed, `{id}:ais` for `vessels.ais`, `{id}:sky` for `vessels.sky`. */
   id: string;
   pollSeconds: number;
+  /** Fetched from the alarm only: no request waits for it. */
+  later?: true;
   run: () => Promise<VehiclePoll>;
 }
 
@@ -105,6 +109,13 @@ export class VesselPoller extends DurableObject<VesselPollerEnv> {
         pollSeconds: cfg.vessels.ais.pollSeconds,
         run: () => pollAis({ store, region: cfg, token, now: Date.now }),
       });
+    if (out.length > 0 && cfg.vessels.sky)
+      out.push({
+        id: `${cfg.id}:sky`,
+        pollSeconds: cfg.vessels.sky.pollSeconds,
+        later: true,
+        run: () => pollSky({ store, region: cfg }),
+      });
     return out;
   }
 
@@ -123,6 +134,7 @@ export class VesselPoller extends DurableObject<VesselPollerEnv> {
       feeds.map(async (f) => {
         const s = this.state(f.id);
         s.demandAt = now;
+        if (f.later) return;
         if (s.running) await s.running;
         else if (now >= s.nextAt) await this.poll(f, s);
       }),

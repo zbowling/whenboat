@@ -58,6 +58,8 @@ export async function createModel(
   fallback: () => void,
   waveMotion: () => boolean,
   now: () => number,
+  /** The share of the sky that is cloud, when it is known. */
+  sky: () => number | undefined,
 ): Promise<BayModel> {
   const canvas = h("canvas", { role: "img", tabindex: "0", "data-i18n-aria-label": "live.mapLabel" });
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -521,8 +523,10 @@ export async function createModel(
     if (!reduced.matches && waveMotion()) ripple += Math.min(100, at - rippled) / 1000;
     rippled = at;
     const steep = Math.max(0.3, eye.y / eye.length());
+    // Flow: docs/flows/live-boats.md#show-the-sky-as-it-is
     look.render(renderer, scene, camera, {
       ms: now(),
+      sky: sky(),
       ripple,
       center: controls.target,
       reach: Math.min(1.5, Math.hypot(camera.right, camera.top / steep) / camera.zoom),

@@ -236,6 +236,12 @@ export interface RegionConfig {
       /** The boats, by MMSI. */
       boats: Record<number, AisBoat>;
     };
+    /**
+     * The National Weather Service station whose cloud cover the 3D map shows
+     * (lib/live/sky.ts). Fetched by the same poller, without a secret, where
+     * it fetches boats; without a recent report `/vessels` leaves it out.
+     */
+    sky?: { station: string; attribution: string; pollSeconds: number };
   };
   /** Parking at the terminals (docs/domain/parking.md). Absent where a deployment doesn't serve it. */
   parking?: ParkingConfig;

@@ -112,6 +112,8 @@ export interface VesselsDoc {
   status: "live" | "unavailable" | "off";
   observedAt: string | null;
   attribution: string | null;
+  /** The share of the sky that is cloud, from 0 to 1. Absent without a recent report. */
+  sky?: { clouds: number; attribution: string };
   /** The operators whose boats are in `vessels`. */
   operators?: Operator[];
   terminals: LiveTerminal[];
@@ -619,7 +621,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (!button) return false;
     const id = button.closest<HTMLElement>("[data-vessel]")?.dataset.vessel;
     const v = doc?.vessels.find((x) => x.id === id);
-    if (v && doc) sharing.open(v, doc.vessels, doc.terminals);
+    if (v && doc) sharing.open(v, doc.vessels, doc.terminals, doc.sky?.clouds);
     return true;
   };
   // A boat picked in the list is centred on the map; its row again, or the row's ✕, unselects it.
@@ -763,7 +765,20 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     three.disabled = true;
     three.setAttribute("aria-busy", "true");
     import("./live-model")
-      .then((m) => m.createModel(model, sheet, insets, hull, pick, () => picked, fallback, deps.waveMotion, now))
+      .then((m) =>
+        m.createModel(
+          model,
+          sheet,
+          insets,
+          hull,
+          pick,
+          () => picked,
+          fallback,
+          deps.waveMotion,
+          now,
+          () => doc?.sky?.clouds,
+        ),
+      )
       .then((result) => {
         table = result;
         if (!requested) return;
@@ -1012,8 +1027,9 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     openNear();
     if (doc.vessels.length === 0) list.append(h("p", { class: "live-empty" }, ui("live.none")));
     showMap(doc.terminals, doc.vessels);
-    setText(credit, doc.attribution ?? "");
-    show(credit, Boolean(doc.attribution));
+    const credits = [doc.attribution, doc.sky?.attribution].filter(Boolean).join(" ");
+    setText(credit, credits);
+    show(credit, credits !== "");
   }
 
   // After the board has finished booting (its onTab callback reads the board's state).

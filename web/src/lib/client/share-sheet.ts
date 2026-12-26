@@ -147,7 +147,7 @@ export function createShareSheet(deps: ShareSheetDeps) {
   }
 
   return {
-    open(v: Vessel, vessels: readonly Vessel[], terminals: readonly LiveTerminal[]) {
+    open(v: Vessel, vessels: readonly Vessel[], terminals: readonly LiveTerminal[], sky?: number) {
       const names = new Map(terminals.map((t) => [t.id, t.shortName]));
       const b = shareable(v, (id) => (id ? (names.get(id) ?? null) : null), deps.now());
       boat = b;
@@ -156,7 +156,7 @@ export function createShareSheet(deps: ShareSheetDeps) {
       for (const k of kinds) k.checked = k.value === (b.arrival ? "arrival" : "boat");
       show($("share-kinds"), b.arrival !== null);
       scene = import("./share-scene")
-        .then((m) => m.drawScene(v, vessels, terminals, CARD.width, CARD.height, deps.now()))
+        .then((m) => m.drawScene(v, vessels, terminals, CARD.width, CARD.height, deps.now(), sky))
         // No 3D on this device: the boat's portrait instead.
         .catch(() => null);
       if (b.arrival) ticker = window.setInterval(watch, 1000);

@@ -54,6 +54,7 @@ export async function drawScene(
   width: number,
   height: number,
   ms: number,
+  sky?: number,
 ): Promise<HTMLCanvasElement | null> {
   const berth = moor(vessels, new Map()).get(boat.id);
   const model = hulls.get(boat.name.trim().toLowerCase().replace(/^mv /, "")) ?? "ferry";
@@ -116,7 +117,7 @@ export async function drawScene(
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   try {
     renderer.setSize(width, height, false);
-    look.render(renderer, scene, camera, { ms, center: spot, reach: shot.distance * 5 });
+    look.render(renderer, scene, camera, { ms, sky, center: spot, reach: shot.distance * 5 });
     // Copied before the context goes.
     const copy = document.createElement("canvas");
     copy.width = width;

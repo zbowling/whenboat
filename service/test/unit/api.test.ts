@@ -851,6 +851,22 @@ describe("/vessels reads what the ingest Worker's poller stored", () => {
     }
   });
 
+  it("passes on the sky only while a station's report is recent", async () => {
+    const sky = async () => ((await get("/v1/regions/sfbay/vessels")).body as { sky?: object }).sky;
+    const minutes = (n: number) => ({ schema: 1, clouds: 0.75, at: NOW - n * 60_000 });
+    expect(await sky()).toBeUndefined();
+    try {
+      await putJSON(seeded, keys.sky("sfbay"), minutes(30));
+      const { body } = await get("/v1/regions/sfbay/vessels");
+      assertMatches("/v1/regions/{region}/vessels", "get", 200, body);
+      expect(await sky()).toMatchObject({ clouds: 0.75, attribution: sfbay.vessels!.sky!.attribution });
+      await putJSON(seeded, keys.sky("sfbay"), minutes(121));
+      expect(await sky()).toBeUndefined();
+    } finally {
+      await seeded.delete([keys.sky("sfbay")]);
+    }
+  });
+
   it("asks the poller first, and still answers when asking fails", async () => {
     const asked: string[] = [];
     await get("/v1/regions/sfbay/vessels", deps({ demandVessels: (r) => Promise.resolve(void asked.push(r)) }));

@@ -964,3 +964,22 @@ test("a boat picked at large text keeps its name in view, from the map or its ro
   await expect(argo.locator(".live-facts")).toBeVisible();
   await nameShows();
 });
+
+test("the reported sky is credited, and a report that ends takes its credit with it", async ({ page }) => {
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const observedAt = MON + "T16:48:00-08:00";
+  const { problems } = await openBoard(page, { at: observedAt, mock: { world } });
+  let sky: object | undefined = { clouds: 1, observedAt, attribution: "Demo sky." };
+  await page.route("**/vessels", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { status: "live", terminals, vessels: fleet(observedAt), observedAt, attribution: "Demo boats.", sky },
+    }),
+  );
+  await page.locator('[data-tab="live"]').click();
+  await expect(page.getByText("Demo boats. Demo sky.", { exact: true })).toBeAttached();
+  sky = undefined;
+  await page.clock.runFor(16_000);
+  await expect(page.getByText("Demo boats.", { exact: true })).toBeAttached();
+  expect(problems).toEqual([]);
+});

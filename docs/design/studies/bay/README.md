@@ -149,7 +149,10 @@ heights of the sun, the paints that shine after dark and the kinds of lamp.
   view moves, so still water costs no drawing. Reduced motion and Wave
   motion off keep them still.
 - **Clouds** drift with the clock over the whole bay, never over a boat, and
-  are gone from 6×. They are an illustration, not the weather.
+  are gone from 6×. How many there are, and how gray the light is, follows
+  the cloud cover in `/vessels`
+  ([flow](../../../flows/live-boats.md#show-the-sky-as-it-is)). Where each
+  one floats is an illustration.
 - **Mist** hides the edge of the table. A boat near the edge stays clear.
 - **Lamps** are points placed by `models.py` and `boats.py`, which write
   `lamps.json` and `boat-lamps.json`. Windows and street lights are drawn

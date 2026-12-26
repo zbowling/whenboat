@@ -32,7 +32,7 @@ import {
 import boatLamps from "../../../brand/bay/boat-lamps.json";
 import landLamps from "../../../brand/bay/lamps.json";
 import { glow, lamps as kinds } from "../../../brand/bay/look.json";
-import { type BayLight, lightAt, rgb, type Rgb } from "./bay-light";
+import { type BayLight, clouded, lightAt, overcast, rgb, type Rgb } from "./bay-light";
 import { STEEPEST, WAVES, waveTile } from "./bay-waves";
 
 const SHADOW_SIZE = 2048;
@@ -45,6 +45,8 @@ uniform vec3 mistDense, mistThin, high, cloudLit;
 /** How much of the sky is cloud, and how far the wind has moved it. */
 uniform float cloudy;
 uniform vec2 drift;
+/** From 0 to 1 under a closed layer of cloud. */
+uniform float gray;
 const float CLOUD_HEIGHT = 0.07;
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -86,6 +88,10 @@ vec3 beyond(vec3 eye, vec3 toEye) {
   float n = smoothstep(0.2, 0.8, clouds(at * 5.0));
   return mix(mistThin, mix(mistDense, mistThin, n), smoothstep(0.02, 0.2, down));
 }
+/** Colors lose some of their strength under a gray sky. */
+vec3 dull(vec3 c) {
+  return mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.95, 1.0, 1.06), 0.5 * gray);
+}
 vec3 display(vec3 c) {
   c = clamp(c, 0.0, 1.0);
   return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308))));
@@ -113,7 +119,7 @@ in vec3 near, far;
 out vec4 color;
 ${MIST}
 void main() {
-  color = vec4(display(beyond(near, normalize(near - far))), 1);
+  color = vec4(display(dull(beyond(near, normalize(near - far)))), 1);
 }
 `;
 
@@ -252,7 +258,8 @@ void main() {
     if (reach > 0.0 && isOrthographic) c = mix(c, cloudLit, above * cloud(at.xz + v.xz * reach));
   }
   if (hidden > 0.0) c = mix(c, beyond(at, v), hidden);
-  color = vec4(display(c), 1);
+  // The boats keep theirs.
+  color = vec4(display(own > 0.5 ? c : dull(c)), 1);
 }
 `;
 
@@ -353,7 +360,7 @@ export interface BayShot {
   reach: number;
   /** Seconds the water has been moving; it stands still at one value. */
   ripple?: number;
-  sky?: number;
+  sky?: number | undefined;
   above?: number;
 }
 
@@ -373,6 +380,7 @@ export class BayLook {
     lamps: { value: 0 },
     cloudLit: { value: new Vector3() },
     cloudy: { value: 0 },
+    gray: { value: 0 },
     above: { value: 0 },
     drift: { value: new Vector2() },
     ripple: { value: 0 },
@@ -558,8 +566,12 @@ export class BayLook {
 
   private light(view: BayShot, renderer: WebGLRenderer) {
     const { ms, ripple = 0, sky = CLOUDY, above = 0 } = view;
-    const l = (this.now = lightAt(ms));
+    // After dark a closed sky changes less: the city lights it from below.
+    const open = lightAt(ms),
+      gray = overcast(sky) * (1 - 0.65 * open.lamps);
+    const l = (this.now = clouded(open, gray));
     const u = this.shared;
+    u.gray.value = gray;
     u.toward.value = vector(l.toward);
     u.key.value = vector(l.key);
     u.sky.value = vector(l.sky);
@@ -571,7 +583,7 @@ export class BayLook {
     // Clouds take their color from the sun and the sky, and glow a little over the city at night.
     u.cloudLit.value = vector(l.key).multiplyScalar(0.13).addScaledVector(vector(l.sky), 0.36);
     u.cloudy.value = sky;
-    u.above.value = above;
+    u.above.value = above * (1 - 0.72 * gray);
     // The sea breeze, on the table's scale.
     const blown = (ms / 1000) * 0.00035;
     u.ripple.value = ripple;
