@@ -192,7 +192,15 @@ tilts it (`BayCanvas`); the app has no location there, so no pin. Woodstock open
 shuttle's two docks in view, and `Both docks` goes back there
 (`BayHome`).
 
-The models have one vertex format, no textures and one matte material, so
+The land packs each vertex into 24 bytes: float positions, normals as bytes and
+colors as 16-bit fractions (`compact` in `models.py`, glTF's
+`KHR_mesh_quantization`). The boats use floats, and `BayMesh` reads both. App
+builds up to 1.3 (20) read floats only: offered a pack with this land, they keep
+the copy they came with. `make assets` writes Quest's copy in floats
+(`floats.mjs`). The web build gzips every model, and `bay-file.ts` unpacks them,
+because the host sends `.glb` files uncompressed.
+
+The models have no textures and one matte material, so
 each app draws them with one shader: Metal on iPhone, iPad and Mac, OpenGL ES 3
 on Android. It repeats the web view's lights. The view draws when
 something changes and rests otherwise.
@@ -319,27 +327,42 @@ To change the land itself, make a new `land.json` with Python 3.12 and the
 `pmtiles` CLI in a virtual environment. Protomaps deletes most daily
 builds after a week, so pick a current date from
 [its list](https://maps.protomaps.com/builds/). `land.json.gz` came from
-the build of 2026-12-18.
+the build of 2026-12-26. The extract covers the whole table.
 
 ```sh
 python3 -m pip install pmtiles==3.8.2 mapbox-vector-tile==2.3.0 shapely==2.2.0 \
   numpy==2.5.5 scipy==1.18.1 triangle==20250106 rasterio==1.5.2
 curl -fsSL https://api.whenboat.com/v1/basemap/sfbay-18dbdedd.pmtiles -o "$tmp/bay.pmtiles"
-pmtiles extract https://build.protomaps.com/20261218.pmtiles "$tmp/shore.pmtiles" \
-  --bbox=-122.53,37.592,-122.18,37.957 --minzoom=15 --maxzoom=15
+pmtiles extract https://build.protomaps.com/20261226.pmtiles "$tmp/shore.pmtiles" \
+  --bbox=-122.585,37.595,-122.115,38.155 --minzoom=15 --maxzoom=15
 for tile in n38w123 n39w123; do
   curl -fsSL "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/$tile/USGS_1_$tile.tif" -o "$tmp/$tile.tif"
 done
 python3 "$study/coast.py" "$tmp/bay.pmtiles" "$tmp/shore.pmtiles" \
-  "$tmp/n38w123.tif" "$tmp/n39w123.tif" > "$tmp/land.json" &&
+  "$tmp/n38w123.tif" "$tmp/n39w123.tif" web/brand/bay/tables.json > "$tmp/land.json" &&
   gzip -9n "$tmp/land.json" && mv "$tmp/land.json.gz" "$study/"
 ```
 
-The model uses Protomaps land use and main roads at zoom 12, shorelines
-at zoom 13 and selected streets and building footprints at zoom 15.
-Mapped heights shape the skyline. Buildings without heights get low
+The model uses Protomaps land use at zoom 12, shorelines at zoom 13, and
+roads, building footprints and piers at zoom 15. Every motorway and trunk road
+around the Bay is drawn, on a deck where it crosses water. Streets and smaller
+buildings fill in toward the ferry terminals, and more loosely in Berkeley,
+Richmond, Marin and Vallejo. City ground is where mapped buildings stand close
+together. Mapped heights shape the skyline. Buildings without heights get low
 roofs. The export keeps roofs clear of the hand-built landmarks and
 checks tree crowns against nearby buildings.
+
+Marinas are the mapped piers, with small boats along them. The boats show
+that a berth is there, not which boat lies in it. `coast.py` reads the ferry docks
+from `tables.json` and keeps their berths clear. Where a mapped dock stops short of the
+drawn shore, `landscape.py` adds a gangway. Loose pieces that can't be joined are
+left out, and `web/test/bay-shore.test.ts` checks that every dock in the finished
+model leads ashore. Trees stand in mapped woods and
+parks. The landmarks built by hand in `models.py` include the South San
+Francisco sign on Sign Hill, SS Red Oak Victory, SS Jeremiah O'Brien, the cutters and
+bridge at Coast Guard Island, East
+Brother light station, the Hunters Point gantry crane, the Marin Civic Center
+and the Oakland Temple.
 
 The [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services)
 supplies the one arc-second elevation tiles. The model smooths the
@@ -394,7 +417,9 @@ model without fetching elevation or building tiles.
 [Oakland and Alameda](oakland.png) · [Treasure Island](treasure-island.png) ·
 [Embarcadero](embarcadero.png) ([before](embarcadero-before.png)) ·
 [Ferry Building](ferry-building.png) · [Oracle Park](oracle-park.png) ·
-[Event docks](event-docks.png), before and after
+[Event docks](event-docks.png), before and after ·
+The land rebuilt from the map: [whole bay](land-whole.jpg) and
+[six places](land-places.jpg), before and after
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 Elevation data from USGS 3DEP. See the [illustration guide](../../miniatures.md)

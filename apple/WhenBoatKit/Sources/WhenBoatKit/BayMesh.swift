@@ -10,8 +10,9 @@ public struct BayMesh: Sendable, Equatable {
     public var indices: [UInt32]
 
     /// The meshes in a binary glTF file, or nil if it isn't one of ours: one
-    /// buffer, one primitive a mesh, float positions, normals and colors, and
-    /// no transforms, which is what `docs/design/studies/bay/models.py` exports.
+    /// buffer, one primitive a mesh and no transforms, which is what
+    /// `docs/design/studies/bay/models.py` exports. Positions, normals and
+    /// colors are floats, or fractions in bytes or 16 bits.
     public static func read(_ data: Data) -> [Self]? {
         let bytes = [UInt8](data)
         guard bytes.count > 28, word(bytes, 0) == 0x4654_6C67, word(bytes, 16) == 0x4E4F_534A else { return nil }
@@ -50,9 +51,11 @@ public struct BayMesh: Sendable, Equatable {
             var componentType: Int
             var count: Int
             var type: String
+            var normalized: Bool?
         }
         struct View: Decodable {
             var byteOffset: Int?
+            var byteStride: Int?
             var byteLength: Int
         }
         struct Primitive: Decodable {
@@ -88,8 +91,20 @@ public struct BayMesh: Sendable, Equatable {
     private static func floats(_ doc: Document, _ id: Int?, _ b: [UInt8], _ buffer: Range<Int>) -> [Float]? {
         guard let id, doc.accessors.indices.contains(id) else { return nil }
         let a = doc.accessors[id]
-        guard a.componentType == 5126, a.type == "VEC3", let at = offset(doc, a, size: 12, in: buffer) else { return nil }
-        return (0..<a.count * 3).map { Float(bitPattern: UInt32(truncatingIfNeeded: word(b, at + $0 * 4))) }
+        guard a.type == "VEC3", doc.bufferViews.indices.contains(a.bufferView) else { return nil }
+        let stride = doc.bufferViews[a.bufferView].byteStride
+        // Each row's values, one after another.
+        func rows(_ width: Int, _ value: (Int) -> Float) -> [Float]? {
+            let step = stride ?? width * 3
+            guard step >= width * 3, step <= 252, let at = offset(doc, a, size: step, in: buffer) else { return nil }
+            return (0..<a.count * 3).map { value(at + $0 / 3 * step + $0 % 3 * width) }
+        }
+        switch (a.componentType, a.normalized ?? false) {
+        case (5126, false): return rows(4) { Float(bitPattern: UInt32(truncatingIfNeeded: word(b, $0))) }
+        case (5120, true): return rows(1) { max(Float(Int8(bitPattern: b[$0])) / 127, -1) }
+        case (5123, true): return rows(2) { Float(Int(b[$0]) | Int(b[$0 + 1]) << 8) / 65535 }
+        default: return nil
+        }
     }
 
     private static func integers(_ doc: Document, _ id: Int, _ b: [UInt8], _ buffer: Range<Int>) -> [UInt32]? {

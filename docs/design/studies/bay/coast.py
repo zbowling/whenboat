@@ -2,7 +2,9 @@
 import gzip
 import json
 import math
+import multiprocessing
 import sys
+import time
 
 import mapbox_vector_tile
 import numpy as np
@@ -14,21 +16,16 @@ from pmtiles.reader import MmapSource, Reader
 from scipy.ndimage import gaussian_filter, map_coordinates
 from shapely.geometry import shape
 
-from landscape import city_detail, landscape
+from landscape import LAT, LON, X, Y, city_detail, landscape, point, read_streets
 
-# Local tangent plane for a 1:36000 table. Keep in sync with Bay.kt.
-LON, LAT = -122.35, 37.89
-X, Y = 2.44, 3.09
 W, NORTH, SOUTH = .56, .8, -.895
 
 def tile(lon, lat, N):
     return ((lon + 180) / 360 * N,
             (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * N)
 
-def point(x, y, N):
-    lon = x / N * 360 - 180
-    lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / N))))
-    return (round((lon - LON) * X, 6), round((lat - LAT) * Y, 6))
+began = time.perf_counter()
+
 
 def tiles(archive, Z, bounds=None):
     N = 2**Z
@@ -62,7 +59,14 @@ def read(archive):
 with open(sys.argv[1], "rb") as stream:
     archive = Reader(MmapSource(stream))
     land = sh.union_all(list(read(archive)), grid_size=.00001)
-    roads, city, green, woods = landscape(tiles(archive, 12))
+edges = (LON-W/X, LAT+SOUTH/Y, LON+W/X, LAT+NORTH/Y)
+found = read_streets(sys.argv[2], edges)
+roads, city, green, woods = landscape(found, (-W, SOUTH, W, NORTH))
+def note(what):
+    print(f"{time.perf_counter()-began:5.0f} s  {what}", file=sys.stderr)
+
+
+note("features read")
 rim = sh.box(-W+.055,SOUTH+.055,W-.055,NORTH-.055).buffer(.055,quad_segs=6)
 # Keep the piers in the central Bay. Round isolated slivers and remove tiny
 # holes before triangulation, with coarser detail beyond the shipping channel.
@@ -84,11 +88,12 @@ channel=sh.LineString([(x*.001,y*.001) for x,y in [
 land=land.difference(channel.buffer(.00685,quad_segs=5))
 land=land.buffer(-.00028,quad_segs=3).buffer(.00028,quad_segs=4).simplify(.00009)
 parts = [p for p in sh.get_parts(land) if p.area > .000008]
+land = sh.union_all(parts)
 
 # Average the USGS tiles in geographic coordinates before sampling. One
 # pixel spans 90 m on the ground. Smooth small ravines at tabletop scale.
 step = .0025
-dem, transform = merge(sys.argv[3:], bounds=(LON-W/X, LAT+SOUTH/Y, LON+W/X, LAT+NORTH/Y),
+dem, transform = merge(sys.argv[3:5], bounds=(LON-W/X, LAT+SOUTH/Y, LON+W/X, LAT+NORTH/Y),
                        res=(step/X, step/Y), resampling=Resampling.average)
 if not np.isfinite(dem).all() or dem.min() < -100 or dem.max() > 1000:
     raise ValueError("Check Bay elevation coverage and units")
@@ -109,8 +114,12 @@ islands = [
     ((-.326,-.272,-.288,-.238), 1.65, .0018, .0008),
     ((-.346,-.206,-.306,-.160), 1.65, .0022, .0008),
     ((-.150,-.285,-.124,-.259), 1.65, .0014, .0006),
+    # Sign Hill, above South San Francisco.
+    ((-.186,-.717,-.146,-.683), 1.65, .0019, .003),
 ]
 gate = sh.union_all([sh.box(*islands[i][0]) for i in (5, 6)])
+# These run on into the hills around them.
+blended = sh.union_all([gate, sh.box(*islands[8][0])])
 telegraph = sh.box(*islands[7][0])
 # The Golden Gate Bridge's deck where it runs just above the ground.
 decks = sh.MultiLineString([[(-.3107,-.2484),(-.3088,-.2532)],
@@ -118,7 +127,7 @@ decks = sh.MultiLineString([[(-.3107,-.2484),(-.3088,-.2532)],
 approaches = sh.MultiLineString([[(-.0425,-.2537),(-.0400,-.2509)], [(-.0357,-.2461),(-.031,-.241)]])
 portals = [(-.03992,-.25082), (-.03579,-.24627)]
 tunnel = sh.LineString([(-.0395,-.2504),(-.0363,-.2468)])
-fine, fine_transform = merge(sys.argv[3:], bounds=(LON-.35/X, LAT-.265/Y, LON-.018/X, LAT-.02/Y))
+fine, fine_transform = merge(sys.argv[3:5], bounds=(LON-.35/X, LAT-.725/Y, LON-.018/X, LAT-.02/Y))
 fine = gaussian_filter(fine[0], sigma=.8)
 
 # Keep the miniature streets and the ends of both bridges level.
@@ -144,8 +153,7 @@ def heights(xy):
         box = sh.box(*bounds)
         inside = sh.contains_xy(box, x, y)
         near = np.maximum(metres, 0) * np.clip(away/.006, 0, 1) * relief
-        if box.intersects(gate):
-            # These bluffs run on into the hills around them.
+        if box.within(blended.buffer(.0001)):
             t = np.clip(sh.distance(sh.points(xy), box.exterior)/.006, 0, 1)
             near = near*t + z*(1-t)
         z[inside] = near[inside]
@@ -188,12 +196,6 @@ outlines = sh.union_all([area.boundary for area in (roads, city, green)], grid_s
 outlines = outlines.difference(sh.box(*islands[0][0]))
 for area in (roads, city, green):
     sh.prepare(area)
-# The Presidio and Golden Gate Park get denser groves at street zoom.
-parks = green.intersection(sh.box(-.396,-.391,-.245,-.245))
-groves = woods.union(parks).buffer(-.003).difference(roads.buffer(.004)).difference(plazas)
-sh.prepare(groves)
-rng = np.random.default_rng(17)
-
 def surface(p):
     # Preserve the shoreline and every hole while adding points inland.
     p = sh.orient_polygons(sh.segmentize(p, spacing))
@@ -259,30 +261,68 @@ def surface(p):
     a,b,c = xyz[top].transpose(1,0,2)
     slope = np.cross(b-a, c-a)
     zone[rock & (slope[:,2] < .93*np.linalg.norm(slope, axis=1))] = 4
-    # Plant small groups at actual terrain vertices away from roads and docks.
-    candidates = xyz[len(edge)+len(coords):]
-    trees = candidates[sh.contains_xy(groves, *candidates[:,:2].T)]
-    trees = trees[rng.random(len(trees)) < np.where(sh.contains_xy(parks, *trees[:,:2].T), .52, .14)]
-    # Yerba Buena is wooded above its shore, with trees to its own scale.
-    wooded = sh.contains_xy(sh.box(*islands[0][0]), *candidates[:,:2].T)
-    open_road = sh.distance(sh.points(candidates[:,:2]), approaches) > .0034
-    trees = trees[~sh.contains_xy(sh.box(*islands[0][0]), *trees[:,:2].T)]
-    # Keep the trees beside the Golden Gate Bridge below its deck.
-    small = sh.contains_xy(gate, *trees[:,:2].T)
-    clear = sh.distance(sh.points(trees[:,:2]), decks) > .0035
-    trees = [[*spot, .6] for spot in trees[~small].tolist()] + [[*spot, .35] for spot in trees[small & clear].tolist()]
-    trees += [[*spot, .32] for spot in candidates[wooded & (candidates[:,2] > .0026) & open_road].tolist()]
     return {"points": xyz.tolist(), "zone": zone.tolist(), "edges": edges,
-            "top": top.tolist(), "lakes": lakes, "trees": trees}
+            "top": top.tolist(), "lakes": lakes}
 
-with open(sys.argv[2], "rb") as stream:
-    archive = Reader(MmapSource(stream))
-    # Skip tiles outside the illustrated neighborhoods and airport terminals.
-    boxes = [(-122.519,37.94,-122.5,37.951), (-122.464,37.865,-122.449,37.88),
-             (-122.381,37.813,-122.361,37.835), (-122.45,37.76,-122.38,37.81), (-122.313,37.742,-122.189,37.824),
-             (-122.49,37.847,-122.47,37.872), (-122.396,37.606,-122.377,37.623),
-             (-122.229,37.711,-122.207,37.736)]
-    city_tiles = (pair for bounds in boxes for pair in tiles(archive, 15, bounds))
-    detail = city_detail(city_tiles, land, roads)
-detail["islands"] = [surface(p) for p in parts]
+def cities():
+    return city_detail(found, land, roads, bay, docks)
+
+
+def groves():
+    """Clumps of trees in the mapped woods, closest together near the water."""
+    rng = np.random.default_rng(17)
+    clear = sh.union_all([sh.Point(-.1663, -.7014).buffer(.0095), roads.buffer(.0008), decks.buffer(.0035), approaches.buffer(.0034)])
+    land_ = sh.union_all(parts).buffer(-.0012)
+    spots = []
+    for area, gap, reach in [(woods, .0058, .1), (green.difference(woods), .0105, .05)]:
+        area = area.intersection(land_).difference(clear)
+        west, south, east, north = area.bounds
+        ys, xs = np.mgrid[south:north:gap, west:east:gap]
+        xy = np.column_stack((xs.ravel(), ys.ravel())) + rng.uniform(-gap*.45, gap*.45, (xs.size, 2))
+        xy = xy[sh.contains_xy(area, *xy.T)]
+        away = sh.distance(sh.points(xy), bay)
+        spots += xy[rng.random(len(xy)) < np.clip(1.15-away/reach, .04, 1)].round(6).tolist()
+    # Yerba Buena is wooded above its shore.
+    island = max((p for p in parts if p.intersects(sh.box(*islands[0][0]))), key=lambda p: p.intersection(sh.box(*islands[0][0])).area)
+    slopes = island.intersection(sh.box(*islands[0][0])).buffer(-.0025).difference(clear)
+    xy = rng.uniform(islands[0][0][:2], islands[0][0][2:], (260, 2))
+    return spots + xy[sh.contains_xy(slopes, *xy.T)].round(6).tolist()
+
+
+bay = rim.difference(land)
+bay = sh.union_all([p for p in sh.get_parts(bay) if p.area > .0005])
+sh.prepare(bay)
+# Each float the ferries use, with the room around it and every berth beside it,
+# as live-berths.ts places the boats, in millimetres.
+def room(d, longest, widest=.46, gap=.17):
+    x, y, way = (d["lon"]-LON)*X, (d["lat"]-LAT)*Y, math.radians(d["way"])
+    deep = dict(zip(d["sides"], d.get("rows", [3]*len(d["sides"]))))
+    left, right = [d["half"]+gap+deep.get(side, 0)*(widest+gap) for side in (-1, 1)]
+    ahead = max(d["reach"], (longest-d["length"])/2) if d["end"] else d["reach"]
+    berths = sh.box(-left, d["reach"]-longest/2-gap, right, ahead+longest/2+gap)
+    berths = sh.transform(berths, lambda p: p @ [[math.cos(way), -math.sin(way)], [math.sin(way), math.cos(way)]]/np.float64(1000)+[x, y])
+    return x, y, berths.union(sh.Point(x, y).buffer(.0011+.00075*d["length"]))
+with open(sys.argv[5]) as stream:
+    tables = json.load(stream)
+docks = [room(d, max(h["metres"] for h in tables["hulls"].values())*1.35/36) for d in tables["docks"]]
+note("shoreline ready")
+# The buildings, the trees and each island are worked out side by side.
+def work(job):
+    done = globals()[job[0]](*job[1:])
+    note(job[0])
+    return done
+with multiprocessing.get_context("fork").Pool() as pool:
+    trees, detail, *meshes = pool.map(work, [("groves",), ("cities",), *(("surface", p) for p in parts)], chunksize=1)
+detail["trees"] = trees
+# The outer container berths' cranes, each facing the nearest water.
+CRANES = [(33.1,-250.5),(18.9,-260.2),(82.7,-228.1),(89.5,-219.5),(64.7,-247.5),(77.6,-234.5),(54.6,-246.2),(26.8,-254.7),
+          (152,-293.3),(158.3,-293.6),(161.5,-293.7),(-74.4,-437.3),(-64.8,-436.6),(-69.4,-426.3),(-71.5,-426.5)]
+detail["cranes"] = []
+for x, y in CRANES:
+    here = sh.Point(x/1000, y/1000)
+    edge = sh.shortest_line(here if land.contains(here) else sh.shortest_line(here, land.buffer(-.0004)).interpolate(1, normalized=True), bay)
+    (a, b), (u, v) = edge.coords
+    detail["cranes"].append((round(u, 6), round(v, 6), round(math.atan2(b-v, a-u)-math.pi/2, 3)))
+detail["islands"] = meshes
+print({k: len(v) for k, v in detail.items()}, sum(len(i["top"]) for i in detail["islands"]), "land triangles", file=sys.stderr)
 json.dump(detail, sys.stdout)

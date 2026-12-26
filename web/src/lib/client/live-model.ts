@@ -4,6 +4,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { layers, places as eventPlaces } from "../../../brand/bay/tables.json";
 import { BayLook } from "./bay-look";
+import { loadModel } from "./bay-file";
 import { type Berth, FLOATS, moor, place as beside, sizeOf } from "./live-berths";
 import { between, boatLength, course, type Fix, GLIDE_MS, glides, PICKED } from "./live-motion";
 import { h } from "./dom";
@@ -79,7 +80,7 @@ export async function createModel(
       Promise.all(
         Object.entries(urls).map(async ([file, url]) => {
           const key = file.slice(file.lastIndexOf("/") + 1, -4);
-          meshes.set(key, (await loader.loadAsync(url)).scene);
+          meshes.set(key, await loadModel(loader, url));
         }),
       ),
     ]);
