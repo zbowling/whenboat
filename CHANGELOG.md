@@ -211,6 +211,11 @@ shipped alongside.
 
 ### Changed
 
+- WhenBoat moves more gently. Notices, buttons and rows pop in and out, the
+  minutes roll down, a flip trades the two terminals' places, the bell rings
+  when you set a reminder, and screens slide or fade instead of cutting.
+  Reduce Motion turns all of it off. On iPhone, iPad, Mac, Android and the web
+  board.
 - The licenses page on the web is much shorter: only the credits and licenses
   for WhenBoat's data, software and sound.
 - The boats in Live boats look like the real ones. Each class has its own

@@ -48,9 +48,10 @@ From top to bottom:
   No flags, wheels, stamps, chips, badges or patterns.
 - **One** typeface: Helvetica Neue, with Helvetica and Arial as fallbacks.
   Only the logo isn't Helvetica.
-- **Motion stays on the track.** The v3 study had nothing move but a
-  single 200 ms cross-fade when the answer switches to a different
-  sailing, and the boat never bobbed. The answer panel's track also steps the boats a minute at a time, sails
+- **Small moves, then stillness.** What appears pops in, what goes away pops
+  out, and what is left glides to its new place, each in under half a second
+  ([small moves](motion-accessibility.md#small-moves)). Only the track moves
+  by itself: it steps the boats a minute at a time, sails
   them off at departure and, while `Wave motion` is on (the default),
   drifts the wave and bobs the boats; widgets, the Live Activity, the
   watch and the menu bar keep the still wave. With Reduce Motion the answer
@@ -67,7 +68,7 @@ From top to bottom:
 | [tokens.md](tokens.md) | Colors (light, dark, increased contrast) with measured contrast ratios; type roles; spacing; radii; the wave and boat geometry |
 | [components.md](components.md) | Masthead, route, flip, answer panel, rows (every state), timetable, reminder sheet, notices, empty and error states, settings |
 | [surfaces.md](surfaces.md) | Widgets (small, medium, large, Lock Screen, Mac), Live Activity and Dynamic Island, Apple Watch, Mac menu bar, Android widget, tile and live update, web layouts |
-| [motion-accessibility.md](motion-accessibility.md) | The one transition, reduced motion, Dynamic Type and font scale, VoiceOver and TalkBack, contrast, RTL, keyboard |
+| [motion-accessibility.md](motion-accessibility.md) | The track's motion, the small moves, reduced motion, Dynamic Type and font scale, VoiceOver and TalkBack, contrast, RTL, keyboard |
 | [history.md](history.md) | v1 printed timetable → v2 "Harbor Signal" (rejected as busy) → v3 calm (chosen) |
 | [mode-picker.md](mode-picker.md) | Getting there on the main screen: one row of mode icons between the `You` line and FROM, the same setting as Settings (Apple, Android and the web board) |
 | [directions.md](directions.md) | Directions to the terminal: a quiet glyph after the journey line or the FROM name that opens the rider's map app (Apple Maps, Google Maps, Waze; Android's maps app; the web's link), the per-app links and modes, the iPhone sheet and Settings row (design spec; built on Apple, Android and the web board) |
