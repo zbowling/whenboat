@@ -31,9 +31,8 @@ final class AppModel {
 
     var settings: UserSettings {
         didSet {
-            // A companion app keeps every change on its one route (Woodstock:
-            // the direction chosen, the time to its dock). Assigning here
-            // doesn't run this observer again.
+            // A companion app keeps every change on its one route (Woodstock: the direction chosen, the time to its dock).
+            // Assigning here doesn't run this observer again.
             if let pair = config.fixedPair, pair.shape(settings) != settings { settings = pair.shape(settings) }
             // A buffer is never negative (it could only make a leave-by later).
             if settings.bufferMinutes < 0 { settings.bufferMinutes = 0 }
@@ -120,11 +119,13 @@ final class AppModel {
     /// The main window's tab: the answer, or where the boats are now (`LiveBoatsView`).
     var mainTab: MainTab = .next {
         didSet {
-            if mainTab != .live { soughtBoat = nil } else if oldValue != .live { used(.liveBoats) }
+            if mainTab != .live { (soughtBoat, sharedLink) = (nil, nil) } else if oldValue != .live { used(.liveBoats) }
         }
     }
     /// The boat the answer led to, until Live boats has found it or the rider leaves the tab.
     var soughtBoat: SoughtBoat?
+    /// The shared link the app was opened from, until the rider leaves Live boats.
+    var sharedLink: BoatLink?
     /// Counts Resets: Live boats goes back to its opening view at each.
     private(set) var liveBoatsResets = 0
     var customTimeAsk = CustomTimeAsk.none
@@ -527,9 +528,8 @@ final class AppModel {
         liveBoatsResets += 1
         // The ask comes back over the answer.
         mainTab = .next
-        // Every choice back to its default, stored at once: `settings` saves
-        // only a change, so the store is written here, never left to the next
-        // load (`reloadSettings` on activation, the Mac's popover and window too).
+        // Every choice back to its default, stored at once: `settings` saves only a change, so the store is written here,
+        // never left to the next load (`reloadSettings` on activation, the Mac's popover and window too).
         let fresh = settingsStore.reset()
         // The memory, the pick, the record of having asked and the decision go too: the ask comes back.
         tripDevice = TripDevice()

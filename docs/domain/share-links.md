@@ -14,8 +14,11 @@
 > opening a link, and the web board for everyone without the app still
 > apply; read every App Clip part below as future work.
 
-> **Boat links are built** on the web: `/boat/<boat>`
-> ([flow](../flows/share-a-boat.md#open-the-link)). This page is about links
+> **Boat links are built**: `/boat/<boat>`
+> ([flow](../flows/share-a-boat.md#open-the-link)). They are the one path in
+> `web/public/.well-known/apple-app-site-association`, and WhenBoat on iPhone
+> and iPad claims them (`applinks:whenboat.app`). There is no
+> `assetlinks.json` yet, so Android claims none. This page is about links
 > to a route or a sailing.
 
 The need: share a link to a ferry, and let the person who opens it use

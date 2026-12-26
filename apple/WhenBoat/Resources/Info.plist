@@ -52,6 +52,8 @@
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location never leaves this device.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>WhenBoat adds a boat’s picture to your photos when you choose to save it.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

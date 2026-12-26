@@ -131,6 +131,21 @@ public enum BoatShare {
         return L10n.tr(lang, now < at ? "share.dueAt" : "share.wasDue", ["place": place, "time": time])
     }
 
+    /// What of a report can be shared. An arrival only while the boat is on its
+    /// way to its next stop and the timetable's time there is still ahead.
+    ///
+    /// Flow: docs/flows/share-a-boat.md#offer-the-arrival-or-the-boat
+    public static func shareable(_ v: Vessel, name: (String) -> String?, now: Date) -> SharedBoat {
+        let docked = v.state == "docked"
+        var boat = SharedBoat(name: v.name, seen: v.observedAt, dock: docked ? v.at.flatMap(name) : nil)
+        if !docked, let stop = v.trip?.nextStop, let place = name(stop), let due = v.trip?.nextStopScheduled,
+            let at = WBTime.parse(due), at > now
+        {
+            boat.arrival = SharedBoat.Arrival(id: stop, place: place, due: due)
+        }
+        return boat
+    }
+
     private static func isPlain(_ c: Unicode.Scalar) -> Bool { ("a"..."z").contains(c) || ("0"..."9").contains(c) }
 
     private static func isSlug(_ s: String) -> Bool {
