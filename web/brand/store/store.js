@@ -96,6 +96,8 @@ function words({ text, x, y, size, color, width, lineHeight = 0.98, spacing = -0
 
 const FRAMES = {
   phone: { bezel: 0.028, radius: 0.155, island: true },
+  // Squarer than an iPhone, so the corner clears Android's clock.
+  android: { bezel: 0.028, radius: 0.09 },
   tablet: { bezel: 0.026, radius: 0.045 },
   watch: { bezel: 0.075, radius: 0.27 },
   window: { bezel: 0, radius: 0.012 },
@@ -103,11 +105,11 @@ const FRAMES = {
 };
 
 /** An app screenshot in a drawn frame. `crop` is the part to show, in the shot's own pixels. */
-async function device({ shot, frame, x, y, width, crop, island = FRAMES[frame].island }) {
+async function device({ shot, frame, x, y, width, crop }) {
   const img = new Image();
   img.src = `/shots/${shot}`;
   await img.decode();
-  const { bezel, radius } = FRAMES[frame];
+  const { bezel, radius, island } = FRAMES[frame];
   const [cx, cy, cw, ch] = crop ?? [0, 0, img.naturalWidth, img.naturalHeight];
   const b = width * bezel;
   const inner = width - 2 * b;
