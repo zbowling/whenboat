@@ -23,7 +23,7 @@ public struct BayPack: ContentPack, Equatable {
     /// Draws a boat that has no model of its own.
     static let fallback = "ferry"
     /// The ring around the picked boat.
-    static let ring = "selection"
+    public static let ring = "selection"
 
     public var revision: Int
     /// The file with the land and the layers on it.

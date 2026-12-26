@@ -10,6 +10,7 @@ import {
   DepthTexture,
   DoubleSide,
   Float32BufferAttribute,
+  FrontSide,
   GLSL3,
   type Group,
   LessEqualCompare,
@@ -401,6 +402,9 @@ export class BayLook {
   private readonly mirrored = this.lamp(1);
 
   constructor() {
+    // The ring lies over the land and docks, and under every boat: drawn between them, whatever its depth.
+    this.ring.side = FrontSide;
+    this.ring.depthTest = this.ring.depthWrite = false;
     this.shade.depthTexture = new DepthTexture(SHADOW_SIZE, SHADOW_SIZE);
     this.shade.depthTexture.compareFunction = LessEqualCompare;
     this.shade.depthTexture.magFilter = this.shade.depthTexture.minFilter = LinearFilter;
@@ -448,6 +452,7 @@ export class BayLook {
     model.traverse((node: Object3D) => {
       if (!(node instanceof Mesh)) return;
       node.material = paint;
+      node.renderOrder = paint === this.land ? 0 : paint === this.ring ? 1 : 2;
       mark(node.geometry as BufferGeometry);
     });
     const boats: Partial<Record<string, Lamps>> = boatLamps;

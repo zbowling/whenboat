@@ -84,6 +84,9 @@ extension BayTests {
         #expect(i.map(\.model) == ["selection", "hydrus", "karl", "pyxis"])
         #expect(close(i[1].scale, least))
         #expect(close(i[0].scale, 30 / s.camera.scale / 0.056))
+        // The ring goes under every boat, not only its own.
+        s.pick("Vela")
+        #expect(s.instances().map(\.model) == ["selection", "hydrus", "karl", "pyxis"])
     }
 
     @Test func aPickAtADockGoesInClose() {

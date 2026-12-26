@@ -116,7 +116,19 @@ internal class BayRenderer(
         shader.set("back", c.back, 2 * c.centerX / c.width - 1)
         shader.set("target", c.target, 1 - 2 * c.centerY / c.height)
         for ((name, mesh) in land) if (name !in f.hidden) draw(shader, mesh, BayPoint(0.0, 0.0, 0.0), 1.0, 0.0)
-        for (b in f.boats) draw(shader, fleet[b.model], b.position, b.scale, b.turn)
+        for (b in f.boats) {
+            // The ring lies over the land and docks, whatever its depth, and the boats are drawn over it.
+            val ring = b.model == BayPack.RING
+            if (ring) {
+                GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+                GLES30.glEnable(GLES30.GL_CULL_FACE)
+            }
+            draw(shader, fleet[b.model], b.position, b.scale, b.turn)
+            if (ring) {
+                GLES30.glDisable(GLES30.GL_CULL_FACE)
+                GLES30.glEnable(GLES30.GL_DEPTH_TEST)
+            }
+        }
         GLES30.glBindVertexArray(0)
     }
 

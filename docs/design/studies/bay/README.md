@@ -65,7 +65,8 @@ shorter than 18 points, or 12 when others are close, so it can be seen and
 tapped from afar. At a dock it is its own size at every zoom, so it never
 reaches into the dock, the shore or the next boat. `boatLength` in
 `live-motion.ts` has the rule, and `BayScene` in the apps. The ring around the
-picked boat is at least 30 points across.
+picked boat is at least 30 points across. It is drawn over the water, land and
+docks and under every boat.
 
 A pick from the whole bay zooms to 24×. A boat at a dock or close beside
 another is brought in until it is about 110 points long.

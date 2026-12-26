@@ -385,7 +385,7 @@ internal class BayScene(
 
     /**
      * The ring stays wide enough to see around a boat that isn't. It goes up toward the eye, so that it
-     * circles the boat on screen and no dock covers it.
+     * circles the boat on screen.
      */
     private fun ring(
         fix: Fix,
@@ -402,16 +402,16 @@ internal class BayScene(
         )
     }
 
-    /** The boats, and the ring around the picked one. */
-    fun instances(): List<Instance> =
-        boats.flatMap { boat ->
-            val fix = fix(boat)
-            val size = length(boat, fix.symbol)
-            listOfNotNull(
-                ring(fix, size).takeIf { boat.id == picked },
-                Instance(pack?.model(boat.name) ?: BayPack.FALLBACK, place(fix, size), size, -fix.bearing * PI / 180),
-            )
-        }
+    /** The ring around the picked boat, which goes under every boat, then the boats. */
+    fun instances(): List<Instance> {
+        val ring = boats.firstOrNull { it.id == picked }?.let { fix(it).run { ring(this, length(it, symbol)) } }
+        return listOfNotNull(ring) +
+            boats.map { boat ->
+                val fix = fix(boat)
+                val size = length(boat, fix.symbol)
+                Instance(pack?.model(boat.name) ?: BayPack.FALLBACK, place(fix, size), size, -fix.bearing * PI / 180)
+            }
+    }
 
     /** The boat under a tap, or null: the nearest within a fingertip or half its length. */
     fun boatAt(

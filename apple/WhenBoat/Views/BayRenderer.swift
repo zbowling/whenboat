@@ -39,6 +39,7 @@ import WhenBoatKit
     private let water: any MTLRenderPipelineState
     private let model: any MTLRenderPipelineState
     private let nearest: any MTLDepthStencilState
+    private let over: any MTLDepthStencilState
     private let land: [Mesh]
     private let fleet: [String: Mesh]
 
@@ -68,6 +69,10 @@ import WhenBoatKit
         d.isDepthWriteEnabled = true
         guard let nearest = device.makeDepthStencilState(descriptor: d) else { throw Failure.noMetal }
         self.nearest = nearest
+        d.depthCompareFunction = .always
+        d.isDepthWriteEnabled = false
+        guard let over = device.makeDepthStencilState(descriptor: d) else { throw Failure.noMetal }
+        self.over = over
         let upload = { (m: BayMesh) in
             guard
                 let v = device.makeBuffer(bytes: m.vertices, length: m.vertices.count * MemoryLayout<Float>.stride),
@@ -88,6 +93,7 @@ import WhenBoatKit
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         encoder.setRenderPipelineState(model)
         encoder.setDepthStencilState(nearest)
+        encoder.setFrontFacing(.counterClockwise)
         let c = scene.camera
         let axis = { (p: BayPoint, w: Double) in SIMD4(Float(p.x), Float(p.y), Float(p.z), Float(w)) }
         var camera = View(
@@ -99,7 +105,12 @@ import WhenBoatKit
             draw(m, BayScene.Instance(model: m.name, position: BayPoint(0, 0, 0)), encoder)
         }
         for i in scene.instances() {
-            if let m = fleet[i.model] { draw(m, i, encoder) }
+            guard let m = fleet[i.model] else { continue }
+            // The ring lies over the land and docks, whatever its depth, and the boats are drawn over it.
+            let ring = i.model == BayPack.ring
+            encoder.setDepthStencilState(ring ? over : nearest)
+            encoder.setCullMode(ring ? .back : .none)
+            draw(m, i, encoder)
         }
         encoder.endEncoding()
         commands.present(drawable)
