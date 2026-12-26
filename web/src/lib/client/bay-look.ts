@@ -3,6 +3,7 @@
 // `render` with the time.
 import {
   AdditiveBlending,
+  BufferAttribute,
   BufferGeometry,
   Color,
   DataTexture,
@@ -33,7 +34,6 @@ import { glow, lamps as kinds } from "../../../brand/bay/look.json";
 import { type BayLight, lightAt, rgb, type Rgb } from "./bay-light";
 import { STEEPEST, WAVES, waveTile } from "./bay-waves";
 
-const PAINTS = 20;
 const SHADOW_SIZE = 2048;
 /** The tallest thing on the table and what its shadow needs above and below the view. */
 const TALLEST = 0.04;
@@ -117,8 +117,9 @@ void main() {
 `;
 
 const MODEL_VERTEX = `
-uniform vec4 paints[${String(PAINTS)}];
 in vec3 color;
+/** What the paint does after dark: 0 for nothing. */
+in float lights;
 uniform vec4 sunX, sunY, sunZ;
 out vec3 at, facing, albedo, sunlit;
 flat out float glowing;
@@ -128,8 +129,7 @@ void main() {
   facing = mat3(modelMatrix) * normal;
   sunlit = vec3(dot(sunX, p), dot(sunY, p), dot(sunZ, p));
   albedo = color;
-  glowing = 0.0;
-  for (int i = 0; i < ${String(PAINTS)}; i++) if (paints[i].w > 0.0 && distance(paints[i].rgb, color) < 0.004) glowing = paints[i].w;
+  glowing = lights;
   gl_Position = projectionMatrix * viewMatrix * p;
 }
 `;
@@ -194,7 +194,7 @@ vec3 water(vec3 v, float open) {
   float far = max(0.0, log2(pixel * 110.0 / 0.004)), whole = floor(far), size = 0.004 * exp2(whole);
   vec3 s = mix(swell(at.xz, size), swell(at.xz, size * 2.0), far - whole);
   // Gusts leave calmer and rougher patches.
-  float gust = 0.35 + 0.9 * smoothstep(0.25, 0.75, clouds(at.xz * 16.0 + drift * 3.0));
+  float gust = 0.35 + 0.9 * smoothstep(0.25, 0.75, clouds(at.xz * 16.0 + ripple * vec2(-0.00105, 0.00042)));
   float calm = gust / (1.0 + 0.45 * far);
   vec3 n = normalize(vec3(-s.x * calm, 1.0, -s.y * calm));
   float nv = max(dot(n, v), 0.03);
@@ -321,6 +321,22 @@ function tile() {
   return t;
 }
 
+const paints = glow.map(({ paint, kind }) => ({ paint: rgb(paint), kind }));
+
+/** Tells the shader which vertices light up after dark, by their paint. */
+function mark(geometry: BufferGeometry) {
+  if (geometry.hasAttribute("lights")) return;
+  const color = geometry.getAttribute("color");
+  const lights = new Uint8Array(color.count);
+  for (let i = 0; i < color.count; i++) {
+    const r = color.getX(i),
+      g = color.getY(i),
+      b = color.getZ(i);
+    lights[i] = paints.find(({ paint: p }) => Math.hypot(p[0] - r, p[1] - g, p[2] - b) < 0.004)?.kind ?? 0;
+  }
+  geometry.setAttribute("lights", new BufferAttribute(lights, 1));
+}
+
 const vector = (c: Rgb) => new Vector3(...c);
 
 type Lamps = Partial<Record<string, number[]>>;
@@ -401,15 +417,11 @@ export class BayLook {
   }
 
   private model(own: number) {
-    const paints = Array.from({ length: PAINTS }, (_, i) => {
-      const paint = glow[i];
-      return paint ? new Vector4(...rgb(paint.paint), paint.kind) : new Vector4();
-    });
     return new ShaderMaterial({
       glslVersion: GLSL3,
       vertexShader: MODEL_VERTEX,
       fragmentShader: MODEL_FRAGMENT,
-      uniforms: { ...this.shared, own: { value: own }, paints: { value: paints } },
+      uniforms: { ...this.shared, own: { value: own } },
       side: DoubleSide,
     });
   }
@@ -430,7 +442,9 @@ export class BayLook {
   dress(name: string, model: Group) {
     const paint = name === "bay" ? this.land : name === "selection" ? this.ring : this.boat;
     model.traverse((node: Object3D) => {
-      if (node instanceof Mesh) node.material = paint;
+      if (!(node instanceof Mesh)) return;
+      node.material = paint;
+      mark(node.geometry as BufferGeometry);
     });
     const boats: Partial<Record<string, Lamps>> = boatLamps;
     const found: Lamps | undefined = name === "bay" ? landLamps : boats[name];

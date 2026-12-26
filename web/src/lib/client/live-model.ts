@@ -409,8 +409,18 @@ export async function createModel(
     };
     frame = requestAnimationFrame(tick);
   }
+  let due = false;
+  /** Draws once for everything that changed in this step: several things often ask at once. */
   function draw() {
-    if (!canvas.clientHeight) return;
+    if (due) return;
+    due = true;
+    queueMicrotask(() => {
+      due = false;
+      drawNow();
+    });
+  }
+  function drawNow() {
+    if (!canvas.clientHeight || renderer.getContext().isContextLost()) return;
     for (const { node, minZoom } of details) if (node) node.visible = camera.zoom >= minZoom;
     closer.disabled = camera.zoom >= controls.maxZoom;
     farther.disabled = camera.zoom <= controls.minZoom;
@@ -440,10 +450,15 @@ export async function createModel(
     });
     drawLabels();
   }
+  /** What the canvas was last sized for. */
+  let fitted = "";
   function resize() {
     const w = canvas.clientWidth,
       height = canvas.clientHeight;
     if (!w || !height) return;
+    const next = [w, height, sidebar, footer, window.devicePixelRatio].join();
+    if (next === fitted) return;
+    fitted = next;
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
     renderer.setSize(w, height, false);
     labels.width = canvas.width;
