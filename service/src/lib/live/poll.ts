@@ -8,7 +8,7 @@ import { getJSON, putJSON, type ObjectStore } from "../store/types.ts";
 import type { RegionConfig } from "../../regions/types.ts";
 import { parseReports, type StoredAis } from "./ais.ts";
 import { recordSightings, type Sightings } from "./boats.ts";
-import { parseSky } from "./sky.ts";
+import { latestSky } from "./sky.ts";
 import type { StoredVehicles, VehicleFeed } from "./vessels.ts";
 
 export type VehiclePoll =
@@ -68,6 +68,9 @@ export async function pollAis(opts: {
   return { status: "stored", nextMs: next };
 }
 
+/** Observations asked for. A station reports hourly, and up to every 5 minutes when the weather changes. */
+const SKY_REPORTS = 12;
+
 /**
  * The cloud cover at `vessels.sky`'s station, for the 3D map.
  * Flow: docs/flows/live-boats.md#show-the-sky-as-it-is
@@ -80,16 +83,16 @@ export async function pollSky(opts: {
   const cfg = opts.region.vessels?.sky;
   if (!cfg) throw new Error(`${opts.region.id}: no vessels.sky config`);
   const nextMs = cfg.pollSeconds * 1000;
-  const url = `https://api.weather.gov/stations/${encodeURIComponent(cfg.station)}/observations/latest`;
+  const url = `https://api.weather.gov/stations/${encodeURIComponent(cfg.station)}/observations?limit=${String(SKY_REPORTS)}`;
   try {
     const res = await (opts.fetch ?? fetch)(url, {
       headers: { Accept: "application/geo+json", "User-Agent": USER_AGENT },
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return { status: "failed", detail: `HTTP ${String(res.status)}`, nextMs };
-    const sky = parseSky(await res.json());
+    const sky = latestSky(await res.json());
     // Only a report this can read replaces the stored one.
-    if (!sky) return { status: "failed", detail: "no cloud cover in the report", nextMs };
+    if (!sky) return { status: "failed", detail: "no cloud cover in the reports", nextMs };
     await putJSON(opts.store, keys.sky(opts.region.id), sky);
   } catch (e) {
     return { status: "failed", detail: e instanceof Error ? e.message : String(e), nextMs };
