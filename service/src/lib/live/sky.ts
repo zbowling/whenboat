@@ -1,5 +1,5 @@
 // How much of the sky is cloud, from a National Weather Service station's
-// latest observation (https://www.weather.gov/documentation/services-web-API):
+// recent observations (https://www.weather.gov/documentation/services-web-API):
 // `/vessels` passes it on for the 3D map's clouds and light. It is a picture
 // only, never part of an answer.
 
@@ -34,6 +34,16 @@ export interface SkyDoc {
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+
+/**
+ * The newest of a station's observations that says how cloudy it is. About one
+ * in three has no cloud layers, though its raw text does.
+ */
+export function latestSky(body: unknown): StoredSky | null {
+  if (!isObject(body) || !Array.isArray(body.features)) return null;
+  const read = body.features.map(parseSky).filter((s) => s !== null);
+  return read.reduce<StoredSky | null>((a, b) => (a && a.at >= b.at ? a : b), null);
+}
 
 /** The cloudiest layer of an observation, or null when it doesn't say. */
 export function parseSky(body: unknown): StoredSky | null {

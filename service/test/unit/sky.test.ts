@@ -1,7 +1,7 @@
 // The cloud cover behind the 3D map (src/lib/live/sky.ts, poll.ts).
 import { describe, expect, it } from "vitest";
 import { pollSky } from "../../src/lib/live/poll.ts";
-import { parseSky, SKY_STALE_MS, skyNow } from "../../src/lib/live/sky.ts";
+import { latestSky, parseSky, SKY_STALE_MS, skyNow } from "../../src/lib/live/sky.ts";
 import { keys } from "../../src/lib/publish/layout.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
 import { getJSON } from "../../src/lib/store/types.ts";
@@ -40,6 +40,22 @@ describe("parseSky", () => {
   });
 });
 
+describe("latestSky", () => {
+  it("is the newest report that says how cloudy it is", () => {
+    const features = [
+      report([], "2026-12-26T23:56:00+00:00"),
+      report(["SCT"], "2026-12-26T22:56:00+00:00"),
+      report(["FEW", "OVC"], "2026-12-26T23:50:00+00:00"),
+    ];
+    expect(latestSky({ features })).toEqual({ schema: 1, clouds: 1, at: Date.parse("2026-12-26T23:50:00Z") });
+  });
+
+  it("knows nothing without one", () => {
+    for (const body of [null, {}, { features: "no" }, { features: [] }, { features: [null, report([])] }])
+      expect(latestSky(body)).toBeNull();
+  });
+});
+
 describe("skyNow", () => {
   const at = Date.parse(AT);
   const now = (ms: number) => skyNow({ schema: 1, clouds: 1, at }, "NWS", ms, (t) => new Date(t).toISOString());
@@ -71,11 +87,11 @@ describe("pollSky", () => {
   }
 
   it("stores the station's cloud cover", async () => {
-    const p = poll(() => Response.json(report(["BKN"])));
+    const p = poll(() => Response.json({ features: [report([]), report(["BKN"])] }));
     expect(await p.run()).toEqual({ status: "stored", nextMs });
     expect(p.calls).toEqual([
       {
-        url: `https://api.weather.gov/stations/${cfg.station}/observations/latest`,
+        url: `https://api.weather.gov/stations/${cfg.station}/observations?limit=12`,
         agent: "WhenBoat/1.0 (+https://whenboat.com)",
       },
     ]);
@@ -83,12 +99,12 @@ describe("pollSky", () => {
   });
 
   it("keeps the last report when the next can't be fetched or read", async () => {
-    let answer = () => Response.json(report(["OVC"]));
+    let answer = () => Response.json({ features: [report(["OVC"])] });
     const p = poll(() => answer());
     await p.run();
     const failing: [() => Response, string][] = [
       [() => new Response("down", { status: 503 }), "HTTP 503"],
-      [() => Response.json({ properties: { timestamp: AT, cloudLayers: [] } }), "no cloud cover in the report"],
+      [() => Response.json({ features: [report([])] }), "no cloud cover in the reports"],
       [
         () => {
           throw new Error("network");
