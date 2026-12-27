@@ -100,7 +100,8 @@ test("an arrival is shared as a picture and a link", async ({ page }) => {
     timeout: 20_000,
   });
   // A report behind the sheet rebuilds the row: closing puts the focus on its new button.
-  await page.clock.runFor(16_000);
+  // A jump, so that the map does not draw every frame of it.
+  await page.clock.fastForward(16_000);
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(row).toHaveClass(/picked/);
   await expect(row.locator(".live-share")).toBeFocused();
