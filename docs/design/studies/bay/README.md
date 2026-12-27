@@ -188,6 +188,12 @@ heights of the sun, the paints that shine after dark and the kinds of lamp.
   `lamps.json` and `boat-lamps.json`. Windows and street lights are drawn
   by the paint they stand on, and come on after sunset. Close in, only the
   streets have lamps.
+- **Buildings after dark** have whole floors lit, different ones on each, and
+  about one in five has single windows. A small shift in the wall's paint tells
+  one building from the next, so a wall paint must stay within 0.004 of its
+  entry in `look.json`. `web/test/bay-walls.test.ts` checks that. The top of
+  Salesforce Tower goes through five pictures, 20 seconds each, and moves
+  when the ripples do.
 
 At 9× and closer, the web map labels the [Oracle Park landing](https://www.sfbayferry.com/terminal/oracle-park-ferry-terminal/)
 and [Pier 48](https://www.sfbayferry.com/chase-center-ferry-service/) for special
@@ -379,8 +385,13 @@ pmtiles extract https://build.protomaps.com/20261226.pmtiles "$tmp/shore.pmtiles
 for tile in n38w123 n39w123; do
   curl -fsSL "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/$tile/USGS_1_$tile.tif" -o "$tmp/$tile.tif"
 done
+curl -fsS https://overpass-api.de/api/interpreter -o "$tmp/buildings.json" --data-urlencode 'data=
+  [out:json][timeout:250][bbox:37.595,-122.585,38.155,-122.115];
+  (wr[building][~"^(building:colour|building:material|roof:shape|roof:colour)$"~"."];
+   wr["building:part"][~"^(building:colour|building:material|roof:shape|roof:colour)$"~"."];);
+  out tags;'
 python3 "$study/coast.py" "$tmp/bay.pmtiles" "$tmp/shore.pmtiles" \
-  "$tmp/n38w123.tif" "$tmp/n39w123.tif" web/brand/bay/tables.json > "$tmp/land.json" &&
+  "$tmp/n38w123.tif" "$tmp/n39w123.tif" web/brand/bay/tables.json "$tmp/buildings.json" > "$tmp/land.json" &&
   gzip -9n "$tmp/land.json" && mv "$tmp/land.json.gz" "$study/"
 ```
 
@@ -390,7 +401,9 @@ around the Bay is drawn, on a deck where it crosses water. Streets and smaller
 buildings fill in toward the ferry terminals, and more loosely in Berkeley,
 Richmond, Marin and Vallejo. City ground is where mapped buildings stand close
 together. Mapped heights shape the skyline. Buildings without heights get low
-roofs. The export keeps roofs clear of the hand-built landmarks and
+roofs. A tower mapped in parts is drawn as those parts, down to 30 square metres.
+Where OpenStreetMap has a building's color, material or roof, read through the
+Overpass API on 2026-12-26, the wall takes the nearest of 18 paints and the roof its shape. The export keeps roofs clear of the hand-built landmarks and
 checks tree crowns against nearby buildings.
 
 Marinas are the mapped piers, with small boats along them. The boats show

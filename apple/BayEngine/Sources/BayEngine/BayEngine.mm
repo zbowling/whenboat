@@ -114,8 +114,10 @@ short4 frame(float3 n) {
             if (distance(paint[p].xyz, c) < 0.004f) kinds[i] = uint8_t(paint[p].w);
         _at[i] = float3 { v[0], v[1], v[2] } * (land ? SCALE : 1);
         _turn[i] = frame(normalize(float3 { v[3], v[4], v[5] }));
-        // A square root keeps the dark paints' steps in eight bits.
-        _color[i] = ubyte4(float4 { sqrt(c), kinds[i] / 8.0f } * 255.0f + 0.5f);
+        // A square root keeps the dark paints' steps in eight bits. The last byte has the kind, then five bits that
+        // tell a building from the next by its shade, before the shade is rounded away.
+        const float house = dot(c, float3 { 37.7f, 91.3f, 531.0f });
+        _color[i] = ubyte4(float4 { sqrt(c) * 255.0f + 0.5f, kinds[i] * 32 + int((house - std::floor(house)) * 32) });
     }
     // Two lists for each tile: its ground and its water.
     std::map<int, std::vector<uint32_t>> tiles;
@@ -545,6 +547,8 @@ struct Copy {
         m->setParameter("toward", f3(f.toward));
     }
     _water->setParameter("ripple", f.ripple);
+    _land->setParameter("ripple", f.ripple);
+    _land->setParameter("scene", f.scene);
 
     // A pixel's size, or its size a metre from the camera.
     const float metres = (f.edges.w - f.edges.z) / float(height);

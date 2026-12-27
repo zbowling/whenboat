@@ -130,6 +130,8 @@ in float lights;
 uniform vec4 sunX, sunY, sunZ;
 out vec3 at, facing, albedo, sunlit;
 flat out float glowing;
+/** A number of its own for each paint, which tells buildings apart. */
+flat out float house;
 void main() {
   vec4 p = modelMatrix * vec4(position, 1);
   at = p.xyz;
@@ -137,6 +139,7 @@ void main() {
   sunlit = vec3(dot(sunX, p), dot(sunY, p), dot(sunZ, p));
   albedo = color;
   glowing = lights;
+  house = fract(dot(color, vec3(37.7, 91.3, 531.0)));
   gl_Position = projectionMatrix * viewMatrix * p;
 }
 `;
@@ -149,10 +152,12 @@ uniform highp sampler2DShadow shadows;
 /** Half a texel of the shadow map, in its own 0 to 1. */
 uniform float texel;
 uniform sampler2D waves;
-/** Seconds, for the ripples. */
+/** Which picture Salesforce Tower starts with. */
+uniform float scene;
+/** Seconds, for the ripples and the pictures. */
 uniform float ripple;
 in vec3 at, facing, albedo, sunlit;
-flat in float glowing;
+flat in float glowing, house;
 out vec4 color;
 ${MIST}
 ${TO_EYE}
@@ -176,6 +181,57 @@ vec3 scattered(vec2 p, float size, float share, bool round_) {
   float far = max(0.0, log2(pixel * (round_ ? 4.5 : 2.5) / size)), whole = floor(far);
   float s = size * exp2(whole), near = smoothstep(9.0, 45.0, size / pixel);
   return mix(scatter(p / s, share, round_, near), scatter(p / s / 2.0, share, round_, near), far - whole);
+}
+/**
+ * A wall after dark, 'p' along it and up it, with at least a share 'least' of it lit. Whole floors are lit, other ones
+ * on each building, with a few dark rooms among them; the other floors are dark but for a room or two. Homes have
+ * single windows. From afar each floor, then each part, is an even glow.
+ */
+vec3 facade(vec2 p, float wall, float least) {
+  const vec2 size = vec2(0.00021, 0.00026);
+  vec2 cell = floor(p / size), f = abs(fract(p / size) - 0.5);
+  vec2 pixel = vec2(length(vec2(dFdx(p.x), dFdy(p.x))), length(vec2(dFdx(p.y), dFdy(p.y)))) / size;
+  vec2 soft = clamp(pixel, 0.04, 0.6) * 0.5;
+  float across = mix(1.0 - smoothstep(0.43 - soft.x, 0.43 + soft.x, f.x), 0.86, smoothstep(0.4, 1.0, pixel.x));
+  float pane = across * (1.0 - smoothstep(0.27 - soft.y, 0.27 + soft.y, f.y));
+  float seed = house * 91.0, level = hash(vec2(cell.y, seed));
+  // Some buildings are busy and some nearly dark, and lit floors come in groups.
+  float busy = max(least, 0.12 + 0.5 * hash(vec2(seed, 3.1)));
+  float share = clamp(busy * (0.35 + 1.5 * noise(vec2(cell.y * 0.23, seed))), 0.0, 0.8);
+  // About one building in five has homes: single windows on every floor.
+  if (least == 0.0 && hash(vec2(seed, 5.5)) < 0.2) share = 0.0;
+  float homes = step(share, 0.0);
+  float on = step(level, share);
+  float room = hash(vec2(floor((cell.x + floor(level * 17.0)) / 3.0) + wall * 7.0, cell.y + seed));
+  // Half of the lit floors are lit all the way around, and the rest in one stretch.
+  float part = step(hash(vec2(seed, cell.y + 9.3)), 0.5) * (1.0 - smoothstep(0.5, 0.52, noise(vec2(cell.x * 0.13 + wall, cell.y * 3.7 + seed))));
+  float full = mix(step(mix(0.965, 0.68, homes), room), (1.0 - 0.94 * part) * (0.12 + 0.88 * step(0.1, room)), on);
+  float rooms = mix(mix(0.035, 0.32, homes), 0.88 - 0.8 * part, on);
+  float bright = 0.45 + 0.55 * hash(vec2(cell.y + 0.5, seed));
+  float lit = mix(full * (0.8 + 0.2 * hash(cell + wall)), rooms * 0.9, smoothstep(0.4, 1.0, pixel.x)) * bright;
+  vec3 tint = mix(vec3(1.0, 0.56, 0.22), vec3(1.0, 0.9, 0.78), step(0.55, 0.6 * hash(vec2(seed, 8.7)) + 0.4 * hash(vec2(cell.y, seed + 4.0))));
+  float afar = smoothstep(0.55, 1.4, pixel.y);
+  // Dark panes still mirror a little of the sky.
+  return mix(pane * (lit * tint * 0.95 + vec3(0.003, 0.007, 0.016)), max(share, 0.3 * homes) * 0.3 * tint, afar);
+}
+/** One of the pictures on the lit top of Salesforce Tower, 'p' around it and up it, each from 0 to 1. */
+vec3 picture(float which, vec2 p, float t) {
+  float around = p.x * 6.2831853;
+  vec2 ring = vec2(cos(around), sin(around));
+  if (which < 0.5) return mix(vec3(0.03, 0.16, 0.75), vec3(0.75, 0.88, 1.0), smoothstep(0.45, 0.75, noise(vec2(ring.x + 0.1 * t, ring.y * 1.3 + p.y * 2.2) * 1.8)));
+  if (which < 1.5) return mix(vec3(1.0, 0.42, 0.06), vec3(0.45, 0.05, 0.5), smoothstep(0.1, 0.9, p.y + 0.2 * sin(around + 0.25 * t)));
+  if (which < 2.5) return mix(vec3(0.02, 0.1, 0.25), mix(vec3(0.05, 0.9, 0.45), vec3(0.45, 0.2, 0.95), p.y), smoothstep(0.3, 0.75, noise(ring * 2.6 + 0.12 * t + vec2(0.0, 0.5 * p.y))));
+  if (which < 3.5) return mix(vec3(0.0, 0.14, 0.4), vec3(0.25, 0.9, 0.95), smoothstep(-0.3, 1.0, sin(p.y * 14.0 + sin(around * 2.0 + 0.4 * t) - 0.7 * t)));
+  vec3 c = 0.5 + 0.5 * cos(around + 0.2 * t + 1.6 * p.y + vec3(0.0, 2.1, 4.2));
+  return c * c;
+}
+const vec2 TOWER = vec2(-0.1145, 0.3097);
+/** The pictures follow each other, and each fades into the next. */
+vec3 crown() {
+  vec2 out_ = at.xz - TOWER;
+  vec2 p = vec2(atan(out_.y, out_.x) / 6.2831853 + 0.5, clamp((at.y - 0.0186) / 0.0054, 0.0, 1.0));
+  float turn = ripple / 20.0 + scene, which = floor(turn);
+  return mix(picture(mod(which, 5.0), p, ripple), picture(mod(which + 1.0, 5.0), p, ripple), smoothstep(0.88, 1.0, turn - which));
 }
 /** How much of the sun reaches this place past what stands in its way. */
 float sun(float slope) {
@@ -247,14 +303,22 @@ void main() {
     vec3 lit = vec3(0);
     // The pale city ground darkens more than the hills, so its lights stand out. They gather in places.
     float busy = smoothstep(0.25, 0.75, noise(at.xz * 34.0));
+    bool tower = distance(at.xz, TOWER) < 0.003;
     if (kind == 3 || kind == 5) c *= 1.0 - 0.6 * lamps;
     if (kind == 1) lit = vec3(1.0, 0.66, 0.3) * (own > 0.5 ? 0.95 : 0.6);
-    else if (kind == 2 && abs(n.y) < 0.3) lit = scattered(vec2(dot(at.xz, normalize(vec2(-n.z, n.x))), at.y), 0.00026, 0.42, false);
+    else if (kind == 2 && abs(n.y) < 0.3) {
+      vec2 out_ = normalize(n.xz);
+      // The city lights a wall from the street up, and one side of each building more than the other.
+      float side = 0.65 + 0.35 * dot(out_, vec2(0.8, 0.6));
+      lit = albedo * side * (vec3(0.034, 0.036, 0.052) + vec3(0.3, 0.16, 0.07) * exp(-max(at.y - 0.0003, 0.0) / 0.0011));
+      lit += facade(vec2(dot(at.xz, vec2(-out_.y, out_.x)), at.y), floor(dot(at.xz, out_) / 0.0013 + 0.37), tower ? 0.6 : 0.0);
+    }
     else if (kind == 3) {
       // Close in, the streets have the lamps, and the ground between them only their glow.
       float afar = smoothstep(0.00025, 0.0007, max(length(dFdx(at.xz)), length(dFdy(at.xz))));
       lit = scattered(at.xz, 0.0011, 0.25 + 0.55 * busy, true) * 1.6 * afar + vec3(0.05, 0.022, 0.007) * (0.4 + busy);
     } else if (kind == 7) lit = scattered(at.xz, 0.0006, 0.35 + 0.5 * busy, true) * 1.4 + vec3(0.06, 0.03, 0.01);
+    else if (kind == 4 && tower && at.y > 0.0184) lit = crown() * 0.95;
     else if (kind == 4) lit = albedo * vec3(1.0, 0.78, 0.55) * 0.75;
     else if (kind == 5) lit = scattered(at.xz, 0.0016, 0.4, true) * 0.8;
     // Street lamps and windows come on once the sun is down, though the boats' and docks' are lit at sunset.
@@ -394,6 +458,7 @@ export class BayLook {
     above: { value: 0 },
     drift: { value: new Vector2() },
     ripple: { value: 0 },
+    scene: { value: 0 },
     waves: { value: tile() },
     sunX: { value: new Vector4() },
     sunY: { value: new Vector4() },
@@ -597,6 +662,7 @@ export class BayLook {
     // The sea breeze, on the table's scale.
     const blown = (ms / 1000) * 0.00035;
     u.ripple.value = ripple;
+    u.scene.value = Math.floor(ms / 600_000) % 5;
     u.drift.value.set(-(blown % 512), (blown * 0.4) % 512);
     u.tall.value = renderer.getDrawingBufferSize(new Vector2()).y;
     u.least.value = 2.5 * renderer.getPixelRatio();

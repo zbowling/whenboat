@@ -556,6 +556,9 @@ private class FilamentBay(
             m.set("toward", l.toward)
         }
         water.setParameter("ripple", ripple)
+        land.setParameter("ripple", ripple)
+        // Which picture the top of Salesforce Tower starts with.
+        land.setParameter("scene", (at.toEpochMilli() / 600_000 % 5).toFloat())
         // A pixel's size, or its size a metre from the camera.
         val metres = ((eye.edges[3] - eye.edges[2]) / height).toFloat()
         val towards = (if (eye.deep == null) eye.back else from).floats()
