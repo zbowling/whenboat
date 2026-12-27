@@ -156,13 +156,17 @@ flat in float glowing;
 out vec4 color;
 ${MIST}
 ${TO_EYE}
-/** Lights scattered over a surface, one in some of its cells: windows on a wall, round street lamps on the ground. */
-vec3 scatter(vec2 p, float share, bool round_) {
+/**
+ * Lights scattered over a surface, one in some of its cells: windows on a wall, round street lamps on the ground.
+ * Near to, a lamp is a small bright core in a dim pool.
+ */
+vec3 scatter(vec2 p, float share, bool round_, float near) {
   vec2 cell = floor(p), f = fract(p) - 0.5;
   float lit = step(1.0 - share, hash(cell)) * (0.35 + 0.65 * hash(cell + 31.7));
   if (round_) {
     float r = length(f - 0.5 * (vec2(hash(cell + 5.3), hash(cell + 9.1)) - 0.5));
-    lit *= 0.4 * (1.0 - smoothstep(0.0, 0.25, r)) + 1.0 - smoothstep(0.08, 0.2, r);
+    float pool = 1.0 - smoothstep(0.0, 0.25, r);
+    lit *= mix(0.4 * pool + 1.0 - smoothstep(0.08, 0.2, r), 0.3 * pool * pool + 1.0 - smoothstep(0.015, 0.045, r), near);
   } else lit *= 1.0 - smoothstep(0.2, 0.36, max(abs(f.x), abs(f.y)));
   return lit * mix(vec3(1.0, 0.5, 0.16), vec3(1.0, 0.8, 0.56), hash(cell + 77.1));
 }
@@ -170,8 +174,8 @@ vec3 scatter(vec2 p, float share, bool round_) {
 vec3 scattered(vec2 p, float size, float share, bool round_) {
   float pixel = max(length(dFdx(p)), length(dFdy(p)));
   float far = max(0.0, log2(pixel * (round_ ? 4.5 : 2.5) / size)), whole = floor(far);
-  float s = size * exp2(whole);
-  return mix(scatter(p / s, share, round_), scatter(p / s / 2.0, share, round_), far - whole);
+  float s = size * exp2(whole), near = smoothstep(9.0, 45.0, size / pixel);
+  return mix(scatter(p / s, share, round_, near), scatter(p / s / 2.0, share, round_, near), far - whole);
 }
 /** How much of the sun reaches this place past what stands in its way. */
 float sun(float slope) {

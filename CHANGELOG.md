@@ -46,8 +46,8 @@ shipped alongside.
   from OpenStreetMap in place of invented blocks, parks and trees. On iPhone,
   iPad, Mac, Android and the web board.
 - Shadows on the 3D map cover everything in view at every zoom. They went
-  missing close in. Street lamps come on after sunset and stand on the streets.
-  On the web board.
+  missing close in. Street lamps come on after sunset and stand on the streets,
+  small and soft close in. On the web board.
 - The 3D map's water is calm, with long, low swells and a soft glint toward the
   sun. On the web board.
 - Piers on the 3D map stand on piles, and a boat at Bay Ship & Yacht lies beside
