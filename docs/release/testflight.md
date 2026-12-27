@@ -54,6 +54,7 @@ them for Beta App Review.
 | 1.3.0 (18) | 2026-12-24 | All three products from `main` at `7145d39b`, with What to Test notes for each app. WhenBoat for iPhone and iPad is approved and in the Public beta. The Mac app and Woodstock are for the Team group only. Android `versionCode` 18 was sent to both apps' closed testing track. |
 | 1.3.0 (19) | 2026-12-25 | All three products from `main` at `7d84797f`, with What to Test notes for each app. WhenBoat for iPhone and iPad and Woodstock are approved and in the Public beta. The Mac app is submitted for Beta App Review (`WAITING_FOR_REVIEW`), so public testers on the Mac still have build 17. Android `versionCode` 19 was sent to both apps' closed testing track. |
 | 1.3.0 (20) | 2026-12-25 | All three products from `main` at `faf789c1`, with What to Test notes for each app. WhenBoat for iPhone and iPad and Woodstock are approved and in the Public beta. The Mac app is for the Team group while its build 19 is in review. Android `versionCode` 20 is on both apps' closed testing track. |
+| 1.3.0 (21) | 2026-12-26 | All three products from `main` at `919b0ea6`, with What to Test notes for each app. WhenBoat for iPhone and iPad and Woodstock are approved and in the Public beta. The Mac app is for the Team group while its build 19 is in review. Android `versionCode` 21 is sent to both apps' closed testing track. |
 
 What each build added: [../state.md](../state.md#build-and-beta-history).
 Update both tables when a build ships.
