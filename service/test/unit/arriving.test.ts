@@ -125,6 +125,22 @@ describe("a boat whose feed names the return trip before it docks", () => {
     ).toBe(`oas_12 > ${OAKLAND}, underway`);
   });
 
+  it("gives no trip on an extra crossing well before the reported sailing", () => {
+    // Logged on 2026-12-27: over and back between two sailings, on the next one's trip throughout.
+    const over = (tripId: string, minute: string): Reading[] => [
+      [`09:${minute}:35`, 37.79417, -122.27778, 0.9, tripId, 1],
+      [`09:${minute}:55`, 37.79379, -122.27781, 5.2, tripId, 1],
+      [`09:${minute}:59`, 37.79257, -122.27834, 6.1, tripId, 1],
+    ];
+    expect(replay(over("oas_12", "20"))).toEqual([
+      `oas_12 > ${OAKLAND}, docked`,
+      `oas_12 > ${OAKLAND}, underway`,
+      "none > none, underway",
+    ]);
+    // A few minutes early is still that sailing.
+    expect(replay(over("oas_12", "31"))[2]).toBe(`oas_12 > ${OAKLAND}, underway`);
+  });
+
   it("goes by the timetable when nobody saw the boat's last stop", () => {
     const seen = (time: string) => replay([[time, 37.79384, -122.27767, 4.3, "oas_12", 1]])[0];
     expect(seen("09:25:55")).toBe(`oas_11 > ${OAKLAND}, underway`);

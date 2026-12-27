@@ -433,6 +433,10 @@ Landing → Jack London Square`.
   switched to its return trip, `due` at that trip's departure time, up to a
   minute before it reached the dock. On iPhone, iPad, Mac, Android and the web
   board.
+- Live boats: when the water shuttle makes an extra crossing between two
+  sailings, it is `Not on a timetable sailing`. It used to show the next
+  sailing's departure as where it was heading. On iPhone, iPad, Mac, Android and
+  the web board.
 - Live boats in 3D: the ring around the picked boat goes under the boats, and
   no longer covers their ends. On iPhone, iPad, Mac, Android and the web board.
 - Live boats in 3D: boats at a dock are drawn to the dock's scale and lie flat
