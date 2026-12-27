@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 9,
+  "revision": 10,
   "land": "bay",
   "layers": { "blocks": 3, "buildings": 5, "trees": 8 },
   "boats": {
@@ -79,7 +79,8 @@
     { "at": "weta-alameda", "lat": 37.770715, "lon": -122.300175, "way": 273, "half": 0.14, "length": 1.53, "sides": [-1,1], "rows": [1,1], "end": true, "reach": 0.25 },
     { "at": "weta-alameda", "lat": 37.770675, "lon": -122.299445, "way": 93, "half": 0.14, "length": 1.53, "sides": [-1,1], "rows": [1,1], "end": true, "reach": 0.25 },
     { "at": "weta-alameda", "lat": 37.77121, "lon": -122.30014, "way": 273, "half": 0.14, "length": 1.53, "sides": [-1,1], "rows": [1,1], "end": true, "reach": 0.25 },
-    { "at": "weta-alameda", "lat": 37.77118, "lon": -122.2994, "way": 93, "half": 0.14, "length": 1.53, "sides": [-1,1], "rows": [1,1], "end": true, "reach": 0.25 }
+    { "at": "weta-alameda", "lat": 37.77118, "lon": -122.2994, "way": 93, "half": 0.14, "length": 1.53, "sides": [-1,1], "rows": [1,1], "end": true, "reach": 0.25 },
+    { "at": "bay-ship-yacht", "lat": 37.791432, "lon": -122.291578, "way": 79.3, "half": 0.19, "length": 1.8, "sides": [1], "rows": [2], "end": false, "reach": 0 }
   ],
   "headings": {
     "alameda-bohol-circle": 99,
@@ -99,7 +100,8 @@
     "south-san-francisco": 179,
     "tiburon": 126,
     "vallejo": 56,
-    "weta-alameda": 94
+    "weta-alameda": 94,
+    "bay-ship-yacht": 79
   },
   "places": [
     { "id": "oracle-park", "name": "Oracle Park", "lat": 37.77821, "lon": -122.38698 },

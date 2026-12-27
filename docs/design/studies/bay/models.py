@@ -2316,12 +2316,25 @@ def solid(shape,low,high,top,side=None):
         for (a,b),(x,y) in zip(ring[-1:]+ring,ring):
             poly([(a,b,low),(x,y,low),(x,y,high),(a,b,high)],side)
 
+def piles(ring):
+    # Posts just inside the edge of a pier, about 40 metres apart.
+    inward = 1 if sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(ring,ring[1:]+ring[:1]))>0 else -1
+    for a,b in zip(ring,ring[1:]+ring[:1]):
+        long = math.dist(a,b)
+        for i in range(int(long/.0011+.5)):
+            t = (i+.5)/int(long/.0011+.5)
+            x = (a[0]+(b[0]-a[0])*t-inward*(b[1]-a[1])/long*.00006)*1000
+            y = (a[1]+(b[1]-a[1])*t+inward*(b[0]-a[0])/long*.00006)*1000
+            rod((x,y,0),(x,y,1.32),.05,"a39a88",3,False)
+
 def waterfront(data):
     # Mapped piers stand just below the bank. Marina docks float, close to the water.
     for pier in data["piers"]:
         size = sum(abs((b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]))/2 for a,b,c in pier["top"])
         with detail(None if size > 5e-6 else "blocks"):
-            solid(pier,0,.00144,"d8cdb8","a39a88")
+            solid(pier,.00131,.00144,"d8cdb8","a39a88")
+        with detail("blocks"):
+            for ring in pier["sides"]: piles(ring)
     with detail("blocks"):
         for dock in data["floats"]:
             solid(dock,.00119,.00127,"dfcba6","a39a88")

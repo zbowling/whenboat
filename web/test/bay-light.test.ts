@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import sun from "../../service/fixtures/live-map/sun.json";
 import { light as steps } from "../brand/bay/look.json";
@@ -59,5 +60,8 @@ describe("the wave tile", () => {
     expect(east / WAVES ** 2 / 255).toBeCloseTo(0.5, 2);
     expect(south / WAVES ** 2 / 255).toBeCloseTo(0.5, 2);
     expect(STEEPEST).toBeGreaterThan(0);
+  });
+  it("is the one the apps read", () => {
+    expect(Buffer.from(tile).equals(readFileSync("brand/bay/waves.bin"))).toBe(true);
   });
 });

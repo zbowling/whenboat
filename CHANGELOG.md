@@ -39,6 +39,10 @@ shipped alongside.
 - Shadows on the 3D map cover everything in view at every zoom. They went
   missing close in. Street lamps come on after sunset and stand on the streets.
   On the web board.
+- The 3D map's water is calm, with long, low swells and a soft glint toward the
+  sun. On the web board.
+- Piers on the 3D map stand on piles, and a boat at Bay Ship & Yacht lies beside
+  its pier.
 - Coast Guard Island on the 3D map has its bridge, and two cutters at the wharf.
 - Marina docks on the 3D map lie low on the water, and each one is joined to
   the shore. Some floated on their own, away from land.

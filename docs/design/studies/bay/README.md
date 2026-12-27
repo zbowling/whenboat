@@ -146,10 +146,13 @@ heights of the sun, the paints that shine after dark and the kinds of lamp.
   ground as the map pans and zooms. The drawn sun stays higher than the real
   one so that low light still reaches the ground, and after sunset the light
   comes from one fixed side.
-- **Water** reflects the sky and glints in the sun. Its ripples are a small
-  tile made in `bay-waves.ts`. They move only while a boat glides or the
-  view moves, so still water costs no drawing. Reduced motion and Wave
-  motion off keep them still.
+- **Water** reflects the sky and glints toward the sun. Its ripples are a
+  small tile made in `bay-waves.ts`, drawn at three sizes that fade through
+  each other with the zoom, flatter from afar and under a low sun. After a
+  change, `node web/brand/bay/waves.mjs` writes the tile to `waves.bin` for
+  the apps. The ripples move only while a boat glides or the view moves, so
+  still water costs no drawing. Reduced motion and Wave motion off keep them
+  still.
 - **Clouds** drift with the clock over the whole bay, never over a boat, and
   are gone from 6×. How many there are, and how gray the light is, follows
   the cloud cover in `/vessels`
