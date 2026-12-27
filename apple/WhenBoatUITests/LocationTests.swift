@@ -314,14 +314,21 @@ final class LocationTests: XCTestCase {
         bus.tap()
         expect(app, "Time to San Francisco Ferry Building")
         attach(app, "getting-there-bus-ax5")
-        let sixty = app.buttons["60 min"]
+        // Where the choice doesn't fit, it scrolls (iPhone); where it fits, there is no scroll view (iPad).
         let list = app.scrollViews.containing(NSPredicate(format: "label == '60 min'")).firstMatch
-        // A drag, as a finger does it: `swipeUp` finds no visible frame for a popover's scroll view.
-        for _ in 0..<8 where !(sixty.isHittable && list.frame.contains(sixty.frame)) {
-            list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
-                .press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+        for minutes in [5, 10, 15, 20, 30, 45, 60] {
+            let choice = app.buttons["\(minutes) min"]
+            XCTAssertTrue(choice.waitForExistence(timeout: 5), "\(minutes) min is offered")
+            // A drag, as a finger does it: `swipeUp` finds no visible frame for a popover's scroll view.
+            for _ in 0..<8 where list.exists && !(choice.isHittable && list.frame.contains(choice.frame)) {
+                let up = choice.frame.midY > list.frame.midY
+                list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.8 : 0.3))
+                    .press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.3 : 0.8)))
+            }
+            XCTAssertTrue(choice.isHittable, "\(minutes) min can be tapped")
+            XCTAssertTrue((list.exists ? list.frame : screen).contains(choice.frame), "\(minutes) min is whole on screen")
         }
-        sixty.tap()
+        app.buttons["60 min"].tap()
         expect(app, "60 minutes to the terminal")
     }
 
