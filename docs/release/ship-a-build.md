@@ -127,6 +127,8 @@ main checkout itself. Bundle ids: `com.whenboat.app` (iOS and macOS) and
    `node $S/asc.mjs add-to-group <groupId> <buildId>`.
 4. **What to Test**: `node $S/asc.mjs what-to-test <buildId> "<note>"`,
    or type it on the build's page in App Store Connect (Test Details).
+   A 409 `INVALID_TEXT` means a character it refuses, such as `✕`: write
+   the word instead.
 5. **Beta App Review** (owner OK): `node $S/asc.mjs submit-beta <buildId>`.
    The answer is `WAITING_FOR_REVIEW`.
 
