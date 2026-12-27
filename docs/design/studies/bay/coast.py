@@ -318,6 +318,14 @@ def work(job):
 with multiprocessing.get_context("fork").Pool() as pool:
     trees, detail, *meshes = pool.map(work, [("groves",), ("cities",), *(("surface", p) for p in parts)], chunksize=1)
 detail["trees"] = trees
+# Street lamps just inside the built-up shore, about 100 metres apart.
+built = sh.union_all([city, roads]).buffer(.0015).difference(green.buffer(-.0003))
+sh.prepare(built)
+detail["lights"] = []
+for line in sh.get_parts(sh.line_merge(land.buffer(-.0006).boundary)):
+    row = line.interpolate(np.arange(.0014, line.length, .0028))
+    detail["lights"] += [[round(p.x, 6), round(p.y, 6)] for p in row if built.contains(p) and p.distance(bay) < .0012]
+note("shore lights")
 # The outer container berths' cranes, each facing the nearest water.
 CRANES = [(33.1,-250.5),(18.9,-260.2),(82.7,-228.1),(89.5,-219.5),(64.7,-247.5),(77.6,-234.5),(54.6,-246.2),(26.8,-254.7),
           (152,-293.3),(158.3,-293.6),(161.5,-293.7),(-74.4,-437.3),(-64.8,-436.6),(-69.4,-426.3),(-71.5,-426.5)]

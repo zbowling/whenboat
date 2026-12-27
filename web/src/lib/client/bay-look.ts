@@ -331,7 +331,7 @@ void main() {
       vec3 ribs = vec3(0.95, 0.2, 0.05) * (0.35 + 0.65 * smoothstep(0.25, 0.5, abs(fract(at.y / 0.00042) - 0.5)));
       lit = mix(floors, ribs, spire);
     } else if (kind == 4) lit = albedo * vec3(1.0, 0.78, 0.55) * 0.75;
-    else if (kind == 5) lit = scattered(at.xz, 0.0016, 0.4, true) * 0.8 + STREET * (0.55 + 0.4 * busy);
+    else if (kind == 5) lit = n.y > 0.5 ? scattered(at.xz, 0.0016, 0.4, true) * 0.8 + STREET * (0.55 + 0.4 * busy) : STREET * 0.12;
     // Street lamps and windows come on once the sun is down, though the boats' and docks' are lit at sunset.
     c += lit * smoothstep(0.3, 1.0, lamps);
   }

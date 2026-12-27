@@ -210,6 +210,7 @@ def taper(x,y,z,w,d,topw,topd,h,c,n=4):
     loft(ring(z,w,d),ring(z+h,topw,topd),c)
 
 steel,ice,slate,concrete="7795a8","e4f3f7","405e76","bbcbd0"
+PAVED="3e6074"  # a bridge's pavement, which look.json lights after dark
 terra,teal,cream,ochre="cd6244","26858c","fff0cf","edaa59"
 leaf,pine="599c65","307f67"
 
@@ -222,7 +223,7 @@ def road(a,b,width=3.1,gap=2.2):
     def cross(t,e):
         return [(t*.001,s*.001,(e+dz)*.001) for s,dz in
                 [(-width/2,-.65),(width/2,-.65),(width/2,0),(-width/2,0)]]
-    loft(cross(-.12,z),cross(length+.12,h),slate)
+    loft(cross(-.12,z),cross(length+.12,h),PAVED)
     for k in (-1,1):
         rod((0,k*width/2,z),(length,k*width/2,h),.135,ice,4)
     rod((0,0,z),(length,0,h),.065,cream,4)
@@ -261,7 +262,7 @@ def suspension(a,b):
     top,z,w=12.8,BRIDGE,1.75
     under=z-1.6
     road((0,0,z),(length,0,z),w*2,1.1)
-    block(length/2,0,under-.12,length,2*w,.24,slate)
+    block(length/2,0,under-.12,length,2*w,.24,PAVED)
     panels=48
     truss([i*length/panels for i in range(panels+1)],w,lambda _:z-.3,lambda _:under,paint)
     seg=length/2
@@ -307,7 +308,7 @@ def causeway(path,width):
     def at(p,k,dz): return (p[0]+p[3]*k,p[1]+p[4]*k,p[2]+dz)
     for p,q in zip(sides,sides[1:]):
         def cross(e): return [Vector(at(e,k*width/2,dz))*.001 for k,dz in [(-1,-.45),(1,-.45),(1,0),(-1,0)]]
-        loft(cross(p),cross(q),slate)
+        loft(cross(p),cross(q),PAVED)
         for k in (-1,1): rod(at(p,k*width/2,0),at(q,k*width/2,0),.1,ice,4)
         rod(at(p,0,0),at(q,0,0),.065,cream,4)
         for k in (-1,1): string("deck",at(p,k*width/2,.35),at(q,k*width/2,.35),1.1)
@@ -2390,6 +2391,8 @@ def waterfront(data):
             solid(dock,.00119,.00127,"dfcba6","a39a88")
         for x,y,angle,size,mast in data["boats"]:
             boat(x*1000,y*1000,angle,size*1000,mast)
+    # Street lamps along the built-up shore, which streak the water.
+    for x,y in data["lights"]: lamp("shore",x*1000,y*1000,2.05)
     # Highways on a low deck between shores.
     for deck in data["decks"]:
         solid(deck,.0010,.0016,"a6b3bb","bbcbd0")
