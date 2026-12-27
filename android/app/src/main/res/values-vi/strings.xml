@@ -384,6 +384,10 @@
     <string name="share_boat">Tàu ở đâu</string>
     <string name="share_copy">Sao chép liên kết</string>
     <string name="share_copied">Đã sao chép liên kết.</string>
+    <string name="share_caption">Chú thích</string>
+    <string name="share_copy_caption">Sao chép chú thích</string>
+    <string name="share_caption_copied">Đã sao chép chú thích.</string>
+    <string name="share_picture_only">Một số ứng dụng, như Instagram, chỉ nhận ảnh. Hãy sao chép chú thích để dán vào đó.</string>
     <string name="share_drawing">Đang vẽ ảnh…</string>
     <string name="share_failed">Không vẽ được ảnh. Bạn vẫn có thể chia sẻ liên kết.</string>
     <string name="live_unavailable">Hiện không có vị trí phà.</string>

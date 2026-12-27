@@ -1620,6 +1620,170 @@
         }
       }
     },
+    "Caption" : {
+      "comment" : "Sharing a boat from Live boats (ShareBoatView)",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texto"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caption"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caption"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chú thích"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说明文字"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說明文字"
+          }
+        }
+      }
+    },
+    "Copy caption" : {
+      "comment" : "Sharing a boat from Live boats (ShareBoatView)",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar texto"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopyahin ang caption"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopyahin ang caption"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao chép chú thích"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制说明文字"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製說明文字"
+          }
+        }
+      }
+    },
+    "Caption copied." : {
+      "comment" : "Sharing a boat from Live boats (ShareBoatView)",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texto copiado."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nakopya ang caption."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nakopya ang caption."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã sao chép chú thích."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制说明文字。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已複製說明文字。"
+          }
+        }
+      }
+    },
+    "Some apps, like Instagram, take only the picture. Copy the caption to paste it there." : {
+      "comment" : "Sharing a boat from Live boats (ShareBoatView)",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunas apps, como Instagram, solo aceptan la imagen. Copia el texto para pegarlo allí."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "May mga app, gaya ng Instagram, na larawan lang ang tinatanggap. Kopyahin ang caption para i-paste doon."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "May mga app, gaya ng Instagram, na larawan lang ang tinatanggap. Kopyahin ang caption para i-paste doon."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một số ứng dụng, như Instagram, chỉ nhận ảnh. Hãy sao chép chú thích để dán vào đó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有些应用（例如 Instagram）只接受图片。你可以复制说明文字，再到那里粘贴。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有些 App（例如 Instagram）只接受圖片。你可以複製說明文字，再到那裡貼上。"
+          }
+        }
+      }
+    },
     "Couldn't download the timetable. Check your connection — %@ works offline once it has one." : {
       "localizations" : {
         "es" : {

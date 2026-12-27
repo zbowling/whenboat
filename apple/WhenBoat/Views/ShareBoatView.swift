@@ -54,7 +54,13 @@ struct ShareBoatSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var kind: ShareCard.Kind
     @State private var made = Made.drawing
-    @State private var copied = false
+    /// What was last copied.
+    @State private var copied: String?
+    /// The rider's own caption, which stays when what's shared changes; nil until they edit it.
+    @State private var edited: String?
+    #if os(iOS)
+    @State private var handing = false
+    #endif
     @State private var height: CGFloat = 620
     /// Drawn once, as both kinds have the same view: nil until it has been asked for.
     @State private var still: CGImage??
@@ -65,6 +71,10 @@ struct ShareBoatSheet: View {
         case drawing
         case failed
         case ready(URL, CGImage)
+
+        var picture: CGImage? {
+            if case .ready(_, let picture) = self { picture } else { nil }
+        }
     }
 
     init(sharing: ShareBoatButton.Sharing, scene: @escaping () async -> CGImage?) {
@@ -114,7 +124,7 @@ struct ShareBoatSheet: View {
 
     /// Flow: docs/flows/share-a-boat.md#draw-the-boat-where-it-is
     private func draw() async {
-        copied = false
+        copied = nil
         made = .drawing
         if still == nil { still = .some(await scene()) }
         guard !Task.isCancelled else { return }
@@ -153,16 +163,17 @@ struct ShareBoatSheet: View {
             }
             picture
             if let card {
-                share(card)
-                Button {
-                    copy(card.url)
-                    copied = true
-                    AccessibilityNotification.Announcement(String(localized: "Link copied.")).post()
-                } label: {
-                    copied ? Text("Link copied.") : Text("Copy link")
+                let caption = Binding(get: { edited ?? card.text }, set: { edited = $0 })
+                let message = BoatShare.message(caption.wrappedValue, url: card.url)
+                ShareCaption(caption: caption, url: card.url)
+                share(card, message)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 24) { copies(card.url, message) }
+                    VStack(spacing: 4) { copies(card.url, message) }
                 }
-                .buttonStyle(WBLinkButtonStyle())
-                .accessibilityIdentifier("share-copy")
+                Text("Some apps, like Instagram, take only the picture. Copy the caption to paste it there.")
+                    .font(.wbFootnote).foregroundStyle(WB.ink2).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -182,7 +193,7 @@ struct ShareBoatSheet: View {
             }
         }
         .aspectRatio(BoatCard.size.width / BoatCard.size.height, contentMode: .fit)
-        .frame(maxWidth: 280)
+        .frame(maxWidth: 220)
     }
 
     /// The picture's words, for a screen reader.
@@ -199,16 +210,29 @@ struct ShareBoatSheet: View {
     /// The link goes in the message: apps that take a picture often drop a separate link.
     ///
     /// Flow: docs/flows/share-a-boat.md#hand-it-to-the-device
-    @ViewBuilder private func share(_ card: ShareCard) -> some View {
+    private func share(_ card: ShareCard, _ message: String) -> some View {
         Group {
+            #if os(iOS)
+            Button {
+                handing = true
+            } label: {
+                label
+            }
+            .disabled(made == .drawing)
+            .background {
+                ShareActivity(shown: $handing, picture: made.picture, subject: card.subject, message: message)
+            }
+            #else
             if case .ready(let file, let picture) = made {
                 ShareLink(
-                    item: file, message: Text(verbatim: "\(card.text) \(card.url)"),
+                    item: file, subject: Text(verbatim: card.subject), message: Text(verbatim: message),
                     preview: SharePreview(Text(verbatim: sharing.boat.name), image: Image(decorative: picture, scale: 1))
                 ) { label }
             } else if let url = URL(string: card.url) {
-                ShareLink(item: url, message: Text(verbatim: card.text)) { label }.disabled(made == .drawing)
+                ShareLink(item: url, subject: Text(verbatim: card.subject), message: Text(verbatim: message)) { label }
+                    .disabled(made == .drawing)
             }
+            #endif
         }
         .buttonStyle(WBPrimaryButtonStyle())
         .accessibilityIdentifier("share-send")
@@ -216,12 +240,33 @@ struct ShareBoatSheet: View {
 
     private var label: some View { Label("Share", systemImage: "square.and.arrow.up") }
 
-    private func copy(_ url: String) {
+    /// Copies the link, or the whole message for an app that takes only a picture.
+    @ViewBuilder private func copies(_ url: String, _ message: String) -> some View {
+        Button {
+            copy(url)
+            AccessibilityNotification.Announcement(String(localized: "Link copied.")).post()
+        } label: {
+            copied == url ? Text("Link copied.") : Text("Copy link")
+        }
+        .buttonStyle(WBLinkButtonStyle())
+        .accessibilityIdentifier("share-copy")
+        Button {
+            copy(message)
+            AccessibilityNotification.Announcement(String(localized: "Caption copied.")).post()
+        } label: {
+            copied == message ? Text("Caption copied.") : Text("Copy caption")
+        }
+        .buttonStyle(WBLinkButtonStyle())
+        .accessibilityIdentifier("share-copy-caption")
+    }
+
+    private func copy(_ words: String) {
+        copied = words
         #if os(macOS)
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(url, forType: .string)
+        NSPasteboard.general.setString(words, forType: .string)
         #else
-        UIPasteboard.general.string = url
+        UIPasteboard.general.string = words
         #endif
     }
 }

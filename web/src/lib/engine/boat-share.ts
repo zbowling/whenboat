@@ -35,7 +35,9 @@ export interface ShareCard {
   value: string;
   period: string | null;
   detail: string;
-  /** The message, which the link follows. */
+  /** An email's subject line. */
+  subject: string;
+  /** The caption until the rider edits it; the link follows it. */
   text: string;
   url: string;
 }
@@ -80,20 +82,29 @@ export function shareCard(
       value: clockTime(due, timeZone, clock),
       period: clock === "h24" ? null : tr(lang, hour < 12 ? "time.am" : "time.pm"),
       detail: `${name} · ${absoluteDate(date, lang)}`,
+      subject: tr(lang, "share.dueAt", { place: arrival.place, time }),
       text: tr(lang, "share.textArrival", { place: arrival.place, time, boat: name }),
       url: `${link}?to=${arrival.id}&due=${date}T${pad2(hour)}${pad2(minute)}`,
     };
   }
   const seen = parseInstant(boat.seen);
+  const lead = dock ? tr(lang, "share.docked", { place: dock }) : tr(lang, "share.out");
   return {
-    lead: dock ? tr(lang, "share.docked", { place: dock }) : tr(lang, "share.out"),
+    lead,
     value: name,
     period: null,
     detail: `${absoluteDate(localDate(seen, timeZone), lang)} · ${fullTime(seen, timeZone, clock, lang)}`,
+    subject: `${name} · ${lead}`,
     text: dock ? tr(lang, "share.textDocked", { boat: name, place: dock }) : tr(lang, "share.textOut", { boat: name }),
     url: link,
   };
 }
+
+/**
+ * What another app is given: the rider's caption, then the link.
+ * Flow: docs/flows/share-a-boat.md#write-a-caption
+ */
+export const shareMessage = (caption: string, url: string): string => `${caption.trim()} ${url}`.trim();
 
 const DUE = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3])([0-5]\d)$/;
 const realDate = (date: string) => addDays(date, 0) === date;

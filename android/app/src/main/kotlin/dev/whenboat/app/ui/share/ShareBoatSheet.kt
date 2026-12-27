@@ -11,9 +11,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,11 +23,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -33,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.BuildConfig
@@ -54,6 +60,7 @@ import dev.whenboat.app.ui.Choice
 import dev.whenboat.app.ui.PrimaryButton
 import dev.whenboat.app.ui.TextLink
 import dev.whenboat.app.ui.WhenBoatIcons
+import dev.whenboat.app.ui.fieldColors
 import dev.whenboat.app.ui.rememberEngineLanguage
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
@@ -62,6 +69,7 @@ import dev.whenboat.core.engine.ShareCard
 import dev.whenboat.core.engine.ShareKind
 import dev.whenboat.core.engine.SharedBoat
 import dev.whenboat.core.engine.shareCard
+import dev.whenboat.core.engine.shareMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -136,7 +144,9 @@ internal fun ShareBoatContent(
     // Drawn once: both kinds have the same view.
     var still by remember(reported) { mutableStateOf<Result<Bitmap?>?>(null) }
     var made by remember(reported) { mutableStateOf<Made>(Made.Drawing) }
-    var copied by remember(card) { mutableStateOf(false) }
+    // The rider's own caption stays when what's shared changes.
+    var edited by rememberSaveable(reported.name) { mutableStateOf<String?>(null) }
+    val caption = edited ?: card.text
     LaunchedEffect(card) {
         made = Made.Drawing
         val behind = still ?: attempt { scene() }.also { still = it }
@@ -148,6 +158,7 @@ internal fun ShareBoatContent(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Space.gutter)
             .navigationBarsPadding()
+            .imePadding()
             .padding(bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -166,13 +177,55 @@ internal fun ShareBoatContent(
             }
         }
         Picture(card, made, reduceMotion)
+        Caption(caption, card.url) { edited = it }
         PrimaryButton(stringResource(R.string.share_button), {
-            handOver(context, card, (made as? Made.Ready)?.file)
+            handOver(context, card, caption, (made as? Made.Ready)?.file)
         }, enabled = made != Made.Drawing)
-        TextLink(stringResource(if (copied) R.string.share_copied else R.string.share_copy), {
-            copyLink(context, card.url)
-            copied = true
-        }, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Copies(card.url, shareMessage(caption, card.url))
+        Text(stringResource(R.string.share_picture_only), style = WB.type.footnote, color = WB.colors.ink2)
+    }
+}
+
+/** The words that go with the picture, for the rider to edit, over the link that follows them. */
+@Composable
+private fun Caption(
+    caption: String,
+    url: String,
+    onEdit: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = caption,
+        onValueChange = onEdit,
+        label = { Text(stringResource(R.string.share_caption)) },
+        supportingText = { Text(url.substringAfter("://").substringBefore('?')) },
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        maxLines = 5,
+        modifier = Modifier.fillMaxWidth(),
+        colors = fieldColors(),
+    )
+}
+
+/** Copies the link, or the whole message for an app that takes only a picture. */
+@Composable
+private fun Copies(
+    url: String,
+    message: String,
+) {
+    val context = LocalContext.current
+    var copied by remember(url, message) { mutableStateOf<String?>(null) }
+
+    @Composable
+    fun link(
+        words: String,
+        label: Int,
+        done: Int,
+    ) = TextLink(stringResource(if (copied == words) done else label), {
+        copy(context, words)
+        copied = words
+    }, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), modifier = Modifier.fillMaxWidth()) {
+        link(url, R.string.share_copy, R.string.share_copied)
+        link(message, R.string.share_copy_caption, R.string.share_caption_copied)
     }
 }
 
@@ -192,7 +245,7 @@ private fun Picture(
     }
     Box(
         Modifier
-            .widthIn(max = 280.dp)
+            .widthIn(max = 220.dp)
             .fillMaxWidth()
             .aspectRatio(BoatPicture.WIDTH.toFloat() / BoatPicture.HEIGHT)
             .background(WB.colors.panel, RoundedCornerShape(16.dp)),
