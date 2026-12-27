@@ -98,11 +98,30 @@ struct HereSourceChecks {
         let adapter = try Self.read("WhenBoat/Services/CoreLocationProvider.swift")
         #expect(adapter.contains("#if os(iOS)"), "iPhone and iPad only")
         for forbidden in [
-            "startUpdatingLocation", "requestAlwaysAuthorization", "allowsBackgroundLocationUpdates",
+            "requestAlwaysAuthorization", "allowsBackgroundLocationUpdates",
             "startMonitoringSignificantLocationChanges", "requestTemporaryFullAccuracyAuthorization", "Date()",
         ] {
             #expect(!Self.code(adapter).contains(forbidden), "\(forbidden)")
         }
+    }
+
+    /// Updates run for one ask only: `fix` starts them, `askAgain` starts them
+    /// again after an error, and `finish`, which the answer, the timeout and
+    /// `cancel` all go through, stops them.
+    @Test func updatesRunOnlyForOneAsk() throws {
+        let adapter = Self.code(try Self.read("WhenBoat/Services/CoreLocationProvider.swift"))
+        func body(_ signature: String) throws -> Substring {
+            let start = try #require(adapter.range(of: signature), "\(signature)")
+            let end = try #require(adapter.range(of: "\n    }\n", range: start.upperBound..<adapter.endIndex), "\(signature)")
+            return adapter[start.lowerBound..<end.lowerBound]
+        }
+        let start = "startUpdatingLocation()"
+        #expect(adapter.components(separatedBy: start).count - 1 == 2)
+        let ask = try body("func fix(accuracy: LocationAccuracy, timeout: Duration, early:")
+        #expect(ask.contains(start) && ask.contains("Task.sleep(for: timeout)"))
+        #expect(try body("private func askAgain(").contains(start))
+        #expect(try body("private func finish(").contains("manager.stopUpdatingLocation()"))
+        #expect(try body("func cancel()").contains("finish(nil)"))
     }
 
     /// No persistence or log path in the location code (travel-time.md "In memory only").
