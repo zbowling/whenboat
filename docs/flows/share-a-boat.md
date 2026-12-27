@@ -25,7 +25,8 @@ Fixtures: `service/fixtures/boat-share/cases.json`. The picture's layout:
 
 ### Offer the arrival or the boat
 
-`Share` is on the picked boat's row, above its facts. A boat on its way to a stop, with a
+`Share` is at the end of the picked boat's row, beside the ✕ that unselects it.
+In Woodstock, with one boat, it is at the end of the title. A boat on its way to a stop, with a
 timetable time still to come, offers `When I'll arrive` first and `Where it
 is` second. Any other boat offers only where it is. An arrival whose time
 passes while the sheet is open is no longer offered.

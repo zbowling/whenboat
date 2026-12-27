@@ -8,7 +8,7 @@ import AppKit
 import UIKit
 #endif
 
-/// `Share`, under the picked boat: opens the sheet with its picture.
+/// `Share`, at the end of the boat's row: opens the sheet with its picture.
 struct ShareBoatButton: View {
     let vessel: Vessel
     let terminals: [LiveTerminal]
@@ -30,16 +30,13 @@ struct ShareBoatButton: View {
             let boat = BoatShare.shareable(vessel, name: { names[$0] }, now: model.config.clock.now())
             sharing = Sharing(id: vessel.id, hull: vessel.hull, boat: boat)
         } label: {
-            Label("Share", systemImage: "square.and.arrow.up")
-                .font(.wbLink).foregroundStyle(WB.accent)
-                .padding(.horizontal, 20)
-                .frame(minHeight: WB.Metric.tapTarget)
-                .background(WB.bg, in: .capsule)
-                .overlay { Capsule().strokeBorder(WB.rule) }
-                .contentShape(.capsule)
+            Image(systemName: "square.and.arrow.up").font(.system(size: 18, weight: .medium)).foregroundStyle(WB.accent)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .frame(maxWidth: .infinity)
+        .help(Text("Share"))
+        .accessibilityLabel(Text("Share"))
         .accessibilityIdentifier("live-share")
         .sheet(item: $sharing) { s in
             ShareBoatSheet(sharing: s) { await bay?.still(of: s.id, size: BoatCard.size) }

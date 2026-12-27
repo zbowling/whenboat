@@ -540,17 +540,7 @@ extension LiveBoatsView {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             if one, let v = reported.first {
-                // The boat is the title. A tap centres it, every time.
-                Button {
-                    pick(v)
-                } label: {
-                    BoatRow(selected: false, vessel: v, line: line(v), afloat: v.words(lang: model.lang) != nil)
-                        .padding(.horizontal, -WB.Metric.narrowGutter)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint(Text("Shows it on the map"))
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("live-boat")
+                OneBoatTitle(boat: v, line: line(v), terminals: doc?.terminals ?? [], pick: pick)
             } else {
                 (one ? Text("Live boat") : Text("Live boats"))
                     .font(.wbStop).fontWeight(.semibold).foregroundStyle(WB.ink)

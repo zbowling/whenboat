@@ -572,7 +572,8 @@ ul.live-boats {
   font-variant-numeric: tabular-nums;
 }
 
-/* Unselects the picked boat; there only while it is. */
+/* Share and unselect the picked boat; there only while it is. */
+.live-share,
 .live-unselect {
   display: none;
   flex: none;
@@ -588,15 +589,22 @@ ul.live-boats {
   cursor: pointer;
 }
 
-.live-boat.picked .live-unselect {
-  display: block;
+/* The two sit together, closer than the rest of the row. */
+.live-share {
+  margin-right: -12px;
+  color: var(--accent);
+}
+
+.live-boat.picked :is(.live-share, .live-unselect) {
+  display: grid;
+  place-items: center;
 }
 
 .live-unselect:hover {
   color: var(--ink);
 }
 
-.live-unselect:focus-visible {
+:is(.live-share, .live-unselect):focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: -2px;
 }
@@ -845,16 +853,6 @@ ul.live-boats {
   min-height: 44px;
   padding-inline: 16px;
   text-decoration: none;
-}
-
-/* Shares the picked boat; there only while it is. */
-.live-share {
-  display: none;
-  flex-basis: 100%;
-}
-
-.live-boat.picked .live-share {
-  display: inline-flex;
 }
 
 .share-picture {

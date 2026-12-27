@@ -696,7 +696,7 @@ fun LiveBoatsScreen(
                         picked = false,
                         pick,
                         onUnpick = null,
-                        onShare = null,
+                        onShare = share,
                         Modifier.padding(top = gap),
                     )
                 } else {
@@ -797,9 +797,7 @@ fun LiveBoatsScreen(
                 item {
                     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
                         Note(stringResource(if (one) R.string.live_note_one else R.string.live_note))
-                        // Under the note, so the short part-open sheet still shows it.
                         single?.let { boat ->
-                            ShareButton({ share(boat) }, Modifier.align(Alignment.CenterHorizontally))
                             boat.facts?.let { boatFacts(it, rememberEngineLanguage()) }?.takeUnless { it.isEmpty }?.let { facts ->
                                 BoatOnWater(boat.name, facts, Modifier.padding(vertical = 8.dp))
                             }
@@ -877,8 +875,7 @@ private fun BoatRow(
     onPick: (Vessel) -> Unit,
     /** Null for a boat on its own: it is the panel's title, never marked, with nothing ruled off under it. */
     onUnpick: (() -> Unit)?,
-    /** Null where the button isn't on the row. */
-    onShare: ((Vessel) -> Unit)?,
+    onShare: (Vessel) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = WB.colors
@@ -940,14 +937,17 @@ private fun BoatRow(
             if (v.state == "underway" && v.speedKnots != null) {
                 Text(stringResource(R.string.live_knots, v.speedKnots.roundToInt()), style = WB.type.next, color = colors.ink2)
             }
-            if (picked && onUnpick != null) {
-                IconButton(onClick = onUnpick, modifier = Modifier.size(48.dp)) {
-                    Icon(WhenBoatIcons.Close, contentDescription = unselect, tint = colors.ink2, modifier = Modifier.size(20.dp))
+            if (picked || onUnpick == null) {
+                Row {
+                    ShareButton({ onShare(v) })
+                    if (onUnpick != null) {
+                        IconButton(onClick = onUnpick, modifier = Modifier.size(48.dp)) {
+                            Icon(WhenBoatIcons.Close, contentDescription = unselect, tint = colors.ink2, modifier = Modifier.size(20.dp))
+                        }
+                    }
                 }
             }
         }
-        // Above the facts, which can be taller than the part-open sheet.
-        if (picked && onShare != null) ShareButton({ onShare(v) }, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
         if (picked && facts != null) BoatOnWater(v.name, facts, Modifier.padding(bottom = 12.dp))
         if (onUnpick != null) HorizontalDivider(color = colors.rule, modifier = Modifier.padding(horizontal = 16.dp))
     }

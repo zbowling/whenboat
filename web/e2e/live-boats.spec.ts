@@ -913,8 +913,11 @@ test("a picked boat is unselected by its ✕, its row, Escape or open water, in 
   await argo.click();
   await expect(picked).toHaveCount(0);
   await choose();
-  // By keyboard, the ✕ is a button of its own.
+  // By keyboard, Share and the ✕ are buttons of their own, in the order they are seen.
   await argo.press("Tab");
+  const share = argo.getByRole("button", { name: "Share", exact: true });
+  await expect(share).toBeFocused();
+  await share.press("Tab");
   await expect(cross).toBeFocused();
   await cross.press("Enter");
   await expect(picked).toHaveCount(0);

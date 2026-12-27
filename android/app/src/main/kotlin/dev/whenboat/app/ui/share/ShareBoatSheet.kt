@@ -16,13 +16,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -64,20 +66,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** `Share`, under the picked boat. */
+/** `Share`, at the end of the boat's row. */
 @Composable
-internal fun ShareButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = CircleShape
-    TextLink(
-        stringResource(R.string.share_button),
-        onClick,
-        modifier.clip(shape).background(WB.colors.panel, shape),
-        icon = WhenBoatIcons.Share,
-        inset = 20.dp,
-    )
+internal fun ShareButton(onClick: () -> Unit) {
+    IconButton(onClick, Modifier.size(48.dp)) {
+        Icon(
+            WhenBoatIcons.Share,
+            contentDescription = stringResource(R.string.share_button),
+            tint = WB.colors.blue,
+            modifier = Modifier.size(24.dp),
+        )
+    }
 }
 
 /** The size a picture starts from as it pops in. */

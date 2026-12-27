@@ -233,3 +233,24 @@ export function waterSvg(): SVGSVGElement {
   svg.append(path);
   return svg;
 }
+
+/** A tray with an arrow out of it, in the text's color. */
+export function shareSvg(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  const drawn = {
+    viewBox: "0 0 24 24",
+    width: "22",
+    height: "22",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": "1.8",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "aria-hidden": "true",
+  };
+  for (const [name, value] of Object.entries(drawn)) svg.setAttribute(name, value);
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", "M12 15V3M8 7l4-4 4 4M8 10.5H6v10h12v-10h-2");
+  svg.append(path);
+  return svg;
+}

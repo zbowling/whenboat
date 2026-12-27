@@ -2,6 +2,31 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
+/// The one boat as the panel's title. A tap centres it, every time.
+struct OneBoatTitle: View {
+    let boat: Vessel
+    let line: String
+    let terminals: [LiveTerminal]
+    let pick: (Vessel) -> Void
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button {
+                pick(boat)
+            } label: {
+                BoatRow(selected: false, vessel: boat, line: line, afloat: boat.words(lang: model.lang) != nil)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Shows it on the map"))
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("live-boat")
+            ShareBoatButton(vessel: boat, terminals: terminals).padding(.trailing, 4)
+        }
+        .padding(.horizontal, -WB.Metric.narrowGutter)
+    }
+}
+
 /// Under the list: what the positions are, the one boat and its facts, and whose positions they are.
 struct LiveBoatsFoot: View {
     let boat: Vessel?
@@ -13,8 +38,6 @@ struct LiveBoatsFoot: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             LiveBoatsNote(one: one).padding(.horizontal, WB.Metric.narrowGutter)
-            // Under the note, so the short part-open sheet still shows it.
-            if let boat { ShareBoatButton(vessel: boat, terminals: doc?.terminals ?? []) }
             if let boat, let facts = boat.words(lang: model.lang) {
                 BoatOnWater(hull: boat.hull, facts: facts).padding(.vertical, 6)
             }

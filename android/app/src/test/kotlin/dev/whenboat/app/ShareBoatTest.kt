@@ -152,18 +152,14 @@ class ShareBoatTest {
     @Test
     fun thePickedBoatIsHandedOverWithItsPictureAndLink() {
         live()
-        compose.onNodeWithText("Share").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Share").assertDoesNotExist()
         compose.onNodeWithText("MV Argo").performClick()
-        compose.onNodeWithText("Share").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Share").performScrollTo().performClick()
         compose.onNodeWithText("When I’ll arrive").assertIsSelected()
         pictureIsShown("Due in Oakland, 4:45 PM, MV Argo · Sun Dec 20")
-        // The row's button is under the sheet, first in the tree.
         compose.onNodeWithText("Copy link").performScrollTo()
         compose
-            .onAllNodes(
-                androidx.compose.ui.test
-                    .hasText("Share"),
-            )[1]
+            .onNodeWithText("Share")
             .assertIsEnabled()
             .performClick()
         val chooser = assertNotNull(shadowOf(app).nextStartedActivity)
