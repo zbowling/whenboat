@@ -321,7 +321,7 @@ The WhenBoat transit route, with no captions and no flip.
   Bohol Circle Dock, 0.3 miles away in a straight line, 6 minutes' walk`).
 - **Directions to the dock (built on Apple and Android 2026-12-08,
   [directions.md](directions.md)):** WhenBoat's button, the same glyph and
-  rules: at the end of the You line, else after the FROM dock's label on
+  rules: at the right end of the You line, else after the FROM dock's label on
   its first line. It routes to the FROM dock's travel-table point
   (`alameda-bohol-circle`, `jack-london-water-shuttle`), and its label
   uses the official name (`Directions to Alameda Bohol Circle Dock`). Its

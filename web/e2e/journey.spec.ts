@@ -57,6 +57,22 @@ async function expectNoLine(page: Page) {
   await expect(from(page)).toHaveAccessibleDescription("");
 }
 
+test("finding your location, in large text on a narrow screen: every word shows", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await openOn(page);
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  await expect(youText(page)).toHaveText("You · finding your location…");
+  // Each line of the words lies inside the box that clips them.
+  const lines = await youText(page).evaluate((box) => {
+    const range = document.createRange();
+    range.selectNodeContents(box.querySelector(".you-part:last-child > span")!.lastChild!);
+    const b = box.getBoundingClientRect();
+    return [...range.getClientRects()].map((r) => [r.left - b.left, b.right - r.right]);
+  });
+  expect(lines.length).toBeGreaterThan(1);
+  for (const gap of lines.flat()) expect(gap).toBeGreaterThan(-0.5);
+});
+
 test("a fresh walk estimate: You, the distance and the walk above FROM, heard on FROM", async ({ page }) => {
   await openOn(page);
   // Before the fix: no leave time.
@@ -67,7 +83,9 @@ test("a fresh walk estimate: You, the distance and the walk above FROM, heard on
   await expect(from(page)).toHaveAccessibleDescription("finding your location");
   await expect(you(page).locator("#directions")).toBeVisible();
   await still(page);
-  const [lineBefore, stopsBefore] = await Promise.all(["#you", ".stops"].map((s) => page.locator(s).boundingBox()));
+  const [lineBefore, stopsBefore, glyphBefore] = await Promise.all(
+    ["#you", ".stops", "#directions .dir-glyph"].map((s) => page.locator(s).boundingBox()),
+  );
   await answerFix(page, NEAR_GATE); // walk 12–30 min; gate A 1,072,534 mm: ⌊(10,725,340 + 804,672) / 1,609,344⌋ = 7 tenths
   await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
   await expect(youText(page)).toHaveText("You · 0.7 mi away · 30 min walk");
@@ -77,6 +95,9 @@ test("a fresh walk estimate: You, the distance and the walk above FROM, heard on
   await still(page);
   expect((await you(page).boundingBox())!.y).toBeCloseTo(lineBefore!.y, 0);
   expect((await page.locator(".stops").boundingBox())!.y).toBeCloseTo(stopsBefore!.y, 0);
+  const glyph = (await page.locator("#directions .dir-glyph").boundingBox())!;
+  expect(glyph.x).toBeCloseTo(glyphBefore!.x, 0);
+  expect(glyph.y).toBeCloseTo(glyphBefore!.y, 0);
   // The footnote's own number (30 min walk from here): one number, never a second estimate.
   await expect(page.locator("#foot-shown")).toContainText("30 min walk from here");
   // Decorative: the words, dot and leg are hidden from assistive tech (only the directions link

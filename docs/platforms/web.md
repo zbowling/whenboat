@@ -1118,7 +1118,7 @@ leg into the FROM ring, and three blue dots fading out after TO.
   `Intl.Locale#maximize` (`en-CA` → km, `en-US` and a bare `en` → miles),
   into `distanceUnits`. No setting (owner question J5).
 - **Accessibility:** `#you`'s dot, leg and words are `aria-hidden` (the
-  directions link that ends the line is the one thing on it a screen
+  directions link at its right end is the one thing on it a screen
   reader or Tab reaches), and so is the route's line column with the
   fading dots; the FROM `<select>` gets
   `aria-describedby="you-heard"`, a `hidden` span holding the engine's
@@ -1222,8 +1222,8 @@ pinned by `service/fixtures/directions/cases.json`.
 - **The link:** one `<a id="directions">` in `index.astro`, a 1em inline
   SVG of the directions diamond in `--ink2`, no label. `drawDirections` in
   `main.ts` (called with the journey line by `drawYou`, on every render)
-  moves it: into the journey line's last `.you-part` while that line shows
-  (placement A, glued to the last part, 6 px after it, 13 px), else back
+  moves it: into the journey line (`#you`) while that line shows (placement
+  A, in the flip button's column on the first line, 13 px), else back
   into the FROM stop after its picker (placement B, 8 px after the name's
   last word and chevron, 17 px). Its attributes are `directionsTarget`
   (`client/directions-ui.ts`): `href` the engine's `directionsLink` for

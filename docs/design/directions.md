@@ -34,7 +34,7 @@ reminders and every engine string are unchanged.
 
 | Question | Decision |
 |---|---|
-| Where | A small icon at the **end of the journey line** (`You · 1.1 mi away · 39 min walk ⟡`). With no journey line (location off; always on the Mac), a small icon **next to the FROM terminal's name**. |
+| Where | A small icon at the **right end of the journey line**, over the flip button. With no journey line (location off; always on the Mac), a small icon **next to the FROM terminal's name**. |
 | Look | Calm: a secondary-ink glyph the size of the text beside it; no label, no color, no chip. 44 pt / 48 dp / 44 px targets. |
 | iPhone and iPad | First tap asks `Open directions in` with only the installed apps; the pick is remembered on the device; Settings gets `Directions open in` (hidden when only Apple Maps is available). Only Apple Maps: open it, save nothing. |
 | Apps | Apple Maps always; Google Maps when installed; Waze only when the way is Drive and Waze is installed. **No MapQuest** (no documented iOS link). |
@@ -52,14 +52,16 @@ One button per screen, for the FROM terminal of the trip on screen, in
 exactly one of two places. Both are on the main screen, above the answer
 panel, in WhenBoat and Woodstock.
 
-### A. At the end of the journey line (when the line shows)
+### A. At the right end of the journey line (when the line shows)
 
 When the engine returns a You line ([components.md, the journey
 line](components.md#the-journey-line)), the
-button is its **last item**, after the last ` · ` part:
+button is at the row's **right end**, centred in the flip button's column. It
+stays there while the words change from `finding your location…` to the
+distance and the time:
 
 ```
-  •  You · 1.1 mi away · 39 min walk  ⟡       ← ⟡ = the directions glyph
+  •  You · 1.1 mi away · 39 min walk          ⟡    ← ⟡ = the directions glyph
   ┊
   ○  EVENING · FROM                          (↕)
   │  San Francisco Ferry Building
@@ -69,9 +71,9 @@ button is its **last item**, after the last ` · ` part:
 | | Apple (iPhone, iPad) | Android | Web board |
 |---|---|---|---|
 | Glyph | SF Symbol `arrow.triangle.turn.up.right.diamond`, the You line's font (13 pt Helvetica, `relativeTo: .footnote`, capped at AX2 like the line), `ink2` | Material Symbols `directions` (outlined), 16 dp, `ink2`, scaled with font scale like the line (`with(LocalDensity)` from the line's sp), drawn as `WhenBoatIcons.Directions` | the same silhouette as inline SVG, `1em` of the line's 13 px font (scales with text), `currentColor` = `--ink2` |
-| Gap after the text | 6 pt | 6 dp | 6 px |
+| Place | a 44 pt column, 12 pt after the words' column | a 48 dp column, 8 dp after | the flip button's 44 px column, 12 px after; `1em` wide where the flip button moves under the names |
 | Target | the whole line, at least 44 pt tall: up over the space above it and down to the mode row's targets; the line's layout height doesn't change | the whole line, at least 48 dp tall, up over the space above and 6 dp down, to the mode row's targets | the whole line, 44 px tall, up over the space above and 2 px down, to the mode row's targets; hover turns the line `--ink` |
-| Wrapping | The line breaks only between its ` · ` parts. The glyph is glued to the last part: when the last part wraps, the glyph wraps with it, never alone on a line | same | same (`white-space: nowrap` on last part + glyph) |
+| Wrapping | The line breaks only between its ` · ` parts. The glyph stays level with the first line | same | same |
 | Opacity | 100 % (the line's text is already `ink2`) | same | same |
 
 The You line, its dot and leg stay hidden from assistive tech; the button
@@ -352,9 +354,8 @@ start is one small `openDirections(context, links)` that tests can fake.
 `ui/DirectionsUi.kt` (the point and links), `ui/DirectionsButton.kt` (the
 glyph in both placements and the 48 dp target laid over it, since the
 route is one TalkBack element), `ui/OpenDirections.kt` (the chain), wired
-through `MainActions.onDirections`. The glyph is glued to the journey
-line's last part with a word joiner: Android's line breaker otherwise
-breaks before an inline placeholder. Detail and tests:
+through `MainActions.onDirections`. On the journey line
+the glyph has the flip button's column. Detail and tests:
 [android.md](../platforms/android.md#directions-to-the-terminal-robolectric-only).
 
 ## Web board
@@ -406,7 +407,7 @@ Apple needs the same `LSApplicationQueriesSchemes`. Built on both
 | Hint | `directions.hint.opens` with the app to be opened (`Opens Google Maps`) when the tap will open one directly (`.open`), else `directions.hint.choose` (`Choose a map app`). Mac: `Opens Apple Maps` | `onClickLabel` = `directions.hint.mapApp`, an action (`open a map app`): TalkBack says "Double-tap to open a map app" (not checked on a device in each language) | a visually hidden span after the label: `directions.hint.opensNewTab` (`Opens Google Maps in a new tab`) |
 | Role | Button (`.isButton`), Link trait not needed | `Role.Button` | a link (`<a>`) |
 | Focus order | You line's button comes before FROM (A), or right after FROM (B); then TO, then swap | same | same, Tab order |
-| Large text | The glyph scales with its text; at accessibility sizes the line wraps and the glyph stays with the last part | same at 200 % | same at 200 % zoom |
+| Large text | The glyph scales with its text; at accessibility sizes the line wraps and the glyph stays on its first line | same at 200 % | same at 200 % zoom |
 | Contrast | `ink2` on `bg`: 5.4 (light) / 7.3 (dark), measured AA ([tokens.md](tokens.md)) | same tokens | same tokens |
 | Motion | None. No animation, no haptic | none | none |
 | Keyboard | Mac: focusable, Space/Return opens | — | focusable link, Enter opens |

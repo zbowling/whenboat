@@ -2532,8 +2532,6 @@ export function boot() {
         h(
           "span",
           { class: "you-flow" },
-          // The words are hidden from assistive tech part by part: the
-          // directions link drawn at the end of the last part is not.
           ...parts.map((p, i) =>
             i === 0
               ? h("span", { class: "you-part you-who" }, h("span", { "aria-hidden": "true" }, p))
@@ -2576,8 +2574,8 @@ export function boot() {
    * way, else the default; `other`, so transit, where the rider reaches it
    * their own way), for the app Settings names (else Apple
    * Maps on Apple devices and Google Maps elsewhere, from the user agent,
-   * read here and never sent). At the end of the journey line while it
-   * shows, else after the FROM name. The table is fetched once per page
+   * read here and never sent). At the right end of the journey line while
+   * it shows, else after the FROM name. The table is fetched once per page
    * load, when the first FROM name is drawn, whether or not location is on;
    * until it arrives, or if it fails, or for a terminal it doesn't hold,
    * there is no link and nothing says why. The click is the browser's own:
@@ -2604,8 +2602,7 @@ export function boot() {
           })
         : null;
     const you = $("you");
-    const end = you.hidden ? null : you.querySelector(".you-flow > .you-part:last-child");
-    const home = end ?? fromValue;
+    const home = you.hidden ? fromValue : you;
     if (dirLink.parentElement !== home) home.append(dirLink);
     show(dirLink, target !== null);
     if (!target) {

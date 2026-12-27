@@ -130,10 +130,10 @@
    the line column and the words on the names' edge. */
 .you {
   position: relative; /* the directions link's target covers the line */
-  grid-column: 1 / 3;
+  grid-column: 1 / -1;
   grid-row: 1;
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-columns: 18px minmax(0, 1fr) 44px;
   column-gap: 12px;
   margin: 0 0 12px;
   font-size: min(0.8125rem, 24px);
@@ -221,6 +221,19 @@
   white-space: nowrap;
 }
 
+/* Longer than a narrow column in large text: it may break between its words. */
+.you.finding .you-part {
+  white-space: normal;
+}
+
+.you.finding .you-part + .you-part {
+  padding-inline-start: var(--you-sep);
+}
+
+.you.finding .you-sep {
+  margin-inline-start: calc(-1 * var(--you-sep));
+}
+
 .you-part:first-child {
   margin-inline-start: var(--you-sep);
 }
@@ -240,8 +253,8 @@
 /* ---------- directions to the FROM terminal (docs/design/directions.md) ----------
    One quiet ink2 glyph the size of the text beside it: no label, no color,
    no chip. Its 44 px target is centred on the glyph, and negative margins
-   keep the line's height as it was. At the end of the journey line it is
-   glued to the last part (white-space: nowrap), so it never wraps alone. */
+   keep the line's height as it was. On the journey line it has the flip
+   button's column to itself, so it never moves when the words change. */
 .dir {
   --dir-gap: 6px;
   /* Over the FROM picker's invisible select. */
@@ -271,16 +284,16 @@
   outline-offset: calc((1em - 44px) / 2 + 2px);
 }
 
-/* The journey line clips only sideways (the ` · ` that starts a wrapped
-   line), so the link's target reaches above and below it. */
-.you-text:has(.dir) {
-  overflow: clip visible;
-}
-
-/* At the end of the journey line the whole line is the target, 44 px tall:
+/* On the journey line the whole line is the target, 44 px tall:
    up into the space over the route and 2 px down, to the mode row's own targets. */
 .you .dir {
   position: static;
+  grid-column: 3;
+  grid-row: 1;
+  align-self: start;
+  justify-self: center;
+  margin-block: calc((1.3em - 44px) / 2);
+  margin-inline: 0;
 }
 
 .you .dir::after {
@@ -2099,6 +2112,10 @@ button.adv-header:hover {
      has the room to stay whole instead of breaking mid-word. */
   .route {
     grid-template-columns: 18px minmax(0, 1fr);
+  }
+
+  .you {
+    grid-template-columns: 18px minmax(0, 1fr) 1em;
   }
 
   /* The gap is the flip's own: an empty You row adds nothing. */
