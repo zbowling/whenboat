@@ -196,7 +196,7 @@ vec3 facade(vec2 p, float wall, float least) {
   float pane = across * (1.0 - smoothstep(0.27 - soft.y, 0.27 + soft.y, f.y));
   float seed = house * 91.0, level = hash(vec2(cell.y, seed));
   // Some buildings are busy and some nearly dark, and lit floors come in groups.
-  float busy = max(least, 0.12 + 0.5 * hash(vec2(seed, 3.1)));
+  float busy = max(least, 0.25 + 0.5 * hash(vec2(seed, 3.1)));
   float share = clamp(busy * (0.35 + 1.5 * noise(vec2(cell.y * 0.23, seed))), 0.0, 0.8);
   // About one building in five has homes: single windows on every floor.
   if (least == 0.0 && hash(vec2(seed, 5.5)) < 0.2) share = 0.0;
@@ -209,7 +209,7 @@ vec3 facade(vec2 p, float wall, float least) {
   float rooms = mix(mix(0.035, 0.32, homes), 0.88 - 0.8 * part, on);
   float bright = 0.45 + 0.55 * hash(vec2(cell.y + 0.5, seed));
   float lit = mix(full * (0.8 + 0.2 * hash(cell + wall)), rooms * 0.9, smoothstep(0.4, 1.0, pixel.x)) * bright;
-  vec3 tint = mix(vec3(1.0, 0.56, 0.22), vec3(1.0, 0.9, 0.78), step(0.55, 0.6 * hash(vec2(seed, 8.7)) + 0.4 * hash(vec2(cell.y, seed + 4.0))));
+  vec3 tint = mix(vec3(1.0, 0.5, 0.13), vec3(1.0, 0.8, 0.5), step(0.68, 0.6 * hash(vec2(seed, 8.7)) + 0.4 * hash(vec2(cell.y, seed + 4.0))));
   float afar = smoothstep(0.55, 1.4, pixel.y);
   // Dark panes still mirror a little of the sky.
   return mix(pane * (lit * tint * 0.95 + vec3(0.003, 0.007, 0.016)), max(share, 0.3 * homes) * 0.3 * tint, afar);
@@ -225,11 +225,11 @@ vec3 picture(float which, vec2 p, float t) {
   vec3 c = 0.5 + 0.5 * cos(around + 0.2 * t + 1.6 * p.y + vec3(0.0, 2.1, 4.2));
   return c * c;
 }
-const vec2 TOWER = vec2(-0.1145, 0.3097);
+const vec2 TOWER = vec2(-0.1145, 0.3097), PYRAMID = vec2(-0.1288, 0.293);
 /** The pictures follow each other, and each fades into the next. */
 vec3 crown() {
   vec2 out_ = at.xz - TOWER;
-  vec2 p = vec2(atan(out_.y, out_.x) / 6.2831853 + 0.5, clamp((at.y - 0.0186) / 0.0054, 0.0, 1.0));
+  vec2 p = vec2(atan(out_.y, out_.x) / 6.2831853 + 0.5, clamp((at.y - 0.0171) / 0.0042, 0.0, 1.0));
   float turn = ripple / 20.0 + scene, which = floor(turn);
   return mix(picture(mod(which, 5.0), p, ripple), picture(mod(which + 1.0, 5.0), p, ripple), smoothstep(0.88, 1.0, turn - which));
 }
@@ -299,27 +299,36 @@ void main() {
   vec3 shine = key * open * nl * fresnel * shade * a2 / (d * d);
   vec3 c = (albedo * light + shine) / 3.14159265;
   int kind = int(glowing + 0.5);
+  // Roofs are nearly black after dark, and warm from the streets around them.
+  if (own < 0.5 && kind == 0 && n.y > 0.995 && at.y > 0.0009) c *= mix(vec3(1), vec3(0.62, 0.4, 0.24), lamps);
   if (lamps > 0.0 && kind > 0 && kind != 6) {
     vec3 lit = vec3(0);
     // The pale city ground darkens more than the hills, so its lights stand out. They gather in places.
     float busy = smoothstep(0.25, 0.75, noise(at.xz * 34.0));
-    bool tower = distance(at.xz, TOWER) < 0.003;
+    bool tower = distance(at.xz, TOWER) < 0.0009, pyramid = distance(at.xz, PYRAMID) < 0.0012;
     if (kind == 3 || kind == 5) c *= 1.0 - 0.6 * lamps;
     if (kind == 1) lit = vec3(1.0, 0.66, 0.3) * (own > 0.5 ? 0.95 : 0.6);
     else if (kind == 2 && abs(n.y) < 0.3) {
       vec2 out_ = normalize(n.xz);
       // The city lights a wall from the street up, and one side of each building more than the other.
       float side = 0.65 + 0.35 * dot(out_, vec2(0.8, 0.6));
-      lit = albedo * side * (vec3(0.034, 0.036, 0.052) + vec3(0.3, 0.16, 0.07) * exp(-max(at.y - 0.0003, 0.0) / 0.0011));
+      lit = albedo * side * (vec3(0.036, 0.03, 0.032) + vec3(0.62, 0.3, 0.09) * exp(-max(at.y - 0.0003, 0.0) / 0.0013));
       lit += facade(vec2(dot(at.xz, vec2(-out_.y, out_.x)), at.y), floor(dot(at.xz, out_) / 0.0013 + 0.37), tower ? 0.6 : 0.0);
     }
     else if (kind == 3) {
       // Close in, the streets have the lamps, and the ground between them only their glow.
       float afar = smoothstep(0.00025, 0.0007, max(length(dFdx(at.xz)), length(dFdy(at.xz))));
-      lit = scattered(at.xz, 0.0011, 0.25 + 0.55 * busy, true) * 1.6 * afar + vec3(0.05, 0.022, 0.007) * (0.4 + busy);
-    } else if (kind == 7) lit = scattered(at.xz, 0.0006, 0.35 + 0.5 * busy, true) * 1.4 + vec3(0.06, 0.03, 0.01);
-    else if (kind == 4 && tower && at.y > 0.0184) lit = crown() * 0.95;
-    else if (kind == 4) lit = albedo * vec3(1.0, 0.78, 0.55) * 0.75;
+      lit = scattered(at.xz, 0.0011, 0.25 + 0.55 * busy, true) * 1.6 * afar + vec3(0.1, 0.042, 0.01) * (0.4 + busy);
+    } else if (kind == 7) lit = scattered(at.xz, 0.0006, 0.35 + 0.5 * busy, true) * 1.4 + vec3(0.2, 0.09, 0.02);
+    else if (kind == 4 && tower && at.y > 0.017) lit = crown() * 0.95;
+    else if (kind == 4 && pyramid) {
+      // Lit floors up to the spire, which glows from inside.
+      float spire = smoothstep(0.0118, 0.0124, at.y);
+      vec2 out_ = normalize(n.xz + 1e-5);
+      vec3 floors = facade(vec2(dot(at.xz, vec2(-out_.y, out_.x)), at.y), 1.0, 0.7) + albedo * vec3(0.045, 0.032, 0.026);
+      vec3 ribs = vec3(0.95, 0.2, 0.05) * (0.35 + 0.65 * smoothstep(0.25, 0.5, abs(fract(at.y / 0.00042) - 0.5)));
+      lit = mix(floors, ribs, spire);
+    } else if (kind == 4) lit = albedo * vec3(1.0, 0.78, 0.55) * 0.75;
     else if (kind == 5) lit = scattered(at.xz, 0.0016, 0.4, true) * 0.8;
     // Street lamps and windows come on once the sun is down, though the boats' and docks' are lit at sunset.
     c += lit * smoothstep(0.3, 1.0, lamps);
@@ -360,7 +369,8 @@ void main() {
   vec3 p = (modelMatrix * vec4(position, 1)).xyz;
   float wide = size * length(modelMatrix[0].xyz);
   vec3 v = toEyeFrom(p);
-  // A light on the water is the lamp upside down, drawn where the eye meets the surface.
+  // A light on the water is the lamp upside down, drawn where the eye meets the surface. The highest have none.
+  float shows = mirrored > 0.5 && p.y > 0.016 ? 0.0 : 1.0;
   if (mirrored > 0.5) {
     p.y = -p.y;
     p += v * ((0.0001 - p.y) / max(v.y, 0.05));
@@ -369,7 +379,7 @@ void main() {
   float pixels = wide * projectionMatrix[1][1] * tall / (2.0 * gl_Position.w) * (mirrored > 0.5 ? 3.0 : 1.0);
   gl_PointSize = clamp(pixels, least, least * 40.0);
   float far = clamp(pixels / least, 0.0, 1.0);
-  glow = vec4(tint.rgb, tint.a * lamps * (mirrored > 0.5 ? 0.75 * far * far : 0.7 + 0.3 * far) * (1.0 - 0.9 * cover(p.xz)));
+  glow = vec4(tint.rgb, tint.a * lamps * shows * (mirrored > 0.5 ? 0.75 * far * far : 0.7 + 0.3 * far) * (1.0 - 0.9 * cover(p.xz)));
 }
 `;
 const LAMP_FRAGMENT = `

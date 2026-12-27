@@ -49,9 +49,12 @@ shipped alongside.
   iPad, Mac, Android and the web board.
 - Towers on the 3D map have their real steps and setbacks, in every city around
   the Bay, and more buildings have their own colors and roofs.
-- Buildings on the 3D map look like buildings after dark: whole floors are lit,
+- Buildings on the 3D map look like buildings after dark: whole floors glow gold,
   different ones on each, and the streets light them from below. The top of
-  Salesforce Tower changes its colors and pictures.
+  Salesforce Tower changes its colors and pictures, and the Transamerica
+  Pyramid has lit floors, a red spire and a light at its tip.
+- Salesforce Tower and the Transamerica Pyramid on the 3D map have their real
+  width and height. They were three times too wide and stood over the streets.
 - Shadows on the 3D map cover everything in view at every zoom. They went
   missing close in. On the web board.
 - Street lamps on the 3D map come on after sunset and, close in, stand on the

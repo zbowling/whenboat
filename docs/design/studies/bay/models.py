@@ -835,10 +835,12 @@ def oyster_point():
     turn(start,-66.52,-701.7,math.pi/2)
     dock((-66.57,-699.45),math.pi/2,1.14,.46,[(-66.52,-700.75),(-66.55,-699.8)],canopy="arch",piles=3)
 
-def scale_tower(start,x,y,width,height):
+def scale_tower(start,x,y,width,height,turn=0):
+    c,s=math.cos(turn)*width,math.sin(turn)*width
     for i in range(start,len(verts)):
         u,v,z=verts[i]
-        verts[i]=(x*.001+(u-x*.001)*width,y*.001+(v-y*.001)*width,.0015+(z-.0015)*height)
+        u,v=u-x*.001,v-y*.001
+        verts[i]=(x*.001+u*c-v*s,y*.001+u*s+v*c,.0015+(z-.0015)*height)
 
 @detail("blocks")
 def embarcadero_piers():
@@ -929,13 +931,15 @@ def san_francisco(ground):
     x,y=-128.8,-293
     taper(x,y,1.5,9.7,9.7,.22,.22,32.5,"fffcf0")
     for k in (-1,1):
-        block(x+k*2.17,y,13.7,1.35,2.25,10.1,"e8e5d9")
+        block(x+k*2.17,y,13.7,1.35,2.25,10.1,"fffcf0")
         block(x+k*2.17,y,22.8,1.42,2.28,.48,white)
     for i in range(10):
         w=9.7-(2.6+i*1.64)*9.48/32.5
         block(x,y,4.1+i*1.64,w+.03,w+.03,.21,"91abb7")
     rod((x,y,32.9),(x,y,35.4),.16,white)
-    scale_tower(start,x,y,.43,.61)
+    lamp("flood",x,y,35.5)
+    # Its mapped width, height and turn.
+    scale_tower(start,x,y,.156,.5,math.radians(9))
     # Salesforce Tower: a rounded taper, pearl fins and a pale lantern.
     start=len(verts)
     x,y=-114.5,-309.7
@@ -946,7 +950,7 @@ def san_francisco(ground):
         taper(x,y,z,w,w,d,d,1.94,"619aba" if i<16 else "b2deea",16)
         taper(x,y,z+1.58,d+.18,d+.18,d+.15,d+.15,.36,ice,16)
     taper(x,y,40.3,5,5,4.63,4.63,.65,ice,16)
-    scale_tower(start,x,y,.47,.61)
+    scale_tower(start,x,y,.17,.54)
     coit_tower(ground)
     ferry_building()
 

@@ -16,6 +16,8 @@ vertex {
     vec3 v = materialParams.eye.w == 0.0 ? materialParams.eye.xyz : normalize(materialParams.eye.xyz - p);
     float metres = materialParams.metresPerPixel * (materialParams.eye.w == 0.0 ? 1.0 : distance(materialParams.eye.xyz, p));
     float wide = getCustom0().x * place.w;
+    // The highest lamps leave no light on the water.
+    float shows = materialParams.mirrored > 0.5 && p.y > 0.016 ? 0.0 : 1.0;
     if (materialParams.mirrored > 0.5) { p.y = -p.y; p += v * ((0.0001 - p.y) / max(v.y, 0.05)); }
     else p += v * wide * 0.5;
     float pixels = wide / metres * (materialParams.mirrored > 0.5 ? 3.0 : 1.0), least = materialParams.least;
@@ -23,7 +25,7 @@ vertex {
     p += (materialParams.right * corner.x + materialParams.up * corner.y) * size;
     float far = clamp(pixels / least, 0.0, 1.0);
     vec4 tint = material.color;
-    material.glow = vec4(tint.rgb, getCustom0().y * materialParams.lamps * (materialParams.mirrored > 0.5 ? 0.75 * far * far : 0.7 + 0.3 * far) * (1.0 - 0.9 * cover(p.xz)));
+    material.glow = vec4(tint.rgb, getCustom0().y * materialParams.lamps * shows * (materialParams.mirrored > 0.5 ? 0.75 * far * far : 0.7 + 0.3 * far) * (1.0 - 0.9 * cover(p.xz)));
     material.corner = vec4(corner.x, -corner.y, 0.0, 0.0);
     material.worldPosition = vec4(p * 1000.0 - getUserWorldFromWorldMatrix()[3].xyz, 1.0);
   }
