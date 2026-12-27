@@ -59,24 +59,17 @@ then replace `land.json.gz`.
   `vec2(-0.1145, 0.3097)` there.
 - Angles are in radians, counterclockwise from east.
 
-### Heights are stretched 2.35 times
+### Heights are stretched 1.25 times
 
-Mapped buildings are drawn at their real width and **2.35 times** their real
-height: `height × 2.35 / 36` mm. Hills above 10 m are stretched 1.65 times,
-and boats and docks are 1.35 times larger in every direction.
+Mapped buildings are drawn at their real width and **1.25 times** their real
+height. `TALL` in `models.py` holds the 1.25, and `METRE` is one metre of
+building height in millimetres. Hills above 10 m are stretched 1.65 times, and
+boats and docks are 1.35 times larger in every direction.
 
-The stretch suits low buildings and hurts a tall one that people know by its
-shape:
-
-| Salesforce Tower | Width | Height | Height ÷ width |
-|---|---|---|---|
-| Real | 55 m | 326 m | 5.9 |
-| On the map, at its real width | 1.5 mm | 21.3 mm | about 14 |
-
-At its real width it looks like a pole. Three times as wide it had about the
-right shape and covered the streets around it. A landmark needs both its real
-width and its real proportions, so its height can't take the full stretch.
-See [What to try next](#what-to-try-next).
+Draw a landmark 1.25 times its real size **in every direction**. It keeps its
+shape, and its height fits the buildings around it. Then check that it covers no
+street. More stretch turns a tall tower into a pole: at 2.35, Salesforce Tower
+was 14 times as tall as it was wide. The real one is 5.9 times.
 
 ## Where each landmark is
 
@@ -157,9 +150,9 @@ What a wall needs from the model:
 
 - **Upright faces.** Windows are drawn where the surface is close to vertical,
   from the position alone. A wall needs no window shapes of its own.
-- **Real floors.** `facade()` draws a floor every 0.26 mm, about 4 metres at
-  the 2.35 stretch, and a window every 0.21 mm. A change to the stretch needs
-  the same change here.
+- **Real floors.** `facade()` draws a floor every 0.138 mm, about 4 metres at
+  the 1.25 stretch, and a window every 0.21 mm. A change to `TALL` needs the
+  same change here.
 - **A shade of its own.** Which floors are lit comes from the paint. Mapped
   walls add `+n`, from −3 to 3, to the color to tell neighbors apart.
 
@@ -168,13 +161,13 @@ What a wall needs from the model:
 `crown()` shows five pictures in turn, 20 seconds each, that wrap around the
 top. Both shaders find the tower by place and height, not by its model:
 
-- `TOWER` is its middle. Surfaces within 0.0009 of it belong to the tower.
-- The crown is paint of kind 4 (`b2deea`) above `at.y > 0.019`.
-- `(at.y - 0.0191) / 0.0023` runs from 0 to 1 up the crown.
+- `TOWER` is its middle. Surfaces within 0.0015 of it belong to the tower.
+- The crown is paint of kind 4 (`b2deea`) above `at.y > 0.0101`.
+- `(at.y - 0.0102) / 0.00136` runs from 0 to 1 up the crown.
 
 Move or resize the tower and these numbers must follow. Heights in the shader
 are the ones in `models.py` minus 1.2 mm, in metres. The Transamerica Pyramid has
-the same arrangement, with `PYRAMID` and a spire that starts at 0.0118.
+the same arrangement, with `PYRAMID` and a spire that starts at 0.0064.
 
 **Change both shaders together**, `bay-look.ts` and `land.mat`. Then compile
 the apps' copy with `make materials MATC=<path to matc>`, using `matc` from the
@@ -251,7 +244,7 @@ What it should look like:
 - The top 12% is a pale metal lantern that continues the curve with no step.
 - A narrow slot runs down the middle of each side, through the lantern and a
   little below it, between two pale fins.
-- Blue glass, with a pale sunshade around every floor.
+- Blue glass, with pale sunshades around the floors.
 
 Width at each height, as a share of the widest part, measured from photographs:
 
@@ -259,8 +252,9 @@ Width at each height, as a share of the widest part, measured from photographs:
 |---|---|---|---|---|---|---|---|---|---|---|
 | Width | .97 | .99 | 1 | .99 | .965 | .92 | .855 | .75 | .665 | .57 |
 
-Draw rings of about 24 points with round corners at these heights, `loft` from
-one to the next, and use `619aba` for glass and `b2deea` for the lantern.
+`salesforce_tower()` draws it: rings of 24 points with round corners, joined with
+`loft`, in `619aba` for glass and `b2deea` for the lantern. It is drawn 60 metres
+wide before the 1.25, a little over its mapped 55, and touches no street.
 
 ## What went wrong before
 
@@ -273,40 +267,37 @@ one to the next, and use `619aba` for glass and `b2deea` for the lantern.
 | A few random windows | The city looked speckled | Real towers light whole floors |
 | One plain color for all buildings | Shapes ran together at night | Vary walls, and keep roofs dark |
 
-## What to try next
+## Changing the height stretch
 
-One option for the proportions is a much smaller stretch, about 1.25, for all
-buildings, with landmarks enlarged 1.25 times in every direction. That keeps a
-landmark's shape and the skyline's relative heights. It hasn't been checked on
-the map. These depend on 2.35 and change with it:
+`TALL` covers the mapped buildings, their trees and Salesforce Tower. These hold
+their own numbers and need the same change:
 
-- `streets_and_buildings`, including the heights that pick a wall's colors
-- each landmark's own scale, and the trees in `plant`
+- the scale of every other landmark
 - in both shaders, the floor height, the crown and spire heights, the height
-  where a roof begins (0.0009) and how far street light climbs (0.0013)
+  where a roof begins (0.0005) and how far street light climbs (0.0007)
 
 ## Landmarks that need work
 
-Sizes are from OpenStreetMap, read on 2026-12-26, unless marked. "Drawn" is the
-width on the map today. Heights are the real ones.
+Sizes are the real ones, from OpenStreetMap, read on 2026-12-26, unless marked.
 
-| Landmark | Real width | Drawn | Height | Needs |
-|---|---|---|---|---|
-| Salesforce Tower | 55 m | 54 m | 326 m | A new model, as above |
-| Transamerica Pyramid | 55 m | 54 m | 260 m | Right width, too thin for its height |
-| Coit Tower | 22 m | About four times that | 64 m | Smaller |
-| Sather Tower | 11 m | 66 m | 94 m | Much smaller |
-| Palace of Fine Arts, rotunda | 68 × 58 m | About twice that | 48 m | Smaller |
-| Painted Ladies | 16 × 7 m each | About twice that | 12 m | Smaller |
-| Conservatory of Flowers | 75 × 36 m | About three times that | 15 m | Smaller |
-| Chase Center | 155 m | 188 m | 38 m | Slightly smaller |
-| Oakland Arena | 131 m | 158 m | 38 m | Slightly smaller |
-| Tribune Tower | 32 × 28 m | About twice that | 93 m | Smaller |
-| Sutro Tower | About 46 m (estimate) | About twice that | 298 m (estimate) | A source for its size, then smaller |
-| Airport control towers | About 20 m (estimate) | About three times that | Not measured | A source for their size |
+| Landmark | Width | Height | State |
+|---|---|---|---|
+| Salesforce Tower | 55 m | 326 m | Done |
+| Transamerica Pyramid | 55 m | 260 m | To scale. Its two wings could follow photos more closely |
+| Coit Tower | 22 m | 64 m | To scale |
+| Sather Tower | 11 m | 94 m | To scale |
+| Palace of Fine Arts, rotunda | 68 × 58 m | 48 m | To scale. The colonnade is only two short pieces |
+| Painted Ladies | 16 × 7 m each | 12 m | To scale |
+| Conservatory of Flowers | 75 × 36 m | 15 m | To scale |
+| Chase Center | 155 m | 38 m | To scale |
+| Oakland Arena | 131 m | 38 m | To scale |
+| Tribune Tower | 32 × 28 m | 93 m | To scale |
+| Sutro Tower | About 46 m (estimate) | 298 m (estimate) | Needs a source for its size |
+| Airport control towers | About 20 m (estimate) | Not measured | Need a source for their size |
 
 The Ferry Building, Oracle Park, the Coliseum and the Oakland Temple are close
 to their mapped width. Bridges, container cranes and USS Hornet are larger than
-scale on purpose.
+scale on purpose. Most of downtown is plain mapped blocks: 555 California, 181
+Fremont and the Millennium Tower are good next models.
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

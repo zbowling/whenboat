@@ -188,7 +188,7 @@ vec3 scattered(vec2 p, float size, float share, bool round_) {
  * single windows. From afar each floor, then each part, is an even glow.
  */
 vec3 facade(vec2 p, float wall, float least) {
-  const vec2 size = vec2(0.00021, 0.00026);
+  const vec2 size = vec2(0.00021, 0.000138);
   vec2 cell = floor(p / size), f = abs(fract(p / size) - 0.5);
   vec2 pixel = vec2(length(vec2(dFdx(p.x), dFdy(p.x))), length(vec2(dFdx(p.y), dFdy(p.y)))) / size;
   vec2 soft = clamp(pixel, 0.04, 0.6) * 0.5;
@@ -231,7 +231,7 @@ const vec2 TOWER = vec2(-0.1145, 0.3097), PYRAMID = vec2(-0.1288, 0.293);
 /** The pictures follow each other, and each fades into the next. */
 vec3 crown() {
   vec2 out_ = at.xz - TOWER;
-  vec2 p = vec2(atan(out_.y, out_.x) / 6.2831853 + 0.5, clamp((at.y - 0.0191) / 0.0023, 0.0, 1.0));
+  vec2 p = vec2(atan(out_.y, out_.x) / 6.2831853 + 0.5, clamp((at.y - 0.0102) / 0.00136, 0.0, 1.0));
   float turn = ripple / 20.0 + scene, which = floor(turn);
   return mix(picture(mod(which, 5.0), p, ripple), picture(mod(which + 1.0, 5.0), p, ripple), smoothstep(0.88, 1.0, turn - which));
 }
@@ -302,19 +302,19 @@ void main() {
   vec3 c = (albedo * light + shine) / 3.14159265;
   int kind = int(glowing + 0.5);
   // Roofs are dark and a little blue after dark, against the orange streets.
-  if (own < 0.5 && kind == 0 && n.y > 0.995 && at.y > 0.0009) c *= mix(vec3(1), vec3(0.42, 0.42, 0.5), lamps);
+  if (own < 0.5 && kind == 0 && n.y > 0.995 && at.y > 0.0005) c *= mix(vec3(1), vec3(0.42, 0.42, 0.5), lamps);
   if (lamps > 0.0 && kind > 0 && kind != 6) {
     vec3 lit = vec3(0);
     // The pale city ground darkens more than the hills, so its lights stand out. They gather in places.
     float busy = smoothstep(0.25, 0.75, noise(at.xz * 34.0));
-    bool tower = distance(at.xz, TOWER) < 0.0009, pyramid = distance(at.xz, PYRAMID) < 0.0012;
+    bool tower = distance(at.xz, TOWER) < 0.0015, pyramid = distance(at.xz, PYRAMID) < 0.0012;
     if (kind == 3 || kind == 5 || kind == 7) c *= 1.0 - 0.6 * lamps;
     if (kind == 1) lit = vec3(1.0, 0.66, 0.3) * (own > 0.5 ? 0.95 : 0.6);
     else if (kind == 2 && abs(n.y) < 0.3) {
       vec2 out_ = normalize(n.xz);
       // The city lights a wall from the street up, and one side of each building more than the other.
       float side = 0.65 + 0.35 * dot(out_, vec2(0.8, 0.6));
-      lit = albedo * side * (vec3(0.045, 0.034, 0.032) + vec3(1.0, 0.4, 0.08) * exp(-max(at.y - 0.0003, 0.0) / 0.0013));
+      lit = albedo * side * (vec3(0.045, 0.034, 0.032) + vec3(1.0, 0.4, 0.08) * exp(-max(at.y - 0.0003, 0.0) / 0.0007));
       lit += facade(vec2(dot(at.xz, vec2(-out_.y, out_.x)), at.y), floor(dot(at.xz, out_) / 0.0013 + 0.37), tower ? 0.6 : 0.0);
     }
     else if (kind == 3) {
@@ -322,13 +322,13 @@ void main() {
       float afar = smoothstep(0.00025, 0.0007, max(length(dFdx(at.xz)), length(dFdy(at.xz))));
       lit = scattered(at.xz, 0.0011, 0.25 + 0.55 * busy, true) * 1.6 * afar + vec3(0.05, 0.019, 0.004) * (0.4 + busy);
     } else if (kind == 7) lit = scattered(at.xz, 0.0006, 0.35 + 0.5 * busy, true) * 1.4 + STREET * (0.45 + 0.75 * busy);
-    else if (kind == 4 && tower && at.y > 0.019) lit = crown() * 0.95;
+    else if (kind == 4 && tower && at.y > 0.0101) lit = crown() * 0.95;
     else if (kind == 4 && pyramid) {
       // Lit floors up to the spire, which glows from inside.
-      float spire = smoothstep(0.0118, 0.0124, at.y);
+      float spire = smoothstep(0.0064, 0.0067, at.y);
       vec2 out_ = normalize(n.xz + 1e-5);
       vec3 floors = facade(vec2(dot(at.xz, vec2(-out_.y, out_.x)), at.y), 1.0, 0.7) + albedo * vec3(0.045, 0.032, 0.026);
-      vec3 ribs = vec3(0.95, 0.2, 0.05) * (0.35 + 0.65 * smoothstep(0.25, 0.5, abs(fract(at.y / 0.00042) - 0.5)));
+      vec3 ribs = vec3(0.95, 0.2, 0.05) * (0.35 + 0.65 * smoothstep(0.25, 0.5, abs(fract(at.y / 0.00022) - 0.5)));
       lit = mix(floors, ribs, spire);
     } else if (kind == 4) lit = albedo * vec3(1.0, 0.78, 0.55) * 0.75;
     else if (kind == 5) lit = n.y > 0.5 ? scattered(at.xz, 0.0016, 0.4, true) * 0.8 + STREET * (0.55 + 0.4 * busy) : STREET * 0.12;
