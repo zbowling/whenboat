@@ -177,15 +177,16 @@ its flows).
   replace it: Reset uses `BundledTimetable.reinstall`.
 - Realtime is polled only while the answer is visible (`AppModel.setVisible`,
   `SyncEngine.pollRealtime`), at the manifest's interval; never in demo mode.
-- Advisories (`docs/domain/advisories.md`): `/alerts` is fetched only while
+- Advisories (`docs/domain/advisories.md`): `/alerts` is fetched while
   the main view is visible (`AdvisoryModel`, `SyncEngine.pollAdvisories`),
-  never in the background or demo mode; `Advisories.select` (WhenBoatKit)
+  and in a background refresh, never in demo mode; `Advisories.select` (WhenBoatKit)
   picks the one banner. `AdvisoryModel` (WhenBoatKit) reports every change
   that isn't the app's own recompute (a fetch, the full route ids, a
   dismissal) through `onChange`, so the app reschedules its wake-up. It shows above the answer panel and the timetable
   sheet's list only: never on widgets, the Lock Screen, Live Activities,
   the watch, complications or the Mac menu bar (label or popover). Debug
-  `-WBDemoAdvisory YES|noService` caches synthetic ones for screenshots, and
+  `-WBDemoAdvisory YES|noService|suspended|unconfirmed` caches synthetic
+  ones for screenshots, and
   `-WBDemoBoats YES` names likely boats.
 - Parking (`docs/flows/parking.md`): `ParkingModel` (WhenBoatKit) asks only
   where the manifest lists `parking` and only while the main screen shows the

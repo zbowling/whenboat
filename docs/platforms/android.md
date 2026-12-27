@@ -989,8 +989,9 @@ min` under it.
   or `/v1/regions/{region}/alerts` for an older manifest, with `If-None-Match`.
   Only while the app is visible (`AppViewModel.whileVisible`, which covers the
   main and timetable views): when it becomes visible if the last attempt was
-  at least 60 s ago, then every 5 minutes. Never in the background, since no
-  glance surface shows advisories. A 200 with a valid document (an object for
+  at least 60 s ago, then every 5 minutes. The background sync asks
+  too, because the widget, the tile and reminders mark
+  [suspended boats](../domain/suspensions.md). No glance surface shows a banner. A 200 with a valid document (an object for
   this region with an `alerts` array) replaces the list and ETag and confirms
   it now, then drops this region's dismissal keys whose `(source, id)` is gone;
   a 304 confirms it now; anything else leaves the cache untouched. The request

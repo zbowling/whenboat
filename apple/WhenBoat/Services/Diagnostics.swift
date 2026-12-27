@@ -368,13 +368,15 @@ enum Diagnostics {
         store.saveParking(SavedParking(doc: doc, etag: nil, fetchedAt: now))
     }
 
-    /// `-WBDemoAdvisory YES|noService` (demo mode): a synthetic `/alerts` list,
+    /// `-WBDemoAdvisory YES|noService|suspended|unconfirmed` (demo mode): a synthetic `/alerts` list,
     /// confirmed at `now`, for the advisory banner's screenshots and UI tests.
     /// Every header says `Demo`. `YES` gives a reduced-service notice on the
     /// Seaplane route plus a Ferry Building notice (`+1 more`); `noService`
     /// makes the first one a no-service notice (the slashed-circle glyph).
     /// On the water shuttle (Woodstock), the same two kinds: a reduced or no
     /// service notice on route 77075 and an Alameda Landing dock notice.
+    /// `suspended` and `unconfirmed` also mark that route's boats of the next
+    /// 90 minutes (docs/domain/suspensions.md).
     static func injectDemoAdvisories(into store: SnapshotStore, now: Date, network: DemoData.Network = .bay) {
         guard let mode = UserDefaults.standard.string(forKey: "WBDemoAdvisory"), mode != "NO" else { return }
         let none = mode == "noService"
@@ -424,7 +426,14 @@ enum Diagnostics {
                     "header": .string("Demo: Gate E at the Ferry Building is closed. Board at Gate F."),
                 ]),
             ]
-        try? store.writeAdvisoryFeed(AdvisoryFeed(region: "sfbay", alerts: alerts, etag: nil, fetchedAt: now))
+        let shuttles = network == .waterShuttle
+        let off: JSONValue = .object([
+            "route": .string(shuttles ? "77075" : "SEA"), "service": .string(shuttles ? "shuttle" : "ferry"), "start": .null,
+            "until": .string(WBTime.rfc3339(now.addingTimeInterval(90 * 60), DemoData.zone)), "state": .string(mode),
+        ])
+        let suspensions = ["suspended", "unconfirmed"].contains(mode) ? [off] : []
+        try? store.writeAdvisoryFeed(
+            AdvisoryFeed(region: "sfbay", alerts: alerts, etag: nil, fetchedAt: now, suspensions: suspensions))
     }
 }
 #endif
