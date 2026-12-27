@@ -17,7 +17,7 @@ import { BayLook } from "./bay-look";
 import { groundOf, inView } from "./bay-shade";
 import { loadModel } from "./bay-file";
 import { type Berth, FLOATS, moor, place as beside, sizeOf } from "./live-berths";
-import { between, boatLength, course, type Fix, GLIDE_MS, glides, PICKED } from "./live-motion";
+import { between, boatLength, course, type Fix, GLIDE_MS, glides, PICKED, SAILING } from "./live-motion";
 import { h } from "./dom";
 import { ui } from "./i18n";
 import type { BayModel } from "./live-map";
@@ -57,6 +57,21 @@ const CORNERS = [
   [37.85637, -122.4783],
 ].map(([lat = 0, lon = 0]) => onTable(lat, lon));
 
+/** How long the camera takes to get somewhere at the same zoom, more for each doubling of it, and at most. */
+const MOVE_MS = { least: 600, doubling: 90, most: 1200 };
+/** The zoom a pick from farther out never stays below. */
+const PICK_ZOOM = 24;
+/** How far an arrow key turns the map around a boat the view is kept on, in radians. */
+const KEY_TURN = 0.12;
+
+/** Where the camera looks and from where: the turn and the tilt are in radians. */
+interface View {
+  target: Vector3;
+  zoom: number;
+  turn: number;
+  tilt: number;
+}
+
 const urls = import.meta.glob<string>("../../../brand/bay/*.glb", { eager: true, query: "?url", import: "default" });
 
 export async function createModel(
@@ -71,6 +86,8 @@ export async function createModel(
   now: () => number,
   /** The share of the sky that is cloud, when it is known. */
   sky: () => number | undefined,
+  /** The view kept on a boat has gone somewhere else. */
+  freed: () => void,
 ): Promise<BayModel> {
   const canvas = h("canvas", { role: "img", tabindex: "0", "data-i18n-aria-label": "live.mapLabel" });
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -133,13 +150,17 @@ export async function createModel(
   controls.touches.ONE = TOUCH.PAN;
   controls.touches.TWO = TOUCH.DOLLY_ROTATE;
   // OrbitControls measures a pan against the whole canvas, but the camera frames what the sheet leaves.
-  const hands = controls as unknown as { _pan: (dx: number, dy: number) => void };
+  const hands = controls as unknown as {
+    _pan: (dx: number, dy: number) => void;
+    _rotateLeft: (angle: number) => void;
+    _rotateUp: (angle: number) => void;
+  };
   const pan = hands._pan.bind(controls);
   hands._pan = (dx, dy) => {
+    letGo();
     pan(dx, (dy * canvas.clientHeight) / (canvas.clientHeight - footer));
   };
   controls.update();
-  controls.saveState();
 
   const credit = h("a", { href: "https://www.openstreetmap.org/copyright", rel: "noreferrer" }, "© OpenStreetMap");
   const labels = h("canvas", { class: "bay-labels", "aria-hidden": "true" });
@@ -163,6 +184,12 @@ export async function createModel(
   const leaveHome = () => {
     atHome = false;
     opens = false;
+    // A hand turns and zooms around the boat the camera is on its way to; any other move ends where it is.
+    if (!following || !move) move = null;
+    else if (!move.free) {
+      const from = view();
+      move = { from, to: { ...from, target: move.to.target }, start: performance.now(), free: true };
+    }
   };
   function zoomBy(factor: number) {
     leaveHome();
@@ -487,23 +514,144 @@ export async function createModel(
     paused = true;
     if (!frame) return;
     finish();
+    arrive();
     draw();
   }
   function animate() {
+    if (frame) return;
     let drawn = 0;
     const tick = (at: number) => {
-      // The glide is slow: 30 frames a second are enough.
-      if (at - drawn < 30) {
+      // The glide is slow: 30 frames a second are enough, unless the camera is on its way.
+      if (!move && at - drawn < 30) {
         frame = requestAnimationFrame(tick);
         return;
       }
       drawn = time = at;
       for (const [id, { start }] of origins) if (at - start >= GLIDE_MS) origins.delete(id);
-      if (!origins.size || reduced.matches || !waveMotion() || document.hidden || !canvas.clientHeight) finish();
-      else frame = requestAnimationFrame(tick);
+      const off = document.hidden || !canvas.clientHeight;
+      if (off || reduced.matches || !waveMotion()) origins.clear();
+      if (off || reduced.matches) arrive();
+      frame = origins.size || move ? requestAnimationFrame(tick) : 0;
       draw();
     };
     frame = requestAnimationFrame(tick);
+  }
+
+  /** The camera's way to a view. `free`: a hand has the turn, the tilt and the zoom, and only the target still moves. */
+  let move: { from: View; to: View; start: number; free: boolean } | null = null;
+  /** The boat the last pick went to, until it is unselected. */
+  let subject: string | null = null;
+  /** The camera stays on that boat as it moves, until the rider pans away. */
+  let following = false;
+  /** The rider keeps the view on it: a drag turns and tilts the map around the boat instead of panning. */
+  let pinned = false;
+  /** The view a pick left, for when the boat is unselected; `home` is the opening view, framed again on the way back. */
+  let back: { view: View; home: boolean } | null = null;
+
+  const view = (): View => ({
+    target: controls.target.clone(),
+    zoom: camera.zoom,
+    turn: controls.getAzimuthalAngle(),
+    tilt: controls.getPolarAngle(),
+  });
+  function setView({ target, zoom, turn, tilt }: View) {
+    const away = camera.position.distanceTo(controls.target);
+    controls.target.copy(target);
+    camera.position.setFromSphericalCoords(away, tilt, turn).add(target);
+    camera.lookAt(target);
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+  }
+  /** Ends a move where it was going. */
+  function arrive() {
+    if (!move) return;
+    const { to, free } = move;
+    move = null;
+    setView(free ? { ...view(), target: to.target } : to);
+  }
+  /** Moves the camera: at once with reduced motion or off screen. */
+  function go(to: View) {
+    leaveHome();
+    move = null;
+    if (reduced.matches || document.hidden || !canvas.clientHeight) {
+      setView(to);
+      return;
+    }
+    move = { from: view(), to, start: performance.now(), free: false };
+    animate();
+  }
+  /** Where the followed boat is drawn now. */
+  function followed(): Vector3 | null {
+    const boat = following && boats.find((b) => b.id === subject);
+    if (!boat) return null;
+    const at = fix(boat);
+    return onTable(at.lat, at.lon);
+  }
+  /** Takes the camera on: along its move, and with the boat it follows. */
+  function steer() {
+    const here = followed();
+    if (!move) {
+      if (here && !here.equals(controls.target)) setView({ ...view(), target: here });
+      return;
+    }
+    const { from, to, start, free } = move;
+    if (here) to.target = here;
+    const doublings = Math.abs(Math.log2(to.zoom / from.zoom));
+    const takes = Math.min(MOVE_MS.most, MOVE_MS.least + MOVE_MS.doubling * doublings);
+    const t = (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, (time - start) / takes)))) / 2;
+    if (t >= 1) {
+      arrive();
+      return;
+    }
+    // The place gone in on, or come out from, crosses the screen at a steady pace.
+    const zoom = from.zoom * (to.zoom / from.zoom) ** t;
+    const done = to.zoom > from.zoom ? 1 - (from.zoom / zoom) * (1 - t) : (to.zoom / zoom) * t;
+    const target = from.target.clone().lerp(to.target, free ? t : done);
+    const turned = Math.atan2(Math.sin(to.turn - from.turn), Math.cos(to.turn - from.turn));
+    setView(
+      free
+        ? { ...view(), target }
+        : {
+            target,
+            zoom,
+            turn: from.turn + turned * t,
+            tilt: from.tilt + (to.tilt - from.tilt) * t,
+          },
+    );
+  }
+  /** Says who has the camera: while it follows a boat, zooming and turning go around the boat. */
+  function handOver() {
+    controls.zoomToCursor = !following;
+    const around = following && pinned;
+    controls.enablePan = !around;
+    controls.mouseButtons.LEFT = around ? MOUSE.ROTATE : MOUSE.PAN;
+    controls.touches.ONE = around ? TOUCH.ROTATE : TOUCH.PAN;
+  }
+  /** The camera is the rider's: it stops following, and any move ends where it is. */
+  function letGo() {
+    move = null;
+    following = false;
+    handOver();
+  }
+  /** The camera goes somewhere of its own: the picked boat stays picked, with no way back. */
+  function forget() {
+    subject = null;
+    back = null;
+    letGo();
+    if (!pinned) return;
+    pinned = false;
+    freed();
+  }
+  /** The pick is over. The view goes back to where it was, unless the boat is `gone` from the report. */
+  function release(gone: boolean) {
+    subject = null;
+    pinned = false;
+    letGo();
+    const to = back;
+    back = null;
+    if (!to || gone) return;
+    go(to.home ? homeView() : to.view);
+    atHome = to.home;
   }
   let due = false;
   /** Draws once for everything that changed in this step: several things often ask at once. */
@@ -517,6 +665,7 @@ export async function createModel(
   }
   function drawNow() {
     if (!canvas.clientHeight || renderer.getContext().isContextLost()) return;
+    steer();
     for (const { node, minZoom } of details) if (node) node.visible = camera.zoom >= minZoom;
     closer.disabled = camera.zoom >= controls.maxZoom;
     farther.disabled = camera.zoom <= controls.minZoom;
@@ -569,8 +718,12 @@ export async function createModel(
     if (atHome) frameBay();
     draw();
   }
-  /** The opening view: the rider and their dock, or the whole bay as close as every terminal fits (`BayCamera.framed`). */
   function frameBay() {
+    move = null;
+    setView(homeView());
+  }
+  /** The opening view: the rider and their dock, or the whole bay as close as every terminal fits (`BayCamera.framed`). */
+  function homeView(): View {
     const back = new Vector3(0.6, 4, 3.2).normalize();
     const turned = Math.atan2(0.6, 3.2);
     const right = new Vector3(Math.cos(turned), 0, -Math.sin(turned));
@@ -587,21 +740,30 @@ export async function createModel(
       (canvas.clientWidth - sidebar - 28 - side) / ((east - left) * scale),
       (tall - 72 - 24) / ((high - low) * scale),
     );
-    camera.zoom = Math.min(near.length ? CLOSEST_OPENING : 1.65, Math.max(1, fit));
-    const across = (left + east) / 2 + (side - 28) / 2 / (scale * camera.zoom);
-    const away = ((low + high) / 2 + 24 / (scale * camera.zoom)) / back.y;
-    controls.target.set(
-      across * Math.cos(turned) - away * Math.sin(turned),
-      0,
-      -across * Math.sin(turned) - away * Math.cos(turned),
-    );
-    camera.position.set(0.6, 4, 3.2).add(controls.target);
-    camera.updateProjectionMatrix();
-    controls.update();
+    const zoom = Math.min(near.length ? CLOSEST_OPENING : 1.65, Math.max(1, fit));
+    const across = (left + east) / 2 + (side - 28) / 2 / (scale * zoom);
+    const away = ((low + high) / 2 + 24 / (scale * zoom)) / back.y;
+    return {
+      target: new Vector3(
+        across * Math.cos(turned) - away * Math.sin(turned),
+        0,
+        -across * Math.sin(turned) - away * Math.cos(turned),
+      ),
+      zoom,
+      turn: turned,
+      tilt: Math.acos(back.y),
+    };
   }
   controls.addEventListener("start", leaveHome);
   canvas.addEventListener("keydown", (e) => {
-    if (e.key.startsWith("Arrow")) leaveHome();
+    if (!e.key.startsWith("Arrow")) return;
+    leaveHome();
+    if (!(following && pinned) || e.shiftKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight")
+      hands._rotateLeft(e.key === "ArrowLeft" ? KEY_TURN : -KEY_TURN);
+    else hands._rotateUp(e.key === "ArrowUp" ? KEY_TURN : -KEY_TURN);
+    e.preventDefault();
+    controls.update();
   });
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
@@ -639,28 +801,39 @@ export async function createModel(
     const current = boats.find((b) => b.id === picked());
     if (current) place("selection", current);
     for (const b of boats) place(hull(b.name), b);
+    if (subject !== null && picked() !== subject) {
+      if (picked() === null) release(!boats.some((b) => b.id === subject));
+      else letGo();
+    }
     draw();
   }
-  // Reframe once on a deliberate selection. Polling leaves the camera alone.
+  /**
+   * Goes to the picked boat, closer in from afar, and stays on it as it moves.
+   *
+   * Flow: docs/flows/live-boats.md#follow-the-picked-boat
+   */
   function focusBoat() {
     const marker = fleet.children.find((m) => m.name === "selection");
     if (!marker) return;
+    const boat = marker.userData.boat as Vessel;
     // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
     const opened = atHome && near.length > 0;
-    leaveHome();
-    const boat = marker.userData.boat as Vessel;
-    // A boat at a dock or beside another fills a good part of the map.
-    if (camera.zoom < 1.7 || opened) {
+    const from = move?.to ?? view();
+    // Another boat, or the same one again, keeps the way back.
+    if (subject === null) back = { view: from, home: atHome };
+    subject = boat.id;
+    following = true;
+    handOver();
+    const to = { ...from };
+    if (from.zoom < PICK_ZOOM || opened) {
+      // A boat at a dock or beside another fills a good part of the map; one in open water leaves some of the bay in view.
       const close = (marker.userData.spacing as number) < 0.003 || berths.has(boat.id);
-      const filled = (camera.zoom * PICKED) / (ownLength(boat) * pixels());
-      camera.zoom = close ? Math.max(24, Math.min(controls.maxZoom, filled)) : 24;
+      const filled = (camera.zoom * (close ? PICKED : SAILING)) / (ownLength(boat) * pixels());
+      to.zoom = Math.max(PICK_ZOOM, Math.min(controls.maxZoom, filled));
     }
     const at = fix(boat);
-    const to = onTable(at.lat, at.lon);
-    camera.position.add(to.clone().sub(controls.target));
-    controls.target.copy(to);
-    camera.updateProjectionMatrix();
-    controls.update();
+    to.target = onTable(at.lat, at.lon);
+    go(to);
     draw();
   }
   /** Goes in on boats at one dock, close enough to tell them apart. */
@@ -669,13 +842,10 @@ export async function createModel(
       .filter((m) => m.name !== "selection" && ids.includes(String(m.userData.id)))
       .map((m) => m.position);
     const middle = places.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(Math.max(1, places.length));
-    leaveHome();
-    camera.zoom = Math.max(48, Math.min(controls.maxZoom, camera.zoom * 2));
     middle.y = 0;
-    camera.position.add(middle.clone().sub(controls.target));
-    controls.target.copy(middle);
-    camera.updateProjectionMatrix();
-    controls.update();
+    const from = move?.to ?? view();
+    forget();
+    go({ ...from, target: middle, zoom: Math.max(48, Math.min(controls.maxZoom, from.zoom * 2)) });
     draw();
   }
   let start: [number, number] = [0, 0];
@@ -728,12 +898,18 @@ export async function createModel(
     refit,
     pause,
     reset() {
-      controls.reset();
-      atHome = true;
+      forget();
       near = [];
-      opens = false;
-      frameBay();
+      go(homeView());
+      atHome = true;
       draw();
+    },
+    shows: (id) => boats.some((b) => b.id === id),
+    keep(on) {
+      pinned = on;
+      // Kept on after a pan away: back to the boat.
+      if (on && !following) focusBoat();
+      handOver();
     },
     open(opening, rider) {
       if (!opens) return false;
@@ -748,8 +924,10 @@ export async function createModel(
       const fits =
         opening !== null && places.length > 1 && places.every((p) => Math.abs(p.x) <= 0.56 && Math.abs(p.z) <= 0.8);
       near = fits ? places : [];
+      if (pinned) return false;
       // Nothing to open on: a view kept from the last visit stays.
       if (!fits && !atHome) return false;
+      forget();
       atHome = true;
       if (canvas.clientHeight) frameBay();
       draw();
@@ -771,14 +949,11 @@ export async function createModel(
       const at = place && onTable(place.lat, place.lon);
       me = at && Math.abs(at.x) <= 0.56 && Math.abs(at.z) <= 0.8 ? at : null;
       if (at && centred) {
-        leaveHome();
+        const from = move?.to ?? view();
+        forget();
         // No further out than the table's edge.
-        const to = new Vector3(Math.max(-0.56, Math.min(0.56, at.x)), 0, Math.max(-0.8, Math.min(0.895, at.z)));
-        camera.position.add(to.clone().sub(controls.target));
-        controls.target.copy(to);
-        camera.zoom = Math.min(40, Math.max(16, camera.zoom));
-        camera.updateProjectionMatrix();
-        controls.update();
+        const target = new Vector3(Math.max(-0.56, Math.min(0.56, at.x)), 0, Math.max(-0.8, Math.min(0.895, at.z)));
+        go({ ...from, target, zoom: Math.min(40, Math.max(16, from.zoom)) });
       }
       draw();
     },
@@ -811,9 +986,7 @@ export async function createModel(
       }
       paused = !visible;
       boats = next;
-      if (origins.size) {
-        animate();
-      }
+      if (origins.size || move) animate();
       select();
     },
   };

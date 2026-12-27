@@ -59,6 +59,8 @@ export function course(
 const SYMBOL = 18;
 /** About how long a boat at a dock is once picked, in CSS pixels. */
 export const PICKED = 110;
+/** About how long one in open water is once picked: smaller, so that some of the bay stays in view. */
+export const SAILING = 64;
 /** Close together from afar, boats shrink to this. */
 const CROWDED = 12;
 

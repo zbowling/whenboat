@@ -748,7 +748,8 @@ second, and stays in view as the list scrolls (`drawStatus` in
 report lands, unless reduced motion or Wave motion off says not to. A
 screen reader hears only whether positions are live (`#live-heard`). The ✕ on the picked
 row, the row again, a click on open water, Escape and `Whole bay` unselect
-a boat.
+a boat. The 3D map follows the picked boat, and a pushpin keeps it there
+([flow](flows/live-boats.md#follow-the-picked-boat)).
 
 The picked row has `Share`: a picture of the boat on the 3D Bay and a link to
 it ([flow](flows/share-a-boat.md), `web/e2e/share-boat.spec.ts`). The apps

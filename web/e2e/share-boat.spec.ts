@@ -80,6 +80,8 @@ test("an arrival is shared as a picture and a link", async ({ page }) => {
   const row = page.locator('[data-vessel="Vela"]');
   await expect(row.locator(".live-share")).toBeHidden();
   await row.click();
+  // The map gets to the boat in one jump, since drawing every frame of the way is slow in software.
+  await page.clock.fastForward(1250);
   await row.locator(".live-share").click();
   const sheet = page.getByRole("dialog", { name: "Share Vela" });
   const picture = sheet.locator("#share-picture");

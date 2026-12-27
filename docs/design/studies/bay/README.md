@@ -68,8 +68,10 @@ reaches into the dock, the shore or the next boat. `boatLength` in
 picked boat is at least 30 points across. It is drawn over the water, land and
 docks and under every boat.
 
-A pick from the whole bay zooms to 24×. A boat at a dock or close beside
-another is brought in until it is about 110 points long.
+A pick from farther out than 24× goes in until the boat is about 64 points
+long, or 110 at a dock or close beside another, and never less than 24×. A
+rider already closer keeps their zoom. In the apps a boat in open water stays
+at 24×.
 
 A boat drawn under 30 points long has a callout: a blue label with its name and
 a line to the boat. Boats at one dock that would share a spot have one callout
@@ -106,6 +108,28 @@ In 2D it centers them about 25 km across, since the map's tiles come from
 a server: tiles that wide (60 km) tell only which part of the Bay they are
 in. A view centered on the rider is never saved or put in the link. The
 place stays in memory and goes when the tab does.
+
+### Following a picked boat
+
+![The whole Bay, the map on a picked boat, the map turned around it with the pushpin on, and the whole Bay again after unselecting](../../../screenshots/live-boats/follow-web.jpg)
+
+- The way in takes 0.6 seconds, and 0.09 more for each doubling of the zoom, up
+  to 1.2. The boat crosses the screen to the middle at a steady pace, so it
+  stays in view. With Reduce Motion the map is there at once.
+- The map then stays on the boat as it glides between reports. Turning,
+  tilting and zooming go around the boat. A pan lets go of it.
+- With the pushpin on (`Keep the view on this boat`), a one-finger or left
+  drag and the arrow keys turn and tilt the map around the boat. Turned on after
+  a pan, it comes back to the boat. It goes off when the boat is unselected, or
+  when the map goes to a view of its own.
+- Unselecting glides back to the view from before the first pick, also after a
+  pan or a second boat. `Whole bay`, `My location` and a tap on a count of
+  boats go to a view of their own, and there is no way back from those.
+- A boat that leaves the report leaves the map where it is.
+- When the tab opens again near the rider, the map lets go of the boat, unless
+  the pushpin is on.
+
+This is on the web board. The 2D map centres a picked boat once.
 
 ### Where the map opens
 

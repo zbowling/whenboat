@@ -527,6 +527,23 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   });
   show(resetBtn, customView !== null);
 
+  /** Keeps the 3D map on the picked boat. It is there while a boat on that map is picked. */
+  const keepBtn = $("live-keep", HTMLButtonElement);
+  let kept = false;
+  const drawKeep = () => {
+    const there = !model.hidden && picked !== null && table?.shows(picked) === true;
+    show(keepBtn, there);
+    if (picked === null && kept) keepOn(false);
+  };
+  const keepOn = (on: boolean) => {
+    kept = on;
+    keepBtn.setAttribute("aria-pressed", String(on));
+    table?.keep(on);
+  };
+  keepBtn.addEventListener("click", () => {
+    keepOn(!kept);
+  });
+
   /** A boat clicked on the map: its entry in the list, scrolled to and marked (3D leaves room for the boat on a phone). */
   let picked: string | null = null;
   const mark = () => {
@@ -536,8 +553,9 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       if (on) r.setAttribute("aria-current", "true");
       else r.removeAttribute("aria-current");
     }
+    drawKeep();
   };
-  /** Takes the mark off the boat, its row and its ring; the map stays where it is. */
+  /** Takes the mark off the boat, its row and its ring. The 3D map goes back to the view from before the pick. */
   const unselect = () => {
     if (picked === null) return;
     picked = null;
@@ -726,6 +744,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     show(model, on);
     show(resetBtn, on || customView !== null || nearMe);
     drawPin();
+    drawKeep();
     if (me) activeMap()?.showMe(me, false);
     flat.setAttribute("aria-pressed", String(!on));
     three.setAttribute("aria-pressed", String(on));
@@ -777,6 +796,9 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
           deps.waveMotion,
           now,
           () => doc?.sky?.clouds,
+          () => {
+            keepOn(false);
+          },
         ),
       )
       .then((result) => {
