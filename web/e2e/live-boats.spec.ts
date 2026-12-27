@@ -1,4 +1,5 @@
 import { expect, type Page, type Route, test } from "@playwright/test";
+import type { Vessel } from "../src/lib/client/live-boats";
 import { openBoard } from "./support/board";
 import {
   answerFix,
@@ -10,6 +11,12 @@ import {
   tripStorage,
 } from "./support/geo";
 import { MON, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
+
+/** The 3D map's camera gets where it is going. A jump, since drawing every frame of the way is slow in software. */
+async function arrive(page: Page) {
+  await page.clock.fastForward(1250);
+  await page.clock.runFor(50);
+}
 
 test("a demo timetable requests neither positions nor model assets", async ({ page }) => {
   const meshes: string[] = [];
@@ -100,7 +107,7 @@ test("a selected 3D boat moves only between reports and respects reduced motion"
       id: "Argo",
       name: "Argo",
       lat: 37.79,
-      lon: -122.34 + report * 0.006,
+      lon: -122.34 + report * 0.0012,
       bearing: 90,
       state: "underway",
       at: null,
@@ -119,6 +126,13 @@ test("a selected 3D boat moves only between reports and respects reduced motion"
   const labels = page.locator(".bay-labels");
   await expect(labels).toBeVisible();
   await page.locator('[data-vessel="Argo"]').click();
+  await arrive(page);
+  // A pan lets go of the boat, so that it moves across the map.
+  const box = (await page.locator("#live-model canvas[role=img]").boundingBox())!;
+  await page.mouse.move(box.x + 200, box.y + 120);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 100, box.y + 120, { steps: 3 });
+  await page.mouse.up();
   // The yellow name badge moves with the selected hull, in canvas pixels.
   const badge = () =>
     labels.evaluate((el: HTMLCanvasElement) => {
@@ -155,6 +169,106 @@ test("a selected 3D boat moves only between reports and respects reduced motion"
   expect(reduced).toBeGreaterThan(end);
   await page.clock.runFor(600);
   expect(await badge()).toBe(reduced);
+  expect(problems).toEqual([]);
+});
+
+test("a pick in 3D goes to the boat and stays on it, and unselecting goes back", async ({ page }) => {
+  // Without a GPU each frame of the camera's way is drawn in software.
+  test.slow();
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const at = MON + "T16:48:00-08:00";
+  const { problems } = await openBoard(page, { at, mock: { world } });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  let report = 0;
+  await page.route("**/vessels", async (route) => {
+    const observedAt = new Date(Date.parse(at) + 15000 * report).toISOString();
+    const boat = {
+      id: "Argo",
+      name: "Argo",
+      lat: 37.81,
+      lon: -122.36 + report * 0.004,
+      bearing: 90,
+      state: "underway",
+      at: null,
+      trip: null,
+      nextSailing: null,
+      speedKnots: 20,
+      observedAt,
+    };
+    report++;
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { status: "live", terminals, vessels: [boat], observedAt, attribution: "Demo" },
+    });
+  });
+  await page.locator('[data-tab="live"]').click();
+  const labels = page.locator(".bay-labels");
+  await expect(labels).toBeVisible();
+  /** The middle of what a color covers on the names' canvas, in canvas pixels; null without it. */
+  const middle = (color: [number, number, number]) =>
+    labels.evaluate((el: HTMLCanvasElement, [r, g, b]) => {
+      const { data } = el.getContext("2d")!.getImageData(0, 0, el.width, el.height);
+      let [n, x, y] = [0, 0, 0];
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i] === r && data[i + 1] === g && data[i + 2] === b) {
+          n++;
+          x += (i / 4) % el.width;
+          y += Math.floor(i / 4 / el.width);
+        }
+      return n ? [Math.round(x / n), Math.round(y / n)] : null;
+    }, color);
+  const badge = () => middle([255, 204, 66]);
+  const callout = () => middle([23, 98, 170]);
+  const keep = page.getByRole("button", { name: "Keep the view on this boat" });
+  const drag = async (dx: number, dy: number) => {
+    const box = (await page.locator("#live-model canvas[role=img]").boundingBox())!;
+    await page.mouse.move(box.x + 200, box.y + 120);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 200 + dx, box.y + 120 + dy, { steps: 3 });
+    await page.mouse.up();
+  };
+  const before = await callout();
+  expect(before).not.toBeNull();
+  await expect(keep).toBeHidden();
+
+  const row = page.locator('[data-vessel="Argo"]');
+  await row.click();
+  await arrive(page);
+  const centred = (await badge())!;
+  const width = await labels.evaluate((el: HTMLCanvasElement) => el.width);
+  expect(Math.abs(centred[0]! - width / 2)).toBeLessThan(4);
+  await expect(keep).toHaveAttribute("aria-pressed", "false");
+
+  // The next report: the camera goes along.
+  await row.evaluate((el) => el.setAttribute("data-old", "true"));
+  await page.clock.fastForward(15001);
+  await expect(row).not.toHaveAttribute("data-old", "true");
+  await page.clock.fastForward(7000);
+  await page.clock.runFor(50);
+  expect(Math.abs((await badge())![0]! - centred[0]!)).toBeLessThan(4);
+
+  // Kept on, a drag turns the map around the boat. Otherwise it pans away, and the button comes back to it.
+  await keep.click();
+  await expect(keep).toHaveAttribute("aria-pressed", "true");
+  await drag(-80, 0);
+  await page.clock.runFor(50);
+  expect(Math.abs((await badge())![0]! - centred[0]!)).toBeLessThan(4);
+  await keep.click();
+  await expect(keep).toHaveAttribute("aria-pressed", "false");
+  await drag(-80, 0);
+  await page.clock.runFor(50);
+  expect((await badge())![0]!).toBeLessThan(centred[0]! - 60);
+  await keep.click();
+  await arrive(page);
+  expect(Math.abs((await badge())![0]! - centred[0]!)).toBeLessThan(4);
+
+  await row.getByRole("button", { name: "Unselect boat" }).click();
+  await arrive(page);
+  await expect(keep).toBeHidden();
+  // The boat has sailed a little to the east since.
+  const after = (await callout())!;
+  expect(Math.abs(after[1]! - before![1]!)).toBeLessThan(12);
+  expect(Math.abs(after[0]! - before![0]!)).toBeLessThan(30);
   expect(problems).toEqual([]);
 });
 
@@ -307,6 +421,8 @@ test("losing WebGL while a mesh is pending falls back before it arrives", async 
 });
 
 test("the 3D map follows the keyboard, language and expanded phone sheet", async ({ page }) => {
+  // Without a GPU each frame of the map is drawn in software.
+  test.slow();
   const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
   const observedAt = MON + "T16:48:00-08:00";
   const vessels = Array.from({ length: 12 }, (_, i) => ({
@@ -392,6 +508,9 @@ test("the 3D map follows the keyboard, language and expanded phone sheet", async
   await expect(page.locator("#live-handle")).toHaveAttribute("aria-expanded", "true");
   await page.locator('[data-vessel="1"]').click();
   await expect.poll(sheetShare).toBeCloseTo(0.42, 1);
+  // Far enough out for Oracle Park to be in view, once the map has got to the boat.
+  await arrive(page);
+  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Zoom out", exact: true }).click();
   await labels.evaluate((el: HTMLCanvasElement) => {
     const ctx = el.getContext("2d")!;
     const paint = ctx.fillText.bind(ctx);
@@ -423,14 +542,14 @@ const riderDot = (page: Page) =>
     return n ? { x: x / n / el.width, y: y / n / el.height } : null;
   });
 
-async function openNearRider(page: Page, state: PermissionState = "granted") {
+async function openNearRider(page: Page, state: PermissionState = "granted", vessels: Vessel[] = []) {
   await stubGeolocation(page, { state });
   await serveTravelTable(page);
   await seedStorage(page, tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
   const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
   const observedAt = MON + "T16:48:00-08:00";
   const board = await openBoard(page, {
-    mock: { world, vessels: { status: "live", terminals, vessels: [], observedAt, attribution: "Demo" } },
+    mock: { world, vessels: { status: "live", terminals, vessels, observedAt, attribution: "Demo" } },
   });
   await page.route("**/basemap/style-*.json", (route) =>
     route.fulfill({
@@ -442,6 +561,8 @@ async function openNearRider(page: Page, state: PermissionState = "granted") {
 }
 
 test("both maps open on the rider and their closest dock, and Whole bay stays", async ({ page }) => {
+  // Without a GPU each frame of the map is drawn in software.
+  test.slow();
   const { api, problems } = await openNearRider(page);
   await answerFix(page, NEAR_GATE);
   const calls = () => page.evaluate(() => window.__geo.calls.length);
@@ -482,6 +603,7 @@ test("both maps open on the rider and their closest dock, and Whole bay stays", 
   // Whole bay stays while the tab is open, whatever fixes land.
   await page.locator("#view-bay").click();
   await page.locator("#live-reset").click();
+  await arrive(page);
   const bay = (await riderDot(page))!;
   const asked = await calls();
   await queueFixes(page, NEAR_GATE, NEAR_GATE);
@@ -506,6 +628,55 @@ test("both maps open on the rider and their closest dock, and Whole bay stays", 
   expect(await off3d()).toBeGreaterThan(0.01);
   await visitAgain();
   expect(api.urls.some((url) => /37\.8|122\.39/.test(url))).toBe(false);
+  expect(problems).toEqual([]);
+});
+
+test("the next visit opens near the rider, unless the view is kept on a boat", async ({ page }) => {
+  // Without a GPU each frame of the camera's way is drawn in software.
+  test.slow();
+  const observedAt = MON + "T16:48:00-08:00";
+  const { problems } = await openNearRider(page, "granted", [
+    {
+      id: "Argo",
+      name: "Argo",
+      lat: 37.801,
+      lon: -122.385,
+      bearing: 90,
+      state: "stopped",
+      at: null,
+      trip: null,
+      nextSailing: null,
+      speedKnots: null,
+      observedAt,
+    },
+  ]);
+  await answerFix(page, NEAR_GATE);
+  await page.locator('[data-tab="live"]').click();
+  await expect.poll(async () => (await riderDot(page)) !== null).toBe(true);
+  const near = await riderDot(page);
+  const row = page.locator('[data-vessel="Argo"]');
+  await row.click();
+  await arrive(page);
+  const onBoat = await riderDot(page);
+  expect(onBoat).not.toEqual(near);
+  const visitAgain = async () => {
+    await page.locator('[data-tab="next"]').click();
+    await queueFixes(page, NEAR_GATE, NEAR_GATE);
+    await page.locator('[data-tab="live"]').click();
+    await arrive(page);
+  };
+  await visitAgain();
+  await expect.poll(() => riderDot(page)).toEqual(near);
+  const keep = page.getByRole("button", { name: "Keep the view on this boat" });
+  await keep.click();
+  await arrive(page);
+  expect(await riderDot(page)).toEqual(onBoat);
+  await visitAgain();
+  expect(await riderDot(page)).toEqual(onBoat);
+  await expect(keep).toHaveAttribute("aria-pressed", "true");
+  await row.getByRole("button", { name: "Unselect boat" }).click();
+  await arrive(page);
+  await expect.poll(() => riderDot(page)).toEqual(near);
   expect(problems).toEqual([]);
 });
 
@@ -572,6 +743,7 @@ test("the pin centers either map on the rider while location is on, and the 2D v
   await expect(pin).toBeVisible();
   // The board's fresh fix already shows them. The pin puts the dot in the middle.
   const across = async () => {
+    await page.clock.fastForward(300);
     const dot = await riderDot(page);
     return dot ? Math.abs(dot.x - 0.5) : 1;
   };

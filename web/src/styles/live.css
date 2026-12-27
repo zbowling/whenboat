@@ -653,6 +653,25 @@ ul.live-boats {
   cursor: pointer;
 }
 
+#live-keep[aria-pressed="true"] {
+  background: var(--blue);
+  color: var(--bg);
+}
+#live-keep[aria-pressed="true"] .head {
+  fill: currentcolor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #live-keep:not([hidden]) {
+    animation: pop-in 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+
 .live-reset:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;

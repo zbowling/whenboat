@@ -20,6 +20,7 @@ flowchart LR
   K --> G[Group by route]
   G --> L[One line per boat]
   G --> F[Facts of the picked boat]
+  F --> C[Follow it on the 3D map]
 ```
 
 Response and limits: [api.md, `vessels`](../api.md#endpoints).
@@ -206,6 +207,21 @@ one the timetable gives: `To San Francisco · due 5:33 · Gate F`.
 - Web: `vesselLine` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
 - Apple: `of` in [Vessels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Vessels.swift)
 - Android: `vesselLine` in [LiveBoatsScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LiveBoatsScreen.kt)
+<!-- /code -->
+
+### Follow the picked boat
+
+A pick in 3D glides in to the boat, and the map stays on it as it moves. A tap
+that unselects it glides back to the view from before the pick. The rider can
+turn, tilt and zoom around the boat; a pan lets go of it. `Keep the view on
+this boat`, a pushpin beside the map's other buttons, makes a drag turn the map
+around the boat, and comes back to it after a pan. A boat that leaves the
+report leaves the map where it is.
+[Rules](../design/studies/bay/README.md#following-a-picked-boat).
+Not on: Apple, Android. A pick there centres the boat once.
+
+<!-- code -->
+- Web: `focusBoat` in [live-model.ts](../../web/src/lib/client/live-model.ts)
 <!-- /code -->
 
 ### Say how old a boat's report is

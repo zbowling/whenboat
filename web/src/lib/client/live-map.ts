@@ -59,9 +59,13 @@ export interface Place {
   lon: number;
 }
 
-/** The 3D map: also stills what moves. */
+/** The 3D map: also stills what moves, and stays on a picked boat. */
 export interface BayModel extends BayMap {
   pause(): void;
+  /** Whether a boat is on the table: the list also has boats past its edge. */
+  shows(id: string): boolean;
+  /** Keeps the view on the picked boat, so that a drag turns the map around it, or gives the drag back to panning. */
+  keep(on: boolean): void;
 }
 
 /**

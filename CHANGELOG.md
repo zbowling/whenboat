@@ -15,6 +15,9 @@ shipped alongside.
   with when it's due or where it is, and a link that opens Live boats on that
   boat, in the app on iPhone, iPad and Android. The web's picture is the 3D
   Bay in the light of the hour.
+- A boat picked on the 3D map glides into view and the map follows it.
+  Unselecting it glides back to where you were. A pushpin button keeps the view
+  on the boat, so that a drag turns the map around it. On the web board.
 - The admin API switches features in the apps and says how the service is
   doing, with a separate key for each client. A private dashboard,
   admin.whenboat.com, shows both, with usage counts and pushes
