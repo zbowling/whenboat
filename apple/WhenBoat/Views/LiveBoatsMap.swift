@@ -407,11 +407,10 @@ struct BoatList: View {
                 .accessibilityHint(marked ? Text("Unselect boat") : Text("Shows it on the map"))
                 .accessibilityAddTraits(marked ? .isSelected : [])
                 if marked {
+                    ShareBoatButton(vessel: v, terminals: doc?.terminals ?? [])
                     UnselectBoat(action: unpick)
                 }
             }
-            // Above the facts, which can be taller than the part-open sheet.
-            if marked { ShareBoatButton(vessel: v, terminals: doc?.terminals ?? []).padding(.bottom, 12) }
             if marked, let facts { BoatOnWater(hull: v.hull, facts: facts).padding(.bottom, 12) }
         }
         .overlay(alignment: .bottom) {

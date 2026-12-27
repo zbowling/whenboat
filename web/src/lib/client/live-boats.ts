@@ -9,7 +9,7 @@ import { afterGate, tr } from "../engine/i18n";
 import { boatFacts, type BoatFacts, type BoatFactsLabel, type BoatLabel, findBoat } from "../engine/labels";
 import { clockTime } from "../engine/time";
 import { apiUrl, getJSON } from "./api";
-import { $, h, setText, show, waterSvg } from "./dom";
+import { $, h, setText, shareSvg, show, waterSvg } from "./dom";
 import { ui, uiLang } from "./i18n";
 import { keepLetter } from "./model";
 import type { BayMap, BayModel, MapView, Place } from "./live-map";
@@ -1038,8 +1038,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
               facts?.line ? h("span", { class: "live-capacity" }, facts.line) : null,
             ),
             h("span", { class: "live-speed" }, speed),
+            h("button", { type: "button", class: "live-share", "aria-label": ui("share.button") }, shareSvg()),
             h("button", { type: "button", class: "live-unselect", "aria-label": ui("live.unselect") }, "✕"),
-            h("button", { type: "button", class: "live-share btn-primary" }, ui("share.button")),
             facts && factsView(facts, v.name),
           ),
         );
