@@ -22,7 +22,7 @@ data class AdvisoryUi(
     val banner: AdvisoryItem,
     /** Every visible item, banner first (`Notices for this route`). */
     val list: List<AdvisoryItem>,
-    /** `+1 more`, or null. */
+    /** `1 other notice`, or null. */
     val moreLabel: String?,
     /** `Alameda Bohol Circle → Jack London Water Shuttle`, under the list's title. */
     val route: String,

@@ -118,7 +118,7 @@ const HTTPS_PREFIX = /^https:\/\/[^/?#]/;
  * Checked on the text as stored and served, not only on what the forgiving
  * WHATWG parser makes of it: that parser repairs `https:/host`, `https:host`,
  * `https:///host` and `https:\\host`, but Foundation's URL finds no host in
- * any of them, so the `More` link would open nothing on Apple.
+ * any of them, so the `Details` link would open nothing on Apple.
  */
 export function isAdvisoryUrl(value: string): boolean {
   if (

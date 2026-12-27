@@ -273,6 +273,9 @@ shipped alongside.
 
 ### Changed
 
+- The links on a notice say what they open: `Details` for the notice's own page,
+  and `1 other notice` for the rest of the list, in place of `More` and
+  `+1 more`. In every language, in the apps and on the web board.
 - WhenBoat moves more gently. Notices, buttons and rows pop in and out, the
   minutes roll down, a flip trades the two terminals' places, the bell rings
   when you set a reminder, and screens slide or fade instead of cutting.

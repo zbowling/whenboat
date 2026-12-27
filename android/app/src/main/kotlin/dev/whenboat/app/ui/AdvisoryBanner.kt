@@ -4,7 +4,7 @@
 // list). No surface, no new colour, no badge: NO_SERVICE differs only by its
 // glyph's shape. Header and description are the author's words, verbatim;
 // every other word comes from :core (advisoryLabels in the engine's language,
-// the attribution, `+1 more`). Never on widgets, the tile, the live update or
+// the attribution, `1 other notice`). Never on widgets, the tile, the live update or
 // notifications.
 package dev.whenboat.app.ui
 
@@ -70,7 +70,7 @@ private fun Glyph(
     )
 }
 
-/** `More` (when there is a link) and `+N more` (when there is more than one), in `blue`. */
+/** `Details` (when there is a link) and `N other notices` (when there is more than one), in `blue`. */
 @Composable
 private fun Links(
     url: String?,
@@ -104,7 +104,7 @@ private fun DismissButton(
 
 /**
  * One notice for the viewed route: the glyph and the header sentence (a tap
- * opens the list), then `More` and `+N more`, then the quiet attribution,
+ * opens the list), then `Details` and `N other notices`, then the quiet attribution,
  * with ✕ at the trailing edge.
  */
 @Composable
@@ -140,7 +140,7 @@ fun AdvisoryBanner(
     }
 }
 
-/** `Notices for this route`: every visible item in order, each with its header, description, `More`, attribution and ✕. */
+/** `Notices for this route`: every visible item in order, each with its header, description, `Details`, attribution and ✕. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdvisoryListSheet(

@@ -185,7 +185,7 @@ class ScreenshotTest {
     @Test
     fun mainNarrow() = main("main_narrow_360")
 
-    /** An advisory banner directly above the answer panel: NO_SERVICE's slashed circle, `More`, `+1 more`, the attribution. */
+    /** An advisory banner directly above the answer panel: NO_SERVICE's slashed circle, `Details`, `1 other notice`, the attribution. */
     @Test fun mainAdvisory() = main("main_advisory", advisories = Demo.advisories)
 
     @Test fun mainAdvisoryDark() = main("main_advisory_dark", dark = true, advisories = Demo.advisories)
@@ -217,7 +217,7 @@ class ScreenshotTest {
                 ),
         )
 
-    /** `Notices for this route`: every visible item, each with its description, `More`, attribution and ✕. */
+    /** `Notices for this route`: every visible item, each with its description, `Details`, attribution and ✕. */
     @Test
     fun advisoryList() =
         screen("advisory_list") {

@@ -183,7 +183,7 @@ struct ClockBody: View {
     }
 }
 
-/// One banner per view: the first visible advisory, `+N more` for the rest.
+/// One banner per view: the first visible advisory, `N other notices` for the rest.
 /// Nothing (and no space) when there is none or `shows` is false.
 struct ClockAdvisory: View {
     @Environment(AppModel.self) private var model

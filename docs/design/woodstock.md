@@ -173,7 +173,7 @@ Where the shared components take a color, Woodstock passes these:
 | Detail | `ink`, middle dot `blue` | `ink`, middle dot `ink2` |
 | Remind action and its bell (all three bell states) | `blue` | `ink`, semibold |
 | Note and notice glyph ⓘ, the advisory `noService` glyph | `blue` | `ink` |
-| Links: `Full timetable`, `More`, `+N more`, notice actions, `Remove reminder` | `blue` | `ink`, semibold; the `Full timetable` chevron is `ink2` |
+| Links: `Full timetable`, `Details`, `N other notices`, notice actions, `Remove reminder` | `blue` | `ink`, semibold; the `Full timetable` chevron is `ink2` |
 | Row bell (armed) | `blue` | `ink` |
 | Route line, dots | `blue`, line at 55 % | `sea`, at 100 % |
 | Wave | `blue` at 70 % | `sea` at 100 % |
@@ -467,7 +467,7 @@ As in [components.md](components.md), with these changes:
   to the main answer. The primary button is filled `ink` with `bg` text;
   `Remove reminder` is `ink`.
 - **Notices and the advisory banner:** glyphs in `ink`, actions and
-  `More` / `+N more` in `ink` semibold, attribution in `ink2`.
+  `Details` / `N other notices` in `ink` semibold, attribution in `ink2`.
 
 ### Settings
 

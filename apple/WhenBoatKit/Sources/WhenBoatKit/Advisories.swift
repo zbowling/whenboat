@@ -96,7 +96,7 @@ public struct AdvisoryItem: Hashable, Sendable {
     public var header: String
     /// Verbatim, or nil (list only).
     public var description: String?
-    /// An `https://` URL with a host, or nil (the `More` link).
+    /// An `https://` URL with a host, or nil (the `Details` link).
     public var url: String?
     /// `WhenBoat advisory · updated 9:12 AM` or `San Francisco Bay Ferry alert`.
     public var attribution: String
@@ -108,7 +108,7 @@ public struct AdvisorySelection: Hashable, Sendable {
     /// Every visible item, banner first.
     public var list: [AdvisoryItem]
     public var more: Int
-    /// `+2 more`, or nil.
+    /// `2 other notices`, or nil.
     public var moreLabel: String?
     /// The next instant the selection can change without a new fetch.
     public var nextChange: Date?
@@ -120,7 +120,7 @@ public struct AdvisorySelection: Hashable, Sendable {
 
 public enum Advisories {
     /// Fixed words for the banner and the list (pinned by the fixture's `labels`).
-    public static let moreLink = "More"
+    public static let moreLink = "Details"
     public static let dismiss = "Dismiss"
     public static let listTitle = "Notices for this route"
     public static let noServiceGlyph = "No service"
@@ -282,7 +282,7 @@ public enum Advisories {
         return (1...days).contains(d)
     }
 
-    /// The `More` link, or nil: `https://` (lowercase) followed directly by a
+    /// The `Details` link, or nil: `https://` (lowercase) followed directly by a
     /// host, no whitespace, `\` or control character anywhere, and a non-empty
     /// host when parsed. Checked on the text as received, so a link that only
     /// a forgiving parser could repair opens nowhere on any platform.

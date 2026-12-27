@@ -157,7 +157,7 @@ Evaluate in this order.
    3. `id`, ascending by UTF-16 code unit (ASCII in practice).
    4. `whenboat` before `operator`.
 8. **Banner and count.** `banner` = the first visible item. `more` = the
-   number of other visible items. `moreLabel` = `+N more` when `more > 0`,
+   number of other visible items. `moreLabel` = `N other notices` when `more > 0`,
    otherwise null.
 9. **Next change.** The earliest instant after `now` among:
    - every non-null `start` and `end` of every candidate's periods,
@@ -174,10 +174,10 @@ Evaluate in this order.
 |---|---|
 | Sentence | The item's `header`, verbatim |
 | Detail (list only) | `description`, verbatim, when present |
-| Link | `More`, opening `url` in the browser. Only a URL that starts with `https://` (lowercase) followed directly by a host, has no whitespace, `\` or control characters, and parses with a non-empty host. Anything else (`http:`, `https:/host` with one slash, `https:host`, `https:///host`, `https:\\host`) is treated as null and the item stays. Forgiving parsers repair those typos in different ways, so a link would work on one platform and open nothing on another. |
+| Link | `Details`, opening `url` in the browser. Only a URL that starts with `https://` (lowercase) followed directly by a host, has no whitespace, `\` or control characters, and parses with a non-empty host. Anything else (`http:`, `https:/host` with one slash, `https:host`, `https:///host`, `https:\\host`) is treated as null and the item stays. Forgiving parsers repair those typos in different ways, so a link would work on one platform and open nothing on another. |
 | Attribution, `whenboat` | `WhenBoat advisory · updated 9:12 AM` (`09:12` in h24) when `updatedAt` falls on the local date of `now`, else `WhenBoat advisory · updated Mon Nov 30`. No `updatedAt`: `WhenBoat advisory`. |
 | Attribution, `operator` | `{operatorName} alert`, e.g. `San Francisco Bay Ferry alert` |
-| Count | `+1 more`, `+2 more`, … |
+| Count | `1 other notice`, `2 other notices`, … |
 | Dismiss control | ✕, accessibility label `Dismiss` |
 | List title | `Notices for this route` |
 | Glyph | `noService` for rank 0 (`NO_SERVICE`), otherwise `info` |
@@ -196,7 +196,7 @@ The existing **Notice** component ([components](../design/components.md),
   banner above the answer serves both. Where it's further down the page
   (narrower), a copy of the same banner sits above the list.
 - Top to bottom: the glyph and the 15 pt `ink` header sentence. Then the
-  `More` link (when there's a URL) and the `+N more` link (when there's more
+  `Details` link (when there's a URL) and the `N other notices` link (when there's more
   than one), both in `blue`. Then the quiet attribution line in `ink2`. The
   ✕ sits at the trailing edge in `ink2`.
 - Glyphs: `info` is the existing ⓘ. `noService` is a circle with a slash
@@ -206,8 +206,8 @@ The existing **Notice** component ([components](../design/components.md),
   `info` is decorative.
 - Calm v3: no red, no new colors, no badges, no motion beyond the platform's
   default insert and remove.
-- `+N more`, or tapping the banner, opens `Notices for this route`: every
-  visible item in order, each with its header, description, `More` link,
+- `N other notices`, or tapping the banner, opens `Notices for this route`: every
+  visible item in order, each with its header, description, `Details` link,
   attribution and ✕.
 - Shown in the main answer view and the timetable view on iPhone, iPad, the
   Mac window, Android and the web board. **Never** on widgets, the Lock

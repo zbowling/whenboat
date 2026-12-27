@@ -1756,7 +1756,7 @@ export function boot() {
   const noticesList = $("notices-list");
   const NO_ADVISORIES: AdvisorySelection = { list: [], banner: null, more: 0, moreLabel: null, nextChange: null };
   let advisorySel = NO_ADVISORIES;
-  /** The banner whose header or `+N more` opened the list: focus goes back to it. */
+  /** The banner whose header or `N other notices` opened the list: focus goes back to it. */
   let noticesFrom: HTMLElement = advEl;
   let routeIdsKey = "";
   let routeIds: string[] = [];
@@ -1818,7 +1818,7 @@ export function boot() {
   const describers = (it: AdvisoryItem, glyphId: string, attrId: string) =>
     it.glyph === "noService" ? `${glyphId} ${attrId}` : attrId;
 
-  /** `More`: the item's https URL, described by its own header. */
+  /** `Details`: the item's https URL, described by its own header. */
   const moreLink = (url: string, describedBy: string) =>
     h(
       "a",
@@ -1841,7 +1841,7 @@ export function boot() {
 
   /**
    * One banner: glyph and the header verbatim (it opens the list), then
-   * `More` and `+N more`, then the quiet attribution, with ✕ at the end.
+   * `Details` and `N other notices`, then the quiet attribution, with ✕ at the end.
    * `p` prefixes the ids, so the copy above the timetable has its own.
    */
   function bannerContent(sel: AdvisorySelection, b: AdvisoryItem, p: string) {
@@ -3069,8 +3069,8 @@ export function boot() {
     void syncAdvisories(true);
   });
 
-  // A banner: ✕ dismisses; `More` follows its link; anything else
-  // (the header, `+N more`, the banner itself) opens the list.
+  // A banner: ✕ dismisses; `Details` follows its link; anything else
+  // (the header, `N other notices`, the banner itself) opens the list.
   for (const [el] of banners)
     el.addEventListener("click", (e) => {
       const target = e.target as HTMLElement;

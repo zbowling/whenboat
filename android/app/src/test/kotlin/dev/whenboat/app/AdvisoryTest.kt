@@ -220,7 +220,7 @@ class AdvisoryTest {
         assertEquals("The 5:20 boat is out of service tonight.", banner.banner.header)
         assertEquals("https://sanfranciscobayferry.com", banner.banner.url)
         assertEquals("WhenBoat advisory · updated 2:55 PM", banner.banner.attribution)
-        assertEquals("+1 more", banner.moreLabel)
+        assertEquals("1 other notice", banner.moreLabel)
         assertEquals(listOf("wb-fx-out", "wb-holiday-week"), banner.list.map { it.id })
         assertEquals("San Francisco → Alameda Seaplane", banner.route)
         assertEquals("San Francisco to Alameda Seaplane", banner.routeSpoken)

@@ -1183,7 +1183,7 @@
 
 /* ---------- the advisory banner (docs/domain/advisories.md) ----------
    One notice for the viewed route, directly above the panel: the glyph and
-   the header sentence (it opens the list), then `More` and `+N more` in
+   the header sentence (it opens the list), then `Details` and `N other notices` in
    blue, then the quiet attribution, with ✕ at the end. No surface, no
    color beyond the tokens: NO_SERVICE differs by its glyph's shape. */
 .advisory {

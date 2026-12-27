@@ -485,14 +485,14 @@
     "connections.toFerryMore": "{list} and the {time} to {place}",
     "connections.fromFerry": "After the {time} ferry from {place}",
     "connections.fromFerryMore": "{list} and the {time} from {place}",
-    "advisory.more": "More",
+    "advisory.more": "Details",
     "advisory.dismiss": "Dismiss",
     "advisory.listTitle": "Notices for this route",
     "advisory.noService": "No service",
     "advisory.operatorAlert": "{operator} alert",
     "advisory.whenboat": "WhenBoat advisory",
     "advisory.whenboatUpdated": "WhenBoat advisory · updated {when}",
-    "advisory.moreCount": "+{n} more",
+    "advisory.moreCount": "{n} other {n|notice}",
     "routeAlerts.title": "Route alerts",
     "routeAlerts.explain": "Get a notification when a ferry operator or WhenBoat posts a notice about your routes.",
     "routeAlerts.pair": "{a} and {b}",
@@ -604,6 +604,10 @@
     "alert": {
       "one": "alert",
       "other": "alerts"
+    },
+    "notice": {
+      "one": "notice",
+      "other": "notices"
     },
     "isAre": {
       "one": "is",
