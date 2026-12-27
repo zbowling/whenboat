@@ -6,11 +6,26 @@ import WhenBoatUI
 struct ShareCaption: View {
     @Binding var caption: String
     let url: String
+    @FocusState private var writing: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Caption").font(.wbNote).fontWeight(.semibold).foregroundStyle(WB.ink)
-                .accessibilityHidden(true)
+            HStack {
+                Text("Caption").font(.wbNote).fontWeight(.semibold).foregroundStyle(WB.ink)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 8)
+                #if os(iOS)
+                // Return starts a new line, so the keyboard needs its own way out: it covers Share.
+                if writing {
+                    Button("Done") { writing = false }
+                        .font(.wbNote).fontWeight(.semibold).foregroundStyle(WB.accent)
+                        .frame(minWidth: WB.Metric.tapTarget, minHeight: WB.Metric.tapTarget, alignment: .trailing)
+                        .contentShape(.rect)
+                        .buttonStyle(.plain)
+                        .padding(.vertical, -14)
+                }
+                #endif
+            }
             TextField("Caption", text: $caption, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.wbNote).foregroundStyle(WB.ink)
@@ -18,6 +33,7 @@ struct ShareCaption: View {
                 .padding(12)
                 .background(WB.panel, in: .rect(cornerRadius: 12))
                 .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(WB.ink2.opacity(0.7)) }
+                .focused($writing)
                 .accessibilityIdentifier("share-caption")
             Text(verbatim: address).font(.wbFootnote).foregroundStyle(WB.ink2)
         }
@@ -84,8 +100,9 @@ private final class SharedItem: NSObject, UIActivityItemSource {
         subject
     }
 
-    /// The share sheet's header.
+    /// The share sheet's header, from one item: with two it only counts them.
     func activityViewControllerLinkMetadata(_ sheet: UIActivityViewController) -> LPLinkMetadata? {
+        guard item is UIImage || picture == nil else { return nil }
         let header = LPLinkMetadata()
         header.title = subject
         header.imageProvider = picture.map { NSItemProvider(object: $0) }
