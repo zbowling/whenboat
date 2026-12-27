@@ -338,17 +338,38 @@ struct MapIconButton: View {
 
     let symbol: String
     let label: Text
+    /// It stays on until the next tap.
+    var on = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 19, weight: .medium)).foregroundStyle(.primary)
+            Image(systemName: symbol).font(.system(size: 19, weight: .medium)).foregroundStyle(on ? WB.bg : .primary)
                 .frame(width: Self.size, height: Self.size)
+                .background { if on { Circle().fill(WB.accent).padding(3) } }
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .bayControl(in: Circle(), interactive: true)
         .accessibilityLabel(label)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// Keeps the 3D map on the picked boat: a drag then turns the map around it.
+struct KeepOnBoat: View {
+    let stage: BayStage
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let on = stage.scene.pinned
+        if stage.scene.picked != nil {
+            MapIconButton(symbol: on ? "pin.fill" : "pin", label: Text("Keep the view on this boat"), on: on) {
+                stage.keep(!on, animated: !reduceMotion)
+            }
+            .accessibilityIdentifier("bay-keep")
+            .wbPops()
+        }
     }
 }
 

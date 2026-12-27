@@ -464,6 +464,7 @@
     <string name="live_next_update">Next in %1$d s</string>
     <string name="live_updating">Updating…</string>
     <string name="live_unselect">Unselect boat</string>
+    <string name="live_keep">Keep the view on this boat</string>
     <string name="share_button">Share</string>
     <string name="share_title">Share %1$s</string>
     <string name="share_what">What to share</string>

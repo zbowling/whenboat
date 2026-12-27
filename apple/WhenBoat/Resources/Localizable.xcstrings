@@ -2028,6 +2028,47 @@
         }
       }
     },
+    "Keep the view on this boat" : {
+      "comment" : "Live boats tab (KeepOnBoat)",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener la vista en este barco"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panatilihin ang view sa barkong ito"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panatilihin ang view sa barkong ito"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ khung nhìn theo phà này"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让画面跟着这艘船"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓畫面跟著這艘船"
+          }
+        }
+      }
+    },
     "Link copied." : {
       "comment" : "Sharing a boat from Live boats (ShareBoatView)",
       "localizations" : {

@@ -384,6 +384,7 @@
     <string name="live_next_update">Próxima en %1$d s</string>
     <string name="live_updating">Actualizando…</string>
     <string name="live_unselect">Dejar de seleccionar el barco</string>
+    <string name="live_keep">Mantener la vista en este barco</string>
     <string name="share_button">Compartir</string>
     <string name="share_title">Compartir %1$s</string>
     <string name="share_what">Qué compartir</string>

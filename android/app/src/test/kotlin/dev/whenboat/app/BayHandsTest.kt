@@ -75,7 +75,7 @@ class BayHandsTest {
         elapsed = 300
         stage.tick()
         assertTrue(stage.scene.moving && camera.zoom in 1.5..3.0)
-        elapsed = 700
+        elapsed = 900
         stage.tick()
         assertFalse(stage.scene.moving)
         assertEquals(camera.home(), camera)
@@ -116,7 +116,7 @@ class BayHandsTest {
         rule.onNodeWithTag("bay").performTouchInput { click(Offset(310f, 450f)) }
         rule.waitForIdle()
         assertEquals(listOf<String?>("karl"), picked)
-        elapsed = 1000
+        elapsed = 1200
         stage.tick()
         assertEquals(48.0, camera.zoom, 0.0)
     }
@@ -137,11 +137,13 @@ class BayHandsTest {
     }
 
     @Test
-    fun unpickingLeavesTheCamera() {
+    fun unpickingGoesBackToTheViewFromBefore() {
         touch { }
-        stage.focus("karl", animated = false)
+        stage.change { zoomBy(1.5) }
         val held = camera
-        stage.unpick()
+        stage.focus("karl", animated = false)
+        assertTrue(camera != held)
+        stage.unpick(animated = false)
         assertEquals(null, stage.scene.picked)
         assertEquals(held, camera)
     }
@@ -156,6 +158,26 @@ class BayHandsTest {
         val p = camera.project(BayPoint(0.0, 0.0, 0.0))
         assertTrue("moved to ${p.x}", p.x in 280.0..300.0)
         assertEquals(250.0, p.y, 1e-6)
+        assertTrue(picked.isEmpty())
+    }
+
+    @Test
+    fun withTheViewKeptOnABoatOneFingerTurnsTheTableAroundIt() {
+        touch { }
+        stage.focus("karl", animated = false)
+        stage.keep(true, animated = false)
+        assertTrue(stage.pinned && stage.onBoat)
+        val from = camera
+        rule.onNodeWithTag("bay").performTouchInput {
+            down(Offset(200f, 250f))
+            repeat(10) { moveBy(Offset(10f, 5f)) }
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(from.target.x, camera.target.x, 1e-9)
+        assertEquals(from.target.z, camera.target.z, 1e-9)
+        assertTrue("turned to ${camera.turn}", camera.turn < from.turn - 0.4)
+        assertTrue("tilted to ${camera.tilt}", camera.tilt < from.tilt - 0.2)
         assertTrue(picked.isEmpty())
     }
 

@@ -145,8 +145,8 @@ class BaySceneTest {
         // A pick zooms in as from the whole bay.
         s.pick("Argo")
         s.focus(null)
-        assertEquals(24.0, s.camera.zoom, 0.0)
-        s.grab()
+        assertTrue(s.camera.zoom > 24)
+        s.drag(5.0, 0.0)
         val held = s.camera
         s.open(toOakland, rider, null)
         assertEquals(held, s.camera)
@@ -167,7 +167,7 @@ class BaySceneTest {
         val s = scene(boat("Argo", 37.8, -122.3), terminals = docks)
         s.open(toOakland, rider, null)
         val near = s.camera
-        for (theirs in listOf<() -> Unit>({ s.grab() }, { s.focusOn(rider, null) }, {
+        for (theirs in listOf<() -> Unit>({ s.drag(0.0, 0.0) }, { s.focusOn(rider, null) }, {
             s.pick("Argo")
             s.focus(null)
         })) {
@@ -317,7 +317,8 @@ class BaySceneTest {
         assertTrue(s.moving && s.camera.zoom < 24)
         s.calm(camera = true)
         assertFalse(s.moving)
-        assertEquals(24.0, s.camera.zoom, 0.0)
+        assertEquals(64.0, s.drawn(s.boats[0]).second, 0.01)
+        assertEquals(BayPoint.at(37.892, -122.35), s.camera.target)
     }
 
     @Test
@@ -464,15 +465,16 @@ class BaySceneTest {
         val s = scene(boat("Argo", lat = 37.8, lon = -122.3))
         s.pick("Argo")
         s.focus(null)
-        assertEquals(24.0, s.camera.zoom, 0.0)
+        assertTrue(s.camera.zoom > 24)
+        assertEquals(64.0, s.drawn(s.boats[0]).second, 0.01)
         assertEquals(BayPoint.at(37.8, -122.3), s.camera.target)
-        s.camera = s.camera.copy(zoom = 40.0)
+        s.camera = s.camera.copy(zoom = 26.0)
         s.focus(null)
-        assertEquals(40.0, s.camera.zoom, 0.0)
+        assertEquals(26.0, s.camera.zoom, 0.0)
         s.reset(5.0)
         s.tick(5.3)
-        assertTrue(s.moving && s.camera.zoom < 40)
-        s.tick(5.7)
+        assertTrue(s.moving && s.camera.zoom < 26)
+        s.tick(6.2)
         assertFalse(s.moving)
         assertEquals(view.home(), s.camera)
     }
@@ -505,12 +507,13 @@ class BaySceneTest {
     }
 
     @Test
-    fun aHandStopsTheCameraAndAPollLeavesItAlone() {
+    fun aPanLetsGoOfTheBoatAndAPollLeavesTheMapAlone() {
         val s = scene(boat("Argo", lat = 37.8))
         s.pick("Argo")
         s.focus(0.0)
         s.tick(0.3)
-        s.grab()
+        s.drag(30.0, 0.0)
+        assertFalse(s.following)
         val held = s.camera
         s.tick(2.0)
         s.update(emptyList(), listOf(boat("Argo", lat = 37.802, second = 15)), 3.0)
@@ -558,6 +561,8 @@ class BaySceneTest {
         val s = scene(karl, terminals = terminals)
         s.pick("Karl")
         s.focus(null)
+        // From here both docks are in view.
+        s.camera = s.camera.copy(zoom = 24.0)
         val l = names(s)
         assertEquals(listOf("Oakland", "Main Street Alameda"), l.filter { it.kind == BayLabel.Kind.Stop }.map { it.text })
         assertEquals("Karl", l.last { it.kind == BayLabel.Kind.Boat }.text)
@@ -662,7 +667,7 @@ class BaySceneTest {
                 assertTrue(p.y in 71.9..height - footer - 23.9)
             }
             // A hand on the map keeps the view when the viewport changes.
-            s.grab()
+            s.zoomBy(1.0)
             s.camera = s.camera.copy(zoom = 5.0)
             s.resize { it.copy(height = height + 40) }
             assertEquals(5.0, s.camera.zoom, 0.0)

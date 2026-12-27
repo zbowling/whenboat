@@ -290,17 +290,21 @@ struct LiveBoatsView: View {
             HStack(spacing: 8) { mapButtonPair }
             VStack(alignment: sidebar ? .trailing : .leading, spacing: 8) { mapButtonPair }
         }
+        .wbGlides(bay.scene.picked == nil)
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }, action: { controls = $0 })
         .padding(sidebar ? 16 : 12)
         .padding(.leading, sidebar ? Self.sidebarWidth + 16 : 0)
     }
 
     @ViewBuilder private var mapButtonPair: some View {
+        // On the side with room, so the others stay where they are.
+        if solid, sidebar { KeepOnBoat(stage: bay) }
         if canBeSolid { BayChoice(flat: $flat) }
         wholeBay
         if model.choosesGettingThere, solid || doc.map({ !terminals($0).isEmpty }) == true {
             MapIconButton(symbol: "mappin", label: Text("My location"), action: locate).accessibilityIdentifier("bay-locate")
         }
+        if solid, !sidebar { KeepOnBoat(stage: bay) }
     }
 
     @ViewBuilder private var wholeBay: some View {
@@ -311,10 +315,7 @@ struct LiveBoatsView: View {
                     bay.reset(animated: !reduceMotion)
                     return
                 }
-                own = false
-                picking = false
-                nearMe = false
-                opens = false
+                (own, picking, nearMe, opens) = (false, false, false, false)
                 savedView = ""
                 if let d = doc { move(.easeInOut(duration: 0.4)) { position = .region(fit(d)) } }
             }
@@ -458,11 +459,11 @@ struct LiveBoatsView: View {
         }
     }
 
-    /// No boat is picked any more. The map stays where it is.
+    /// No boat is picked any more. The 3D map goes back to the view from before the pick; the 2D one stays.
     private func unpick() {
         guard picked != nil else { return }
         picked = nil
-        bay.change { $0.pick(nil) }
+        bay.unpick(animated: solid && !reduceMotion)
     }
 
     private func load() async {
@@ -530,8 +531,7 @@ extension LiveBoatsView {
         opening = nil
         if closed { opens = true }
         guard nearMe else { return }
-        nearMe = false
-        picking = false
+        (nearMe, picking) = (false, false)
         if let d = doc, !terminals(d).isEmpty { frameFlat(d) } else { fitted = false }
     }
 }

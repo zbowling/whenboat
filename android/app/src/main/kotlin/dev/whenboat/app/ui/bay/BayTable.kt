@@ -2,8 +2,9 @@
 
 // The miniature Bay (docs/design/studies/bay/README.md): the operator's boats as
 // models where they last reported. One finger pans, a pinch zooms, a twist turns
-// the table and two fingers up or down tilt it. A tap picks a boat,
-// and a tap on none unselects it.
+// the table and two fingers up or down tilt it. With the view kept on a boat, one
+// finger turns and tilts the table around it. A tap picks a boat, and a tap on
+// none unselects it.
 
 package dev.whenboat.app.ui.bay
 
@@ -94,7 +95,6 @@ import kotlin.math.min
 
 private const val GLES_3 = 0x30000
 private const val ZOOM_STEP = 1.6
-private const val TILT_PER_DP = 0.006
 private const val OFF_ALPHA = 0.4f
 
 /** The lamps are on enough that lines over the map have to be pale. */
@@ -167,6 +167,8 @@ class BayStage internal constructor(
     internal fun change(edit: BayScene.() -> Unit) {
         scene.edit()
         frame = BayFrame.of(scene)
+        onBoat = scene.picked != null
+        pinned = scene.pinned
     }
 
     /** A poll's boats, gliding from their last reports if [animated]. */
@@ -181,12 +183,12 @@ class BayStage internal constructor(
         if (picked != this.picked) pick(picked)
     }
 
-    /** Picks a boat and centres it. */
+    /** Picks a boat, goes to it and stays on it. */
     fun focus(
         id: String,
         animated: Boolean,
     ) = change {
-        pick(id)
+        pick(id, clock(animated))
         focus(clock(animated))
     }
 
@@ -199,8 +201,22 @@ class BayStage internal constructor(
     /** The callouts on screen, for a tap on one. */
     internal var callouts: List<BayCallout> = emptyList()
 
-    /** No boat is picked any more; the camera stays. */
-    fun unpick() = change { pick(null) }
+    /** No boat is picked any more: back to the view from before the pick. */
+    fun unpick(animated: Boolean) = change { pick(null, clock(animated)) }
+
+    /** Keeps the view on the picked boat, or lets a drag pan again. */
+    fun keep(
+        on: Boolean,
+        animated: Boolean,
+    ) = change { keep(on, clock(animated)) }
+
+    /** The view is kept on the picked boat. */
+    var pinned by mutableStateOf(false)
+        private set
+
+    /** A boat on the table is picked. */
+    var onBoat by mutableStateOf(false)
+        private set
 
     /** Whether a boat is on the table: the list also has boats past its edge. */
     fun shows(id: String) = scene.boats.any { it.id == id }
@@ -438,12 +454,12 @@ private suspend fun AwaitPointerEventScope.hands(
         last = event.changes.first().uptimeMillis
         if (held.size >= 2) {
             tap = false
-            two.move(held[0] to held[1])?.let { edit -> move(stage, edit) }
+            two.move(held[0] to held[1])?.let { edit -> stage.change(edit) }
         } else if (held.size == 1) {
             val by = held[0].positionChange()
             travelled += by
             if (travelled.getDistance() > slop) tap = false
-            if (!tap) move(stage) { it.pan((by.x / density).toDouble(), (by.y / density).toDouble()) }
+            if (!tap) stage.change { drag((by.x / density).toDouble(), (by.y / density).toDouble()) }
         }
         event.changes.forEach { it.consume() }
     } while (event.changes.any { it.pressed })
@@ -462,8 +478,8 @@ private class TwoFingers(
     private var twisted = 0f
     private var shifted = Offset.Zero
 
-    /** The camera's change for this step, or null while it could still be either. */
-    fun move(fingers: Fingers): ((BayCamera) -> BayCamera)? {
+    /** The change for this step, or null while it could still be either. */
+    fun move(fingers: Fingers): (BayScene.() -> Unit)? {
         spread *= fingers.spread()
         twisted += fingers.twist()
         shifted += fingers.shift()
@@ -471,19 +487,11 @@ private class TwoFingers(
         val apart = opened > slop || (abs(shifted.x) > slop && abs(shifted.x) >= abs(shifted.y))
         tilting = tilting ?: if (apart) false else true.takeIf { abs(shifted.y) > slop }
         return when (tilting) {
-            true -> { c -> c.tiltBy(-fingers.shift().y / density * TILT_PER_DP) }
-            false -> { c -> c.follow(fingers, density) }
+            true -> ({ tiltBy(-fingers.shift().y / density * BayScene.ORBIT_STEP) })
+            false -> ({ take(fingers, density) })
             null -> null
         }
     }
-}
-
-private fun move(
-    stage: BayStage,
-    edit: (BayCamera) -> BayCamera,
-) = stage.change {
-    grab()
-    camera = edit(camera)
 }
 
 private typealias Fingers = Pair<PointerInputChange, PointerInputChange>
@@ -507,15 +515,15 @@ private fun Fingers.twist(): Float {
     return atan2(a.x * b.y - a.y * b.x, a.x * b.x + a.y * b.y)
 }
 
-private fun BayCamera.follow(
+/** Zooms, turns and moves the table with two fingers. */
+private fun BayScene.take(
     fingers: Fingers,
     density: Float,
-): BayCamera {
+) {
     val at = fingers.middle() / density
     val by = fingers.shift() / density
-    return pan(by.x.toDouble(), by.y.toDouble())
-        .zoomBy(fingers.spread().toDouble(), at.x.toDouble(), at.y.toDouble())
-        .turnBy(fingers.twist().toDouble(), at.x.toDouble(), at.y.toDouble())
+    zoomBy(fingers.spread().toDouble(), at.x.toDouble(), at.y.toDouble(), moved = ScreenPoint(by.x.toDouble(), by.y.toDouble()))
+    turnBy(fingers.twist().toDouble(), at.x.toDouble(), at.y.toDouble())
 }
 
 /** The names over the map. The list says the same to TalkBack. */
@@ -632,9 +640,9 @@ private fun BoxScope.Corner(
         modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = cover + 6.dp),
     ) {
         Column(Modifier.shadow(6.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(colors.bg)) {
-            ZoomButton("+", stringResource(R.string.live_zoom_in), zoom < BayCamera.MAX_ZOOM) { move(stage) { it.zoomBy(ZOOM_STEP) } }
+            ZoomButton("+", stringResource(R.string.live_zoom_in), zoom < BayCamera.MAX_ZOOM) { stage.change { zoomBy(ZOOM_STEP) } }
             Box(Modifier.size(48.dp, 1.dp).background(colors.rule))
-            ZoomButton("−", stringResource(R.string.live_zoom_out), zoom > BayCamera.MIN_ZOOM) { move(stage) { it.zoomBy(1 / ZOOM_STEP) } }
+            ZoomButton("−", stringResource(R.string.live_zoom_out), zoom > BayCamera.MIN_ZOOM) { stage.change { zoomBy(1 / ZOOM_STEP) } }
         }
         Box(
             contentAlignment = Alignment.Center,
