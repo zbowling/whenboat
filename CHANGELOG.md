@@ -416,6 +416,8 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- Swiping the Android app away after the 3D map had been open crashed it. The
+  apps for iPhone, iPad and Mac had the same fault when they let go of the map.
 - Live boats: a boat coming in keeps its trip until it docks. The water shuttle
   switched to its return trip, `due` at that trip's departure time, up to a
   minute before it reached the dock. On iPhone, iPad, Mac, Android and the web
