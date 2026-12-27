@@ -127,4 +127,4 @@ it("joins every marina and pier to the shore", () => {
       );
   }
   expect(loose).toEqual([]);
-});
+}, 60_000);

@@ -55,6 +55,8 @@ shipped alongside.
 - Coast Guard Island on the 3D map has its bridge, and two cutters at the wharf.
 - Marina docks on the 3D map lie low on the water, and each one is joined to
   the shore. Some floated on their own, away from land.
+- Roads on the 3D map stay on land or cross on a bridge. Main Street in Alameda
+  ran into the water, and the Mare Island causeway was missing.
 - The 3D map downloads about 5.5 MB on the web board, down from 17 MB.
 - The 3D map names its boats from afar: a label points to each one, and boats at
   one dock share a label with their number. Tap a name to pick the boat, or a
