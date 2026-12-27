@@ -197,6 +197,9 @@ struct Copy {
     std::map<int, Copy> _layers;
     std::map<int, std::vector<Copy>> _boats;
     CGSize _size;
+    /// Everything drawn, and every instance of a material, to free at the end.
+    std::vector<Entity> _drawn;
+    std::vector<MaterialInstance*> _looks;
 }
 
 + (instancetype)engineWithWaves:(NSData *)waves side:(int)side {
@@ -233,6 +236,7 @@ struct Copy {
     _ring = _paint->createInstance();
     _water = _sea->createInstance();
     _behind = _far->createInstance();
+    _looks = { _land, _boat, _ring, _water, _behind };
     _boat->setParameter("own", 1.0f);
     _ring->setParameter("own", 2.0f);
     // Over the land whatever its height, and no boat is hidden behind it.
@@ -253,10 +257,20 @@ struct Copy {
 }
 
 - (void)dealloc {
-    // Frees everything made with it, on the thread that made it.
+    // Frees everything made with it, on the thread that made it. The engine stops the app if a material still has an
+    // instance then, and an instance can go only once nothing is drawn with it.
     Engine* engine = _engine;
-    if (NSThread.isMainThread) Engine::destroy(&engine);
-    else dispatch_async(dispatch_get_main_queue(), ^{ Engine* e = engine; Engine::destroy(&e); });
+    if (!engine) return;
+    const std::vector<Entity> drawn = std::move(_drawn);
+    const std::vector<MaterialInstance*> looks = std::move(_looks);
+    void (^end)(void) = ^{
+        for (Entity e : drawn) engine->destroy(e);
+        for (MaterialInstance* m : looks) engine->destroy(m);
+        Engine* last = engine;
+        Engine::destroy(&last);
+    };
+    if (NSThread.isMainThread) end();
+    else dispatch_async(dispatch_get_main_queue(), end);
 }
 
 - (void)ripples:(NSData *)waves side:(int)side {
@@ -306,6 +320,7 @@ struct Copy {
     RenderableManager::Builder(1).geometry(0, RenderableManager::PrimitiveType::TRIANGLES, [self corners], order).material(0, _behind)
         .culling(false).priority(0).castShadows(false).receiveShadows(false).build(*_engine, e);
     _scene->addEntity(e);
+    _drawn.push_back(e);
 }
 
 - (int)add:(BayShape *)shape ring:(BOOL)ring {
@@ -356,6 +371,7 @@ struct Copy {
         _engine->getTransformManager().create(e);
         _scene->addEntity(e);
         copy.entities.push_back(e);
+        _drawn.push_back(e);
         copy.boxes.push_back(p.box);
     }
     if (!model.lampCount) return copy;
@@ -372,6 +388,8 @@ struct Copy {
         _scene->addEntity(e);
         copy.lights.push_back(e);
         copy.lamps.push_back(m);
+        _drawn.push_back(e);
+        _looks.push_back(m);
     }
     return copy;
 }

@@ -112,6 +112,10 @@ private class FilamentBay(
     private val scene = engine.createScene()
     private val view = engine.createView()
     private val camera = engine.createCamera(EntityManager.get().create())
+
+    /** Everything drawn, and every instance of a material, to free at the end. */
+    private val things = mutableListOf<Int>()
+    private val looks = mutableListOf<MaterialInstance>()
     private val materials = ready.materials.mapValues { (_, b) -> Material.Builder().payload(b, b.remaining()).build(engine) }
     private val land = instance("land")
     private val boat = instance("land").apply { setParameter("own", 1f) }
@@ -177,7 +181,7 @@ private class FilamentBay(
         fleet = ready.fleet.associate { it.name to model(it) }
     }
 
-    private fun instance(name: String) = materials.getValue(name).createInstance()
+    private fun instance(name: String) = materials.getValue(name).createInstance().also(looks::add)
 
     /** Soft shadows, contact shading, the lamps' glow and smooth edges. */
     private fun options() {
@@ -266,6 +270,7 @@ private class FilamentBay(
             .material(0, material)
             .apply(options)
             .build(engine, e)
+        things += e
         return e
     }
 
@@ -738,7 +743,10 @@ private class FilamentBay(
 
     override fun close() {
         on?.let(::detach)
-        // Frees everything made with it.
+        // Frees everything made with it. The engine stops the app if a material still has an instance then, and an
+        // instance can go only once nothing is drawn with it.
+        things.forEach(engine::destroyEntity)
+        looks.forEach(engine::destroyMaterialInstance)
         engine.destroy()
     }
 
