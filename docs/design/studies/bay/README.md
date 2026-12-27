@@ -439,7 +439,12 @@ sets the water's height. Floats, piles and marinas are built from it, and
 the export moves it to 0, where the boats lie. The ring and label heights
 on each platform assume that bank.
 
-It levels the waterfronts and widens the shuttle channel.  Each dock grows 1.35× from its shore end, so its ramp isn't steep.
+It levels the waterfronts and widens the shuttle channel. Every drawn road
+keeps the ground it has on the map, so Main Street in Alameda follows its real
+shore inside the wider channel. Where a road crosses open water and no bridge is
+built by hand, it gets a low deck. The build stops if a road runs into the water,
+and `web/test/bay-roads.test.ts` checks the finished model.
+ Each dock grows 1.35× from its shore end, so its ramp isn't steep.
 The floats of the Ferry Building's gates E, F and G are narrower, so two boats
 fit between them. Its layout follows satellite views and photographs.
 The 2D map keeps its original geography. The apps load the finished

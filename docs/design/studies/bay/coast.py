@@ -16,7 +16,7 @@ from pmtiles.reader import MmapSource, Reader
 from scipy.ndimage import gaussian_filter, map_coordinates
 from shapely.geometry import shape
 
-from landscape import LAT, LON, X, Y, city_detail, landscape, point, read_streets
+from landscape import CHANNEL, LAT, LON, X, Y, city_detail, landscape, point, read_streets, roadbeds
 
 W, NORTH, SOUTH = .56, .8, -.895
 
@@ -70,7 +70,7 @@ note("features read")
 rim = sh.box(-W+.055,SOUTH+.055,W-.055,NORTH-.055).buffer(.055,quad_segs=6)
 # Keep the piers in the central Bay. Round isolated slivers and remove tiny
 # holes before triangulation, with coarser detail beyond the shipping channel.
-land = land.intersection(rim)
+land = source = land.intersection(rim)
 focus = sh.union_all([sh.box(-.34,-.4,.24,-.11), sh.box(-.4,.155,-.37,.185),
                       sh.box(-.278,-.13,-.188,-.034), sh.box(-.34,-.125,-.3,-.081)])
 coarse = land.simplify(.00085)
@@ -79,13 +79,30 @@ land = land.buffer(-.00014,quad_segs=2).buffer(.00028,quad_segs=3).buffer(-.0001
 land = sh.union_all([sh.Polygon(p.exterior,[h for h in p.interiors if sh.Polygon(h).area > .000012])
                      for p in sh.get_parts(land) if p.area>.000008]).simplify(.000115)
 
+# Each float the ferries use, with the room around it and every berth beside it,
+# as live-berths.ts places the boats, in millimetres.
+def room(d, longest, widest=.46, gap=.17):
+    x, y, way = (d["lon"]-LON)*X, (d["lat"]-LAT)*Y, math.radians(d["way"])
+    deep = dict(zip(d["sides"], d.get("rows", [3]*len(d["sides"]))))
+    left, right = [d["half"]+gap+deep.get(side, 0)*(widest+gap) for side in (-1, 1)]
+    ahead = max(d["reach"], (longest-d["length"])/2) if d["end"] else d["reach"]
+    berths = sh.box(-left, d["reach"]-longest/2-gap, right, ahead+longest/2+gap)
+    berths = sh.transform(berths, lambda p: p @ [[math.cos(way), -math.sin(way)], [math.sin(way), math.cos(way)]]/np.float64(1000)+[x, y])
+    return x, y, berths.union(sh.Point(x, y).buffer(.0011+.00075*d["length"]))
+with open(sys.argv[5]) as stream:
+    tables = json.load(stream)
+docks = [room(d, max(h["metres"] for h in tables["hulls"].values())*1.35/36) for d in tables["docks"]]
+
 # Leave breathing room for the enlarged boats on the narrow shuttle run.
 # The docks and boat reports stay anchored to their original coordinates.
-channel=sh.LineString([(x*.001,y*.001) for x,y in [
-    (102,-300.5),(123,-302.9),(134,-302.2),(142,-300.3),(160,-298),
-    (170,-298.5),(177,-299.9),(184,-303.2),(196,-313.9)
-]])
-land=land.difference(channel.buffer(.00685,quad_segs=5))
+land=land.difference(CHANNEL)
+# The wider channel and the simpler shore leave the ground under the roads alone.
+beds,street=roadbeds(found,source)
+land=sh.union_all([land,beds.intersection(rim),street])
+# Ease the shore in and out of Main Street's.
+near=street.buffer(.008)
+eased=land.intersection(near).buffer(.012,quad_segs=8).buffer(-.012,quad_segs=8).intersection(source).intersection(near)
+land=land.union(eased)
 land=land.buffer(-.00028,quad_segs=3).buffer(.00028,quad_segs=4).simplify(.00009)
 parts = [p for p in sh.get_parts(land) if p.area > .000008]
 land = sh.union_all(parts)
@@ -292,19 +309,6 @@ def groves():
 bay = rim.difference(land)
 bay = sh.union_all([p for p in sh.get_parts(bay) if p.area > .0005])
 sh.prepare(bay)
-# Each float the ferries use, with the room around it and every berth beside it,
-# as live-berths.ts places the boats, in millimetres.
-def room(d, longest, widest=.46, gap=.17):
-    x, y, way = (d["lon"]-LON)*X, (d["lat"]-LAT)*Y, math.radians(d["way"])
-    deep = dict(zip(d["sides"], d.get("rows", [3]*len(d["sides"]))))
-    left, right = [d["half"]+gap+deep.get(side, 0)*(widest+gap) for side in (-1, 1)]
-    ahead = max(d["reach"], (longest-d["length"])/2) if d["end"] else d["reach"]
-    berths = sh.box(-left, d["reach"]-longest/2-gap, right, ahead+longest/2+gap)
-    berths = sh.transform(berths, lambda p: p @ [[math.cos(way), -math.sin(way)], [math.sin(way), math.cos(way)]]/np.float64(1000)+[x, y])
-    return x, y, berths.union(sh.Point(x, y).buffer(.0011+.00075*d["length"]))
-with open(sys.argv[5]) as stream:
-    tables = json.load(stream)
-docks = [room(d, max(h["metres"] for h in tables["hulls"].values())*1.35/36) for d in tables["docks"]]
 note("shoreline ready")
 # The buildings, the trees and each island are worked out side by side.
 def work(job):

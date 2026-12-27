@@ -131,11 +131,52 @@ def towns(buildings, bounds):
     return whole(built.buffer(.0008).buffer(-.0008), .00006, .00006).simplify(.0023)
 
 
+# The estuary along the shuttle's run, wider than the real one.
+CHANNEL = sh.LineString([(x*.001, y*.001) for x, y in [
+    (102,-300.5),(123,-302.9),(134,-302.2),(142,-300.3),(160,-298),
+    (170,-298.5),(177,-299.9),(184,-303.2),(196,-313.9)]]).buffer(.00685, quad_segs=5)
+
+
+def shoreline_street(found):
+    """Main Street in Alameda follows the real shore inside the wider channel."""
+    return sh.union_all([g for _, _, name, g in found["roads"] if name == "Main Street" and g.distance(CHANNEL) < .001])
+
+
+def drawn(found):
+    """The roads the map shows, each kind with its width: highways, named streets,
+    main roads, and side streets near the terminals. The small ones stop short of
+    the wider channel."""
+    grids = sh.union_all([sh.box(*b) for b in GRIDS] + [sh.Polygon([
+        (.103,-.306),(.215,-.301),(.335,-.36),(.319,-.452),(.246,-.453),(.105,-.373)])])
+    sh.prepare(grids)
+    highways, streets, main, side = [], [], [], []
+    for kind, detail, name, g in found["roads"]:
+        if (kind == "highway" and detail == "motorway") or detail == "trunk":
+            highways.append(g)
+        if kind == "major_road" and name in STREETS:
+            streets.append(g)
+        if detail in ("primary", "secondary", "motorway_link", "trunk_link"):
+            main.append(g)
+        if (kind == "major_road" or (kind == "minor_road" and detail != "service" and name)) and g.intersects(grids):
+            side.append(g.intersection(grids))
+    quay = CHANNEL.buffer(.0012).difference(shoreline_street(found).buffer(.003))
+    main, side = [[g.difference(quay) if g.intersects(quay) else g for g in lines] for lines in (main, side)]
+    return [(highways, .0015), (streets, .00085), (main, .00062), (side, .0004)]
+
+
+def roadbeds(found, source):
+    """The ground under every drawn road that is on land in the source, with a verge."""
+    def bed(lines, width, verge):
+        lines = sh.line_merge(sh.union_all(lines, grid_size=.00003))
+        return sh.union_all([lines.intersection(source).buffer(width/2+.0005, cap_style="flat"),
+                             lines.buffer(width/2+verge, cap_style="flat").intersection(source)])
+    beds = sh.union_all([bed(lines, width, .0009) for lines, width in drawn(found)])
+    return beds.difference(CHANNEL), bed([shoreline_street(found)], .00085, .0014)
+
+
 def landscape(found, bounds):
-    highways = [g for kind, detail, _, g in found["roads"]
-                if (kind == "highway" and detail == "motorway") or detail == "trunk"]
-    streets = [g for kind, _, name, g in found["roads"] if kind == "major_road" and name in STREETS]
-    roads = ribbon(highways, .0015, .0004).union(ribbon(streets, .00085, .0004))
+    (highways, wide), (streets, narrow), *_ = drawn(found)
+    roads = ribbon(highways, wide, .0004).union(ribbon(streets, narrow, .0004))
     def patches(kinds, gap, smallest):
         mass = sh.union_all([g for kind, g in found["landuse"] if kind in kinds and g.area > .0000002], grid_size=.00005)
         return whole(mass.buffer(gap, quad_segs=2).buffer(-gap*1.6, quad_segs=2).buffer(gap*.6, quad_segs=2),
@@ -175,6 +216,11 @@ GRIDS = [
     (-.222,-.393,-.078,-.252), (-.334,-.122,-.301,-.06), (.102,-.31,.258,-.208),
     (.108,-.145,.215,-.018), (-.052,.056,.005,.150), (-.100,.085,-.070,.118),
     (-.440,.235,-.395,.275), (.195,.625,.245,.675), (-.165,-.73,-.105,-.690), (.215,-.49,.245,-.455),
+]
+# Hand-built bridges carry the roads over the water here.
+BRIDGES = [
+    (-.33,-.26,-.298,-.17), (-.115,-.335,.066,-.2), (-.32,.125,-.134,.17), (.295,.5,.312,.55),
+    (.27,-.445,.31,-.36), (.115,-.32,.2,-.28), (.248,-.345,.262,-.337),
 ]
 # Hand-built models stand in for the mapped buildings here.
 RESERVED = [
@@ -239,13 +285,9 @@ def city_detail(found, land, roads, bay, docks):
 
     # Pale paving. Main roads run everywhere, side streets near the terminals.
     dry = land.buffer(-.0003).difference(roads.buffer(.00005))
-    main = [g for kind, detail, _, g in found["roads"] if detail in ("primary", "secondary", "motorway_link", "trunk_link")]
-    side = [g for kind, detail, name, g in found["roads"]
-            if (kind == "major_road" or (kind == "minor_road" and detail != "service" and name))]
-    grids = sh.union_all([sh.box(*b) for b in GRIDS] + [sh.Polygon([
-        (.103,-.306),(.215,-.301),(.335,-.36),(.319,-.452),(.246,-.453),(.105,-.373)])])
-    avenues = ribbon(main, .00062, .00035)
-    streets = ribbon([g for g in side if g.intersects(grids)], .0004, .00028).intersection(grids)
+    *_, (main, wide), (side, narrow) = drawn(found)
+    avenues = ribbon(main, wide, .00035)
+    streets = ribbon(side, narrow, .00028)
     def paving(area):
         area = sh.make_valid(area.intersection(dry)).simplify(.00017)
         area = sh.union_all([p for p in sh.get_parts(area) if p.geom_type == "Polygon" and p.area > .0000003])
@@ -253,15 +295,26 @@ def city_detail(found, land, roads, bay, docks):
                 for t in sh.get_parts(sh.constrained_delaunay_triangles(area))]
     tooth = {"avenues": paving(avenues), "streets": paving(streets.difference(avenues))}
 
-    # Highways that leave the shore cross on a low deck. The long bridges are
-    # built by hand.
-    spans = sh.union_all([sh.box(*b) for b in [
-        (-.33,-.26,-.298,-.17), (-.115,-.335,.066,-.2), (-.32,.125,-.134,.17), (.295,.5,.312,.55),
-        (.27,-.445,.31,-.36), (.115,-.32,.2,-.28)]])
-    wide = ribbon([g for kind, detail, _, g in found["roads"] if detail in ("motorway", "trunk", "primary")], .0013, .0004)
-    decks = whole(wide.intersection(sh.convex_hull(bay)).difference(land.buffer(-.0004)).difference(spans), .0000006, .0001)
-    decks = [p for p in sh.get_parts(decks) if p.intersection(bay).area > .0000008]
-    return {"buildings": buildings, **tooth, "decks": [solid(p) for p in decks],
+    # Drawn roads that leave the shore cross on a low deck. The long bridges
+    # and the drawbridges are built by hand.
+    spans = sh.union_all([sh.box(*b) for b in BRIDGES])
+    ways = sh.union_all([ribbon(lines, width+(.0002 if width < .001 else -.0002), .0004) for lines, width in drawn(found)])
+    decks = ways.intersection(sh.convex_hull(bay)).difference(land.buffer(-.0004)).difference(spans)
+    # Leave out the slivers beside roads that only run along a shore.
+    table = sh.convex_hull(land.union(bay)).buffer(-.0005)
+    lines = [sh.line_merge(sh.union_all(lines, grid_size=.00003)).intersection(table) for lines, _ in drawn(found)]
+    wet = sh.union_all([p for g in lines for p in sh.get_parts(g.difference(land)) if p.length > .0001])
+    decks = [p for p in sh.get_parts(whole(decks, .0000001, .0001)) if p.intersects(wet)]
+    # A drawn road never runs into the water.
+    firm = sh.union_all([land, *(p.buffer(.0003) for p in decks), spans])
+    lost = [p for g in lines for p in sh.get_parts(g.difference(firm)) if p.length > .0002]
+    if lost:
+        raise ValueError("Roads in the water at " + ", ".join(
+            f"{p.centroid.x*1000:.1f} {p.centroid.y*1000:.1f} ({p.length*1000:.1f} mm)" for p in lost))
+    # The middle of every drawn road, for web/test/bay-roads.test.ts.
+    middles = [sh.get_coordinates(g).round(5).tolist() for g in sh.get_parts(sh.line_merge(
+        sh.union_all(lines, grid_size=.00001)).simplify(.00004)) if g.length > .0003]
+    return {"buildings": buildings, **tooth, "decks": [solid(p) for p in decks], "roads": middles,
             **waterfront(found, land, bay, docks)}
 
 
