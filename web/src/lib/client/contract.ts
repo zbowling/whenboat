@@ -47,6 +47,8 @@ export interface AlertsDoc {
   region: string;
   observedAt: string | null;
   alerts: unknown[];
+  /** Checked by the engine (suspension.ts). Absent from older servers. */
+  suspensions?: unknown;
 }
 
 export interface Terminal {

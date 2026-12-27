@@ -1,8 +1,9 @@
 # Advisories: tell riders what the timetable can't
 
 **The rider's question.** "Is something wrong today?" A banner carries an
-operator's alert or a WhenBoat advisory. It changes no answer, row or
-reminder.
+operator's alert or a WhenBoat advisory. The banner changes no answer, row or
+reminder. An operator's alert that calls a service suspended also marks its
+boats: [suspensions.md](suspensions.md).
 
 ```mermaid
 flowchart LR
@@ -42,7 +43,8 @@ Not on: Web, Apple, Android. Clients only read the list.
 ### Fetch while someone is looking
 
 A view that shows banners asks when it appears, then every five minutes. A
-tapped route alert asks at once, for the notice it is about. The
+tapped route alert asks at once, for the notice it is about. The apps also ask
+in a background refresh, for the suspended boats. The
 request names no route or terminal. A failure keeps the last list, for 48
 hours. [Rules](../domain/advisories.md#fetching-and-offline-cache).
 

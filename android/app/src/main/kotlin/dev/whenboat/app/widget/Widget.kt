@@ -178,7 +178,8 @@ object WidgetUpdater {
         val state =
             variantWidgetUiState(
                 UiInputs(
-                    p.timetable.snapshot.value,
+                    p.timetable.snapshot.value
+                        .marked(p.advisories.current()),
                     s,
                     emptyList(),
                     p.now(),

@@ -190,7 +190,7 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         let next = c.reconciled(
             following: store.terminals, now: now, style: settings.clockStyle, lang: EngineLanguage.current
         ) { [store] from, to in
-            store.board(from: from, to: to, windowStart: c.reminder.serviceDate, days: 2, now: now)
+            store.board(from: from, to: to, windowStart: c.reminder.serviceDate, days: 2, now: now, marked: false)
         }
         // A fresh estimate that made the alert due: it sounds now, once.
         let due = c.reminder.fireAt > now && (next.map { $0.reminder.fireAt <= now } ?? false)

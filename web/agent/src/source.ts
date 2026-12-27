@@ -17,6 +17,8 @@ export type TerminalEntry = Terminal & { destinations?: string[] };
 
 export interface AlertsInput {
   alerts: readonly unknown[];
+  /** What the operator's alerts call suspended, as received. */
+  suspensions?: unknown;
   /** When the list was confirmed; null if never. */
   fetchedAt: number | null;
 }
@@ -110,7 +112,9 @@ export function liveSource(o: LiveOptions): Source {
     async alerts() {
       try {
         const doc = await get<unknown>(`/v1/regions/${region}/alerts`);
-        return isAlertsDoc(doc, o.region) ? { alerts: doc.alerts, fetchedAt: o.now() } : null;
+        return isAlertsDoc(doc, o.region)
+          ? { alerts: doc.alerts, suspensions: doc.suspensions, fetchedAt: o.now() }
+          : null;
       } catch {
         // Notices are a banner only: without them the answer still stands.
         return null;

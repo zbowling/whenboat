@@ -11,6 +11,12 @@ shipped alongside.
 
 ### Added
 
+- When the ferry company's alert says a service is suspended, the countdown
+  stops: the answer is `Suspended`, and the boats stay in the list, marked.
+  If the alert goes before service is back, they read `Unconfirmed`. A
+  reminder already set still sounds and says the boat may not run. In the
+  apps, widgets, watch, Siri and on the web
+  ([docs/domain/suspensions.md](docs/domain/suspensions.md)).
 - Share a boat from Live boats, in the apps and on the web: a picture of it,
   with when it's due or where it is, and a link that opens Live boats on that
   boat, in the app on iPhone, iPad and Android. The web's picture is the 3D

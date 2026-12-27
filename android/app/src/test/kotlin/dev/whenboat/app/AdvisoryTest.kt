@@ -105,6 +105,32 @@ class AdvisoryTest {
             )
         }
 
+    /** docs/domain/suspensions.md: the boats to mark come with the list, and count as long as its banners do. */
+    @Test
+    fun suspendedBoatsComeWithTheListAndLapseWithIt() =
+        runTest {
+            val api = FakeApi()
+            val r = repo(backgroundScope, api)
+            val off = """[{"route":"SEA","service":"ferry","start":null,"until":"2026-12-31T00:00:00-08:00","state":"suspended"}]"""
+            api.next = Fetch.Ok(doc().dropLast(1) + ""","suspensions":$off}""", "\"a1\"")
+            r.refresh()
+            val boats = r.current().suspended("sfbay")!!
+            assertEquals("SEA", boats.at(clock.instant()).single().route)
+            assertEquals(emptyList(), boats.at(clock.instant().plus(Duration.ofHours(48))))
+            assertNull(r.current().suspended("nyc"))
+        }
+
+    /** A list saved before the app read `suspensions` is asked for whole: a 304 would never bring them. */
+    @Test
+    fun aListSavedWithoutSuspendedBoatsIsAskedForWhole() =
+        runTest {
+            val api = FakeApi()
+            val file = tmp.root.resolve("advisories.json")
+            file.writeText("""{"lists":{"sfbay":{"alerts":[],"etag":"\"old\"","fetchedAt":${clock.instant().toEpochMilli()}}}}""")
+            repo(backgroundScope, api).refresh()
+            assertNull(api.requests.single().second)
+        }
+
     @Test
     fun failuresAndInvalidDocumentsLeaveTheCacheUntouched() =
         runTest {

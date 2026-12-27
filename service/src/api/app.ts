@@ -24,6 +24,7 @@ import type { ParkingDoc, StoredParking, StoredUsual } from "../lib/parking/type
 import { usualLevels } from "../lib/parking/usual.ts";
 import { statusAt } from "../lib/realtime/normalize.ts";
 import type { ObjectStore } from "../lib/store/types.ts";
+import { lasting } from "../lib/suspensions.ts";
 import { addDays, daysBetween, formatInstant, localDate, parseInstant } from "../lib/time.ts";
 import type {
   AlertsResponse,
@@ -169,6 +170,7 @@ function realtimeView(doc: RealtimeDoc | null, region: string, now: number): Rea
   if (!doc) return { apiVersion: 1, region, status: "none", observedAt: null, fetchedAt: null, trips: [], alerts: [] };
   const view: RealtimeDoc = { ...doc, status: statusAt(doc, now) };
   delete view.feedHeaders; // the poller's bookkeeping, not part of the contract
+  delete view.suspensions; // served by /alerts
   return view;
 }
 
@@ -313,6 +315,7 @@ async function alerts(d: Data, r: RegionConfig): Promise<Payload> {
     region: r.id,
     observedAt: rt?.observedAt ?? null,
     alerts: alertsFeed(rt?.alerts ?? [], published, r.timeZone, d.deps.now()),
+    suspensions: lasting(rt?.suspensions ?? [], d.deps.now()),
   };
   return json(body, CACHE.realtime);
 }

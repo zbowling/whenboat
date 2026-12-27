@@ -210,11 +210,14 @@ extension Engine {
         var late = false
         /// With no time to the terminal: the day's last boat, kept in port by a later estimate.
         var held = false
+        /// The suspended boats the answer is about, instead of a primary.
+        var halted: [Evaluated] = []
     }
 
     /// The state table in docs/domain/leave-time.md, evaluated in order.
     /// Flow: docs/flows/answer.md#decide-the-state
     static func decideState(_ ctx: Context, _ choice: Choice) -> AnswerState {
+        if !choice.halted.isEmpty { return .suspended }
         let state = stateWithTime(ctx, choice)
         return ctx.plan.untimed && (choice.held || state == .leave || state == .leaveNow) ? .untimed : state
     }
@@ -249,10 +252,12 @@ extension Engine {
         {
             return Choice(primary: e, second: options.first, picked: true, late: true)
         }
+        let halted = haltedBoats(ctx, next: options.first)
+        if found == nil, !halted.isEmpty { return Choice(halted: halted) }
         let at = found ?? 0
         var choice = Choice()
         if at < options.count {
-            let isPick = found != nil && (at > 0 || !ctx.ofToday(options[at]))
+            let isPick = found != nil && (at > 0 || !ctx.ofToday(options[at]) || !halted.isEmpty)
             choice = Choice(primary: options[at], second: at + 1 < options.count ? options[at + 1] : nil, picked: isPick)
         }
         return untimedHeld(ctx, choice).map { Choice(primary: $0, held: true) } ?? choice

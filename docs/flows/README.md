@@ -22,6 +22,7 @@ then the fixtures, then the code. Stop when you know enough.
 | [Directions](directions.md) | The link to the right gate in a map app |
 | [Connections](connections.md) | The water shuttle that meets the ferry |
 | [Advisories](advisories.md) | Choosing and dismissing the banner |
+| [Suspended boats](suspensions.md) | Marking boats the operator's alert calls suspended, and stopping the countdown |
 | [Route alerts](route-alerts.md) | Opt-in notifications about the routes a rider picked |
 | [Live boats](live-boats.md) | From the operator's feed to one line per boat |
 | [Share a boat](share-a-boat.md) | The picture and link a rider sends from Live boats, and what the link says later |

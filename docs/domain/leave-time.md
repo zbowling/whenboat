@@ -45,6 +45,8 @@ secondsLeft   = floor((leaveBy − now) / 1 s)      ← rounds toward "leave now
   footnote's note when the answer's sailing is in one.
 - An explicit cancellation or a skipped stop removes the sailing
   immediately. A missing update is not a cancellation.
+- A sailing the operator's alert calls suspended stays listed and marked, and
+  is never the next boat ([suspensions.md](suspensions.md)).
 - Work in instants. Render wall-clock times only in the board's `timeZone`.
 
 ## Choosing the answer
@@ -384,6 +386,7 @@ listed).
   (`retainUntil > now`). How many rows a surface shows is layout. In order:
   - `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at
     Alameda Seaplane`;
+  - `suspended` or `unconfirmed`, for a [marked boat](suspensions.md);
   - with location, a reach class: `leave now · might make it` (heard `leave
     now, might make it`), `can't walk there in time`, `can't drive there in
     time`, `can't bike there in time`;

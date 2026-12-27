@@ -344,7 +344,8 @@ fromFerry (F feeds S):
   - one destination's cancellation leaves the other destination's
     connection on the same row as it is.
 
-  The row already says `cancelled`, and the timetable shows the rest.
+  The row already says `cancelled`, and the timetable shows the rest. A ferry
+  or shuttle marked [suspended](suspensions.md) has none either.
 - **A late feeder that breaks the transfer has no connection.** That covers
   a late shuttle towards Oakland and a late ferry towards Alameda.
 - **An earlier onward boat that breaks it has no connection.** That covers a

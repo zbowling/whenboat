@@ -123,9 +123,13 @@ public enum AnswerState: String, Codable, Sendable {
     /// The rider's time to the terminal isn't known (`Engine.planNow`): a
     /// countdown to the boat, and no leave time.
     case untimed
+    /// The next boats are suspended (docs/domain/suspensions.md): no countdown, no `primary`.
+    case suspended
 }
 
 public struct AnswerText: Hashable, Sendable {
+    /// The small line over the headline, only in state `suspended`: `Shuttle service`.
+    public var lead: String?
     public var headline: String
     public var detail: String
     public var next: String?
@@ -219,7 +223,7 @@ public enum Engine {
         }
         let effective = (estimate == .fresh && predicted! < scheduled) ? predicted! : scheduled
         let retain = estimate == .fresh ? max(scheduled, predicted!) : scheduled
-        let usable = s.status == .scheduled && s.boarding != .none && s.alighting != .none
+        let usable = s.runs && s.suspension == nil
         return Evaluated(
             sailing: s, scheduled: scheduled, predicted: predicted, estimate: estimate,
             effectiveDeparture: effective, leaveBy: effective.addingTimeInterval(-plan.leadSeconds),
@@ -340,12 +344,15 @@ public enum Engine {
             case .untimed:
                 let text = atGate!
                 return (text.headline, text.detail, text.next, untimedNotes(ctx, t, choice, before: primary!))
+            case .suspended:
+                return haltedText(ctx, t, choice.halted)
             }
         }
         let shown = lines { WBTime.clock($0, tz, style) }
         let heard = lines { WBTime.full($0, tz, style, lang: lang) }
         let zoneNote =
             deviceTimeZone != tz ? L10n.tr(lang, "answer.zoneNote", ["zone": WBTime.zoneName(tz, lang: lang)]) : nil
+        let lead = haltedLead(ctx, choice.halted)
 
         // The spoken answer (Kotlin's Speech.kt): ` · ` becomes the language's
         // `, `, parts are joined and ended as the language does (`L10n.sentences`).
@@ -367,7 +374,8 @@ public enum Engine {
                     ? L10n.tr(lang, "answer.spoken.nextOption", ["time": full(second!.leaveBy)]) : L10n.tr(lang, "answer.lastBoat"),
             ]
         } else {
-            parts = [heard.headline, said(heard.detail)] + [heard.next].compactMap { $0.map(said) }
+            let headline = lead.map { L10n.tr(lang, "answer.spoken.halted", ["lead": $0, "headline": heard.headline]) } ?? heard.headline
+            parts = [headline, said(heard.detail)] + [heard.next].compactMap { $0.map(said) }
         }
         parts += heard.notes.map(said) + [zoneNote].compactMap { $0 }
         let spoken = L10n.sentences(lang, parts)
@@ -389,6 +397,7 @@ public enum Engine {
                 changes.append(m.retainUntil)
             }
         }
+        if let first = choice.halted.first { changes.append(first.leaveBy.addingTimeInterval(0.001)) }
         changes += awayChanges(ctx)
         if here != nil || plan.trip?.held != nil || plan.trip?.driveFloor != nil, !ctx.near, let p = ctx.typedPrimary, ctx.departsToday(p) {
             changes.append(p.effectiveDeparture.addingTimeInterval(-Double(TravelConstants.hereHorizonMinutes * 60)))
@@ -409,7 +418,8 @@ public enum Engine {
         return Answer(
             state: state, primary: pick(primary), next: pick(second), missed: missed?.sailing,
             estimate: primary?.estimate ?? .none,
-            text: AnswerText(headline: shown.headline, detail: shown.detail, next: shown.next, notes: shown.notes, zoneNote: zoneNote),
+            text: AnswerText(
+                lead: lead, headline: shown.headline, detail: shown.detail, next: shown.next, notes: shown.notes, zoneNote: zoneNote),
             timeZone: tz, spoken: spoken, footnote: footnote, fromHere: fromHere,
             travelBasis: plan.away == nil ? travelBasis : asked.trip.map { .usual($0.usual) }, changes: changes,
             picked: choice.picked, tooFar: plan.away?.tooFar != nil)

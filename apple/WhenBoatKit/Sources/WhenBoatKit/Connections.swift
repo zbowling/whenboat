@@ -272,6 +272,7 @@ public enum Connections {
     /// Flow: docs/flows/connections.md#drop-what-realtime-breaks
     private static func survives(_ kind: ConnectionKind, _ s: Timed, _ f: Timed, t: Int64) -> Bool {
         guard s.sailing.status == .scheduled, f.sailing.status == .scheduled else { return false }
+        guard s.sailing.suspension == nil, f.sailing.suspension == nil else { return false }
         switch kind {
         case .toFerry: return (f.dep - early(f)) - (s.arr! + delay(s)) >= t
         case .fromFerry: return (s.dep - early(s)) - (f.arr! + delay(f)) >= t

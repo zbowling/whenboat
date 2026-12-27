@@ -234,7 +234,7 @@ final class AppModel {
         #endif
         if let pair = config.fixedPair { s = pair.shape(s) }
         settings = s
-        advisoryModel.onChange = { [weak self] in self?.recompute() }
+        followAdvisories()
         startTrips()
         tripsStarted = true
         recompute()

@@ -83,7 +83,7 @@ extension AppModel {
         // Yesterday's service day too: its last boats can leave after midnight.
         let start = store.manifest.map { WBTime.addDays(WBTime.localDate(now, $0.timeZone), -1) }
         func boats(_ from: String, _ to: String) -> [Sailing] {
-            start.flatMap { store.board(from: from, to: to, windowStart: $0, days: 9, now: now) }?.sailings ?? []
+            start.flatMap { store.board(from: from, to: to, windowStart: $0, days: 9, now: now, marked: false) }?.sailings ?? []
         }
         return RouteAlerts.way(pair, there: boats(pair.a, pair.b), back: boats(pair.b, pair.a), now: now)
     }

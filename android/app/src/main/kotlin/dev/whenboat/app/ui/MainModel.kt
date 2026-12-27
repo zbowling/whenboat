@@ -279,6 +279,8 @@ private fun RowKind.state(): RowState =
 
         RowKind.NoDropOff -> RowState.NoDropOff
 
+        RowKind.Suspended -> RowState.Suspended
+
         // The boat you're on (Answer.departed, never in Answer.rows): quiet like past leave time, never a button.
         RowKind.Departed -> RowState.PastLeaveTime
     }

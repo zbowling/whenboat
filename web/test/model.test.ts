@@ -167,7 +167,7 @@ describe("arrivals on the board (commute-model.md section 4)", () => {
     ] as const) {
       const a = answerFor(evening, clock, now);
       const rows = rowsFor(evening.board, now, evening.plan, clock, a);
-      const shown = [departedRow(rows, a), ...upcoming(rows, a)].flatMap((r) => (r ? [r] : []));
+      const shown = [departedRow(rows, a), ...upcoming(rows, a, now)].flatMap((r) => (r ? [r] : []));
       expect(shown.map((r) => [r.dep, r.label, r.arrival, r.spoken.arrival])).toEqual(want);
     }
   });

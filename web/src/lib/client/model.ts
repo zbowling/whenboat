@@ -22,7 +22,8 @@ import type { Answer, Clock, DateStatus, DepartureBoard, FootnoteSegment, Plan, 
 import type { Boat } from "./boats";
 import type { Mode } from "./prefs";
 
-export type RowKind = "catchable" | "missed" | "departed" | "cancelled" | "skipped" | "noBoarding" | "noAlighting";
+export type RowKind =
+  "catchable" | "missed" | "departed" | "cancelled" | "skipped" | "noBoarding" | "noAlighting" | "suspended";
 
 export interface RowVM {
   sailingId: string;
@@ -124,6 +125,7 @@ export function rowsFor(
     else if (s.status === "skipped") kind = "skipped";
     else if (s.boarding === "none") kind = "noBoarding";
     else if (s.alighting === "none") kind = "noAlighting";
+    else if (s.suspension) kind = "suspended";
     else kind = e.leaveBy >= now ? "catchable" : "missed";
     const said =
       kind === "departed" ? null : (words.get(s.id) ?? { ...rowStatus(e, now, board, clock, null, lang), reach: null });
@@ -145,7 +147,7 @@ export function rowsFor(
             : { text: answered.arrival, spoken: answered.arrivalSpoken }
           : arrivalLabel(s, now, tz, clock, "row", lang);
     const label = said?.status ?? tr(lang, "row.departed");
-    const boat = s.status === "scheduled" ? boatOf(s) : null;
+    const boat = s.status === "scheduled" && !s.suspension ? boatOf(s) : null;
     return {
       sailingId: s.id,
       serviceDate: s.serviceDate,
@@ -182,10 +184,11 @@ export function rowsFor(
  * sailing whose leave time just passed stays on top, as "past leave time",
  * only while it is still in port.
  */
-export function upcoming(rows: ReturnType<typeof rowsFor>, answer: Answer, count = 3) {
+export function upcoming(rows: ReturnType<typeof rowsFor>, answer: Answer, now: number, count = 3) {
   const live = rows.filter((r) => r.kind !== "departed");
   const id = answer.primary?.sailingId;
-  let start = id ? live.findIndex((r) => r.sailingId === id) : live.findIndex((r) => r.kind === "catchable");
+  const from = answer.state === "suspended" ? "suspended" : "catchable";
+  let start = live.findIndex((r) => (id ? r.sailingId === id : r.kind === from && r.leaveBy >= now));
   if (start < 0) return [];
   while (start > 0 && live[start - 1]?.kind === "missed") start--;
   return live.slice(start, start + count);

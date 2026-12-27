@@ -20,6 +20,7 @@ private fun AnswerContext.rowWords(e: Evaluated): Pair<RowKind, String> {
         s.status == SailingStatus.Skipped -> RowKind.SkipsStop to tr(lang, "row.skips")
         s.boarding == StopAccess.None -> RowKind.NoBoarding to tr(lang, "row.noBoarding")
         s.alighting == StopAccess.None -> RowKind.NoDropOff to tr(lang, "row.noDropOff", "to" to board.to.shortName)
+        s.suspension != null -> RowKind.Suspended to tr(lang, "row.${s.suspension.state.name.lowercase()}")
         reach == Reach.Tight -> RowKind.MightMakeIt to tr(lang, "row.mightMake")
         reach == Reach.Cannot -> RowKind.CantMakeIt to tr(lang, "row.cannot.${loc.modeWord}")
         e.leaveBy < now -> RowKind.PastLeaveTime to tr(lang, "row.pastLeave")
@@ -184,7 +185,7 @@ private fun AnswerContext.typedFootnote(): Footnote {
  * comes near (`effectiveDep − 90 min`). Hold changes are events, not times.
  */
 internal fun AnswerContext.hereChanges(footnote: Footnote): List<Instant> =
-    tooFarChanges() + locationChanges(footnote) + stillInPortChanges()
+    tooFarChanges() + locationChanges(footnote) + stillInPortChanges() + listOfNotNull(halted.firstOrNull()?.leaveBy?.plusMillis(1))
 
 /** The sailing rule 2 talks about in this answer: the missed boat while leaving, else a boat still in port. */
 private fun AnswerContext.noted(): Evaluated? {

@@ -13,18 +13,20 @@ public struct AdvisoryFeed: Codable, Hashable, Sendable {
     public var etag: String?
     /// The last 200 or 304 (nil if never): shown for 48 hours after it.
     public var fetchedAt: Date?
+    /// The body's `suspensions` as received (`Suspension.read`). Nil in a list an older build saved.
+    public var suspensions: [JSONValue]?
 
-    public init(region: String, alerts: [JSONValue], etag: String?, fetchedAt: Date?) {
-        self.region = region; self.alerts = alerts; self.etag = etag; self.fetchedAt = fetchedAt
+    public init(region: String, alerts: [JSONValue], etag: String?, fetchedAt: Date?, suspensions: [JSONValue]? = nil) {
+        self.region = region; self.alerts = alerts; self.etag = etag; self.fetchedAt = fetchedAt; self.suspensions = suspensions
     }
 
     /// A `/alerts` body worth keeping: a JSON object for `region` whose
     /// `alerts` is an array. Items are checked one by one at selection time.
-    public static func items(of body: Data, region: String) -> [JSONValue]? {
+    public static func read(_ body: Data, region: String, etag: String?, fetchedAt: Date) -> Self? {
         guard let doc = try? JSONDecoder().decode(JSONValue.self, from: body), doc["region"]?.string == region,
             let alerts = doc["alerts"]?.array
         else { return nil }
-        return alerts
+        return Self(region: region, alerts: alerts, etag: etag, fetchedAt: fetchedAt, suspensions: doc["suspensions"]?.array ?? [])
     }
 }
 

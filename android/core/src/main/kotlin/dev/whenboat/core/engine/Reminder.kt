@@ -168,14 +168,16 @@ private fun armedText(
     val dep = fullTime(e.scheduled, tz, clock, lang)
     val fire = fullTime(at.fireAt, tz, clock, lang)
     val route = mapOf("from" to board.from.shortName, "to" to board.to.shortName, "time" to dep)
+    val body =
+        if (at.soon) {
+            trMap(lang, "reminder.soonBody", route + ("leave" to fullTime(at.leaveBy, tz, clock, lang)))
+        } else {
+            trMap(lang, "reminder.body", route)
+        }
     return ReminderText(
         title = alertTitle(at.soon, lang),
-        body =
-            if (at.soon) {
-                trMap(lang, "reminder.soonBody", route + ("leave" to fullTime(at.leaveBy, tz, clock, lang)))
-            } else {
-                trMap(lang, "reminder.body", route)
-            },
+        // Flow: docs/flows/suspensions.md#say-it-in-the-reminder
+        body = if (e.sailing.suspension != null) tr(lang, "reminder.mayNotRun", "body" to body) else body,
         confirmation = tr(lang, if (sound == ReminderSound.Horn) "reminder.hornSet" else "reminder.quietSet", "time" to fire),
         summary =
             trMap(

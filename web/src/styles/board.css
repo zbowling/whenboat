@@ -709,6 +709,13 @@
   margin-inline-start: 2px;
 }
 
+/* A word under a lead ("Shuttle service", "Suspended"): the bold line's size, so it never outgrows the panel. */
+.headline .figure.word {
+  font-size: var(--t-headline);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
 /* Any answer that isn't a number plus a unit: one 40 pt bold line. */
 .headline .hl-line {
   display: block;

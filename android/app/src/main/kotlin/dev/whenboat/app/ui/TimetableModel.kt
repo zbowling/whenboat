@@ -40,6 +40,9 @@ enum class RowState {
     SkipsStop,
     NoBoarding,
     NoDropOff,
+
+    /** The operator's alert says it may not run: quiet, not struck through, never a button. */
+    Suspended,
 }
 
 data class TimetableRowUi(
@@ -171,6 +174,8 @@ private fun rowState(kind: RowKind): RowState =
         RowKind.NoBoarding -> RowState.NoBoarding
 
         RowKind.NoDropOff -> RowState.NoDropOff
+
+        RowKind.Suspended -> RowState.Suspended
 
         RowKind.PastLeaveTime, RowKind.MightMakeIt, RowKind.CantMakeIt, RowKind.Departed -> RowState.PastLeaveTime
     }

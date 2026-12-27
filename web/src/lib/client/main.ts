@@ -64,7 +64,8 @@ import { alertLeaveBy, alternativesAfter, deliver, planReminder, reconcile } fro
 import { fullTime, localDate, parseInstant } from "../engine/time";
 import { tr, vehicle } from "../engine/i18n";
 import type { Here, TravelTable } from "../engine/travel";
-import type { Answer, DepartureBoard, Plan, TerminalRef } from "../engine/types";
+import { markSuspended } from "../engine/suspension";
+import type { Answer, AnswerText, DepartureBoard, Plan, TerminalRef } from "../engine/types";
 import { bootLiveBoats } from "./live-boats";
 import { parseBoatLink } from "../engine/boat-share";
 import { bootTheme } from "./theme";
@@ -97,6 +98,7 @@ import {
   loadDismissed,
   operatorName,
   pruneDismissed,
+  suspensionsFrom,
 } from "./advisories";
 import { apiUrl, getJSON } from "./api";
 import { type BoatsBody, createBoats } from "./boats";
@@ -669,7 +671,10 @@ export function boot() {
   // The catalog's entries, when it has them: they name the pair's operators
   // (a saved alert keeps plain references).
   const boardFor = (from: TerminalRef, to: TerminalRef, now: number) =>
-    boardFromCache(cacheView(), terms.get(from.id) ?? from, terms.get(to.id) ?? to, now, REGION);
+    markSuspended(
+      boardFromCache(cacheView(), terms.get(from.id) ?? from, terms.get(to.id) ?? to, now, REGION),
+      suspensionsFrom(cache.alerts, REGION, now),
+    );
 
   let syncing: Promise<void> | null = null;
   // Which files to ask for, what each answer means and when to sync again
@@ -1164,12 +1169,14 @@ export function boot() {
    * The engine's headline, word for word, laid out as the panel's three
    * levels: `Leave here in` (lead) and `12 min` (figure), or one 40 pt line.
    */
-  function drawHeadline(text: string) {
-    if (lastHeadline === text) return;
-    const { lead, figure, line } = headlineLayout(text, uiLang());
+  function drawHeadline({ lead: over, headline: text }: Pick<AnswerText, "lead" | "headline">) {
+    const key = `${over ?? ""}|${text}`;
+    if (lastHeadline === key) return;
+    const { lead, figure, line } = over ? { lead: over, figure: text, line: null } : headlineLayout(text, uiLang());
     // A number that changes rolls to the new one (board.css `.num`); the old one is drawn by CSS, so nothing reads it.
     const was = [...$("headline").querySelectorAll(".num")].map((n) => n.textContent);
-    const parts = figure === null ? [] : headlineParts(figure);
+    // Under a lead of its own (`Shuttle service`) the headline is a word, never a number that rolls.
+    const parts = figure === null || over ? [] : headlineParts(figure);
     const numbers = parts.filter((p) => !p.unit).map((p) => p.text);
     const rolls = was.length === numbers.length;
     let n = 0;
@@ -1184,13 +1191,13 @@ export function boot() {
             " ",
             h(
               "span",
-              { class: "figure" },
-              ...parts.map((p) => (p.unit ? h("span", { class: "unit" }, p.text) : number(p.text))),
+              { class: over ? "figure word" : "figure" },
+              ...(over ? [text] : parts.map((p) => (p.unit ? h("span", { class: "unit" }, p.text) : number(p.text)))),
             ),
           ]
         : [h("span", { class: "hl-line" }, line ?? text)]),
     );
-    lastHeadline = text;
+    lastHeadline = key;
   }
 
   /**
@@ -1201,7 +1208,7 @@ export function boot() {
    * in `#live`: nothing is announced when boarding starts.
    */
   function drawAnswer(answer: Answer, board: DepartureBoard, extraNotes: string[], boardingSpoken: string | null) {
-    drawHeadline(answer.text.headline);
+    drawHeadline(answer.text);
     drawPanelBoat(answer);
     const detail = $("detail");
     if (detail.dataset.text !== answer.text.detail) {
@@ -1311,7 +1318,7 @@ export function boot() {
       for (const n of box.querySelectorAll(".num")) n.removeAttribute("data-was");
       // A trip location just changed is said first, in the same sentence: two writes in one draw
       // would leave a polite region reading only the second, and the rider would never hear the new trip.
-      const said = [answer.text.headline, answer.text.detail].join(". ");
+      const said = [answer.text.lead, answer.text.headline, answer.text.detail].filter(Boolean).join(". ");
       // Behind Live boats the answer is not on screen, so it is not read out either.
       if (document.body.dataset.tab !== "live") setText($("live"), liveTrip ? `${liveTrip} ${said}` : said);
       liveTrip = null;
@@ -1972,7 +1979,7 @@ export function boot() {
 
   function drawNoRoute() {
     boardEl.dataset.state = "empty";
-    drawHeadline(ui("answer.chooseRoute"));
+    drawHeadline({ headline: ui("answer.chooseRoute") });
     lastHeadline = "";
     setText($("detail"), ui("answer.chooseRouteDetail"));
     $("detail").dataset.text = "";
@@ -2061,7 +2068,7 @@ export function boot() {
     if (!hasData() && net === "loading") {
       // First visit, nothing saved yet: no wave, no skeleton, just the words.
       boardEl.dataset.state = "loading";
-      drawHeadline(ui("answer.loading"));
+      drawHeadline({ headline: ui("answer.loading") });
       for (const id of ["detail", "next"]) setText($(id), "");
       $("detail").dataset.text = "";
       show($("status"), false);
@@ -2161,7 +2168,7 @@ export function boot() {
       $("rows"),
       // The boat you're on, if any, one quiet row above the upcoming ones.
       mainRows(
-        [departedRow(rows, answer), ...upcoming(rows, nextAnswer)].filter((r) => r !== null),
+        [departedRow(rows, answer), ...upcoming(rows, nextAnswer, now)].filter((r) => r !== null),
         now,
       ),
     );

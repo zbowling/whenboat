@@ -250,6 +250,7 @@ final class ReminderScheduler {
                 store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)
             }
             await carryOut(out, for: saved, pass: &pass, now: now, lost: !pending.contains(saved.key), allowed: allowed)
+            if allowed { await reword(saved.key, store: store, pass: &pass, now: now, style: style) }
         }
         // The rider's changes since the snapshot win, and a reminder armed
         // while this ran is kept; reconcile's outcome applies to the rest.
@@ -378,6 +379,19 @@ final class ReminderScheduler {
                 pass.outcome[saved.key] = r
             }
         }
+    }
+
+    /// Gives the alert waiting in the OS the words its boat needs now: `This
+    /// boat may not run.` when the operator's alert says it is suspended, and
+    /// without it when service is back (`ReminderPlanner.reworded`).
+    /// Flow: docs/flows/suspensions.md#say-it-in-the-reminder
+    private func reword(_ key: String, store: SnapshotStore, pass: inout Pass, now: Date, style: ClockStyle) async {
+        guard let r = pass.outcome[key], r.fireAt > now else { return }
+        let labels = AppConfig.current.terminalLabels
+        let board = store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: now)?.named(labels)
+        guard var new = ReminderPlanner.reworded(r.named(labels), board: board, style: style, lang: EngineLanguage.current) else { return }
+        (new.from, new.to) = (r.from, r.to)
+        if await place(new, .at(new.fireAt, zone: new.timeZone), &pass) { pass.outcome[key] = new }
     }
 
     /// Reconcile's removal: its message, with the next sailings as one-tap reminders.

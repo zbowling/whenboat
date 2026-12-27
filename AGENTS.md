@@ -41,7 +41,9 @@ Before any user-visible change, read [docs/product.md](docs/product.md)
    [docs/domain/leave-time.md](docs/domain/leave-time.md). The one exception
    is owner-written advisory text, which is shown verbatim and always
    labelled "WhenBoat advisory", never as the operator's words.
-   Advisories are banners only and never change an answer, row or reminder:
+   Advisories are banners only and never change an answer, row or reminder;
+   only the operator's own alert can mark boats
+   ([docs/domain/suspensions.md](docs/domain/suspensions.md)):
    [docs/domain/advisories.md](docs/domain/advisories.md) (built in the
    service, the owner CLI, the web board and both apps).
 3. **Injected clock everywhere.** Nothing calls the system clock directly

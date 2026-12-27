@@ -277,7 +277,8 @@ extension AppModel {
         mainTab = .next
         presentedSheet = nil
         guard let r = scheduler.armed.first(where: { $0.sailingId == sailingId }) ?? carried,
-            let board = store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: config.clock.now())
+            let board = store.board(
+                from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: config.clock.now(), marked: false)
         else { return }
         show(from: r.from.id, to: r.to.id)
         holdBoat(r.sailingId)

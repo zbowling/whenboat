@@ -90,7 +90,10 @@ fun spokenAnswer(
         } else if (p != null && leaving && leaveLine != null) {
             listOfNotNull(spokenHeadline(p, board.timeZone, clock, lang), leaveLine, heard.nextLine) + notes
         } else {
-            listOfNotNull(answer.text.headline, said(lang, heard.text.detail), heard.text.next?.let { said(lang, it) }) + notes
+            val headline =
+                answer.text.lead?.let { tr(lang, "answer.spoken.halted", "lead" to it, "headline" to answer.text.headline) }
+                    ?: answer.text.headline
+            listOfNotNull(headline, said(lang, heard.text.detail), heard.text.next?.let { said(lang, it) }) + notes
         }
     return sentences(lang, parts + listOfNotNull(answer.text.zoneNote))
 }

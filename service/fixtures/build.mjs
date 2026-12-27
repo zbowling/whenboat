@@ -26,6 +26,7 @@ import { directionsFixtures } from "./directions.mjs";
 import { tooFarFlagFixtures } from "./too-far-flag.mjs";
 // The age group from the app store's answer (docs/flows/age.md).
 import { ageFixtures } from "./age.mjs";
+import { suspensionFixtures } from "./suspensions.mjs";
 // What a rider chose to share (docs/flows/sharing.md).
 import { sharingFixtures } from "./sharing.mjs";
 // When the apps ask for a store rating (docs/flows/store-review.md).
@@ -10204,6 +10205,9 @@ const picked = pickedFixtures({ at, MON, TUE, id });
 for (const c of picked.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`picked names unknown scenario ${c.scenario}`);
 emit("picked/cases.json", picked);
 emit("age/cases.json", ageFixtures());
+const suspensions = suspensionFixtures({ at, MON, TUE, id });
+for (const c of suspensions.answers) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`suspensions names unknown scenario ${c.scenario}`);
+emit("suspensions/cases.json", suspensions);
 emit("sharing/cases.json", sharingFixtures());
 emit("review/cases.json", reviewAskFixtures({ at, MON }));
 const gates = gateFixtures({ at, MON, TUE, id });
@@ -10215,4 +10219,4 @@ const strings = buildStrings({ root: join(here, "..", ".."), check: CHECK });
 drift += strings.stale;
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/review/age/gates/push/content`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/review/age/suspensions/gates/push/content`);

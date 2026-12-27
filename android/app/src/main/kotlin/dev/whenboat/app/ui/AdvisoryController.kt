@@ -17,7 +17,8 @@ import java.io.IOException
 /**
  * The advisory banner for the screens (docs/domain/advisories.md): the current
  * profile's cached list and dismissals, the ✕, and the fetch while a view is
- * visible. Banners only: nothing here touches the answer or a reminder.
+ * visible. The banner never touches the answer or a reminder; the boats the
+ * same list marks do (docs/domain/suspensions.md).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AdvisoryController(
@@ -25,6 +26,8 @@ class AdvisoryController(
     stateScope: CoroutineScope,
     /** Where a dismissal is written (a full disk is logged there, never a crash). */
     private val scope: CoroutineScope,
+    /** Runs when the boats the operator's alerts call suspended changed (docs/domain/suspensions.md). */
+    private val onSuspensions: suspend (Profile) -> Unit = {},
 ) {
     val state: StateFlow<AdvisoryState> =
         profile.flatMapLatest { it.advisories.state }.stateIn(stateScope, SharingStarted.Eagerly, AdvisoryState())
@@ -42,9 +45,9 @@ class AdvisoryController(
     }
 
     /**
-     * Only while a view is visible (no glance surface shows advisories, so
-     * nothing fetches them in the background): when it becomes visible if the
-     * last try was at least 60 s ago, then every 5 minutes. Cancel to stop.
+     * While a view is visible: when it becomes visible if the last try was at
+     * least 60 s ago, then every 5 minutes. Cancel to stop. (The background
+     * refresh fetches the list too, for the boats it marks.)
      */
     suspend fun pollWhileVisible(p: Profile) {
         var force = false
@@ -60,7 +63,9 @@ class AdvisoryController(
         force: Boolean,
     ) {
         try {
-            p.advisories.refresh(force)
+            val before = p.advisories.current().suspensions()
+            // The widget and the tile show the marked boats too.
+            if (p.advisories.refresh(force) && p.advisories.current().suspensions() != before) onSuspensions(p)
         } catch (e: IOException) {
             // A full disk: the banner keeps the list it had.
             Log.w("WhenBoat", "advisories not saved", e)

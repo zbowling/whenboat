@@ -401,7 +401,7 @@ private fun Root(vm: AppViewModel) {
         val day = date ?: snapshot.today(now)
         val inputs =
             UiInputs(
-                snapshot,
+                snapshot.marked(advisories),
                 settings,
                 reminders.armed,
                 now,

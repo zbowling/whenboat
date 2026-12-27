@@ -170,6 +170,23 @@ export interface AlertsResponse {
   region: string;
   observedAt: ISODateTime | null;
   alerts: FeedAlert[];
+  /** Routes the operator's alerts call suspended (docs/domain/suspensions.md). */
+  suspensions: Suspension[];
+}
+
+/**
+ * One route an operator's alert calls suspended. `unconfirmed`: the alert has
+ * gone before the end it stated, and nothing says service is back.
+ */
+export interface Suspension {
+  route: string;
+  /** What the alert calls it. */
+  service: "ferry" | "shuttle";
+  /** Null: already under way when the alert was posted. */
+  start: ISODateTime | null;
+  /** The end the alert last stated. */
+  until: ISODateTime;
+  state: "suspended" | "unconfirmed";
 }
 
 export interface RealtimeAlert extends Alert {
@@ -209,6 +226,8 @@ export interface RealtimeDoc {
   fetchedAt: ISODateTime | null;
   trips: RealtimeTrip[];
   alerts: RealtimeAlert[];
+  /** Stored realtime.json only: served by `/alerts` (lib/suspensions.ts). Absent in one an older build wrote. */
+  suspensions?: Suspension[];
   /**
    * Stored realtime.json only, never served (the API leaves it out): per feed
    * (`{operator}:tripupdates`, `{operator}:servicealerts`), the header timestamp

@@ -3,6 +3,8 @@
 // Nothing here is ever sent anywhere: GET /alerts carries no route, terminal
 // or identifier, and the board filters the region's list locally.
 
+import { ADVISORY_MAX_AGE_MS } from "../engine/advisory";
+import { readSuspensions, type Suspension } from "../engine/suspension";
 import { ui } from "./i18n";
 import type { AlertsDoc, Manifest } from "./contract";
 import type { Stored } from "./cache";
@@ -42,6 +44,15 @@ export function advisoryFeed(
 ): { alerts: readonly unknown[]; fetchedAt: number | null } {
   const list = alerts?.body.region === region ? alerts : null;
   return { alerts: list?.body.alerts ?? [], fetchedAt: list?.savedAt ?? null };
+}
+
+/**
+ * What the operator's alerts call suspended, from the same cached list and for
+ * as long as its banners count (48 h since it was last confirmed).
+ */
+export function suspensionsFrom(alerts: Stored<AlertsDoc> | null, region: string, now: number): Suspension[] {
+  if (alerts?.body.region !== region || now - alerts.savedAt >= ADVISORY_MAX_AGE_MS) return [];
+  return readSuspensions(alerts.body.suspensions);
 }
 
 // ---------- dismissals (this device only) ----------

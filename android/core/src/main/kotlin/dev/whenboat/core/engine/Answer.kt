@@ -9,7 +9,6 @@ import dev.whenboat.core.model.DateStatus
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.Sailing
 import dev.whenboat.core.model.SailingStatus
-import dev.whenboat.core.model.StopAccess
 import java.time.Duration
 import java.time.Instant
 
@@ -123,6 +122,9 @@ enum class AnswerState {
 
     /** The rider's time to the terminal isn't known: a countdown to the boat, no leave time ([planNow]). */
     Untimed,
+
+    /** The next boats are suspended (docs/domain/suspensions.md): no countdown, no primary. */
+    Suspended,
 }
 
 data class Evaluated(
@@ -144,6 +146,8 @@ data class AnswerText(
     val next: String?,
     val notes: List<String>,
     val zoneNote: String?,
+    /** The small line over the headline, only in state [AnswerState.Suspended]: `Shuttle service`. */
+    val lead: String? = null,
 )
 
 data class Primary(
@@ -165,12 +169,26 @@ data class Missed(
 )
 
 /** A main-screen row's state, for its styling; the words are [RowStatus.text]. */
-enum class RowKind { Leave, PastLeaveTime, Cancelled, SkipsStop, NoBoarding, NoDropOff, MightMakeIt, CantMakeIt, Departed, NoLeaveTime }
+enum class RowKind {
+    Leave,
+    PastLeaveTime,
+    Cancelled,
+    SkipsStop,
+    NoBoarding,
+    NoDropOff,
+
+    /** The operator's alert says service is suspended, or did and has gone (docs/domain/suspensions.md). */
+    Suspended,
+    MightMakeIt,
+    CantMakeIt,
+    Departed,
+    NoLeaveTime,
+}
 
 /**
  * A main-screen row's status for a sailing still in port: `leave 5:00` (heard
  * `leave by 5:00 PM`), `past leave time`, `cancelled`, `skips this stop`,
- * `no boarding here`, `no drop-off at Alameda Seaplane`, and with location
+ * `no boarding here`, `no drop-off at Alameda Seaplane`, `suspended`, and with location
  * `leave now · might make it`, `can't walk there in time`.
  */
 data class RowStatus(
@@ -268,7 +286,7 @@ fun evaluate(
     val effective = if (freshPrediction != null && freshPrediction < scheduled) freshPrediction else scheduled
     val leaveBy = effective.minus(Duration.ofMinutes((accessMinutes + plan.marginMinutes).toLong()))
     val retainUntil = if (freshPrediction != null) maxOf(scheduled, freshPrediction) else scheduled
-    val usable = s.status == SailingStatus.Scheduled && s.boarding != StopAccess.None && s.alighting != StopAccess.None
+    val usable = s.runs && s.suspension == null
     return Evaluated(s, scheduled, predicted, estimate, effective, leaveBy, retainUntil, usable)
 }
 
@@ -354,6 +372,7 @@ internal data class Lines(
     val next: String?,
     val notes: List<String> = emptyList(),
     val missed: Evaluated? = null,
+    val lead: String? = null,
 )
 
 /** With location, a sailing in port whose deadline has passed: tight (might make it) or cannot. */
@@ -541,10 +560,15 @@ internal class AnswerContext(
             it.sailing.id == picked && it.usable && it.leaveBy < now && it.retainUntil > now &&
                 loc.reach(it) != Reach.Cannot
         }
-    private val choice = late ?: options.getOrNull(maxOf(pickedAt, 0))
+
+    private val stopped = haltedBoats(loc, options.firstOrNull())
+
+    /** The suspended boats the answer is about, instead of [primary]; never when the rider picked another boat. */
+    val halted = if (pickedAt >= 0 || late != null) emptyList() else stopped
+    private val choice = if (halted.isNotEmpty()) null else late ?: options.getOrNull(maxOf(pickedAt, 0))
 
     /** The rider's pick, when the answer without it would be another one. */
-    val isPicked = late != null || pickedAt > 0 || (pickedAt == 0 && !loc.ofToday(choice!!))
+    val isPicked = late != null || pickedAt > 0 || (pickedAt == 0 && (!loc.ofToday(choice!!) || stopped.isNotEmpty()))
     val coverage = board.schedule.coverage
 
     /**
@@ -552,7 +576,7 @@ internal class AnswerContext(
      * leaves (the last of several).
      */
     val held =
-        if (plan.untimed && stateFor(choice) == AnswerState.NoMoreToday) {
+        if (plan.untimed && halted.isEmpty() && stateFor(choice) == AnswerState.NoMoreToday) {
             all
                 .filter { it.usable && it.leaveBy < now && it.retainUntil > now && loc.ofToday(it) }
                 .maxWithOrNull(catchableOrder)
@@ -560,7 +584,7 @@ internal class AnswerContext(
             null
         }
     val primary = held ?: choice
-    val second = if (held != null) null else options.getOrNull(if (late != null) 0 else maxOf(pickedAt, 0) + 1)
+    val second = if (held != null || halted.isNotEmpty()) null else options.getOrNull(if (late != null) 0 else maxOf(pickedAt, 0) + 1)
 
     fun t(at: Instant) = if (heard) fullTime(at, tz, clock, lang) else clockTime(at, tz, clock)
 
@@ -569,6 +593,7 @@ internal class AnswerContext(
      * Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
      */
     fun state(): AnswerState {
+        if (halted.isNotEmpty()) return AnswerState.Suspended
         val state = stateFor(choice)
         val forBoat = held != null || state == AnswerState.Leave || state == AnswerState.LeaveNow
         return if (plan.untimed && forBoat) AnswerState.Untimed else state
@@ -865,6 +890,7 @@ internal class AnswerContext(
             AnswerState.Expired -> expired(board.schedule.coverage!!.end)
             AnswerState.Unverified -> unverified()
             AnswerState.Untimed -> untimedLines(primary!!)
+            AnswerState.Suspended -> haltedLines()
         }
 }
 
@@ -905,7 +931,7 @@ fun computeAnswer(
             next = second?.let { NextOption(it.sailing.id, it.leaveBy, it.sailing) },
             missed = lines.missed?.let { Missed(it.sailing.id, it.sailing) },
             estimate = primary?.estimate ?: EstimateKind.None,
-            text = AnswerText(lines.headline, lines.detail, lines.next, lines.notes, zoneNote),
+            text = AnswerText(lines.headline, lines.detail, lines.next, lines.notes, zoneNote, lines.lead),
             estimateExpiries = board.sailings.mapNotNull { estimateExpiry(it, now) },
             hereChanges = ctx.hereChanges(footnote),
             rows = ctx.rows(),

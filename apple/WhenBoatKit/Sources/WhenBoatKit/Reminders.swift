@@ -46,6 +46,8 @@ public struct ArmedReminder: Codable, Hashable, Sendable, Identifiable {
     /// How long before the leave time `fireAt` is. Absent in reminders saved
     /// by builds that alerted at the leave time.
     public var leadMinutes: Int?
+    /// `body` says the boat may not run (`ReminderPlanner.reworded`); nil when it doesn't.
+    public var mayNotRun: Bool?
     public var id: String { key }
     /// The leave time the alert is for.
     public var leaveBy: Date { fireAt.addingTimeInterval(Double((leadMinutes ?? 0) * 60)) }
@@ -166,7 +168,10 @@ public enum ReminderPlanner {
         let alertAt = e.leaveBy.addingTimeInterval(-Double((r.leadMinutes ?? 0) * 60))
         let soon = isSoon(r, leaveBy: e.leaveBy, now: now)
         let leave = soon ? WBTime.full(e.leaveBy, tz, style, lang: lang) : nil
-        let words = (title: title(soon: soon, lang), body: body(dep, leaveBy: leave, from: board.from, to: board.to, lang))
+        let mayNotRun = sailing.suspension != nil
+        let words = (
+            title: title(soon: soon, lang), body: body(dep, leaveBy: leave, from: board.from, to: board.to, mayNotRun: mayNotRun, lang)
+        )
         // 5. The alert is already due: sound it once, now, if it hasn't yet.
         if alertAt <= now {
             guard r.fireAt > now else { return keep }
@@ -313,7 +318,9 @@ public enum ReminderPlanner {
                 action: .show, rekey: out.rekey,
                 text: .init(
                     title: title(soon: soon, lang),
-                    body: board.map { body(dep, leaveBy: leave, from: $0.from, to: $0.to, lang) }))
+                    body: board.map {
+                        body(dep, leaveBy: leave, from: $0.from, to: $0.to, mayNotRun: e?.sailing.suspension != nil, lang)
+                    }))
         }
     }
 

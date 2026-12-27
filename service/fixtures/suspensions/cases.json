@@ -1,0 +1,1110 @@
+{
+  "description": "Boats an operator's alert calls suspended (docs/domain/suspensions.md). `headers`: what the service reads in an operator alert's header: `suspended` (a whole service, now), `resumed`, or null. `feeds`: the service, one alerts feed after another; each step's `expect` is the stored list after it, given the list before (`timeZone` America/Los_Angeles). `answers`: the client. The scenario's board, plan, here and tooFar at `now` (the scenario's own when absent), with `routes` ({ trip: routeId }) replacing some sailings' route, marked with `suspensions` as GET /alerts serves them, then computeAnswer with `picked`. `text.lead` is the small line over the headline: the service the alert names. `marked`: the sailing ids that carry a mark, by state, in board order. A marked sailing is unusable like a cancelled one, but keeps its row (`rows`: shown status by sailing id, 12 h) and its arrival. `picked` (false when absent) is whether the answer is the rider's pick. State `suspended`, with no primary and no next, when the first marked boat today that could still be caught comes before the next boat of its route; another route's boat keeps the countdown. `nextChange` is nextTextChange. `reminders`: deliver() for a reminder armed on `sailing`, with the board marked: the alert still shows, and its body says the boat may not run.",
+  "headers": [
+    {
+      "header": "The Oakland Alameda Water Shuttle has been suspended until further notice",
+      "says": "suspended"
+    },
+    {
+      "header": "12:15 PM The Oakland Alameda Water Shuttle has been suspended until further notice",
+      "says": "suspended"
+    },
+    {
+      "header": "Harbor Bay ferry service is suspended due to high winds.",
+      "says": "suspended"
+    },
+    {
+      "header": "Oakland & Alameda ferry service is temporarily suspended",
+      "says": "suspended"
+    },
+    {
+      "header": "Richmond ferry service suspended today",
+      "says": "suspended"
+    },
+    {
+      "header": "The Oakland Alameda Water Shuttle has resumed service",
+      "says": "resumed"
+    },
+    {
+      "header": "Harbor Bay ferry service has now resumed",
+      "says": "resumed"
+    },
+    {
+      "header": "Harbor Bay ferry service is suspended on New Year's Day",
+      "says": null
+    },
+    {
+      "header": "Weekend ferry service will be suspended from January 9",
+      "says": null
+    },
+    {
+      "header": "The 5:20 PM ferry has been suspended",
+      "says": null
+    },
+    {
+      "header": "5:20 PM ferry has been suspended",
+      "says": null
+    },
+    {
+      "header": "The last ferry has been suspended",
+      "says": null
+    },
+    {
+      "header": "The Vallejo ferry bar service has been suspended until further notice",
+      "says": null
+    },
+    {
+      "header": "Ferry parking fares are suspended",
+      "says": null
+    },
+    {
+      "header": "Free rides on New Year's Eve",
+      "says": null
+    },
+    {
+      "header": "The Oakland Alameda Water Shuttle is delayed",
+      "says": null
+    }
+  ],
+  "feeds": [
+    {
+      "id": "goes-early-then-resumes",
+      "note": "The alert leaves the feed at 8:20 with its stated end still ahead; `resumed` clears it at 8:25.",
+      "steps": [
+        {
+          "now": "2026-12-07T07:51:00-08:00",
+          "alerts": [
+            {
+              "id": "1",
+              "header": "The Oakland Alameda Water Shuttle has been suspended until further notice",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [
+                {
+                  "start": "2026-12-07T07:50:00-08:00",
+                  "end": "2026-12-07T09:15:00-08:00"
+                }
+              ],
+              "routes": [
+                "77075"
+              ],
+              "terminals": []
+            }
+          ],
+          "expect": [
+            {
+              "route": "77075",
+              "service": "shuttle",
+              "start": "2026-12-07T07:50:00-08:00",
+              "until": "2026-12-07T09:15:00-08:00",
+              "state": "suspended"
+            }
+          ]
+        },
+        {
+          "now": "2026-12-07T08:21:00-08:00",
+          "alerts": [],
+          "expect": [
+            {
+              "route": "77075",
+              "service": "shuttle",
+              "start": "2026-12-07T07:50:00-08:00",
+              "until": "2026-12-07T09:15:00-08:00",
+              "state": "unconfirmed"
+            }
+          ]
+        },
+        {
+          "now": "2026-12-07T08:27:00-08:00",
+          "alerts": [
+            {
+              "id": "2",
+              "header": "The Oakland Alameda Water Shuttle has resumed service",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [
+                {
+                  "start": "2026-12-07T08:25:00-08:00",
+                  "end": "2026-12-07T10:25:00-08:00"
+                }
+              ],
+              "routes": [
+                "77075"
+              ],
+              "terminals": []
+            }
+          ],
+          "expect": []
+        }
+      ]
+    },
+    {
+      "id": "goes-early-and-nobody-says",
+      "note": "Unconfirmed until the end it last stated, and not a moment longer.",
+      "steps": [
+        {
+          "now": "2026-12-07T12:06:00-08:00",
+          "alerts": [
+            {
+              "id": "1",
+              "header": "The Oakland Alameda Water Shuttle has been suspended until further notice",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [
+                {
+                  "start": "2026-12-07T12:05:00-08:00",
+                  "end": "2026-12-07T13:56:00-08:00"
+                }
+              ],
+              "routes": [
+                "77075"
+              ],
+              "terminals": []
+            }
+          ],
+          "expect": [
+            {
+              "route": "77075",
+              "service": "shuttle",
+              "start": "2026-12-07T12:05:00-08:00",
+              "until": "2026-12-07T13:56:00-08:00",
+              "state": "suspended"
+            }
+          ]
+        },
+        {
+          "now": "2026-12-07T12:18:00-08:00",
+          "alerts": [
+            {
+              "id": "1",
+              "header": "The Oakland Alameda Water Shuttle has been suspended until further notice",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [
+                {
+                  "start": "2026-12-07T12:05:00-08:00",
+                  "end": "2026-12-07T14:07:00-08:00"
+                }
+              ],
+              "routes": [
+                "77075"
+              ],
+              "terminals": []
+            }
+          ],
+          "expect": [
+            {
+              "route": "77075",
+              "service": "shuttle",
+              "start": "2026-12-07T12:05:00-08:00",
+              "until": "2026-12-07T14:07:00-08:00",
+              "state": "suspended"
+            }
+          ]
+        },
+        {
+          "now": "2026-12-07T14:06:00-08:00",
+          "alerts": [],
+          "expect": [
+            {
+              "route": "77075",
+              "service": "shuttle",
+              "start": "2026-12-07T12:05:00-08:00",
+              "until": "2026-12-07T14:07:00-08:00",
+              "state": "unconfirmed"
+            }
+          ]
+        },
+        {
+          "now": "2026-12-07T14:07:00-08:00",
+          "alerts": [],
+          "expect": []
+        }
+      ]
+    },
+    {
+      "id": "suspended-again-beside-an-old-resumed",
+      "note": "The morning's `resumed` is still listed when the shuttle stops again: the newer notice is true, and the old one doesn't clear it when it goes.",
+      "steps": [
+        {
+          "now": "2026-12-07T08:27:00-08:00",
+          "alerts": [
+            {
+              "id": "2",
+              "header": "The Oakland Alameda Water Shuttle has resumed service",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [
+                {
+                  "start": "2026-12-07T08:25:00-08:00",
+                  "end": "2026-12-07T23:00:00-08:00"
+                }
+              ],
+              "routes": [
+                "77075"
+              ],
+              "terminals": []
+            }
+          ],
+          "expect": []
+        },
+        {
+          "now": "2026-12-07T12:06:00-08:00",
+          "alerts": [
+            {
+              "id": "2",
+              "header": "The Oakland Alameda Water Shuttle has resumed service",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [
+                {
+                  "start": "2026-12-07T08:25:00-08:00",
+                  "end": "2026-12-07T23:00:00-08:00"
+                }
+              ],
+              "routes": [
+                "77075"
+              ],
+              "terminals": []
+            },
+            {
+              "id": "3",
+              "header": "The Oakland Alameda Water Shuttle has been suspended until further notice",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [
+                {
+                  "start": "2026-12-07T12:05:00-08:00",
+                  "end": "2026-12-07T14:40:00-08:00"
+                }
+              ],
+              "routes": [
+                "77075"
+              ],
+              "terminals": []
+            }
+          ],
+          "expect": [
+            {
+              "route": "77075",
+              "service": "shuttle",
+              "start": "2026-12-07T12:05:00-08:00",
+              "until": "2026-12-07T14:40:00-08:00",
+              "state": "suspended"
+            }
+          ]
+        },
+        {
+          "now": "2026-12-07T13:15:00-08:00",
+          "alerts": [
+            {
+              "id": "2",
+              "header": "The Oakland Alameda Water Shuttle has resumed service",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [
+                {
+                  "start": "2026-12-07T08:25:00-08:00",
+                  "end": "2026-12-07T23:00:00-08:00"
+                }
+              ],
+              "routes": [
+                "77075"
+              ],
+              "terminals": []
+            }
+          ],
+          "expect": [
+            {
+              "route": "77075",
+              "service": "shuttle",
+              "start": "2026-12-07T12:05:00-08:00",
+              "until": "2026-12-07T14:40:00-08:00",
+              "state": "unconfirmed"
+            }
+          ]
+        },
+        {
+          "now": "2026-12-07T14:06:00-08:00",
+          "alerts": [
+            {
+              "id": "3",
+              "header": "The Oakland Alameda Water Shuttle has been suspended until further notice",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [
+                {
+                  "start": "2026-12-07T12:05:00-08:00",
+                  "end": "2026-12-07T14:40:00-08:00"
+                }
+              ],
+              "routes": [
+                "77075"
+              ],
+              "terminals": []
+            },
+            {
+              "id": "4",
+              "header": "The Oakland Alameda Water Shuttle has resumed service",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [
+                {
+                  "start": "2026-12-07T14:05:00-08:00",
+                  "end": "2026-12-07T16:05:00-08:00"
+                }
+              ],
+              "routes": [
+                "77075"
+              ],
+              "terminals": []
+            }
+          ],
+          "expect": []
+        }
+      ]
+    },
+    {
+      "id": "no-end",
+      "note": "An alert without an end reaches 3 AM, the end of the service day.",
+      "steps": [
+        {
+          "now": "2026-12-07T12:06:00-08:00",
+          "alerts": [
+            {
+              "id": "1",
+              "header": "The Oakland Alameda Water Shuttle has been suspended until further notice",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [
+                {
+                  "start": "2026-12-07T12:05:00-08:00",
+                  "end": null
+                }
+              ],
+              "routes": [
+                "77075"
+              ],
+              "terminals": []
+            }
+          ],
+          "expect": [
+            {
+              "route": "77075",
+              "service": "shuttle",
+              "start": "2026-12-07T12:05:00-08:00",
+              "until": "2026-12-08T03:00:00-08:00",
+              "state": "suspended"
+            }
+          ]
+        },
+        {
+          "now": "2026-12-07T12:09:00-08:00",
+          "alerts": [
+            {
+              "id": "1",
+              "header": "The Oakland Alameda Water Shuttle has been suspended until further notice",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [],
+              "routes": [
+                "77075"
+              ],
+              "terminals": []
+            }
+          ],
+          "expect": [
+            {
+              "route": "77075",
+              "service": "shuttle",
+              "start": null,
+              "until": "2026-12-08T03:00:00-08:00",
+              "state": "suspended"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "other-notices",
+      "note": "A notice that says nothing about a suspension, or names no route, marks nothing.",
+      "steps": [
+        {
+          "now": "2026-12-07T12:06:00-08:00",
+          "alerts": [
+            {
+              "id": "1",
+              "header": "The Oakland Alameda Water Shuttle is delayed",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [
+                {
+                  "start": "2026-12-07T12:05:00-08:00",
+                  "end": "2026-12-07T14:00:00-08:00"
+                }
+              ],
+              "routes": [
+                "77075"
+              ],
+              "terminals": []
+            },
+            {
+              "id": "2",
+              "header": "The Oakland Alameda Water Shuttle has been suspended until further notice",
+              "description": null,
+              "url": null,
+              "effect": "OTHER_EFFECT",
+              "activePeriods": [
+                {
+                  "start": "2026-12-07T12:05:00-08:00",
+                  "end": "2026-12-07T14:00:00-08:00"
+                }
+              ],
+              "routes": [],
+              "terminals": []
+            }
+          ],
+          "expect": []
+        }
+      ]
+    }
+  ],
+  "answers": [
+    {
+      "id": "the-next-boats-are-suspended",
+      "note": "No countdown to the 5:20. The 8:10 is after the stated end, so it is an ordinary boat.",
+      "scenario": "evening-12-min",
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T07:50:00-08:00",
+          "until": "2026-12-07T19:10:00-08:00",
+          "state": "suspended"
+        }
+      ],
+      "marked": {
+        "suspended": [
+          "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane"
+        ],
+        "unconfirmed": []
+      },
+      "expect": {
+        "state": "suspended",
+        "primary": null,
+        "next": null,
+        "text": {
+          "h12": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Suspended",
+            "detail": "Timetable: 5:20, then 6:05",
+            "next": "These boats may not run"
+          },
+          "h24": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Suspended",
+            "detail": "Timetable: 17:20, then 18:05",
+            "next": "These boats may not run"
+          }
+        },
+        "spoken": {
+          "h12": "Ferry service: Suspended. Timetable: 5:20 PM, then 6:05 PM. These boats may not run.",
+          "h24": "Ferry service: Suspended. Timetable: 17:20, then 18:05. These boats may not run."
+        },
+        "rows": {
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane": "suspended",
+          "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane": "suspended",
+          "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane": "leave 7:50"
+        },
+        "nextChange": "2026-12-07T17:00:00.001-08:00"
+      }
+    },
+    {
+      "id": "one-boat",
+      "note": "Only the 5:20 is before the end. The next boat of the same route doesn't take the answer while the 5:20 could still be caught.",
+      "scenario": "evening-12-min",
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T07:50:00-08:00",
+          "until": "2026-12-07T17:30:00-08:00",
+          "state": "suspended"
+        }
+      ],
+      "marked": {
+        "suspended": [
+          "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
+        ],
+        "unconfirmed": []
+      },
+      "expect": {
+        "state": "suspended",
+        "primary": null,
+        "next": null,
+        "text": {
+          "h12": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Suspended",
+            "detail": "Timetable: 5:20",
+            "next": "This boat may not run"
+          },
+          "h24": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Suspended",
+            "detail": "Timetable: 17:20",
+            "next": "This boat may not run"
+          }
+        },
+        "spoken": {
+          "h12": "Ferry service: Suspended. Timetable: 5:20 PM. This boat may not run.",
+          "h24": "Ferry service: Suspended. Timetable: 17:20. This boat may not run."
+        },
+        "rows": {
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane": "suspended",
+          "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane": "leave 5:45"
+        },
+        "nextChange": "2026-12-07T17:00:00.001-08:00"
+      }
+    },
+    {
+      "id": "past-the-last-suspended-boat",
+      "note": "The 5:20's leave time has passed: the countdown is back, with no note about the 5:20.",
+      "scenario": "evening-12-min",
+      "now": "2026-12-07T17:05:00-08:00",
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T07:50:00-08:00",
+          "until": "2026-12-07T17:30:00-08:00",
+          "state": "suspended"
+        }
+      ],
+      "marked": {
+        "suspended": [
+          "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
+        ],
+        "unconfirmed": []
+      },
+      "expect": {
+        "state": "leave",
+        "primary": {
+          "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+          "leaveBy": "2026-12-07T17:45:00-08:00",
+          "secondsRemaining": 2400
+        },
+        "next": {
+          "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+          "leaveBy": "2026-12-07T18:40:00-08:00"
+        },
+        "text": {
+          "h12": {
+            "notes": [],
+            "zoneNote": null,
+            "headline": "Leave here in 40 min",
+            "detail": "Leave work by 5:45 · 6:05 ferry",
+            "next": "Next option: leave 6:40"
+          },
+          "h24": {
+            "notes": [],
+            "zoneNote": null,
+            "headline": "Leave here in 40 min",
+            "detail": "Leave work by 17:45 · 18:05 ferry",
+            "next": "Next option: leave 18:40"
+          }
+        },
+        "spoken": {
+          "h12": "Leave here in 40 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+          "h24": "Leave here in 40 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40."
+        },
+        "rows": {
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane": "suspended"
+        },
+        "nextChange": "2026-12-07T17:05:00.001-08:00"
+      }
+    },
+    {
+      "id": "the-alert-is-gone",
+      "note": "Unconfirmed until the end it stated.",
+      "scenario": "evening-12-min",
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T07:50:00-08:00",
+          "until": "2026-12-07T19:10:00-08:00",
+          "state": "unconfirmed"
+        }
+      ],
+      "marked": {
+        "suspended": [],
+        "unconfirmed": [
+          "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane"
+        ]
+      },
+      "expect": {
+        "state": "suspended",
+        "primary": null,
+        "next": null,
+        "text": {
+          "h12": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Unconfirmed",
+            "detail": "Timetable: 5:20, then 6:05",
+            "next": "The alert is gone, but no word yet that service is back"
+          },
+          "h24": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Unconfirmed",
+            "detail": "Timetable: 17:20, then 18:05",
+            "next": "The alert is gone, but no word yet that service is back"
+          }
+        },
+        "spoken": {
+          "h12": "Ferry service: Unconfirmed. Timetable: 5:20 PM, then 6:05 PM. The alert is gone, but no word yet that service is back.",
+          "h24": "Ferry service: Unconfirmed. Timetable: 17:20, then 18:05. The alert is gone, but no word yet that service is back."
+        },
+        "rows": {
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane": "unconfirmed"
+        },
+        "nextChange": "2026-12-07T17:00:00.001-08:00"
+      }
+    },
+    {
+      "id": "starts-later",
+      "note": "The 5:20 leaves before the suspension starts. The next option skips the marked 6:05.",
+      "scenario": "evening-12-min",
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T17:30:00-08:00",
+          "until": "2026-12-07T18:30:00-08:00",
+          "state": "suspended"
+        }
+      ],
+      "marked": {
+        "suspended": [
+          "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane"
+        ],
+        "unconfirmed": []
+      },
+      "expect": {
+        "state": "leave",
+        "primary": {
+          "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "leaveBy": "2026-12-07T17:00:00-08:00",
+          "secondsRemaining": 720
+        },
+        "next": {
+          "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+          "leaveBy": "2026-12-07T18:40:00-08:00"
+        },
+        "text": {
+          "h12": {
+            "notes": [],
+            "zoneNote": null,
+            "headline": "Leave here in 12 min",
+            "detail": "Leave work by 5:00 · 5:20 ferry",
+            "next": "Next option: leave 6:40"
+          },
+          "h24": {
+            "notes": [],
+            "zoneNote": null,
+            "headline": "Leave here in 12 min",
+            "detail": "Leave work by 17:00 · 17:20 ferry",
+            "next": "Next option: leave 18:40"
+          }
+        },
+        "spoken": {
+          "h12": "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 6:40 PM.",
+          "h24": "Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 18:40."
+        },
+        "rows": {
+          "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane": "suspended"
+        },
+        "nextChange": "2026-12-07T16:48:00.001-08:00"
+      }
+    },
+    {
+      "id": "another-route-still-runs",
+      "note": "The 6:05 is another route's boat between the same terminals, so the rider still has one to leave for.",
+      "scenario": "evening-12-min",
+      "routes": {
+        "T1805": "FY"
+      },
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T07:50:00-08:00",
+          "until": "2026-12-07T21:00:00-08:00",
+          "state": "suspended"
+        }
+      ],
+      "marked": {
+        "suspended": [
+          "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane"
+        ],
+        "unconfirmed": []
+      },
+      "expect": {
+        "state": "leave",
+        "primary": {
+          "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+          "leaveBy": "2026-12-07T17:45:00-08:00",
+          "secondsRemaining": 3420
+        },
+        "next": {
+          "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+          "leaveBy": "2026-12-08T06:50:00-08:00"
+        },
+        "text": {
+          "h12": {
+            "notes": [],
+            "zoneNote": null,
+            "headline": "Leave here in 57 min",
+            "detail": "Leave work by 5:45 · 6:05 ferry",
+            "next": "Last boat of the day"
+          },
+          "h24": {
+            "notes": [],
+            "zoneNote": null,
+            "headline": "Leave here in 57 min",
+            "detail": "Leave work by 17:45 · 18:05 ferry",
+            "next": "Last boat of the day"
+          }
+        },
+        "spoken": {
+          "h12": "Leave here in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Last boat of the day.",
+          "h24": "Leave here in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Last boat of the day."
+        },
+        "rows": {
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane": "suspended",
+          "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane": "leave 5:45"
+        },
+        "nextChange": "2026-12-07T16:48:00.001-08:00"
+      }
+    },
+    {
+      "id": "a-marked-boat-cannot-be-picked",
+      "note": "Like a cancelled one, a pick of the 6:05 changes nothing.",
+      "scenario": "evening-12-min",
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T07:50:00-08:00",
+          "until": "2026-12-07T19:10:00-08:00",
+          "state": "suspended"
+        }
+      ],
+      "picked": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+      "marked": {
+        "suspended": [
+          "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane"
+        ],
+        "unconfirmed": []
+      },
+      "expect": {
+        "state": "suspended",
+        "primary": null,
+        "next": null,
+        "text": {
+          "h12": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Suspended",
+            "detail": "Timetable: 5:20, then 6:05",
+            "next": "These boats may not run"
+          },
+          "h24": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Suspended",
+            "detail": "Timetable: 17:20, then 18:05",
+            "next": "These boats may not run"
+          }
+        },
+        "spoken": {
+          "h12": "Ferry service: Suspended. Timetable: 5:20 PM, then 6:05 PM. These boats may not run.",
+          "h24": "Ferry service: Suspended. Timetable: 17:20, then 18:05. These boats may not run."
+        },
+        "rows": {},
+        "nextChange": "2026-12-07T17:00:00.001-08:00"
+      }
+    },
+    {
+      "id": "a-later-boat-picked",
+      "note": "The 8:10, after the end, can be picked while the answer says suspended.",
+      "scenario": "evening-12-min",
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T07:50:00-08:00",
+          "until": "2026-12-07T19:10:00-08:00",
+          "state": "suspended"
+        }
+      ],
+      "picked": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
+      "marked": {
+        "suspended": [
+          "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane"
+        ],
+        "unconfirmed": []
+      },
+      "expect": {
+        "state": "leave",
+        "picked": true,
+        "primary": {
+          "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
+          "leaveBy": "2026-12-07T19:50:00-08:00",
+          "secondsRemaining": 10920
+        },
+        "next": {
+          "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+          "leaveBy": "2026-12-08T06:50:00-08:00"
+        },
+        "text": {
+          "h12": {
+            "notes": [],
+            "zoneNote": null,
+            "headline": "Leave at 7:50",
+            "detail": "Leave work by 7:50 · 8:10 ferry",
+            "next": "Last boat of the day"
+          },
+          "h24": {
+            "notes": [],
+            "zoneNote": null,
+            "headline": "Leave at 19:50",
+            "detail": "Leave work by 19:50 · 20:10 ferry",
+            "next": "Last boat of the day"
+          }
+        },
+        "spoken": {
+          "h12": "Leave at 7:50 PM. Leave work by 7:50 PM for the 8:10 PM ferry. Last boat of the day.",
+          "h24": "Leave at 19:50. Leave work by 19:50 for the 20:10 ferry. Last boat of the day."
+        },
+        "rows": {},
+        "nextChange": "2026-12-07T16:50:00.001-08:00"
+      }
+    },
+    {
+      "id": "no-time-to-the-terminal",
+      "note": "The answer that counts to the departure stops too.",
+      "scenario": "untimed-22-min",
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T07:50:00-08:00",
+          "until": "2026-12-07T19:10:00-08:00",
+          "state": "suspended"
+        }
+      ],
+      "marked": {
+        "suspended": [
+          "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane"
+        ],
+        "unconfirmed": []
+      },
+      "expect": {
+        "state": "suspended",
+        "primary": null,
+        "next": null,
+        "text": {
+          "h12": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Suspended",
+            "detail": "Timetable: 5:20, then 6:05",
+            "next": "These boats may not run"
+          },
+          "h24": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Suspended",
+            "detail": "Timetable: 17:20, then 18:05",
+            "next": "These boats may not run"
+          }
+        },
+        "spoken": {
+          "h12": "Ferry service: Suspended. Timetable: 5:20 PM, then 6:05 PM. These boats may not run.",
+          "h24": "Ferry service: Suspended. Timetable: 17:20, then 18:05. These boats may not run."
+        },
+        "rows": {
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane": "suspended",
+          "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane": "arrives 8:35"
+        },
+        "nextChange": "2026-12-07T17:20:00.001-08:00"
+      }
+    },
+    {
+      "id": "the-shuttle",
+      "note": "The alert's own word for the service leads the answer.",
+      "scenario": "evening-12-min",
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "shuttle",
+          "start": null,
+          "until": "2026-12-07T17:30:00-08:00",
+          "state": "suspended"
+        }
+      ],
+      "marked": {
+        "suspended": [
+          "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
+        ],
+        "unconfirmed": []
+      },
+      "expect": {
+        "state": "suspended",
+        "primary": null,
+        "next": null,
+        "text": {
+          "h12": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Shuttle service",
+            "headline": "Suspended",
+            "detail": "Timetable: 5:20",
+            "next": "This boat may not run"
+          },
+          "h24": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Shuttle service",
+            "headline": "Suspended",
+            "detail": "Timetable: 17:20",
+            "next": "This boat may not run"
+          }
+        },
+        "spoken": {
+          "h12": "Shuttle service: Suspended. Timetable: 5:20 PM. This boat may not run.",
+          "h24": "Shuttle service: Suspended. Timetable: 17:20. This boat may not run."
+        },
+        "rows": {},
+        "nextChange": "2026-12-07T17:00:00.001-08:00"
+      }
+    },
+    {
+      "id": "over",
+      "note": "A list whose suspension has ended, or is another route's, marks nothing.",
+      "scenario": "evening-12-min",
+      "like": true,
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T07:50:00-08:00",
+          "until": "2026-12-07T16:30:00-08:00",
+          "state": "suspended"
+        },
+        {
+          "route": "77075",
+          "service": "shuttle",
+          "start": null,
+          "until": "2026-12-07T23:00:00-08:00",
+          "state": "suspended"
+        }
+      ],
+      "marked": {
+        "suspended": [],
+        "unconfirmed": []
+      }
+    }
+  ],
+  "reminders": [
+    {
+      "id": "a-reminder-on-a-suspended-boat",
+      "note": "It still sounds.",
+      "now": "2026-12-07T17:00:00-08:00",
+      "sailing": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T07:50:00-08:00",
+          "until": "2026-12-07T19:10:00-08:00",
+          "state": "suspended"
+        }
+      ],
+      "body": {
+        "h12": "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane. This boat may not run.",
+        "h24": "Leave now for the 17:20 ferry from San Francisco to Alameda Seaplane. This boat may not run."
+      }
+    },
+    {
+      "id": "a-reminder-on-an-unconfirmed-boat",
+      "note": "The same words.",
+      "now": "2026-12-07T17:00:00-08:00",
+      "sailing": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T07:50:00-08:00",
+          "until": "2026-12-07T19:10:00-08:00",
+          "state": "unconfirmed"
+        }
+      ],
+      "body": {
+        "h12": "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane. This boat may not run.",
+        "h24": "Leave now for the 17:20 ferry from San Francisco to Alameda Seaplane. This boat may not run."
+      }
+    }
+  ]
+}

@@ -174,7 +174,7 @@ class AppViewModel(
         profile.flatMapLatest { g.driverDefaults(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, g.driverDefaults(g.current).value)
 
     /** The cached advisory list and dismissals: banners only, never the answer. */
-    val advisories = AdvisoryController(profile, viewModelScope, scope)
+    val advisories = AdvisoryController(profile, viewModelScope, scope, g::afterDataChange)
 
     /** The saved parking document: a line under the answer, never the answer. The answer doesn't wait for it to be read. */
     private val parking: StateFlow<SavedParking?> =
@@ -350,7 +350,7 @@ class AppViewModel(
             val (adv, located, d) = rest
             val inputs =
                 UiInputs(
-                    snap,
+                    snap.marked(adv),
                     s,
                     r.armed,
                     p.now(),
@@ -838,7 +838,8 @@ class AppViewModel(
         val r = p.reminderStore.current()
         val inputs =
             UiInputs(
-                p.timetable.snapshot.value,
+                p.timetable.snapshot.value
+                    .marked(p.advisories.current()),
                 s,
                 r.armed,
                 p.now(),

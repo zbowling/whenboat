@@ -9,11 +9,34 @@ extension ReminderPlanner {
     static func cancelledMessage(_ dep: String, _ lang: String) -> String { L10n.tr(lang, "reminder.cancelled", ["time": dep]) }
 
     /// `Leave by 5:00 PM for the 5:20 PM ferry …` with a `leaveBy`, else `Leave now for the 5:20 PM ferry …`.
-    static func body(_ dep: String, leaveBy: String?, from: TerminalRef, to: TerminalRef, _ lang: String) -> String {
+    /// `mayNotRun`: the boat is suspended, and the body ends `This boat may not run.`
+    static func body(
+        _ dep: String, leaveBy: String?, from: TerminalRef, to: TerminalRef, mayNotRun: Bool = false, _ lang: String
+    ) -> String {
         var params = ["time": dep, "from": from.shortName, "to": to.shortName]
-        guard let leaveBy else { return L10n.tr(lang, "reminder.body", params) }
-        params["leave"] = leaveBy
-        return L10n.tr(lang, "reminder.soonBody", params)
+        if let leaveBy { params["leave"] = leaveBy }
+        let body = L10n.tr(lang, leaveBy == nil ? "reminder.body" : "reminder.soonBody", params)
+        return mayNotRun ? L10n.tr(lang, "reminder.mayNotRun", ["body": body]) : body
+    }
+
+    /// The reminder with the words its pending alert needs now that `board`
+    /// says something else about the boat than when it was armed: `This boat
+    /// may not run.` added, or taken away again. The OS shows an alert with the
+    /// words it was given, so they change while it waits. Nil when they are right.
+    /// Flow: docs/flows/suspensions.md#say-it-in-the-reminder
+    public static func reworded(
+        _ r: ArmedReminder, board: DepartureBoard?, style: ClockStyle, lang: String = "en"
+    ) -> ArmedReminder? {
+        guard let board, let sailing = locate(r, board: board).sailing else { return nil }
+        let mayNotRun = sailing.suspension != nil
+        guard mayNotRun != (r.mayNotRun ?? false) else { return nil }
+        let full = { WBTime.full($0, board.timeZone, style, lang: lang) }
+        var out = r
+        out.mayNotRun = mayNotRun ? true : nil
+        out.body = body(
+            full(r.scheduledDeparture), leaveBy: (r.leadMinutes ?? 0) > 0 ? full(r.leaveBy) : nil, from: board.from, to: board.to,
+            mayNotRun: mayNotRun, lang)
+        return out
     }
 
     static func confirmation(_ sound: ReminderSound, _ fire: String, _ lang: String) -> String {

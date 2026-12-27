@@ -231,6 +231,8 @@ public struct AnswerText: View {
                 Text(parts.lead, innerTracking: -0.22).font(leadFont).foregroundStyle(WB.lead)
                 figures(parts).padding(.top, -0.06 * numberSize)
             } else {
+                // `Shuttle service` over `Suspended`.
+                if let lead = answer.text.lead { Text(lead).font(leadFont).foregroundStyle(WB.lead).padding(.bottom, 2) }
                 Self.headline(answer.text.headline, size: headlineSize)
                     .lineSpacing(-0.1 * headlineSize)
                     // `Leave now` is the answer itself; other headlines are plain ink.
