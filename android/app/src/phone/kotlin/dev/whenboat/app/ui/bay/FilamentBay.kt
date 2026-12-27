@@ -54,15 +54,15 @@ internal suspend fun bayRenderer(
         val ready =
             withContext(Dispatchers.Default) {
                 val shape = { mesh: BayMesh, land: Boolean -> BayShape(mesh, models.pack.glow, models.pack.lights(mesh.name), land) }
-                val waves = BayWaves.tile()
+                val asset = { name: String ->
+                    val bytes = context.assets.open(name).use { it.readBytes() }
+                    direct(bytes.size) { it.put(bytes) }
+                }
                 Ready(
                     models.land.map { shape(it, true) },
                     models.fleet.values.map { shape(it, false) },
-                    direct(waves.size) { it.put(waves) },
-                    listOf("land", "water", "backdrop", "lamp").associateWith { name ->
-                        val bytes = context.assets.open("materials/$name.filamat").use { it.readBytes() }
-                        direct(bytes.size) { it.put(bytes) }
-                    },
+                    asset("bay/waves.bin"),
+                    listOf("land", "water", "backdrop", "lamp").associateWith { asset("materials/$it.filamat") },
                 )
             }
         FilamentBay(Engine.Builder().backend(Engine.Backend.OPENGL).build(), ready, models.pack.light)
@@ -202,8 +202,8 @@ private class FilamentBay(
         val tile =
             Texture
                 .Builder()
-                .width(BayWaves.SIZE)
-                .height(BayWaves.SIZE)
+                .width(WAVES)
+                .height(WAVES)
                 .levels(9)
                 .format(Texture.InternalFormat.RGBA8)
                 .usage(Texture.Usage.DEFAULT or Texture.Usage.GEN_MIPMAPPABLE)
@@ -739,6 +739,9 @@ private class FilamentBay(
         const val GROUND_CHANNEL = 2
         const val RING_CHANNEL = 3
         const val BOAT_CHANNEL = 4
+
+        /** Texels along a side of the wave tile. */
+        const val WAVES = 256
 
         /** The sky that surfaces mirror: a cube's side in texels, and its levels, each blurred more. */
         const val SKY = 32

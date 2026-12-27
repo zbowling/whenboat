@@ -38,13 +38,4 @@ import Testing
         #expect(stride(from: 0, to: bay.count, by: 8).allSatisfy { abs(bay[$0]) < 0.6 && bay[$0 + 1] >= 0 && bay[$0 + 7] > 0 })
         #expect(BayTests.pack.lights(of: "selection").isEmpty)
     }
-
-    @Test func theWavesAreLevelOnAverageAndNoneIsCutOff() {
-        let tile = BayWaves.tile()
-        for side in 0...1 {
-            let slopes = stride(from: side, to: tile.count, by: 4).map { Int(tile[$0]) }
-            #expect(slopes.allSatisfy { $0 > 0 && $0 < 255 })
-            #expect(abs(Double(slopes.reduce(0, +)) / Double(slopes.count) / 255 - 0.5) < 0.005)
-        }
-    }
 }
