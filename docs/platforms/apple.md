@@ -779,7 +779,7 @@ Rules: [../domain/advisories.md](../domain/advisories.md). Pinned in
 (`hashVectors`, `dismissKeys`, `routeIds`, `cases`).
 
 - `Advisories.select` (WhenBoatKit, pure) picks the banner, the list,
-  `+N more` and `nextChange` from the cached list at the injected instant;
+  `N other notices` and `nextChange` from the cached list at the injected instant;
   `AdvisoryModel` (WhenBoatKit, `@MainActor @Observable`) feeds it the
   board's zone, the clock style, the manifest's operator name, the pair,
   the dismissal keys and the cache. The app wakes at the earlier of
@@ -801,14 +801,14 @@ Rules: [../domain/advisories.md](../domain/advisories.md). Pinned in
   the list in the timetable sheet. In the two-column layout the timetable
   column has no copy: the banner above the answer beside it serves both.
   The glyph (`info.circle`, or `nosign` labelled `No service` for
-  `NO_SERVICE`) and the 15 pt header verbatim, then `More` (opens the
-  `https://` URL) and `+N more` side by side (stacked when they don't fit),
+  `NO_SERVICE`) and the 15 pt header verbatim, then `Details` (opens the
+  `https://` URL) and `N other notices` side by side (stacked when they don't fit),
   then the attribution broken at its dot, ✕ (`Dismiss`) trailing. It stops
   growing at AX3, like the panel's supporting text. VoiceOver reads the
   header with the glyph's label and the attribution as its value; tapping
-  the banner or `+N more` opens the list.
+  the banner or `N other notices` opens the list.
 - **List**: `Notices for this route` (a sheet): every visible item with its
-  header, description, `More`, attribution and ✕.
+  header, description, `Details`, attribution and ✕.
 - **Dismissal**: `{region}|{source}|{id}|{hash}` keys in the settings
   suite's `UserDefaults` (`whenboat.advisories.dismissed`, newest 50; demo
   mode has its own suite). The next visible item takes the banner's place.
@@ -2819,7 +2819,7 @@ Advisories and per-pair dates (2026-12-06, a new iPhone 17 simulator, iOS
 27.2, demo mode at 16:48 with `-WBDemoAdvisory`): `advisory-banner-light`,
 `advisory-banner-24h`, `advisory-banner-no-service-dark` (the slashed
 circle), `advisory-banner-largest-text` (AX5, dark: the banner capped at
-AX3, `More` and `+1 more` still side by side, the attribution broken at
+AX3, `Details` and `1 other notice` still side by side, the attribution broken at
 its dot), `advisory-notices-list` and `-dark`, `advisory-timetable` (the
 banner above the timetable sheet's list); and, browsing San Francisco →
 Harbor Bay (weekdays only) on Sat Dec 12 at 10:00, `main-no-boats-today-pair`
@@ -3044,7 +3044,7 @@ no rows and no remind action, `Full timetable ›` under the panel, as in the
 study; the footer at the foot of the screen; recaptured 2026-12-06 on a new
 iPhone 17), `ipad-light`, `ipad-dark`. Demo mode (`-WBDemo YES`, the
 synthetic shuttle, `· Demo timetable`): `advisory-banner-demo-light`
-(`+1 more`, `ink` glyph and links) and `advisory-banner-demo-no-service-dark`.
+(`1 other notice`, `ink` glyph and links) and `advisory-banner-demo-no-service-dark`.
 Widgets (`-WBWidgetDemo YES`, added through the gallery by
 `SurfaceScreenshots/testAddWidget` with `TEST_RUNNER_WB_WIDGET_APP=Woodstock`):
 `widgets-small-medium-home-light` and `-dark` (the same dark set in both
@@ -3132,7 +3132,7 @@ the Lock Screen countdown didn't restart. Then
 | 14 | `Remove from Lock Screen` on the 5:20 (as a swipe would) | the sheet then offers `Show on Lock Screen` |
 | 15 | relaunch with both trips renamed (`-WBDemoRename SEA-sf--1720,SEA-sf--1805`) | both requests under their `-renamed` keys at the same instants; one activity, the 6:05's, under its renamed key with its timer start unchanged (`13:50:35Z`); the 5:20's sheet offers `Show on Lock Screen` (not brought back), the 6:05's `Remove from Lock Screen` |
 
-The advisory UI test (`AdvisoryBannerTests`: banner, `+1 more` list, ✕
+The advisory UI test (`AdvisoryBannerTests`: banner, `1 other notice` list, ✕
 promoting the next notice, answer unchanged) and `CommuteSetupTests` passed
 on a new iPhone 17 simulator the same day, after the banner's dismissal
 started going through the app's recompute.

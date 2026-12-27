@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// WhenBoat advisories (and operator alerts) for the pair on screen: one
-/// banner above the answer panel, the rest behind `+N more`
+/// banner above the answer panel, the rest behind `N other notices`
 /// (docs/domain/advisories.md). Selected from the cached `/alerts` list at the
 /// injected instant; fetched while the main view is visible and with the
 /// background refresh, never in demo mode. Never on glance surfaces.

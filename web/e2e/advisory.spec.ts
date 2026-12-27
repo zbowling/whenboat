@@ -23,8 +23,8 @@ test("a WhenBoat advisory is one banner above the answer, and the answer doesn't
   const b = banner(page);
   await expect(bannerHeader(page)).toHaveText(WOODSTOCK_OUT.header);
   await expect(b.getByRole("img", { name: "No service" })).toBeVisible();
-  await expect(b.getByRole("link", { name: "More" })).toHaveAttribute("href", "https://sanfranciscobayferry.com");
-  await expect(b.getByRole("button", { name: "+1 more" })).toBeVisible();
+  await expect(b.getByRole("link", { name: "Details" })).toHaveAttribute("href", "https://sanfranciscobayferry.com");
+  await expect(b.getByRole("button", { name: "1 other notice" })).toBeVisible();
   await expect(b.locator(".adv-attr")).toHaveText("WhenBoat advisory · updated 9:12 AM");
   await expect(b.getByRole("button", { name: "Dismiss" })).toBeVisible();
   // Tabbing to the header says it's a no-service notice and who wrote it, not only the words.
@@ -66,14 +66,14 @@ test("scope: a route-scoped advisory stays on its route; region-wide ones reach 
   await expect(bannerHeader(page)).toHaveAccessibleDescription("WhenBoat advisory · updated Mon Nov 30");
 });
 
-test("+N more, or the banner itself, opens every notice for the route in order", async ({ page }) => {
+test("N other notices, or the banner itself, opens every notice for the route in order", async ({ page }) => {
   await openBoard(page, { path: SHUTTLE, mock: BOTH });
-  await banner(page).getByRole("button", { name: "+1 more" }).click();
+  await banner(page).getByRole("button", { name: "1 other notice" }).click();
   const d = notices(page);
   await expect(d).toBeVisible();
   await expect(d.locator(".adv-title")).toHaveText([WOODSTOCK_OUT.header, HOLIDAY_WEEK.header]);
   await expect(d.locator(".adv-desc")).toHaveText([WOODSTOCK_OUT.description]);
-  await expect(d.getByRole("link", { name: "More" })).toHaveCount(1);
+  await expect(d.getByRole("link", { name: "Details" })).toHaveCount(1);
   await expect(d.locator(".adv-attr")).toHaveText([
     "WhenBoat advisory · updated 9:12 AM",
     "WhenBoat advisory · updated Mon Nov 30",
@@ -92,7 +92,7 @@ test("+N more, or the banner itself, opens every notice for the route in order",
   await expect(bannerHeader(page)).toHaveText(HOLIDAY_WEEK.header);
   await d.getByRole("button", { name: "Close notices" }).click();
   await expect(d).toBeHidden();
-  // `+1 more` (which opened the list) went with the redraw: focus lands on the banner, not in the closed dialog.
+  // `1 other notice` (which opened the list) went with the redraw: focus lands on the banner, not in the closed dialog.
   await expect(bannerHeader(page)).toBeFocused();
 
   // Clicking the header opens the list too.
@@ -109,7 +109,7 @@ test("keyboard: dismissing the banner's item in the list, then Escape, returns f
   page,
 }) => {
   await openBoard(page, { path: SHUTTLE, mock: BOTH });
-  await banner(page).getByRole("button", { name: "+1 more" }).focus();
+  await banner(page).getByRole("button", { name: "1 other notice" }).focus();
   await page.keyboard.press("Enter");
   const d = notices(page);
   await expect(d).toBeVisible();
@@ -138,11 +138,11 @@ test("the timetable shows the same banner above its list on a phone, and not bes
   const ids = await page.evaluate(() => [...document.querySelectorAll("[id]")].map((e) => e.id));
   expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
 
-  // It works like the other: `+1 more` opens the list, and closing it returns here.
-  await tt.getByRole("button", { name: "+1 more" }).click();
+  // It works like the other: `1 other notice` opens the list, and closing it returns here.
+  await tt.getByRole("button", { name: "1 other notice" }).click();
   await expect(notices(page)).toBeVisible();
   await notices(page).getByRole("button", { name: "Close notices" }).click();
-  await expect(tt.getByRole("button", { name: "+1 more" })).toBeFocused();
+  await expect(tt.getByRole("button", { name: "1 other notice" })).toBeFocused();
   // ✕ here dismisses it everywhere and keeps focus in the timetable's banner.
   await tt.getByRole("button", { name: "Dismiss" }).click();
   await expect(tt.locator(".adv-header")).toHaveText(HOLIDAY_WEEK.header);
@@ -239,7 +239,7 @@ test("operator alerts show in the same banner, attributed to the operator, and n
   await openBoard(page, { prefs: COMMUTE_PREFS, mock: { realtime: "fixture", advisories: [HOLIDAY_WEEK] } });
   await expect(bannerHeader(page)).toHaveText("Seaplane route: reduced service");
   await expect(banner(page).locator(".adv-attr")).toHaveText("San Francisco Bay Ferry alert");
-  await expect(banner(page).getByRole("button", { name: "+1 more" })).toBeVisible();
+  await expect(banner(page).getByRole("button", { name: "1 other notice" })).toBeVisible();
   await expect(page.locator("#notes")).not.toContainText("reduced service");
 });
 
@@ -265,9 +265,9 @@ test("keyboard: the banner sits between the route and the answer in focus order"
   await page.keyboard.press("Tab");
   await expect(bannerHeader(page)).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(banner(page).getByRole("link", { name: "More" })).toBeFocused();
+  await expect(banner(page).getByRole("link", { name: "Details" })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(banner(page).getByRole("button", { name: "+1 more" })).toBeFocused();
+  await expect(banner(page).getByRole("button", { name: "1 other notice" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(banner(page).getByRole("button", { name: "Dismiss" })).toBeFocused();
   await page.keyboard.press("Tab");
@@ -287,7 +287,7 @@ for (const scheme of ["light", "dark"] as const) {
     await openBoard(page, { path: SHUTTLE, mock: BOTH });
     await expect(bannerHeader(page)).toHaveText(WOODSTOCK_OUT.header);
     expect(await seriousViolations(page)).toEqual([]);
-    await banner(page).getByRole("button", { name: "+1 more" }).click();
+    await banner(page).getByRole("button", { name: "1 other notice" }).click();
     await expect(notices(page)).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });

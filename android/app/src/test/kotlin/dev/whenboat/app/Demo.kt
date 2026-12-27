@@ -47,7 +47,7 @@ object Demo {
      * A cached GET /alerts list, as confirmed a few minutes before [now]: a
      * NO_SERVICE advisory scoped to the San Francisco terminal (another
      * route's boats; the demo answer is unchanged, as always), with a link,
-     * and a region-wide one, so the banner shows its glyph, `More`, `+1 more`
+     * and a region-wide one, so the banner shows its glyph, `Details`, `1 other notice`
      * and the attribution.
      */
     val advisories: AdvisoryState by lazy {

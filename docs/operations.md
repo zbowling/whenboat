@@ -117,7 +117,7 @@ npm run advisory -- remove <id> --env production --yes                      # de
 | `--region-wide` | Every route. It can't be combined with `--route` or `--terminal`. |
 | `--effect` | `NO_SERVICE` (no-service glyph, sorts first), `REDUCED_SERVICE`, `SIGNIFICANT_DELAYS`, `DETOUR`, `MODIFIED_SERVICE`, `OTHER_EFFECT` (default), `ADDITIONAL_SERVICE`, `STOP_MOVED`, `ACCESSIBILITY_ISSUE`. `no-service` works too. |
 | `--header` | Required. One line of 1–140 characters, shown verbatim (the CLI trims spaces at either end). |
-| `--description`, `--url` | Optional. The description is up to 600 characters and may include newlines. The URL must start with `https://` and the host, typed exactly: `https:/…`, `https:…`, `https:///…` and `https:\\…` are refused, because a browser repairs them but iPhone and Mac find no host and the `More` link would open nothing. `none` clears either one in `edit`. |
+| `--description`, `--url` | Optional. The description is up to 600 characters and may include newlines. The URL must start with `https://` and the host, typed exactly: `https:/…`, `https:…`, `https:///…` and `https:\\…` are refused, because a browser repairs them but iPhone and Mac find no host and the `Details` link would open nothing. `none` clears either one in `edit`. |
 | `--start`, `--end` | Start defaults to `now`. With no `--end` it's open-ended and shows until you `end` it. Accepted forms: `now`, `+30m`, `+2h`, `+3d` (same local time), `2026-12-10` (local midnight), `2026-12-10T06:00` (local), or RFC 3339. |
 | `--id` | Defaults to `wb-<first words>-<start date>`, e.g. `wb-woodstock-is-out-of-20261207`. |
 | `--allow-unknown` | Posts a route or terminal the current version doesn't list, with a warning. |

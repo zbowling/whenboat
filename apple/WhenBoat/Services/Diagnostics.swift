@@ -371,7 +371,7 @@ enum Diagnostics {
     /// `-WBDemoAdvisory YES|noService|suspended|unconfirmed` (demo mode): a synthetic `/alerts` list,
     /// confirmed at `now`, for the advisory banner's screenshots and UI tests.
     /// Every header says `Demo`. `YES` gives a reduced-service notice on the
-    /// Seaplane route plus a Ferry Building notice (`+1 more`); `noService`
+    /// Seaplane route plus a Ferry Building notice (`1 other notice`); `noService`
     /// makes the first one a no-service notice (the slashed-circle glyph).
     /// On the water shuttle (Woodstock), the same two kinds: a reduced or no
     /// service notice on route 77075 and an Alameda Landing dock notice.

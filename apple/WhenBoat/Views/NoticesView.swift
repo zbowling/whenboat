@@ -3,9 +3,9 @@ import WhenBoatKit
 import WhenBoatUI
 
 /// `Notices for this route`: every visible advisory for the pair on screen,
-/// in order, each with its header, description, `More` link, attribution and
+/// in order, each with its header, description, `Details` link, attribution and
 /// ✕ (docs/domain/advisories.md, "Presentation"). Opened from the banner or
-/// its `+N more`.
+/// its `N other notices`.
 struct NoticesView: View {
     @Environment(AppModel.self) private var model
     private var dismiss = CloseSheet()

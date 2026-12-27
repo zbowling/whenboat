@@ -36,7 +36,7 @@ enum class AdvisoryGlyph { Info, NoService }
 
 /** Fixed UI words for the banner and the list (pinned by the fixture's `labels`). */
 object AdvisoryLabels {
-    const val MORE_LINK = "More"
+    const val MORE_LINK = "Details"
     const val DISMISS = "Dismiss"
     const val LIST_TITLE = "Notices for this route"
     const val NO_SERVICE_GLYPH = "No service"
@@ -116,7 +116,7 @@ data class AdvisorySelection(
     val list: List<AdvisoryItem> = emptyList(),
     val banner: AdvisoryItem? = null,
     val more: Int = 0,
-    /** `+2 more`, or null. */
+    /** `2 other notices`, or null. */
     val moreLabel: String? = null,
     /** The next instant the selection can change without a new fetch. */
     val nextChange: Instant? = null,
@@ -256,7 +256,7 @@ private fun hasHost(s: String): Boolean =
     }
 
 /**
- * The `More` link, or null. Checked on the text as received, not on what a
+ * The `Details` link, or null. Checked on the text as received, not on what a
  * forgiving parser makes of it: `https:/host`, `https:host`, `https:///host`
  * and `https:\\host` are refused on every platform.
  */

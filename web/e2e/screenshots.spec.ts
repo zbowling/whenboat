@@ -315,8 +315,8 @@ test("settings, top", async ({ page }) => {
 });
 
 // The water shuttle with its one boat out: a WhenBoat advisory (NO_SERVICE,
-// with a link) plus a region-wide one, so the banner shows `More` and
-// `+1 more`. The answer itself is unchanged (banner only).
+// with a link) plus a region-wide one, so the banner shows `Details` and
+// `1 other notice`. The answer itself is unchanged (banner only).
 const SHUTTLE = "/?from=alameda-bohol-circle&to=jack-london-water-shuttle";
 async function advisory(page: Page, scheme: "light" | "dark" = "light") {
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
@@ -349,7 +349,7 @@ test("advisory banner, large text", async ({ page }) => {
 test("advisory list: Notices for this route", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await advisory(page);
-  await page.locator("#advisory").getByRole("button", { name: "+1 more" }).click();
+  await page.locator("#advisory").getByRole("button", { name: "1 other notice" }).click();
   await expect(page.locator("#notices")).toBeVisible();
   await shot(page, "advisory-list");
 });

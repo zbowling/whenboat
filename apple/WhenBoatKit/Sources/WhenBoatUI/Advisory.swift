@@ -4,11 +4,11 @@ import WhenBoatKit
 // The advisory banner and the notices list (docs/domain/advisories.md,
 // "Presentation"; docs/design/components.md, "Notices"). The Notice
 // component: the glyph and the advisory's sentence verbatim in `ink`, then
-// `More` and `+N more` in `blue`, then the quiet attribution in `ink2`, with
+// `Details` and `N other notices` in `blue`, then the quiet attribution in `ink2`, with
 // ✕ at the trailing edge. No surface, no red, no badges: a no-service notice
 // differs by the glyph's shape only.
 
-/// `More`, `Dismiss`, `Notices for this route` and `No service` in the
+/// `Details`, `Dismiss`, `Notices for this route` and `No service` in the
 /// engine's language on this device (`EngineLanguage.current`).
 let advisoryWords = Advisories.labels(EngineLanguage.current)
 
@@ -62,7 +62,7 @@ public struct AdvisoryNotice: View {
     @ScaledMetric(relativeTo: .subheadline) private var glyphWidth: CGFloat = 18
     private var indent: CGFloat { glyphWidth + 8 }
 
-    /// The banner: tapping it, or `+N more`, opens the list.
+    /// The banner: tapping it, or `N other notices`, opens the list.
     public init(banner item: AdvisoryItem, moreLabel: String?, onOpenList: @escaping () -> Void, onDismiss: @escaping () -> Void) {
         self.item = item
         self.moreLabel = moreLabel
@@ -71,7 +71,7 @@ public struct AdvisoryNotice: View {
         self.onDismiss = onDismiss
     }
 
-    /// An entry of `Notices for this route`: header, description, `More`, attribution, ✕.
+    /// An entry of `Notices for this route`: header, description, `Details`, attribution, ✕.
     public init(entry item: AdvisoryItem, onDismiss: @escaping () -> Void) {
         self.item = item
         self.moreLabel = nil
@@ -135,7 +135,7 @@ public struct AdvisoryNotice: View {
 
     private var hasLinks: Bool { item.url != nil || moreLabel != nil }
 
-    /// `More` and `+N more` side by side, or one above the other when they don't fit.
+    /// `Details` and `N other notices` side by side, or one above the other when they don't fit.
     @ViewBuilder private var links: some View {
         if hasLinks {
             ViewThatFits(in: .horizontal) {

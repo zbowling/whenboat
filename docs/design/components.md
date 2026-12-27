@@ -338,8 +338,8 @@ Android, 44 px on the web.
 [domain/advisories.md](../domain/advisories.md#presentation)). One per
 view, placed **above** the answer panel (and above the list in the
 timetable view), not under it, between the route and the panel. Top to
-bottom: the glyph and the header sentence verbatim, then `More` and
-`+N more` in `blue`, then a quiet attribution line in `ink2` 13 pt
+bottom: the glyph and the header sentence verbatim, then `Details` and
+`N other notices` in `blue`, then a quiet attribution line in `ink2` 13 pt
 (`WhenBoat advisory · updated 9:12 AM`, or `{operator} alert`), with ✕
 (`Dismiss`) at the trailing edge. Glyph: ⓘ, or for `NO_SERVICE` the
 `noService` circle with a slash (SF Symbol `nosign`, Material `block`),

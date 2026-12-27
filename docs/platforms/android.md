@@ -980,7 +980,7 @@ min` under it.
 - **Engine:** `:core selectAdvisories` (`Advisory.kt`) chooses from the
   cached list exactly as received, validating item by item: cache age (48 h),
   scope (route ids, either terminal, region-wide), dismissals, active periods,
-  severity order, `+N more`, attribution, glyph and `nextChange`.
+  severity order, `N other notices`, attribution, glyph and `nextChange`.
   `pairRouteIds` takes the route ids from every cached day file, so the
   water shuttle's banner shows on a Monday with no trips. Pinned by
   `advisories/cases.json` (`hashVectors`, `dismissKeys`, `routeIds`, `cases`)
@@ -1002,13 +1002,13 @@ min` under it.
 - **Presentation** (`ui/AdvisoryBanner.kt`, the Notice style): the glyph (ⓘ,
   or Material's `block`, a circle with a slash, for `NO_SERVICE`, labelled
   `No service` for TalkBack) in the route rail's column, the header in 15 sp
-  `ink` (verbatim; tapping it opens the list), then `More` (opens the https
-  link in the browser) and `+N more` in `blue`, then the attribution in `ink2`,
+  `ink` (verbatim; tapping it opens the list), then `Details` (opens the https
+  link in the browser) and `N other notices` in `blue`, then the attribution in `ink2`,
   with ✕ (`Dismiss`) at the trailing edge. The links keep 48 dp targets that
   reach into the lines above and below, so the banner is as compact as the
   web's. Above the answer panel on the main screen and above the list in the
   timetable. `Notices for this route` is a bottom sheet: every visible item
-  with its description, `More`, attribution and ✕; it closes when the last one
+  with its description, `Details`, attribution and ✕; it closes when the last one
   is dismissed. No new colours, no badges, no motion beyond the sheet's own.
   Never on the widget, the tile, the live countdown, shortcuts or
   notifications.
@@ -3229,14 +3229,14 @@ and the APK was built with `-Pwhenboat.apiBase.debug=http://127.0.0.1:8787`
 - **Banner, end to end:** opening `whenboat://board?from=alameda-bohol-circle&to=jack-london-water-shuttle`
   fetched `/alerts` (no ETag the first time) and showed the `NO_SERVICE`
   Woodstock advisory above `Leave at 7:05` (the answer unchanged), with the
-  slashed circle, `More`, `+1 more` and `WhenBoat advisory · updated 2:12 AM`
+  slashed circle, `Details`, `1 other notice` and `WhenBoat advisory · updated 2:12 AM`
   ([advisory-banner.png](../screenshots/android/advisory-banner.png)). The
   next visible start sent `If-None-Match` and got 304; a start 32 s after the
   last attempt (a new process) fetched, one 71 s later did too, as the 60 s
   gap allows.
-- **List and dismissal:** `+1 more` opened `Notices for this route` with both
-  items, the description and `More` ([advisory-list.png](../screenshots/android/advisory-list.png));
-  ✕ on the Woodstock item promoted the holiday advisory, with no `+N more`
+- **List and dismissal:** `1 other notice` opened `Notices for this route` with both
+  items, the description and `Details` ([advisory-list.png](../screenshots/android/advisory-list.png));
+  ✕ on the Woodstock item promoted the holiday advisory, with no `N other notices`
   ([advisory-dismissed-promotes-next.png](../screenshots/android/advisory-dismissed-promotes-next.png)).
   Dark mode: [advisory-banner-dark.png](../screenshots/android/advisory-banner-dark.png).
 - **Timetable:** the same banner above the list
@@ -3501,6 +3501,6 @@ Screenshots are in [`docs/screenshots/android/`](../screenshots/android/):
 - Advisories against the real service (`/alerts` from a local `npm run dev`
   or staging): only the on-device stub above. The 5-minute poll while visible
   wasn't watched for 5 minutes (covered by code; the 60 s gap was seen).
-  `More` opening the browser was not tapped on the emulator.
+  `Details` opening the browser was not tapped on the emulator.
 - A moved-earlier alert, fire-now and a cancellation after the alert sounded
   on a device (JVM tests and the reconcile fixtures only).

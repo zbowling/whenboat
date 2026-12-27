@@ -4674,10 +4674,10 @@ const withLoneSurrogates = (doc) => JSON.stringify(doc).replaceAll(LONE, "\\ud80
 
 const advisories = {
   description:
-    "WhenBoat advisories shown as one banner per view (docs/domain/advisories.md). Inputs are plain data: now, the board timeZone, operatorName, view {region, from, to, routeIds}, fetchedAt (last 200/304, or null) and alerts (the cached GET /alerts list, as received), plus the device's dismissal keys. Rules, in order: (1) nothing when fetchedAt is null or now − fetchedAt ≥ 48 h; (2) drop invalid items (routes, terminals and activePeriods must be present arrays of the right types; instants are RFC 3339 with Z or an offset, a real calendar date, hour 00–23, minute and second 00–59), first valid (source, id) wins (an invalid copy doesn't count), missing source = operator, url must start https:// followed by a host with no whitespace, backslash or control characters (else null), unknown or null effect → rank 2, empty description → null, header shown untrimmed; (3) scope: routes ∩ routeIds, or from/to in terminals, or both empty (region-wide); (4) drop dismissed keys; (5) drop items whose every period ended (end ≤ now) — the rest are candidates; (6) visible = candidates active at now: no periods, or a period with start ≤ now < end (null = unbounded; start ≥ end is never active); (7) order: rank (NO_SERVICE 0; REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE 1; else 2), then active start newest first (latest start among periods containing now; null or no periods = oldest), then id, then whenboat before operator; (8) banner = first, more = others, moreLabel '+N more'; (9) nextChange = earliest start/end after now over candidates, plus fetchedAt + 48 h when any candidate exists, else null. Advisories never change answers, rows, boards or reminders.",
+    "WhenBoat advisories shown as one banner per view (docs/domain/advisories.md). Inputs are plain data: now, the board timeZone, operatorName, view {region, from, to, routeIds}, fetchedAt (last 200/304, or null) and alerts (the cached GET /alerts list, as received), plus the device's dismissal keys. Rules, in order: (1) nothing when fetchedAt is null or now − fetchedAt ≥ 48 h; (2) drop invalid items (routes, terminals and activePeriods must be present arrays of the right types; instants are RFC 3339 with Z or an offset, a real calendar date, hour 00–23, minute and second 00–59), first valid (source, id) wins (an invalid copy doesn't count), missing source = operator, url must start https:// followed by a host with no whitespace, backslash or control characters (else null), unknown or null effect → rank 2, empty description → null, header shown untrimmed; (3) scope: routes ∩ routeIds, or from/to in terminals, or both empty (region-wide); (4) drop dismissed keys; (5) drop items whose every period ended (end ≤ now) — the rest are candidates; (6) visible = candidates active at now: no periods, or a period with start ≤ now < end (null = unbounded; start ≥ end is never active); (7) order: rank (NO_SERVICE 0; REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE 1; else 2), then active start newest first (latest start among periods containing now; null or no periods = oldest), then id, then whenboat before operator; (8) banner = first, more = others, moreLabel 'N other notices'; (9) nextChange = earliest start/end after now over candidates, plus fetchedAt + 48 h when any candidate exists, else null. Advisories never change answers, rows, boards or reminders.",
   timeZone: PT,
   operatorName: "San Francisco Bay Ferry",
-  labels: { moreLink: "More", dismiss: "Dismiss", listTitle: "Notices for this route", noServiceGlyph: "No service" },
+  labels: { moreLink: "Details", dismiss: "Dismiss", listTitle: "Notices for this route", noServiceGlyph: "No service" },
   hashVectors: [
     { note: "published FNV-1a 32 vector", input: "", fnv1a32: "811c9dc5" },
     { note: "published FNV-1a 32 vector", input: "a", fnv1a32: "e40c292c" },
@@ -4837,7 +4837,7 @@ const advisories = {
       view: view(BOHOL, JLWS, [SHUTTLE]),
       alerts: [HOLIDAY, SEAPLANE_REDUCED, JL_RAMP, WOODSTOCK],
       dismissed: [],
-      expect: result({ banner: "wb-woodstock-out", more: 2, moreLabel: "+2 more" },
+      expect: result({ banner: "wb-woodstock-out", more: 2, moreLabel: "2 other notices" },
         [
           shown(WOODSTOCK, "noService", wbAt("9:12 AM", "09:12"), KEY.woodstock),
           shown(JL_RAMP, "info", wbAt("5:10 AM", "05:10"), KEY.jlRamp),
@@ -4854,7 +4854,7 @@ const advisories = {
       view: view(SF, SEA, [SEAPLANE_ROUTE]),
       alerts: [DELAYS, DETOUR, HOLIDAY, MODIFIED, FEWER_BOATS],
       dismissed: [],
-      expect: result({ banner: "wb-fewer-boats", more: 4, moreLabel: "+4 more" },
+      expect: result({ banner: "wb-fewer-boats", more: 4, moreLabel: "4 other notices" },
         [
           shown(FEWER_BOATS, "info", wbOn("Sat Dec 5"), KEY.fewerBoats),
           shown(DETOUR, "info", wbAt("8:30 AM", "08:30"), KEY.detour),
@@ -4873,7 +4873,7 @@ const advisories = {
       view: view(BOHOL, JLWS, [SHUTTLE]),
       alerts: [JL_FLOAT, WOODSTOCK],
       dismissed: [],
-      expect: result({ banner: "wb-woodstock-out", more: 1, moreLabel: "+1 more" },
+      expect: result({ banner: "wb-woodstock-out", more: 1, moreLabel: "1 other notice" },
         [
           shown(WOODSTOCK, "noService", wbAt("9:12 AM", "09:12"), KEY.woodstock),
           shown(JL_FLOAT, "info", wbAt("7:45 AM", "07:45"), KEY.jlFloat),
@@ -4889,7 +4889,7 @@ const advisories = {
       view: view(SF, SEA, [SEAPLANE_ROUTE]),
       alerts: [SF_GATE, SEAPLANE_REDUCED],
       dismissed: [],
-      expect: result({ banner: "wb-seaplane-reduced", more: 1, moreLabel: "+1 more" },
+      expect: result({ banner: "wb-seaplane-reduced", more: 1, moreLabel: "1 other notice" },
         [
           shown(SEAPLANE_REDUCED, "info", wbAt("4:50 AM", "04:50"), KEY.seaplaneReduced),
           shown(SF_GATE, "info", wbAt("6:05 AM", "06:05"), KEY.sfGate),
@@ -4905,7 +4905,7 @@ const advisories = {
       view: view(BOHOL, JLWS, [SHUTTLE]),
       alerts: [BOHOL_LOT, JL_RAMP, FOG],
       dismissed: [],
-      expect: result({ banner: "wb-fog", more: 2, moreLabel: "+2 more" },
+      expect: result({ banner: "wb-fog", more: 2, moreLabel: "2 other notices" },
         [
           shown(FOG, "info", wbAt("6:00 AM", "06:00"), KEY.fog),
           shown(JL_RAMP, "info", wbAt("5:10 AM", "05:10"), KEY.jlRamp),
@@ -4922,7 +4922,7 @@ const advisories = {
       view: view(SF, SEA, [SEAPLANE_ROUTE]),
       alerts: [OP_DRILL, SEA_GANGWAY, SEA_BUS_STOP, SEAPLANE_EXTRA, OP_CROWDS, DETOUR],
       dismissed: [],
-      expect: result({ banner: "wb-detour", more: 5, moreLabel: "+5 more" },
+      expect: result({ banner: "wb-detour", more: 5, moreLabel: "5 other notices" },
         [
           shown(DETOUR, "info", wbAt("8:30 AM", "08:30"), KEY.detour),
           shown(OP_CROWDS, "info", OPERATOR, KEY.opCrowds),
@@ -4942,7 +4942,7 @@ const advisories = {
       view: view(BOHOL, JLWS, [SHUTTLE]),
       alerts: [OP_RAMP, BOHOL_PARKING],
       dismissed: [],
-      expect: result({ banner: "wb-bohol-parking", more: 1, moreLabel: "+1 more" },
+      expect: result({ banner: "wb-bohol-parking", more: 1, moreLabel: "1 other notice" },
         [shown(BOHOL_PARKING, "info", wbOn("Mon Nov 30"), KEY.boholParking), shown(OP_RAMP, "info", OPERATOR, KEY.opRamp)],
         CUTOFF,
       ),
@@ -4955,7 +4955,7 @@ const advisories = {
       view: view(SF, SEA, [SEAPLANE_ROUTE]),
       alerts: [DOCK_WORK, DELAYS],
       dismissed: [],
-      expect: result({ banner: "wb-delays", more: 1, moreLabel: "+1 more" },
+      expect: result({ banner: "wb-delays", more: 1, moreLabel: "1 other notice" },
         [shown(DELAYS, "info", wbAt("7:00 AM", "07:00"), KEY.delays), shown(DOCK_WORK, "info", wbOn("Sun Dec 6"), KEY.dockWork)],
         at(MON, "12:00"),
       ),
@@ -4968,7 +4968,7 @@ const advisories = {
       view: view(BOHOL, JLWS, [SHUTTLE]),
       alerts: [OP_HOLIDAY, HOLIDAY],
       dismissed: [],
-      expect: result({ banner: "wb-holiday-week", more: 1, moreLabel: "+1 more" },
+      expect: result({ banner: "wb-holiday-week", more: 1, moreLabel: "1 other notice" },
         [shown(HOLIDAY, "info", wbOn("Mon Nov 30"), KEY.holiday), shown(OP_HOLIDAY, "info", OPERATOR, KEY.opHoliday)],
         CUTOFF,
       ),
@@ -5010,7 +5010,7 @@ const advisories = {
       view: view(BOHOL, JLWS, [SHUTTLE]),
       alerts: [OP_SHUTTLE, OP_RAMP, WOODSTOCK],
       dismissed: [],
-      expect: result({ banner: "wb-woodstock-out", more: 2, moreLabel: "+2 more" },
+      expect: result({ banner: "wb-woodstock-out", more: 2, moreLabel: "2 other notices" },
         [
           shown(WOODSTOCK, "noService", wbAt("9:12 AM", "09:12"), KEY.woodstock),
           shown(OP_SHUTTLE, "noService", OPERATOR, KEY.opShuttle),
@@ -5026,7 +5026,7 @@ const advisories = {
       view: view(BOHOL, JLWS, [SHUTTLE]),
       alerts: [HOLIDAY, OP_SHUTTLE],
       dismissed: [],
-      expect: result({ banner: "8812", more: 1, moreLabel: "+1 more" },
+      expect: result({ banner: "8812", more: 1, moreLabel: "1 other notice" },
         [shown(OP_SHUTTLE, "noService", OPERATOR, KEY.opShuttle), shown(HOLIDAY, "info", wbOn("Mon Nov 30"), KEY.holiday)],
         at(MON, "18:00"),
       ),
@@ -5086,7 +5086,7 @@ const advisories = {
         "not an alert",
       ],
       dismissed: [],
-      expect: result({ banner: "wb-back-at-2", more: 1, moreLabel: "+1 more" },
+      expect: result({ banner: "wb-back-at-2", more: 1, moreLabel: "1 other notice" },
         [
           shown(wb({ id: "wb-back-at-2", header: "Woodstock is back in service at 2 PM." }), "noService", wbAt("9:00 AM", "09:00"), KEY.backAt2, null),
           shown({ id: "wb-odd-effect", source: "whenboat", header: "The shuttle crew is training today, so trips may start a few minutes late.", description: null, url: null }, "info", WB_NO_TIME, KEY.oddEffect),
@@ -5114,7 +5114,7 @@ const advisories = {
         OP_BIKES,
       ],
       dismissed: [],
-      expect: result({ banner: "wb-bohol-shelter", more: 1, moreLabel: "+1 more" },
+      expect: result({ banner: "wb-bohol-shelter", more: 1, moreLabel: "1 other notice" },
         [
           shown({ ...BOHOL_SHELTER, description: null }, "info", wbAt("6:50 AM", "06:50"), KEY.boholShelter),
           shown(OP_BIKES, "info", OPERATOR, KEY.opBikes, null),

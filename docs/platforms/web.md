@@ -263,7 +263,7 @@ feeds it and keeps the dismissal keys; `main.ts` draws it.
   the route's (18 + 12 px): the glyph is centred on the route line's dots and
   the header lines up with the stop names. ⓘ for info, a circle with a slash
   (announced "No service") for `NO_SERVICE`, both in `blue`; the header in
-  `ink`, 15 px; `More` and `+N more` in `blue`; the attribution in `ink2`,
+  `ink`, 15 px; `Details` and `N other notices` in `blue`; the attribution in `ink2`,
   13 px; ✕ (`Dismiss`) in `ink2`. No surface and no other color. The header
   button's `aria-describedby` names the `No service` glyph (when shown) and
   the attribution, so tabbing to it announces who wrote it.
@@ -272,10 +272,10 @@ feeds it and keeps the dismissal keys; `main.ts` draws it.
   under the heading. From 720 px (the `45em` breakpoint at the default text
   size) the timetable is beside the answer and the copy is switched off in
   CSS: the banner above the answer serves both.
-- **The list.** The header (a button) and `+N more` open the
+- **The list.** The header (a button) and `N other notices` open the
   `Notices for this route` dialog (`src/components/NoticesSheet.astro`),
   a bottom sheet like the reminder sheet, with every visible item, its
-  description (line breaks kept), `More`, attribution and ✕. Each ✕ is
+  description (line breaks kept), `Details`, attribution and ✕. Each ✕ is
   described by its item's header, glyph label and attribution. Clicking the
   banner's empty space opens it too.
 - **Dismissal** stores the key and re-renders; focus moves to the promoted

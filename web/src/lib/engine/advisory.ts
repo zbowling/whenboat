@@ -18,7 +18,7 @@ export type AdvisoryGlyph = "info" | "noService";
 
 /** Fixed UI words for the banner and the list (pinned by the fixture's `labels`). */
 export const ADVISORY_LABELS = {
-  moreLink: "More",
+  moreLink: "Details",
   dismiss: "Dismiss",
   listTitle: "Notices for this route",
   noServiceGlyph: "No service",
@@ -193,7 +193,7 @@ function instant(x: unknown): number | undefined {
 }
 
 /**
- * The `More` link, or null. Checked on the text as received, not on what
+ * The `Details` link, or null. Checked on the text as received, not on what
  * the forgiving URL parser makes of it: `https:/host`, `https:host`,
  * `https:///host` and `https:\\host` all parse here but have no host on
  * Apple, so no platform uses them.

@@ -1,9 +1,9 @@
 {
-  "description": "WhenBoat advisories shown as one banner per view (docs/domain/advisories.md). Inputs are plain data: now, the board timeZone, operatorName, view {region, from, to, routeIds}, fetchedAt (last 200/304, or null) and alerts (the cached GET /alerts list, as received), plus the device's dismissal keys. Rules, in order: (1) nothing when fetchedAt is null or now − fetchedAt ≥ 48 h; (2) drop invalid items (routes, terminals and activePeriods must be present arrays of the right types; instants are RFC 3339 with Z or an offset, a real calendar date, hour 00–23, minute and second 00–59), first valid (source, id) wins (an invalid copy doesn't count), missing source = operator, url must start https:// followed by a host with no whitespace, backslash or control characters (else null), unknown or null effect → rank 2, empty description → null, header shown untrimmed; (3) scope: routes ∩ routeIds, or from/to in terminals, or both empty (region-wide); (4) drop dismissed keys; (5) drop items whose every period ended (end ≤ now) — the rest are candidates; (6) visible = candidates active at now: no periods, or a period with start ≤ now < end (null = unbounded; start ≥ end is never active); (7) order: rank (NO_SERVICE 0; REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE 1; else 2), then active start newest first (latest start among periods containing now; null or no periods = oldest), then id, then whenboat before operator; (8) banner = first, more = others, moreLabel '+N more'; (9) nextChange = earliest start/end after now over candidates, plus fetchedAt + 48 h when any candidate exists, else null. Advisories never change answers, rows, boards or reminders.",
+  "description": "WhenBoat advisories shown as one banner per view (docs/domain/advisories.md). Inputs are plain data: now, the board timeZone, operatorName, view {region, from, to, routeIds}, fetchedAt (last 200/304, or null) and alerts (the cached GET /alerts list, as received), plus the device's dismissal keys. Rules, in order: (1) nothing when fetchedAt is null or now − fetchedAt ≥ 48 h; (2) drop invalid items (routes, terminals and activePeriods must be present arrays of the right types; instants are RFC 3339 with Z or an offset, a real calendar date, hour 00–23, minute and second 00–59), first valid (source, id) wins (an invalid copy doesn't count), missing source = operator, url must start https:// followed by a host with no whitespace, backslash or control characters (else null), unknown or null effect → rank 2, empty description → null, header shown untrimmed; (3) scope: routes ∩ routeIds, or from/to in terminals, or both empty (region-wide); (4) drop dismissed keys; (5) drop items whose every period ended (end ≤ now) — the rest are candidates; (6) visible = candidates active at now: no periods, or a period with start ≤ now < end (null = unbounded; start ≥ end is never active); (7) order: rank (NO_SERVICE 0; REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE 1; else 2), then active start newest first (latest start among periods containing now; null or no periods = oldest), then id, then whenboat before operator; (8) banner = first, more = others, moreLabel 'N other notices'; (9) nextChange = earliest start/end after now over candidates, plus fetchedAt + 48 h when any candidate exists, else null. Advisories never change answers, rows, boards or reminders.",
   "timeZone": "America/Los_Angeles",
   "operatorName": "San Francisco Bay Ferry",
   "labels": {
-    "moreLink": "More",
+    "moreLink": "Details",
     "dismiss": "Dismiss",
     "listTitle": "Notices for this route",
     "noServiceGlyph": "No service"
@@ -1142,7 +1142,7 @@
       "expect": {
         "banner": "wb-woodstock-out",
         "more": 2,
-        "moreLabel": "+2 more",
+        "moreLabel": "2 other notices",
         "list": [
           {
             "source": "whenboat",
@@ -1303,7 +1303,7 @@
       "expect": {
         "banner": "wb-fewer-boats",
         "more": 4,
-        "moreLabel": "+4 more",
+        "moreLabel": "4 other notices",
         "list": [
           {
             "source": "whenboat",
@@ -1431,7 +1431,7 @@
       "expect": {
         "banner": "wb-woodstock-out",
         "more": 1,
-        "moreLabel": "+1 more",
+        "moreLabel": "1 other notice",
         "list": [
           {
             "source": "whenboat",
@@ -1520,7 +1520,7 @@
       "expect": {
         "banner": "wb-seaplane-reduced",
         "more": 1,
-        "moreLabel": "+1 more",
+        "moreLabel": "1 other notice",
         "list": [
           {
             "source": "whenboat",
@@ -1628,7 +1628,7 @@
       "expect": {
         "banner": "wb-fog",
         "more": 2,
-        "moreLabel": "+2 more",
+        "moreLabel": "2 other notices",
         "list": [
           {
             "source": "whenboat",
@@ -1804,7 +1804,7 @@
       "expect": {
         "banner": "wb-detour",
         "more": 5,
-        "moreLabel": "+5 more",
+        "moreLabel": "5 other notices",
         "list": [
           {
             "source": "whenboat",
@@ -1938,7 +1938,7 @@
       "expect": {
         "banner": "wb-bohol-parking",
         "more": 1,
-        "moreLabel": "+1 more",
+        "moreLabel": "1 other notice",
         "list": [
           {
             "source": "whenboat",
@@ -2031,7 +2031,7 @@
       "expect": {
         "banner": "wb-delays",
         "more": 1,
-        "moreLabel": "+1 more",
+        "moreLabel": "1 other notice",
         "list": [
           {
             "source": "whenboat",
@@ -2115,7 +2115,7 @@
       "expect": {
         "banner": "wb-holiday-week",
         "more": 1,
-        "moreLabel": "+1 more",
+        "moreLabel": "1 other notice",
         "list": [
           {
             "source": "whenboat",
@@ -2394,7 +2394,7 @@
       "expect": {
         "banner": "wb-woodstock-out",
         "more": 2,
-        "moreLabel": "+2 more",
+        "moreLabel": "2 other notices",
         "list": [
           {
             "source": "whenboat",
@@ -2492,7 +2492,7 @@
       "expect": {
         "banner": "8812",
         "more": 1,
-        "moreLabel": "+1 more",
+        "moreLabel": "1 other notice",
         "list": [
           {
             "source": "operator",
@@ -2847,7 +2847,7 @@
       "expect": {
         "banner": "wb-back-at-2",
         "more": 1,
-        "moreLabel": "+1 more",
+        "moreLabel": "1 other notice",
         "list": [
           {
             "source": "whenboat",
@@ -3082,7 +3082,7 @@
       "expect": {
         "banner": "wb-bohol-shelter",
         "more": 1,
-        "moreLabel": "+1 more",
+        "moreLabel": "1 other notice",
         "list": [
           {
             "source": "whenboat",
