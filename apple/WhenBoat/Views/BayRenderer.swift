@@ -31,10 +31,10 @@ import WhenBoatKit
             }
             return (
                 land: models.land.map { ($0.name, shape($0, true)) }, fleet: models.fleet.map { ($0.key, shape($0.value, false)) },
-                waves: BayWaves.tile()
+                waves: Bundle.main.resourceURL.flatMap { try? Data(contentsOf: $0.appendingPathComponent("Bay/waves.bin")) }
             )
         }.value
-        guard let engine = BayEngine(waves: data(ready.waves), side: Int32(BayWaves.size)) else { return nil }
+        guard let waves = ready.waves, let engine = BayEngine(waves: waves, side: 256) else { return nil }
         return BayRenderer(engine, pack, land: ready.land, fleet: ready.fleet)
     }
 

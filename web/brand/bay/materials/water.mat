@@ -11,31 +11,33 @@ fragment {
 #include "sky.glsl"
 #include "veil.glsl"
 
-/** The slope of the water, east and south, and how much of its steepness is too fine to see. */
-highp vec3 swell(highp vec2 p, highp float size) {
-  highp float beat = materialParams.ripple / size * 0.0004;
-  highp vec3 a = texture(materialParams_waves, p / size + vec2(0.6, 0.25) * beat).xyz;
-  highp vec3 b = texture(materialParams_waves, (mat2(0.8, 0.6, -0.6, 0.8) * p) / size * 1.7 - vec2(0.35, 0.5) * beat).xyz;
-  highp vec2 sa = a.xy * 2.0 - 1.0, sb = mat2(0.8, -0.6, 0.6, 0.8) * (b.xy * 2.0 - 1.0);
-  return vec3((sa + sb) * 0.60, max(0.0, a.z + b.z - dot(sa, sa) - dot(sb, sb)) * 0.36);
+/** One size of the ripples: their slope, east and south, and the square of their steepness. Each size is turned a little. */
+highp vec3 octave(highp vec2 p, highp float k) {
+  highp float size = 0.004 * exp2(k), a = 0.3 * sin(k * 2.4), c = cos(a), s = sin(a);
+  highp float beat = materialParams.ripple * 0.00008 * exp2(0.5 * k) / size;
+  highp vec3 w = texture(materialParams_waves, mat2(c, s, -s, c) * p / size - vec2(0.93, 0.37) * beat + k * 0.37).xyz;
+  return vec3(mat2(c, -s, s, c) * (w.xy * 2.0 - 1.0) * 0.35, w.z * 0.1225);
 }
 
   void material(inout MaterialInputs material) {
     highp float3 at = getUserWorldPosition() * 0.001, v = getWorldViewVector();
     highp float pixel = max(length(dFdx(at.xz)), length(dFdy(at.xz)));
-    highp float far = max(0.0, log2(pixel * 110.0 / 0.004)), whole = floor(far), size = 0.004 * exp2(whole);
-    highp vec3 s = mix(swell(at.xz, size), swell(at.xz, size * 2.0), far - whole);
-    highp float gust = 0.35 + 0.9 * smoothstep(0.25, 0.75, clouds(at.xz * 16.0 + materialParams.ripple * vec2(-0.00105, 0.00042)));
-    highp float calm = gust / (1.0 + 0.45 * far);
+    // The ripples keep their size on screen. Three sizes fade through each other, so none appears at once.
+    highp float far = max(-3.0, log2(pixel * 300.0 / 0.004)), k = floor(far), f = far - k;
+    highp vec3 x = octave(at.xz, k), y = octave(at.xz, k + 1.0), z = octave(at.xz, k + 2.0);
+    highp vec3 s = x * vec3(vec2(1.0 - f), (1.0 - f) * (1.0 - f)) * 0.6 + y * (1.0 - 0.4 * f) + z * vec3(vec2(f), f * f);
+    highp float gust = 0.55 + 0.75 * smoothstep(0.25, 0.75, texture(materialParams_waves, at.xz / 0.036 - materialParams.ripple * 0.0006).a);
+    // Flatter from afar and under a low sun, which would pick out every ripple.
+    highp vec3 toward = getSunDirection();
+    highp float calm = gust * 2.2 / (1.0 + 0.55 * max(0.0, far)) * clamp(toward.y * 1.6, 0.12, 1.0);
     material.normal = normalize(vec3(-s.x * calm, s.y * calm, 1.0));
     prepareMaterial(material);
-    highp vec3 toward = getSunDirection();
     material.baseColor.rgb = getColor().rgb * getColor().rgb * (1.0 - 0.3 * cloud(at.xz + toward.xz * CLOUD_HEIGHT / toward.y));
-    material.roughness = clamp(sqrt(sqrt(0.0016 + 0.5 * s.z * calm * calm)), 0.3, 0.55);
+    material.roughness = clamp(sqrt(sqrt(0.03 + 0.5 * s.z * calm * calm)), 0.55, 0.65);
     material.reflectance = 0.35;
     // Low sun colors all of the water with the sky, even straight down.
     float lamps = materialParams.lamps, dusk = 0.7 * lamps * (1.0 - lamps);
-    highp vec4 over = veil(at, v), tint = vec4(mix(materialParams.mistThin, materialParams.mistDense, clouds(at.xz * vec2(9.0, 26.0))), 1.0) * dusk;
+    highp vec4 over = veil(at, v), tint = vec4(mix(materialParams.mistThin, materialParams.mistDense, 0.5), 1.0) * dusk;
     material.postLightingColor = over + tint * (1.0 - over.a);
   }
 }

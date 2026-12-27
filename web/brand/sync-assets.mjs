@@ -428,6 +428,8 @@ for (const file of packedModels()) {
   copy(join(brand, "bay", file), join(androidModels("phone"), file));
   copy(join(brand, "bay", file), join(root, "apple", "WhenBoat", "Resources", "Bay", file));
 }
+// The water's wave tile, which the pack leaves out.
+for (const to of [androidModels("phone"), join(root, "apple", "WhenBoat", "Resources", "Bay")]) copy(join(brand, "bay", "waves.bin"), join(to, "waves.bin"));
 // The index the apps read them by, from bay/tables.json.
 writePack();
 
