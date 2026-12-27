@@ -120,6 +120,8 @@ struct HereSourceChecks {
         let ask = try body("func fix(accuracy: LocationAccuracy, timeout: Duration, early:")
         #expect(ask.contains(start) && ask.contains("Task.sleep(for: timeout)"))
         #expect(try body("private func askAgain(").contains(start))
+        #expect(try body("didUpdateLocations").contains("askOnce(asked)"), "a cached reading may be the only one")
+        #expect(try body("private func askOnce(").contains("requestLocation()"))
         #expect(try body("private func finish(").contains("manager.stopUpdatingLocation()"))
         #expect(try body("func cancel()").contains("finish(nil)"))
     }

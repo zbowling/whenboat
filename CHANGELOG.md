@@ -431,8 +431,8 @@ Landing → Jack London Square`.
 ### Fixed
 
 - The line with your distance and travel time says `You · finding your
-  location…` with a spinner while your location comes, so the directions
-  button no longer moves. On iPhone, iPad, Android and the web board.
+  location…` with a spinner while your location comes, so the rows below and
+  the directions button no longer jump. On iPhone, iPad, Android and the web board.
 - Your distance and travel time show sooner after you open the app: a first
   location within 100 m is used at once, as `about 15 min walk`, until a
   sharper one comes. On iPhone, iPad and Android.

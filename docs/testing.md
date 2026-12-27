@@ -747,7 +747,8 @@ were not re-rendered.
 
 - **The first location reading.** How soon it comes, and how far the minutes
   move when the sharper one lands, on a real iPhone and a real Android phone.
-  Tests hand the readings over by hand.
+  Tests hand the readings over by hand, and the simulator gives only a
+  precise one.
 
 - **Play uploads through the API.** `play-upload.mjs` has run only
   offline: dry runs for both apps and a token request with a throwaway
@@ -830,7 +831,9 @@ were not re-rendered.
   ([Woodstock by WhenBoat](#woodstock-by-whenboat)).
 - **`LocationTests.testRealLocation`** (real CoreLocation on a simulator)
   was rewritten for the first-run ask when the commute model replaced the
-  Settings switch (2026-12-07), and has not been run since.
+  Settings switch (2026-12-07). It gets its fix, then fails waiting for
+  `Remind me to leave`: the bundled timetable no longer covers the date it
+  pins.
 - **Live Activity and On my way on a device**: the probes in
   [live-activity.md](domain/live-activity.md#probes-still-to-run),
   among them the Lock Screen layout at the largest text sizes (P11), the
