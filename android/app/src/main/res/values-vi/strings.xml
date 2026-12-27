@@ -376,6 +376,7 @@
     <string name="live_next_update">Lần tới sau %1$d giây</string>
     <string name="live_updating">Đang cập nhật…</string>
     <string name="live_unselect">Bỏ chọn phà</string>
+    <string name="live_keep">Giữ khung nhìn theo phà này</string>
     <string name="share_button">Chia sẻ</string>
     <string name="share_title">Chia sẻ %1$s</string>
     <string name="share_what">Nội dung chia sẻ</string>

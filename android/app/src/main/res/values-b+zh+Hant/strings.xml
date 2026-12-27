@@ -376,6 +376,7 @@
     <string name="live_next_update">%1$d 秒後更新</string>
     <string name="live_updating">更新中…</string>
     <string name="live_unselect">取消選取船隻</string>
+    <string name="live_keep">讓畫面跟著這艘船</string>
     <string name="share_button">分享</string>
     <string name="share_title">分享 %1$s</string>
     <string name="share_what">分享內容</string>

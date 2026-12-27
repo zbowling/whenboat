@@ -70,8 +70,7 @@ docks and under every boat.
 
 A pick from farther out than 24× goes in until the boat is about 64 points
 long, or 110 at a dock or close beside another, and never less than 24×. A
-rider already closer keeps their zoom. In the apps a boat in open water stays
-at 24×.
+rider already closer keeps their zoom.
 
 A boat drawn under 30 points long has a callout: a blue label with its name and
 a line to the boat. Boats at one dock that would share a spot have one callout
@@ -129,7 +128,7 @@ place stays in memory and goes when the tab does.
 - When the tab opens again near the rider, the map lets go of the boat, unless
   the pushpin is on.
 
-This is on the web board. The 2D map centres a picked boat once.
+The 2D map centres a picked boat once.
 
 ### Where the map opens
 

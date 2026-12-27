@@ -73,12 +73,10 @@ import WhenBoatKit
             if renderer.layer === view.metal { renderer.layer = nil }
         }
 
-        fileprivate func camera(_ edit: (inout BayCamera) -> Void) {
+        /// A hand on the map.
+        fileprivate func hand(_ edit: (inout BayScene) -> Void) {
             touched = CACurrentMediaTime()
-            stage.change {
-                $0.grab()
-                edit(&$0.camera)
-            }
+            stage.change(edit)
         }
 
         fileprivate func pick(_ p: CGPoint) {
@@ -143,7 +141,8 @@ extension BayCanvas: UIViewRepresentable {
     static func dismantleUIView(_ view: BayLayerView, coordinator: Coordinator) { coordinator.leave(view) }
 }
 
-/// Fingers: one pans, a pinch zooms, a twist turns the table and two up or down tilt it.
+/// Fingers: one pans, a pinch zooms, a twist turns the table and two up or down tilt it. With the view kept on
+/// a boat, one finger turns and tilts the table around it.
 extension BayCanvas.Coordinator: UIGestureRecognizerDelegate {
     func listen(to view: BayLayerView) {
         let pan = UIPanGestureRecognizer(target: self, action: #selector(pan(_:)))
@@ -170,13 +169,13 @@ extension BayCanvas.Coordinator: UIGestureRecognizerDelegate {
     @objc private func pan(_ g: UIPanGestureRecognizer) {
         let d = g.translation(in: g.view)
         g.setTranslation(.zero, in: g.view)
-        camera { $0.pan(dx: d.x, dy: d.y) }
+        hand { $0.drag(dx: d.x, dy: d.y) }
     }
 
     @objc private func tilt(_ g: UIPanGestureRecognizer) {
         let d = g.translation(in: g.view)
         g.setTranslation(.zero, in: g.view)
-        camera { $0.tilt(by: -d.y * 0.006) }
+        hand { $0.tilt(by: -d.y * BayScene.orbitStep) }
     }
 
     /// Zooms at the fingers and moves the table with them.
@@ -187,17 +186,14 @@ extension BayCanvas.Coordinator: UIGestureRecognizerDelegate {
         // With a finger down or up, the middle jumps: start again from there.
         let from = g.state == .changed && g.numberOfTouches == pinching.touches ? pinching.at : p
         pinching = (p, g.numberOfTouches)
-        camera {
-            $0.pan(dx: p.x - from.x, dy: p.y - from.y)
-            $0.zoom(by: by, x: p.x, y: p.y)
-        }
+        hand { $0.zoom(by: by, x: p.x, y: p.y, moved: (dx: p.x - from.x, dy: p.y - from.y)) }
     }
 
     @objc private func twist(_ g: UIRotationGestureRecognizer) {
         let p = g.location(in: g.view)
         let by = g.rotation
         g.rotation = 0
-        camera { $0.turn(by: by, x: p.x, y: p.y) }
+        hand { $0.turn(by: by, x: p.x, y: p.y) }
     }
 
     @objc private func tap(_ g: UITapGestureRecognizer) {
@@ -287,7 +283,8 @@ extension BayCanvas: NSViewRepresentable {
 }
 
 /// The mouse and the trackpad: a drag or a two-finger scroll pans, a pinch or the wheel zooms, a
-/// twist turns the table, and a drag with the right button or Shift turns and tilts it.
+/// twist turns the table, and a drag with the right button or Shift turns and tilts it. With the view
+/// kept on a boat, a plain drag or scroll turns and tilts it too.
 extension BayCanvas.Coordinator {
     fileprivate func listen(to view: BayLayerView) {
         let pan = NSPanGestureRecognizer(target: self, action: #selector(pan(_:)))
@@ -301,24 +298,21 @@ extension BayCanvas.Coordinator {
 
     fileprivate func scroll(_ event: NSEvent, in p: CGPoint) {
         if event.hasPreciseScrollingDeltas {
-            camera { $0.pan(dx: event.scrollingDeltaX, dy: event.scrollingDeltaY) }
+            hand { $0.drag(dx: event.scrollingDeltaX, dy: event.scrollingDeltaY) }
         } else {
-            camera { $0.zoom(by: pow(1.15, event.scrollingDeltaY), x: p.x, y: p.y) }
+            hand { $0.zoom(by: pow(1.15, event.scrollingDeltaY), x: p.x, y: p.y) }
         }
     }
 
     @objc private func pan(_ g: NSPanGestureRecognizer) {
         if NSEvent.modifierFlags.contains(.shift) { return orbit(g) }
         let d = moved(g)
-        camera { $0.pan(dx: d.x, dy: d.y) }
+        hand { $0.drag(dx: d.x, dy: d.y) }
     }
 
     @objc private func orbit(_ g: NSPanGestureRecognizer) {
         let d = moved(g)
-        camera {
-            $0.turn(by: -d.x * 0.006, x: $0.centerX, y: $0.centerY)
-            $0.tilt(by: -d.y * 0.006)
-        }
+        hand { $0.orbit(dx: d.x, dy: d.y) }
     }
 
     private func moved(_ g: NSPanGestureRecognizer) -> CGPoint {
@@ -331,7 +325,7 @@ extension BayCanvas.Coordinator {
         let p = g.location(in: g.view)
         let by = 1 + g.magnification
         g.magnification = 0
-        camera { $0.zoom(by: by, x: p.x, y: p.y) }
+        hand { $0.zoom(by: by, x: p.x, y: p.y) }
     }
 
     /// AppKit counts a turn to the left as positive.
@@ -339,7 +333,7 @@ extension BayCanvas.Coordinator {
         let p = g.location(in: g.view)
         let by = -g.rotation
         g.rotation = 0
-        camera { $0.turn(by: by, x: p.x, y: p.y) }
+        hand { $0.turn(by: by, x: p.x, y: p.y) }
     }
 
     @objc private func click(_ g: NSClickGestureRecognizer) { pick(g.location(in: g.view)) }

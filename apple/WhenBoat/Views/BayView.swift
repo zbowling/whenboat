@@ -59,11 +59,18 @@ struct RiderPlace: Equatable {
         if scene.picked != picked { scene.pick(picked) }
     }
 
-    /// Picks a boat and centres it.
+    /// Picks a boat, goes to it and stays on it.
     func focus(_ id: String, animated: Bool) {
-        scene.pick(id)
-        scene.focus(at: animated ? elapsed() : nil)
+        let time = animated ? elapsed() : nil
+        scene.pick(id, at: time)
+        scene.focus(at: time)
     }
+
+    /// Unselects the boat and goes back to the view from before the pick.
+    func unpick(animated: Bool) { scene.pick(nil, at: animated ? elapsed() : nil) }
+
+    /// Keeps the view on the picked boat, or lets a drag pan again.
+    func keep(_ on: Bool, animated: Bool) { scene.keep(on, at: animated ? elapsed() : nil) }
 
     /// Whether a boat is on the table: the list also has boats past its edge.
     func shows(_ id: String) -> Bool { scene.boats.contains { $0.id == id } }
@@ -230,10 +237,7 @@ struct BayView: View {
 
     private func zoomButton(_ symbol: String, by factor: Double, off: Bool) -> some View {
         Button {
-            stage.change {
-                $0.grab()
-                $0.camera.zoom(by: factor)
-            }
+            stage.change { $0.zoom(by: factor) }
         } label: {
             Image(systemName: symbol).font(.system(size: 18, weight: .medium)).foregroundStyle(.primary)
                 .frame(width: 46, height: 46)

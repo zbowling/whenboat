@@ -218,10 +218,11 @@ this boat`, a pushpin beside the map's other buttons, makes a drag turn the map
 around the boat, and comes back to it after a pan. A boat that leaves the
 report leaves the map where it is.
 [Rules](../design/studies/bay/README.md#following-a-picked-boat).
-Not on: Apple, Android. A pick there centres the boat once.
 
 <!-- code -->
 - Web: `focusBoat` in [live-model.ts](../../web/src/lib/client/live-model.ts)
+- Apple: `focus` in [BayScene.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayScene.swift)
+- Android: `focus` in [BayScene.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayScene.kt)
 <!-- /code -->
 
 ### Say how old a boat's report is

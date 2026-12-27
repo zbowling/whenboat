@@ -132,7 +132,7 @@ import Testing
                 #expect(p.y >= 71.9 && p.y <= height - footer - 23.9)
             }
             // A hand on the map keeps the view when the viewport changes.
-            s.grab()
+            s.zoom(by: 1)
             s.camera.zoom = 5
             s.resize { $0.height += 40 }
             #expect(s.camera.zoom == 5)
@@ -243,7 +243,8 @@ import Testing
         #expect(s.fix(s.boats[0]).lat == 37.892)
         #expect(s.moving && s.camera.zoom < 24)
         s.calm(camera: true)
-        #expect(!s.moving && s.camera.zoom == 24)
+        #expect(!s.moving && abs(s.drawn(s.boats[0]).length - 64) < 0.01)
+        #expect(s.camera.target == BayPoint(lat: 37.892, lon: -122.35))
     }
 
     @Test func aBoatPointsWhereItGoes() {
@@ -306,15 +307,15 @@ import Testing
         var s = scene([boat("Argo", lat: 37.8, lon: -122.3)])
         s.pick("Argo")
         s.focus(at: nil)
-        #expect(s.camera.zoom == 24)
+        #expect(s.camera.zoom > 24 && abs(s.drawn(s.boats[0]).length - 64) < 0.01)
         #expect(s.camera.target == BayPoint(lat: 37.8, lon: -122.3))
-        s.camera.zoom = 40
+        s.camera.zoom = 26
         s.focus(at: nil)
-        #expect(s.camera.zoom == 40)
+        #expect(s.camera.zoom == 26)
         s.reset(at: 5)
         s.tick(5.3)
-        #expect(s.moving && s.camera.zoom < 40)
-        s.tick(5.7)
+        #expect(s.moving && s.camera.zoom < 26)
+        s.tick(6.2)
         #expect(!s.moving && s.camera == s.camera.home() && s.camera.width == 400)
     }
 
@@ -336,25 +337,11 @@ import Testing
         // A pick there centres the boat and keeps the zoom.
         s.pick("Woodstock")
         s.focus(at: nil)
-        #expect(s.camera.zoom == 24 && s.camera.target != opening.target)
+        #expect(s.camera.zoom == opening.zoom && s.camera.target != opening.target)
         s.camera.zoom = 1
         #expect(labels(s).contains { $0.text == "Alameda" || $0.text == "Jack London Square" })
         s.reset(at: nil)
         #expect(s.camera == opening)
-    }
-
-    @Test func aHandStopsTheCameraAndAPollLeavesItAlone() {
-        var s = scene([boat("Argo", lat: 37.8)])
-        s.pick("Argo")
-        s.focus(at: 0)
-        s.tick(0.3)
-        s.grab()
-        let held = s.camera
-        s.tick(2)
-        s.update(terminals: [], boats: [boat("Argo", lat: 37.802, at: 15)], at: 3)
-        #expect(s.camera == held && s.picked == "Argo")
-        s.update(terminals: [], boats: [], at: 4)
-        #expect(s.picked == nil)
     }
 
     @Test func detailsAppearOnTheWayIn() {
@@ -394,6 +381,8 @@ import Testing
         var s = scene([karl], terminals: terminals)
         s.pick("Karl")
         s.focus(at: nil)
+        // From here both docks are in view.
+        s.camera.zoom = 24
         let l = labels(s)
         #expect(l.filter { $0.kind == .stop }.map(\.text) == ["Oakland", "Main Street Alameda"])
         #expect(l.last?.kind == .boat && l.last?.text == "Karl")
@@ -552,8 +541,8 @@ extension BayTests {
         // A pick zooms in as from the whole bay.
         s.pick("Argo")
         s.focus(at: nil)
-        #expect(s.camera.zoom == 24)
-        s.grab()
+        #expect(s.camera.zoom > 24)
+        s.drag(dx: 5, dy: 0)
         let held = s.camera
         s.open(oakland, me: me, at: nil)
         #expect(s.camera == held)
@@ -573,7 +562,7 @@ extension BayTests {
         let me = BayPoint(lat: 37.8044, lon: -122.2712)
         let oakland = LiveOpening(docks: ["oakland"], lat: 37.7949, lon: -122.2797, reachKm: 2)
         let moves: [(inout BayScene) -> Void] = [
-            { $0.grab() }, { $0.focus(on: me, at: nil) },
+            { $0.drag(dx: 0, dy: 0) }, { $0.focus(on: me, at: nil) },
             {
                 $0.pick("Argo")
                 $0.focus(at: nil)

@@ -89,6 +89,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -477,10 +479,10 @@ fun LiveBoatsScreen(
         val i = order.indexOf(id)
         if (i >= 0) scope.launch { listState.animateScrollToItem(i) }
     }
-    // No boat is picked any more. The map stays where it is.
+    // No boat is picked any more. The 3D map goes back to the view from before the pick; the 2D one stays.
     val unpick: () -> Unit = {
         picked = null
-        bay?.unpick()
+        bay?.unpick(animated = solid != null && !reduceMotion)
     }
     val moves = remember { MapMoves() }
     // A tap on either map: on a boat, or on none.
@@ -619,6 +621,9 @@ fun LiveBoatsScreen(
                     .onSizeChanged { controls = with(density) { it.width.toDp() to it.height.toDp() } }
                     .padding(if (sidebar || bay == null) 16.dp else 12.dp),
         ) {
+            // On the side with room, so the others stay where they are.
+            val keep: @Composable () -> Unit = { Popping(solid?.takeIf { it.onBoat }, makesRoom = false) { KeepOnBoat(it, !reduceMotion) } }
+            if (sidebar) keep()
             if (table != null) BayChoice(table)
             // Back to the whole bay: in 2D, once the rider has their own view.
             if (solid != null || (mapped && ownView)) {
@@ -633,8 +638,9 @@ fun LiveBoatsScreen(
                 }
             }
             if (onLocate != null && (solid != null || mapped)) {
-                MapIcon(WhenBoatIcons.Pin, stringResource(R.string.live_locate), onLocate)
+                MapIcon(WhenBoatIcons.Pin, stringResource(R.string.live_locate), onClick = onLocate)
             }
+            if (!sidebar) keep()
         }
         val pick: (Vessel) -> Unit = {
             onSought(null)
@@ -817,18 +823,35 @@ fun LiveBoatsScreen(
 private fun MapIcon(
     icon: ImageVector,
     label: String,
+    modifier: Modifier = Modifier,
+    on: Boolean = false,
     onClick: () -> Unit,
 ) {
     IconButton(
         onClick,
-        Modifier
+        modifier
             .shadow(6.dp, CircleShape)
             .clip(CircleShape)
-            .background(WB.colors.bg)
+            .background(if (on) WB.colors.blue else WB.colors.bg)
             .size(54.dp),
     ) {
-        Icon(icon, contentDescription = label, tint = WB.colors.blue, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = label, tint = if (on) WB.colors.bg else WB.colors.blue, modifier = Modifier.size(24.dp))
     }
+}
+
+/** Keeps the 3D map on the picked boat: a drag then turns the map around it. */
+@Composable
+private fun KeepOnBoat(
+    stage: BayStage,
+    animated: Boolean,
+) {
+    val on = stage.pinned
+    MapIcon(
+        if (on) WhenBoatIcons.PushpinOn else WhenBoatIcons.Pushpin,
+        stringResource(R.string.live_keep),
+        Modifier.semantics { toggleableState = ToggleableState(on) },
+        on = on,
+    ) { stage.keep(!on, animated) }
 }
 
 /** A route's `#RRGGBB` as a color, or null. */

@@ -380,6 +380,7 @@
     <string name="live_next_update">Susunod sa %1$d s</string>
     <string name="live_updating">Ina-update…</string>
     <string name="live_unselect">Alisin ang pagpili sa barko</string>
+    <string name="live_keep">Panatilihin ang view sa barkong ito</string>
     <string name="share_button">Ibahagi</string>
     <string name="share_title">Ibahagi ang %1$s</string>
     <string name="share_what">Ano ang ibabahagi</string>

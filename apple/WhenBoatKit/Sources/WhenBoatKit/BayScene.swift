@@ -35,11 +35,26 @@ public struct BayScene: Sendable {
     private static let symbolLength = 18.0
     /// About how long a boat at a dock is once picked, in points.
     static let pickedLength = 110.0
+    /// And one in open water, which leaves some of the bay in view.
+    static let sailingLength = 64.0
+    /// A pick goes in at least this far, and from farther out than this it goes in closer.
+    static let pickZoom = 24.0
     /// Close together from afar, boats shrink to this.
     private static let crowdedLength = 12.0
     /// The ring's height, over land and docks. The water is at 0.
     static let ringHeight = 0.00045
-    static let moveTime = 0.6
+    /// How far a point of a drag turns or tilts the table, in radians.
+    public static let orbitStep = 0.006
+    /// How long the camera takes to get somewhere at the same zoom, more for each doubling of it, and at most.
+    static let moveTime = (least: 0.6, doubling: 0.09, most: 1.2)
+
+    /// The camera's way to a view. `free`: a hand has the turn, the tilt and the zoom, and only the target still moves.
+    private struct Move {
+        var from: BayCamera
+        var to: BayCamera
+        var start: Double
+        var free = false
+    }
 
     public var camera = BayCamera()
     public private(set) var terminals: [LiveTerminal] = []
@@ -72,7 +87,15 @@ public struct BayScene: Sendable {
     private var previous: [String: Vessel] = [:]
     /// The time the scene was last moved on to.
     private var time = 0.0
-    private var move: (from: BayCamera, to: BayCamera, start: Double)?
+    private var move: Move?
+    /// The boat the last pick went to, until it is unselected.
+    private var subject: String?
+    /// The camera stays on that boat as it moves, until the rider pans away.
+    public private(set) var following = false
+    /// The rider keeps the view on it: a drag turns and tilts the map around the boat instead of panning.
+    public private(set) var pinned = false
+    /// The view a pick left, for when the boat is unselected; `home` is the opening view, framed again on the way back.
+    private var back: (view: BayCamera, home: Bool)?
 
     public init(home: BayHome = .bay, pack: BayPack? = nil) {
         self.home = home
@@ -89,7 +112,11 @@ public struct BayScene: Sendable {
     public mutating func update(terminals: [LiveTerminal], boats next: [Vessel], at time: Double?) {
         self.terminals = terminals
         let shown = next.filter { BayPoint(lat: $0.lat, lon: $0.lon).onTable }.sorted { $0.name < $1.name }
-        if let picked, !shown.contains(where: { $0.id == picked }) { self.picked = nil }
+        // The map stays where a boat that is gone from the report was.
+        if let picked, !shown.contains(where: { $0.id == picked }) {
+            self.picked = nil
+            forget()
+        }
         guard shown != boats else {
             paused = false
             return
@@ -114,6 +141,7 @@ public struct BayScene: Sendable {
         }
         paused = false
         boats = shown
+        follow()
     }
 
     /// The models have loaded: the boats lie at their docks, at once.
@@ -124,6 +152,7 @@ public struct BayScene: Sendable {
         // Ways worked out without the docks would turn a boat around at its berth.
         headings = [:]
         moor(boats, last: previous)
+        follow()
         refocus()
     }
 
@@ -141,28 +170,70 @@ public struct BayScene: Sendable {
     public mutating func pause() {
         paused = true
         settle()
-        if let to = move?.to { land(to) }
+        arrive()
     }
 
     /// Motion is turned off: glides end at the reports, and with `camera` so does its move.
     public mutating func calm(camera: Bool) {
         settle()
-        if camera, let to = move?.to { land(to) }
+        if camera { arrive() } else { follow() }
     }
 
-    public mutating func pick(_ id: String?) {
+    /// Marks a boat, or none: then the view goes back to where it was before the pick, at once without a `time`.
+    public mutating func pick(_ id: String?, at time: Double? = nil) {
         picked = id.flatMap { id in boats.contains { $0.id == id } ? id : nil }
+        guard subject != nil, picked != subject else { return }
+        guard picked == nil else {
+            letGo()
+            if pinned { focus(at: time) }
+            return
+        }
+        let to = back
+        forget()
+        guard let to else { return }
+        go(to.home ? camera.home(home, near: near) : to.view, at: time)
+        atHome = to.home
     }
 
-    /// Centres the picked boat, closer in from the whole bay; at once without a `time`.
+    /// Goes to the picked boat, closer in from afar, and stays on it as it moves; at once without a `time`.
+    ///
+    /// Flow: docs/flows/live-boats.md#follow-the-picked-boat
     public mutating func focus(at time: Double?) {
         guard let boat = boats.first(where: { $0.id == picked }) else { return }
-        let view = move?.to ?? camera
+        let view = heading
         // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
-        let closer = early ?? (view.zoom < 1.7 || (atHome && !near.isEmpty))
+        let closer = early ?? (view.zoom < Self.pickZoom || (atHome && !near.isEmpty))
+        // Another boat, or the same one again, keeps the way back.
+        if subject == nil { back = (view, atHome) }
+        subject = boat.id
+        following = true
         opens = false
         go(aim(view, at: boat, closer: closer), at: time)
         early = ready ? nil : closer
+    }
+
+    /// Keeps the view on the picked boat, so that a drag turns the map around it, or gives the drag back to
+    /// panning. Kept on after a pan away, it goes back to the boat.
+    public mutating func keep(_ on: Bool, at time: Double?) {
+        pinned = on && picked != nil
+        if pinned, !following { focus(at: time) }
+    }
+
+    /// Where the camera is going, or is.
+    private var heading: BayCamera { move.flatMap { $0.free ? nil : $0.to } ?? camera }
+
+    /// The camera is the rider's: it stops following, and any move ends where it is.
+    private mutating func letGo() {
+        move = nil
+        following = false
+    }
+
+    /// The camera goes somewhere of its own: a picked boat stays picked, with no way back.
+    private mutating func forget() {
+        letGo()
+        subject = nil
+        back = nil
+        pinned = false
     }
 
     /// The map has its size and its models, which say how close a pick goes and where a docked boat lies.
@@ -180,8 +251,8 @@ public struct BayScene: Sendable {
         if closer {
             // A boat at a dock or beside another fills a good part of the map.
             let close = spacing(boat) < 0.003 || berths[boat.id] != nil
-            let filled = to.zoom * Self.pickedLength / (hull(boat).length / 1000 * to.scale)
-            to.zoom = close ? max(24, min(BayCamera.maxZoom, filled)) : 24
+            let filled = to.zoom * (close ? Self.pickedLength : Self.sailingLength) / (hull(boat).length / 1000 * to.scale)
+            to.zoom = max(Self.pickZoom, min(BayCamera.maxZoom, filled))
         }
         let at = fix(boat)
         to.look(at: BayPoint(lat: at.lat, lon: at.lon))
@@ -192,11 +263,12 @@ public struct BayScene: Sendable {
     public mutating func focus(on ids: [String], at time: Double?) {
         let places = boats.filter { ids.contains($0.id) }.map { spot($0) }
         guard !places.isEmpty else { return }
-        var to = move?.to ?? camera
+        var to = heading
         let count = Double(places.count)
         to.look(at: BayPoint(lat: places.map(\.lat).reduce(0, +) / count, lon: places.map(\.lon).reduce(0, +) / count))
         to.zoom = max(48, min(BayCamera.maxZoom, to.zoom * 2))
         opens = false
+        forget()
         go(to, at: time)
     }
 
@@ -215,10 +287,11 @@ public struct BayScene: Sendable {
 
     /// Centres a place, with the streets around it in view.
     public mutating func focus(on place: BayPoint, at time: Double?) {
-        var to = move?.to ?? camera
+        var to = heading
         to.look(at: place)
         to.zoom = min(40, max(16, to.zoom))
         opens = false
+        forget()
         go(to, at: time)
     }
 
@@ -226,11 +299,13 @@ public struct BayScene: Sendable {
     public mutating func reset(at time: Double?) {
         near = []
         opens = false
+        forget()
         go(camera.home(home), at: time)
         atHome = true
     }
 
     /// Opens on the rider and their dock, or as usual with nil, until a hand, a pick or `reset` has moved the map.
+    /// A view kept on a boat stays there.
     public mutating func open(_ opening: LiveOpening?, me rider: BayPoint, at time: Double?) {
         guard opens else { return }
         let docks = terminals.filter { opening?.docks.contains($0.id) == true }.map { BayPoint(lat: $0.lat, lon: $0.lon) }
@@ -238,7 +313,8 @@ public struct BayScene: Sendable {
         // A rider off the table's edge has no dot to frame.
         near = !docks.isEmpty && places.allSatisfy(\.onTable) ? places : []
         // Nothing to open on: a view kept from the last visit stays.
-        guard atHome || !near.isEmpty else { return }
+        guard !pinned, atHome || !near.isEmpty else { return }
+        forget()
         go(camera.home(home, near: near), at: time)
         atHome = true
     }
@@ -252,12 +328,53 @@ public struct BayScene: Sendable {
         if atHome { land(camera.home(home)) }
     }
 
-    /// A hand on the map: the camera is the rider's from here.
-    public mutating func grab() {
-        move = nil
+    /// A hand on the map: the camera is the rider's from here. One it is taking to a boat still gets there.
+    private mutating func grab() {
         early = nil
         atHome = false
         opens = false
+        guard let m = move, !m.free else { return }
+        var to = camera
+        to.target = m.to.target
+        move = following ? Move(from: camera, to: to, start: time, free: true) : nil
+    }
+
+    /// One finger, or the mouse: moves the table, or turns and tilts it around the boat the view is kept on.
+    public mutating func drag(dx: Double, dy: Double) {
+        grab()
+        if following && pinned {
+            orbit(dx: dx, dy: dy)
+        } else {
+            letGo()
+            camera.pan(dx: dx, dy: dy)
+        }
+    }
+
+    /// Turns and tilts the table around the middle.
+    public mutating func orbit(dx: Double, dy: Double) {
+        turn(by: -dx * Self.orbitStep, x: camera.centerX, y: camera.centerY)
+        tilt(by: -dy * Self.orbitStep)
+    }
+
+    /// Zooms at a point, whose fingers have `moved`: around the boat instead while the camera is on one.
+    public mutating func zoom(by factor: Double, x: Double, y: Double, moved: (dx: Double, dy: Double) = (0, 0)) {
+        grab()
+        guard !following else { return camera.zoom(by: factor) }
+        camera.pan(dx: moved.dx, dy: moved.dy)
+        camera.zoom(by: factor, x: x, y: y)
+    }
+
+    public mutating func zoom(by factor: Double) { zoom(by: factor, x: camera.centerX, y: camera.centerY) }
+
+    /// Turns the table around a point, or around the boat the camera is on.
+    public mutating func turn(by angle: Double, x: Double, y: Double) {
+        grab()
+        camera.turn(by: angle, x: following ? camera.centerX : x, y: following ? camera.centerY : y)
+    }
+
+    public mutating func tilt(by angle: Double) {
+        grab()
+        camera.tilt(by: angle)
     }
 
     /// The viewport, or what covers it, changed.
@@ -271,20 +388,48 @@ public struct BayScene: Sendable {
     @discardableResult public mutating func tick(_ time: Double) -> Bool {
         self.time = time
         origins = origins.filter { time - $0.value.start < Self.glideTime }
-        if let m = move {
-            let t = Self.ease((time - m.start) / Self.moveTime)
-            if t >= 1 {
-                land(m.to)
-            } else {
-                camera.target = BayPoint(
-                    m.from.target.x + (m.to.target.x - m.from.target.x) * t, 0,
-                    m.from.target.z + (m.to.target.z - m.from.target.z) * t)
-                camera.zoom = m.from.zoom * pow(m.to.zoom / m.from.zoom, t)
-                camera.turn = m.from.turn + (m.to.turn - m.from.turn).remainder(dividingBy: 2 * .pi) * t
-                camera.tilt = m.from.tilt + (m.to.tilt - m.from.tilt) * t
-            }
-        }
+        follow()
+        steer()
         return moving
+    }
+
+    /// Keeps the camera, or where it is going, on the boat it follows.
+    private mutating func follow() {
+        guard following, let boat = boats.first(where: { $0.id == subject }) else { return }
+        let at = fix(boat)
+        let here = BayPoint(lat: at.lat, lon: at.lon)
+        if move == nil { camera.look(at: here) } else { move?.to.look(at: here) }
+    }
+
+    /// Takes the camera along its move.
+    private mutating func steer() {
+        guard let m = move else { return }
+        let doublings = abs(log2(m.to.zoom / m.from.zoom))
+        let takes = min(Self.moveTime.most, Self.moveTime.least + Self.moveTime.doubling * doublings)
+        let t = Self.ease((time - m.start) / takes)
+        guard t < 1 else { return arrive() }
+        // The place gone in on, or come out from, crosses the screen at a steady pace.
+        let zoom = m.from.zoom * pow(m.to.zoom / m.from.zoom, t)
+        let done = m.free ? t : m.to.zoom > m.from.zoom ? 1 - m.from.zoom / zoom * (1 - t) : m.to.zoom / zoom * t
+        camera.target = BayPoint(
+            m.from.target.x + (m.to.target.x - m.from.target.x) * done, 0,
+            m.from.target.z + (m.to.target.z - m.from.target.z) * done)
+        guard !m.free else { return }
+        camera.zoom = zoom
+        camera.turn = m.from.turn + (m.to.turn - m.from.turn).remainder(dividingBy: 2 * .pi) * t
+        camera.tilt = m.from.tilt + (m.to.tilt - m.from.tilt) * t
+    }
+
+    /// Ends a move where it was going.
+    private mutating func arrive() {
+        follow()
+        guard let m = move else { return }
+        if m.free {
+            camera.target = m.to.target
+            move = nil
+        } else {
+            land(m.to)
+        }
     }
 
     private mutating func settle() {
@@ -294,7 +439,7 @@ public struct BayScene: Sendable {
     private mutating func go(_ to: BayCamera, at time: Double?) {
         atHome = false
         early = nil
-        if let time { move = (camera, to, time) } else { land(to) }
+        if let time { move = Move(from: camera, to: to, start: time) } else { land(to) }
     }
 
     /// Takes a view, keeping the viewport, which may have changed on the way there.

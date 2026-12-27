@@ -8,8 +8,10 @@ import dev.whenboat.core.engine.LiveOpening
 import dev.whenboat.core.engine.parseInstant
 import kotlin.math.IEEErem
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.log2
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -46,10 +48,18 @@ internal class BayScene(
         val start: Double,
     )
 
-    private class Move(
+    /** The camera's way to a view. [free]: a hand has the turn, the tilt and the zoom, and only the target still moves. */
+    private data class Move(
         val from: BayCamera,
         val to: BayCamera,
         val start: Double,
+        val free: Boolean = false,
+    )
+
+    /** The view a pick left; [home] is the opening view, framed again on the way back. */
+    private class Back(
+        val view: BayCamera,
+        val home: Boolean,
     )
 
     /** What the models are and where they have docks; null until they have loaded. */
@@ -97,6 +107,20 @@ internal class BayScene(
     private var now = 0.0
     private var move: Move? = null
 
+    /** The boat the last pick went to, until it is unselected. */
+    private var subject: String? = null
+
+    /** The camera stays on that boat as it moves, until the rider pans away. */
+    var following = false
+        private set
+
+    /** The rider keeps the view on it: a drag turns and tilts the map around the boat instead of panning. */
+    var pinned = false
+        private set
+
+    /** Where unselecting the boat goes back to. */
+    private var back: Back? = null
+
     val moving get() = origins.isNotEmpty() || move != null
 
     /** The camera is on its way somewhere, which needs every frame; a glide is slow enough for fewer. */
@@ -113,7 +137,11 @@ internal class BayScene(
     ) {
         this.terminals = terminals
         val shown = next.filter { BayPoint.at(it.lat, it.lon).onTable }.sortedBy { it.name }
-        if (shown.none { it.id == picked }) picked = null
+        // The map stays where a boat that is gone from the report was.
+        if (picked != null && shown.none { it.id == picked }) {
+            picked = null
+            forget()
+        }
         if (shown != boats) {
             val last = boats.associateBy { it.id }
             if (time != null) now = time
@@ -137,6 +165,7 @@ internal class BayScene(
                     }
             }
             boats = shown
+            follow()
         }
         paused = false
     }
@@ -149,6 +178,7 @@ internal class BayScene(
         // Ways worked out without the docks would turn a boat around at its berth.
         headings.clear()
         moor(boats, previous)
+        follow()
         refocus()
     }
 
@@ -168,28 +198,81 @@ internal class BayScene(
     fun pause() {
         paused = true
         settle()
-        move?.let { land(it.to) }
+        arrive()
     }
 
     /** Motion is turned off: glides end at the reports, and with [camera] so does its move. */
     fun calm(camera: Boolean) {
         settle()
-        if (camera) move?.let { land(it.to) }
+        if (camera) arrive() else follow()
     }
 
-    fun pick(id: String?) {
+    /** Marks a boat, or none: then the view goes back to where it was before the pick, at once without a [time]. */
+    fun pick(
+        id: String?,
+        time: Double? = null,
+    ) {
         picked = id?.takeIf { boats.any { b -> b.id == id } }
+        if (subject == null || picked == subject) return
+        if (picked != null) {
+            letGo()
+            if (pinned) focus(time)
+        } else {
+            val to = back
+            forget()
+            if (to != null) {
+                go(if (to.home) camera.home(home, near) else to.view, time)
+                atHome = to.home
+            }
+        }
     }
 
-    /** Centres the picked boat, closer in from the whole bay; at once without a [time]. */
+    /**
+     * Goes to the picked boat, closer in from afar, and stays on it as it moves; at once without a [time].
+     *
+     * Flow: docs/flows/live-boats.md#follow-the-picked-boat
+     */
     fun focus(time: Double?) {
         val boat = boats.firstOrNull { it.id == picked } ?: return
-        val view = move?.to ?: camera
+        val view = heading
         // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
-        val closer = early ?: (view.zoom < 1.7 || (atHome && near.isNotEmpty()))
+        val closer = early ?: (view.zoom < PICK_ZOOM || (atHome && near.isNotEmpty()))
+        // Another boat, or the same one again, keeps the way back.
+        if (subject == null) back = Back(view, atHome)
+        subject = boat.id
+        following = true
         opens = false
         go(aim(view, boat, closer), time)
         early = closer.takeUnless { ready }
+    }
+
+    /**
+     * Keeps the view on the picked boat, so that a drag turns the map around it, or gives the drag back to
+     * panning. Kept on after a pan away, it goes back to the boat.
+     */
+    fun keep(
+        on: Boolean,
+        time: Double?,
+    ) {
+        pinned = on && picked != null
+        if (pinned && !following) focus(time)
+    }
+
+    /** Where the camera is going, or is. */
+    private val heading get() = move?.takeUnless { it.free }?.to ?: camera
+
+    /** The camera is the rider's: it stops following, and any move ends where it is. */
+    private fun letGo() {
+        move = null
+        following = false
+    }
+
+    /** The camera goes somewhere of its own: a picked boat stays picked, with no way back. */
+    private fun forget() {
+        letGo()
+        subject = null
+        back = null
+        pinned = false
     }
 
     /** The map has its size and its models, which say how close a pick goes and where a docked boat lies. */
@@ -209,8 +292,8 @@ internal class BayScene(
     ): BayCamera {
         // A boat at a dock or beside another fills a good part of the map.
         val close = spacing(boat) < 0.003 || berthed(boat)
-        val filled = view.zoom * PICKED_LENGTH / (hull(boat).length / 1000 * view.scale)
-        val zoom = if (close) filled.coerceIn(24.0, BayCamera.MAX_ZOOM) else 24.0
+        val filled = view.zoom * (if (close) PICKED_LENGTH else SAILING_LENGTH) / (hull(boat).length / 1000 * view.scale)
+        val zoom = filled.coerceIn(PICK_ZOOM, BayCamera.MAX_ZOOM)
         val at = fix(boat)
         return (if (closer) view.copy(zoom = zoom) else view).lookAt(BayPoint.at(at.lat, at.lon))
     }
@@ -223,7 +306,8 @@ internal class BayScene(
         val places = boats.filter { it.id in ids }.map(::spot)
         if (places.isEmpty()) return
         opens = false
-        val to = (move?.to ?: camera).lookAt(BayPoint.at(places.map { it.first }.average(), places.map { it.second }.average()))
+        val to = heading.lookAt(BayPoint.at(places.map { it.first }.average(), places.map { it.second }.average()))
+        forget()
         go(to.copy(zoom = max(48.0, min(BayCamera.MAX_ZOOM, to.zoom * 2))), time)
     }
 
@@ -244,11 +328,15 @@ internal class BayScene(
     fun reset(time: Double?) {
         near = emptyList()
         opens = false
+        forget()
         go(camera.home(home), time)
         atHome = true
     }
 
-    /** Opens on the rider and their dock, or as usual with null, until a hand, a pick or [reset] has moved the map. */
+    /**
+     * Opens on the rider and their dock, or as usual with null, until a hand, a pick or [reset] has moved the map.
+     * A view kept on a boat stays there.
+     */
     fun open(
         opening: LiveOpening?,
         rider: BayPoint,
@@ -260,7 +348,8 @@ internal class BayScene(
         // A rider off the table's edge has no dot to frame.
         near = places.takeIf { docks.isNotEmpty() && it.all(BayPoint::onTable) }.orEmpty()
         // Nothing to open on: a view kept from the last visit stays.
-        if (near.isEmpty() && !atHome) return
+        if (pinned || (near.isEmpty() && !atHome)) return
+        forget()
         go(camera.home(home, near), time)
         atHome = true
     }
@@ -280,7 +369,8 @@ internal class BayScene(
         time: Double?,
     ) {
         opens = false
-        val to = (move?.to ?: camera).lookAt(place)
+        val to = heading.lookAt(place)
+        forget()
         go(to.copy(zoom = to.zoom.coerceIn(16.0, 40.0)), time)
     }
 
@@ -291,36 +381,117 @@ internal class BayScene(
         refocus()
     }
 
-    /** A hand on the map: the camera is the rider's from here. */
-    fun grab() {
-        move = null
+    /** A hand on the map: the camera is the rider's from here. One it is taking to a boat still gets there. */
+    private fun grab() {
         early = null
         atHome = false
         opens = false
+        val m = move ?: return
+        if (!m.free) move = Move(camera, camera.copy(target = m.to.target), now, free = true).takeIf { following }
+    }
+
+    /** One finger: moves the table, or turns and tilts it around the boat the view is kept on. */
+    fun drag(
+        dx: Double,
+        dy: Double,
+    ) {
+        grab()
+        if (following && pinned) {
+            turnBy(-dx * ORBIT_STEP, camera.centerX, camera.centerY)
+            tiltBy(-dy * ORBIT_STEP)
+        } else {
+            letGo()
+            camera = camera.pan(dx, dy)
+        }
+    }
+
+    /** Zooms at a point, whose fingers have [moved]: around the boat instead while the camera is on one. */
+    fun zoomBy(
+        factor: Double,
+        x: Double = camera.centerX,
+        y: Double = camera.centerY,
+        moved: ScreenPoint = ScreenPoint(0.0, 0.0),
+    ) {
+        grab()
+        camera = if (following) camera.zoomBy(factor) else camera.pan(moved.x, moved.y).zoomBy(factor, x, y)
+    }
+
+    /** Turns the table around a point, or around the boat the camera is on. */
+    fun turnBy(
+        angle: Double,
+        x: Double,
+        y: Double,
+    ) {
+        grab()
+        camera = if (following) camera.turnBy(angle, camera.centerX, camera.centerY) else camera.turnBy(angle, x, y)
+    }
+
+    fun tiltBy(angle: Double) {
+        grab()
+        camera = camera.tiltBy(angle)
     }
 
     /** Moves everything on to [time]. */
     fun tick(time: Double) {
         now = time
         if (origins.isNotEmpty()) origins = origins.filterValues { time - it.start < GLIDE_TIME }
-        move?.let { m ->
-            val t = ease((time - m.start) / MOVE_TIME)
-            if (t >= 1) {
-                land(m.to)
-            } else {
-                camera =
-                    camera.copy(
-                        target =
-                            BayPoint(
-                                m.from.target.x + (m.to.target.x - m.from.target.x) * t,
-                                0.0,
-                                m.from.target.z + (m.to.target.z - m.from.target.z) * t,
-                            ),
-                        zoom = m.from.zoom * (m.to.zoom / m.from.zoom).pow(t),
-                        turn = m.from.turn + (m.to.turn - m.from.turn).IEEErem(2 * PI) * t,
-                        tilt = m.from.tilt + (m.to.tilt - m.from.tilt) * t,
-                    )
+        follow()
+        steer()
+    }
+
+    /** Keeps the camera, or where it is going, on the boat it follows. */
+    private fun follow() {
+        val boat = boats.firstOrNull { following && it.id == subject } ?: return
+        val here = fix(boat).let { BayPoint.at(it.lat, it.lon) }
+        val m = move
+        if (m == null) camera = camera.lookAt(here) else move = m.copy(to = m.to.lookAt(here))
+    }
+
+    /** Takes the camera along its move. */
+    private fun steer() {
+        val m = move ?: return
+        val takes = min(MOVE_MOST, MOVE_LEAST + MOVE_DOUBLING * abs(log2(m.to.zoom / m.from.zoom)))
+        val t = ease((now - m.start) / takes)
+        if (t >= 1) {
+            arrive()
+            return
+        }
+        // The place gone in on, or come out from, crosses the screen at a steady pace.
+        val zoom = m.from.zoom * (m.to.zoom / m.from.zoom).pow(t)
+        val done =
+            when {
+                m.free -> t
+                m.to.zoom > m.from.zoom -> 1 - m.from.zoom / zoom * (1 - t)
+                else -> m.to.zoom / zoom * t
             }
+        val target =
+            BayPoint(
+                m.from.target.x + (m.to.target.x - m.from.target.x) * done,
+                0.0,
+                m.from.target.z + (m.to.target.z - m.from.target.z) * done,
+            )
+        camera =
+            if (m.free) {
+                camera.copy(target = target)
+            } else {
+                camera.copy(
+                    target = target,
+                    zoom = zoom,
+                    turn = m.from.turn + (m.to.turn - m.from.turn).IEEErem(2 * PI) * t,
+                    tilt = m.from.tilt + (m.to.tilt - m.from.tilt) * t,
+                )
+            }
+    }
+
+    /** Ends a move where it was going. */
+    private fun arrive() {
+        follow()
+        val m = move ?: return
+        if (m.free) {
+            camera = camera.copy(target = m.to.target)
+            move = null
+        } else {
+            land(m.to)
         }
     }
 
@@ -488,9 +659,22 @@ internal class BayScene(
         /** About how long a boat at a dock is once picked, in dp. */
         const val PICKED_LENGTH = 110.0
 
+        /** And one in open water, which leaves some of the bay in view. */
+        const val SAILING_LENGTH = 64.0
+
+        /** A pick goes in at least this far, and from farther out than this it goes in closer. */
+        const val PICK_ZOOM = 24.0
+
         /** Close together from afar, boats shrink to this. */
         private const val CROWDED_LENGTH = 12.0
-        const val MOVE_TIME = 0.6
+
+        /** How long the camera takes to get somewhere at the same zoom, more for each doubling of it, and at most. */
+        private const val MOVE_LEAST = 0.6
+        private const val MOVE_DOUBLING = 0.09
+        private const val MOVE_MOST = 1.2
+
+        /** How far a dp of a drag turns or tilts the table, in radians. */
+        const val ORBIT_STEP = 0.006
 
         /** The ring's height, over land and docks. The water is at 0. */
         private const val RING_HEIGHT = 0.00045
