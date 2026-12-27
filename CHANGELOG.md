@@ -331,6 +331,13 @@ shipped alongside.
   London Square has the shuttle's own float, the ferry dock, the marina, the
   lawn, the hotel, the old tug and USS Potomac. The shuttle lies against its
   float, and the shore between the docks is the real one.
+- The San Francisco ferry terminal on the 3D map looks like the real one. The
+  Ferry Building has its full length, its arches, its skylights and a slim
+  clock tower on the city side. Gates B to G are where they really are, with
+  covered ramps, and the boats lie against their floats. Around them are the
+  plaza on its pier, the Agriculture Building, Pier 14, the Embarcadero's palms
+  and the buildings that face the water. On iPhone, iPad, Mac, Android and the
+  web board.
 - The special event docks at Oracle Park and Pier 48 on the 3D Bay look like
   the real ones: two small floats off the promenade behind the breakwater, and
   a long float in the slip south of the pier, each with a ramp. A boat at one
