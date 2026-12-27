@@ -380,6 +380,7 @@ enum Diagnostics {
     static func injectDemoAdvisories(into store: SnapshotStore, now: Date, network: DemoData.Network = .bay) {
         guard let mode = UserDefaults.standard.string(forKey: "WBDemoAdvisory"), mode != "NO" else { return }
         let none = mode == "noService"
+        let marks = ["suspended", "unconfirmed"].contains(mode)
         let updated = WBTime.rfc3339(now.addingTimeInterval(-3600), DemoData.zone)
         let start = WBTime.rfc3339(now.addingTimeInterval(-2 * 3600), DemoData.zone)
         let end = WBTime.rfc3339(now.addingTimeInterval(6 * 3600), DemoData.zone)
@@ -396,9 +397,11 @@ enum Diagnostics {
                 "id": .string("wb-demo-shuttle"), "routes": .array([.string("77075")]),
                 "effect": .string(none ? "NO_SERVICE" : "REDUCED_SERVICE"),
                 "header": .string(
-                    none
-                        ? "Demo: Woodstock is out of service this evening while the boat is repaired."
-                        : "Demo: Woodstock is running every 44 minutes this evening."),
+                    marks
+                        ? "Demo: the water shuttle has been suspended until further notice."
+                        : none
+                            ? "Demo: Woodstock is out of service this evening while the boat is repaired."
+                            : "Demo: Woodstock is running every 44 minutes this evening."),
                 "description": .string("A synthetic notice for demo mode. The demo timetable doesn't change."),
                 "url": .string("https://whenboat.com"),
             ]),
@@ -415,9 +418,11 @@ enum Diagnostics {
                     "id": .string("wb-demo-seaplane"), "routes": .array([.string("SEA")]),
                     "effect": .string(none ? "NO_SERVICE" : "REDUCED_SERVICE"),
                     "header": .string(
-                        none
-                            ? "Demo: no Seaplane boats this evening while the dock is repaired."
-                            : "Demo: Seaplane boats are running every 45 minutes this evening."),
+                        marks
+                            ? "Demo: Seaplane ferry service has been suspended until further notice."
+                            : none
+                                ? "Demo: no Seaplane boats this evening while the dock is repaired."
+                                : "Demo: Seaplane boats are running every 45 minutes this evening."),
                     "description": .string("A synthetic notice for demo mode. The demo timetable doesn't change."),
                     "url": .string("https://whenboat.com"),
                 ]),
@@ -431,7 +436,7 @@ enum Diagnostics {
             "route": .string(shuttles ? "77075" : "SEA"), "service": .string(shuttles ? "shuttle" : "ferry"), "start": .null,
             "until": .string(WBTime.rfc3339(now.addingTimeInterval(90 * 60), DemoData.zone)), "state": .string(mode),
         ])
-        let suspensions = ["suspended", "unconfirmed"].contains(mode) ? [off] : []
+        let suspensions = marks ? [off] : []
         try? store.writeAdvisoryFeed(
             AdvisoryFeed(region: "sfbay", alerts: alerts, etag: nil, fetchedAt: now, suspensions: suspensions))
     }

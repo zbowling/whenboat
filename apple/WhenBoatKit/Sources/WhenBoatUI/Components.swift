@@ -237,6 +237,9 @@ public struct AnswerText: View {
                     .lineSpacing(-0.1 * headlineSize)
                     // `Leave now` is the answer itself; other headlines are plain ink.
                     .foregroundStyle(answer.state == .leaveNow ? WB.number : WB.ink)
+                    // `Suspended` shrinks at the largest text sizes: a line per word, so no word breaks.
+                    .lineLimit(answer.state == .suspended ? answer.text.headline.split(separator: " ").count : nil)
+                    .minimumScaleFactor(answer.state == .suspended ? 0.5 : 1)
                     .fixedSize(horizontal: false, vertical: true)
             }
             // Everything under the headline stops growing at AX3, so at the
