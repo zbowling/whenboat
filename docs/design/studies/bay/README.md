@@ -480,8 +480,14 @@ shore inside the wider channel. Where a road crosses open water and no bridge is
 built by hand, it gets a low deck. The build stops if a road runs into the water,
 and `web/test/bay-roads.test.ts` checks the finished model.
  Each dock grows 1.35× from its shore end, so its ramp isn't steep.
-The floats of the Ferry Building's gates E, F and G are narrower, so two boats
-fit between them. Its layout follows satellite views and photographs.
+
+`ferry_building()` in `models.py` draws the San Francisco terminal: the hall
+and its clock tower, the pier behind it, the five gates, the Agriculture
+Building, Pier 14 and the blocks across the Embarcadero. Outlines and most
+heights come from OpenStreetMap, and the gates' places from USGS aerial
+photographs. The bank is 0.12 mm high here too. The floats of gates B, E, F
+and G keep their real width at 1.35 times their length, so two boats fit
+between them. Gates C and D each have a narrow float with one boat beside it.
 The 2D map keeps its original geography. The apps load the finished
 model without fetching elevation or building tiles.
 
@@ -489,7 +495,7 @@ model without fetching elevation or building tiles.
 
 [Oakland and Alameda](oakland.png) · [Treasure Island](treasure-island.png) ·
 [Embarcadero](embarcadero.png) ([before](embarcadero-before.png)) ·
-[Ferry Building](ferry-building.png) · [Oracle Park](oracle-park.png) ·
+[Ferry Building](ferry-building.jpg), before and after · [Oracle Park](oracle-park.png) ·
 [Event docks](event-docks.png), before and after ·
 [Water shuttle docks](shuttle-docks.jpg), before and after ·
 The land rebuilt from the map: [whole bay](land-whole.jpg) and

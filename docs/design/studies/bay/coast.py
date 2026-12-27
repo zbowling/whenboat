@@ -16,7 +16,7 @@ from pmtiles.reader import MmapSource, Reader
 from scipy.ndimage import gaussian_filter, map_coordinates
 from shapely.geometry import shape
 
-from landscape import CHANNEL, LAT, LON, SHUTTLE, X, Y, city_detail, landscape, looks, point, read_streets, roadbeds
+from landscape import CHANNEL, FERRY, LAT, LON, SHUTTLE, X, Y, city_detail, landscape, looks, point, read_streets, roadbeds
 
 W, NORTH, SOUTH = .56, .8, -.895
 
@@ -193,8 +193,9 @@ def heights(xy):
     return z
 
 def dip(xy):
-    """How far the ground drops toward the shuttle's docks, so that their gangways slope as gently as the real ones."""
-    t = np.clip((.011-sh.distance(sh.points(xy), SHUTTLE))/.0055, 0, 1)
+    """How far the ground drops toward the docks seen from close by, so that their gangways slope as gently as the real ones."""
+    p = sh.points(xy)
+    t = np.clip(np.maximum((.011-sh.distance(p, SHUTTLE))/.0055, (.011-sh.distance(p, FERRY))/.004), 0, 1)
     return .00018*t*t*(3-2*t)
 
 # Offset neighboring samples so the slopes have no visible square grid.
@@ -214,7 +215,7 @@ for bounds, relief, gap, _ in islands:
         close = np.vstack((close[sh.distance(sh.points(close), sh.union_all(lines)) > .0036],
                            *(np.asarray(row.coords) for row in rows)))
     sites = np.vstack((sites[~sh.contains_xy(sh.box(*bounds), *sites.T)], close))
-around = SHUTTLE.buffer(.0115)
+around = SHUTTLE.union(FERRY).buffer(.0115)
 ys, xs = np.mgrid[around.bounds[1]:around.bounds[3]:.0014, around.bounds[0]:around.bounds[2]:.0014]
 close = np.column_stack((xs.ravel(), ys.ravel()))
 close += np.random.default_rng(7).uniform(-.0004, .0004, close.shape)

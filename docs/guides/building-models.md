@@ -214,7 +214,7 @@ For the web, run `make dev` and open Live boats.
 
 ## Limits and tests
 
-- `bay.glb` is 24.8 MB, 5.5 MB gzipped. Its four layers have about 502,000
+- `bay.glb` is 25.7 MB, 5.6 MB gzipped. Its four layers have about 518,000
   triangles. Phones draw all of it when zoomed in, so keep a landmark to a few
   thousand triangles.
 - `BayTests.swift` and `BaySceneTest.kt` pin the vertex and index counts of the
@@ -285,6 +285,7 @@ Sizes are the real ones, from OpenStreetMap, read on 2026-12-26, unless marked.
 |---|---|---|---|
 | Salesforce Tower | 55 m | 326 m | Done |
 | Transamerica Pyramid | 55 m | 260 m | To scale. Its two wings could follow photos more closely |
+| Ferry Building | 201 × 47 m, tower 11 m | 16 m, tower 83 m with its pole | Plaza, piers and nearby blocks to scale. The floats, ramps and boats of gates B, E, F and G are on the docks' 1.35 scale |
 | Coit Tower | 22 m | 64 m | To scale |
 | Sather Tower | 11 m | 94 m | To scale |
 | Palace of Fine Arts, rotunda | 68 × 58 m | 48 m | To scale. The colonnade is only two short pieces |
@@ -297,7 +298,7 @@ Sizes are the real ones, from OpenStreetMap, read on 2026-12-26, unless marked.
 | Sutro Tower | About 46 m (estimate) | 298 m (estimate) | Needs a source for its size |
 | Airport control towers | About 20 m (estimate) | Not measured | Need a source for their size |
 
-The Ferry Building, Oracle Park, the Coliseum and the Oakland Temple are close
+Oracle Park, the Coliseum and the Oakland Temple are close
 to their mapped width. Bridges, container cranes and USS Hornet are larger than
 scale on purpose. Most of downtown is plain mapped blocks: 555 California, 181
 Fremont and the Millennium Tower are good next models.

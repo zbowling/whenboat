@@ -7,6 +7,13 @@ type Six = [number, number, number, number, number, number];
 
 /** The side of a lookup square, in table millimetres. */
 const SQUARE = 1;
+/** Where the banks are lower: around the water shuttle's two docks and the Ferry Building's gates. */
+const LOW_BANKS = [
+  [173.8, 303.5],
+  [175, 294.5],
+  [-104.5, 291],
+  [-102.5, 295.2],
+] as const;
 const key = (x: number, z: number) => Math.floor(x / SQUARE) * 10_000 + Math.floor(z / SQUARE);
 
 /** Everything that stands above the water, from above, by the squares it covers. */
@@ -33,11 +40,8 @@ function ground() {
         const from = points + at(i + k) * 12;
         return [0, 4, 8].map((j) => file.readFloatLE(from + j) * 1000) as [number, number, number];
       }) as [[number, number, number], [number, number, number], [number, number, number]];
-      // The banks are lower around the water shuttle's two docks.
-      const shuttle = [a, b, c].some(
-        ([x, , z]) => Math.min(Math.hypot(x - 173.8, z - 303.5), Math.hypot(x - 175, z - 294.5)) < 11.5,
-      );
-      if (Math.min(a[1], b[1], c[1]) < (shuttle ? 0.11 : 0.2)) continue;
+      const lowBank = [a, b, c].some(([x, , z]) => LOW_BANKS.some(([e, s]) => Math.hypot(x - e, z - s) < 11.5));
+      if (Math.min(a[1], b[1], c[1]) < (lowBank ? 0.11 : 0.2)) continue;
       const shape: Six = [a[0], a[2], b[0], b[2], c[0], c[2]];
       for (let x = Math.floor(Math.min(a[0], b[0], c[0])); x <= Math.max(a[0], b[0], c[0]); x += SQUARE)
         for (let z = Math.floor(Math.min(a[2], b[2], c[2])); z <= Math.max(a[2], b[2], c[2]); z += SQUARE) {
