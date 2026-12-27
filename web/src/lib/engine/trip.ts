@@ -778,11 +778,15 @@ export function tripAnnouncement(
 /**
  * Whether to show the ask, and whether location is on. `askedAt` is on this
  * device only, so a restore asks again, once; the switch shows what's true,
- * so a restored wish with no grant behaves as location off.
+ * so a restored wish with no grant behaves as location off. `find`: with no
+ * trip known, finding the terminal isn't finished.
  */
-export function setupState(args: { useLocation: boolean; askedAt: number | null; granted: boolean }): {
+export function setupState(args: { useLocation: boolean; askedAt: number | null; granted: boolean; known: boolean }): {
   ask: boolean;
   locationOn: boolean;
+  find: boolean;
 } {
-  return { ask: args.askedAt === null, locationOn: args.useLocation && args.granted };
+  const ask = args.askedAt === null;
+  const locationOn = args.useLocation && args.granted;
+  return { ask, locationOn, find: !ask && locationOn && !args.known };
 }

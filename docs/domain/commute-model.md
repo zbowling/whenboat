@@ -180,6 +180,16 @@ iPhone: `I'll pick`) opens the list at once. Location stays on, and the
 terminal picked there is a [manual pick](#a-manual-pick), so a fix that lands
 later doesn't change it.
 
+**A first run that didn't finish goes on.** An app closed before its first
+trip was remembered (a look takes [10 seconds](#trip-memory)) knows no trip
+when it is opened again. With location on it shows `Finding your terminal…`
+again and starts from the terminal the first fix names, as in the first row
+above, never on the region's default pair. The rows for no fix and for a
+rider far away hold too. `setupState`'s `find` says when: the ask is
+answered, location is on, and no trip is remembered, picked or set up. The
+same is true after `Forget my trips`, from the next launch. In the apps: the
+web board has no `Finding…` screen, and says so in its note under the route.
+
 The main screen **never** raises a location prompt by itself. With location
 off, `Turn on location` sits above the greyed mode row, and a tap on it, on a
 greyed way or on the greyed `On my way` opens a sheet that says why and how

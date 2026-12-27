@@ -445,6 +445,9 @@ Landing → Jack London Square`.
 - Your distance and travel time show sooner after you open the app: a first
   location within 100 m is used at once, as `about 15 min walk`, until a
   sharper one comes. On iPhone, iPad and Android.
+- An app closed within about 10 seconds of first finding your terminal finds it
+  again when you open it. It used to show San Francisco to Alameda Seaplane,
+  wherever you were. On iPhone, iPad and Android.
 - Swiping the Android app away after the 3D map had been open crashed it. The
   apps for iPhone, iPad and Mac had the same fault when they let go of the map.
 - Live boats: a boat coming in keeps its trip until it docks. The water shuttle

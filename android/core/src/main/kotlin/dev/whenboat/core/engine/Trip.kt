@@ -678,15 +678,22 @@ fun tripAnnouncement(
 data class SetupState(
     val ask: Boolean,
     val locationOn: Boolean,
+    /** Finding the terminal isn't finished: the ask is answered, location is on and no trip is known yet. */
+    val find: Boolean,
 )
 
 /**
  * The ask is shown once per install ([askedAt] lives on the device only, so a
  * restore or a reinstall asks again, once). The switch shows what's true: on
- * only with both the rider's wish and the OS grant.
+ * only with both the rider's wish and the OS grant. [known]: a trip is
+ * remembered, picked or set up on this device.
  */
 fun setupState(
     useLocation: Boolean,
     askedAt: Instant?,
     granted: Boolean,
-): SetupState = SetupState(ask = askedAt == null, locationOn = useLocation && granted)
+    known: Boolean,
+): SetupState {
+    val locationOn = useLocation && granted
+    return SetupState(ask = askedAt == null, locationOn = locationOn, find = askedAt != null && locationOn && !known)
+}

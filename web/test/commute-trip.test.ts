@@ -114,7 +114,7 @@ describe("trip fixtures: tripAnnouncement", () => {
 
 describe("trip fixtures: setup", () => {
   it.each(each("setup"))("%s", (_id, c: Json) => {
-    const got = setupState({ useLocation: c.useLocation, askedAt: inst(c.askedAt), granted: c.granted });
+    const got = setupState({ useLocation: c.useLocation, askedAt: inst(c.askedAt), granted: c.granted, known: c.known });
     expect(got).toEqual(c.expect);
   });
 });
@@ -132,6 +132,6 @@ describe("trip fixtures: every case ran", () => {
       "tripAnnouncement",
       "setup",
     ];
-    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 156, 17, 10, 29, 12, 15, 10, 7]);
+    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 156, 17, 10, 29, 12, 15, 10, 8]);
   });
 });

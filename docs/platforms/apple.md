@@ -1217,7 +1217,8 @@ a simulator.
   that names a terminal ends the wait, confirmed or not (`FindOutcome.likely`,
   `AppModel.tripLocated`); `Pick a terminal myself` ends it at any time
   (`setupStopFinding`), and nothing waits past 55 s:
-  `FindingWait.maxSeconds`; a fix that lands while that list shows still
+  `FindingWait.maxSeconds`; an app closed before its first trip was
+  remembered takes it up at the next launch, `startTrips`; a fix that lands while that list shows still
   moves to the main screen), and the main screen, or the fallback list `Where do you catch the boat?` with one
   line above it for approximate location, no fix, or too far (none for a
   refusal). A rider who already has a trip (a migrated commute, a restore)

@@ -52,6 +52,8 @@ extension AppModel {
     func mainViewVisible(_ visible: Bool) {
         advisoryModel.setPolling(visible)
         if visible { location.show() } else { location.hide() }
+        // A first run taken up again waits as long as the first one did, from the moment it shows.
+        if visible, setupStage == .finding { Task { await capFinding() } }
         tripVisible(visible)
         directionsVisible(visible)
         if visible { countWhatIsOn() }
@@ -139,9 +141,13 @@ extension AppModel {
             resolveFinding()
             // `Couldn't find you just now` when the attempt itself ends with nothing (`findOutcome`, through
             // resolveFinding), never on a timer that can beat a fix still on its way; 55 s caps the whole wait.
-            try? await Task.sleep(for: .seconds(FindingWait.maxSeconds))
-            if setupStage == .finding { finishFinding(.noFix) }
+            await capFinding()
         }
+    }
+
+    private func capFinding() async {
+        try? await Task.sleep(for: .seconds(FindingWait.maxSeconds))
+        if setupStage == .finding { finishFinding(.noFix) }
     }
 
     /// `Pick a terminal myself` while `Finding your terminal…` shows: the
