@@ -22,6 +22,8 @@ typedef struct {
     float cloudy, above, drift;
     /// Seconds the water has been moving.
     float ripple;
+    /// Which picture the top of Salesforce Tower starts with.
+    float scene;
     /// Pixels a point.
     float density;
 } BayFrame;

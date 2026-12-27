@@ -7,6 +7,7 @@ import com.google.android.filament.MathUtils
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -77,7 +78,9 @@ internal class BayShape(
             for (i in 0 until vertices) {
                 // A square root keeps the dark paints' steps in eight bits.
                 for (k in 6..8) b.put((sqrt(v[i * 9 + k]) * 255 + 0.5f).toInt().toByte())
-                b.put((kinds[i] / 8f * 255 + 0.5f).toInt().toByte())
+                // The kind, then five bits that tell a building from the next by its shade, before the shade is rounded away.
+                val house = v[i * 9 + 6] * 37.7f + v[i * 9 + 7] * 91.3f + v[i * 9 + 8] * 531f
+                b.put((kinds[i] * 32 + ((house - floor(house)) * 32).toInt()).toByte())
             }
         }
     val parts = mutableListOf<Part>()

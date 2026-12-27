@@ -66,6 +66,8 @@ def post(a,b,r,c,n=8,capped=True):
     points=[x*math.cos(i*math.tau/n)+y*math.sin(i*math.tau/n) for i in range(n)]
     loft([Vector(a)+v for v in points],[Vector(b)+v for v in points],c,capped)
 
+def linear(c): return c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4
+
 def part(name, polygons, water=0):
     points, faces = [], []
     # Share vertices across the land surface for smooth lighting. Keep
@@ -80,12 +82,13 @@ def part(name, polygons, water=0):
         faces.append(tuple(shared[i] for i in indices))
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(points, [], faces)
-    rgb = mesh.color_attributes.new(name="Color",type="BYTE_COLOR",domain="CORNER")
+    rgb = mesh.color_attributes.new(name="Color",type="FLOAT_COLOR",domain="CORNER")
     for face, (indices, color) in zip(mesh.polygons, polygons):
         face.use_smooth = isinstance(color, int) or color[0] == "~"
         for i, index in zip(face.loop_indices, indices):
-            paint = grass(verts[index][2]-.0015, color) if isinstance(color, int) else color.lstrip("~")
-            rgb.data[i].color_srgb = [b/255 for b in bytes.fromhex(paint)] + [1]
+            paint,_,own = (grass(verts[index][2]-.0015, color) if isinstance(color, int) else color.lstrip("~")).partition("+")
+            red,green,blue = [linear(b/255) for b in bytes.fromhex(paint)]
+            rgb.data[i].color = (red,green,blue+int(own or 0)*.001,1)
     obj = bpy.data.objects.new(name,mesh)
     bpy.context.collection.objects.link(obj)
     bpy.context.view_layer.objects.active = obj
@@ -940,7 +943,7 @@ def san_francisco(ground):
     for i in range(20):
         w,d=diameter(i/20),diameter((i+1)/20)
         z=1.5+i*1.94
-        taper(x,y,z,w,w,d,d,1.94,"619aba" if i<17 else "b2deea",16)
+        taper(x,y,z,w,w,d,d,1.94,"619aba" if i<16 else "b2deea",16)
         taper(x,y,z+1.58,d+.18,d+.18,d+.15,d+.15,.36,ice,16)
     taper(x,y,40.3,5,5,4.63,4.63,.65,ice,16)
     scale_tower(start,x,y,.47,.61)
@@ -2261,6 +2264,15 @@ def pave(tris,ground,paint):
     for tri in tris:
         drape(*[tuple(p) for p in tri])
 
+# The least height, then the walls to pick from and the roof: glass and stone
+# towers, offices, and low houses and sheds. Each is in look.json's `glow`.
+WALLS = [
+    (.004,("86a7bc","7894a6","a3b7bd","bdb4a4","cfc8ba","99a9a4"),"dbe8ed"),
+    (.002,("abbeca","c6bba9","b9a694","a4b2b8","d3cbbd"),"edf1f0"),
+    (0,("c8bcae","b4bcbf","d6c8b2","c2a896","bfc4bc"),"f4f5f1"),
+]
+CROWN = "e9e2d2"
+
 def streets_and_buildings(data,ground):
     # Each block follows the mapped footprint. Use a low roof where no
     # height is recorded. Exaggerate height like the skyline landmarks.
@@ -2268,7 +2280,7 @@ def streets_and_buildings(data,ground):
         pave(data["avenues"],ground,"ccd3d5")
     with detail("buildings"):
         pave(data["streets"],ground,"ccd3d5")
-    for ring,height in data["buildings"]:
+    for ring,height,look,*pieces in data["buildings"]:
         x,y = ring[0]
         length = sum(math.dist(a,b) for a,b in zip(ring,ring[1:]+ring[:1]))
         size = abs(sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(ring,ring[1:]+ring[:1])))/2
@@ -2280,24 +2292,57 @@ def streets_and_buildings(data,ground):
         if not zs: continue
         z = min(zs)
         h += max(zs)-z
-        if h >= .004:
-            wall,roof = "86a7bc","dbe8ed"
-        elif h >= .002:
-            wall,roof = "abbeca","edf1f0"
-        elif tank:
+        if tank:
             wall,roof = "dfe3e0","f3f4ef"
-        elif len(ring) > 5:
-            wall,roof = "c8bcae","faf4e8"
         else:
-            wall,roof = "b4bcbf","f4f5f1"
+            # Its place picks the wall, so a building keeps its color when others come or go.
+            walls,roof = next(row[1:] for row in WALLS if h >= row[0])
+            pick = round(x*1e5)*7+round(y*1e5)*13
+            # A shade too small to see tells one building from the next: the same floors are lit on all of its walls.
+            mark = f"+{pick//len(walls)%7-3}"
+            wall = walls[pick%len(walls)]+mark
         for west,south,east,north,own in PAINTED:
             if west < x*1000 < east and south < y*1000 < north: wall,roof = own
         with detail("blocks" if h>=.002 or size>3e-6 else "buildings"):
-            top = [(u,v,z+h) for u,v in ring]
-            poly(top,roof)
-            for i,(u,v) in enumerate(ring):
-                a,b = ring[i-1]
-                poly([(a,b,z-.0001),(u,v,z-.0001),top[i],top[i-1]],wall)
+            for outline,foot,top,own in pieces[0] if pieces else [(ring,0,None,look)]:
+                own_wall,own_roof,shape,rise = own or (None,None,None,None)
+                side,cover = own_wall+mark if own_wall and not tank else wall,own_roof or roof
+                low = z+foot*2.35/36000 if foot else z-.0001
+                high = z+h if top is None else max(z+max(.0004,top*2.35/36000),low+.00012)
+                if shape:
+                    high -= rise*2.35/36000
+                    pitched(outline,high,high+rise*2.35/36000,shape,cover,side)
+                else: poly([(u,v,high) for u,v in outline],cover)
+                # A few of the tallest have a band of light around the top after dark.
+                band = high-(.0003 if not pieces and not shape and h >= .0075 and round(x*1e5)%7 == 0 else 0)
+                for (a,b),(u,v) in zip(outline[-1:]+outline,outline):
+                    poly([(a,b,low),(u,v,low),(u,v,band),(a,b,band)],side)
+                    if band < high: poly([(a,b,band),(u,v,band),(u,v,high),(a,b,high)],CROWN)
+
+def pitched(outline,eaves,top,shape,roof,wall):
+    # A mapped roof: a ridge along the longer side of four corners, or a point or a dome over the middle.
+    x,y = (sum(p[i] for p in outline)/len(outline) for i in (0,1))
+    edge = [(u,v,eaves) for u,v in outline]
+    if len(outline) == 4 and shape in ("gabled","hipped"):
+        if math.dist(outline[0],outline[1]) < math.dist(outline[1],outline[2]): edge = edge[1:]+edge[:1]
+        a,b,c,d = edge
+        # The ridge runs from the middle of b-c to the middle of d-a, and stops short of both ends of a hipped roof.
+        ends = [((p[0]+q[0])/2,(p[1]+q[1])/2) for p,q in ((d,a),(b,c))]
+        long,short = math.dist(*ends),math.dist(b[:2],c[:2])
+        t = 0 if shape == "gabled" else min(.48,.5*short/long)
+        (p,q),(u,v) = ends
+        near,far = [(p+(u-p)*k,q+(v-q)*k,top) for k in (t,1-t)]
+        poly([a,b,far,near],roof)
+        poly([c,d,near,far],roof)
+        for gable in ([b,c,far],[d,a,near]): poly(gable,wall if shape == "gabled" else roof)
+    elif shape == "dome":
+        for k in range(1,5):
+            s,c = math.sin(k*math.pi/8),max(.001,math.cos(k*math.pi/8))
+            next_ = [(x+(u-x)*c,y+(v-y)*c,eaves+(top-eaves)*s) for u,v in outline]
+            for i in range(len(edge)): poly([edge[i-1],edge[i],next_[i],next_[i-1]],roof)
+            edge = next_
+    else:
+        for i in range(len(edge)): poly([edge[i-1],edge[i],(x,y,top)],roof)
 
 # Places known by their color: bounds in millimetres, then walls and roofs.
 PAINTED = [
@@ -2519,7 +2564,7 @@ def table():
     slab(water-.007,.007,"2e9fce")
     terrain = []
     data = json.loads(land.read_text())
-    for ring,_ in data["buildings"]:
+    for ring,*_ in data["buildings"]:
         xs,ys = zip(*ring)
         bounds = (1000*min(xs),1000*min(ys),1000*max(xs),1000*max(ys))
         for cell in roof_cells(*bounds): roof_bounds.setdefault(cell,[]).append(bounds)

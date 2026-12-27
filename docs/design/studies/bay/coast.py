@@ -16,7 +16,7 @@ from pmtiles.reader import MmapSource, Reader
 from scipy.ndimage import gaussian_filter, map_coordinates
 from shapely.geometry import shape
 
-from landscape import CHANNEL, LAT, LON, X, Y, city_detail, landscape, point, read_streets, roadbeds
+from landscape import CHANNEL, LAT, LON, X, Y, city_detail, landscape, looks, point, read_streets, roadbeds
 
 W, NORTH, SOUTH = .56, .8, -.895
 
@@ -282,7 +282,7 @@ def surface(p):
             "top": top.tolist(), "lakes": lakes}
 
 def cities():
-    return city_detail(found, land, roads, bay, docks)
+    return city_detail(found, land, roads, bay, docks, looks(sys.argv[6] if len(sys.argv) > 6 else None))
 
 
 def groves():

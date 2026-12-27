@@ -1,5 +1,7 @@
 """Pick the roads, buildings, piers and trees of the miniature Bay from Protomaps features."""
+import colorsys
 import gzip
+import json
 import math
 import multiprocessing
 import sys
@@ -41,7 +43,7 @@ def point(x, y, N):
 
 def decode(job):
     path, spots = job
-    found = {"buildings": [], "roads": [], "landuse": [], "piers": [], "marinas": []}
+    found = {"buildings": [], "parts": [], "roads": [], "landuse": [], "piers": [], "marinas": []}
     N = 2**Z
     with open(path, "rb") as stream:
         archive = Reader(MmapSource(stream))
@@ -57,10 +59,11 @@ def decode(job):
                 return layers.get(name, {}).get("features", [])
             for f in features("buildings"):
                 props = f["properties"]
-                if props["kind"] == "building" and "Polygon" in f["geometry"]["type"]:
+                if props["kind"] in ("building", "building_part") and "Polygon" in f["geometry"]["type"]:
                     g = sh.make_valid(shape(f["geometry"])).intersection(clip)
                     if g.area:
-                        found["buildings"].append((f["id"], props.get("height"), g))
+                        found["buildings" if props["kind"] == "building" else "parts"].append(
+                            (f["id"], (props.get("height"), props.get("min_height") or 0), g))
             for f in features("roads"):
                 props = f["properties"]
                 line = shape(f["geometry"]).intersection(clip)
@@ -99,12 +102,134 @@ def read_streets(path, bounds):
         for part in pool.map(decode, jobs, chunksize=1):
             for key, items in part.items():
                 found.setdefault(key, []).extend(items)
-    parts = {}
-    for name, height, g in found["buildings"]:
-        parts.setdefault(name, (height, []))[1].append(g)
-    found["buildings"] = [(p, height) for height, pieces in parts.values()
-                          for p in sh.get_parts(sh.union_all(pieces) if len(pieces) > 1 else pieces[0]) if p.geom_type == "Polygon" and p.area]
+    for kind in ("buildings", "parts"):
+        # A building across the edge of a tile comes in pieces.
+        joined = {}
+        for name, size, g in found[kind]:
+            joined.setdefault(name, (size, []))[1].append(g)
+        found[kind] = [(p, *size, name) for name, (size, pieces) in joined.items()
+                       for p in sh.get_parts(sh.union_all(pieces) if len(pieces) > 1 else pieces[0]) if p.geom_type == "Polygon" and p.area]
+    found["ids"] = [name for *_, name in found["buildings"]]
+    found["buildings"] = [(p, height) for p, height, *_ in found["buildings"]]
     return found
+
+
+# Walls that mapped colors are drawn in, the nearest one for each. All of them have lit floors after dark: the same
+# paints are in web/brand/bay/look.json.
+PAINTS = ["b5604c", "7b8794", "545d68", "3f5a78", "e3dccf", "f0eeea", "8fb3a0", "e6c56f", "7fb2c4",
+          "86a7bc", "a3b7bd", "bdb4a4", "cfc8ba", "99a9a4", "c6bba9", "b9a694", "d3cbbd", "c2a896"]
+MATERIALS = {"brick": "b5604c", "glass": "86a7bc", "steel": "a3b7bd", "metal": "a3b7bd", "concrete": "bdb4a4", "stone": "cfc8ba"}
+NAMES = {"white": "ffffff", "black": "000000", "grey": "808080", "gray": "808080", "red": "ff0000", "blue": "0000ff",
+         "aqua": "00ffff", "green": "008000", "yellow": "ffff00", "orange": "ffa500", "brown": "a52a2a", "beige": "f5f5dc",
+         "tan": "d2b48c", "silver": "c0c0c0", "maroon": "800000", "navy": "000080", "teal": "008080", "pink": "ffc0cb",
+         "lightgrey": "d3d3d3", "lightgray": "d3d3d3", "darkgrey": "a9a9a9", "darkgray": "a9a9a9", "cream": "fffdd0"}
+
+
+def color(text):
+    """A mapped color as three numbers from 0 to 1, or None when it isn't one."""
+    text = NAMES.get((text or "").strip().lower(), (text or "").strip().lstrip("#"))
+    if len(text) == 3:
+        text = "".join(c*2 for c in text)
+    try:
+        return tuple(b/255 for b in bytes.fromhex(text)) if len(text) == 6 else None
+    except ValueError:
+        return None
+
+
+def nearest(rgb):
+    def lab(c):
+        r, g, b = (v/12.92 if v <= .04045 else ((v+.055)/1.055)**2.4 for v in c)
+        l, m, s = (v**(1/3) for v in (.4122*r+.5363*g+.0515*b, .2119*r+.6807*g+.1074*b, .0883*r+.2817*g+.63*b))
+        return .2105*l+.7936*m-.0041*s, 1.978*l-2.4286*m+.4506*s, .0259*l+.7828*m-.8087*s
+    return min(PAINTS, key=lambda p: math.dist(lab(rgb), lab(color(p))))
+
+
+def looks(path):
+    """What OpenStreetMap records of each building and part: a wall paint, a roof color, its shape and its rise in metres."""
+    if not path:
+        return {}
+    known = {}
+    with open(path) as stream:
+        for e in json.load(stream)["elements"]:
+            tags = e["tags"]
+            wall = color(tags.get("building:colour"))
+            wall = nearest(wall) if wall else MATERIALS.get(tags.get("building:material", "").split(";")[0].strip())
+            top = color(tags.get("roof:colour"))
+            if top:
+                # Softer than the real thing, as the rest of the map is.
+                hue, light, full = colorsys.rgb_to_hls(*top)
+                top = bytes(round(255*c) for c in colorsys.hls_to_rgb(hue, .36+.54*light, full*.5)).hex()
+            shape_ = {"side_hipped": "hipped", "half-hipped": "hipped", "pitched": "gabled", "gambrel": "gabled",
+                      "geodesic_dome": "dome"}.get(tags.get("roof:shape"), tags.get("roof:shape"))
+            if shape_ not in ("gabled", "hipped", "pyramidal", "cone", "dome"):
+                shape_ = None
+            try:
+                rise = float(tags["roof:height"].removesuffix("m"))
+            except (KeyError, ValueError):
+                rise = None
+            if wall or top or shape_:
+                # The tiles number ways and relations this way.
+                known[{"way": 2, "relation": 3}[e["type"]] << 44 | e["id"]] = (wall, top, shape_, rise)
+    return known
+
+
+def look(known, name, outline, height, plain=None):
+    """How one building or part is drawn, or None when nothing is known of it."""
+    wall, top, shape_, rise = known.get(name) or (None, None, None, None)
+    if plain:
+        wall, top = wall or plain[0], top or plain[1]
+    frame = sh.minimum_rotated_rectangle(outline)
+    if shape_ and (outline.area < .85*sh.convex_hull(outline).area or (shape_ == "gabled" and len(outline.exterior.coords) != 5)):
+        shape_ = None
+    if shape_:
+        a, b, c = [sh.Point(p) for p in frame.exterior.coords[:3]]
+        across = min(a.distance(b), b.distance(c))*36000
+        rise = round(min(rise or across*(.5 if shape_ in ("dome", "cone") else .35), .6*height), 1)
+    return (wall, top, shape_, rise if shape_ else None) if wall or top or shape_ else None
+
+
+def ring(p):
+    return [(round(u, 6), round(v, 6)) for u, v in sh.orient_polygons(p).exterior.coords[:-1]]
+
+
+def corners(p, step):
+    """Four corners do where a footprint nearly fills its bounding rectangle."""
+    frame = sh.minimum_rotated_rectangle(sh.convex_hull(p))
+    return frame if p.area > (.96 if step < .0001 else .86)*frame.area else sh.Polygon(p.exterior).simplify(step)
+
+
+def stepped(found):
+    """The mapped parts of each building, and the buildings that are only mapped as parts."""
+    outlines = [p for p, _ in found["buildings"]]
+    tree = sh.STRtree(outlines)
+    held, alone = {}, []
+    for part in found["parts"]:
+        p, height, low, _ = part
+        if not height or height <= low:
+            continue
+        around = [i for i in tree.query(p) if outlines[i].intersection(p).area > .5*p.area]
+        if around:
+            held.setdefault(min(around, key=lambda i: outlines[i].area), []).append(part)
+        else:
+            alone.append(part)
+    return held, alone
+
+
+def pieces(outline, height, parts, known, plain):
+    """A building as pieces, each with its foot and top in metres. Ground no part covers
+    is as high as the lowest part that stands on it. Bays under 30 square metres are too fine to show."""
+    cover = sh.union_all([p.buffer(.00001) for p, *_ in parts])
+    rest = outline.difference(cover).buffer(-.00003, join_style="mitre").buffer(.00003, join_style="mitre")
+    grounded = [top for _, top, low, _ in parts if low < 4]
+    low = min([*grounded, height or 12]) if grounded else height or 12
+    found = [(p, 0, low, None) for p in sh.get_parts(rest) if p.geom_type == "Polygon" and p.area > 3e-8]
+    found += [(p, foot if foot >= 4 else 0, top, name) for p, top, foot, name in parts if p.area > 2.4e-8]
+    drawn = []
+    for p, foot, top, name in found:
+        shape_ = corners(p, .00005)
+        if shape_.is_valid and not shape_.is_empty:
+            drawn.append((ring(shape_), float(foot), float(top), look(known, name, shape_, top-foot, plain)))
+    return drawn
 
 
 def ribbon(lines, width, step):
@@ -242,18 +367,23 @@ def shore_distance(p, bay):
     return sh.distance(p, bay)*1000
 
 
-def city_detail(found, land, roads, bay, docks):
+def city_detail(found, land, roads, bay, docks, known):
     allowed = land.buffer(-.0002).difference(sh.union_all([roads.buffer(.00012), *(sh.box(*b) for b in RESERVED)]))
     sh.prepare(allowed)
     sh.prepare(bay)
-    shapes_ = np.array([p for p, _ in found["buildings"]])
-    tall = np.array([h or 0 for _, h in found["buildings"]], dtype=float)
+    held, alone = stepped(found)
+    mapped = [(p, max([h or 0, *(top for _, top, *_ in held.get(i, []))])) for i, (p, h) in enumerate(found["buildings"])]
+    mapped += [(p, top) for p, top, low, _ in alone if low < 4]
+    names = found["ids"] + [name for _, _, low, name in alone if low < 4]
+    shapes_ = np.array([p for p, _ in mapped])
+    tall = np.array([h for _, h in mapped], dtype=float)
+    index = np.arange(len(mapped))
     area = sh.area(shapes_)*1e6
     x, y = sh.get_coordinates(sh.centroid(shapes_)).T
     # Beside the water a building of 600 square metres shows. Inland only the
     # largest do, except around the terminals.
     big = area > .1
-    shapes_, tall, area, x, y = (v[big] for v in (shapes_, tall, area, x, y))
+    shapes_, tall, area, x, y, index = (v[big] for v in (shapes_, tall, area, x, y, index))
     away = shore_distance(sh.points(x, y), bay)
     least = np.interp(away, [0, 5, 15, 30, 60, 100, 200], [.55, .8, 1.45, 2.6, 4.2, 8, 12])
     # Far from every ferry only the largest show.
@@ -271,17 +401,23 @@ def city_detail(found, land, roads, bay, docks):
     airport = (sh.contains_xy(sh.box(-.115,-.88,-.06,-.82), x, y)) | (sh.contains_xy(sh.box(.29,-.57,.335,-.5), x, y))
     close = np.where(airport, 1.8, close)
     least = np.where((near < 1) | airport, np.minimum(close, np.where(airport, 9, least)), least)
+    # One with a mapped color or roof shows at less than half the size.
+    least = np.where([names[i] in known for i in index], least*.4, least)
     chosen = np.flatnonzero((area > least) | ((tall >= 28) & (area > .15)))
     buildings = []
     for i in chosen:
         p = shapes_[i]
-        # Four corners do where a footprint nearly fills its bounding rectangle.
-        frame = sh.minimum_rotated_rectangle(sh.convex_hull(p))
-        outline = frame if p.area > .86*frame.area else sh.Polygon(p.exterior).simplify(.00019 if near[i] < 1 else .0004)
+        # A tower keeps its corners.
+        outline = corners(p, .00005 if tall[i] >= 40 else .00012 if near[i] < 1 else .0002)
         if not outline.is_valid or outline.is_empty or not allowed.contains(outline):
             continue
-        ring = [(round(u, 6), round(v, 6)) for u, v in sh.orient_polygons(outline).exterior.coords[:-1]]
-        buildings.append((ring, float(tall[i]) or None))
+        parts = held.get(index[i])
+        height = found["buildings"][index[i]][1] if index[i] < len(found["buildings"]) else tall[i]
+        own = look(known, names[index[i]], outline, height or 12)
+        buildings.append((ring(outline), float(tall[i]) or None, own, *([pieces(p, height, parts, known, own)] if parts else [])))
+    print(len(buildings), "buildings,", sum(len(b) > 3 for b in buildings), "of them in",
+          sum(len(b[3]) for b in buildings if len(b) > 3), "pieces,",
+          sum(b[2] is not None for b in buildings), "with a mapped look", file=sys.stderr)
 
     # Pale paving. Main roads run everywhere, side streets near the terminals.
     dry = land.buffer(-.0003).difference(roads.buffer(.00005))

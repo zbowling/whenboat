@@ -127,6 +127,7 @@ import WhenBoatKit
         f.cloudy = Self.cloudy
         // The sea breeze, on the table's scale.
         f.drift = Float((date.timeIntervalSince1970 * 0.00035).truncatingRemainder(dividingBy: 512))
+        f.scene = Float((date.timeIntervalSince1970 / 600).rounded(.down).truncatingRemainder(dividingBy: 5))
         return f
     }
 }

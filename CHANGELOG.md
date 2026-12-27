@@ -47,6 +47,11 @@ shipped alongside.
   sign on its hill, East Brother light station and the SS Red Oak Victory. Made
   from OpenStreetMap in place of invented blocks, parks and trees. On iPhone,
   iPad, Mac, Android and the web board.
+- Towers on the 3D map have their real steps and setbacks, in every city around
+  the Bay, and more buildings have their own colors and roofs.
+- Buildings on the 3D map look like buildings after dark: whole floors are lit,
+  different ones on each, and the streets light them from below. The top of
+  Salesforce Tower changes its colors and pictures.
 - Shadows on the 3D map cover everything in view at every zoom. They went
   missing close in. On the web board.
 - Street lamps on the 3D map come on after sunset and, close in, stand on the
