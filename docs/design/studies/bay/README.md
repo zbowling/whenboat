@@ -193,7 +193,8 @@ heights of the sun, the paints that shine after dark and the kinds of lamp.
   one building from the next, so a wall paint must stay within 0.004 of its
   entry in `look.json`. `web/test/bay-walls.test.ts` checks that. The top of
   Salesforce Tower goes through five pictures, 20 seconds each, and moves
-  when the ripples do.
+  when the ripples do. Both shaders find it and the Transamerica Pyramid by
+  place and height, so a change to either model needs the same change there.
 
 At 9× and closer, the web map labels the [Oracle Park landing](https://www.sfbayferry.com/terminal/oracle-park-ferry-terminal/)
 and [Pier 48](https://www.sfbayferry.com/chase-center-ferry-service/) for special
