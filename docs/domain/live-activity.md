@@ -1493,8 +1493,9 @@ Each changes in the same change as the code.
   `HereChecksTests`: `purposeStringsAndNoBackgroundLocation` (now expects
   the `location` mode in WhenBoat only and the new strings),
   `coreLocationOnlyInTheAdapter` (allow the session and `liveUpdates` in
-  the adapter; keep `startUpdatingLocation` and
-  `allowsBackgroundLocationUpdates` forbidden),
+  the adapter; keep `allowsBackgroundLocationUpdates` forbidden;
+  `updatesRunOnlyForOneAsk` allows `startUpdatingLocation` for one
+  bounded fix, never for a trip),
   `typedOnlySurfacesNeverTakeTheLocationState` (keeps its word list: the
   activity receives a `LiveContent`, never `HereFix`, `TravelBand` or
   `HereController`), and new checks: no URL handler starts a trip; every

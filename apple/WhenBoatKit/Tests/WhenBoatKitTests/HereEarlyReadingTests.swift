@@ -20,7 +20,9 @@ struct HereEarlyReadingTests {
         var asked: Bool { waiting != nil }
 
         func requestPermission() async -> LocationPermission { permission }
-        func fix(accuracy: LocationAccuracy, timeout: Duration) async -> HereFix? { await fix(accuracy: accuracy, timeout: timeout) { _ in } }
+        func fix(accuracy: LocationAccuracy, timeout: Duration) async -> HereFix? {
+            await fix(accuracy: accuracy, timeout: timeout) { _ in }
+        }
         func fix(accuracy: LocationAccuracy, timeout: Duration, early: @escaping @MainActor (HereFix) -> Void) async -> HereFix? {
             if let first { early(first) }
             return await withCheckedContinuation { waiting = $0 }
@@ -46,7 +48,8 @@ struct HereEarlyReadingTests {
     func here(_ c: HereController) throws -> TripHere {
         try #require(
             c.tripHere(
-                from: "sf-ferry-building", to: "alameda-seaplane", usualMinutes: 10, settings: screen.settings, near: true, now: screen.now))
+                from: "sf-ferry-building", to: "alameda-seaplane", usualMinutes: 10, settings: screen.settings, near: true, now: screen.now)
+        )
     }
 
     @Test func anEarlyReadingShowsTheDistanceAndKeepsNothing() async throws {
@@ -105,14 +108,19 @@ struct HereEarlyReadingTests {
     }
 
     @Test func aPreciseReadingEndsTheAskAndSoDoesTheBestAfterEightSeconds() {
+        // `#expect` can't call a mutating method, so each answer is read first.
         var r = FixReadings(accuracy: .nearestTenMeters)
-        #expect(!r.take(screen.fix(north: 0, accuracy: 65), elapsed: 1))
-        #expect(!r.take(screen.fix(north: 0, accuracy: 90), elapsed: 2))
+        let first = r.take(screen.fix(north: 0, accuracy: 65), elapsed: 1)
+        let rougher = r.take(screen.fix(north: 0, accuracy: 90), elapsed: 2)
+        #expect(!first && !rougher)
         #expect(r.best?.accuracyMeters == 65)
-        #expect(r.take(screen.fix(north: 0, accuracy: 30), elapsed: 3))
+        let precise = r.take(screen.fix(north: 0, accuracy: 30), elapsed: 3)
+        #expect(precise)
         var indoors = FixReadings(accuracy: .nearestTenMeters)
-        #expect(indoors.take(screen.fix(north: 0, accuracy: 65), elapsed: 8))
+        let settled = indoors.take(screen.fix(north: 0, accuracy: 65), elapsed: 8)
+        #expect(settled)
         var drive = FixReadings(accuracy: .hundredMeters)
-        #expect(drive.take(screen.fix(north: 0, accuracy: 100), elapsed: 1))
+        let enough = drive.take(screen.fix(north: 0, accuracy: 100), elapsed: 1)
+        #expect(enough)
     }
 }
