@@ -16,7 +16,7 @@ import { layers, places as eventPlaces } from "../../../brand/bay/tables.json";
 import { BayLook } from "./bay-look";
 import { groundOf, inView } from "./bay-shade";
 import { loadModel } from "./bay-file";
-import { type Berth, FLOATS, moor, place as beside, sizeOf } from "./live-berths";
+import { type Berth, clear, FLOATS, moor, pilot, place as beside, type Place, sizeOf } from "./live-berths";
 import { between, boatLength, course, type Fix, GLIDE_MS, glides, PICKED, SAILING } from "./live-motion";
 import { h } from "./dom";
 import { ui } from "./i18n";
@@ -478,11 +478,9 @@ export async function createModel(
   const pixels = () => (camera.zoom * (canvas.clientHeight - footer)) / (camera.top - camera.bottom);
   const sizeOfBoat = (b: Vessel) => sizeOf(hull(b.name));
   const ownLength = (b: Vessel) => sizeOfBoat(b).length / 1000;
-  /** Where a boat lies: its berth, or its report. */
-  const spot = (b: Vessel) => {
-    const berth = berths.get(b.id);
-    return berth ? beside(berth, sizeOfBoat(b)) : b;
-  };
+  /** Where each boat lies: its berth, or its report, clear of the docks. */
+  const spots = new Map<string, Place>();
+  const spot = (b: Vessel): Place => spots.get(b.id) ?? b;
   /** How far the nearest other boat is, in the table's metres. */
   const spacing = (b: Vessel) => {
     const here = spot(b);
@@ -497,7 +495,10 @@ export async function createModel(
     const { lat, lon } = spot(b);
     const to = { lat, lon, bearing: headings.get(b.id) ?? 90, symbol: berths.has(b.id) ? 0 : 1 };
     const from = origins.get(b.id);
-    return from ? between(from.fix, to, (time - from.start) / GLIDE_MS) : to;
+    if (!from) return to;
+    const gone = (time - from.start) / GLIDE_MS;
+    const now = between(from.fix, to, gone);
+    return { ...now, ...pilot(from.fix, to, gone, now.bearing, sizeOfBoat(b)) };
   };
   let frame = 0,
     time = 0,
@@ -977,7 +978,10 @@ export async function createModel(
         const prior = previous.get(b.id);
         const berth = berths.get(b.id);
         const way = berth && FLOATS[berth.float]?.way;
-        headings.set(b.id, course(b, prior?.report, headings.get(b.id), ts, way));
+        const heading = course(b, prior?.report, headings.get(b.id), ts, way);
+        headings.set(b.id, heading);
+        // Flow: docs/flows/live-boats.md#keep-boats-clear-of-the-docks
+        spots.set(b.id, berth ? beside(berth, sizeOfBoat(b)) : clear(b, heading, sizeOfBoat(b)));
         if (!prior || paused || !visible || reduced.matches || !waveMotion()) continue;
         // One with no newer report finishes the glide it is on, on time.
         if (prior.report.observedAt === b.observedAt) {

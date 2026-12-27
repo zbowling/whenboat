@@ -45,7 +45,7 @@ enum BayBerths {
     }
 
     /// Between a float and a hull: its pilings stand there.
-    private static let gap = 0.17
+    static let gap = 0.17
     /// How much larger than the map the docks and the boats are drawn.
     static let scale = 1.35
     /// The widest hull, in millimetres.

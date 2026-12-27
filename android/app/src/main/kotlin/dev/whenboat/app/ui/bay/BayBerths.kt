@@ -64,7 +64,7 @@ internal data class BayBerth(
 @Suppress("MagicNumber") // Millimetres in a degree, and metres.
 internal object BayBerths {
     /** Between a float and a hull: its pilings stand there. */
-    private const val GAP = 0.17
+    const val GAP = 0.17
 
     /** How much larger than the map the docks and the boats are drawn. */
     const val SCALE = 1.35

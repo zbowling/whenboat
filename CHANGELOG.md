@@ -55,6 +55,9 @@ shipped alongside.
   sun. On iPhone, iPad, Mac, Android and the web board.
 - Piers on the 3D map stand on piles, and a boat at Bay Ship & Yacht lies beside
   its pier.
+- Boats coming in and leaving go around the docks on the 3D map. Some were
+  drawn under a dock or its gangway. On iPhone, iPad, Mac, Android and the web
+  board.
 - Coast Guard Island on the 3D map has its bridge, and two cutters at the wharf.
 - Marina docks on the 3D map lie low on the water, and each one is joined to
   the shore. Some floated on their own, away from land.

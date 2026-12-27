@@ -81,11 +81,13 @@ list names the same boats to screen readers.
 
 The docks and boats are drawn larger than scale, so a boat at its reported place
 would stand on the ramp. A boat at a dock lies beside its float instead, on
-the water, and glides in and out of the berth. Two
+the water, and glides in and out of the berth. A boat still under way is
+moved to the nearest clear water, and glides around the end of a float that is
+in its way. Two
 boats at one dock take a side each, and more lie outside them where there is
 room (`rows`). `berths.json` in
 `service/fixtures/live-map/` has the rules, and `live-berths.ts` and
-`BayBerths` in the apps follow it. The floats are `docks` in
+`BayBerths` and `BayPilot` in the apps follow it. The floats are `docks` in
 `web/brand/bay/tables.json`, which ships with the models
 ([content packs](../../../domain/content-packs.md)). After moving or
 resizing a dock in `models.py`, measure its float again and update it there.
