@@ -264,7 +264,7 @@ struct DockRoute: View {
         // The journey line (woodstock.md): the engine's line above FROM, heard as the route's FROM part.
         let you = state.youLine(from: Woodstock.spoken(state.from))
         let dotTop = max(0, stopLine / 2 - 6)
-        // The directions button (docs/design/directions.md): at the end of the You line, else after the FROM dock's name.
+        // The directions button (docs/design/directions.md): at the right end of the You line, else after the FROM dock's name.
         let directions = model.directionsControl(state)
         let atFrom = directions != nil && you.line == nil
         VStack(alignment: .leading, spacing: 0) {

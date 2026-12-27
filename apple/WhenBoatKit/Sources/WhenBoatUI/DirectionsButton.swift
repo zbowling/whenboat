@@ -2,8 +2,8 @@ import SwiftUI
 import WhenBoatKit
 
 // The directions button (docs/design/directions.md, "Where the button
-// sits"): one quiet `ink2` glyph the size of the text beside it, at the end
-// of the journey line or after the FROM name's first line. The text it sits
+// sits"): one quiet `ink2` glyph the size of the text beside it, at the right
+// end of the journey line's row or after the FROM name's first line. The text it sits
 // in draws a hidden copy of the glyph (`DirectionsGlyph.placeholder`), so
 // the line wraps and aligns exactly as it would with the glyph in it; the
 // button is drawn over that copy (`directionsButton`), outside the text's

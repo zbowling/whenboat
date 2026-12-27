@@ -10,14 +10,13 @@ package dev.whenboat.app.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -46,20 +45,21 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.app.ui.theme.capped
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** The button's test tag. */
 const val DIRECTIONS_TAG = "directions"
 
-/** Placement A: the glyph is 16 dp beside the You line's 13 sp, scaled (and capped) with it, 6 dp after the text. */
+/** Placement A: the glyph is 16 dp beside the You line's 13 sp, scaled (and capped) with it, in the flip button's column. */
 private const val LINE_GLYPH_RATIO = 16f / 13f
-private val LINE_GAP = 6.dp
+
+/** Between the You line's words and the glyph's column. */
+internal val LINE_TO_GLYPH = 8.dp
 
 /** How far the whole line's target reaches below it (the mode row's targets start there), and its pressed shape. */
 internal val LINE_REACH = 6.dp
@@ -123,21 +123,16 @@ fun DirectionsGlyph(
     Icon(WhenBoatIcons.Directions, contentDescription = null, tint = WB.colors.ink2, modifier = modifier.onGloballyPositioned(spot.placed))
 }
 
-/** Placement A's glyph size, from the You line's (already capped) [style]. */
-fun lineGlyphSize(style: TextStyle): TextUnit = style.fontSize * LINE_GLYPH_RATIO
-
-/** Placement A's gap after the text, in the line's units. */
+/** Placement A's glyph: centred in the flip button's column, level with the You line's first line. */
 @Composable
-fun lineGlyphGap(): TextUnit = with(LocalDensity.current) { LINE_GAP.toSp() }
-
-/** Placement A's room: the gap and the glyph, both in sp (so a TextUnit sum). */
-@Composable
-fun lineGlyphWidth(style: TextStyle): TextUnit = (lineGlyphSize(style).value + lineGlyphGap().value).sp
-
-/** Placement A's glyph inside the line's inline placeholder: at its end, the placeholder's height. */
-@Composable
-fun BoxScope.LineGlyph(spot: DirectionsSpot) {
-    DirectionsGlyph(spot, Modifier.align(Alignment.CenterEnd).fillMaxHeight().aspectRatio(1f))
+fun LineGlyph(spot: DirectionsSpot) {
+    val style = capped(WB.type.youLine, WB.type.youLineMax)
+    val density = LocalDensity.current
+    val size = with(density) { (style.fontSize * LINE_GLYPH_RATIO).toDp() }
+    val line = with(density) { style.lineHeight.toDp() }
+    Box(Modifier.width(Space.target).height(line), contentAlignment = Alignment.Center) {
+        DirectionsGlyph(spot, Modifier.size(size))
+    }
 }
 
 /**

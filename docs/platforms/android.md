@@ -2143,9 +2143,9 @@ The main screen's one directions button, WhenBoat and Woodstock
 glyph (a soft diamond with a turn-up-right arrow, the silhouette of Material
 Symbols `directions`, drawn in the house line style), `ink2`, no label.
 
-- **Where:** ending the journey line (placement A: an inline placeholder in
-  `YouLineText`, 16 dp scaled and capped with the line, 6 dp after the text,
-  glued to the last part by a word joiner so it never wraps alone), else
+- **Where:** at the journey line's right end (placement A: `LineGlyph`, 16 dp scaled
+  and capped with the line, centred in the flip button's 48 dp column on the
+  first line, so it never moves when the words change), else
   after FROM's name (placement B: `NameWithDirections`, 20 dp scaled with
   the name, 8 dp after its widest line, centred on the first line; the name
   wraps before it). Never on the widget, tile, countdown, notifications,

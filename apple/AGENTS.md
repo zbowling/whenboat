@@ -397,7 +397,7 @@ its flows).
   `LocationTests`/`WoodstockLocationTests` `testJourneyLine…` (XCUITest
   still lists hidden SwiftUI text, so only the spoken label is asserted).
 - Directions to the terminal (docs/design/directions.md): one `ink2` glyph
-  button on the main screen's route block only (end of the You line, else
+  button on the main screen's route block only (right end of the You line, else
   after FROM's name; iPhone, iPad, the Mac window, Woodstock's `DockRoute`),
   never the menu-bar popover or any glance surface (`DirectionsSourceChecks`).
   `DirectionsFlow` (WhenBoatKit) holds the travel table's points (read once)

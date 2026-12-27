@@ -28,8 +28,8 @@ public struct RouteView: View {
     var spokenFrom: String?
     /// The dots fading out after TO: the trip goes on past the ferry.
     var continues = false
-    /// The directions button (docs/design/directions.md): at the end of the
-    /// You line when it shows, else after FROM's name. Nil: none (the
+    /// The directions button (docs/design/directions.md): at the right end of
+    /// the You line's row when it shows, else after FROM's name. Nil: none (the
     /// menu-bar popover, a terminal the travel table lacks).
     var directions: DirectionsControl?
     /// The mode row (docs/design/mode-picker.md), between the You line and
@@ -325,7 +325,7 @@ public struct FadingDots: View {
 public struct YouRow: View {
     let line: YouLine
     let toFromDot: CGFloat
-    /// The line ends in the directions glyph's hidden copy (`directionsButton` draws the button).
+    /// The row ends, on its first line, in the directions glyph's hidden copy (`directionsButton` draws the button).
     var directions = false
     /// With the mode row between this row and FROM: the gap under that row. The leg runs on past it.
     var modesToFrom: CGFloat?
@@ -349,34 +349,40 @@ public struct YouRow: View {
 
     public var body: some View {
         // `You` (the engine's first part) at weight 500, as the study sets it.
-        DotSeparatedText(line.text, styling: { i, t in i == 0 ? t.fontWeight(.medium) : t }, trailingGlyph: directions)
-            .font(.wbZone)
-            .foregroundStyle(WB.ink2)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 30)
-            .overlay(alignment: .topLeading) {
-                GeometryReader { g in
-                    let centre = firstLine / 2
-                    let mid = Self.column / 2
-                    Group {
-                        if line.finding {
-                            // The system's spinner in the dot's place while the first fix is on its way.
-                            ProgressView().controlSize(.mini).tint(WB.ink2).frame(width: Self.dot, height: Self.dot)
-                        } else {
-                            Circle().fill(WB.ink2.opacity(0.6)).frame(width: Self.dot, height: Self.dot)
-                        }
-                    }
-                    .position(x: mid, y: centre)
-                    if line.leg != nil {
-                        LegPath(from: centre + Self.dot / 2 + 3, to: g.size.height + gap + modesSpan + toFromDot - 3, x: mid)
-                            .stroke(WB.ink2.opacity(0.6), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.5, 4]))
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            DotSeparatedText(line.text, styling: { i, t in i == 0 ? t.fontWeight(.medium) : t })
+                .foregroundStyle(WB.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if directions {
+                // The flip button's column, so the glyph never moves when the words change.
+                DirectionsGlyph.placeholder.fixedSize().frame(width: WB.Metric.tapTarget)
+            }
+        }
+        .font(.wbZone)
+        .padding(.leading, 30)
+        .overlay(alignment: .topLeading) {
+            GeometryReader { g in
+                let centre = firstLine / 2
+                let mid = Self.column / 2
+                Group {
+                    if line.finding {
+                        // The system's spinner in the dot's place while the first fix is on its way.
+                        ProgressView().controlSize(.mini).tint(WB.ink2).frame(width: Self.dot, height: Self.dot)
+                    } else {
+                        Circle().fill(WB.ink2.opacity(0.6)).frame(width: Self.dot, height: Self.dot)
                     }
                 }
-                .frame(width: Self.column)
+                .position(x: mid, y: centre)
+                if line.leg != nil {
+                    LegPath(from: centre + Self.dot / 2 + 3, to: g.size.height + gap + modesSpan + toFromDot - 3, x: mid)
+                        .stroke(WB.ink2.opacity(0.6), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.5, 4]))
+                }
             }
-            .padding(.bottom, gap)
-            .accessibilityHidden(true)
+            .frame(width: Self.column)
+        }
+        .padding(.bottom, gap)
+        .accessibilityHidden(true)
     }
 }
 

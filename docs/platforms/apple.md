@@ -2169,9 +2169,9 @@ Activity, the watch or intents (`DirectionsSourceChecks`).
 - **Where:** WhenBoatUI's `DirectionsButton.swift`. The text it follows
   lays out a hidden copy of the glyph (`DirectionsGlyph.placeholder`, SF
   Symbol `arrow.triangle.turn.up.right.diamond` as `Text`, so it takes the
-  font and baseline): at the end of the You line (`YouRow(directions:)` →
-  `DotSeparatedText(trailingGlyph:)`, 6 pt after the last part and glued to
-  it), else after FROM's name (an `HStack` on the first baseline, 8 pt).
+  font and baseline): at the right end of the You line
+  (`YouRow(directions:)`, in the flip button's 44 pt column, so it never moves
+  when the words change), else after FROM's name (an `HStack` on the first baseline, 8 pt).
   `.directionsButton(_:font:)` draws the real button over that copy (an
   anchor preference) after the text's accessibility element: `ink2`, 44 ×
   44 pt, no layout change. The You row sits above FROM (`zIndex`) so its
