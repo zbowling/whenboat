@@ -22,7 +22,8 @@ Live boats opens in 3D in WhenBoat and Woodstock on iPhone and iPad
 ([the miniature Bay](../docs/design/studies/bay/README.md#on-iphone-ipad-mac-and-android)):
 `BayView` and `BayRenderer` draw `BayScene` from WhenBoatKit with
 [Filament](https://github.com/google/filament), through the `BayEngine`
-package. `make filament` gets its library, which isn't in git. The materials are
+package. `make filament` gets its library, which isn't in git; Xcode Cloud gets it
+in `ci_scripts/ci_post_clone.sh`. The materials are
 in `web/brand/bay/materials/`; `make materials` compiles them for both apps.
 Intel Macs have the 2D map only. The models in `WhenBoat/Resources/Bay/`
 (`make assets`) ship in the iOS and Mac apps. The rules match Android's `ui/bay/` and the web's
