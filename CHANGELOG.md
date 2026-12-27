@@ -36,6 +36,9 @@ shipped alongside.
   sign on its hill, East Brother light station and the SS Red Oak Victory. Made
   from OpenStreetMap in place of invented blocks, parks and trees. On iPhone,
   iPad, Mac, Android and the web board.
+- Shadows on the 3D map cover everything in view at every zoom. They went
+  missing close in. Street lamps come on after sunset and stand on the streets.
+  On the web board.
 - Coast Guard Island on the 3D map has its bridge, and two cutters at the wharf.
 - Marina docks on the 3D map lie low on the water, and each one is joined to
   the shore. Some floated on their own, away from land.

@@ -1,9 +1,20 @@
 // A second view of the existing Live boats report. Render on changes only.
-import { Group, MOUSE, OrthographicCamera, Scene, TOUCH, Vector3, WebGLRenderer } from "three";
+import {
+  type BufferGeometry,
+  Group,
+  Mesh,
+  MOUSE,
+  OrthographicCamera,
+  Scene,
+  TOUCH,
+  Vector3,
+  WebGLRenderer,
+} from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { layers, places as eventPlaces } from "../../../brand/bay/tables.json";
 import { BayLook } from "./bay-look";
+import { groundOf, inView } from "./bay-shade";
 import { loadModel } from "./bay-file";
 import { type Berth, FLOATS, moor, place as beside, sizeOf } from "./live-berths";
 import { between, boatLength, course, type Fix, GLIDE_MS, glides, PICKED } from "./live-motion";
@@ -106,6 +117,10 @@ export async function createModel(
     node: land.getObjectByName(name),
     minZoom,
   }));
+  const surface = land.getObjectByName("bay");
+  const ground = groundOf(
+    surface instanceof Mesh ? (surface.geometry as BufferGeometry).getAttribute("position").array : [],
+  );
   scene.add(look.backdrop, land, fleet);
   const controls = new OrbitControls(camera, canvas);
   controls.listenToKeyEvents(canvas);
@@ -522,14 +537,12 @@ export async function createModel(
     const at = performance.now();
     if (!reduced.matches && waveMotion()) ripple += Math.min(100, at - rippled) / 1000;
     rippled = at;
-    const steep = Math.max(0.3, eye.y / eye.length());
     // Flow: docs/flows/live-boats.md#show-the-sky-as-it-is
     look.render(renderer, scene, camera, {
       ms: now(),
       sky: sky(),
       ripple,
-      center: controls.target,
-      reach: Math.min(1.5, Math.hypot(camera.right, camera.top / steep) / camera.zoom),
+      ...inView(camera, ground),
       above: 0.75 * Math.min(1, Math.max(0, (6 - camera.zoom) / 4)),
     });
     drawLabels();

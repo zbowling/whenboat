@@ -141,9 +141,11 @@ and twilight times. `look.json` in `web/brand/bay/` has the colors at six
 heights of the sun, the paints that shine after dark and the kinds of lamp.
 `bay-look.ts` draws them:
 
-- **Shadows** follow the sun, from one 2048-pixel shadow map around the view.
-  The drawn sun stays higher than the real one so that low light still
-  reaches the ground, and after sunset the light comes from one fixed side.
+- **Shadows** follow the sun, from one 2048-pixel shadow map around the ground
+  in view, which `bay-shade.ts` finds. The camera's own target drifts off the
+  ground as the map pans and zooms. The drawn sun stays higher than the real
+  one so that low light still reaches the ground, and after sunset the light
+  comes from one fixed side.
 - **Water** reflects the sky and glints in the sun. Its ripples are a small
   tile made in `bay-waves.ts`. They move only while a boat glides or the
   view moves, so still water costs no drawing. Reduced motion and Wave
@@ -156,7 +158,8 @@ heights of the sun, the paints that shine after dark and the kinds of lamp.
 - **Mist** hides the edge of the table. A boat near the edge stays clear.
 - **Lamps** are points placed by `models.py` and `boats.py`, which write
   `lamps.json` and `boat-lamps.json`. Windows and street lights are drawn
-  by the paint they stand on.
+  by the paint they stand on, and come on after sunset. Close in, only the
+  streets have lamps.
 
 At 9× and closer, the web map labels the [Oracle Park landing](https://www.sfbayferry.com/terminal/oracle-park-ferry-terminal/)
 and [Pier 48](https://www.sfbayferry.com/chase-center-ferry-service/) for special
