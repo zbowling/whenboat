@@ -17,6 +17,7 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { boats as models } from "../../../brand/bay/tables.json";
+import type { MapLight } from "./bay-light";
 import { BayLook } from "./bay-look";
 import type { LiveTerminal, Vessel } from "./live-boats";
 import { loadModel } from "./bay-file";
@@ -54,6 +55,7 @@ export async function drawScene(
   width: number,
   height: number,
   ms: number,
+  light?: MapLight,
   sky?: number,
 ): Promise<HTMLCanvasElement | null> {
   const berth = moor(vessels, new Map()).get(boat.id);
@@ -117,7 +119,7 @@ export async function drawScene(
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   try {
     renderer.setSize(width, height, false);
-    look.render(renderer, scene, camera, { ms, sky, center: spot, reach: shot.distance * 5 });
+    look.render(renderer, scene, camera, { ms, light, sky, center: spot, reach: shot.distance * 5 });
     // Copied before the context goes.
     const copy = document.createElement("canvas");
     copy.width = width;

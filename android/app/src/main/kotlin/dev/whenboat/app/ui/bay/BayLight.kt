@@ -17,6 +17,29 @@ import kotlin.math.tan
 
 private const val RAD = PI / 180
 
+/** `Light on the 3D map` (Settings → Display): the light of the hour, or one the rider picked, with where it has the sun. */
+enum class MapLight(
+    val id: String,
+    private val picked: Pair<Double, Double>? = null,
+) {
+    Auto("auto"),
+    Dawn("dawn", 3.0 to 95.0),
+    Day("day", 40.0 to 160.0),
+    Dusk("dusk", -4.0 to 265.0),
+    Night("night", -14.0 to 0.0),
+    ;
+
+    // Flow: docs/flows/live-boats.md#light-the-map
+
+    /** The sun's height and direction that light the map, in degrees. */
+    internal fun sun(at: Instant) = picked ?: BayLight.sun(at)
+
+    companion object {
+        /** A light this build doesn't know reads as the hour's. */
+        fun of(id: String) = entries.firstOrNull { it.id == id } ?: Auto
+    }
+}
+
 /**
  * What lights the 3D Bay at an instant: the sun over the Bay, never the device's
  * own time zone, and the colors between the pack's steps. The same as the web
@@ -25,6 +48,7 @@ private const val RAD = PI / 180
 internal class BayLight(
     at: Instant,
     steps: List<Step>,
+    picked: MapLight = MapLight.Auto,
 ) {
     /** The light with the sun [sun] degrees up. Colors are such as `ffcc42`. */
     @Serializable
@@ -61,7 +85,7 @@ internal class BayLight(
     val lamps: Double
 
     init {
-        val (height, way) = sun(at)
+        val (height, way) = picked.sun(at)
         val lower = steps.takeWhile { it.sun <= height }
         val a = lower.lastOrNull() ?: steps.firstOrNull() ?: DAY
         val b = steps.getOrNull(lower.size) ?: a

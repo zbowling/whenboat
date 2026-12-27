@@ -12,6 +12,7 @@ import { $, h, setText, show } from "./dom";
 import type { HereStatus } from "./here-session";
 import { type ClockPref, LIMITS, type Prefs, type TerminalTime } from "./prefs";
 import type { EntryWords } from "./trips";
+import { isMapLight } from "./bay-light";
 import { automaticDirectionsApp, isDirectionsChoice } from "./directions-ui";
 import { type LangChoice, isLangChoice, LANGUAGE_NAMES, ui, uiLang } from "./i18n";
 import { enText } from "./ui-strings";
@@ -174,6 +175,7 @@ export function createSettings(deps: SettingsDeps) {
   const forgetConfirm = $("s-forget-confirm");
   const waveMotion = $("s-wave-motion", HTMLInputElement);
   const directions = $("s-directions", HTMLSelectElement);
+  const mapLight = $("s-map-light", HTMLSelectElement);
   const radios = (name: string) => [...form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
   const name = (id: string) => deps.name(id);
 
@@ -431,6 +433,10 @@ export function createSettings(deps: SettingsDeps) {
   waveMotion.addEventListener("change", () => {
     deps.set({ waveMotion: waveMotion.checked });
   });
+  mapLight.addEventListener("change", () => {
+    const v = mapLight.value;
+    deps.set({ mapLight: isMapLight(v) && v !== "auto" ? v : undefined });
+  });
   shareRoutes?.addEventListener("change", () => {
     deps.set({ telemetry: shareRoutes.checked });
   });
@@ -464,6 +470,7 @@ export function createSettings(deps: SettingsDeps) {
     showClock();
     showLanguage();
     waveMotion.checked = p.waveMotion;
+    mapLight.value = p.mapLight ?? "auto";
     if (shareRoutes) {
       shareRoutes.checked = p.telemetry;
       show($("s-gpc"), deps.gpc);

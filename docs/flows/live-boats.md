@@ -151,6 +151,21 @@ Not on: Web. The board ships its models with each deploy.
 - Android: `read` in [BayPack.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayPack.kt); `load` in [BayStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayStore.kt)
 <!-- /code -->
 
+### Light the map
+
+The 3D map is lit by the sun over the Bay at this moment, wherever the rider
+is. `Light on the 3D map` in Settings keeps dawn, daylight, dusk or night
+instead, at any hour. A picked light places the sun where
+`fx/live-map/sun.json` says; the clouds and the weather stay as they are.
+Pictures of a boat to share have the same light. The choice changes no answer
+and stays on the device.
+
+<!-- code -->
+- Web: `sunFor` in [bay-light.ts](../../web/src/lib/client/bay-light.ts)
+- Apple: `MapLight` in [BayLight.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayLight.swift)
+- Android: `class` in [BayLight.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayLight.kt)
+<!-- /code -->
+
 ### Show the sky as it is
 
 The 3D map's clouds and light follow the cloud cover last reported at San

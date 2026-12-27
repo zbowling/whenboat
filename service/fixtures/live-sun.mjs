@@ -11,10 +11,19 @@ const DAYS = [
   { day: "2026-12-26", set: "00:56", end: "01:26", begin: "14:54", rise: "15:24", transit: "20:10" },
 ];
 
+/** The sun for each choice of `Light on the 3D map`, whatever the time: low in the east, high, just set in the west, and deep in the night. */
+const LIGHTS = [
+  { id: "dawn", height: 3, way: 95 },
+  { id: "day", height: 40, way: 160 },
+  { id: "dusk", height: -4, way: 265 },
+  { id: "night", height: -14, way: 0 },
+];
+
 export function liveSunFixtures() {
   return {
     description:
-      "sunAt(at): the sun's height over the middle of the Bay and its direction from north, in degrees. `height` holds within 0.25 degrees: the published times are whole minutes, in which the sun climbs up to 0.2. `way` holds within 2 degrees, since a high sun swings about a degree a minute.",
+      "sunAt(at): the sun's height over the middle of the Bay and its direction from north, in degrees. `height` holds within 0.25 degrees: the published times are whole minutes, in which the sun climbs up to 0.2. `way` holds within 2 degrees, since a high sun swings about a degree a minute. `lights`: sunFor(id, any instant), exactly; `auto` is sunAt.",
+    lights: LIGHTS,
     cases: DAYS.flatMap(({ day, ...times }) => [
       { id: `${day}-set`, at: `${day}T${times.set}:00Z`, height: -0.833 },
       { id: `${day}-dusk`, at: `${day}T${times.end}:00Z`, height: -6 },

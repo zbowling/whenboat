@@ -13,6 +13,7 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { layers, places as eventPlaces } from "../../../brand/bay/tables.json";
+import type { MapLight } from "./bay-light";
 import { BayLook } from "./bay-look";
 import { groundOf, inView } from "./bay-shade";
 import { loadModel } from "./bay-file";
@@ -83,6 +84,7 @@ export async function createModel(
   picked: () => string | null,
   fallback: () => void,
   waveMotion: () => boolean,
+  light: () => MapLight,
   now: () => number,
   /** The share of the sky that is cloud, when it is known. */
   sky: () => number | undefined,
@@ -690,6 +692,7 @@ export async function createModel(
     // Flow: docs/flows/live-boats.md#show-the-sky-as-it-is
     look.render(renderer, scene, camera, {
       ms: now(),
+      light: light(),
       sky: sky(),
       ripple,
       ...inView(camera, ground),

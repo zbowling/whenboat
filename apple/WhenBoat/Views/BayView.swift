@@ -27,6 +27,8 @@ struct RiderPlace: Equatable {
     private(set) var opened = false
     /// Where the rider is, on either map: in memory only.
     private(set) var me: RiderPlace?
+    /// The light the rider picked in Settings.
+    var light = MapLight.auto
     /// The tab is the one on screen.
     var onTab = false
     private var live = false
@@ -80,7 +82,7 @@ struct RiderPlace: Equatable {
         guard let renderer, let models else { return nil }
         let scene = scene
         let shot = await Task.detached(priority: .userInitiated) { scene.shot(of: id, land: models.land) }.value
-        return shot.flatMap { renderer.picture($0, width: Int(size.width), height: Int(size.height), at: date) }
+        return shot.flatMap { renderer.picture($0, width: Int(size.width), height: Int(size.height), at: date, picked: light) }
     }
 
     /// Shows where the rider is, and centres it if asked.
@@ -171,12 +173,12 @@ struct BayView: View {
     var body: some View {
         ZStack {
             if let renderer = stage.renderer {
-                BayCanvas(stage: stage, scene: stage.scene, renderer: renderer, now: now, onTap: tap)
+                BayCanvas(stage: stage, scene: stage.scene, light: stage.light, renderer: renderer, now: now, onTap: tap)
                     .accessibilityElement()
                     .accessibilityLabel(label)
                     .accessibilityAddTraits(.isImage)
                     .accessibilityIdentifier("bay-3d")
-                names(dark: renderer.light(at: now()).lamps > 0.5)
+                names(dark: renderer.light(at: now(), picked: stage.light).lamps > 0.5)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

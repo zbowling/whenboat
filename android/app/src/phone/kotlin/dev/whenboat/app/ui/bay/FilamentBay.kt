@@ -145,6 +145,11 @@ private class FilamentBay(
             .build(engine)
     private var ambient: IndirectLight? = null
     private var lit: Pair<Long, BayLight>? = null
+    override var picked = MapLight.Auto
+        set(value) {
+            if (field != value) lit = null
+            field = value
+        }
     private var drawn: BayLight? = null
 
     /** The way the land's boxes lean. */
@@ -441,7 +446,7 @@ private class FilamentBay(
     override fun light(at: Instant): BayLight {
         val slot = at.epochSecond / HOLD
         lit?.let { (then, light) -> if (then == slot) return light }
-        return BayLight(at, steps).also { lit = slot to it }
+        return BayLight(at, steps, picked).also { lit = slot to it }
     }
 
     override fun draw(

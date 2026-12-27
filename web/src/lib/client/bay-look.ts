@@ -32,7 +32,7 @@ import {
 import boatLamps from "../../../brand/bay/boat-lamps.json";
 import landLamps from "../../../brand/bay/lamps.json";
 import { glow, lamps as kinds } from "../../../brand/bay/look.json";
-import { type BayLight, clouded, lightAt, overcast, rgb, type Rgb } from "./bay-light";
+import { type BayLight, clouded, lightAt, type MapLight, overcast, rgb, type Rgb } from "./bay-light";
 import { STEEPEST, WAVES, waveTile } from "./bay-waves";
 
 const SHADOW_SIZE = 2048;
@@ -442,6 +442,8 @@ const CLOUDY = 0.4;
 
 export interface BayShot {
   ms: number;
+  /** The light the rider picked; without it, the light of the hour. */
+  light?: MapLight;
   center: Vector3;
   reach: number;
   /** Seconds the water has been moving; it stands still at one value. */
@@ -652,9 +654,9 @@ export class BayLook {
   }
 
   private light(view: BayShot, renderer: WebGLRenderer) {
-    const { ms, ripple = 0, sky = CLOUDY, above = 0 } = view;
+    const { ms, light, ripple = 0, sky = CLOUDY, above = 0 } = view;
     // After dark a closed sky changes less: the city lights it from below.
-    const open = lightAt(ms),
+    const open = lightAt(ms, light),
       gray = overcast(sky) * (1 - 0.65 * open.lamps);
     const l = (this.now = clouded(open, gray));
     const u = this.shared;

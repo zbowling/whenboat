@@ -376,6 +376,7 @@ targets:
       - path: WhenBoat/Services/DirectionsOpener.swift
       - path: WhenBoat/Views/TimingSettingsSection.swift
       - path: WhenBoat/Views/TripSetupView.swift
+      - path: WhenBoat/Views/MapLightPicker.swift
       - path: WhenBoat/Views/WaveMotionToggle.swift
       # Settings: who makes WhenBoat, and the photo.
       - path: WhenBoat/Views/AuthorSection.swift

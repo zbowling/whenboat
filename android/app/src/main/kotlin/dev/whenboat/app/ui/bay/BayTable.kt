@@ -143,6 +143,9 @@ class BayStage internal constructor(
     internal var renderer by mutableStateOf<BayRenderer?>(null)
         private set
 
+    /** The light the rider picked in Settings. */
+    var light by mutableStateOf(MapLight.Auto)
+
     /** Seconds the water has been moving. It moves only while the map does anyway. */
     internal var ripple = 0.0
         private set
@@ -227,7 +230,13 @@ class BayStage internal constructor(
         width: Int,
         height: Int,
         at: Instant,
-    ): Bitmap? = renderer?.let { draw -> models?.let { scene.shot(boat, it.land) }?.let { draw.picture(it, width, height, at) } }
+    ): Bitmap? =
+        renderer?.let { draw ->
+            models?.let { scene.shot(boat, it.land) }?.let {
+                draw.picked = light
+                draw.picture(it, width, height, at)
+            }
+        }
 
     /** Moves everything on to the present. */
     internal fun tick() {
@@ -372,7 +381,10 @@ fun BayTable(
                 }.bayHands(stage, animated) { pick(it) },
         )
         if (shown) {
-            Names(stage, sidebar, cover, controls) { renderer.light(now()).lamps > DARK }
+            Names(stage, sidebar, cover, controls) {
+                renderer.picked = stage.light
+                renderer.light(now()).lamps > DARK
+            }
             Corner(stage, cover)
         } else {
             Box(Modifier.matchParentSize().background(Edge))
@@ -398,7 +410,9 @@ private fun BoxScope.BaySurface(
         onDispose { renderer.detach(view) }
     }
     val frame = stage.frame
-    LaunchedEffect(frame, asked) {
+    val light = stage.light
+    LaunchedEffect(frame, asked, light) {
+        renderer.picked = light
         if (renderer.draw(frame, time(), stage.ripple, density)) return@LaunchedEffect
         withFrameNanos { asked++ }
     }

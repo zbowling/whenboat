@@ -16,7 +16,7 @@ import WhenBoatKit
     /// The land's layers and the boats' models, by their place in the engine's list.
     private var land: [(name: String, id: Int32)] = []
     private var fleet: [String: Int32] = [:]
-    private var lit: (slot: Double, light: BayLight)?
+    private var lit: (slot: Double, picked: MapLight, light: BayLight)?
 
     /// Makes the models ready and hands them to the GPU; nil when Filament can't draw here.
     static func load(_ models: BayModels) async -> BayRenderer? {
@@ -51,22 +51,22 @@ import WhenBoatKit
         set { engine.layer = newValue }
     }
 
-    /// The hour's light.
-    func light(at date: Date) -> BayLight {
+    /// The hour's light, or the one the rider picked.
+    func light(at date: Date, picked: MapLight) -> BayLight {
         let slot = (date.timeIntervalSince1970 / Self.hold).rounded(.down)
-        if let lit, lit.slot == slot { return lit.light }
-        let light = BayLight(at: date, steps: pack.light)
-        lit = (slot, light)
+        if let lit, lit.slot == slot, lit.picked == picked { return lit.light }
+        let light = BayLight(at: date, picked: picked, steps: pack.light)
+        lit = (slot, picked, light)
         return light
     }
 
     /// Draws a frame into the layer. `ripple`: seconds the water has been moving. False when the GPU is still busy with the ones before.
-    func draw(_ scene: BayScene, at date: Date, ripple: Double, density: Double) -> Bool {
+    func draw(_ scene: BayScene, at date: Date, picked: MapLight, ripple: Double, density: Double) -> Bool {
         let c = scene.camera
         guard c.width > 1, c.height > 1 else { return true }
         for l in land { engine.show(l.id, visible: scene.shows(land: l.name)) }
         place(scene.instances())
-        var frame = frame(at: date)
+        var frame = frame(at: date, picked: picked)
         frame.right = c.right.simd
         frame.up = c.up.simd
         frame.back = c.back.simd
@@ -82,11 +82,11 @@ import WhenBoatKit
     }
 
     /// One picture away from the screen, of one boat with all of the land; nil when it can't be drawn.
-    func picture(_ shot: BayShot, width: Int, height: Int, at date: Date) -> CGImage? {
+    func picture(_ shot: BayShot, width: Int, height: Int, at date: Date, picked: MapLight) -> CGImage? {
         for l in land { engine.show(l.id, visible: true) }
         place([shot.boat])
         let (across, up) = (Float(BayShot.lens * Double(width) / Double(height)), BayShot.lens)
-        var frame = frame(at: date)
+        var frame = frame(at: date, picked: picked)
         frame.right = shot.right.simd
         frame.up = shot.up.simd
         frame.back = shot.back.simd
@@ -113,8 +113,8 @@ import WhenBoatKit
         engine.place(copies, count: Int32(copies.count))
     }
 
-    private func frame(at date: Date) -> BayFrame {
-        let light = light(at: date)
+    private func frame(at date: Date, picked: MapLight) -> BayFrame {
+        let light = light(at: date, picked: picked)
         var f = BayFrame()
         f.toward = SIMD3<Float>(light.toward)
         f.key = SIMD3<Float>(light.key)

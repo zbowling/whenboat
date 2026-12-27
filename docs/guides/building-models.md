@@ -192,7 +192,8 @@ swift build -c release -Xswiftc -enable-testing
 | `--tilt` | Degrees the camera looks down | 20 |
 | `--far` | Distance from the camera, in mm | 40 |
 | `--up` | Height of the point in the middle, in mm above the water | 6 |
-| `--time` | Date and time in UTC. Try `2026-12-08T05:10:00Z` for night and `2026-12-08T01:15:00Z` for dusk | Noon in December |
+| `--time` | Date and time in UTC, such as `2026-12-08T05:10:00Z` | Noon in December |
+| `--light` | `dawn`, `day`, `dusk` or `night`, whatever the time | The light at `--time` |
 | `--size w,h` | Pixels | 1000,1000 |
 | `--photo` | A picture to put on the left | None |
 

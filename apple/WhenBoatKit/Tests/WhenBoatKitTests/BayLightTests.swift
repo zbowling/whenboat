@@ -17,6 +17,30 @@ import Testing
         if let way = c["way"] as? NSNumber { #expect(abs(sun.way - way.doubleValue) < 2) }
     }
 
+    @Test func aPickedLightStaysAtAnyHour() throws {
+        let lights = try #require(Self.doc["lights"] as? [[String: Any]])
+        #expect(MapLight.allCases.map(\.rawValue) == ["auto"] + lights.compactMap { $0["id"] as? String })
+        for hour in [0.0, 9, 20] {
+            let at = Date(timeIntervalSince1970: 1_798_243_200 + hour * 3600)
+            for light in lights {
+                let sun = try #require(MapLight(rawValue: light["id"] as! String)).sun(at: at)
+                #expect(sun.height == (light["height"] as! NSNumber).doubleValue)
+                #expect(sun.way == (light["way"] as! NSNumber).doubleValue)
+            }
+            #expect(MapLight.auto.sun(at: at) == BayLight.sun(at: at))
+        }
+    }
+
+    @Test func aLightThisBuildDoesNotKnowIsTheHours() throws {
+        var settings = UserSettings()
+        settings.mapLight = .dusk
+        let stored = try #require(String(bytes: JSONEncoder().encode(settings), encoding: .utf8))
+        let read = { try JSONDecoder().decode(UserSettings.self, from: Data(($0 as String).utf8)).mapLight }
+        #expect(try read(stored) == .dusk)
+        #expect(try read(stored.replacingOccurrences(of: "\"dusk\"", with: "\"eclipse\"")) == .auto)
+        #expect(try read("{}") == .auto)
+    }
+
     @Test func aHighSunHasTheLastStepsLightAndNightTheFirsts() throws {
         let steps = BayTests.pack.light
         let last = try #require(steps.last)

@@ -6,8 +6,9 @@ import WhenBoatKit
 /// every frame only while a boat glides or the camera moves.
 @MainActor struct BayCanvas {
     let stage: BayStage
-    /// Passed so that a change to it updates the view.
+    /// Passed, like the light, so that a change to it updates the view.
     let scene: BayScene
+    let light: MapLight
     let renderer: BayRenderer
     /// The time, which sets the light.
     let now: () -> Date
@@ -63,7 +64,7 @@ import WhenBoatKit
             ripple.at = at
             // A glide between reports is slow: 30 frames a second are enough, unless a hand or a move needs more.
             view.rate = stage.scene.steering || at - touched < 0.5 ? 60 : 30
-            let drawn = renderer.draw(stage.scene, at: now(), ripple: ripple.seconds, density: view.density)
+            let drawn = renderer.draw(stage.scene, at: now(), picked: stage.light, ripple: ripple.seconds, density: view.density)
             return drawn && !stage.scene.moving
         }
 
