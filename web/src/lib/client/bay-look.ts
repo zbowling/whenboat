@@ -238,17 +238,22 @@ void main() {
   vec3 shine = key * open * nl * fresnel * shade * a2 / (d * d);
   vec3 c = (albedo * light + shine) / 3.14159265;
   int kind = int(glowing + 0.5);
-  if (lamps > 0.0 && kind > 0 && kind < 6) {
+  if (lamps > 0.0 && kind > 0 && kind != 6) {
     vec3 lit = vec3(0);
     // The pale city ground darkens more than the hills, so its lights stand out. They gather in places.
     float busy = smoothstep(0.25, 0.75, noise(at.xz * 34.0));
     if (kind == 3 || kind == 5) c *= 1.0 - 0.6 * lamps;
     if (kind == 1) lit = vec3(1.0, 0.66, 0.3) * (own > 0.5 ? 0.95 : 0.6);
     else if (kind == 2 && abs(n.y) < 0.3) lit = scattered(vec2(dot(at.xz, normalize(vec2(-n.z, n.x))), at.y), 0.00026, 0.42, false);
-    else if (kind == 3) lit = scattered(at.xz, 0.0011, 0.25 + 0.55 * busy, true) * 1.6 + vec3(0.05, 0.022, 0.007) * (0.4 + busy);
+    else if (kind == 3) {
+      // Close in, the streets have the lamps, and the ground between them only their glow.
+      float afar = smoothstep(0.00025, 0.0007, max(length(dFdx(at.xz)), length(dFdy(at.xz))));
+      lit = scattered(at.xz, 0.0011, 0.25 + 0.55 * busy, true) * 1.6 * afar + vec3(0.05, 0.022, 0.007) * (0.4 + busy);
+    } else if (kind == 7) lit = scattered(at.xz, 0.0006, 0.35 + 0.5 * busy, true) * 1.4 + vec3(0.06, 0.03, 0.01);
     else if (kind == 4) lit = albedo * vec3(1.0, 0.78, 0.55) * 0.75;
     else if (kind == 5) lit = scattered(at.xz, 0.0016, 0.4, true) * 0.8;
-    c += lit * lamps * lamps;
+    // Street lamps and windows come on once the sun is down, though the boats' and docks' are lit at sunset.
+    c += lit * smoothstep(0.3, 1.0, lamps);
   }
   if (kind == 6 && own < 0.5) c = water(v, open);
   if (own > 1.5) c = albedo;
@@ -263,12 +268,12 @@ void main() {
 }
 `;
 
-/** The view from the sun: only depth. */
+/** The view from the sun: only depth. What stands nearer the sun than the view starts still casts its shadow. */
 const SHADOW_VERTEX = `
 uniform vec4 sunX, sunY, sunZ;
 void main() {
   vec4 p = modelMatrix * vec4(position, 1);
-  gl_Position = vec4(dot(sunX, p) * 2.0 - 1.0, dot(sunY, p) * 2.0 - 1.0, dot(sunZ, p) * 2.0 - 1.0, 1);
+  gl_Position = vec4(dot(sunX, p) * 2.0 - 1.0, dot(sunY, p) * 2.0 - 1.0, max(dot(sunZ, p) * 2.0 - 1.0, -1.0), 1);
 }
 `;
 const SHADOW_FRAGMENT = `
@@ -493,7 +498,7 @@ export class BayLook {
   }
 
   /**
-   * Draws the scene at a time. Shadows fall within `reach` of `center`, a place on the water in view: the smaller,
+   * Draws the scene at a time. Shadows fall within `reach` of `center`, a place on the ground in view: the smaller,
    * the sharper. `sky` is how much of it is cloud, and `above` how solid the clouds between a high camera and the map are.
    */
   render(renderer: WebGLRenderer, scene: Scene, camera: Camera, view: BayShot) {
