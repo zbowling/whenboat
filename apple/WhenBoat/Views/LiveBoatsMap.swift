@@ -418,7 +418,7 @@ struct BoatList: View {
         let marked = v.id == picked
         let facts = v.words(lang: model.lang)
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 0) {
+            BoatRowLayout {
                 Button {
                     if marked { unpick() } else { pick(v) }
                 } label: {
@@ -427,6 +427,7 @@ struct BoatList: View {
                 .buttonStyle(.plain)
                 .accessibilityHint(marked ? Text("Unselect boat") : Text("Shows it on the map"))
                 .accessibilityAddTraits(marked ? .isSelected : [])
+            } buttons: {
                 if marked {
                     ShareBoatButton(vessel: v, terminals: doc?.terminals ?? [])
                     UnselectBoat(action: unpick)
