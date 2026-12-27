@@ -1209,6 +1209,8 @@ test("the light picked in Settings stays on the 3D map, and is remembered", asyn
     await page.locator("#open-settings").click();
     await page.locator("#s-map-light").selectOption(light);
     await page.keyboard.press("Escape");
+    // The sheet fades out over the map, in real time.
+    await expect(page.locator("#settings")).toBeHidden();
     await page.clock.runFor(1000);
   };
   await page.locator('[data-tab="live"]').click();
@@ -1216,10 +1218,12 @@ test("the light picked in Settings stays on the 3D map, and is remembered", asyn
   await page.clock.runFor(1000);
   const noon = await brightness();
   await choose("night");
-  expect(await brightness()).toBeLessThan(noon * 0.6);
+  // A frame drawn in software reaches the screen late. The page's clock stands still
+  // meanwhile, so no newer report draws the map: only the setting can.
+  await expect.poll(brightness).toBeLessThan(noon * 0.6);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("wb:prefs") ?? "{}").mapLight)).toBe("night");
   await choose("auto");
-  expect(Math.abs((await brightness()) - noon)).toBeLessThan(noon * 0.1);
+  await expect.poll(async () => Math.abs((await brightness()) - noon)).toBeLessThan(noon * 0.1);
   expect(await page.evaluate(() => "mapLight" in JSON.parse(localStorage.getItem("wb:prefs") ?? "{}"))).toBe(false);
   expect(problems).toEqual([]);
 });
