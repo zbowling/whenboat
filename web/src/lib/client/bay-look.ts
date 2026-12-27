@@ -229,7 +229,7 @@ const vec2 TOWER = vec2(-0.1145, 0.3097), PYRAMID = vec2(-0.1288, 0.293);
 /** The pictures follow each other, and each fades into the next. */
 vec3 crown() {
   vec2 out_ = at.xz - TOWER;
-  vec2 p = vec2(atan(out_.y, out_.x) / 6.2831853 + 0.5, clamp((at.y - 0.0171) / 0.0042, 0.0, 1.0));
+  vec2 p = vec2(atan(out_.y, out_.x) / 6.2831853 + 0.5, clamp((at.y - 0.0191) / 0.0023, 0.0, 1.0));
   float turn = ripple / 20.0 + scene, which = floor(turn);
   return mix(picture(mod(which, 5.0), p, ripple), picture(mod(which + 1.0, 5.0), p, ripple), smoothstep(0.88, 1.0, turn - which));
 }
@@ -320,7 +320,7 @@ void main() {
       float afar = smoothstep(0.00025, 0.0007, max(length(dFdx(at.xz)), length(dFdy(at.xz))));
       lit = scattered(at.xz, 0.0011, 0.25 + 0.55 * busy, true) * 1.6 * afar + vec3(0.1, 0.042, 0.01) * (0.4 + busy);
     } else if (kind == 7) lit = scattered(at.xz, 0.0006, 0.35 + 0.5 * busy, true) * 1.4 + vec3(0.2, 0.09, 0.02);
-    else if (kind == 4 && tower && at.y > 0.017) lit = crown() * 0.95;
+    else if (kind == 4 && tower && at.y > 0.019) lit = crown() * 0.95;
     else if (kind == 4 && pyramid) {
       // Lit floors up to the spire, which glows from inside.
       float spire = smoothstep(0.0118, 0.0124, at.y);
