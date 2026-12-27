@@ -3,6 +3,8 @@
 # the version in apple/scripts/filament.sh. `make materials MATC=<path to matc>` runs it.
 set -eu
 matc=${1:?the path to matc}
+# A path is from where this was run, not from the folder it moves to.
+case $matc in */*) matc=$(cd "$(dirname "$matc")" && pwd)/$(basename "$matc") ;; esac
 cd "$(dirname "$0")"
 root=../../../..
 apple=$root/apple/BayEngine/Sources/BayEngine/Materials

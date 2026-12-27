@@ -30,6 +30,7 @@ import com.google.android.filament.VertexBuffer.VertexAttribute
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
 import com.google.android.filament.android.UiHelper
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
@@ -66,6 +67,9 @@ internal suspend fun bayRenderer(
                 )
             }
         FilamentBay(Engine.Builder().backend(Engine.Backend.OPENGL).build(), ready, models.pack.light)
+    }.onFailure {
+        // The rider left while the map loaded: the next visit loads it again.
+        if (it is CancellationException) throw it
     }.getOrNull()
 
 private class Ready(
@@ -471,7 +475,8 @@ private class FilamentBay(
         return free
     }
 
-    override fun shown() = first?.wait(Fence.Mode.DONT_FLUSH, 0) == Fence.FenceStatus.CONDITION_SATISFIED
+    // Filament learns that a fence has passed only as it sends more work, and a still scene draws no second frame.
+    override fun shown() = first?.wait(Fence.Mode.FLUSH, 0) == Fence.FenceStatus.CONDITION_SATISFIED
 
     override fun picture(
         shot: BayShot,

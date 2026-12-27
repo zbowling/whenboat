@@ -12,6 +12,8 @@ OUT="${OUT:-build/localizations}"
 rm -rf "$OUT" && mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 
+scripts/filament.sh
+
 # The export rewrites the catalogs of the project it reads, so it gets a copy.
 # The path stays the same so that runs share one DerivedData folder.
 src="$PWD/build/localizations-src"
@@ -44,7 +46,6 @@ for l in es zh-Hant zh-Hans tl fil vi; do langs+=(-exportLanguage "$l"); done
 # SWIFT_EMIT_LOC_STRINGS: the compiler writes the keys, so `\(count)` is
 # %lld and String(localized:) counts. Without it Xcode guesses from the source.
 log="$OUT/export.log"
-scripts/filament.sh
 if ! xcodebuild -exportLocalizations -project "$src/WhenBoat.xcodeproj" -localizationPath "$OUT" \
   "${langs[@]}" CODE_SIGNING_ALLOWED=NO SWIFT_EMIT_LOC_STRINGS=YES \
   >"$log" 2>&1; then
