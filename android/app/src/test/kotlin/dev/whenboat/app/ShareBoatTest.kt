@@ -218,14 +218,15 @@ class ShareBoatTest {
     fun theWordsStandOutFromTheWater() {
         val card = ShareCard("Due in", "4:45", "PM", "MV Argo", "", "")
 
-        fun contrast(water: Int): Set<Boolean> {
+        /** Whether it has pale words, and whether it has dark ones. */
+        fun words(water: Int): Pair<Boolean, Boolean> {
             val scene = createBitmap(BoatPicture.WIDTH, BoatPicture.HEIGHT).apply { eraseColor(water) }
             val picture = BoatPicture.paint(app, card, "Argo", scene)
             val row = (0 until BoatPicture.WIDTH).map { Color.luminance(picture.getPixel(it, BoatPicture.HEIGHT - 200)) }
-            return setOf(row.max() > 0.8f, row.min() < 0.05f)
+            return (row.max() > 0.8f) to (row.min() < 0.05f)
         }
-        assertEquals(setOf(true), contrast(Color.rgb(6, 14, 28)))
-        assertEquals(setOf(false, true), contrast(Color.rgb(80, 170, 215)))
+        assertEquals(true to true, words(Color.rgb(6, 14, 28)))
+        assertEquals(false to true, words(Color.rgb(80, 170, 215)))
     }
 
     /** The link's own spelling finds the report's, and the trip is said to be over once it is. */

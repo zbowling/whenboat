@@ -576,8 +576,7 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   (`linkForFeature`, Assistant `OPEN_APP_FEATURE`).
 - **Tests:** `GlanceSurfacesTest` (package matches `applicationId`),
   `DeepLinkTest`.
-- **Not built:** AppFunctions (need compileSdk 37;
-  [platforms/android.md](platforms/android.md)).
+- **Not built:** AppFunctions ([platforms/android.md](platforms/android.md)).
 
 ### Live countdown / Live Update
 

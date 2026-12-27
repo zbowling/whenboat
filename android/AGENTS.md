@@ -469,8 +469,8 @@ advisory banner").
   (`days/{v}/`, `catalogs/{v}.json`); `load()` reads only the manifest's
   version, so a failed update never pairs a new catalog with old days.
 - Versions: `gradle/libs.versions.toml` (pinned) + `*/gradle.lockfile`.
-  compileSdk/targetSdk 36 caps Compose BOM at 2026.06.01 (see catalog note);
-  `androidx.appfunctions` needs compileSdk 37 (see docs).
+  compileSdk is 37 and targetSdk 36; the note in the catalog lists the
+  libraries to raise together.
 - A full-timetable row is the engine's row words, like a main row
   (`computeAnswer(dayBoard).rows`: `5:20  leave 5:00 · arrives 5:45`, no day
   period in any column; TalkBack and the armed reminder keep it). The boat

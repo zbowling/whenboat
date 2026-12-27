@@ -211,7 +211,7 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | Languages: English, Spanish, Chinese (Traditional and Simplified), Tagalog, Vietnamese ([localization.md](localization.md)) | yes (the system's per-app language) | yes | yes (Settings → Display → Language) | yes | yes (Settings → Language) |
 
 Not built anywhere: the App Clip (deferred to [ideas.md](ideas.md)),
-AppFunctions on Android (needs compileSdk 37), bike capacity or full
+AppFunctions on Android, bike capacity or full
 racks. `Bus or another way` is the rider's own minutes.
 
 **Localization (as of 2026-12-21).** In the apps since 1.1 and on both
