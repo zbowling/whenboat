@@ -114,7 +114,12 @@ describe("trip fixtures: tripAnnouncement", () => {
 
 describe("trip fixtures: setup", () => {
   it.each(each("setup"))("%s", (_id, c: Json) => {
-    const got = setupState({ useLocation: c.useLocation, askedAt: inst(c.askedAt), granted: c.granted, known: c.known });
+    const got = setupState({
+      useLocation: c.useLocation,
+      askedAt: inst(c.askedAt),
+      granted: c.granted,
+      known: c.known,
+    });
     expect(got).toEqual(c.expect);
   });
 });
