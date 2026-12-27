@@ -38,7 +38,7 @@ highp vec3 scattered(highp vec2 p, highp float size, highp float share, bool rou
  * single windows. From afar each floor, then each part, is an even glow.
  */
 highp vec3 facade(highp vec2 p, highp float wall, highp float least, highp float house) {
-  const highp vec2 size = vec2(0.00021, 0.00026);
+  const highp vec2 size = vec2(0.00021, 0.000138);
   highp vec2 cell = floor(p / size), f = abs(fract(p / size) - 0.5);
   highp vec2 pixel = vec2(length(vec2(dFdx(p.x), dFdy(p.x))), length(vec2(dFdx(p.y), dFdy(p.y)))) / size;
   highp vec2 soft = clamp(pixel, 0.04, 0.6) * 0.5;
@@ -81,7 +81,7 @@ const highp vec2 TOWER = vec2(-0.1145, 0.3097), PYRAMID = vec2(-0.1288, 0.293);
 /** The pictures follow each other, and each fades into the next. */
 highp vec3 crown(highp vec3 at) {
   highp vec2 out_ = at.xz - TOWER;
-  highp vec2 p = vec2(atan(out_.y, out_.x) / 6.2831853 + 0.5, clamp((at.y - 0.0191) / 0.0023, 0.0, 1.0));
+  highp vec2 p = vec2(atan(out_.y, out_.x) / 6.2831853 + 0.5, clamp((at.y - 0.0102) / 0.00136, 0.0, 1.0));
   highp float turn = materialParams.ripple / 20.0 + materialParams.scene, which = floor(turn);
   return mix(picture(mod(which, 5.0), p, materialParams.ripple), picture(mod(which + 1.0, 5.0), p, materialParams.ripple), smoothstep(0.88, 1.0, turn - which));
 }
@@ -102,18 +102,18 @@ highp vec3 crown(highp vec3 at) {
       material.baseColor.rgb *= 1.0 - 0.3 * cloud(at.xz + s.xz * (CLOUD_HEIGHT - at.y) / s.y);
     }
     // Roofs are dark and a little blue after dark, against the orange streets.
-    if (own < 0.5 && kind == 0 && n.y > 0.995 && at.y > 0.0009) material.baseColor.rgb *= mix(vec3(1), vec3(0.42, 0.42, 0.5), lamps);
+    if (own < 0.5 && kind == 0 && n.y > 0.995 && at.y > 0.0005) material.baseColor.rgb *= mix(vec3(1), vec3(0.42, 0.42, 0.5), lamps);
     if (lamps > 0.0 && kind > 0 && kind != 6) {
       highp vec3 lit = vec3(0);
       highp float busy = smoothstep(0.25, 0.75, noise(at.xz * 34.0));
-      bool tower = distance(at.xz, TOWER) < 0.0009, pyramid = distance(at.xz, PYRAMID) < 0.0012;
+      bool tower = distance(at.xz, TOWER) < 0.0015, pyramid = distance(at.xz, PYRAMID) < 0.0012;
       if (kind == 3 || kind == 5 || kind == 7) material.baseColor.rgb *= 1.0 - 0.6 * lamps;
       if (kind == 1) lit = vec3(1.0, 0.66, 0.3) * (own > 0.5 ? 0.95 : 0.6);
       else if (kind == 2 && abs(n.y) < 0.3) {
         highp vec2 out_ = normalize(n.xz);
         // The city lights a wall from the street up, and one side of each building more than the other.
         highp float side = 0.65 + 0.35 * dot(out_, vec2(0.8, 0.6));
-        lit = paint.rgb * side * (vec3(0.045, 0.034, 0.032) + vec3(1.0, 0.4, 0.08) * exp(-max(at.y - 0.0003, 0.0) / 0.0013));
+        lit = paint.rgb * side * (vec3(0.045, 0.034, 0.032) + vec3(1.0, 0.4, 0.08) * exp(-max(at.y - 0.0003, 0.0) / 0.0007));
         lit += facade(vec2(dot(at.xz, vec2(-out_.y, out_.x)), at.y), floor(dot(at.xz, out_) / 0.0013 + 0.37), tower ? 0.6 : 0.0, float(marks % 32) / 32.0);
       }
       else if (kind == 3) {
@@ -121,13 +121,13 @@ highp vec3 crown(highp vec3 at) {
         highp float afar = smoothstep(0.00025, 0.0007, max(length(dFdx(at.xz)), length(dFdy(at.xz))));
         lit = scattered(at.xz, 0.0011, 0.25 + 0.55 * busy, true) * 1.6 * afar + vec3(0.05, 0.019, 0.004) * (0.4 + busy);
       } else if (kind == 7) lit = scattered(at.xz, 0.0006, 0.35 + 0.5 * busy, true) * 1.4 + STREET * (0.45 + 0.75 * busy);
-      else if (kind == 4 && tower && at.y > 0.019) lit = crown(at) * 0.95;
+      else if (kind == 4 && tower && at.y > 0.0101) lit = crown(at) * 0.95;
       else if (kind == 4 && pyramid) {
       // Lit floors up to the spire, which glows from inside.
-      highp float spire = smoothstep(0.0118, 0.0124, at.y);
+      highp float spire = smoothstep(0.0064, 0.0067, at.y);
       highp vec2 out_ = normalize(n.xz + 1e-5);
       highp vec3 floors = facade(vec2(dot(at.xz, vec2(-out_.y, out_.x)), at.y), 1.0, 0.7, 0.4) + paint.rgb * vec3(0.045, 0.032, 0.026);
-      highp vec3 ribs = vec3(0.95, 0.2, 0.05) * (0.35 + 0.65 * smoothstep(0.25, 0.5, abs(fract(at.y / 0.00042) - 0.5)));
+      highp vec3 ribs = vec3(0.95, 0.2, 0.05) * (0.35 + 0.65 * smoothstep(0.25, 0.5, abs(fract(at.y / 0.00022) - 0.5)));
       lit = mix(floors, ribs, spire);
     } else if (kind == 4) lit = paint.rgb * vec3(1.0, 0.78, 0.55) * 0.75;
       else if (kind == 5) lit = n.y > 0.5 ? scattered(at.xz, 0.0016, 0.4, true) * 0.8 + STREET * (0.55 + 0.4 * busy) : STREET * 0.12;

@@ -209,6 +209,9 @@ def taper(x,y,z,w,d,topw,topd,h,c,n=4):
                  (y+b*.5*math.sin(i*2*half+half)/math.cos(half))*.001,alt*.001) for i in range(n)]
     loft(ring(z,w,d),ring(z+h,topw,topd),c)
 
+TALL=1.25  # how much taller than the ground's scale a building stands
+METRE=TALL/36  # a metre of height, in millimetres
+
 steel,ice,slate,concrete="7795a8","e4f3f7","405e76","bbcbd0"
 PAVED="3e6074"  # a bridge's pavement, which look.json lights after dark
 terra,teal,cream,ochre="cd6244","26858c","fff0cf","edaa59"
@@ -604,7 +607,7 @@ def ferry_building():
     rod((0,0,12.8),(0,0,14.16),.085,ochre)
     # The arcade measures 5.6 mm along the Embarcadero. The clock
     # stands a little taller than scale so it reads across the Bay.
-    scale_tower(start,0,0,.403,.31)
+    scale_tower(start,0,0,.403,.22)
     block(1.23,-.1,.02,11.3,2.01,1.51,"d5c7ac")
     block(1.23,-.1,1.53,11.3,2.04,.09,"efdfc3")
     with detail("blocks"):
@@ -777,7 +780,7 @@ def ballpark():
     block(-2.26,0,2.12,1.09,2.97,.09,white)
     for i in range(9):
         block(-2.53,-1.27+i*.316,1.66,.06,.06,.46,ice)
-    shrink(start,0,0,1.47,.82,tall=1.45)
+    shrink(start,0,0,1.47,.82,tall=.77)
     turn(start,-91.31,-377.29,.09)
 
 
@@ -825,7 +828,7 @@ def oakland_venues():
     for z,w,v,h,c in [(2.35,4.38,4.38,.16,steel),(2.51,4.36,3.41,.24,cream),
                       (2.75,3.41,1.8,.15,white),(2.9,1.8,1.77,.035,ice)]:
         taper(0,0,z,w,w,v,v,h,c,24)
-    shrink(start,0,0,1.46,.83,tall=1.45)
+    shrink(start,0,0,1.46,.83,tall=.77)
     turn(start,358.85,-431.76,0)
 
 def oyster_point():
@@ -910,13 +913,60 @@ def coit_tower(ground):
     for i in range(4):
         t=i*math.tau/4
         lamp("walk",x+.55*math.cos(t),y+.55*math.sin(t),z+3.6)
-    shrink(foot,x,y,high,.35,tall=.89)
+    shrink(foot,x,y,high,.4375,tall=.473)
     with detail("trees"):
         for i in range(60):
             t=i*2.4
             d=.6+2.9*i/60
             u,v=x+d*math.cos(t),y+d*math.sin(t)
             if clear_of_roofs(u,v,.35): conifer(u,v,lie(u,v),.6+.3*(i%3)/2)
+
+def salesforce_tower():
+    # A broad square with round corners, 326 metres tall, drawn 60 across (55 on the map), turned to the
+    # streets south of Market. The body keeps its width for 60% of the height, then
+    # curves in to a flat top 57% as wide. Pale sunshades ring the floors, and
+    # the top eighth is a pale lantern with a bright slot down the middle of each side.
+    x,y,wide,high=-114.5,-309.7,60*METRE,326*METRE
+    shape=[(0,.97),(.15,.99),(.35,1),(.5,.99),(.6,.965),(.7,.92),(.79,.855),(.88,.75),(.94,.665),(1,.57)]
+    def width(t):
+        k=next(k for k in range(1,len(shape)) if t<=shape[k][0])
+        # A smooth curve through the points, not a bend at each.
+        (a,p),(b,q)=shape[k-1],shape[k]
+        def slope(m):
+            lo,hi=max(0,m-1),min(len(shape)-1,m+1)
+            return (shape[hi][1]-shape[lo][1])/(shape[hi][0]-shape[lo][0])
+        u,d=(t-a)/(b-a),b-a
+        return ((2*u**3-3*u*u+1)*p+(u**3-2*u*u+u)*d*slope(k-1)+(3*u*u-2*u**3)*q+(u**3-u*u)*d*slope(k))*wide
+    def ring(t,out=0):
+        half=width(t)/2+out
+        r=half*.42
+        points=[]
+        for corner in range(4):
+            a=corner*math.pi/2
+            u,v=((half-r)*sx for sx in ((1,1),(-1,1),(-1,-1),(1,-1))[corner])
+            points+=[((x+u+r*math.cos(a+k*math.pi/10))*.001,(y+v+r*math.sin(a+k*math.pi/10))*.001,(1.5+high*t)*.001) for k in range(6)]
+        return points
+    start=len(verts)
+    floors,lantern=44,.88
+    for i in range(floors):
+        a,b=lantern*i/floors,lantern*(i+1)/floors
+        loft(ring(a),ring(a+(b-a)*.74),"619aba",False)
+        loft(ring(a+(b-a)*.74,.008),ring(b,.008),"c9dce6",False)
+    for i in range(6):
+        a,b=lantern+(1-lantern)*i/6,lantern+(1-lantern)*(i+1)/6
+        loft(ring(a),ring(b),"b2deea",i==5)
+    # The slot starts a little below the lantern, between two fins.
+    steps=[.83+.17*k/6 for k in range(7)]
+    for side in range(4):
+        begin=len(verts)
+        for a,b in zip(steps,steps[1:]):
+            for u,half,out,c in ((0,.05,.02,"fffcf0"),(-.065,.012,.045,white),(.065,.012,.045,white)):
+                loft(*([((x+u+i*half)*.001,(y+width(t)/2+j)*.001,(1.5+high*t)*.001) for i,j in ((-1,-.05),(1,-.05),(1,out),(-1,out))] for t in (a,b)),c,b==1)
+        turn_about(begin,x,y,side*math.pi/2)
+    turn_about(start,x,y,math.radians(41))
+
+def turn_about(start,x,y,angle):
+    shrink(start,x,y,0,1,angle)
 
 def san_francisco(ground):
     ballpark()
@@ -942,19 +992,8 @@ def san_francisco(ground):
     rod((x,y,32.9),(x,y,35.4),.16,white)
     lamp("flood",x,y,35.5)
     # Its mapped width, height and turn.
-    scale_tower(start,x,y,.156,.5,math.radians(9))
-    # Salesforce Tower: a rounded taper, pearl fins and a pale lantern, the
-    # top nine of its 61 stories' height.
-    start=len(verts)
-    x,y=-114.5,-309.7
-    def diameter(t):return 8.9-.4*t-3.2*max(0,(t-.5)/.5)**2
-    for i in range(20):
-        w,d=diameter(i/20),diameter((i+1)/20)
-        z=1.5+i*1.94
-        taper(x,y,z,w,w,d,d,1.94,"619aba" if i<18 else "b2deea",16)
-        taper(x,y,z+1.58,d+.18,d+.18,d+.15,d+.15,.36,ice if i<18 else "b2deea",16)
-    taper(x,y,40.3,5.3,5.3,4.1,4.1,.65,"b2deea",16)
-    scale_tower(start,x,y,.17,.54)
+    scale_tower(start,x,y,.19,.266,math.radians(9))
+    salesforce_tower()
     coit_tower(ground)
     ferry_building()
 
@@ -1667,7 +1706,7 @@ def east_bay():
     block(x,y,9.1,1.85,1.85,.35,cream)
     taper(x,y,9.45,1.67,1.67,.86,.86,1.5,teal)
     rod((x,y,10.9),(x,y,12.2),.06,slate)
-    shrink(start,x,y,1.5,.3,tall=.575)
+    shrink(start,x,y,1.5,.375,tall=.306)
     estuary_docks()
     seaplane_lagoon()
     maintenance_docks()
@@ -1959,7 +1998,7 @@ def landmarks(ground):
         for n,(lo,hi) in enumerate([(0,.9),(.9,1.8),(1.8,2.7),(2.7,3.6-.35*i)]):
             rod((u,v,h+lo),(u,v,h+hi),.12-.02*n,white if n%2==0 else terra,6)
     block(x,y,z-.2,.9,.7,.62,cream)
-    shrink(start,x,y,z,.5,tall=1.35)
+    shrink(start,x,y,z,.6,tall=.72)
 
     # Sather Tower, with the open belfry above the clock.
     x,y = 224.89,-55.44
@@ -1973,7 +2012,7 @@ def landmarks(ground):
         rod((x,y+i*2,z+12),(x,y+i*2.15,z+12),.93,navy,12)
         rod((x,y+i*2.15,z+12),(x,y+i*2.21,z+12),.74,white,12)
     taper(x,y,z+16.3,4.8,4.8,.24,.24,4.3,teal)
-    shrink(start,x,y,z,.066,.28,.297)
+    shrink(start,x,y,z,.0825,.28,.158)
 
     with detail("blocks"):
         # Palace of Fine Arts rotunda and colonnade.
@@ -1992,7 +2031,7 @@ def landmarks(ground):
             for j in range(3):
                 block(x+i*(6+j*2.3),y,z-.3,.8,.8,3.7,cream)
             block(x+i*8.35,y,z+3.4,5.9,1.36,.54,"d89059")
-        shrink(start,x,y,z,.16,-.74,.32)
+        shrink(start,x,y,z,.2,-.74,.17)
 
         oakland_venues()
 
@@ -2024,7 +2063,7 @@ def landmarks(ground):
             turn(start,0,0,math.pi+.12)
             for j in range(start,len(verts)):
                 u,v,h = verts[j]
-                verts[j] = (x*.001+u*.085,y*.001+v*.06,z*.001+h*.107)
+                verts[j] = (x*.001+u*.106,y*.001+v*.075,z*.001+h*.057)
 
         # The Conservatory of Flowers: a long, low glasshouse with a dome over
         # the middle and a pavilion at each end.
@@ -2070,7 +2109,7 @@ def landmarks(ground):
         for j in range(start,len(verts)):
             u,v,h = verts[j]
             verts[j] = (x*.001+u,y*.001+v,z*.001+h)
-        shrink(start,x,y,z,.134,.12,.2)
+        shrink(start,x,y,z,.15,.12,.106)
         # Flower beds on the lawn, laid on the slope.
         for k in (-1,1):
             for m in range(4):
@@ -2138,7 +2177,7 @@ def airports():
         taper(x,y,h+1.22,3.77,3.77,3.54,3.54,.32,ice,8)
         rod((x,y,h+1.54),(x,y,h+2.65),.094,slate)
         block(x,y,h+2.65,.25,.25,.24,terra)
-        shrink(start,x,y,1.5,.16,tall=.42 if sfo else .48)
+        shrink(start,x,y,1.5,.2,tall=.223 if sfo else .255)
 
 
 @detail("blocks")
@@ -2277,8 +2316,8 @@ def pave(tris,ground,paint):
 # The least height, then the walls to pick from and the roof: glass and stone
 # towers, offices, and low houses and sheds. Each is in look.json's `glow`.
 WALLS = [
-    (.004,("86a7bc","7894a6","a3b7bd","bdb4a4","cfc8ba","99a9a4"),"dbe8ed"),
-    (.002,("abbeca","c6bba9","b9a694","a4b2b8","d3cbbd"),"edf1f0"),
+    (61*METRE*.001,("86a7bc","7894a6","a3b7bd","bdb4a4","cfc8ba","99a9a4"),"dbe8ed"),
+    (30*METRE*.001,("abbeca","c6bba9","b9a694","a4b2b8","d3cbbd"),"edf1f0"),
     (0,("c8bcae","b4bcbf","d6c8b2","c2a896","bfc4bc"),"f4f5f1"),
 ]
 CROWN = "e9e2d2"
@@ -2296,7 +2335,7 @@ def streets_and_buildings(data,ground):
         size = abs(sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(ring,ring[1:]+ring[:1])))/2
         # A round footprint without a height is a storage tank.
         tank = not height and len(ring) >= 7 and size*4*math.pi > .9*length**2
-        h = max(.00068,(height or (15 if tank else 12))*2.35/36000)
+        h = max(12,height or (15 if tank else 12))*METRE*.001
         hit = [ground.ray_cast((u,v,.1),(0,0,-1))[0] for u,v in ring]
         zs = [p.z for p in hit if p]
         if not zs: continue
@@ -2313,18 +2352,18 @@ def streets_and_buildings(data,ground):
             wall = walls[pick%len(walls)]+mark
         for west,south,east,north,own in PAINTED:
             if west < x*1000 < east and south < y*1000 < north: wall,roof = own
-        with detail("blocks" if h>=.002 or size>3e-6 else "buildings"):
+        with detail("blocks" if h>=30*METRE*.001 or size>3e-6 else "buildings"):
             for outline,foot,top,own in pieces[0] if pieces else [(ring,0,None,look)]:
                 own_wall,own_roof,shape,rise = own or (None,None,None,None)
                 side,cover = own_wall+mark if own_wall and not tank else wall,own_roof or roof
-                low = z+foot*2.35/36000 if foot else z-.0001
-                high = z+h if top is None else max(z+max(.0004,top*2.35/36000),low+.00012)
+                low = z+foot*METRE*.001 if foot else z-.0001
+                high = z+h if top is None else max(z+max(.0002,top*METRE*.001),low+.00007)
                 if shape:
-                    high -= rise*2.35/36000
-                    pitched(outline,high,high+rise*2.35/36000,shape,cover,side)
+                    high -= rise*METRE*.001
+                    pitched(outline,high,high+rise*METRE*.001,shape,cover,side)
                 else: poly([(u,v,high) for u,v in outline],cover)
                 # A few of the tallest have a band of light around the top after dark.
-                band = high-(.0003 if not pieces and not shape and h >= .0075 and round(x*1e5)%7 == 0 else 0)
+                band = high-(.00016 if not pieces and not shape and h >= 115*METRE*.001 and round(x*1e5)%7 == 0 else 0)
                 for (a,b),(u,v) in zip(outline[-1:]+outline,outline):
                     poly([(a,b,low),(u,v,low),(u,v,band),(a,b,band)],side)
                     if band < high: poly([(a,b,band),(u,v,band),(u,v,high),(a,b,high)],CROWN)
@@ -2422,13 +2461,13 @@ def plant(spots,ground):
     with detail("trees"):
         for x,y in spots:
             for j in range(rng.randint(2,3)):
-                a,h = j*2.4+rng.random(),rng.uniform(.9,1.8)
+                a,h = j*2.4+rng.random(),rng.uniform(14,28)*METRE
                 u,v = x*1000+.75*math.cos(a)*(j>0),y*1000+.75*math.sin(a)*(j>0)
                 hit = ground.ray_cast((u*.001,v*.001,.1),(0,0,-1))[0]
                 if not hit or not clear_of_roofs(u,v,h*.3):
                     continue
                 z = hit.z*1000
-                crown = [((u+h*.3*math.cos(k*math.tau/4+a))*.001,(v+h*.3*math.sin(k*math.tau/4+a))*.001,(z-.2)*.001) for k in range(4)]
+                crown = [((u+h*.3*math.cos(k*math.tau/4+a))*.001,(v+h*.3*math.sin(k*math.tau/4+a))*.001,(z-.1)*.001) for k in range(4)]
                 color = rng.choice([pine,leaf,"458e69"])
                 surface([*crown,(u*.001,v*.001,(z+h)*.001)],[[k-1 if k else 3,k,4] for k in range(4)],color)
 

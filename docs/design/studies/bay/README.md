@@ -435,7 +435,7 @@ and its deck stands at the bluffs' height, so the approaches run onto the
 land. Its towers are drawn larger than scale to be found from across the
 table. Coit Tower, Sather Tower, the Palace of Fine Arts, the Painted Ladies
 and the Conservatory of Flowers have their mapped place, width and height.
-Like the skyline, their heights are drawn 2.35×.
+Like the skyline, their heights are drawn 1.25×.
 
 The other large bridges keep the proportions of their real spans, with
 thicker members and taller towers. The Bay Bridge's west span is two

@@ -54,8 +54,11 @@ shipped alongside.
   light the walls from below. Amber lamps line the shore and streak the water. The top of
   Salesforce Tower changes its colors and pictures, and the Transamerica
   Pyramid has lit floors, a red spire and a light at its tip.
-- Salesforce Tower and the Transamerica Pyramid on the 3D map have their real
-  width and height. They were three times too wide and stood over the streets.
+- Buildings on the 3D map are about half as tall as before, so the skyline has
+  the shape of the real one.
+- Salesforce Tower on the 3D map is a new model: a broad square with round
+  corners that curves in to a flat top. It and the Transamerica Pyramid no
+  longer stand over the streets.
 - More landmarks on the 3D map have their real size: Coit Tower, Sather Tower,
   Sutro Tower, the Palace of Fine Arts, the Painted Ladies, the Conservatory of
   Flowers, Tribune Tower, Chase Center, Oakland Arena and the airport towers.
