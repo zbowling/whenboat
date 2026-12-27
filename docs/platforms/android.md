@@ -987,7 +987,7 @@ min` under it.
   in `AdvisoryFixtureTest`.
 - **Fetch** (`data/Advisories.kt`, `AdvisoryRepository`): `manifest.links.alerts`,
   or `/v1/regions/{region}/alerts` for an older manifest, with `If-None-Match`.
-  Only while the app is visible (`AppViewModel.whileVisible`, which covers the
+  While the app is visible (`AppViewModel.whileVisible`, which covers the
   main and timetable views): when it becomes visible if the last attempt was
   at least 60 s ago, then every 5 minutes. The background sync asks
   too, because the widget, the tile and reminders mark
