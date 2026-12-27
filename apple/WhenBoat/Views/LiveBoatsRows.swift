@@ -2,6 +2,22 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
+/// A boat's row with its buttons at the end, or under it at the largest text sizes, where they'd narrow the words.
+struct BoatRowLayout<Row: View, Buttons: View>: View {
+    @ViewBuilder let row: Row
+    @ViewBuilder let buttons: Buttons
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout =
+            typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        layout {
+            row
+            HStack(spacing: 0) { buttons }
+        }
+    }
+}
+
 /// The one boat as the panel's title. A tap centres it, every time.
 struct OneBoatTitle: View {
     let boat: Vessel
@@ -11,7 +27,7 @@ struct OneBoatTitle: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        HStack(spacing: 0) {
+        BoatRowLayout {
             Button {
                 pick(boat)
             } label: {
@@ -21,6 +37,7 @@ struct OneBoatTitle: View {
             .accessibilityHint(Text("Shows it on the map"))
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("live-boat")
+        } buttons: {
             ShareBoatButton(vessel: boat, terminals: terminals).padding(.trailing, 4)
         }
         .padding(.horizontal, -WB.Metric.narrowGutter)
