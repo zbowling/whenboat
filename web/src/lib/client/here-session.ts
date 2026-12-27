@@ -420,8 +420,18 @@ export class HereSession {
       est: lookEstimate({ atFrom: plan.commute?.atFrom === true, mode: v.mode, band: v.hereBand }),
       atTerminalUntil: plan.commute?.atFrom === true && v.atTerminal === board.from.id ? v.atTerminalUntil : null,
       // Lookups wait for the table; so does the distance (no table: no line).
-      journey: lapsed ? JOURNEY_OFF : state.journey(this.#table ?? null, route, this.#effectiveAccess(), now),
+      journey: lapsed ? JOURNEY_OFF : this.#journey(state, view.applies, route, now),
     };
+  }
+
+  /**
+   * The journey line's inputs (here.ts `journey`); `finding` while the first
+   * fix, or the next once the last stopped counting, is on its way.
+   */
+  #journey(state: HereState, applies: boolean, route: HereRoute, now: number): TripJourney {
+    const j = state.journey(this.#table ?? null, route, this.#effectiveAccess(), now);
+    const listed = this.#table === undefined ? !this.#tableFailed : this.#table?.terminals[route.from] !== undefined;
+    return state.attempting && applies && listed && j.location !== "fresh" ? { ...j, location: "finding" } : j;
   }
 
   /**

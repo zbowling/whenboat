@@ -118,7 +118,7 @@ class HereSession(
             apply { it.failed(OffReason.NoTable) }
         } else {
             apply { it.attempting() }
-            val fix = source.currentFix(start.mode, now, FIX_TIMEOUT)
+            val fix = source.currentFix(start.mode, now, FIX_TIMEOUT) { early -> apply { it.early(early, table, route() ?: start, now()) } }
             val at = route() ?: start
             apply { if (fix == null) it.failed(OffReason.NoFix) else it.located(fix, table, at, now()) }
         }
@@ -143,7 +143,10 @@ class HereSession(
         }
         apply { it.attempting() }
         // Finding the terminal wants the walk's accuracy whatever the trip's mode (as on Apple): a balanced fix can come back rough.
-        val fix = source.currentFix(dev.whenboat.core.engine.TravelMode.Walk, now, FIX_TIMEOUT)
+        val fix =
+            source.currentFix(TravelMode.Walk, now, FIX_TIMEOUT) { early ->
+                route()?.let { at -> apply { it.early(early, table, at, now()) } }
+            }
         apply {
             if (fix ==
                 null

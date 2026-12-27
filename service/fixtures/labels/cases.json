@@ -6268,7 +6268,7 @@
     ]
   },
   "youLines": {
-    "description": "youLine({ location, atFrom, atTo, crowMm, units, basis, ownWay, hereBand, accessTo, from }) → { line: { text, distance, leg, spoken } | null, spokenFrom }: the quiet line above FROM on the main screen (iPhone, iPad, Mac window, Android, the web board, Woodstock), from the design review's A6 compact. location is labels `youLocations`' location for the fix the leave time used. atFrom is the answer's own at-the-terminal test (pace `atFrom`); atTo is near.ts `atTerminal` = TO (the rider stands at the other end). crowMm is near/cases.json `crow` from that same fix to FROM (null past 60 km on either axis, so far, far away has no line), null when there is none; basis, ownWay, hereBand and accessTo are legLabel's. line is null (today's route, unchanged) when location ≠ fresh, atFrom, atTo, crowMm is null, or basis is `atTerminal` or a held band (from set). Otherwise distance = hereDistance(crowMm, units).text, leg = legLabel(basis, ownWay, hereBand, accessTo)?.text, text = `You · {distance}` then ` · {leg}` when there is a leg (`You` is part of the engine string), spoken = the distance heard, then `, {leg heard}`. spokenFrom = `From {from}` then `, {spoken}` when there is a line: what a screen reader hears on the FROM stop, so the line and its dots are hidden from accessibility. The distance comes from the fix the leave time used and never counts down live: the platforms pass the estimate's crowMm, not a newer fix's. The same in 12 h and 24 h.",
+    "description": "youLine({ location, atFrom, atTo, crowMm, units, basis, ownWay, hereBand, early, accessTo, from }) → { line: { text, distance, leg, spoken } | null, spokenFrom }: the quiet line above FROM on the main screen (iPhone, iPad, Mac window, Android, the web board, Woodstock), from the design review's A6 compact. location is labels `youLocations`' location for the fix the leave time used. atFrom is the answer's own at-the-terminal test (pace `atFrom`); atTo is near.ts `atTerminal` = TO (the rider stands at the other end). crowMm is near/cases.json `crow` from that same fix to FROM (null past 60 km on either axis, so far, far away has no line), null when there is none; basis, ownWay, hereBand and accessTo are legLabel's. location is `finding` instead when no fix counts yet and one is on its way (the platforms pass it, `youLocation` never gives it): then, unless atFrom, atTo or basis `atTerminal`, line is { text: `You · finding your location…`, distance: \"\", leg: null, spoken: `finding your location` } whatever crowMm and basis say, so the line holds its place until the distance comes. Otherwise line is null (today's route, unchanged) when location ≠ fresh, atFrom, atTo, crowMm is null, or basis is `atTerminal` or a held band (from set). Otherwise distance = hereDistance(crowMm, units).text, leg = legLabel(basis, ownWay, hereBand, accessTo)?.text, text = `You · {distance}` then ` · {leg}` when there is a leg (`You` is part of the engine string), spoken = the distance heard, then `, {leg heard}`. early: that fix is a first, rougher reading and a sharper one is on its way; a leg that names the way (`15 min walk`) then reads `about 15 min walk`, while `at least 14 min walk` and the rider's own `15 min to the terminal` stay as they are. spokenFrom = `From {from}` then `, {spoken}` when there is a line: what a screen reader hears on the FROM stop, so the line and its dots are hidden from accessibility. The distance comes from the fix the leave time used and never counts down live: the platforms pass the estimate's crowMm, not a newer fix's. The same in 12 h and 24 h.",
     "cases": [
       {
         "id": "walk",
@@ -6291,6 +6291,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6325,6 +6326,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6356,6 +6358,7 @@
           },
           "ownWay": true,
           "hereBand": false,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6390,6 +6393,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6424,6 +6428,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6458,6 +6463,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6486,6 +6492,7 @@
           },
           "ownWay": false,
           "hereBand": false,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6520,6 +6527,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6551,6 +6559,7 @@
           },
           "ownWay": false,
           "hereBand": false,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6582,6 +6591,7 @@
           },
           "ownWay": false,
           "hereBand": false,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6616,12 +6626,430 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
         "expect": {
           "line": null,
           "spokenFrom": "From San Francisco Ferry Building"
+        }
+      },
+      {
+        "id": "finding",
+        "note": "The first fix is on its way: the line holds its place and says so.",
+        "input": {
+          "location": "finding",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": null,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 15,
+            "source": "typed",
+            "mode": null,
+            "pastDate": false
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "early": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · finding your location…",
+            "distance": "",
+            "leg": null,
+            "spoken": "finding your location"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, finding your location"
+        }
+      },
+      {
+        "id": "finding-over-a-held-estimate",
+        "note": "Back after a few minutes: the leave time still comes from the earlier fix, and a new one is on its way.",
+        "input": {
+          "location": "finding",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": null,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 15,
+              "floorMinutes": 10
+            },
+            "pace": "usual",
+            "from": "2026-12-07T16:40:00-08:00"
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "early": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · finding your location…",
+            "distance": "",
+            "leg": null,
+            "spoken": "finding your location"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, finding your location"
+        }
+      },
+      {
+        "id": "finding-own-way",
+        "note": "`Custom time`: the distance is still coming.",
+        "input": {
+          "location": "finding",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": null,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 15,
+            "source": "typed",
+            "mode": null,
+            "pastDate": false
+          },
+          "ownWay": true,
+          "hereBand": false,
+          "early": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · finding your location…",
+            "distance": "",
+            "leg": null,
+            "spoken": "finding your location"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, finding your location"
+        }
+      },
+      {
+        "id": "finding-ignores-an-old-distance",
+        "note": "A distance from a fix that no longer counts is never shown.",
+        "input": {
+          "location": "finding",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 965606,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 15,
+            "source": "typed",
+            "mode": null,
+            "pastDate": false
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "early": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · finding your location…",
+            "distance": "",
+            "leg": null,
+            "spoken": "finding your location"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, finding your location"
+        }
+      },
+      {
+        "id": "finding-at-the-terminal",
+        "note": "The answer already says `You're at the terminal`.",
+        "input": {
+          "location": "finding",
+          "atFrom": true,
+          "atTo": false,
+          "crowMm": null,
+          "units": "mi",
+          "basis": {
+            "kind": "atTerminal"
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "early": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": null,
+          "spokenFrom": "From San Francisco Ferry Building"
+        }
+      },
+      {
+        "id": "finding-at-the-other-end",
+        "note": "Standing at TO.",
+        "input": {
+          "location": "finding",
+          "atFrom": false,
+          "atTo": true,
+          "crowMm": null,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 15,
+            "source": "typed",
+            "mode": null,
+            "pastDate": false
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "early": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": null,
+          "spokenFrom": "From San Francisco Ferry Building"
+        }
+      },
+      {
+        "id": "early",
+        "note": "The first, rougher reading: the minutes may still change.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 965606,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 15,
+              "floorMinutes": 10
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "early": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 0.6 mi away · about 15 min walk",
+            "distance": "0.6 mi away",
+            "leg": "about 15 min walk",
+            "spoken": "0.6 miles away in a straight line, about 15 minutes' walk"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 0.6 miles away in a straight line, about 15 minutes' walk"
+        }
+      },
+      {
+        "id": "early-one-minute",
+        "note": "",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 90000,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 1,
+              "floorMinutes": 1
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "early": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · under 0.1 mi away · about 1 min walk",
+            "distance": "under 0.1 mi away",
+            "leg": "about 1 min walk",
+            "spoken": "under 0.1 miles away in a straight line, about 1 minute's walk"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, under 0.1 miles away in a straight line, about 1 minute's walk"
+        }
+      },
+      {
+        "id": "early-drive",
+        "note": "",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 4506163,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "drive",
+            "band": {
+              "hiMinutes": 14,
+              "floorMinutes": 9
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "early": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 2.8 mi away · about 14 min drive",
+            "distance": "2.8 mi away",
+            "leg": "about 14 min drive",
+            "spoken": "2.8 miles away in a straight line, about 14 minutes' drive"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 2.8 miles away in a straight line, about 14 minutes' drive"
+        }
+      },
+      {
+        "id": "early-learned",
+        "note": "A learned time names its way too, so it reads the same.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 1770278,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 39,
+            "source": "learned",
+            "mode": "walk",
+            "pastDate": true
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "early": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 1.1 mi away · about 39 min walk",
+            "distance": "1.1 mi away",
+            "leg": "about 39 min walk",
+            "spoken": "1.1 miles away in a straight line, about 39 minutes' walk"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 1.1 miles away in a straight line, about 39 minutes' walk"
+        }
+      },
+      {
+        "id": "early-floor-won",
+        "note": "`at least` already says it isn't exact.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 965606,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 15,
+              "floorMinutes": 14
+            },
+            "pace": "quick",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "early": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 0.6 mi away · at least 14 min walk",
+            "distance": "0.6 mi away",
+            "leg": "at least 14 min walk",
+            "spoken": "0.6 miles away in a straight line, at least 14 minutes' walk"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 0.6 miles away in a straight line, at least 14 minutes' walk"
+        }
+      },
+      {
+        "id": "early-own-minutes",
+        "note": "`Custom time`: the rider's own minutes don't depend on the reading.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 965606,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 15,
+            "source": "typed",
+            "mode": null,
+            "pastDate": false
+          },
+          "ownWay": true,
+          "hereBand": false,
+          "early": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 0.6 mi away · 15 min to the terminal",
+            "distance": "0.6 mi away",
+            "leg": "15 min to the terminal",
+            "spoken": "0.6 miles away in a straight line, 15 minutes to the terminal"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 0.6 miles away in a straight line, 15 minutes to the terminal"
+        }
+      },
+      {
+        "id": "early-far-away",
+        "note": "No leg: nothing to call approximate.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 65983104,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 15,
+            "source": "typed",
+            "mode": null,
+            "pastDate": false
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "early": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 41 mi away",
+            "distance": "41 mi away",
+            "leg": null,
+            "spoken": "41 miles away in a straight line"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 41 miles away in a straight line"
         }
       },
       {
@@ -6645,6 +7073,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6667,6 +7096,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6696,6 +7126,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6725,6 +7156,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6751,6 +7183,7 @@
           },
           "ownWay": false,
           "hereBand": false,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6780,6 +7213,7 @@
           },
           "ownWay": false,
           "hereBand": false,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6806,6 +7240,7 @@
           },
           "ownWay": false,
           "hereBand": false,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6835,6 +7270,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "dock",
           "from": "Alameda Landing"
         },
@@ -6866,6 +7302,7 @@
           },
           "ownWay": true,
           "hereBand": false,
+          "early": false,
           "accessTo": "dock",
           "from": "Alameda Landing"
         },
@@ -6900,6 +7337,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6931,6 +7369,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6962,6 +7401,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -6993,6 +7433,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -7024,6 +7465,7 @@
           },
           "ownWay": false,
           "hereBand": false,
+          "early": false,
           "accessTo": "terminal",
           "from": "San Francisco Ferry Building"
         },
@@ -7051,6 +7493,7 @@
           },
           "ownWay": false,
           "hereBand": true,
+          "early": false,
           "accessTo": "dock",
           "from": "Alameda Landing"
         },

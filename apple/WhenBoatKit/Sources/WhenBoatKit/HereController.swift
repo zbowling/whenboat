@@ -46,6 +46,10 @@ public final class HereController {
     @ObservationIgnored var table: TravelTable?
     /// The latest fix (in memory only).
     @ObservationIgnored var fix: HereFix?
+    /// While `fix` is an early reading of the ask in flight: the fix and
+    /// lookups from before it. The ask's end puts them back, so an early
+    /// reading changes no terminal, trip, hold or remembered look.
+    @ObservationIgnored var beforeEarly: BeforeEarly?
     /// A fix request is in flight.
     @ObservationIgnored private(set) var pending = false
     /// The last attempt gave no fix.
@@ -116,6 +120,11 @@ public final class HereController {
         var fix: HereFix
         var result: TravelLookup
         var previous: TravelBand?
+    }
+
+    struct BeforeEarly {
+        var fix: HereFix?
+        var lookups: [LookupKey: LookupEntry]
     }
 
     /// `provider` nil: this device never uses location (the Mac). `loadTable`
@@ -216,6 +225,7 @@ public final class HereController {
         attempt = nil
         provider?.cancel()
         pending = false
+        dropEarly()
         onChange?()
     }
 
@@ -346,6 +356,7 @@ public final class HereController {
         attempt = nil
         provider?.cancel()
         pending = false
+        dropEarly()
     }
 
     func currentTable() -> TravelTable? {
@@ -403,6 +414,7 @@ public final class HereController {
             attempt?.cancel()
             attempt = nil
             pending = false
+            beforeEarly = nil
             fix = nil
             nearFix = nil
             lookups = [:]
@@ -438,8 +450,10 @@ public final class HereController {
         refix?.cancel()
         refix = nil
         attempt = Task { [weak self] in
-            var got = await provider.fix(accuracy: .first(mode), timeout: Self.fixTimeout)
+            let early: @MainActor (HereFix) -> Void = { [weak self] in self?.showEarly($0) }
+            var got = await provider.fix(accuracy: .first(mode), timeout: Self.fixTimeout, early: early)
             if let first = got, !Task.isCancelled, Self.rough(first, mode) || self?.wantsPrecise(first) == true {
+                self?.showEarly(first)
                 let retried = await provider.fix(accuracy: .best, timeout: Self.fixTimeout)
                 got = retried.map { $0.accuracyMeters <= first.accuracyMeters ? $0 : first } ?? first
             }
@@ -450,8 +464,30 @@ public final class HereController {
         onChange?()
     }
 
+    /// The roughest reading worth showing while a sharper one is on its way, as on Android.
+    static let earlyMeters: Double = 100
+
+    /// With no fix that counts, the first usable reading of the ask in flight
+    /// shows the distance and the time at once; the ask goes on for its fix.
+    /// Flow: docs/flows/where-you-are.md#show-the-first-reading
+    func showEarly(_ reading: HereFix) {
+        guard attempt != nil, pending, beforeEarly == nil, recentOnMap() == nil, reading.accuracyMeters <= Self.earlyMeters else { return }
+        beforeEarly = BeforeEarly(fix: fix, lookups: lookups)
+        fix = reading
+        lookups = [:]
+        onChange?()
+    }
+
+    private func dropEarly() {
+        guard let before = beforeEarly else { return }
+        beforeEarly = nil
+        fix = before.fix
+        lookups = before.lookups
+    }
+
     func landed(_ got: HereFix?) {
         pending = false
+        dropEarly()
         if let got {
             fix = got
             failed = false
@@ -537,6 +573,7 @@ public final class HereController {
         provider?.cancel()
         pending = false
         failed = false
+        beforeEarly = nil
         fix = nil
         lookups = [:]
         held = nil

@@ -71,6 +71,9 @@ import java.time.Duration
 import java.time.Instant
 
 private const val MM_PER_METER = 1_000L
+
+/** The roughest reading worth showing while a sharper one is on its way, as on Apple. */
+private const val EARLY_METERS = 100.0
 private val WALK_MAX_AGE = Duration.ofSeconds(TravelTuning.WALK_MAX_AGE_SECONDS)
 
 /**
@@ -160,6 +163,8 @@ class JourneyFix(
     /** The last instant a fresh fix counts (:core youLocation): the line goes just after, if no newer fix has come. */
     val until: Instant? = null,
     val hereBand: Boolean = false,
+    /** The fix is an early reading: a sharper one is on its way. */
+    val early: Boolean = false,
 ) {
     override fun toString(): String = "JourneyFix(redacted)"
 }
@@ -195,6 +200,8 @@ class HereState private constructor(
     val held: Held?,
     /** The commute model's part: the nearest-terminal hold, the gate the fix is at, the pace bands and the paced hold. */
     private val trip: TripPart = TripPart(),
+    /** While [latest] is an early reading of the fix on its way ([early]): the state from before it. */
+    private val before: HereState? = null,
 ) {
     private class TripPart(
         val near: NearHold? = null,
@@ -270,16 +277,63 @@ class HereState private constructor(
         previous: Map<Pair<String, TravelMode>, Band> = this.previous,
         held: Held? = this.held,
         trip: TripPart = this.trip,
-    ) = HereState(latest, attempting, failure, lookups, previous, held, trip)
+        before: HereState? = this.before,
+    ) = HereState(latest, attempting, failure, lookups, previous, held, trip, before)
+
+    /** This state without an early reading. */
+    private val settledFix: HereState get() = before ?: this
 
     /** A fix is on its way. */
-    fun attempting(): HereState = copy(attempting = true)
+    fun attempting(): HereState = settledFix.copy(attempting = true)
+
+    /**
+     * With no fix that counts, the first usable reading of the fix on its way
+     * shows the distance and the time at once. The fix, a miss or a
+     * cancel goes on from the state before it, so an early reading changes
+     * no terminal, trip, hold or remembered look.
+     * Flow: docs/flows/where-you-are.md#show-the-first-reading
+     */
+    fun early(
+        fix: Fix,
+        table: TravelTable,
+        route: HereRoute,
+        now: Instant,
+    ): HereState {
+        val usable =
+            fix.accuracyMeters <= EARLY_METERS &&
+                youLocation(LocationGrant.Precise, fix, TravelMode.Walk, now).location == YouLocation.Fresh
+        val wanted = attempting && before == null && recentFix(now) == null
+        if (!wanted || !usable) return this
+        return copy(
+            latest = latest(fix, table),
+            failure = null,
+            lookups = emptyMap(),
+            trip = trip.copy(bands = emptyMap(), straights = emptyMap()),
+            before = this,
+        ).lookedUp(table, route, now)
+    }
+
+    private fun latest(
+        fix: Fix,
+        table: TravelTable?,
+    ) = Latest(
+        fix,
+        TravelDemo(table = table?.synthetic == true, location = fix.injected),
+        table
+            ?.terminals
+            ?.keys
+            .orEmpty()
+            .mapNotNull { t -> crowMm(table, t, fix)?.let { t to it } }
+            .toMap(),
+        onLand(table, fix),
+    )
 
     /** The attempt ended with nothing to look up ([reason]: `noFix`, or `noTable` when there is no table). */
-    fun failed(reason: OffReason): HereState = copy(attempting = false, failure = reason, trip = trip.copy(answered = true))
+    fun failed(reason: OffReason): HereState =
+        settledFix.let { it.copy(attempting = false, failure = reason, trip = it.trip.copy(answered = true)) }
 
     /** The attempt was cancelled (hidden, switch off): nothing new is known. */
-    fun stopped(): HereState = copy(attempting = false)
+    fun stopped(): HereState = settledFix.copy(attempting = false)
 
     /**
      * A new fix arrived: its bands replace the last fix's, which become the
@@ -294,23 +348,13 @@ class HereState private constructor(
         /** A product with one fixed pair (Woodstock): only these two ends can be chosen ([nearerEnd]). */
         onlyBetween: Pair<String, String>? = null,
     ): HereState {
+        before?.let { return it.located(fix, table, route, now, grant, onlyBetween) }
         val earlier =
             lookups.entries
                 .mapNotNull { (k, v) -> (v as? TravelLookup.Found)?.let { (k.terminal to k.mode) to it.band } }
                 .toMap()
         return copy(
-            latest =
-                Latest(
-                    fix,
-                    TravelDemo(table = table?.synthetic == true, location = fix.injected),
-                    table
-                        ?.terminals
-                        ?.keys
-                        .orEmpty()
-                        .mapNotNull { t -> crowMm(table, t, fix)?.let { t to it } }
-                        .toMap(),
-                    onLand(table, fix),
-                ),
+            latest = latest(fix, table),
             attempting = false,
             failure = null,
             lookups = emptyMap(),
@@ -357,7 +401,7 @@ class HereState private constructor(
      * on the water or faster than a walk. Memory only, like the fix.
      */
     fun tripFix(): TripFix? =
-        latest?.let { TripFix(it.fix.observedAt, it.fix.accuracyMeters, it.crows, it.demo, it.fix.speedMps, it.onLand) }
+        settledFix.latest?.let { TripFix(it.fix.observedAt, it.fix.accuracyMeters, it.crows, it.demo, it.fix.speedMps, it.onLand) }
 
     /** The terminal the rider is held at, or the candidates, for `chooseTrip`; null with nothing held. */
     fun located(): Located? =
@@ -633,7 +677,7 @@ class HereState private constructor(
         return HereTravel(
             paced.copy(suppressReach = gate.suppressReach, atFrom = gate.atFrom, atUntil = gateUntil().takeIf { standing != null }),
             here,
-            lookEstimate(gate.atFrom, c.mode, c.band?.estimate),
+            lookEstimate(gate.atFrom, c.mode, c.band?.estimate).takeIf { before == null },
             c.band?.estimate,
             straight?.let { (way, s) -> tooFar(way, s) },
             unplaced(placed = held != null || c.band != null || beyondWalk != null || standing == route.from, straight = straight != null),
@@ -682,16 +726,21 @@ class HereState private constructor(
         wanted: Boolean,
         mode: TravelMode,
         now: Instant,
+        /** The travel table lists FROM, or is still loading: a fix can give a distance. */
+        listed: Boolean = true,
     ): JourneyFix {
         val grant = if (wanted) access.grant() else LocationGrant.Denied
         val you = youLocation(grant, fix, mode, now)
         val fresh = you.location == YouLocation.Fresh
+        // The first fix, or the next once the last stopped counting, is on its way.
+        val finding = listed && !fresh && grant == LocationGrant.Precise && (attempting || (fix == null && failure == null))
         return JourneyFix(
-            you.location,
+            if (finding) YouLocation.Finding else you.location,
             latest?.crows?.get(route.from).takeIf { fresh },
             atTo = gateAt(now)?.let { it == route.to } == true,
             until = you.until,
             hereBand = fresh && route.trip?.let { chosen(route, it, now).band } != null,
+            early = before != null,
         )
     }
 

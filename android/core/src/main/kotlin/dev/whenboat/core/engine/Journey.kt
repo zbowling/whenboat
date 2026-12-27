@@ -103,6 +103,17 @@ private fun legWords(
     return Spoken(trMap(lang, "$group.$key", params), trMap(lang, "$group.spoken.$key", params))
 }
 
+/** How a leg that names its way is worded: `at least` already says it isn't exact, so [early] adds nothing to it. */
+private fun legKey(
+    floor: Boolean,
+    early: Boolean,
+): String =
+    when {
+        floor -> "bandAtLeast"
+        early -> "bandAbout"
+        else -> "band"
+    }
+
 /**
  * The journey line's minutes: the one number the leave time used, without
  * `from here` or `at your pace`. `15 min walk`, `at least 14 min walk`, `14
@@ -119,6 +130,8 @@ fun legLabel(
     hereBand: Boolean,
     accessTo: AccessTo,
     lang: String = ENGLISH,
+    /** [YouLineInput.early]. */
+    early: Boolean = false,
 ): Spoken? {
     val to = if (accessTo == AccessTo.Dock) "Dock" else "Terminal"
     return when (basis) {
@@ -128,7 +141,7 @@ fun legLabel(
             } else {
                 val percent = PaceSteps.percent(basis.pace)
                 val n = scaleMinutes(basis.band, percent)
-                legWords(lang, "leg", if (floorWon(basis.band, percent)) "bandAtLeast" else "band", n, basis.mode)
+                legWords(lang, "leg", legKey(floorWon(basis.band, percent), early), n, basis.mode)
             }
         }
 
@@ -143,7 +156,7 @@ fun legLabel(
                 !ownWay && !hereBand -> null
 
                 // The footnote's own words without `Your usual`: a learned time names its way there, a typed one doesn't.
-                learnedMode != null -> legWords(lang, "leg", "band", n, learnedMode)
+                learnedMode != null -> legWords(lang, "leg", legKey(floor = false, early), n, learnedMode)
 
                 else -> legWords(lang, "footnote", "to$to", n)
             }
@@ -160,6 +173,9 @@ enum class YouLocation(
     val wire: String,
 ) {
     Fresh("fresh"),
+
+    /** No fix counts yet and one is on its way. The main screen passes it; [youLocation] never gives it. */
+    Finding("finding"),
     Old("old"),
     Approximate("approximate"),
     Off("off"),
@@ -221,6 +237,8 @@ data class YouLineInput(
     val ownWay: Boolean,
     /** The same fix gave a band to FROM in the answer's mode, used or not ([legLabel]). */
     val hereBand: Boolean,
+    /** That fix is a first, rougher reading and a sharper one is on its way: `about 15 min walk`. */
+    val early: Boolean,
     val accessTo: AccessTo,
     /** FROM's name, for what a screen reader hears. */
     val from: String,
@@ -233,7 +251,10 @@ data class YouLine(
     val leg: String?,
     /** `0.6 miles away in a straight line, 15 minutes' walk`. */
     val spoken: String,
-)
+) {
+    /** `You · finding your location…`: no distance yet. */
+    val finding: Boolean get() = distance.isEmpty()
+}
 
 /** [youLine]'s result: the line (null for today's route) and what a screen reader hears on FROM. */
 data class YouLineResult(
@@ -254,11 +275,37 @@ fun youLine(
     val basis = input.basis
     val crowMm = input.crowMm
     val atAnEnd = input.atFrom || input.atTo || basis == TravelBasis.AtTerminal
+    if (input.location == YouLocation.Finding && !atAnEnd) {
+        return findingLine(input.from, lang)
+    }
     val held = basis is TravelBasis.Estimate && basis.from != null
     val shown = input.location == YouLocation.Fresh && !atAnEnd && !held
-    if (!shown || crowMm == null) return YouLineResult(null, tr(lang, "you.from", "from" to input.from))
+    return if (!shown || crowMm == null) {
+        YouLineResult(null, tr(lang, "you.from", "from" to input.from))
+    } else {
+        shownLine(input, crowMm, lang)
+    }
+}
+
+/** The first fix is on its way: the line holds its place and says so. */
+private fun findingLine(
+    from: String,
+    lang: String,
+): YouLineResult {
+    val spoken = tr(lang, "you.spokenFinding")
+    return YouLineResult(
+        YouLine(tr(lang, "you.finding"), "", null, spoken),
+        tr(lang, "you.fromSpoken", "from" to from, "spoken" to spoken),
+    )
+}
+
+private fun shownLine(
+    input: YouLineInput,
+    crowMm: Long,
+    lang: String,
+): YouLineResult {
     val distance = hereDistance(crowMm, input.units, lang)
-    val leg = legLabel(basis, input.ownWay, input.hereBand, input.accessTo, lang)
+    val leg = legLabel(input.basis, input.ownWay, input.hereBand, input.accessTo, lang, input.early)
     val spoken = if (leg != null) tr(lang, "you.spoken", "distance" to distance.spoken, "leg" to leg.spoken) else distance.spoken
     val text =
         if (leg != null) {

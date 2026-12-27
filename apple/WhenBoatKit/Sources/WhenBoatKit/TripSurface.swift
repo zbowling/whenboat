@@ -102,8 +102,8 @@ extension ClockState {
         if let basis = s.answer.travelBasis {
             let input = YouLineInput(
                 location: found.you, atFrom: found.atFrom || s.answer.state == .atTerminal, atTo: found.atTo, crowMm: found.crowMm,
-                units: units, basis: basis, ownWay: found.ownWay, hereBand: found.hereBand != nil, accessTo: s.plan.accessTo,
-                from: s.from.name)
+                units: units, basis: basis, ownWay: found.ownWay, hereBand: found.hereBand != nil, early: found.early,
+                accessTo: s.plan.accessTo, from: s.from.name)
             s.journey = input
             // Worked out again just after the fix stops counting, so the line goes with it even when nothing else changes.
             if Journey.youLine(input, lang: lang).line != nil, let until = found.youUntil {

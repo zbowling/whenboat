@@ -58,6 +58,18 @@ fun interface LocationSource {
         now: () -> Instant,
         timeout: Duration,
     ): Fix?
+
+    /**
+     * The same, handing [early] each new reading that isn't the answer yet: a
+     * rougher one can show the distance while a sharper one comes. A source
+     * that gives one reading has none to hand over.
+     */
+    suspend fun currentFix(
+        mode: TravelMode,
+        now: () -> Instant,
+        timeout: Duration,
+        early: (Fix) -> Unit,
+    ): Fix? = currentFix(mode, now, timeout)
 }
 
 /** Whether WhenBoat may use location now, read from the OS each time (never stored). */
@@ -165,8 +177,8 @@ class AndroidLocationAccess(
  * close terminals the near hold counts a fix over 30 m for nothing
  * (`close && !precise`), and indoors the first reading can be Wi-Fi at
  * 40–70 m with GPS settling seconds later, so keeping it ends in `Couldn't
- * find you`. This is stricter than Apple, which asks `requestLocation()` at
- * 10 m and retries only after a `rough` fix (a walk's over 150 m), so a
+ * find you`. This is stricter than Apple, which asks 10 m,
+ * takes the most accurate reading after 8 s and retries only after a `rough` fix (a walk's over 150 m), so a
  * 40–150 m answer there may hit the same near hold. The cost: a walk that
  * never gets under 30 m answers at the timeout, even far from close
  * terminals. A drive asks a balanced quality that is rarely under 30 m, so it
@@ -193,11 +205,18 @@ class AndroidLocationSource(
     /** The listener only resumes a continuation or removes itself, so it runs wherever the platform calls it. */
     private val direct = Executor { it.run() }
 
+    override suspend fun currentFix(
+        mode: TravelMode,
+        now: () -> Instant,
+        timeout: Duration,
+    ): Fix? = currentFix(mode, now, timeout) {}
+
     // Precise access is checked just before the call; a revoke in between is caught as a SecurityException.
     override suspend fun currentFix(
         mode: TravelMode,
         now: () -> Instant,
         timeout: Duration,
+        early: (Fix) -> Unit,
     ): Fix? {
         val lm =
             context.getSystemService(LocationManager::class.java)?.takeIf {
@@ -216,7 +235,7 @@ class AndroidLocationSource(
         ) {
             null
         } else {
-            request(lm, provider, mode, timeout, now)
+            request(lm, provider, mode, timeout, now, early)
         }
     }
 
@@ -235,12 +254,14 @@ class AndroidLocationSource(
      * if nothing else does; the timeout and cancelling the coroutine remove it.
      */
     @SuppressLint("MissingPermission")
+    @Suppress("LongParameterList") // currentFix's inputs, with the manager and the provider it chose.
     private suspend fun request(
         lm: LocationManager,
         provider: String,
         mode: TravelMode,
         timeout: Duration,
         now: () -> Instant,
+        early: (Fix) -> Unit,
     ): Fix? {
         val asked = elapsedMillis()
         val enough = if (mode == TravelMode.Drive) Double.POSITIVE_INFINITY else PRECISE_METERS
@@ -281,6 +302,8 @@ class AndroidLocationSource(
                                 if (fix.accuracyMeters <= enough) {
                                     LocationManagerCompat.removeUpdates(lm, this)
                                     if (answered.compareAndSet(false, true)) cont.resume(fix)
+                                } else {
+                                    early(fix)
                                 }
                             }
                         }

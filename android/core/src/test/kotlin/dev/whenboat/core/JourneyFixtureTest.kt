@@ -134,6 +134,7 @@ class JourneyFixtureTest(
                             basis = basis(i["basis"]!!.jsonObject),
                             ownWay = i["ownWay"].flag,
                             hereBand = i["hereBand"].flag,
+                            early = i["early"].flag,
                             accessTo = accessTo(i["accessTo"]),
                             from = i["from"].str!!,
                         ),

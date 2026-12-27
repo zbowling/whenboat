@@ -1981,8 +1981,10 @@ place the rider).
   Wi-Fi at 40–70 m before GPS settles, still ended in `Couldn't find you`.
   A bike's request is the walk's in all of
   this (provider order, high accuracy, the wait for a precise reading): only
-  a drive is different. Apple asks 10 m with
-  `requestLocation()` and retries once at best after a `rough` fix (a walk's
+  a drive is different. Readings before the
+  answer go to `HereState.early`
+  ([the first reading](../domain/travel-time.md#the-first-reading)). Apple asks
+  10 m, takes the most accurate reading after 8 s, and retries once at best after a `rough` fix (a walk's
   over 150 m, `⌈2 × accuracy⌉ > 300`) and, finding the terminal, after a fix
   over 30 m near close terminals (`wantsPrecise`); far from close
   terminals its first fix decides, where Android's walk request still waits.

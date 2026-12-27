@@ -158,6 +158,31 @@
   opacity: 0.6;
 }
 
+/* While the first fix is on its way a small spinner stands in the dot's place. */
+.you.finding .you-dot {
+  inset-inline-start: 3px;
+  top: calc(0.65em - 6px);
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  background: none;
+  border: 1.5px solid var(--ink2);
+  border-block-start-color: transparent;
+  animation: you-finding 0.9s linear infinite;
+}
+
+@keyframes you-finding {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .you.finding .you-dot {
+    animation: none;
+  }
+}
+
 /* The leg: 2 px round dots, 1 on / 4 off, from under the You dot into the
    FROM ring (which is drawn over its end). None with no minutes. */
 .you-leg {

@@ -9,7 +9,9 @@ never stored, logged or sent.
 
 ```mermaid
 flowchart TD
-  F[Take a fix] --> A{At a terminal's gate?}
+  F[Take a fix] --> E[Show the first reading]
+  E --> J
+  F --> A{At a terminal's gate?}
   A -->|yes| H[Hold the terminal]
   A -->|no| C[Compare every pair of terminals]
   C -->|one is plainly nearest| H
@@ -38,6 +40,23 @@ watch, Siri and reminders never take one.
 - Web: `#locate` in [here-session.ts](../../web/src/lib/client/here-session.ts)
 - Apple: `requestFix` in [HereController.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HereController.swift)
 - Android: `locate` in [HereSession.kt](../../android/app/src/main/kotlin/dev/whenboat/app/here/HereSession.kt)
+<!-- /code -->
+
+### Show the first reading
+
+Until a fix counts, the journey line reads `You · finding your location…`.
+The first reading within 100 m replaces it with the distance and the time at
+once (`about 15 min walk`), while the same request goes on to a sharper one,
+which drops the `about`. That
+early reading names no terminal, turns no trip, and is never held or
+remembered. [Rules](../domain/travel-time.md#the-first-reading).
+
+Not on: Web. The browser gives one reading per request, so there is no early
+one. The board still shows `finding your location…` until it comes.
+
+<!-- code -->
+- Apple: `showEarly` in [HereController.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HereController.swift)
+- Android: `early` in [HereState.kt](../../android/app/src/main/kotlin/dev/whenboat/app/here/HereState.kt)
 <!-- /code -->
 
 ### Check for a terminal's gate
@@ -114,7 +133,8 @@ in use expires, so an answer from here doesn't lapse.
 
 ### Draw the journey line
 
-`You · 0.6 mi away · 15 min walk` shows above the first terminal while the
+`You · 0.6 mi away · 15 min walk`, or `You · finding your location…` while
+the first fix is on its way, shows above the first terminal while the
 fix counts and the rider is away from both ends. Its minutes are the ones
 the leave time used, never a second estimate.
 [Rules](../domain/commute-model.md#the-journey-line).

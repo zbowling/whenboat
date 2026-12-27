@@ -62,7 +62,8 @@ struct JourneyFixtureTests {
                 atTo: i["atTo"] as! Bool, crowMm: Self.mm(i["crowMm"]),
                 units: try #require(DistanceUnits(rawValue: i["units"] as! String)),
                 basis: PaceFixtureTests.footnoteBasis(i["basis"]), ownWay: i["ownWay"] as! Bool, hereBand: i["hereBand"] as! Bool,
-                accessTo: try #require(AccessTarget(rawValue: i["accessTo"] as! String)), from: i["from"] as! String))
+                early: i["early"] as! Bool, accessTo: try #require(AccessTarget(rawValue: i["accessTo"] as! String)),
+                from: i["from"] as! String))
         let e = c["expect"] as! [String: Any]
         let want = (e["line"] as? [String: Any]).map {
             YouLine(

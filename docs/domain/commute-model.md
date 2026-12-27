@@ -834,8 +834,9 @@ First match first:
   terminals ended `Couldn't find you just now`). Near close terminals a fix
   over 30 m counts for nothing. Android's walk request waits up to its 15 s
   for a new reading within 30 m and otherwise takes the most accurate new one
-  (real-phone timing not checked). Apple asks 10 m with one
-  `requestLocation()`; finding the terminal, a result over 30 m near close
+  (real-phone timing not checked). Apple asks 10 m and
+  takes the first reading within 30 m, or the most accurate one after 8 s;
+  finding the terminal, a result over 30 m near close
   terminals (`close && !precise`, the fix the near hold would ignore) gets
   the same one retry at best that a `rough` fix gets, and the more accurate
   of the two is the fix (2026-12-07). Far from close terminals the first
@@ -1800,7 +1801,9 @@ The picker still shows names only.
 | Past 60 km on either axis from every walk point | none: no distance |
 | A walker moving faster than 3 m/s | as the leave time: with the drive floor from that fix, the drive's limits (`at least 18 min to the terminal`); with no drive floor the walk lookup turns the fix away, so none |
 | Metric region | `You · 900 m away · 12 min walk`; `1 km` never `1.0 km` |
-| A held estimate (`from where you were at 4:40`), an old or pending fix | none: today's route (`0.6 mi away at 4:40` reads as a time) |
+| No fix counts yet and one is on its way, also over a held estimate | `You · finding your location…`, so the line and the directions button keep their place |
+| A first, rougher reading while a sharper one is on its way ([the first reading](travel-time.md#the-first-reading)) | `You · 0.6 mi away · about 15 min walk`; `at least 14 min walk` and `15 min to the terminal` stay as they are |
+| A held estimate (`from where you were at 4:40`) or an old fix, with none on its way | none: today's route (`0.6 mi away at 4:40` reads as a time) |
 | At the terminal (the answer's own `atFrom`) | none: the panel says `You're at the terminal`, so `under 0.1 mi away` never sits beside it |
 | At the other end (`atTerminal` = TO) | none. An automatic trip is turned round at once ([rule 5](#never-towards-where-you-are-rule-5); the board's `journey.spec.ts` "at the other end"), so this is a pick's case: today's route until owner question 16 (a swap nudge) settles |
 | Location off, denied, not asked, or approximate | none: today's route exactly |

@@ -359,10 +359,15 @@ public struct YouRow: View {
                 GeometryReader { g in
                     let centre = firstLine / 2
                     let mid = Self.column / 2
-                    Circle()
-                        .fill(WB.ink2.opacity(0.6))
-                        .frame(width: Self.dot, height: Self.dot)
-                        .position(x: mid, y: centre)
+                    Group {
+                        if line.finding {
+                            // The system's spinner in the dot's place while the first fix is on its way.
+                            ProgressView().controlSize(.mini).tint(WB.ink2).frame(width: Self.dot, height: Self.dot)
+                        } else {
+                            Circle().fill(WB.ink2.opacity(0.6)).frame(width: Self.dot, height: Self.dot)
+                        }
+                    }
+                    .position(x: mid, y: centre)
                     if line.leg != nil {
                         LegPath(from: centre + Self.dot / 2 + 3, to: g.size.height + gap + modesSpan + toFromDot - 3, x: mid)
                             .stroke(WB.ink2.opacity(0.6), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.5, 4]))
