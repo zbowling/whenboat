@@ -2342,7 +2342,8 @@ launch and judges it at that instant (a late delivery),
 keeps demo mode for a launch without arguments, such as one from an alert's
 tap (`NO` ends it; `LeaveAlertTapTests` uses all three), and
 `-WBDemoAdvisory YES|noService` caches two synthetic advisories (every
-header says `Demo`; `noService` makes the first a no-service notice).
+header says `Demo`; `noService` makes the first a no-service notice, and
+`suspended` or `unconfirmed` marks the next 90 minutes' boats).
 `-WBDemoBoats YES` gives each of the demo day's sailings a likely boat.
 `-WBDemoParking rules|live|usual` saves an invented lot ([Parking](#parking-the-line-under-the-answer)).
 `-WBOpenURL whenboat://…` opens a deep link at launch (another pair, or a
