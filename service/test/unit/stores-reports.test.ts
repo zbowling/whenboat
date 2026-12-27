@@ -21,7 +21,7 @@ const sales = (...lines: [type: string, version: string, units: string, app?: st
   ].join("\n");
 const installs = (...lines: string[]) =>
   [
-    "Date,Package Name,App Version Code,Daily Device Installs,Daily Device Uninstalls,Daily Device Upgrades",
+    "Date,Package Name,App Version Code,Daily Device Installs,Daily Device Uninstalls,Daily Device Upgrades,Update events",
     ...lines,
   ].join("\n");
 
@@ -41,7 +41,7 @@ describe("Apple's sales report", () => {
 
 describe("Google's install report", () => {
   it("is read by date and build", () => {
-    const text = installs("2027-01-01,com.whenboat.app,20,5,1,7", "2027-01-02,com.whenboat.app,20,3,0,1");
+    const text = installs("2027-01-01,com.whenboat.app,20,5,1,0,7", "2027-01-02,com.whenboat.app,20,3,0,0,1");
     expect(parseInstalls(text, "whenboat")).toEqual({
       "2027-01-01": [{ app: "whenboat", version: "20", downloads: 5, updates: 7 }],
       "2027-01-02": [{ app: "whenboat", version: "20", downloads: 3, updates: 1 }],
@@ -99,7 +99,7 @@ function world(): World {
     if (url.hostname === "storage.googleapis.com") {
       if (!decodeURIComponent(url.pathname).endsWith("installs_com.whenboat.app_202701_app_version.csv"))
         return new Response("", { status: 404 });
-      const text = `\ufeff${installs("2027-01-01,com.whenboat.app,20,5,1,7")}`;
+      const text = `\ufeff${installs("2027-01-01,com.whenboat.app,20,5,1,0,7")}`;
       return new Response(Buffer.from(text, "utf16le"));
     }
     if (url.pathname.endsWith("com.whenboat.app/tracks/alpha/releases"))

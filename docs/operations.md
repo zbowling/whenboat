@@ -274,7 +274,7 @@ Once a day at 17:40 UTC the ingest Worker reads both stores' reports and writes 
 | Arrives | The next day | 3 to 7 days later |
 | First run | The last 60 days | The months of the last 60 days |
 | Download | Product types 1, 1F, 1T and F1 | Daily Device Installs |
-| Update | Types 7, 7F, 7T and F7 | Daily Device Upgrades |
+| Update | Types 7, 7F, 7T and F7 | Update events |
 | Access | A team key with only the Sales and Reports role | A service account with only "View app information and download bulk reports" |
 
 Production only, from `service/`. The key files stay out of the repository:

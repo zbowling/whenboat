@@ -21,7 +21,8 @@ export function parseInstalls(text: string, app: AppName): Days {
       app,
       version: column(row, "App Version Code"),
       downloads: count(row, "Daily Device Installs"),
-      updates: count(row, "Daily Device Upgrades"),
+      // "Daily Device Upgrades" stays 0 on days this column has updates.
+      updates: count(row, "Update events"),
     });
   }
   return byDate;
