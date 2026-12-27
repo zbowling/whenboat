@@ -102,6 +102,7 @@ struct ShareBoatSheet: View {
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height = $0 })
         }
         .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
         .background(WB.bg.ignoresSafeArea())
         .presentationDetents([.height(height), .large])
         .presentationDragIndicator(.visible)
