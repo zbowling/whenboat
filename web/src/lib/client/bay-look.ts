@@ -186,40 +186,41 @@ float sun(float slope) {
   }
   return mix(open / 4.0, 1.0, smoothstep(0.42, 0.5, edge));
 }
-/** The slope of the water, east and south, and how much of its steepness is too fine to see. */
-vec3 swell(vec2 p, float size) {
-  float beat = ripple / size * 0.0004;
-  vec3 a = texture(waves, p / size + vec2(0.6, 0.25) * beat).xyz;
-  vec3 b = texture(waves, (mat2(0.8, 0.6, -0.6, 0.8) * p) / size * 1.7 - vec2(0.35, 0.5) * beat).xyz;
-  vec2 sa = a.xy * 2.0 - 1.0, sb = mat2(0.8, -0.6, 0.6, 0.8) * (b.xy * 2.0 - 1.0);
-  return vec3((sa + sb) * ${STEEPEST.toFixed(2)}, max(0.0, a.z + b.z - dot(sa, sa) - dot(sb, sb)) * ${(STEEPEST * STEEPEST).toFixed(2)});
+/** One size of the ripples: their slope, east and south, and the square of their steepness. Each size is turned a little. */
+vec3 octave(vec2 p, float k) {
+  float size = 0.004 * exp2(k), a = 0.3 * sin(k * 2.4), c = cos(a), s = sin(a);
+  float beat = ripple * 0.00008 * exp2(0.5 * k) / size;
+  vec3 w = texture(waves, mat2(c, s, -s, c) * p / size - vec2(0.93, 0.37) * beat + k * 0.37).xyz;
+  return vec3(mat2(c, -s, s, c) * (w.xy * 2.0 - 1.0) * ${STEEPEST.toFixed(2)}, w.z * ${(STEEPEST * STEEPEST).toFixed(4)});
 }
-/** Water: the sky and its clouds mirrored in the ripples, the sun's glint, and the deep color under them. */
+/** Water: the sky mirrored in the ripples, the sun's glint, and the deep color under them. */
 vec3 water(vec3 v, float open) {
-  // The ripples keep their size on screen from afar, as the boats do, and stay true to life close in.
+  // The ripples keep their size on screen. Three sizes fade through each other, so none appears at once.
   float pixel = max(length(dFdx(at.xz)), length(dFdy(at.xz)));
-  float far = max(0.0, log2(pixel * 110.0 / 0.004)), whole = floor(far), size = 0.004 * exp2(whole);
-  vec3 s = mix(swell(at.xz, size), swell(at.xz, size * 2.0), far - whole);
+  float far = max(-3.0, log2(pixel * 300.0 / 0.004)), k = floor(far), f = far - k;
+  vec3 x = octave(at.xz, k), y = octave(at.xz, k + 1.0), z = octave(at.xz, k + 2.0);
+  vec3 s = x * vec3(vec2(1.0 - f), (1.0 - f) * (1.0 - f)) * 0.6 + y * (1.0 - 0.4 * f) + z * vec3(vec2(f), f * f);
   // Gusts leave calmer and rougher patches.
-  float gust = 0.35 + 0.9 * smoothstep(0.25, 0.75, clouds(at.xz * 16.0 + ripple * vec2(-0.00105, 0.00042)));
-  float calm = gust / (1.0 + 0.45 * far);
+  float gust = 0.55 + 0.75 * smoothstep(0.25, 0.75, texture(waves, at.xz / 0.036 - ripple * 0.0006).a);
+  // Flatter from afar and under a low sun, which would pick out every ripple.
+  float calm = gust * 2.2 / (1.0 + 0.55 * max(0.0, far)) * clamp(toward.y * 1.6, 0.12, 1.0);
   vec3 n = normalize(vec3(-s.x * calm, 1.0, -s.y * calm));
   float nv = max(dot(n, v), 0.03);
   float mirror = 0.02 + 0.98 * pow(1.0 - nv, 5.0) * 0.8;
   vec3 r = reflect(-v, n);
-  r.y = max(r.y, 0.04);
-  vec3 c = albedo * (key * (0.2 + 0.8 * open) * max(dot(n, toward), 0.0) + sky * (0.8 + 0.2 * open)) / 3.14159265;
+  r.y = max(r.y, 0.12);
+  vec3 c = albedo * (key * (0.2 + 0.8 * open) * toward.y + sky * (0.8 + 0.2 * open)) / 3.14159265;
   // Shallow light in the faces of the waves that lean toward the sun.
-  c *= 1.0 + 0.8 * (dot(n, toward) - toward.y);
+  c *= 1.0 + 0.16 * tanh(dot(n.xz, normalize(toward.xz)) / 0.16);
   // Low sun colors all of the water with the sky, even straight down.
-  if (lamps > 0.0 && lamps < 1.0)
-    c = mix(c, mix(mistThin, mistDense, clouds(at.xz * vec2(9.0, 26.0))), 0.7 * lamps * (1.0 - lamps));
+  if (lamps > 0.0 && lamps < 1.0) c = mix(c, mix(mistThin, mistDense, 0.5), 0.7 * lamps * (1.0 - lamps));
   c = mix(c, beyond(at, -normalize(r)), mirror);
+  // The glint is wide and levels off, so that no single ripple flashes and no patch has an edge.
   vec3 h = normalize(toward + v);
-  float a2 = clamp(0.0016 + 0.5 * s.z * calm * calm, 0.0016, 0.09), nh = max(dot(n, h), 0.0);
+  float a2 = 0.1 + 0.3 * s.z * calm * calm, nh = max(dot(n, h), 0.0);
   float d = nh * nh * (a2 - 1.0) + 1.0;
   float glint = a2 / (3.14159265 * d * d) * (0.02 + 0.98 * pow(1.0 - max(dot(v, h), 0.0), 5.0)) * 0.25 / max(nv, 0.1);
-  return c + key * open * min(glint, 1.5);
+  return c + key * open * 0.3 * glint / (glint + 0.3);
 }
 void main() {
   vec3 v = toEyeFrom(at), n = normalize(facing), h = normalize(toward + v);
