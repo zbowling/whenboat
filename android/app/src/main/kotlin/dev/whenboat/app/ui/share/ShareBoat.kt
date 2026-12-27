@@ -20,6 +20,7 @@ import dev.whenboat.core.engine.ShareCard
 import dev.whenboat.core.engine.SharedBoat
 import dev.whenboat.core.engine.boatSlug
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.shareMessage
 import dev.whenboat.core.engine.sharedTrip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -118,12 +119,19 @@ internal suspend fun savePicture(
         FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.shared", file)
     }
 
-/** The link goes in the message: apps that take a picture often drop a separate link. */
+/**
+ * The link goes in the message: apps that take a picture often drop a separate link. Mail apps have a
+ * subject, and the share sheet a title.
+ */
 internal fun shareIntent(
     card: ShareCard,
+    caption: String,
     picture: Uri?,
 ): Intent =
-    Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, "${card.text} ${card.url}").apply {
+    Intent(Intent.ACTION_SEND).apply {
+        putExtra(Intent.EXTRA_TEXT, shareMessage(caption, card.url))
+        putExtra(Intent.EXTRA_SUBJECT, card.subject)
+        putExtra(Intent.EXTRA_TITLE, card.subject)
         if (picture == null) {
             type = "text/plain"
         } else {
@@ -139,18 +147,19 @@ internal fun shareIntent(
 internal fun handOver(
     context: Context,
     card: ShareCard,
+    caption: String,
     picture: Uri?,
 ) {
     try {
-        context.startActivity(Intent.createChooser(shareIntent(card, picture), null))
+        context.startActivity(Intent.createChooser(shareIntent(card, caption, picture), null))
     } catch (
         @Suppress("SwallowedException") _: ActivityNotFoundException,
     ) {
-        copyLink(context, card.url)
+        copy(context, card.url)
     }
 }
 
-internal fun copyLink(
+internal fun copy(
     context: Context,
-    url: String,
-) = context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, url))
+    words: String,
+) = context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, words))

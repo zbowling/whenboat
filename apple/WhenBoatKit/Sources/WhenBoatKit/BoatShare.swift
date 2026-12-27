@@ -43,7 +43,9 @@ public struct ShareCard: Codable, Sendable, Equatable {
     public var value: String
     public var period: String?
     public var detail: String
-    /// The message, which the link follows.
+    /// An email's subject line.
+    public var subject: String
+    /// The caption until the rider edits it; the link follows it.
     public var text: String
     public var url: String
 }
@@ -82,19 +84,29 @@ public enum BoatShare {
                 value: WBTime.clock(due, timeZone, style),
                 period: style == .h24 ? nil : L10n.tr(lang, morning ? "time.am" : "time.pm"),
                 detail: "\(boat.name) · \(WBTime.absoluteDate(date, lang: lang))",
+                subject: L10n.tr(lang, "share.dueAt", ["place": arrival.place, "time": time]),
                 text: L10n.tr(lang, "share.textArrival", ["place": arrival.place, "time": time, "boat": boat.name]),
                 url: "\(link)?to=\(arrival.id)&due=\(date)T\(digits)")
         }
         guard let seen = WBTime.parse(boat.seen) else { return nil }
         let day = WBTime.absoluteDate(WBTime.localDate(seen, timeZone), lang: lang)
+        let lead = boat.dock.map { L10n.tr(lang, "share.docked", ["place": $0]) } ?? L10n.tr(lang, "share.out")
         return ShareCard(
-            lead: boat.dock.map { L10n.tr(lang, "share.docked", ["place": $0]) } ?? L10n.tr(lang, "share.out"),
+            lead: lead,
             value: boat.name,
             period: nil,
             detail: "\(day) · \(WBTime.full(seen, timeZone, style, lang: lang))",
+            subject: "\(boat.name) · \(lead)",
             text: boat.dock.map { L10n.tr(lang, "share.textDocked", ["boat": boat.name, "place": $0]) }
                 ?? L10n.tr(lang, "share.textOut", ["boat": boat.name]),
             url: link)
+    }
+
+    /// What another app is given: the rider's caption, then the link.
+    ///
+    /// Flow: docs/flows/share-a-boat.md#write-a-caption
+    public static func message(_ caption: String, url: String) -> String {
+        "\(caption.trimmingCharacters(in: .whitespacesAndNewlines)) \(url)".trimmingCharacters(in: .whitespaces)
     }
 
     /// The boat a link names, read by hand so that every platform reads it

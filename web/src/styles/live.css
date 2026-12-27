@@ -867,8 +867,51 @@ ul.live-boats {
 .share-picture img {
   width: auto;
   max-width: 100%;
-  height: min(52dvh, 480px);
+  height: min(40dvh, 400px);
   border-radius: 16px;
+}
+
+.share-caption {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.share-caption label {
+  font-weight: 600;
+}
+
+.share-caption textarea {
+  width: 100%;
+  min-height: 64px;
+  max-height: 160px;
+  padding: 10px 12px;
+  border: 1px solid var(--control);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  /* At least 16px, or iOS zooms the page to the field. */
+  font: inherit;
+  font-size: max(16px, var(--t-remind));
+  resize: vertical;
+  field-sizing: content;
+}
+
+.share-caption textarea:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.share-caption p,
+.share-note {
+  margin: 0;
+  color: var(--ink2);
+  font-size: var(--t-foot);
+  overflow-wrap: anywhere;
+}
+
+.share-note {
+  margin-top: 8px;
 }
 
 .share-sheet .sheet-actions {

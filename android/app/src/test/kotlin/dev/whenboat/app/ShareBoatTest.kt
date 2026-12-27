@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.FileProvider
 import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
@@ -168,11 +169,28 @@ class ShareBoatTest {
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
         val sent = assertNotNull(chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
         assertEquals("image/jpeg", sent.type)
+        assertEquals("Due in Oakland at 4:45 PM", sent.getStringExtra(Intent.EXTRA_SUBJECT))
         assertTrue(sent.getStringExtra(Intent.EXTRA_TEXT)!!.endsWith(" https://whenboat.app/boat/argo?to=oakland&due=2026-12-20T1645"))
         assertTrue(sent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         val uri = assertNotNull(sent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
         val picture = app.contentResolver.openInputStream(uri).use { BitmapFactory.decodeStream(it) }
         assertEquals(BoatPicture.WIDTH to BoatPicture.HEIGHT, picture.width to picture.height)
+    }
+
+    /** The rider's own caption stays when what's shared changes, and is copied with the link. */
+    @Test
+    fun theCaptionIsTheRidersToWrite() {
+        val boat = shareable(argo, names, now)
+        compose.setContent {
+            WhenBoatTheme { ShareBoatContent(boat, "America/Los_Angeles", ClockFormat.H12, reduceMotion = true, { now }) { null } }
+        }
+        compose.onNodeWithText("I’m due in Oakland at 4:45 PM on the MV Argo. See where it is now:").performTextReplacement("On my way!")
+        compose.onNodeWithText("Where it is").performScrollTo().performClick()
+        compose.onNodeWithText("On my way!").assertExists()
+        compose.onNodeWithText("Copy caption").performScrollTo().performClick()
+        compose.onNodeWithText("Caption copied.").assertExists()
+        val clip = app.getSystemService(ClipboardManager::class.java).primaryClip!!
+        assertEquals("On my way! https://whenboat.app/boat/argo", clip.getItemAt(0).text.toString())
     }
 
     @Test
@@ -212,7 +230,7 @@ class ShareBoatTest {
     /** The words are navy on light water and pale on dark. */
     @Test
     fun theWordsStandOutFromTheWater() {
-        val card = ShareCard("Due in", "4:45", "PM", "MV Argo", "", "")
+        val card = ShareCard("Due in", "4:45", "PM", "MV Argo", subject = "", text = "", url = "")
 
         /** Whether it has pale words, and whether it has dark ones. */
         fun words(water: Int): Pair<Boolean, Boolean> {

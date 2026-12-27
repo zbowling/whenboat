@@ -1,6 +1,13 @@
 // The sheet a rider shares a boat from: the picture, what it says, then the
 // device's own share sheet, or the link and the picture where there is none.
-import { boatSlug, type ShareCard, shareCard, type ShareKind, type SharedBoat } from "../engine/boat-share";
+import {
+  boatSlug,
+  type ShareCard,
+  shareCard,
+  type ShareKind,
+  type SharedBoat,
+  shareMessage,
+} from "../engine/boat-share";
 import type { Clock } from "../engine/types";
 import { $, setText, show } from "./dom";
 import { ui, uiLang } from "./i18n";
@@ -42,6 +49,7 @@ export function createShareSheet(deps: ShareSheetDeps) {
   const said = $("share-said");
   const save = $("share-save", HTMLAnchorElement);
   const send = $("share-send", HTMLButtonElement);
+  const caption = $("share-caption", HTMLTextAreaElement);
   const kinds = [...dlg.querySelectorAll<HTMLInputElement>('input[name="share-kind"]')];
 
   let boat: SharedBoat | null = null;
@@ -49,6 +57,8 @@ export function createShareSheet(deps: ShareSheetDeps) {
   let file: File | null = null;
   let shown = "";
   let id = "";
+  /** The rider has written their own caption: it stays when what's shared changes. */
+  let edited = false;
   /** Goes up with each picture asked for: a slower, older one is dropped. */
   let turn = 0;
   let ticker: number | undefined;
@@ -71,6 +81,8 @@ export function createShareSheet(deps: ShareSheetDeps) {
     forget();
     const mine = turn;
     const words = card(boat);
+    if (!edited) caption.value = words.text;
+    setText($("share-link"), words.url.replace(/^https?:\/\/|\?.*$/g, ""));
     setText(said, ui("share.drawing"));
     // Until the picture is there to go with the words.
     send.disabled = true;
@@ -92,35 +104,45 @@ export function createShareSheet(deps: ShareSheetDeps) {
     if (mine === turn) send.disabled = false;
   }
 
-  async function copy(url: string) {
+  async function copy(words: string, done: string) {
     try {
-      await navigator.clipboard.writeText(url);
-      setText(said, ui("foot.copied"));
+      await navigator.clipboard.writeText(words);
+      setText(said, done);
     } catch {
-      setText(said, url);
+      setText(said, words);
     }
   }
+  const copyLink = (url: string) => void copy(url, ui("foot.copied"));
+  const message = (b: SharedBoat) => shareMessage(caption.value, card(b).url);
 
   for (const k of kinds) k.addEventListener("change", () => void draw());
   $("share-copy").addEventListener("click", () => {
-    if (boat) void copy(card(boat).url);
+    if (boat) copyLink(card(boat).url);
+  });
+  // For the apps that take only a picture.
+  $("share-copy-caption").addEventListener("click", () => {
+    if (boat) void copy(message(boat), ui("share.captionCopied"));
+  });
+  caption.addEventListener("input", () => {
+    edited = true;
   });
   /** Flow: docs/flows/share-a-boat.md#hand-it-to-the-device */
   function hand() {
     if (!boat) return;
-    const { text, url } = card(boat);
-    // The link goes in the message: apps that take a picture often drop a separate link.
-    const withPicture: ShareData | null = file ? { files: [file], text: `${text} ${url}` } : null;
+    const { subject: title, url } = card(boat);
+    // The link goes in the message: apps that take a picture often drop a separate link. Mail has the title as its subject.
+    const words: ShareData = { title, text: message(boat) };
+    const withPicture: ShareData | null = file ? { ...words, files: [file] } : null;
     // Not every browser has these.
     const nav = navigator as Partial<Pick<Navigator, "share" | "canShare">>;
-    const data = withPicture && nav.canShare?.call(navigator, withPicture) ? withPicture : { text, url };
+    const data = withPicture && nav.canShare?.call(navigator, withPicture) ? withPicture : words;
     if (!nav.share) {
-      void copy(url);
+      copyLink(url);
       return;
     }
     nav.share.call(navigator, data).catch((e: unknown) => {
       // The rider closing the device's sheet is no error.
-      if (!(e instanceof DOMException && e.name === "AbortError")) void copy(url);
+      if (!(e instanceof DOMException && e.name === "AbortError")) copyLink(url);
     });
   }
   send.addEventListener("click", hand);
@@ -152,6 +174,7 @@ export function createShareSheet(deps: ShareSheetDeps) {
       const b = shareable(v, (id) => (id ? (names.get(id) ?? null) : null), deps.now());
       boat = b;
       id = v.id;
+      edited = false;
       setText($("share-title"), ui("share.title", { boat: v.name }));
       for (const k of kinds) k.checked = k.value === (b.arrival ? "arrival" : "boat");
       show($("share-kinds"), b.arrival !== null);

@@ -751,9 +751,9 @@ row, the row again, a click on open water, Escape and `Whole bay` unselect
 a boat. The 3D map follows the picked boat, and a pushpin keeps it there
 ([flow](flows/live-boats.md#follow-the-picked-boat)).
 
-The picked row has `Share` beside its ✕: a picture of the boat on the 3D Bay and a link to
-it ([flow](flows/share-a-boat.md), `web/e2e/share-boat.spec.ts`). The apps
-have it too: `ui/share/` on Android (`ShareBoatTest`), `ShareBoatView.swift`
+The picked row has `Share` beside its ✕: a picture of the boat on the 3D Bay,
+a caption to edit and a link to it ([flow](flows/share-a-boat.md),
+`web/e2e/share-boat.spec.ts`). The apps have it too: `ui/share/` on Android (`ShareBoatTest`), `ShareBoatView.swift`
 and `BoatCard.swift` on Apple.
 
 - **Shows:** the route and trip caption (`#caption-text`, `#from`, `#to`,
